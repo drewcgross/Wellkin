@@ -35,6 +35,7 @@ export type { CapabilityRegistry } from "./src/capability/registry.ts";
 export { createRegistry } from "./src/capability/registry.ts";
 export type { ApiDeps } from "./src/http/api.ts";
 export { createApi } from "./src/http/api.ts";
+export type { DevUser } from "./src/dev/dev-api.ts";
 export type { AuthEnv } from "./src/http/auth-mode.ts";
 export { AuthMode, authModeFrom } from "./src/http/auth-mode.ts";
 export type { HttpAppDeps } from "./src/http/http-app.ts";

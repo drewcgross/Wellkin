@@ -21,9 +21,9 @@ module.exports = {
     {
       name: "core-does-not-import-modules",
       comment:
-        "Core and shared packages never import wellness modules; only apps/ (composition roots) may.",
+        "Core and shared packages never import wellness modules; only apps/ (composition roots) may, and dev-seed through seed entries (below).",
       severity: "error",
-      from: { path: "^packages/" },
+      from: { path: "^packages/", pathNot: "^packages/dev-seed/" },
       to: { path: "^modules/" },
     },
     {
@@ -48,6 +48,14 @@ module.exports = {
       severity: "error",
       from: { path: "^packages/dev-seed/" },
       to: { path: "^modules/", pathNot: "^modules/[^/]+/seed\\.ts$" },
+    },
+    {
+      name: "only-dev-tools-calls-dev-api",
+      comment:
+        "Only dev-tools calls /api/dev (spec #21): the dev API contract is importable by dev-tools and core alone.",
+      severity: "error",
+      from: { pathNot: "^packages/(dev-tools|core)/" },
+      to: { path: "^packages/core/(dev\\.ts$|src/dev/)" },
     },
     {
       name: "no-circular",
