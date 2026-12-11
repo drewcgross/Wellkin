@@ -25,9 +25,19 @@ pnpm check
 
 Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest: `unit`, and `storybook`, which runs every story in Chromium with axe checks), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes.
 
+## Database
+
+```sh
+cp .env.example .env
+docker compose up -d --wait   # local Postgres
+pnpm db:migrate               # applies core migrations; safe to re-run
+```
+
+Integration tests (`*.int.test.ts`) start their own Postgres with Testcontainers, so `pnpm check` needs Docker running but not the Compose database.
+
 ## Run
 
-Only Storybook runs so far: `pnpm storybook` serves the component stories at http://localhost:6006. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
+Nothing runs yet beyond Storybook: `pnpm storybook` serves the component stories at http://localhost:6006. The repo has the baseline toolchain, the core database and the first UI primitive. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
 
 ## Docs
 

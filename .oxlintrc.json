@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "jsPlugins": ["./scripts/oxlint-plugin-wellkin.mjs"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -14,7 +15,16 @@
     "typescript/await-thenable": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "import/no-cycle": "error",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "wellkin/no-direct-clock": "error"
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"]
+  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
+  "overrides": [
+    {
+      "files": ["packages/core/src/time/clock.ts"],
+      "rules": {
+        "wellkin/no-direct-clock": "off"
+      }
+    }
+  ]
 }

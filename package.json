@@ -17,7 +17,8 @@
     "theme": "node scripts/check-theme-values.ts",
     "storybook": "storybook dev --port 6006",
     "build-storybook": "storybook build",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
@@ -32,6 +33,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
+    "@wellkin/core": "workspace:*",
     "dependency-cruiser": "18.9.1",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
