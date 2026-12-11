@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ErrorCode } from "../../capability/result.ts";
 import { ruleViolationDetails } from "../../capability/rule-violation.ts";
 import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
@@ -56,11 +57,11 @@ export function fieldErrorsFromFailure(
   failure: { code: string; message: string; details?: unknown },
   messages: FieldErrorMessages = {},
 ): FieldErrors {
-  if (failure.code === "invalid_input") {
+  if (failure.code === ErrorCode.InvalidInput) {
     const details = invalidInputDetails.safeParse(failure.details);
     return details.success ? fieldErrorsFromIssues(details.data.issues, messages) : {};
   }
-  if (failure.code === "rule_violation") {
+  if (failure.code === ErrorCode.RuleViolation) {
     const details = ruleViolationDetails.safeParse(failure.details);
     if (!details.success) return {};
     const errors: Record<string, TextDescriptor> = {};
