@@ -5,5 +5,6 @@ export default {
   "*.{ts,tsx,js,mjs,cjs}": "oxlint --type-aware --deny-warnings",
   "*.{ts,tsx,mts,cts}": () => "tsc -p tsconfig.json",
   "**/*.{ts,tsx}": "vitest related --run --project unit --passWithNoTests",
+  "*.{ts,tsx,js,mjs,cjs,css,html,mdx}": "node scripts/check-theme-values.ts",
   "*": "sh scripts/check-file-tokens.sh",
 };

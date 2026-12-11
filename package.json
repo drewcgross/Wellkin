@@ -7,13 +7,14 @@
     "node": ">=26"
   },
   "scripts": {
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm deps",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm deps && pnpm theme",
     "format": "biome check --write .",
     "format:check": "biome check .",
     "lint": "oxlint --type-aware --deny-warnings",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "deps": "depcruise . --config .dependency-cruiser.cjs",
+    "theme": "node scripts/check-theme-values.ts",
     "prepare": "husky",
     "db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.ts"
   },

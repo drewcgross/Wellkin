@@ -34,6 +34,14 @@ module.exports = {
       to: { path: "^(apps|packages|modules)/[^/]+/(server\\.ts$|src/server/)" },
     },
     {
+      name: "module-web-defines-no-styles",
+      comment:
+        "Module /web packages style with core's token utilities only and never define colours (spec #21); a stylesheet is where they would.",
+      severity: "error",
+      from: { path: "^modules/[^/]+/(web\\.tsx?$|src/web/)" },
+      to: { path: "\\.css$" },
+    },
+    {
       name: "dev-seed-uses-seed-entries-only",
       comment: "The dev-seed package may import modules only through their seed entrypoint.",
       severity: "error",
