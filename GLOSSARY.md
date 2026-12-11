@@ -1,0 +1,49 @@
+# Wellkin
+
+Wellkin is an extensible personal wellness platform: a core framework to which wellness modules are added over time, designed so AI agents can later act as first-class participants.
+
+## Language
+
+**Wellness module**:
+A self-contained wellness capability (e.g. the Biometrics module, the Workouts module) that plugs into the core framework.
+_Avoid_: Domain, plugin, feature, pillar
+
+**Core framework**:
+The module-agnostic foundation every wellness module plugs into.
+_Avoid_: Platform core, kernel, shell
+
+**User**:
+The person whose wellness data is being viewed and recorded.
+_Avoid_: Account, profile, member
+
+**Measure**:
+A kind of thing Wellkin can track for a user, such as weight or body fat percentage. Wellkin defines the measures; users cannot invent their own.
+_Avoid_: Metric, biometric, stat
+
+**Reading**:
+One recorded value of a measure for a user at a point in time, optionally with a note.
+_Avoid_: Entry, log, data point, observation
+
+**Goal**:
+An aim a user sets for something Wellkin tracks: a target value to reach, optionally by a deadline.
+_Avoid_: Target, objective, plan
+
+**Unit system**:
+A user's preference for how measures are shown and entered: metric or imperial. It never changes what is recorded.
+_Avoid_: Units setting, measurement system
+
+**Principal**:
+Whoever is acting when something in Wellkin happens: the user, or later an agent or Wellkin itself. Every change is attributed to a principal.
+_Avoid_: Actor, caller, requester
+
+**Capability**:
+A named action or question that a wellness module or the core framework offers, invoked by the application or an agent on behalf of a principal. It is the only way in to a user's data.
+_Avoid_: Endpoint, API, service, tool
+
+**Dashboard card**:
+A summary a wellness module offers for the dashboard. A module may offer none, one, or several.
+_Avoid_: Widget, tile, panel
+
+**Agent**:
+An AI participant that acts within Wellkin through the same authorized capabilities available to the application.
+_Avoid_: Bot, chatbot, assistant (as a generic term)
