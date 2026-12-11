@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { createTranslator, type TextFallback } from "../../index.ts";
+import {
+  createTextRenderer,
+  createTranslator,
+  type DescriptorOf,
+  type TextFallback,
+} from "../../index.ts";
 
 const bundled = {
   "core.actions.dismiss": "Dismiss",
@@ -98,5 +103,26 @@ describe("override sources", () => {
       { key: "core.home.greeting", reason: "invalid", sourceId: "custom" },
       { key: "core.home.greeting", reason: "invalid", sourceId: "other" },
     ]);
+  });
+});
+
+describe("createTextRenderer", () => {
+  test("renders a descriptor from its key and values", () => {
+    const render = createTextRenderer({ bundled });
+    const greeting: DescriptorOf<typeof bundled> = {
+      key: "core.home.greeting",
+      values: { name: "Ana" },
+    };
+    expect(render(greeting)).toBe("Hello, Ana");
+    expect(render({ key: "core.actions.dismiss" })).toBe("Dismiss");
+  });
+
+  test("types descriptors from the catalogue where they are created", () => {
+    // @ts-expect-error an unknown key is rejected
+    const unknown: DescriptorOf<typeof bundled> = { key: "core.nope" };
+    // @ts-expect-error a message with params requires them
+    const missing: DescriptorOf<typeof bundled> = { key: "core.home.greeting" };
+    expect(() => createTextRenderer({ bundled })(unknown)).toThrow("Unknown UI text key");
+    expect(() => createTextRenderer({ bundled })(missing)).toThrow('"name" was not provided');
   });
 });

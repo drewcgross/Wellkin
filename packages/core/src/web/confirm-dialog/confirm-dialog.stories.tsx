@@ -1,0 +1,111 @@
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
+import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
+import preview from "../../../../../.storybook/preview.tsx";
+import { Button } from "../button/button.tsx";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
+
+const meta = preview.meta({
+  title: "Core/ConfirmDialog",
+  component: ConfirmDialog,
+  decorators: [withDemoText],
+  args: {
+    trigger: <Button variant="secondary">Delete</Button>,
+    title: demo({ key: "demo.deleteReading.title" }),
+    description: demo({ key: "demo.deleteReading.body", values: { day: "12 Mar" } }),
+    confirmLabel: demo({ key: "demo.deleteReading.confirm" }),
+    onConfirm: fn(),
+  },
+});
+
+// The dialog portals to document.body, outside the story canvas, so it is queried via `screen`.
+async function openDialog(canvas: { getByRole: typeof screen.getByRole }) {
+  const trigger = canvas.getByRole("button", { name: "Delete" });
+  await userEvent.click(trigger);
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete this reading?" });
+  return { trigger, dialog };
+}
+
+export const Default = meta.story({
+  play: async ({ args, canvas }) => {
+    const { dialog } = await openDialog(canvas);
+    await expect(dialog).toHaveAccessibleDescription(
+      "The reading from 12 Mar is removed for good. This can't be undone.",
+    );
+    // The safe choice takes focus, so Enter never confirms a destructive action by accident.
+    await expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete reading" }));
+    await expect(args.onConfirm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  },
+});
+
+export const CancelReturnsFocus = meta.story({
+  play: async ({ args, canvas }) => {
+    const { trigger } = await openDialog(canvas);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(trigger).toHaveFocus();
+    await expect(args.onConfirm).not.toHaveBeenCalled();
+  },
+});
+
+export const EscapeCancels = meta.story({
+  play: async ({ args, canvas }) => {
+    const { trigger } = await openDialog(canvas);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(trigger).toHaveFocus();
+    await expect(args.onConfirm).not.toHaveBeenCalled();
+  },
+});
+
+// No trap: Tab cycles through the dialog's own controls while it is open, and Esc always leaves.
+export const KeyboardOnly = meta.story({
+  play: async ({ args, canvas }) => {
+    await userEvent.tab();
+    const trigger = canvas.getByRole("button", { name: "Delete" });
+    await expect(trigger).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("alertdialog");
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    const confirm = screen.getByRole("button", { name: "Delete reading" });
+    await expect(cancel).toHaveFocus();
+    await userEvent.tab();
+    await expect(confirm).toHaveFocus();
+    await userEvent.tab();
+    await expect(cancel).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await expect(args.onConfirm).not.toHaveBeenCalled();
+  },
+});
+
+export const Disabled = meta.story({
+  args: { confirmDisabled: true },
+  play: async ({ args, canvas }) => {
+    await openDialog(canvas);
+    const confirm = screen.getByRole("button", { name: "Delete reading" });
+    await expect(confirm).toBeDisabled();
+    await userEvent.click(confirm, { pointerEventsCheck: 0 });
+    await expect(args.onConfirm).not.toHaveBeenCalled();
+    await expect(screen.getByRole("alertdialog")).toBeVisible();
+  },
+});
+
+// 44px targets and the 12px text floor (spec #21) inside the dialog.
+export const TargetAndTextSize = meta.story({
+  play: async ({ canvas }) => {
+    const { dialog } = await openDialog(canvas);
+    for (const button of dialog.querySelectorAll("button")) {
+      const { width, height } = button.getBoundingClientRect();
+      await expect(height).toBeGreaterThanOrEqual(44);
+      await expect(width).toBeGreaterThanOrEqual(44);
+    }
+    for (const element of dialog.querySelectorAll("h2, p, button")) {
+      await expect(Number.parseFloat(getComputedStyle(element).fontSize)).toBeGreaterThanOrEqual(
+        12,
+      );
+    }
+  },
+});
