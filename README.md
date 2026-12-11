@@ -23,7 +23,7 @@ This also installs the git pre-commit hook. Chromium runs the Storybook stories 
 pnpm check
 ```
 
-Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest: `unit`, and `storybook`, which runs every story in Chromium with axe checks), the API contract lock (Redocly lint of the generated `apps/server/openapi.json`, plus snapshot tests that fail when the generated document or the typed client in `packages/client/src/capabilities.gen.ts` drifts from the registry), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes; `pnpm api:update` regenerates the OpenAPI document and the typed client after a capability change.
+Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest: `unit`, and `storybook`, which runs every story in Chromium with axe checks), the API contract lock (Redocly lint of the generated `apps/server/openapi.json`, plus snapshot tests that fail when the generated document or the typed client in `packages/client/src/capabilities.gen.ts` drifts from the registry), import boundaries (dependency-cruiser), the prod-bundle check (`pnpm bundle:check`: no dev-tools in a production build) and the Playwright E2E journeys (`pnpm e2e`, against a real Vite + Hono + Postgres stack it starts itself). It must pass before a change is complete. `pnpm format` applies formatting fixes; `pnpm api:update` regenerates the OpenAPI document and the typed client after a capability change.
 
 ## Database
 
@@ -31,13 +31,16 @@ Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), 
 cp .env.example .env
 docker compose up -d --wait   # local Postgres
 pnpm db:migrate               # applies core migrations; safe to re-run
+pnpm db:seed                  # seeds the five dev personas; skips existing users
 ```
 
-Integration tests (`*.int.test.ts`) start their own Postgres with Testcontainers, so `pnpm check` needs Docker running but not the Compose database.
+`pnpm db:seed --persona edge --anchor 2026-03-01T09:30:00Z` seeds chosen personas relative to a fixed instant (default: now). `pnpm db:reset` drops every Wellkin schema, migrates and seeds. Both refuse unless `WELLKIN_AUTH=dev`.
+
+Integration tests (`*.int.test.ts`) and E2E start their own Postgres with Testcontainers, so `pnpm check` needs Docker running but not the Compose database.
 
 ## Run
 
-With the database up, `pnpm server` starts the capability API (Hono, port 3000) and `pnpm web` starts the SPA (Vite), which proxies `/api` to it. Until the dev user-switcher lands, no dev user is selected, so Home greets without a name. `pnpm storybook` serves the component stories at http://localhost:6006. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
+With the database up, `pnpm server` starts the capability API (Hono, port 3000) and `pnpm web` starts the SPA (Vite), which proxies `/api` to it. The DEV pill bottom-right switches between the seeded personas; a fresh browser gets the first. `pnpm storybook` serves the component stories at http://localhost:6006. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
 
 ## Docs
 

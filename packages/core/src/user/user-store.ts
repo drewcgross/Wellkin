@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Queryable } from "../db/database.ts";
 import { user } from "../db/schema.ts";
 import type { IdGenerator } from "../ids/ids.ts";
@@ -41,4 +41,31 @@ export async function updateUserPrefs(
     .where(and(eq(user.id, id), eq(user.version, expectedVersion)))
     .returning();
   return row ?? null;
+}
+
+/**
+ * Core internal for the dev seed: stores a user under a caller-chosen id, or does nothing if
+ * that id exists. Returns whether the user was created.
+ */
+export async function insertUserIfAbsent(
+  db: Queryable,
+  clock: Clock,
+  input: NewUser & { id: string },
+): Promise<boolean> {
+  const now = clock.now();
+  const inserted = await db
+    .insert(user)
+    .values({ ...input, createdAt: now, updatedAt: now })
+    .onConflictDoNothing({ target: user.id })
+    .returning({ id: user.id });
+  return inserted.length > 0;
+}
+
+/** The users among `ids` that exist, in no particular order. */
+export async function findUsersByIds(db: Queryable, ids: readonly string[]): Promise<User[]> {
+  if (ids.length === 0) return [];
+  return db
+    .select()
+    .from(user)
+    .where(inArray(user.id, [...ids]));
 }

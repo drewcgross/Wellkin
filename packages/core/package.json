@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./dev": "./dev.ts",
+    "./seed": "./seed.ts",
     "./server": "./server.ts",
     "./testing": "./testing.ts",
     "./theme.css": "./theme.css",

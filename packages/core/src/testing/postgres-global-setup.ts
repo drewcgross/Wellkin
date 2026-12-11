@@ -13,7 +13,7 @@ declare module "vitest" {
 
 // Tests run on the same Postgres image as local dev, so the image is read from the
 // Compose file rather than defined twice.
-async function composePostgresImage(): Promise<string> {
+export async function composePostgresImage(): Promise<string> {
   const compose = await readFile(
     new URL("../../../../docker-compose.yml", import.meta.url),
     "utf8",

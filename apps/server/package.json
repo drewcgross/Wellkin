@@ -10,6 +10,7 @@
     "@hono/node-server": "2.1.11",
     "@wellkin/biometrics": "workspace:*",
     "@wellkin/core": "workspace:*",
+    "@wellkin/dev-seed": "workspace:*",
     "hono": "5.0.1"
   }
 }
