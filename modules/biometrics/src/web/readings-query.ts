@@ -1,10 +1,20 @@
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { valueOf, type WellkinClient } from "@wellkin/client";
 import type { Measure } from "./display.ts";
 import { fetchDays, type ReadingsRequest } from "./reading-days.ts";
 
-/** Every cached `listReadings` page starts with this key; a new reading invalidates them all. */
+/** Every cached `listReadings` page starts with this key. */
 export const READINGS_KEY = "modules.biometrics.listReadings";
+
+/**
+ * Refetches everything a changed reading can affect: every Biometrics query (lists, latest value,
+ * charts) is keyed by its capability id, so a logged, edited or deleted reading refreshes them all.
+ */
+export const invalidateReadings = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({
+    predicate: ({ queryKey: [id] }) =>
+      typeof id === "string" && id.startsWith("modules.biometrics."),
+  });
 
 /** The measure's latest reading (`limit: 1`), or `null` before the first one is logged. */
 export const latestReadingQuery = (client: WellkinClient, measure: Measure["id"]) =>

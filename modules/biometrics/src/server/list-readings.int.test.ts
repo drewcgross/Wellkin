@@ -58,6 +58,23 @@ describe("modules.biometrics.listReadings", () => {
     });
   });
 
+  test("excludes deleted readings, so the latest is the newest one left", async () => {
+    const user = await ctx.createUser();
+    const kept = await log(user.id, "weight", 82, "kg", "2026-02-27T08:00:00.000Z");
+    const deleted = await log(user.id, "weight", 81, "kg", "2026-02-28T08:00:00.000Z");
+    await ctx.dispatcher.invoke(
+      "modules.biometrics.deleteReading",
+      { id: deleted, expectedVersion: 1 },
+      ctx.as.user(user.id),
+    );
+
+    const all = await pageOf(user.id, { measure: "weight" });
+    const latest = await pageOf(user.id, { measure: "weight", limit: 1 });
+
+    expect(all.items.map(({ id }) => id)).toEqual([kept]);
+    expect(latest.items.map(({ id }) => id)).toEqual([kept]);
+  });
+
   test("gives the latest reading with limit 1, breaking a tie on time by the newer id", async () => {
     const user = await ctx.createUser();
     await log(user.id, "body-fat", 22, "percent", "2026-02-28T08:00:00.000Z");

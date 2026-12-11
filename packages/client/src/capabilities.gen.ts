@@ -40,6 +40,62 @@ export interface Capabilities {
       displayName: string;
     };
   };
+  /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
+  "modules.biometrics.deleteReading": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      version: number;
+    };
+  };
+  /** Change one of the user's readings: any of its value (in any unit of the measure's dimension), the instant it was taken and its note. Fields left out keep their value; the measure cannot change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation, naming each field, for a changed value outside the measure's plausible range, a time more than 5 minutes in the future or a note longer than 500 characters. Limits are checked only when the value changes, so the note and time of a reading outside limits set later can still be edited. */
+  "modules.biometrics.editReading": {
+    input: {
+      id: string;
+      value?: {
+        value: number;
+        unit: string;
+      };
+      takenAt?: string;
+      note?: string | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      measure: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Get one of the user's readings by id, with its value in the measure's canonical unit and the version to pass back as `expectedVersion` when editing or deleting it. Fails with not_found if there is no such reading or it was deleted. */
+  "modules.biometrics.getReading": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      measure: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
   /** List the body measures Wellkin tracks (weight, body fat, waist), in catalogue order: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
@@ -134,6 +190,18 @@ export const capabilityRoutes = {
   },
   "core.user.get": {
     path: "/api/capabilities/core/user/get",
+    kind: "query",
+  },
+  "modules.biometrics.deleteReading": {
+    path: "/api/capabilities/modules/biometrics/deleteReading",
+    kind: "command",
+  },
+  "modules.biometrics.editReading": {
+    path: "/api/capabilities/modules/biometrics/editReading",
+    kind: "command",
+  },
+  "modules.biometrics.getReading": {
+    path: "/api/capabilities/modules/biometrics/getReading",
     kind: "query",
   },
   "modules.biometrics.listMeasures": {

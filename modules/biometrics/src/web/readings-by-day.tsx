@@ -3,9 +3,11 @@ import { type Capabilities, useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, formatTime } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle } from "lucide-react";
+import { useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure, measureDisplay } from "./display.ts";
 import { groupByDay } from "./reading-days.ts";
+import { ReadingEditor } from "./reading-editor.tsx";
 import { readingDaysQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -19,7 +21,7 @@ interface ReadingsByDayProps {
 /**
  * The measure's readings under day headings in the user's timezone, newest first, with "Show
  * earlier days" paging older days in (spec #21 stories 33-35). A time is shown only on a day with
- * more than one reading.
+ * more than one reading. A reading opens its inline edit form in place (stories 36-39).
  */
 export function ReadingsByDay({ measure, prefs }: ReadingsByDayProps) {
   const text = useText();
@@ -29,10 +31,20 @@ export function ReadingsByDay({ measure, prefs }: ReadingsByDayProps) {
   const display = measureDisplay(measure, prefs.unitSystem);
   const days = groupByDay(readings.data?.pages.flatMap((page) => page.readings) ?? [], timeZone);
   const failed = readings.isError && !readings.isFetching;
+  // One reading is edited at a time. Closing its editor returns focus to the reading; deleting
+  // it, to the section heading, as the reading is gone.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [focusOn, setFocusOn] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusOnMount = (element: HTMLButtonElement | null) => {
+    if (!element) return;
+    element.focus();
+    setFocusOn(null);
+  };
 
   return (
     <section aria-labelledby="readings-by-day" className="flex flex-col gap-4">
-      <h3 id="readings-by-day" className="text-xl">
+      <h3 id="readings-by-day" ref={headingRef} tabIndex={-1} className="text-xl">
         {say({ key: "modules.biometrics.readings.title" })}
       </h3>
       {readings.isSuccess && days.length === 0 && (
@@ -46,16 +58,42 @@ export function ReadingsByDay({ measure, prefs }: ReadingsByDayProps) {
             <h4 className="font-bold">{formatDate(new Date(first.takenAt), timeZone)}</h4>
             <ul className="flex flex-col gap-1">
               {ofDay.map((reading) => (
-                <li key={reading.id} className="flex flex-wrap items-baseline gap-x-3">
-                  <span className="font-semibold tabular-nums">
-                    {display.format(reading.value)}
-                  </span>
-                  {ofDay.length > 1 && (
-                    <span className="text-text-muted tabular-nums">
-                      {formatTime(new Date(reading.takenAt), timeZone)}
-                    </span>
+                <li key={reading.id}>
+                  {editing === reading.id ? (
+                    <ReadingEditor
+                      reading={reading}
+                      measure={measure}
+                      prefs={prefs}
+                      onClose={() => {
+                        setEditing(null);
+                        setFocusOn(reading.id);
+                      }}
+                      onDeleted={() => {
+                        setEditing(null);
+                        headingRef.current?.focus();
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      ref={focusOn === reading.id ? focusOnMount : undefined}
+                      aria-description={say({ key: "modules.biometrics.readings.edit" })}
+                      className="hover:bg-selected/50 flex min-h-11 w-full flex-wrap items-baseline gap-x-3 rounded-md px-2 py-2 text-left"
+                      onClick={() => setEditing(reading.id)}
+                    >
+                      <span className="font-semibold tabular-nums">
+                        {display.format(reading.value)}
+                      </span>
+                      {ofDay.length > 1 && (
+                        <span className="text-text-muted tabular-nums">
+                          {formatTime(new Date(reading.takenAt), timeZone)}
+                        </span>
+                      )}
+                      {reading.note !== null && (
+                        <span className="text-text-muted">{reading.note}</span>
+                      )}
+                    </button>
                   )}
-                  {reading.note !== null && <span className="text-text-muted">{reading.note}</span>}
                 </li>
               ))}
             </ul>
