@@ -7,12 +7,12 @@ export function Home() {
   const user = useQuery(currentUserQuery());
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
+    <div className="max-w-3xl">
       <h1 className="text-3xl">
         {user.data
           ? text({ key: "core.home.greeting", values: { displayName: user.data.displayName } })
           : text({ key: "core.home.welcome" })}
       </h1>
-    </main>
+    </div>
   );
 }

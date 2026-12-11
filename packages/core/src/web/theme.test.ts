@@ -87,3 +87,12 @@ test("one global focus ring, recoloured inside .surface-brand", async () => {
   expect(focusRules[0]).toContain("outline-offset: 2px");
   expect(css).toMatch(/\.surface-brand\s*\{\s*--wk-focus:\s*#b8e6ce;\s*\}/);
 });
+
+test("reduced motion turns off animation and transition everywhere", async () => {
+  const css = await buildWithTheme([]);
+  const block =
+    css.match(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\}\s*\}/)?.[0] ?? "";
+  expect(block).toMatch(/animation-duration: 0\.01ms !important/);
+  expect(block).toMatch(/transition-duration: 0\.01ms !important/);
+  expect(block).toMatch(/scroll-behavior: auto !important/);
+});
