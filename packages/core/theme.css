@@ -1,0 +1,113 @@
+/*
+ * Public entrypoint (@wellkin/core/theme.css): the one semantic --wk-* token tier, mapped into
+ * Tailwind. See spec #21 "Theming and accessibility" and issue #17.
+ *
+ * Brand hex values appear only as token values; there is no primitive palette. Components and
+ * module /web packages use token utilities only and never define colours. Light theme only:
+ * dark mode, when it comes, is one block of --wk-* overrides.
+ */
+@import "@fontsource-variable/nunito-sans";
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  --wk-bg: #f7f8f3;
+  --wk-surface: #ffffff;
+  --wk-text: #20332f;
+  --wk-text-muted: #60736f;
+
+  --wk-primary: #247a65;
+  --wk-primary-hover: #1e6654;
+  --wk-on-primary: #ffffff;
+
+  /* Decorative only (cards, dividers, gridlines). Controls identified by their border use border-strong. */
+  --wk-border: #dde5df;
+  --wk-border-strong: #7e8f8a;
+
+  --wk-focus: #247a65;
+  /* Applied at 50% as a background tint (bg-selected/50), always with a non-colour cue. */
+  --wk-selected: #b8e6ce;
+
+  --wk-error: #b3412e;
+  --wk-error-subtle: #fbebe7;
+  --wk-success: #1f6e4e;
+  --wk-success-subtle: #e3f3ea;
+  --wk-warning: #8a5a0b;
+  --wk-warning-subtle: #fcf1dc;
+  --wk-info: #2e6c8c;
+  --wk-info-subtle: #e5f1f7;
+
+  --wk-chart-series: var(--wk-primary);
+  --wk-chart-goal: #8a5a0b;
+  --wk-chart-grid: var(--wk-border);
+
+  --wk-font-heading: "Nunito Sans Variable", "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
+  --wk-font-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Dark surfaces scope their own focus colour so the ring stays visible. */
+.surface-brand {
+  --wk-focus: #b8e6ce;
+}
+
+/* `inline` makes utilities reference var(--wk-*) directly, so a scoped override (e.g.
+   .surface-brand) reaches every utility. `--color-*: initial` wipes Tailwind's default palette:
+   white, black and gray-* do not exist. */
+@theme inline {
+  --color-*: initial;
+
+  --color-bg: var(--wk-bg);
+  --color-surface: var(--wk-surface);
+  --color-text: var(--wk-text);
+  --color-text-muted: var(--wk-text-muted);
+  --color-primary: var(--wk-primary);
+  --color-primary-hover: var(--wk-primary-hover);
+  --color-on-primary: var(--wk-on-primary);
+  --color-border: var(--wk-border);
+  --color-border-strong: var(--wk-border-strong);
+  --color-focus: var(--wk-focus);
+  --color-selected: var(--wk-selected);
+  --color-error: var(--wk-error);
+  --color-error-subtle: var(--wk-error-subtle);
+  --color-success: var(--wk-success);
+  --color-success-subtle: var(--wk-success-subtle);
+  --color-warning: var(--wk-warning);
+  --color-warning-subtle: var(--wk-warning-subtle);
+  --color-info: var(--wk-info);
+  --color-info-subtle: var(--wk-info-subtle);
+  --color-chart-series: var(--wk-chart-series);
+  --color-chart-goal: var(--wk-chart-goal);
+  --color-chart-grid: var(--wk-chart-grid);
+
+  --font-heading: var(--wk-font-heading);
+  --font-body: var(--wk-font-body);
+  --font-sans: var(--wk-font-body);
+}
+
+@layer base {
+  body {
+    background-color: var(--wk-bg);
+    color: var(--wk-text);
+    font-family: var(--wk-font-body);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--wk-font-heading);
+    line-height: 1.25;
+  }
+
+  /* The only focus style: no component sets its own outline. */
+  :focus-visible {
+    outline: 2px solid var(--wk-focus);
+    outline-offset: 2px;
+  }
+}
