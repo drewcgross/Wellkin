@@ -43,7 +43,7 @@ function storageWith(devUser: string | null) {
 test("a call posts its input to the capability's route and returns the ok Result", async () => {
   const { fetch, sent } = stubFetch(200, {
     ok: true,
-    value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" },
+    value: { unitSystem: "imperial", timeZone: "Pacific/Auckland", version: 1 },
   });
   const client = createClient({ fetch });
 
@@ -51,7 +51,7 @@ test("a call posts its input to the capability's route and returns the ok Result
 
   expect(result).toEqual({
     ok: true,
-    value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" },
+    value: { unitSystem: "imperial", timeZone: "Pacific/Auckland", version: 1 },
   });
   expect(sent).toHaveLength(1);
   expect(sent[0]?.url).toBe("/api/capabilities/core/prefs/get");

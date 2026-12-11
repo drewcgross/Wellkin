@@ -11,6 +11,7 @@ import { appCatalogue } from "../../modules.ts";
 import { routes } from "../routes.tsx";
 
 const USER_GET = "/api/capabilities/core/user/get";
+const PREFS_GET = "/api/capabilities/core/prefs/get";
 const LIST_MEASURES = "/api/capabilities/modules/biometrics/listMeasures";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
@@ -37,6 +38,12 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(USER_GET, () => HttpResponse.json({ ok: true, value: { displayName: "Ada" } })),
+      http.post(PREFS_GET, () =>
+        HttpResponse.json({
+          ok: true,
+          value: { unitSystem: "metric", timeZone: "UTC", version: 1 },
+        }),
+      ),
       http.post(LIST_MEASURES, () => HttpResponse.json({ ok: true, value: measureList() })),
     );
   },

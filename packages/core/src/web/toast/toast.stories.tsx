@@ -85,3 +85,32 @@ export const ErrorWithRetry = meta.story({
     await waitFor(() => expect(message).not.toBeInTheDocument());
   },
 });
+
+const reload = fn();
+
+// A conflict cannot be retried as-is: the toast offers Reload to fetch the latest version.
+export const ConflictWithReload = meta.story({
+  name: "Conflict with Reload",
+  beforeEach: () => {
+    reload.mockClear();
+  },
+  render: () => (
+    <>
+      <Toaster />
+      <Button onClick={() => toast.error(errorToastText("conflict"), { onReload: reload })}>
+        Save
+      </Button>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const toastRegion = region();
+    const message = await within(toastRegion).findByText(
+      "This changed since you opened it. Reload to see the latest version.",
+    );
+    await expect(within(toastRegion).queryByRole("button", { name: "Retry" })).toBeNull();
+    await userEvent.click(within(toastRegion).getByRole("button", { name: "Reload" }));
+    await expect(reload).toHaveBeenCalledOnce();
+    await waitFor(() => expect(message).not.toBeInTheDocument());
+  },
+});

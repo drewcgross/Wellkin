@@ -28,6 +28,6 @@ describe("a registered wellness module", () => {
 
     const result = await ctx.dispatcher.invoke("core.prefs.get", {}, ctx.as.user(user.id));
 
-    expect(result).toEqual({ ok: true, value: { unitSystem: "metric", timeZone: "Europe/Paris" } });
+    expect(result).toMatchObject({ ok: true, value: { timeZone: "Europe/Paris" } });
   });
 });

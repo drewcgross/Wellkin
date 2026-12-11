@@ -74,7 +74,7 @@ describe("HTTP transport", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       ok: true,
-      value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" },
+      value: { unitSystem: "imperial", timeZone: "Pacific/Auckland", version: 1 },
     });
   });
 
