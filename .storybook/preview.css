@@ -1,0 +1,5 @@
+/* Stories see what the app sees: core's theme, and Tailwind scanning the component sources. */
+@import "../packages/core/theme.css";
+@source "../packages";
+@source "../modules";
+@source "../apps";

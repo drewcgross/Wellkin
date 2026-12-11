@@ -12,9 +12,10 @@ Wellkin is an extensible personal wellness platform: a core framework that welln
 
 ```sh
 pnpm install
+pnpm exec playwright install chromium
 ```
 
-This also installs the git pre-commit hook.
+This also installs the git pre-commit hook. Chromium runs the Storybook stories as tests.
 
 ## Check
 
@@ -22,11 +23,11 @@ This also installs the git pre-commit hook.
 pnpm check
 ```
 
-Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes.
+Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest: `unit`, and `storybook`, which runs every story in Chromium with axe checks), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes.
 
 ## Run
 
-Nothing runs yet: the repo has the baseline toolchain and the first core module only. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
+Only Storybook runs so far: `pnpm storybook` serves the component stories at http://localhost:6006. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
 
 ## Docs
 

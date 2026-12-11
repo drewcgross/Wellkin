@@ -1,7 +1,9 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!pnpm-lock.yaml", "!**/*.md"] },
+  "files": {
+    "includes": ["**", "!pnpm-lock.yaml", "!**/*.md", "!.storybook/public/mockServiceWorker.js"]
+  },
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

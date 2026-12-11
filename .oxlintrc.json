@@ -13,7 +13,8 @@
     "typescript/no-misused-promises": "error",
     "typescript/await-thenable": "error",
     "typescript/switch-exhaustiveness-check": "error",
-    "import/no-cycle": "error"
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**"]
+  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"]
 }
