@@ -13,3 +13,11 @@ Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-huma
 ### Domain docs
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
+
+## Before a change is complete
+
+Run `pnpm check`. A change is complete only when it passes; the pre-commit hook runs the same gates on staged files.
+
+- `CODING_STANDARDS.md`: rules every change follows. Read before writing or reviewing code.
+- `GLOSSARY.md`: domain vocabulary. Use its terms in code, docs and tickets.
+- `docs/adr/`: hard-to-reverse decisions and why. Read before changing architecture, boundaries or tooling.

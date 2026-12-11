@@ -1,0 +1,36 @@
+# Wellkin
+
+Wellkin is an extensible personal wellness platform: a core framework that wellness modules plug into (Biometrics and Goals first), designed so AI agents can later act through the same authorized capabilities as the website. v1 runs locally on seeded mock data.
+
+## Prerequisites
+
+- Node.js 26 (see `.nvmrc`)
+- pnpm 12 (`npm i -g pnpm@12.29.0`; Node 26 ships without corepack)
+- Docker Desktop with Linux containers, for the dev Postgres and integration tests
+
+## Install
+
+```sh
+pnpm install
+```
+
+This also installs the git pre-commit hook.
+
+## Check
+
+```sh
+pnpm check
+```
+
+Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes.
+
+## Run
+
+Nothing runs yet: the repo has the baseline toolchain and the first core module only. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
+
+## Docs
+
+- `GLOSSARY.md`: domain vocabulary
+- `CODING_STANDARDS.md`: rules every change follows
+- `docs/adr/`: architecture decisions
+- `AGENTS.md`: instructions for coding agents

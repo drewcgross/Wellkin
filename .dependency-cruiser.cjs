@@ -1,0 +1,67 @@
+// Import boundaries from the wellness module contract (issue #6) and ADR 0006 (package entrypoints):
+// a package's root files are its public entrypoints; everything under src/ is internal.
+/** @type {import('dependency-cruiser').IConfiguration} */
+module.exports = {
+  forbidden: [
+    {
+      name: "no-reaching-into-internals",
+      comment: "Import another package only through its public entrypoints, never its src/.",
+      severity: "error",
+      from: { path: "^(apps|packages|modules)/([^/]+)/" },
+      to: { path: "^(apps|packages|modules)/([^/]+)/src/", pathNot: "^$1/$2/" },
+    },
+    {
+      name: "no-module-to-module",
+      comment:
+        "Wellness modules never import each other; discover via the registry, call via ctx.invoke.",
+      severity: "error",
+      from: { path: "^modules/([^/]+)/" },
+      to: { path: "^modules/", pathNot: "^modules/$1/" },
+    },
+    {
+      name: "core-does-not-import-modules",
+      comment:
+        "Core and shared packages never import wellness modules; only apps/ (composition roots) may.",
+      severity: "error",
+      from: { path: "^packages/" },
+      to: { path: "^modules/" },
+    },
+    {
+      name: "web-does-not-import-server",
+      comment: "Web code never imports server code (ADR 0003).",
+      severity: "error",
+      from: { path: "^(apps|packages|modules)/[^/]+/(web\\.tsx?$|src/web/)" },
+      to: { path: "^(apps|packages|modules)/[^/]+/(server\\.ts$|src/server/)" },
+    },
+    {
+      name: "dev-seed-uses-seed-entries-only",
+      comment: "The dev-seed package may import modules only through their seed entrypoint.",
+      severity: "error",
+      from: { path: "^packages/dev-seed/" },
+      to: { path: "^modules/", pathNot: "^modules/[^/]+/seed\\.ts$" },
+    },
+    {
+      name: "no-circular",
+      severity: "error",
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: "not-to-unresolvable",
+      severity: "error",
+      from: {},
+      to: { couldNotResolve: true },
+    },
+  ],
+  options: {
+    includeOnly: "^(apps|packages|modules)/",
+    doNotFollow: { path: "node_modules" },
+    exclude: { path: "(^|/)(node_modules|dist|coverage)/" },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: "tsconfig.json" },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "require", "node", "default", "types"],
+    },
+  },
+};
