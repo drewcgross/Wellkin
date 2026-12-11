@@ -1,0 +1,85 @@
+import { coreCapabilities } from "../capability/core-capabilities.ts";
+import type { Capability, Principal } from "../capability/capability.ts";
+import { createDispatcher, type Dispatcher, type Invocation } from "../capability/dispatcher.ts";
+import { createRegistry } from "../capability/registry.ts";
+import type { Database } from "../db/database.ts";
+import { type IdGenerator, sequentialIds } from "../ids/ids.ts";
+import type { Logger } from "../log/logger.ts";
+import { type Clock, fixedClock } from "../time/clock.ts";
+import { type User, UnitSystem } from "../user/user.ts";
+import { findUserById, type NewUser, insertUser } from "../user/user-store.ts";
+import { createTestDatabase } from "./test-database.ts";
+
+export interface LogLine {
+  level: "info" | "error";
+  message: string;
+  fields: Record<string, unknown>;
+}
+
+export interface TestContextOptions {
+  /** Added to core's own capabilities, e.g. a module's under test. */
+  capabilities?: readonly Capability[];
+  /** Defaults to 2026-03-01T09:30:00Z. */
+  now?: Date;
+}
+
+export interface TestContext {
+  dispatcher: Dispatcher;
+  db: Database;
+  clock: Clock;
+  ids: IdGenerator;
+  /** Every line the dispatcher logged, in order. */
+  logs: LogLine[];
+  /** Stores a user with persona-neutral defaults for any field not given. */
+  createUser(overrides?: Partial<NewUser>): Promise<User>;
+  /** Invocations acting on `userId` as each kind of principal. */
+  as: Record<Principal["kind"], (userId: string) => Invocation>;
+}
+
+/** An invocation by a `kind` principal on `userId`; a user principal is that user. */
+function acting(kind: Principal["kind"], principalId?: string) {
+  return (userId: string): Invocation => ({
+    principal: { kind, id: principalId ?? userId },
+    subject: { kind: "user", userId },
+  });
+}
+
+/**
+ * Dispatcher, database, user factory and fixed clock for one integration test file.
+ * Call once at the top of an `*.int.test.ts` file, like `createTestDatabase`.
+ */
+export async function createTestContext(options: TestContextOptions = {}): Promise<TestContext> {
+  const { db } = await createTestDatabase();
+  const clock = fixedClock(options.now ?? new Date("2026-03-01T09:30:00Z"));
+  const ids = sequentialIds(clock);
+  const logs: LogLine[] = [];
+  const logger: Logger = {
+    info: (fields, message) => logs.push({ level: "info", message, fields }),
+    error: (fields, message) => logs.push({ level: "error", message, fields }),
+  };
+  const registry = createRegistry([...coreCapabilities, ...(options.capabilities ?? [])]);
+
+  return {
+    dispatcher: createDispatcher({ db, registry, clock, ids, logger }),
+    db,
+    clock,
+    ids,
+    logs,
+    async createUser(overrides = {}) {
+      const id = await insertUser(
+        db,
+        { clock, ids },
+        { displayName: "Test user", unitSystem: UnitSystem.Metric, timeZone: "UTC", ...overrides },
+      );
+      const user = await findUserById(db, id);
+      if (!user) throw new Error(`User ${id} was not stored`);
+      return user;
+    },
+    as: {
+      user: acting("user"),
+      agent: acting("agent", "test-agent"),
+      system: acting("system", "test-system"),
+      seed: acting("seed", "test-seed"),
+    },
+  };
+}

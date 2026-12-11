@@ -6,6 +6,12 @@ import * as schema from "./schema.ts";
 
 export type Database = NodePgDatabase<typeof schema>;
 
+/** An open transaction; capability handlers only ever see one. */
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
+/** Either a pooled handle or an open transaction, for store functions used by both. */
+export type Queryable = Database | Transaction;
+
 export interface DatabaseConnection {
   db: Database;
   close: () => Promise<void>;

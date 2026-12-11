@@ -15,3 +15,5 @@ export type {
 export { LOCALE } from "./src/text/locale.ts";
 export { convertQuantity } from "./src/units/convert.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";
+export type { CapabilityFailure, Result } from "./src/capability/result.ts";
+export { CapabilityError, ErrorCode } from "./src/capability/result.ts";
