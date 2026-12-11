@@ -2,13 +2,9 @@ import { Hono } from "hono";
 import type { Dispatcher, Invocation } from "../capability/dispatcher.ts";
 import type { CapabilityRegistry } from "../capability/registry.ts";
 import { ErrorCode, type Result } from "../capability/result.ts";
+import { TracingHeader } from "./headers.ts";
 import { CAPABILITY_PREFIX, capabilityRoute } from "./openapi.ts";
 import type { PrincipalResolver } from "./principal.ts";
-
-export const TracingHeader = {
-  Correlation: "x-correlation-id",
-  Invocation: "x-invocation-id",
-} as const;
 
 type Status = 200 | 201 | 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503;
 

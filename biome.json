@@ -8,7 +8,8 @@
       "!**/*.md",
       "!**/migrations/meta",
       "!.storybook/public/mockServiceWorker.js",
-      "!apps/server/openapi.json"
+      "!apps/server/openapi.json",
+      "!**/*.gen.ts"
     ]
   },
   "formatter": {

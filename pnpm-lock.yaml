@@ -278,6 +278,12 @@ importers:
         specifier: 5.0.1
         version: 5.0.1
 
+  packages/client:
+    dependencies:
+      '@wellkin/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/core:
     dependencies:
       '@fontsource-variable/inter':

@@ -2,7 +2,7 @@ import { createRoute, OpenAPIHono, type RouteConfig, z } from "@hono/zod-openapi
 import type { Capability } from "../capability/capability.ts";
 import type { CapabilityRegistry } from "../capability/registry.ts";
 import { ErrorCode } from "../capability/result.ts";
-import { DEV_USER_HEADER } from "./principal.ts";
+import { DEV_USER_HEADER } from "./headers.ts";
 
 export const CAPABILITY_PREFIX = "/api/capabilities";
 

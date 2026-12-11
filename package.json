@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "api:lint": "redocly lint apps/server/openapi.json --format=stylish",
-    "api:update": "vitest run --project unit apps/server/openapi.test.ts --update",
+    "api:update": "vitest run --project unit apps/server/openapi.test.ts apps/server/client.test.ts --update",
     "deps": "depcruise . --config .dependency-cruiser.cjs",
     "theme": "node scripts/check-theme-values.ts",
     "storybook": "storybook dev --port 6006",

@@ -38,7 +38,8 @@ export { createApi } from "./src/http/api.ts";
 export type { AuthEnv } from "./src/http/auth-mode.ts";
 export { AuthMode, authModeFrom } from "./src/http/auth-mode.ts";
 export type { HttpAppDeps } from "./src/http/http-app.ts";
-export { createHttpApp, statusFor, TracingHeader } from "./src/http/http-app.ts";
+export { createHttpApp, statusFor } from "./src/http/http-app.ts";
+export { generateClientSource } from "./src/http/client-codegen.ts";
 export {
   CAPABILITY_PREFIX,
   capabilityPath,
@@ -47,4 +48,4 @@ export {
   openApiDocument,
 } from "./src/http/openapi.ts";
 export type { PrincipalResolver } from "./src/http/principal.ts";
-export { DEV_USER_HEADER, devPrincipalResolver } from "./src/http/principal.ts";
+export { devPrincipalResolver } from "./src/http/principal.ts";

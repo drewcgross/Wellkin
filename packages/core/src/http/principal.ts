@@ -2,6 +2,7 @@ import type { Principal } from "../capability/capability.ts";
 import { PrincipalKind } from "../capability/capability.ts";
 import type { Queryable } from "../db/database.ts";
 import { findUserById } from "../user/user-store.ts";
+import { DEV_USER_HEADER } from "./headers.ts";
 
 /**
  * Establishes who is calling, from the request alone. `null` means unidentified: the
@@ -9,8 +10,6 @@ import { findUserById } from "../user/user-store.ts";
  * later; nothing else changes.
  */
 export type PrincipalResolver = (request: Request) => Promise<Principal | null>;
-
-export const DEV_USER_HEADER = "x-wellkin-dev-user";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

@@ -23,3 +23,12 @@ export { convertQuantity } from "./src/units/convert.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";
 export type { CapabilityFailure, Result } from "./src/capability/result.ts";
 export { CapabilityError, ErrorCode } from "./src/capability/result.ts";
+export { DEV_USER_HEADER, TracingHeader } from "./src/http/headers.ts";
+export type {
+  CapabilityClient,
+  CapabilityClientOptions,
+  CapabilityRoutes,
+  CapabilityTypes,
+  InvokeOptions,
+} from "./src/client/capability-client.ts";
+export { createCapabilityClient, DEV_USER_STORAGE_KEY } from "./src/client/capability-client.ts";
