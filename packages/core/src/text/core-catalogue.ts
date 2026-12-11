@@ -1,8 +1,12 @@
 // English is the source of truth for core's UI text and, through `as const`, its key type.
 export const coreCatalogue = {
   "core.actions.cancel": "Cancel",
+  "core.actions.discard": "Discard",
   "core.actions.dismiss": "Dismiss",
+  "core.actions.reload": "Reload",
   "core.actions.retry": "Retry",
+  "core.actions.save": "Save",
+  "core.actions.saving": "Saving…",
   "core.actions.tryAgain": "Try again",
   "core.frame.skipToMain": "Skip to main content",
   "core.frame.wordmark": "Wellkin",
@@ -14,6 +18,20 @@ export const coreCatalogue = {
   "core.pageLoad.failed": "Couldn't load this page",
   "core.pageLoad.dataSafe": "Something went wrong while loading. Your data is safe.",
   "core.settings.title": "Settings",
+  "core.settings.units": "Units",
+  "core.settings.metric": "Metric",
+  "core.settings.metricUnits": "kg, cm",
+  "core.settings.imperial": "Imperial",
+  "core.settings.imperialUnits": "lb, in",
+  "core.settings.unitsNote":
+    "Changes how values are shown and entered. Body fat is always %. Stored readings are never converted.",
+  "core.settings.timeZone": "Time zone",
+  "core.settings.timeZoneOption": "{zone} ({offset})",
+  "core.settings.useDeviceTimeZone": "Use this device's ({zone})",
+  "core.settings.timeZoneNote":
+    "Used for days, dates and chart ranges. Readings keep the moment they were taken.",
+  "core.settings.unsaved": "Unsaved changes",
+  "core.settings.saved": "Settings saved",
   "core.toast.region": "Notifications",
   "core.toast.conflict": "This changed since you opened it. Reload to see the latest version.",
   "core.toast.unavailable": "This part of Wellkin isn't available right now. Your data is safe.",

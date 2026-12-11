@@ -17,6 +17,20 @@ export interface Capabilities {
     output: {
       unitSystem: "metric" | "imperial";
       timeZone: string;
+      version: number;
+    };
+  };
+  /** Change the user's preferences: the unit system they see and enter measures in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version. */
+  "core.prefs.update": {
+    input: {
+      unitSystem: "metric" | "imperial";
+      timeZone: string;
+      expectedVersion: number;
+    };
+    output: {
+      unitSystem: "metric" | "imperial";
+      timeZone: string;
+      version: number;
     };
   };
   /** Get the user's profile: the display name they chose, used to greet and address them. */
@@ -32,6 +46,10 @@ export const capabilityRoutes = {
   "core.prefs.get": {
     path: "/api/capabilities/core/prefs/get",
     kind: "query",
+  },
+  "core.prefs.update": {
+    path: "/api/capabilities/core/prefs/update",
+    kind: "command",
   },
   "core.user.get": {
     path: "/api/capabilities/core/user/get",

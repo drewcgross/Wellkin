@@ -1,11 +1,115 @@
-import { useText } from "@wellkin/core/web";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type CoreCatalogue, type DescriptorOf, type ErrorCode, systemClock } from "@wellkin/core";
+import { Button, errorToastText, PageLoad, toast, useText } from "@wellkin/core/web";
+import type { Capabilities } from "@wellkin/client";
+import { LoaderCircle } from "lucide-react";
+import { useState } from "react";
+import { client, FailedResult, valueOf } from "../api.ts";
+import { prefsQuery } from "../prefs-query.ts";
+import { TimeZoneField } from "./time-zone-field.tsx";
+import { UnitSystemField } from "./unit-system-field.tsx";
 
-// Placeholder until the settings form lands (spec #21 "Settings"); the gear needs a destination.
+type Prefs = Capabilities["core.prefs.get"]["output"];
+type Draft = Pick<Prefs, "unitSystem" | "timeZone">;
+type CoreText = DescriptorOf<CoreCatalogue>;
+
 export function Settings() {
   const text = useText();
+  const prefs = useQuery(prefsQuery());
   return (
     <div className="max-w-3xl">
-      <h1 className="text-3xl">{text({ key: "core.settings.title" })}</h1>
+      <PageLoad query={prefs}>
+        {(saved) => (
+          <>
+            <h1 className="mb-6 text-3xl">
+              {text({ key: "core.settings.title" } satisfies CoreText)}
+            </h1>
+            <SettingsForm saved={saved} />
+          </>
+        )}
+      </PageLoad>
     </div>
+  );
+}
+
+/**
+ * One form over the saved prefs. Edits live in a draft until Save; with no draft the form shows
+ * the saved values, so a refetch is reflected unless the user is mid-edit.
+ */
+function SettingsForm({ saved }: { saved: Prefs }) {
+  const text = useText();
+  const say = (descriptor: CoreText) => text(descriptor);
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  // Read once per visit: labels and the device shortcut need not track the clock live.
+  const [{ now, deviceTimeZone }] = useState(() => ({
+    now: systemClock.now(),
+    deviceTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }));
+  const shown = draft ?? { unitSystem: saved.unitSystem, timeZone: saved.timeZone };
+  const dirty = shown.unitSystem !== saved.unitSystem || shown.timeZone !== saved.timeZone;
+
+  const reload = () => {
+    setDraft(null);
+    void queryClient.invalidateQueries({ queryKey: prefsQuery().queryKey });
+  };
+
+  const save = useMutation({
+    mutationFn: (prefs: Draft) =>
+      valueOf(client.invoke("core.prefs.update", { ...prefs, expectedVersion: saved.version })),
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(prefsQuery().queryKey, updated);
+      setDraft(null);
+      toast.success({ key: "core.settings.saved" } satisfies CoreText);
+      // Every cached value was shaped by the old units or timezone; refetch them all.
+      await queryClient.invalidateQueries();
+    },
+    onError: (error, prefs) => {
+      const code: ErrorCode = error instanceof FailedResult ? error.failure.code : "internal";
+      if (code === "conflict") toast.error(errorToastText(code), { onReload: reload });
+      else toast.error(errorToastText(code), { onRetry: () => save.mutate(prefs) });
+    },
+  });
+  const saving = save.isPending;
+
+  return (
+    <form
+      className="border-border bg-surface divide-border divide-y rounded-lg border"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate(shown);
+      }}
+    >
+      <fieldset disabled={saving} className="divide-border divide-y">
+        <div className="p-6">
+          <UnitSystemField
+            value={shown.unitSystem}
+            onChange={(unitSystem) => setDraft({ ...shown, unitSystem })}
+          />
+        </div>
+        <div className="p-6">
+          <TimeZoneField
+            value={shown.timeZone}
+            onChange={(timeZone) => setDraft({ ...shown, timeZone })}
+            deviceTimeZone={deviceTimeZone}
+            now={now}
+          />
+        </div>
+      </fieldset>
+      <div
+        className={`flex items-center justify-end gap-3 rounded-b-lg p-4 ${dirty ? "bg-warning-subtle" : "bg-bg"}`}
+      >
+        <p role="status" className="mr-auto font-semibold">
+          {dirty && say({ key: "core.settings.unsaved" })}
+        </p>
+        <Button variant="secondary" disabled={!dirty || saving} onClick={() => setDraft(null)}>
+          {say({ key: "core.actions.discard" })}
+        </Button>
+        <Button type="submit" disabled={!dirty || saving}>
+          {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+          {say({ key: saving ? "core.actions.saving" : "core.actions.save" })}
+        </Button>
+      </div>
+    </form>
   );
 }

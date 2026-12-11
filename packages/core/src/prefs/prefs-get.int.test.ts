@@ -4,14 +4,14 @@ import { createTestContext } from "../../testing.ts";
 const ctx = await createTestContext();
 
 describe("core.prefs.get", () => {
-  test("returns the acting user's unit system and timezone", async () => {
+  test("returns the acting user's unit system, timezone and version", async () => {
     const user = await ctx.createUser({ unitSystem: "imperial", timeZone: "Pacific/Auckland" });
 
     const result = await ctx.dispatcher.invoke("core.prefs.get", {}, ctx.as.user(user.id));
 
     expect(result).toEqual({
       ok: true,
-      value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" },
+      value: { unitSystem: "imperial", timeZone: "Pacific/Auckland", version: 1 },
     });
   });
 
@@ -56,7 +56,10 @@ describe("core.prefs.get", () => {
 
     const result = await ctx.dispatcher.invoke("core.prefs.get", {}, ctx.as.system(user.id));
 
-    expect(result).toEqual({ ok: true, value: { unitSystem: "metric", timeZone: "Asia/Tokyo" } });
+    expect(result).toEqual({
+      ok: true,
+      value: { unitSystem: "metric", timeZone: "Asia/Tokyo", version: 1 },
+    });
   });
 
   test("returns not_found for a subject user that does not exist", async () => {
