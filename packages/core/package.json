@@ -5,5 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./index.ts"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@schummar/icu-type-parser": "1.29.0",
+    "intl-messageformat": "12.2.1"
   }
 }
