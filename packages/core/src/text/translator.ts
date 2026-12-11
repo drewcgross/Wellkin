@@ -48,8 +48,44 @@ export type TranslatorOptions<C extends Catalogue> = { bundled: C } & (
  * A key missing from the bundled catalogue is a programming error and throws.
  */
 export function createTranslator<C extends Catalogue>(options: TranslatorOptions<C>): Translate<C> {
-  const { bundled, overrides = [], warn } = options;
-  return (key, ...[values]) => {
+  const resolve = createResolver(options);
+  return (key, ...[values]) => resolve(key, values);
+}
+
+/**
+ * User-visible copy as data: a catalogue key plus its ICU values, never a raw string (spec #21
+ * "Descriptor APIs"). Type descriptors with `DescriptorOf<typeof catalogue>` where they are
+ * created; shared UI accepts any owner's.
+ */
+export interface TextDescriptor {
+  key: string;
+  values?: Readonly<Record<string, unknown>> | undefined;
+}
+
+/** A descriptor whose key and values are checked against one catalogue. */
+export type DescriptorOf<C extends Catalogue> = {
+  [K in MessageKey<C>]: keyof MessageValues<C, K> extends never
+    ? { key: K; values?: undefined }
+    : { key: K; values: MessageValues<C, K> };
+}[MessageKey<C>];
+
+export type RenderText = (descriptor: TextDescriptor) => string;
+
+/** Renders descriptors exactly as `createTranslator` renders keys, with the same fallbacks. */
+export function createTextRenderer<C extends Catalogue>(options: TranslatorOptions<C>): RenderText {
+  const resolve = createResolver(options);
+  return ({ key, values }) => resolve(key, values);
+}
+
+function createResolver<C extends Catalogue>({
+  bundled,
+  overrides = [],
+  warn,
+}: TranslatorOptions<C>): (
+  key: string,
+  values: Readonly<Record<string, unknown>> | undefined,
+) => string {
+  return (key, values) => {
     let supplied = false;
     for (const source of overrides) {
       const message = source.messages[key];
@@ -68,6 +104,6 @@ export function createTranslator<C extends Catalogue>(options: TranslatorOptions
   };
 }
 
-function format(message: string, values: Record<string, unknown> | undefined): string {
+function format(message: string, values: Readonly<Record<string, unknown>> | undefined): string {
   return String(new IntlMessageFormat(message, LOCALE).format(values));
 }

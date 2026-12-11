@@ -1,12 +1,18 @@
 // Public entrypoint of @wellkin/core. Everything under src/ is internal.
+export { ruleViolationDetails } from "./src/capability/rule-violation.ts";
+export type { RuleViolationDetails } from "./src/capability/rule-violation.ts";
 export { checkCatalogues } from "./src/text/conformance.ts";
 export type { CatalogueProblem, OwnedCatalogue } from "./src/text/conformance.ts";
 export { coreCatalogue } from "./src/text/core-catalogue.ts";
-export { createTranslator } from "./src/text/translator.ts";
+export type { CoreCatalogue } from "./src/text/core-catalogue.ts";
+export { createTextRenderer, createTranslator } from "./src/text/translator.ts";
 export type {
   Catalogue,
+  DescriptorOf,
   MessageKey,
   MessageValues,
+  RenderText,
+  TextDescriptor,
   TextFallback,
   TextSource,
   Translate,
