@@ -7,7 +7,7 @@ export function Home() {
   const user = useQuery(currentUserQuery());
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
+    <div className="max-w-3xl">
       <PageLoad query={user}>
         {({ displayName }) => (
           <h1 className="text-3xl">
@@ -15,6 +15,6 @@ export function Home() {
           </h1>
         )}
       </PageLoad>
-    </main>
+    </div>
   );
 }

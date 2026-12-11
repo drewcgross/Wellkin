@@ -289,6 +289,9 @@ importers:
       '@wellkin/core':
         specifier: workspace:*
         version: link:../../packages/core
+      lucide-react:
+        specifier: 1.89.0
+        version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1

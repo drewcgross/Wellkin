@@ -2,11 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster } from "@wellkin/core/web";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import { Home } from "./home/home.tsx";
+import { routes } from "./routes.tsx";
 
 // Data mode for its route objects only: no loaders or actions (ADR 0004). TanStack Query owns
 // all data.
-const router = createBrowserRouter([{ path: "/", Component: Home }]);
+const router = createBrowserRouter(routes);
 
 const queryClient = new QueryClient();
 
