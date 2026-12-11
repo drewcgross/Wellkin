@@ -1,0 +1,166 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Wellkin capability API",
+    "version": "1",
+    "description": "Every capability as RPC over HTTP (ADR 0005). Generated from the capability registry; never edit by hand."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "devUser": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "devUser": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-wellkin-dev-user",
+        "description": "Dev only (`WELLKIN_AUTH=dev`): the acting user's id."
+      }
+    },
+    "schemas": {
+      "Failure": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "invalid_input",
+                  "unauthenticated",
+                  "forbidden",
+                  "not_found",
+                  "conflict",
+                  "rule_violation",
+                  "unavailable",
+                  "internal"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "Developer English; never shown to users."
+              },
+              "details": {}
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "ok",
+          "error"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/api/capabilities/core/prefs/get": {
+      "post": {
+        "operationId": "core.prefs.get",
+        "summary": "core.prefs.get",
+        "tags": [
+          "core"
+        ],
+        "description": "Get the user's preferences: the unit system they see and enter measures in, and their IANA timezone, which sets their day boundaries.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "unitSystem": {
+                          "type": "string",
+                          "enum": [
+                            "metric",
+                            "imperial"
+                          ]
+                        },
+                        "timeZone": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "unitSystem",
+                        "timeZone"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

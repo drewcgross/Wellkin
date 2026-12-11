@@ -2,9 +2,8 @@ import { Hono } from "hono";
 import type { Dispatcher, Invocation } from "../capability/dispatcher.ts";
 import type { CapabilityRegistry } from "../capability/registry.ts";
 import { ErrorCode, type Result } from "../capability/result.ts";
+import { CAPABILITY_PREFIX, capabilityRoute } from "./openapi.ts";
 import type { PrincipalResolver } from "./principal.ts";
-
-export const CAPABILITY_PREFIX = "/api/capabilities";
 
 export const TracingHeader = {
   Correlation: "x-correlation-id",
@@ -28,11 +27,6 @@ const STATUS_BY_CODE: Record<ErrorCode, Status> = {
 export function statusFor(result: Result<unknown>): Status {
   if (!result.ok) return STATUS_BY_CODE[result.error.code];
   return result.meta?.outcome === "created" ? 201 : 200;
-}
-
-/** `core.prefs.get` → `/api/capabilities/core/prefs/get`. */
-export function capabilityPath(capabilityId: string): string {
-  return `${CAPABILITY_PREFIX}/${capabilityId.replaceAll(".", "/")}`;
 }
 
 // Bounded and printable, because the caller's value is logged and stored on history rows.
@@ -78,7 +72,8 @@ export function createHttpApp(deps: HttpAppDeps): Hono {
   };
 
   for (const capability of deps.registry.list()) {
-    app.post(capabilityPath(capability.id), (c) => serve(capability.id, c.req.raw));
+    // The documented route, served unvalidated: validation is the dispatcher's.
+    app.post(capabilityRoute(capability).path, (c) => serve(capability.id, c.req.raw));
   }
   // Registered routes match first, so this only sees ids the registry lacks; the dispatcher
   // answers `unavailable`, indistinguishable from a dark module.

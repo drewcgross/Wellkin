@@ -23,7 +23,7 @@ This also installs the git pre-commit hook. Chromium runs the Storybook stories 
 pnpm check
 ```
 
-Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest: `unit`, and `storybook`, which runs every story in Chromium with axe checks), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes.
+Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest: `unit`, and `storybook`, which runs every story in Chromium with axe checks), the API contract lock (Redocly lint of the generated `apps/server/openapi.json`, plus a snapshot test that fails when the generated document drifts from it), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes; `pnpm api:update` regenerates the OpenAPI document after a capability change.
 
 ## Database
 

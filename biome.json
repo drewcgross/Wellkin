@@ -7,7 +7,8 @@
       "!pnpm-lock.yaml",
       "!**/*.md",
       "!**/migrations/meta",
-      "!.storybook/public/mockServiceWorker.js"
+      "!.storybook/public/mockServiceWorker.js",
+      "!apps/server/openapi.json"
     ]
   },
   "formatter": {

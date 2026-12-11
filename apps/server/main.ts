@@ -1,9 +1,7 @@
 // The Hono server composition root: assembles the registry and serves the capability API.
-// Wellness modules' capabilities join `coreCapabilities` here once they exist.
 import { serve } from "@hono/node-server";
 import {
   connectDatabase,
-  coreCapabilities,
   createApi,
   createDispatcher,
   createJsonLogger,
@@ -11,6 +9,7 @@ import {
   randomIds,
   systemClock,
 } from "@wellkin/core/server";
+import { serverCapabilities } from "./capabilities.ts";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -19,7 +18,7 @@ if (!databaseUrl) {
 
 const logger = createJsonLogger();
 const { db } = connectDatabase(databaseUrl);
-const registry = createRegistry(coreCapabilities);
+const registry = createRegistry(serverCapabilities);
 const dispatcher = createDispatcher({ db, registry, clock: systemClock, ids: randomIds, logger });
 // Throws before listening when the auth configuration is unsafe.
 const app = createApi({ env: process.env, db, registry, dispatcher });

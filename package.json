@@ -7,12 +7,14 @@
     "node": ">=26"
   },
   "scripts": {
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm deps && pnpm theme",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm api:lint && pnpm deps && pnpm theme",
     "format": "biome check --write .",
     "format:check": "biome check .",
     "lint": "oxlint --type-aware --deny-warnings",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "api:lint": "redocly lint apps/server/openapi.json --format=stylish",
+    "api:update": "vitest run --project unit apps/server/openapi.test.ts --update",
     "deps": "depcruise . --config .dependency-cruiser.cjs",
     "theme": "node scripts/check-theme-values.ts",
     "storybook": "storybook dev --port 6006",
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@redocly/cli": "2.90.0",
     "@storybook/addon-a11y": "11.0.3",
     "@storybook/addon-vitest": "11.0.3",
     "@storybook/react-vite": "11.0.3",
