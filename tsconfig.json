@@ -20,6 +20,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["apps", "packages", "modules", "*.ts", "*.mts"],
+  "include": ["apps", "packages", "modules", "scripts", "*.ts", "*.mts"],
   "exclude": ["**/node_modules", "**/dist"]
 }

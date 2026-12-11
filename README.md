@@ -24,9 +24,19 @@ pnpm check
 
 Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest), and import boundaries (dependency-cruiser). It must pass before a change is complete. `pnpm format` applies formatting fixes.
 
+## Database
+
+```sh
+cp .env.example .env
+docker compose up -d --wait   # local Postgres
+pnpm db:migrate               # applies core migrations; safe to re-run
+```
+
+Integration tests (`*.int.test.ts`) start their own Postgres with Testcontainers, so `pnpm check` needs Docker running but not the Compose database.
+
 ## Run
 
-Nothing runs yet: the repo has the baseline toolchain and the first core module only. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
+Nothing runs yet: the repo has the baseline toolchain and the core database only. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
 
 ## Docs
 

@@ -1,0 +1,6 @@
+// Public test kit of @wellkin/core: used by integration tests in every package.
+export type { IdGenerator } from "./src/ids/ids.ts";
+export { sequentialIds } from "./src/ids/ids.ts";
+export type { Clock } from "./src/time/clock.ts";
+export { fixedClock } from "./src/time/clock.ts";
+export { createTestDatabase } from "./src/testing/test-database.ts";

@@ -14,11 +14,13 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "deps": "depcruise . --config .dependency-cruiser.cjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "26.6.12",
+    "@wellkin/core": "workspace:*",
     "dependency-cruiser": "18.9.1",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
