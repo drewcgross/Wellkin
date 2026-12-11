@@ -2,6 +2,8 @@
 export { checkCatalogues } from "./src/text/conformance.ts";
 export type { CatalogueProblem, OwnedCatalogue } from "./src/text/conformance.ts";
 export { coreCatalogue } from "./src/text/core-catalogue.ts";
+export type { CoreCatalogue } from "./src/text/core-catalogue.ts";
+export type { TextDescriptor } from "./src/text/descriptor.ts";
 export { createTranslator } from "./src/text/translator.ts";
 export type {
   Catalogue,
