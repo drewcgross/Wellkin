@@ -9,7 +9,7 @@ export function DevToolbar() {
   const { persona } = useStore();
   const [open, setOpen] = useState(false);
   const nav = useNavigate();
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
   return (
     <div className="fixed right-3 bottom-3 z-[90] flex flex-col-reverse items-end text-[13px]" style={{ fontFamily: "ui-monospace, monospace" }}>
       <button
@@ -30,7 +30,9 @@ export function DevToolbar() {
                 onClick={() => {
                   switchUser(p.key); // real: localStorage + queryClient.clear()
                   setOpen(false);
-                  nav(`/${search}`);
+                  // Prototype-only: stay in Goals/Settings so variants stay comparable (real app returns Home, per #12).
+                  const section = pathname.match(/^\/(goals|settings)/)?.[0] ?? "";
+                  nav(`${section || "/"}${search.replace(/&?tab=past/, "")}`);
                 }}
                 className={`block w-full px-3 py-2 text-left hover:bg-zinc-800 ${p.key === persona.key ? "bg-zinc-800" : ""}`}
               >
