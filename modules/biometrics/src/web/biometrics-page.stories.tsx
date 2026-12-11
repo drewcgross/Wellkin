@@ -17,7 +17,7 @@ const LIST_READINGS = `${API}/modules/biometrics/listReadings`;
 const LOG_READING = `${API}/modules/biometrics/logReading`;
 const PREFS_GET = `${API}/core/prefs/get`;
 
-const listBody = z.object({ measure: z.string() });
+const listBody = z.object({ measure: z.string(), to: z.string().optional(), limit: z.number() });
 const logBody = z.object({
   id: z.string(),
   measure: z.literal("weight"),
@@ -78,12 +78,15 @@ function api(
     http.post(LIST_MEASURES, () => ok(measureList())),
     http.post(PREFS_GET, () => ok(prefs)),
     http.post(LIST_READINGS, async ({ request }) => {
-      const { measure } = listBody.parse(await request.json());
-      const latest = stored
-        .filter((reading) => reading.measure === measure)
+      const { measure, to, limit } = listBody.parse(await request.json());
+      // Never more than one page: the stories hold fewer readings than a page.
+      const newest = stored
+        .filter(
+          (reading) => reading.measure === measure && (to === undefined || reading.takenAt < to),
+        )
         .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt))
-        .slice(0, 1);
-      return ok(readingPage(...latest));
+        .slice(0, limit);
+      return ok(readingPage(...newest));
     }),
     http.post(LOG_READING, async ({ request }) => {
       const sentBody = await request.json();
@@ -137,7 +140,8 @@ export const MeasureSelected = meta.story({
 
     const detail = canvas.getByRole("region", { name: "Body fat" });
     await expect(within(detail).getByRole("heading", { level: 2 })).toHaveTextContent("Body fat");
-    await expect(await within(detail).findByText("22.5%")).toBeVisible();
+    // The latest value heads the detail and leads the readings list.
+    await waitFor(() => expect(within(detail).getAllByText("22.5%")).toHaveLength(2));
     await expect(within(detail).getByText("Latest, Mar 1, 2026")).toBeVisible();
     await expect(within(detail).getByRole("form", { name: "Quick log" })).toBeVisible();
   },
@@ -204,7 +208,7 @@ export const LogAReading = meta.story({
     await expect(within(form).getByRole("textbox", { name: "Weight" })).toHaveValue("");
 
     const detail = canvas.getByRole("region", { name: "Weight" });
-    await expect(await within(detail).findByText("180.4 lb")).toBeVisible();
+    await waitFor(() => expect(within(detail).getAllByText("180.4 lb")).toHaveLength(2));
     const list = canvas.getByRole("navigation", { name: "Measures" });
     await expect(within(list).getByRole("link", { name: /^Weight/ })).toHaveTextContent("180.4 lb");
   },

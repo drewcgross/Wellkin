@@ -92,6 +92,27 @@ describe("modules.biometrics.listReadings", () => {
     expect(third).toMatchObject({ ok: true, value: { items: [{ id: ids[4] }], nextCursor: null } });
   });
 
+  test("pages through readings taken at the same instant by id, without repeats or gaps", async () => {
+    const user = await ctx.createUser();
+    const ids = [];
+    for (let count = 0; count < 3; count += 1) {
+      ids.unshift(await log(user.id, "waist", 90, "cm", "2026-02-28T08:00:00.000Z"));
+    }
+
+    const firstPage = await pageOf(user.id, { measure: "waist", limit: 2 });
+    const secondPage = await pageOf(user.id, {
+      measure: "waist",
+      limit: 2,
+      cursor: firstPage.nextCursor,
+    });
+
+    expect(firstPage.items.map(({ id }) => id)).toEqual(ids.slice(0, 2));
+    expect(secondPage).toEqual({
+      items: [expect.objectContaining({ id: ids[2] })],
+      nextCursor: null,
+    });
+  });
+
   test("keeps only readings taken from `from` up to, not including, `to`", async () => {
     const user = await ctx.createUser();
     await log(user.id, "weight", 80, "kg", "2026-02-26T08:00:00.000Z");
@@ -107,12 +128,21 @@ describe("modules.biometrics.listReadings", () => {
     expect(result).toMatchObject({ ok: true, value: { items: [{ id: inside }] } });
   });
 
-  test("silently clamps a limit over the cap", async () => {
+  test("silently clamps a limit over the cap of 100", async () => {
     const user = await ctx.createUser();
+    for (let minute = 0; minute < 101; minute += 1) {
+      const takenAt = new Date(Date.UTC(2026, 1, 28, 8, minute)).toISOString();
+      await log(user.id, "weight", 80, "kg", takenAt);
+    }
 
-    const result = await list(user.id, { measure: "weight", limit: 100_000 });
+    const firstPage = await pageOf(user.id, { measure: "weight", limit: 100_000 });
+    const rest = await list(user.id, { measure: "weight", cursor: firstPage.nextCursor });
 
-    expect(result).toEqual({ ok: true, value: { items: [], nextCursor: null } });
+    expect(firstPage.items).toHaveLength(100);
+    expect(rest).toMatchObject({
+      ok: true,
+      value: { items: [{ takenAt: "2026-02-28T08:00:00.000Z" }], nextCursor: null },
+    });
   });
 
   test.each([
