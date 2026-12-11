@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/* Wellkin v0.1 prototype tokens (style guide section 07) + a few prototype-only additions marked "proto". */
+:root {
+  --wk-evergreen: #163b38;
+  --wk-primary: #247a65;
+  --wk-mint: #b8e6ce;
+  --wk-coral: #e98a79;
+  --wk-amber: #e9b65b;
+  --wk-sky: #83bbd5;
+  --wk-bg: #f7f8f3;
+  --wk-surface: #ffffff;
+  --wk-text: #20332f;
+  --wk-text-muted: #60736f;
+  --wk-border: #dde5df;
+  --wk-error: #b3412e; /* proto: coral fails text contrast, darker shade for errors */
+  --wk-font-heading: "Nunito Sans", system-ui, sans-serif;
+  --wk-font-body: "Inter", system-ui, sans-serif;
+}
+[data-theme="dark"] {
+  --wk-bg: #142824;
+  --wk-surface: #203b35;
+  --wk-text: #f0f6f1;
+  --wk-text-muted: #b3c6bd;
+  --wk-border: #39574e;
+  --wk-error: #f3a597;
+}
+
+@theme inline {
+  --color-evergreen: var(--wk-evergreen);
+  --color-primary: var(--wk-primary);
+  --color-mint: var(--wk-mint);
+  --color-coral: var(--wk-coral);
+  --color-amber: var(--wk-amber);
+  --color-sky: var(--wk-sky);
+  --color-bg: var(--wk-bg);
+  --color-surface: var(--wk-surface);
+  --color-text: var(--wk-text);
+  --color-muted: var(--wk-text-muted);
+  --color-border: var(--wk-border);
+  --font-heading: var(--wk-font-heading);
+  --font-sans: var(--wk-font-body);
+}
+
+body {
+  background: var(--wk-bg);
+  color: var(--wk-text);
+  font-family: var(--wk-font-body);
+}
+h1, h2, h3 { font-family: var(--wk-font-heading); }
+
+@utility tabular { font-variant-numeric: tabular-nums; }
+@utility field {
+  display: block;
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--wk-border);
+  background: var(--wk-surface);
+  padding: 0 12px;
+  color: var(--wk-text);
+  &:focus-visible { outline: 2px solid var(--wk-primary); outline-offset: 1px; }
+  &[aria-invalid="true"] { border-color: var(--wk-error); }
+}
+@utility btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--wk-primary);
+  color: #fff;
+  font-weight: 600;
+  &:hover { filter: brightness(1.08); }
+  &:disabled { opacity: 0.7; }
+  &:focus-visible { outline: 2px solid var(--wk-primary); outline-offset: 2px; }
+}
+@utility btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--wk-border);
+  background: var(--wk-surface);
+  color: var(--wk-text);
+  font-weight: 600;
+  &:hover { border-color: var(--wk-primary); }
+}
+@utility card {
+  border-radius: 16px;
+  border: 1px solid var(--wk-border);
+  background: var(--wk-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
