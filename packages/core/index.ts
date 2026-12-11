@@ -19,6 +19,8 @@ export type {
   TranslatorOptions,
 } from "./src/text/translator.ts";
 export { LOCALE } from "./src/text/locale.ts";
+export { systemClock } from "./src/time/clock.ts";
+export type { Clock } from "./src/time/clock.ts";
 export { convertQuantity } from "./src/units/convert.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";
 export type { CapabilityFailure, Result } from "./src/capability/result.ts";
@@ -32,3 +34,6 @@ export type {
   InvokeOptions,
 } from "./src/client/capability-client.ts";
 export { createCapabilityClient, DEV_USER_STORAGE_KEY } from "./src/client/capability-client.ts";
+export { assertModuleIds, moduleSchema } from "./src/module/module-ids.ts";
+export { Dimension, UNITS_BY_DIMENSION } from "./src/units/dimension.ts";
+export type { Unit, UnitOf } from "./src/units/dimension.ts";

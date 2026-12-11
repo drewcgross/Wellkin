@@ -1,16 +1,22 @@
-import { useText } from "@wellkin/core/web";
+import { useText, type WebModuleNav } from "@wellkin/core/web";
 import { House, type LucideIcon, Settings } from "lucide-react";
 import { useRef } from "react";
 import { Link, NavLink, Outlet } from "react-router";
+import { webModules } from "../../modules.ts";
 
 interface RailEntry {
   to: string;
-  icon: LucideIcon;
-  label: "core.nav.home";
+  icon: LucideIcon | WebModuleNav["icon"];
+  label: string;
+  /** Active only on exactly `to`, rather than anywhere under it. */
+  end: boolean;
 }
 
-// Home only for now; wellness modules' nav entries join from their web manifests.
-const RAIL: readonly RailEntry[] = [{ to: "/", icon: House, label: "core.nav.home" }];
+// Home, then each wellness module's entry in registry order.
+const RAIL: readonly RailEntry[] = [
+  { to: "/", icon: House, label: "core.nav.home", end: true },
+  ...webModules.map(({ nav }) => ({ to: nav.path, icon: nav.icon, label: nav.label, end: false })),
+];
 
 /**
  * The fixed frame every page renders in (spec #21 "App frame"): a top bar, the icon rail and the
@@ -58,11 +64,11 @@ export function AppFrame() {
           className="border-border bg-surface w-20 shrink-0 overflow-y-auto border-r py-2"
         >
           <ul className="flex flex-col gap-1 px-1">
-            {RAIL.map(({ to, icon: Icon, label }) => (
+            {RAIL.map(({ to, icon: Icon, label, end }) => (
               <li key={to}>
                 <NavLink
                   to={to}
-                  end
+                  end={end}
                   className={({ isActive }) =>
                     `flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
                   }

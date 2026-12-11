@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Queryable } from "../db/database.ts";
 import { user } from "../db/schema.ts";
 import type { IdGenerator } from "../ids/ids.ts";
@@ -21,6 +21,25 @@ export async function insertUser(
 
 export async function findUserById(db: Queryable, id: string): Promise<User | null> {
   const [row] = await db.select().from(user).where(eq(user.id, id));
+  return row ?? null;
+}
+
+/**
+ * Sets the user's prefs only if `expectedVersion` is current, bumping the version. Null when
+ * the user is missing or the version is stale; the caller tells the two apart.
+ */
+export async function updateUserPrefs(
+  db: Queryable,
+  clock: Clock,
+  id: string,
+  expectedVersion: number,
+  prefs: Pick<User, "unitSystem" | "timeZone">,
+): Promise<User | null> {
+  const [row] = await db
+    .update(user)
+    .set({ ...prefs, version: sql`${user.version} + 1`, updatedAt: clock.now() })
+    .where(and(eq(user.id, id), eq(user.version, expectedVersion)))
+    .returning();
   return row ?? null;
 }
 

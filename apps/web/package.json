@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",
+    "@wellkin/biometrics": "workspace:*",
     "@wellkin/client": "workspace:*",
     "@wellkin/core": "workspace:*",
     "lucide-react": "1.89.0",

@@ -29,7 +29,7 @@ describe("seedPersonas", () => {
         {},
         ctx.as.user(personaUserId(PersonaKey.ImperialFarTz)),
       ),
-    ).toEqual({ ok: true, value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" } });
+    ).toMatchObject({ ok: true, value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" } });
   });
 
   test("skips personas whose users already exist", async () => {

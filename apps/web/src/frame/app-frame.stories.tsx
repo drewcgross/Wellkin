@@ -1,11 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { measureList } from "@wellkin/biometrics/seed";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { createTextRenderer } from "@wellkin/core";
+import { TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { appCatalogue } from "../../modules.ts";
 import { routes } from "../routes.tsx";
 
 const USER_GET = "/api/capabilities/core/user/get";
+const PREFS_GET = "/api/capabilities/core/prefs/get";
+const LIST_MEASURES = "/api/capabilities/modules/biometrics/listMeasures";
+
+const renderText = createTextRenderer({ bundled: appCatalogue });
 
 // The app's real route tree in memory, so the frame is exercised exactly as the SPA mounts it.
 function RoutedApp({ path }: { path: string }) {
@@ -13,7 +22,11 @@ function RoutedApp({ path }: { path: string }) {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      <ClientProvider client={createClient()}>
+        <TextProvider render={renderText}>
+          <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+        </TextProvider>
+      </ClientProvider>
     </QueryClientProvider>
   );
 }
@@ -25,6 +38,13 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(USER_GET, () => HttpResponse.json({ ok: true, value: { displayName: "Ada" } })),
+      http.post(PREFS_GET, () =>
+        HttpResponse.json({
+          ok: true,
+          value: { unitSystem: "metric", timeZone: "UTC", version: 1 },
+        }),
+      ),
+      http.post(LIST_MEASURES, () => HttpResponse.json({ ok: true, value: measureList() })),
     );
   },
 });
@@ -41,6 +61,21 @@ export const OnHome = meta.story({
     const home = canvas.getByRole("link", { name: "Home" });
     await expect(home).toHaveAttribute("aria-current", "page");
     await expect(within(home).getByText("Home")).toHaveClass("font-bold");
+  },
+});
+
+// A wellness module's rail entry comes from its web manifest and stays active on its sub-pages.
+export const OnModulePage = meta.story({
+  args: { path: "/biometrics/waist" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
+    const rail = canvas.getByRole("navigation", { name: "Main" });
+    const biometrics = within(rail).getByRole("link", { name: "Biometrics" });
+    await expect(biometrics).toHaveAttribute("href", "/biometrics");
+    await expect(biometrics).toHaveAttribute("aria-current", "page");
+    await expect(within(rail).getByRole("link", { name: "Home" })).not.toHaveAttribute(
+      "aria-current",
+    );
   },
 });
 

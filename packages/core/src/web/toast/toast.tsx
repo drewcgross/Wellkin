@@ -34,6 +34,8 @@ export function Toaster() {
 export interface ErrorToastOptions {
   /** Offers a Retry button that dismisses the toast and calls this. */
   onRetry?: () => void;
+  /** Offers a Reload button instead, for a `conflict`: dismisses the toast and calls this. */
+  onReload?: () => void;
 }
 
 /**
@@ -48,7 +50,7 @@ export const toast = {
   },
   error(text: TextDescriptor, options: ErrorToastOptions = {}): void {
     sonner.custom(
-      (id) => <ToastCard id={id} kind="error" text={text} onRetry={options.onRetry} />,
+      (id) => <ToastCard id={id} kind="error" text={text} action={actionFrom(options)} />,
       {
         duration: Number.POSITIVE_INFINITY,
       },
@@ -59,11 +61,22 @@ export const toast = {
   },
 };
 
+interface ToastAction {
+  label: CoreText;
+  run: () => void;
+}
+
+function actionFrom({ onRetry, onReload }: ErrorToastOptions): ToastAction | undefined {
+  if (onReload) return { label: { key: "core.actions.reload" }, run: onReload };
+  if (onRetry) return { label: { key: "core.actions.retry" }, run: onRetry };
+  return undefined;
+}
+
 interface ToastCardProps {
   id: string | number;
   kind: "success" | "error";
   text: TextDescriptor;
-  onRetry?: (() => void) | undefined;
+  action?: ToastAction | undefined;
 }
 
 // Status is never colour alone: each kind has its own icon shape beside the text.
@@ -76,7 +89,7 @@ const KIND = {
   error: { Icon: CircleAlert, className: "border-error bg-error-subtle", icon: "text-error" },
 } as const;
 
-function ToastCard({ id, kind, text, onRetry }: ToastCardProps) {
+function ToastCard({ id, kind, text, action }: ToastCardProps) {
   const render = useText();
   const say = (coreText: CoreText) => render(coreText);
   const { Icon, className, icon } = KIND[kind];
@@ -89,16 +102,16 @@ function ToastCard({ id, kind, text, onRetry }: ToastCardProps) {
     >
       <Icon aria-hidden className={cn("mt-2.5 size-6 shrink-0", icon)} />
       <p className="flex-1 py-2.5">{render(text)}</p>
-      {onRetry && (
+      {action && (
         <button
           type="button"
           className="text-text min-h-11 min-w-11 rounded-lg px-2 font-semibold underline"
           onClick={() => {
             sonner.dismiss(id);
-            onRetry();
+            action.run();
           }}
         >
-          {say({ key: "core.actions.retry" })}
+          {say(action.label)}
         </button>
       )}
       <button

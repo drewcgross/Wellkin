@@ -7,3 +7,4 @@ export { createTestDatabase } from "./src/testing/test-database.ts";
 export type { LogLine, TestContext, TestContextOptions } from "./src/testing/test-context.ts";
 export { createTestContext } from "./src/testing/test-context.ts";
 export { composePostgresImage } from "./src/testing/postgres-global-setup.ts";
+export { describeModuleConformance } from "./src/testing/module-conformance.ts";

@@ -50,3 +50,10 @@ export {
 } from "./src/http/openapi.ts";
 export type { PrincipalResolver } from "./src/http/principal.ts";
 export { devPrincipalResolver } from "./src/http/principal.ts";
+export type { ServerModule } from "./src/module/server-module.ts";
+export {
+  assertServerModules,
+  moduleCapabilities,
+  serverModuleProblems,
+} from "./src/module/server-module.ts";
+export { migrateModules } from "./src/module/migrate-modules.ts";

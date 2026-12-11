@@ -1,0 +1,27 @@
+// Public entrypoint (@wellkin/biometrics/server): the module's server manifest. Only composition
+// roots import it.
+import { fileURLToPath } from "node:url";
+import type { ServerModule } from "@wellkin/core/server";
+import { biometricsMessages } from "./messages.ts";
+import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
+import { listMeasures } from "./src/server/list-measures.ts";
+import { syncMeasures } from "./src/server/sync-measures.ts";
+
+export type { BiometricsConfig } from "./src/catalogue.ts";
+
+/** The Biometrics server manifest with the deployment's config applied. Throws on bad config. */
+export function createBiometricsServer(config: BiometricsConfig = {}): ServerModule {
+  const measures = configuredMeasures(config);
+  return {
+    id: "biometrics",
+    name: "modules.biometrics.name",
+    schema: "mod_biometrics",
+    migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
+    afterMigrate: (db) => syncMeasures(db, measures),
+    capabilities: [listMeasures(measures)],
+    messages: biometricsMessages,
+  };
+}
+
+/** The manifest with the catalogue's default limits. */
+export const biometricsServer = createBiometricsServer();
