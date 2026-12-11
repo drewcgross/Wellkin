@@ -8,7 +8,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf, readingPage } from "../../seed.ts";
+import { measureList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
 import { BiometricsPage } from "./biometrics-page.tsx";
 
 const API = "/api/capabilities";
@@ -16,8 +16,10 @@ const LIST_MEASURES = `${API}/modules/biometrics/listMeasures`;
 const LIST_READINGS = `${API}/modules/biometrics/listReadings`;
 const LOG_READING = `${API}/modules/biometrics/logReading`;
 const PREFS_GET = `${API}/core/prefs/get`;
+const METRIC_VALUES = `${API}/modules/biometrics/metricValues`;
 
 const listBody = z.object({ measure: z.string() });
+const metricValuesBody = z.object({ metricId: z.string() });
 const logBody = z.object({
   id: z.string(),
   measure: z.literal("weight"),
@@ -84,6 +86,11 @@ function api(
         .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt))
         .slice(0, 1);
       return ok(readingPage(...latest));
+    }),
+    http.post(METRIC_VALUES, async ({ request }) => {
+      const { metricId } = metricValuesBody.parse(await request.json());
+      const measure = metricId.replace("modules.biometrics.", "");
+      return ok(metricPointsOf(...stored.filter((reading) => reading.measure === measure)));
     }),
     http.post(LOG_READING, async ({ request }) => {
       const sentBody = await request.json();

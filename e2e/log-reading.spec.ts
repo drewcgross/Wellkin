@@ -20,7 +20,7 @@ test.describe("log a reading", () => {
     const toast = page.getByRole("region", { name: /Notifications/ }).getByRole("listitem");
     await expect(toast).toContainText("Reading logged");
     await expect(toast).toHaveCSS("opacity", "1");
-    await expect(detail.getByText("81.6 kg")).toBeVisible();
+    await expect(detail.getByText("81.6 kg", { exact: true })).toBeVisible();
     await expect(detail.getByText(/^Latest, /)).toBeVisible();
     await expect(
       page.getByRole("navigation", { name: "Measures" }).getByRole("link", { name: /^Weight/ }),
@@ -29,6 +29,8 @@ test.describe("log a reading", () => {
 
     // It was stored, not just shown: it is still the latest after a reload.
     await page.reload();
-    await expect(page.getByRole("region", { name: "Weight" }).getByText("81.6 kg")).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Weight" }).getByText("81.6 kg", { exact: true }),
+    ).toBeVisible();
   });
 });

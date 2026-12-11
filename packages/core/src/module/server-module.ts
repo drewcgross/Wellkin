@@ -1,7 +1,9 @@
 import type { Capability } from "../capability/capability.ts";
 import type { Database } from "../db/database.ts";
+import type { MetricDeclaration } from "../metric/metric.ts";
 import { checkCatalogues } from "../text/conformance.ts";
 import type { Catalogue } from "../text/translator.ts";
+import { dimensionOf } from "../units/convert.ts";
 import { MODULE_ID, moduleSchema, uniqueIds } from "./module-ids.ts";
 
 /**
@@ -24,6 +26,8 @@ export interface ServerModule {
   afterMigrate?: (db: Database) => Promise<void>;
   /** Every id is `modules.<id>.<name>`. */
   capabilities: readonly Capability[];
+  /** The metrics it offers other modules, each read through one of its own capabilities. */
+  metrics?: readonly MetricDeclaration[];
   /** The module's UI text, every key under `modules.<id>.`. Shared with its web manifest. */
   messages: Catalogue;
 }
@@ -44,12 +48,36 @@ export function serverModuleProblems(module: ServerModule): string[] {
   if (!(module.name in module.messages)) {
     problems.push(`name ${module.name} is not a key of its messages`);
   }
+  problems.push(...metricProblems(module));
   for (const { key, problem } of checkCatalogues([
     { owner: `modules.${module.id}`, catalogue: module.messages },
   ])) {
     problems.push(`message ${key}: ${problem}`);
   }
   return problems;
+}
+
+function metricProblems(module: ServerModule): string[] {
+  const prefix = `modules.${module.id}.`;
+  const capabilityIds = new Set(module.capabilities.map(({ id }) => id));
+  return (module.metrics ?? []).flatMap((metric) => {
+    const problems: string[] = [];
+    if (!metric.id.startsWith(prefix) || metric.id.length === prefix.length) {
+      problems.push(`metric ${metric.id} is not under ${prefix}`);
+    }
+    if (!(metric.name in module.messages)) {
+      problems.push(`metric ${metric.id}: name ${metric.name} is not a key of its messages`);
+    }
+    if (!capabilityIds.has(metric.values)) {
+      problems.push(`metric ${metric.id}: values capability ${metric.values} is not the module's`);
+    }
+    if (dimensionOf(metric.canonicalUnit) !== metric.dimension) {
+      problems.push(
+        `metric ${metric.id}: unit ${metric.canonicalUnit} does not measure ${metric.dimension}`,
+      );
+    }
+    return problems;
+  });
 }
 
 /** Throws unless every module is registered once and conforms to the contract. */

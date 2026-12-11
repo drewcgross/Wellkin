@@ -7,6 +7,7 @@ import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
 import { LatestReading, LatestSummary } from "./latest-reading.tsx";
 import { measuresQuery } from "./measures-query.ts";
+import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
 import { prefsQuery } from "./readings-query.ts";
 
@@ -87,6 +88,8 @@ export function BiometricsPage() {
                   <LatestReading measure={active} prefs={prefs} />
                   {/* Keyed so switching measure starts a fresh draft. */}
                   <QuickLog key={active.id} measure={active} prefs={prefs} />
+                  {/* Keyed so switching measure resets the range to 3M. */}
+                  <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
                 </section>
               )}
             </div>

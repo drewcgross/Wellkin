@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations } from "./axe.ts";
+
+test.describe("unit system change", () => {
+  test("switching to imperial re-renders the latest value and the chart summary", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "DEV · Nova New" }).click();
+    await page
+      .getByRole("region", { name: "Dev user switcher" })
+      .getByRole("button", { name: /Sam Sparse/ })
+      .click();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Biometrics" }).click();
+    const detail = page.getByRole("region", { name: "Weight" });
+    await expect(
+      detail.getByText("Log a reading with Quick log to start seeing it over time."),
+    ).toBeVisible();
+    const form = detail.getByRole("form", { name: "Quick log" });
+    await form.getByRole("textbox", { name: "Weight" }).fill("81.6");
+    await form.getByRole("button", { name: "Log reading" }).click();
+
+    const chart = detail.getByRole("region", { name: "Over time" });
+    await expect(chart.getByText(/^1 reading in the last 3 months, /)).toBeVisible();
+    await expect(chart.getByRole("definition").first()).toHaveText(/^81\.6 kg on /);
+    await expectNoAxeViolations(page);
+
+    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("radio", { name: /Imperial/ }).check();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(
+      page.getByRole("region", { name: /Notifications/ }).getByText("Settings saved"),
+    ).toBeVisible();
+
+    await page.getByRole("link", { name: "Biometrics" }).click();
+    await expect(detail.getByText("179.9 lb", { exact: true })).toBeVisible();
+    await expect(chart.getByRole("definition").first()).toHaveText(/^179\.9 lb on /);
+    await expectNoAxeViolations(page);
+  });
+});

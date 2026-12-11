@@ -1,12 +1,12 @@
 import type { Hono } from "hono";
-import { coreCapabilities } from "../capability/core-capabilities.ts";
+import { appCapabilities } from "../capability/core-capabilities.ts";
 import type { Capability, Principal } from "../capability/capability.ts";
 import { createDispatcher, type Dispatcher, type Invocation } from "../capability/dispatcher.ts";
 import { createRegistry } from "../capability/registry.ts";
 import type { Database } from "../db/database.ts";
 import { createApi } from "../http/api.ts";
 import { migrateModules } from "../module/migrate-modules.ts";
-import { moduleCapabilities, type ServerModule } from "../module/server-module.ts";
+import type { ServerModule } from "../module/server-module.ts";
 import { type IdGenerator, sequentialIds } from "../ids/ids.ts";
 import type { Logger } from "../log/logger.ts";
 import { type Clock, fixedClock } from "../time/clock.ts";
@@ -67,11 +67,7 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
   };
   const modules = options.modules ?? [];
   await migrateModules(db, modules);
-  const registry = createRegistry([
-    ...coreCapabilities,
-    ...moduleCapabilities(modules),
-    ...(options.capabilities ?? []),
-  ]);
+  const registry = createRegistry([...appCapabilities(modules), ...(options.capabilities ?? [])]);
 
   const dispatcher = createDispatcher({ db, registry, clock, ids, logger });
 

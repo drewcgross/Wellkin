@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { Database } from "../db/database.ts";
+import type { Database, Transaction } from "../db/database.ts";
 import type { IdGenerator } from "../ids/ids.ts";
 import type { Logger } from "../log/logger.ts";
 import { moduleSchemaOf } from "../module/module-ids.ts";
@@ -106,18 +106,19 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
   };
 }
 
-async function run(
+/** The capability and its parsed input, once it is known, authorized and valid. */
+function admit(
   deps: DispatcherDeps,
   capabilityId: string,
   input: unknown,
   subject: Subject,
-  tracing: Tracing,
-): Promise<unknown> {
+  principal: Principal,
+): { capability: Capability; input: unknown } {
   const capability = deps.registry.get(capabilityId);
   // Unknown and dark capabilities are indistinguishable to callers (issue #21).
   if (!capability) throw new CapabilityError(ErrorCode.Unavailable, "Capability unavailable");
 
-  const decision = authorize(tracing.principal, subject, capability);
+  const decision = authorize(principal, subject, capability);
   if (!decision.allowed) throw new CapabilityError(ErrorCode.Forbidden, decision.reason);
 
   const parsed = capability.input.safeParse(input);
@@ -126,28 +127,103 @@ async function run(
       issues: parsed.error.issues.map(({ code, path, message }) => ({ code, path, message })),
     });
   }
+  return { capability, input: parsed.data };
+}
 
+async function run(
+  deps: DispatcherDeps,
+  capabilityId: string,
+  input: unknown,
+  subject: Subject,
+  tracing: Tracing,
+): Promise<unknown> {
+  const admitted = admit(deps, capabilityId, input, subject, tracing.principal);
   return deps.db.transaction(
     async (tx) => {
       await setTracing(tx, tracing, deps.clock.now());
-      // A module's handler sees only its own schema: unqualified names resolve in `mod_<id>`.
-      const schema = moduleSchemaOf(capability.id);
-      if (schema) await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(schema)}`);
-      const ctx = {
-        ...tracing,
-        db: tx,
-        clock: deps.clock,
-        ids: deps.ids,
-        ...(subject.kind === "user" ? { userId: subject.userId } : {}),
-      };
-      const output = await capability.handler(ctx, parsed.data);
-      // Parsing the output strips anything the contract does not declare.
-      return output instanceof Outcome
-        ? new Outcome(output.kind, outputOf(capability, output.value))
-        : outputOf(capability, output);
+      return execute(deps, tx, admitted, subject, tracing);
     },
-    { accessMode: capability.kind === CapabilityKind.Query ? "read only" : "read write" },
+    {
+      accessMode: admitted.capability.kind === CapabilityKind.Query ? "read only" : "read write",
+    },
   );
+}
+
+/** Runs an admitted capability's handler in `tx`, scoped to its module's schema. */
+async function execute(
+  deps: DispatcherDeps,
+  tx: Transaction,
+  { capability, input }: { capability: Capability; input: unknown },
+  subject: Subject,
+  tracing: Tracing,
+): Promise<unknown> {
+  const schema = moduleSchemaOf(capability.id);
+  // A module's handler sees only its own schema: unqualified names resolve in `mod_<id>`.
+  if (schema) await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(schema)}`);
+  const ctx = {
+    ...tracing,
+    db: tx,
+    clock: deps.clock,
+    ids: deps.ids,
+    invoke: (nestedId: string, nestedInput: unknown) =>
+      invokeNested(deps, tx, nestedId, nestedInput, subject, tracing, capability.id),
+    ...(subject.kind === "user" ? { userId: subject.userId } : {}),
+  };
+  const output = await capability.handler(ctx, input);
+  // Parsing the output strips anything the contract does not declare.
+  return output instanceof Outcome
+    ? new Outcome(output.kind, outputOf(capability, output.value))
+    : outputOf(capability, output);
+}
+
+/** Puts the search path back as `capabilityId`'s handler had it, after a nested call. */
+async function restoreScope(tx: Transaction, capabilityId: string): Promise<void> {
+  const schema = moduleSchemaOf(capabilityId);
+  await tx.execute(
+    schema
+      ? sql`SET LOCAL search_path TO ${sql.identifier(schema)}`
+      : sql`SET LOCAL search_path TO DEFAULT`,
+  );
+}
+
+/**
+ * `ctx.invoke`: a handler reading through another capability (spec #21 "Module→module"), in the
+ * caller's transaction, as the same principal on the same subject. Queries only. Never throws a
+ * contract failure: an unknown or dark capability is a typed `unavailable` Result.
+ */
+async function invokeNested(
+  deps: DispatcherDeps,
+  tx: Transaction,
+  capabilityId: string,
+  input: unknown,
+  subject: Subject,
+  parent: Tracing,
+  callerId: string,
+): Promise<Result<unknown>> {
+  const tracing = { ...parent, invocationId: deps.ids.next() };
+  const logFields = {
+    capabilityId,
+    invocationId: tracing.invocationId,
+    parentInvocationId: parent.invocationId,
+    correlationId: parent.correlationId,
+    principalKind: parent.principal.kind,
+    principalId: parent.principal.id,
+  };
+  try {
+    if (deps.registry.get(capabilityId)?.kind === CapabilityKind.Command) {
+      throw new CapabilityError(ErrorCode.Forbidden, "Nested invocations are queries only");
+    }
+    const admitted = admit(deps, capabilityId, input, subject, parent.principal);
+    const value = await execute(deps, tx, admitted, subject, tracing);
+    deps.logger.info({ ...logFields, outcome: "ok" }, "capability.invoked");
+    return { ok: true, value };
+  } catch (error) {
+    if (!(error instanceof CapabilityError)) throw error;
+    deps.logger.info({ ...logFields, outcome: error.code }, "capability.invoked");
+    return { ok: false, error: error.toFailure() };
+  } finally {
+    await restoreScope(tx, callerId);
+  }
 }
 
 function outputOf(capability: Capability, output: unknown): unknown {

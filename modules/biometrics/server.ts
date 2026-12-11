@@ -7,6 +7,7 @@ import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
 import { logReading } from "./src/server/log-reading.ts";
+import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { syncMeasures } from "./src/server/sync-measures.ts";
 
 export type { BiometricsConfig } from "./src/catalogue.ts";
@@ -20,7 +21,13 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
     schema: "mod_biometrics",
     migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
     afterMigrate: (db) => syncMeasures(db, measures),
-    capabilities: [listMeasures(measures), logReading(measures), listReadings(measures)],
+    capabilities: [
+      listMeasures(measures),
+      logReading(measures),
+      listReadings(measures),
+      metricValues(measures),
+    ],
+    metrics: biometricsMetrics(measures),
     messages: biometricsMessages,
   };
 }

@@ -3,6 +3,7 @@ import type { Transaction } from "../db/database.ts";
 import type { IdGenerator } from "../ids/ids.ts";
 import type { Clock } from "../time/clock.ts";
 import type { Outcome } from "./outcome.ts";
+import type { Result } from "./result.ts";
 
 export const PrincipalKind = {
   User: "user",
@@ -36,6 +37,12 @@ interface BaseContext {
   db: Transaction;
   clock: Clock;
   ids: IdGenerator;
+  /**
+   * Reads through another capability (a module reading another's metric), in this transaction,
+   * as the same principal on the same subject. Queries only. Never throws a contract failure:
+   * an unknown or dark capability comes back as a typed `unavailable` Result.
+   */
+  invoke(capabilityId: string, input: unknown): Promise<Result<unknown>>;
 }
 
 /** What a handler receives. User-scoped handlers get the subject user id; nothing is global. */

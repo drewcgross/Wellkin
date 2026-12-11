@@ -41,6 +41,24 @@ export const coreCatalogue = {
   "core.fieldErrors.tooSmall": "This value is below the minimum.",
   "core.fieldErrors.tooBig": "This value is above the maximum.",
   "core.fieldErrors.ruleViolation": "This value isn't allowed.",
+  "core.chart.range": "Range",
+  "core.chart.range.1M": "1M",
+  "core.chart.range.3M": "3M",
+  "core.chart.range.1Y": "1Y",
+  "core.chart.range.All": "All",
+  "core.chart.lastRange.1M": "month",
+  "core.chart.lastRange.3M": "3 months",
+  "core.chart.lastRange.1Y": "year",
+  "core.chart.summary.window":
+    "{count, plural, one {# reading} other {# readings}} in the last {range}, {start} to {end}.",
+  "core.chart.summary.all":
+    "{count, plural, one {# reading} other {# readings}} in all, {start} to {end}.",
+  "core.chart.first": "First",
+  "core.chart.lowest": "Lowest",
+  "core.chart.highest": "Highest",
+  "core.chart.latest": "Latest",
+  "core.chart.valueOn": "{value} on {date}",
+  "core.chart.noneInRange": "No readings in the last {range}. Latest: {value} on {date}",
 } as const;
 
 export type CoreCatalogue = typeof coreCatalogue;

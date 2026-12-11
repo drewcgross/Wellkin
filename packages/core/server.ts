@@ -34,7 +34,7 @@ export {
   pageSize,
 } from "./src/capability/list.ts";
 export { CreateOutcome, Outcome, outcome } from "./src/capability/outcome.ts";
-export { coreCapabilities } from "./src/capability/core-capabilities.ts";
+export { appCapabilities, coreCapabilities } from "./src/capability/core-capabilities.ts";
 export type {
   Dispatched,
   Dispatcher,
@@ -68,3 +68,16 @@ export {
   serverModuleProblems,
 } from "./src/module/server-module.ts";
 export { migrateModules } from "./src/module/migrate-modules.ts";
+export type {
+  MetricDeclaration,
+  MetricValuesInput,
+  MetricValuesOutput,
+} from "./src/metric/metric.ts";
+export {
+  assertWithinMetricCap,
+  METRIC_VALUES_CAP,
+  MetricKind,
+  metricValuesInput,
+  metricValuesOutput,
+  TOO_MANY_POINTS,
+} from "./src/metric/metric.ts";
