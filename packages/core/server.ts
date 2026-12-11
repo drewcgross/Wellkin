@@ -7,7 +7,7 @@ export type { Clock } from "./src/time/clock.ts";
 export { systemClock } from "./src/time/clock.ts";
 export type { Transaction } from "./src/db/database.ts";
 export type { Logger } from "./src/log/logger.ts";
-export { jsonLogger } from "./src/log/logger.ts";
+export { createJsonLogger } from "./src/log/logger.ts";
 export type { Decision } from "./src/capability/authorize.ts";
 export { authorize } from "./src/capability/authorize.ts";
 export type {
@@ -24,7 +24,26 @@ export {
   PrincipalKind,
 } from "./src/capability/capability.ts";
 export { coreCapabilities } from "./src/capability/core-capabilities.ts";
-export type { Dispatcher, DispatcherDeps, Invocation } from "./src/capability/dispatcher.ts";
+export type {
+  Dispatched,
+  Dispatcher,
+  DispatcherDeps,
+  Invocation,
+} from "./src/capability/dispatcher.ts";
 export { createDispatcher } from "./src/capability/dispatcher.ts";
 export type { CapabilityRegistry } from "./src/capability/registry.ts";
 export { createRegistry } from "./src/capability/registry.ts";
+export type { ApiDeps } from "./src/http/api.ts";
+export { createApi } from "./src/http/api.ts";
+export type { AuthEnv } from "./src/http/auth-mode.ts";
+export { AuthMode, authModeFrom } from "./src/http/auth-mode.ts";
+export type { HttpAppDeps } from "./src/http/http-app.ts";
+export {
+  CAPABILITY_PREFIX,
+  capabilityPath,
+  createHttpApp,
+  statusFor,
+  TracingHeader,
+} from "./src/http/http-app.ts";
+export type { PrincipalResolver } from "./src/http/principal.ts";
+export { DEV_USER_HEADER, devPrincipalResolver } from "./src/http/principal.ts";

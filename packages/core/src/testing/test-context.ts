@@ -1,8 +1,10 @@
+import type { Hono } from "hono";
 import { coreCapabilities } from "../capability/core-capabilities.ts";
 import type { Capability, Principal } from "../capability/capability.ts";
 import { createDispatcher, type Dispatcher, type Invocation } from "../capability/dispatcher.ts";
 import { createRegistry } from "../capability/registry.ts";
 import type { Database } from "../db/database.ts";
+import { createApi } from "../http/api.ts";
 import { type IdGenerator, sequentialIds } from "../ids/ids.ts";
 import type { Logger } from "../log/logger.ts";
 import { type Clock, fixedClock } from "../time/clock.ts";
@@ -25,6 +27,8 @@ export interface TestContextOptions {
 
 export interface TestContext {
   dispatcher: Dispatcher;
+  /** The HTTP transport over the same dispatcher, with the dev principal resolver. */
+  app: Hono;
   db: Database;
   clock: Clock;
   ids: IdGenerator;
@@ -59,8 +63,11 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
   };
   const registry = createRegistry([...coreCapabilities, ...(options.capabilities ?? [])]);
 
+  const dispatcher = createDispatcher({ db, registry, clock, ids, logger });
+
   return {
-    dispatcher: createDispatcher({ db, registry, clock, ids, logger }),
+    dispatcher,
+    app: createApi({ env: { WELLKIN_AUTH: "dev" }, db, registry, dispatcher }),
     db,
     clock,
     ids,

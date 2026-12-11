@@ -8,17 +8,31 @@ import type { CapabilityRegistry } from "./registry.ts";
 import { CapabilityError, ErrorCode, type Result } from "./result.ts";
 import { setTracing, type Tracing } from "./tracing.ts";
 
-export interface Invocation {
-  /** Resolved by the transport before invoking; never taken from input. */
-  principal: Principal;
-  subject: Subject;
+/**
+ * Who is acting on whose data, resolved by the transport before invoking and never taken
+ * from input. A `null` principal is a caller the transport could not identify: it fails as
+ * `unauthenticated` before any capability runs.
+ */
+export type Invocation = (
+  | { principal: Principal; subject: Subject }
+  | { principal: null; subject?: never }
+) & {
   /** Ties several invocations to one caller action; generated when absent. */
   correlationId?: string;
+};
+
+/** A Result plus the tracing ids it ran under, for transports that echo them to the caller. */
+export interface Dispatched {
+  result: Result<unknown>;
+  invocationId: string;
+  correlationId: string;
 }
 
 export interface Dispatcher {
   /** Never throws: every outcome, including an unexpected error, is a Result. */
   invoke(capabilityId: string, input: unknown, invocation: Invocation): Promise<Result<unknown>>;
+  /** As `invoke`, also returning the invocation and correlation ids. */
+  dispatch(capabilityId: string, input: unknown, invocation: Invocation): Promise<Dispatched>;
 }
 
 export interface DispatcherDeps {
@@ -29,41 +43,59 @@ export interface DispatcherDeps {
   logger: Logger;
 }
 
-/** The only control point: authorize → validate → transaction + tracing → Result. */
+/**
+ * The only control point: principal check → authorize → validate → transaction + tracing →
+ * Result. Every invocation, including an unauthenticated one, logs one structured line.
+ */
 export function createDispatcher(deps: DispatcherDeps): Dispatcher {
-  return {
-    async invoke(capabilityId, input, invocation) {
-      const tracing: Tracing = {
-        principal: invocation.principal,
-        invocationId: deps.ids.next(),
-        correlationId: invocation.correlationId ?? deps.ids.next(),
-      };
-      const logFields = {
-        capabilityId,
-        invocationId: tracing.invocationId,
-        correlationId: tracing.correlationId,
-        principalKind: tracing.principal.kind,
-        principalId: tracing.principal.id,
-      };
-      try {
-        const value = await run(deps, capabilityId, input, invocation.subject, tracing);
-        deps.logger.info({ ...logFields, outcome: "ok" }, "capability.invoked");
-        return { ok: true, value };
-      } catch (error) {
-        if (error instanceof CapabilityError) {
-          deps.logger.info({ ...logFields, outcome: error.code }, "capability.invoked");
-          return { ok: false, error: error.toFailure() };
-        }
-        deps.logger.error(
-          { ...logFields, outcome: ErrorCode.Internal, error: describe(error) },
-          "capability.failed",
-        );
-        return {
-          ok: false,
-          error: { code: ErrorCode.Internal, message: "The capability failed unexpectedly" },
-        };
+  async function dispatch(
+    capabilityId: string,
+    input: unknown,
+    invocation: Invocation,
+  ): Promise<Dispatched> {
+    const invocationId = deps.ids.next();
+    const correlationId = invocation.correlationId ?? deps.ids.next();
+    const logFields = {
+      capabilityId,
+      invocationId,
+      correlationId,
+      principalKind: invocation.principal?.kind ?? null,
+      principalId: invocation.principal?.id ?? null,
+    };
+    const traced = (result: Result<unknown>): Dispatched => ({
+      result,
+      invocationId,
+      correlationId,
+    });
+    try {
+      // Checked before the registry lookup, so an anonymous caller learns nothing about ids.
+      if (invocation.principal === null) {
+        throw new CapabilityError(ErrorCode.Unauthenticated, "No authenticated principal");
       }
-    },
+      const tracing = { principal: invocation.principal, invocationId, correlationId };
+      const value = await run(deps, capabilityId, input, invocation.subject, tracing);
+      deps.logger.info({ ...logFields, outcome: "ok" }, "capability.invoked");
+      return traced({ ok: true, value });
+    } catch (error) {
+      if (error instanceof CapabilityError) {
+        deps.logger.info({ ...logFields, outcome: error.code }, "capability.invoked");
+        return traced({ ok: false, error: error.toFailure() });
+      }
+      deps.logger.error(
+        { ...logFields, outcome: ErrorCode.Internal, error: describe(error) },
+        "capability.failed",
+      );
+      return traced({
+        ok: false,
+        error: { code: ErrorCode.Internal, message: "The capability failed unexpectedly" },
+      });
+    }
+  }
+
+  return {
+    dispatch,
+    invoke: async (capabilityId, input, invocation) =>
+      (await dispatch(capabilityId, input, invocation)).result,
   };
 }
 
