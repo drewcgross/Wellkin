@@ -4,3 +4,5 @@ export { sequentialIds } from "./src/ids/ids.ts";
 export type { Clock } from "./src/time/clock.ts";
 export { fixedClock } from "./src/time/clock.ts";
 export { createTestDatabase } from "./src/testing/test-database.ts";
+export type { LogLine, TestContext, TestContextOptions } from "./src/testing/test-context.ts";
+export { createTestContext } from "./src/testing/test-context.ts";
