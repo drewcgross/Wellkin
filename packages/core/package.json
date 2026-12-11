@@ -10,6 +10,9 @@
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",
     "@fontsource-variable/nunito-sans": "5.3.1",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@schummar/icu-type-parser": "1.29.0",
+    "intl-messageformat": "12.2.1",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
