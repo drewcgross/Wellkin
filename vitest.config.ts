@@ -1,7 +1,9 @@
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
-// One workspace, one project per test kind (issue #21, "Testing Decisions"). The storybook
-// project joins with the first web code.
+// One workspace, one project per test kind (issue #21, "Testing Decisions"): unit, integration
+// (Testcontainers Postgres) and storybook (every story is a test, run in real Chromium).
 export default defineConfig({
   test: {
     projects: [
@@ -23,6 +25,18 @@ export default defineConfig({
           globalSetup: ["packages/core/src/testing/postgres-global-setup.ts"],
           // Pulling the image on a cold machine takes longer than the default.
           hookTimeout: 120_000,
+        },
+      },
+      {
+        plugins: [storybookTest({ configDir: ".storybook" })],
+        test: {
+          name: "storybook",
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
         },
       },
     ],

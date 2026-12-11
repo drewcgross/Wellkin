@@ -15,9 +15,10 @@
     "typescript/await-thenable": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "import/no-cycle": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
     "wellkin/no-direct-clock": "error"
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**"],
+  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
   "overrides": [
     {
       "files": ["packages/core/src/time/clock.ts"],
