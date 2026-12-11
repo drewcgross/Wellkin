@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type { Transaction } from "../db/database.ts";
 import type { IdGenerator } from "../ids/ids.ts";
 import type { Clock } from "../time/clock.ts";
+import type { Outcome } from "./outcome.ts";
 
 export const PrincipalKind = {
   User: "user",
@@ -54,8 +55,9 @@ export interface Capability<
   description: string;
   input: I;
   output: O;
+  /** An idempotent create returns its value wrapped in an `Outcome` (`created`/`replayed`). */
   // Method syntax so any capability is assignable to the registry's `Capability`.
-  handler(ctx: CapabilityContext<S>, input: z.output<I>): Promise<z.input<O>>;
+  handler(ctx: CapabilityContext<S>, input: z.output<I>): Promise<z.input<O> | Outcome<z.input<O>>>;
 }
 
 export interface CapabilityDefinition<

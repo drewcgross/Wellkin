@@ -406,6 +406,11 @@
                             "properties": {
                               "id": {
                                 "type": "string",
+                                "enum": [
+                                  "weight",
+                                  "body-fat",
+                                  "waist"
+                                ],
                                 "description": "Stable measure id, e.g. `body-fat`."
                               },
                               "nameKey": {
@@ -500,6 +505,365 @@
                       },
                       "required": [
                         "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/logReading": {
+      "post": {
+        "operationId": "modules.biometrics.logReading",
+        "summary": "modules.biometrics.logReading",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Record a reading of one of the user's measures: a value in any unit of the measure's dimension, the instant it was taken and an optional note. Idempotent on the caller-made id: a retry with the same input returns the stored reading (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation, naming each field, when the value is outside the measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the caller makes for the new reading. Retrying with the same id and input is safe: it stores the reading once."
+                  },
+                  "measure": {
+                    "type": "string",
+                    "enum": [
+                      "weight",
+                      "body-fat",
+                      "waist"
+                    ],
+                    "description": "The measure id, e.g. `weight`."
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "unit": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ],
+                    "additionalProperties": false,
+                    "description": "In any unit of the measure's dimension; stored converted to its canonical unit."
+                  },
+                  "takenAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO UTC instant the reading was taken at."
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Up to 500 characters; trimmed."
+                  }
+                },
+                "required": [
+                  "id",
+                  "measure",
+                  "value",
+                  "takenAt"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "measure": {
+                          "type": "string",
+                          "description": "The measure id, e.g. `weight`."
+                        },
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "description": "In the measure's canonical unit, exactly as stored (never rounded)."
+                        },
+                        "takenAt": {
+                          "type": "string",
+                          "description": "ISO UTC instant the reading was taken at."
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to change it."
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "measure",
+                        "value",
+                        "takenAt",
+                        "note",
+                        "version",
+                        "createdAt",
+                        "updatedAt"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/listReadings": {
+      "post": {
+        "operationId": "modules.biometrics.listReadings",
+        "summary": "modules.biometrics.listReadings",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "List the user's readings of one measure, newest first (by when taken, then id), optionally only those taken from `from` (inclusive) to `to` (exclusive). Values are in the measure's canonical unit. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "measure": {
+                    "type": "string",
+                    "enum": [
+                      "weight",
+                      "body-fat",
+                      "waist"
+                    ],
+                    "description": "The measure id, e.g. `weight`."
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Only items at or after this ISO UTC instant."
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Only items before this ISO UTC instant."
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "description": "The `nextCursor` of the previous page; omit for the first page."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "Items per page; defaults to 50, capped at 100."
+                  }
+                },
+                "required": [
+                  "measure"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "measure": {
+                                "type": "string",
+                                "description": "The measure id, e.g. `weight`."
+                              },
+                              "value": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ],
+                                "description": "In the measure's canonical unit, exactly as stored (never rounded)."
+                              },
+                              "takenAt": {
+                                "type": "string",
+                                "description": "ISO UTC instant the reading was taken at."
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "version": {
+                                "type": "integer",
+                                "description": "Pass back as `expectedVersion` to change it."
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "measure",
+                              "value",
+                              "takenAt",
+                              "note",
+                              "version",
+                              "createdAt",
+                              "updatedAt"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Pass as `cursor` for the next page; null on the last page."
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor"
                       ]
                     },
                     "meta": {

@@ -74,8 +74,11 @@ export interface BiometricsConfig {
   limits?: Partial<Record<MeasureId, Limits>>;
 }
 
+/** A catalogue measure as this deployment configures it. */
+export type ConfiguredMeasure = AnyMeasureDefinition & { id: MeasureId };
+
 /** The catalogue with the config's limits applied. Throws on limits that admit no value. */
-export function configuredMeasures(config: BiometricsConfig = {}): readonly AnyMeasureDefinition[] {
+export function configuredMeasures(config: BiometricsConfig = {}): readonly ConfiguredMeasure[] {
   return MEASURES.map((definition) => {
     const limits = config.limits?.[definition.id] ?? definition.limits;
     if (!(limits.min < limits.max)) {
@@ -87,7 +90,7 @@ export function configuredMeasures(config: BiometricsConfig = {}): readonly AnyM
 
 /** How `listMeasures` describes a measure: dimensioned values as canonical-unit quantities. */
 export interface MeasureDescription {
-  id: string;
+  id: MeasureId;
   nameKey: string;
   dimension: Dimension;
   canonicalUnit: string;
@@ -96,7 +99,7 @@ export interface MeasureDescription {
   minChartSpan: Quantity;
 }
 
-export function describeMeasure(definition: AnyMeasureDefinition): MeasureDescription {
+export function describeMeasure(definition: ConfiguredMeasure): MeasureDescription {
   const inCanonical = (value: number): Quantity => ({ value, unit: definition.canonicalUnit });
   return {
     id: definition.id,

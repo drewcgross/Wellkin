@@ -45,7 +45,7 @@ export interface Capabilities {
     input: Record<string, never>;
     output: {
       items: {
-        id: string;
+        id: "weight" | "body-fat" | "waist";
         nameKey: string;
         dimension: "mass" | "length" | "percent";
         canonicalUnit: string;
@@ -69,6 +69,58 @@ export interface Capabilities {
       }[];
     };
   };
+  /** List the user's readings of one measure, newest first (by when taken, then id), optionally only those taken from `from` (inclusive) to `to` (exclusive). Values are in the measure's canonical unit. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. */
+  "modules.biometrics.listReadings": {
+    input: {
+      measure: "weight" | "body-fat" | "waist";
+      from?: string;
+      to?: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        measure: string;
+        value: {
+          value: number;
+          unit: string;
+        };
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+      nextCursor: string | null;
+    };
+  };
+  /** Record a reading of one of the user's measures: a value in any unit of the measure's dimension, the instant it was taken and an optional note. Idempotent on the caller-made id: a retry with the same input returns the stored reading (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation, naming each field, when the value is outside the measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. */
+  "modules.biometrics.logReading": {
+    input: {
+      id: string;
+      measure: "weight" | "body-fat" | "waist";
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note?: string | null;
+    };
+    output: {
+      id: string;
+      measure: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
 }
 
 export const capabilityRoutes = {
@@ -87,5 +139,13 @@ export const capabilityRoutes = {
   "modules.biometrics.listMeasures": {
     path: "/api/capabilities/modules/biometrics/listMeasures",
     kind: "query",
+  },
+  "modules.biometrics.listReadings": {
+    path: "/api/capabilities/modules/biometrics/listReadings",
+    kind: "query",
+  },
+  "modules.biometrics.logReading": {
+    path: "/api/capabilities/modules/biometrics/logReading",
+    kind: "command",
   },
 } as const;

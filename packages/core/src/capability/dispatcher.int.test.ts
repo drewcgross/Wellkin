@@ -7,6 +7,7 @@ import { findUserById, insertUser } from "../user/user-store.ts";
 import { defineCapability } from "./capability.ts";
 import type { Invocation } from "./dispatcher.ts";
 import { CapabilityError } from "./result.ts";
+import { CreateOutcome, outcome } from "./outcome.ts";
 
 const SECRET = "connection to 10.0.0.7 failed for value 82.4";
 const ORPHAN_ID = "019ca8bb-b5c0-7000-8000-0000000000aa";
@@ -67,8 +68,18 @@ const queryWrites = defineCapability({
   },
 });
 
+const reportsOutcome = defineCapability({
+  id: "test.reportsOutcome",
+  kind: "command",
+  description: "Reports the create outcome it is asked to.",
+  input: z.object({ replay: z.boolean() }),
+  output: z.object({ id: z.string() }),
+  handler: async (_ctx, { replay }) =>
+    outcome(replay ? CreateOutcome.Replayed : CreateOutcome.Created, { id: "x" }),
+});
+
 const ctx = await createTestContext({
-  capabilities: [explodes, readsTracing, writesThenFails, queryWrites],
+  capabilities: [explodes, readsTracing, writesThenFails, queryWrites, reportsOutcome],
 });
 
 async function tracingSeenBy(invocation: Invocation): Promise<Record<string, string>> {
@@ -138,6 +149,22 @@ describe("dispatcher", () => {
 
     expect(result).toMatchObject({ ok: false, error: { code: "internal" } });
     expect(await findUserById(ctx.db, ORPHAN_ID)).toBeNull();
+  });
+
+  test("a create's outcome becomes the Result's meta.outcome", async () => {
+    const user = await ctx.createUser();
+    const as = ctx.as.user(user.id);
+
+    expect(await ctx.dispatcher.invoke("test.reportsOutcome", { replay: false }, as)).toEqual({
+      ok: true,
+      value: { id: "x" },
+      meta: { outcome: "created" },
+    });
+    expect(await ctx.dispatcher.invoke("test.reportsOutcome", { replay: true }, as)).toEqual({
+      ok: true,
+      value: { id: "x" },
+      meta: { outcome: "replayed" },
+    });
   });
 
   test("an unknown capability id is unavailable", async () => {

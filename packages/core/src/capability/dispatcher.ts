@@ -7,6 +7,7 @@ import type { Clock } from "../time/clock.ts";
 import { authorize } from "./authorize.ts";
 import { type Capability, CapabilityKind, type Principal, type Subject } from "./capability.ts";
 import type { CapabilityRegistry } from "./registry.ts";
+import { Outcome } from "./outcome.ts";
 import { CapabilityError, ErrorCode, type Result } from "./result.ts";
 import { setTracing, type Tracing } from "./tracing.ts";
 
@@ -75,9 +76,13 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
         throw new CapabilityError(ErrorCode.Unauthenticated, "No authenticated principal");
       }
       const tracing = { principal: invocation.principal, invocationId, correlationId };
-      const value = await run(deps, capabilityId, input, invocation.subject, tracing);
+      const output = await run(deps, capabilityId, input, invocation.subject, tracing);
+      if (output instanceof Outcome) {
+        deps.logger.info({ ...logFields, outcome: output.kind }, "capability.invoked");
+        return traced({ ok: true, value: output.value, meta: { outcome: output.kind } });
+      }
       deps.logger.info({ ...logFields, outcome: "ok" }, "capability.invoked");
-      return traced({ ok: true, value });
+      return traced({ ok: true, value: output });
     } catch (error) {
       if (error instanceof CapabilityError) {
         deps.logger.info({ ...logFields, outcome: error.code }, "capability.invoked");
@@ -124,7 +129,7 @@ async function run(
 
   return deps.db.transaction(
     async (tx) => {
-      await setTracing(tx, tracing);
+      await setTracing(tx, tracing, deps.clock.now());
       // A module's handler sees only its own schema: unqualified names resolve in `mod_<id>`.
       const schema = moduleSchemaOf(capability.id);
       if (schema) await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(schema)}`);
@@ -137,7 +142,9 @@ async function run(
       };
       const output = await capability.handler(ctx, parsed.data);
       // Parsing the output strips anything the contract does not declare.
-      return outputOf(capability, output);
+      return output instanceof Outcome
+        ? new Outcome(output.kind, outputOf(capability, output.value))
+        : outputOf(capability, output);
     },
     { accessMode: capability.kind === CapabilityKind.Query ? "read only" : "read write" },
   );

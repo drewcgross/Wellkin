@@ -23,6 +23,17 @@ export {
   defineCapability,
   PrincipalKind,
 } from "./src/capability/capability.ts";
+export type { CursorKey } from "./src/capability/list.ts";
+export {
+  decodeCursor,
+  encodeCursor,
+  LIST_LIMIT_CAP,
+  listInputFields,
+  listOutput,
+  pageOf,
+  pageSize,
+} from "./src/capability/list.ts";
+export { CreateOutcome, Outcome, outcome } from "./src/capability/outcome.ts";
 export { coreCapabilities } from "./src/capability/core-capabilities.ts";
 export type {
   Dispatched,

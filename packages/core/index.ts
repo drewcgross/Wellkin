@@ -20,8 +20,12 @@ export type {
 } from "./src/text/translator.ts";
 export { LOCALE } from "./src/text/locale.ts";
 export { systemClock } from "./src/time/clock.ts";
+export { newEntityId } from "./src/ids/entity-id.ts";
 export type { Clock } from "./src/time/clock.ts";
-export { convertQuantity } from "./src/units/convert.ts";
+export { formatDate, instantAt, plainDateIn } from "./src/time/zoned.ts";
+export { convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
+export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
+export { UnitSystem } from "./src/user/user.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";
 export type { CapabilityFailure, Result } from "./src/capability/result.ts";
 export { CapabilityError, ErrorCode } from "./src/capability/result.ts";
