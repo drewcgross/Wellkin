@@ -1,20 +1,17 @@
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
-import { coreCatalogue, createTranslator } from "../../../index.ts";
 import { Button } from "../button/button.tsx";
 import { errorToastText } from "./error-toast-text.ts";
 import { Toaster, toast } from "./toast.tsx";
 
-// A module's own success copy, rendered by the app's translator over every catalogue.
-const exampleCatalogue = { "modules.biometrics.readingSaved": "Reading saved" } as const;
-const t = createTranslator({ bundled: { ...coreCatalogue, ...exampleCatalogue } });
 const retry = fn();
 
 // Stories show toasts through the public API, the way a mutation's onSuccess/onError would.
 const meta = preview.meta({
   title: "Core/Toast",
   component: Toaster,
-  args: { t },
+  decorators: [withDemoText],
   // Each story starts with no toasts left over from the previous one.
   beforeEach: () => () => toast.dismissAll(),
 });
@@ -22,16 +19,10 @@ const meta = preview.meta({
 const region = () => within(document.body).getByRole("region", { name: /Notifications/ });
 
 export const Success = meta.story({
-  render: (args) => (
+  render: () => (
     <>
-      <Toaster {...args} />
-      <Button
-        onClick={() =>
-          toast.success<typeof exampleCatalogue>({ key: "modules.biometrics.readingSaved" })
-        }
-      >
-        Save
-      </Button>
+      <Toaster />
+      <Button onClick={() => toast.success(demo({ key: "demo.readingSaved" }))}>Save</Button>
     </>
   ),
   play: async ({ canvas }) => {
@@ -48,9 +39,9 @@ export const Success = meta.story({
 
 export const ErrorToast = meta.story({
   name: "Error",
-  render: (args) => (
+  render: () => (
     <>
-      <Toaster {...args} />
+      <Toaster />
       <Button onClick={() => toast.error(errorToastText("internal"))}>Save</Button>
     </>
   ),
@@ -74,9 +65,9 @@ export const ErrorWithRetry = meta.story({
   beforeEach: () => {
     retry.mockClear();
   },
-  render: (args) => (
+  render: () => (
     <>
-      <Toaster {...args} />
+      <Toaster />
       <Button onClick={() => toast.error(errorToastText("unavailable"), { onRetry: retry })}>
         Save
       </Button>
