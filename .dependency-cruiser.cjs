@@ -19,6 +19,17 @@ module.exports = {
       to: { path: "^modules/", pathNot: "^modules/$1/" },
     },
     {
+      name: "modules-import-only-core-entrypoints",
+      comment:
+        "Wellness modules import only core's public entrypoints and the generated client (core's typed API), never an app.",
+      severity: "error",
+      from: { path: "^modules/" },
+      to: {
+        path: "^(apps|packages)/",
+        pathNot: "^packages/(core/(index|server|testing|web)\\.ts|client/index\\.ts)$",
+      },
+    },
+    {
       name: "core-does-not-import-modules",
       comment:
         "Core and shared packages never import wellness modules; only apps/ (composition roots) may.",

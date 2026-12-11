@@ -271,6 +271,9 @@ importers:
       '@hono/node-server':
         specifier: 2.1.11
         version: 2.1.11(hono@5.0.1)
+      '@wellkin/biometrics':
+        specifier: workspace:*
+        version: link:../../modules/biometrics
       '@wellkin/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -283,6 +286,9 @@ importers:
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
+      '@wellkin/biometrics':
+        specifier: workspace:*
+        version: link:../../modules/biometrics
       '@wellkin/client':
         specifier: workspace:*
         version: link:../../packages/client
@@ -302,11 +308,45 @@ importers:
         specifier: 8.5.4
         version: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
 
+  modules/biometrics:
+    dependencies:
+      '@tanstack/react-query':
+        specifier: 5.108.7
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
+      '@wellkin/client':
+        specifier: workspace:*
+        version: link:../../packages/client
+      '@wellkin/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@types/pg@8.23.1)(pg@8.23.1)
+      lucide-react:
+        specifier: 1.89.0
+        version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-router:
+        specifier: 8.5.4
+        version: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      drizzle-kit:
+        specifier: 0.31.11
+        version: 0.31.11
+
   packages/client:
     dependencies:
       '@wellkin/core':
         specifier: workspace:*
         version: link:../core
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
 
   packages/core:
     dependencies:

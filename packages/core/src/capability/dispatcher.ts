@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import type { Database } from "../db/database.ts";
 import type { IdGenerator } from "../ids/ids.ts";
 import type { Logger } from "../log/logger.ts";
+import { moduleSchemaOf } from "../module/module-ids.ts";
 import type { Clock } from "../time/clock.ts";
 import { authorize } from "./authorize.ts";
 import { type Capability, CapabilityKind, type Principal, type Subject } from "./capability.ts";
@@ -123,6 +125,9 @@ async function run(
   return deps.db.transaction(
     async (tx) => {
       await setTracing(tx, tracing);
+      // A module's handler sees only its own schema: unqualified names resolve in `mod_<id>`.
+      const schema = moduleSchemaOf(capability.id);
+      if (schema) await tx.execute(sql`SET LOCAL search_path TO ${sql.identifier(schema)}`);
       const ctx = {
         ...tracing,
         db: tx,

@@ -32,3 +32,6 @@ export type {
   InvokeOptions,
 } from "./src/client/capability-client.ts";
 export { createCapabilityClient, DEV_USER_STORAGE_KEY } from "./src/client/capability-client.ts";
+export { assertModuleIds, moduleSchema } from "./src/module/module-ids.ts";
+export { Dimension, UNITS_BY_DIMENSION } from "./src/units/dimension.ts";
+export type { Unit, UnitOf } from "./src/units/dimension.ts";

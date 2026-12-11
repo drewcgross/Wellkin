@@ -5,6 +5,8 @@ import { createDispatcher, type Dispatcher, type Invocation } from "../capabilit
 import { createRegistry } from "../capability/registry.ts";
 import type { Database } from "../db/database.ts";
 import { createApi } from "../http/api.ts";
+import { migrateModules } from "../module/migrate-modules.ts";
+import { moduleCapabilities, type ServerModule } from "../module/server-module.ts";
 import { type IdGenerator, sequentialIds } from "../ids/ids.ts";
 import type { Logger } from "../log/logger.ts";
 import { type Clock, fixedClock } from "../time/clock.ts";
@@ -21,6 +23,8 @@ export interface LogLine {
 export interface TestContextOptions {
   /** Added to core's own capabilities, e.g. a module's under test. */
   capabilities?: readonly Capability[];
+  /** Wellness modules under test: migrated into the file's database and registered. */
+  modules?: readonly ServerModule[];
   /** Defaults to 2026-03-01T09:30:00Z. */
   now?: Date;
 }
@@ -61,7 +65,13 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
     info: (fields, message) => logs.push({ level: "info", message, fields }),
     error: (fields, message) => logs.push({ level: "error", message, fields }),
   };
-  const registry = createRegistry([...coreCapabilities, ...(options.capabilities ?? [])]);
+  const modules = options.modules ?? [];
+  await migrateModules(db, modules);
+  const registry = createRegistry([
+    ...coreCapabilities,
+    ...moduleCapabilities(modules),
+    ...(options.capabilities ?? []),
+  ]);
 
   const dispatcher = createDispatcher({ db, registry, clock, ids, logger });
 

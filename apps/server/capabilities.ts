@@ -1,4 +1,8 @@
-import { type Capability, coreCapabilities } from "@wellkin/core/server";
+import { type Capability, coreCapabilities, moduleCapabilities } from "@wellkin/core/server";
+import { serverModules } from "./modules.ts";
 
-/** Every capability the server offers. Wellness modules' capabilities join core's here. */
-export const serverCapabilities: readonly Capability[] = [...coreCapabilities];
+/** Every capability the server offers: core's, then each module's. Validates the modules. */
+export const serverCapabilities: readonly Capability[] = [
+  ...coreCapabilities,
+  ...moduleCapabilities(serverModules),
+];

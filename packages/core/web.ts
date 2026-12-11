@@ -21,3 +21,5 @@ export { TextProvider, useText } from "./src/web/text/text.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";
+export type { WebModule, WebModuleNav, WebModuleRoute } from "./src/module/web-module.ts";
+export { assertWebModules, webModuleProblems } from "./src/module/web-module.ts";

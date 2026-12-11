@@ -1,6 +1,7 @@
-// `pnpm db:migrate`: applies migrations to DATABASE_URL. Core migrates first, then modules in
-// registry order once they exist (issue #21). Safe to re-run.
-import { connectDatabase, migrateCore } from "@wellkin/core/server";
+// `pnpm db:migrate`: applies migrations to DATABASE_URL. Core migrates first, then the server's
+// registered wellness modules in registry order (issue #21). Safe to re-run.
+import { connectDatabase, migrateCore, migrateModules } from "@wellkin/core/server";
+import { serverModules } from "../apps/server/modules.ts";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -10,6 +11,7 @@ if (!databaseUrl) {
 const { db, close } = connectDatabase(databaseUrl);
 try {
   await migrateCore(db);
+  await migrateModules(db, serverModules);
   process.stdout.write("Migrations applied.\n");
 } finally {
   await close();
