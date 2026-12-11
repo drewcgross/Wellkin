@@ -1,0 +1,30 @@
+{
+  "name": "wellkin",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm deps",
+    "format": "biome check --write .",
+    "format:check": "biome check .",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "deps": "depcruise . --config .dependency-cruiser.cjs",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "26.6.12",
+    "dependency-cruiser": "18.9.1",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

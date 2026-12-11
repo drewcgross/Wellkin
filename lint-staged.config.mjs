@@ -1,0 +1,9 @@
+// Pre-commit gates. lint-staged runs each glob concurrently; tool settings live in the tools'
+// own config files, so the hook and `pnpm check` judge a file identically.
+export default {
+  "*.{ts,tsx,js,mjs,cjs,json,jsonc,css}": "biome check --no-errors-on-unmatched",
+  "*.{ts,tsx,js,mjs,cjs}": "oxlint --type-aware --deny-warnings",
+  "*.{ts,tsx,mts,cts}": () => "tsc -p tsconfig.json",
+  "**/*.{ts,tsx}": "vitest related --run --project unit --passWithNoTests",
+  "*": "sh scripts/check-file-tokens.sh",
+};
