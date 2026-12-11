@@ -2,6 +2,7 @@ import { PrincipalKind } from "../capability/capability.ts";
 import { setTracing, type Tracing } from "../capability/tracing.ts";
 import type { Database, Transaction } from "../db/database.ts";
 import type { IdGenerator } from "../ids/ids.ts";
+import type { Clock } from "../time/clock.ts";
 
 export interface SeedRun<T> {
   /** Stamped on every row the run writes, as a capability invocation's would be. */
@@ -11,11 +12,13 @@ export interface SeedRun<T> {
 
 /**
  * One seed run: a single transaction acting as `principal {kind:'seed'}`, with its own
- * invocation and correlation ids set for history triggers (issue #21, "Seed").
+ * invocation and correlation ids set for history triggers (issue #21, "Seed"). History rows are
+ * stamped with `clock`'s time.
  */
 export async function runSeed<T>(
   db: Database,
   ids: IdGenerator,
+  clock: Clock,
   work: (tx: Transaction) => Promise<T>,
 ): Promise<SeedRun<T>> {
   const tracing: Tracing = {
@@ -24,7 +27,7 @@ export async function runSeed<T>(
     correlationId: ids.next(),
   };
   const value = await db.transaction(async (tx) => {
-    await setTracing(tx, tracing);
+    await setTracing(tx, tracing, clock.now());
     return work(tx);
   });
   return { tracing, value };

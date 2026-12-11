@@ -31,7 +31,7 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
   const wanted = personas.filter(
     (persona) => options.personas === undefined || options.personas.includes(persona.key),
   );
-  const { tracing, value } = await runSeed(db, options.ids ?? randomIds, async (tx) => {
+  const { tracing, value } = await runSeed(db, options.ids ?? randomIds, clock, async (tx) => {
     const created: PersonaKey[] = [];
     const skipped: PersonaKey[] = [];
     // Sequential: a handful of personas, each a single insert in the same transaction.
