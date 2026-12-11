@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { coreCatalogue, createTranslator } from "../../../index.ts";
+import { coreCatalogue, createTranslator, ErrorCode } from "../../../index.ts";
 import { errorToastText } from "../../../web.ts";
 
 const t = createTranslator({ bundled: coreCatalogue });
-const copyFor = (code: string) => t(errorToastText(code).key);
+const copyFor = (code: ErrorCode) => t(errorToastText(code).key);
 
 test("a conflict prompts a reload", () => {
   expect(copyFor("conflict")).toBe(
