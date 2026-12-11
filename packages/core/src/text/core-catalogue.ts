@@ -3,6 +3,8 @@ export const coreCatalogue = {
   "core.actions.cancel": "Cancel",
   "core.actions.dismiss": "Dismiss",
   "core.actions.retry": "Retry",
+  "core.home.greeting": "Hello, {displayName}",
+  "core.home.welcome": "Welcome",
   "core.toast.region": "Notifications",
   "core.toast.conflict": "This changed since you opened it. Reload to see the latest version.",
   "core.toast.unavailable": "This part of Wellkin isn't available right now. Your data is safe.",

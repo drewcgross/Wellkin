@@ -19,11 +19,22 @@ export interface Capabilities {
       timeZone: string;
     };
   };
+  /** Get the user's profile: the display name they chose, used to greet and address them. */
+  "core.user.get": {
+    input: Record<string, never>;
+    output: {
+      displayName: string;
+    };
+  };
 }
 
 export const capabilityRoutes = {
   "core.prefs.get": {
     path: "/api/capabilities/core/prefs/get",
+    kind: "query",
+  },
+  "core.user.get": {
+    path: "/api/capabilities/core/user/get",
     kind: "query",
   },
 } as const;

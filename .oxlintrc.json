@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest", "react"],
   "jsPlugins": ["./scripts/oxlint-plugin-wellkin.mjs"],
   "categories": {
     "correctness": "error",
@@ -15,8 +15,54 @@
     "typescript/await-thenable": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "import/no-cycle": "error",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
-    "wellkin/no-direct-clock": "error"
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ],
+    "wellkin/no-direct-clock": "error",
+    "react/jsx-no-literals": [
+      "error",
+      {
+        "noStrings": true,
+        "restrictedAttributes": [
+          "aria-label",
+          "aria-description",
+          "aria-roledescription",
+          "aria-valuetext",
+          "aria-placeholder",
+          "title",
+          "alt",
+          "placeholder"
+        ],
+        "allowedStrings": [
+          ".",
+          ",",
+          ":",
+          ";",
+          "!",
+          "?",
+          "/",
+          "(",
+          ")",
+          "[",
+          "]",
+          "-",
+          "–",
+          "—",
+          "…",
+          "·",
+          "%",
+          "+",
+          "×",
+          "|",
+          "&"
+        ],
+        "ignoreProps": true
+      }
+    ],
+    "react/react-in-jsx-scope": "off"
   },
   "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
   "overrides": [
@@ -24,6 +70,18 @@
       "files": ["packages/core/src/time/clock.ts"],
       "rules": {
         "wellkin/no-direct-clock": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.stories.tsx",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        ".storybook/**",
+        "packages/dev-tools/**"
+      ],
+      "rules": {
+        "react/jsx-no-literals": "off"
       }
     }
   ]

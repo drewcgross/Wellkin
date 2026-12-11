@@ -28,10 +28,11 @@ module.exports = {
     },
     {
       name: "web-does-not-import-server",
-      comment: "Web code never imports server code (ADR 0003).",
+      comment:
+        "Web code (the SPA and every /web entrypoint) never imports server code (ADR 0003), so no secret can reach the bundle.",
       severity: "error",
-      from: { path: "^(apps|packages|modules)/[^/]+/(web\\.tsx?$|src/web/)" },
-      to: { path: "^(apps|packages|modules)/[^/]+/(server\\.ts$|src/server/)" },
+      from: { path: "^(apps/web/|(apps|packages|modules)/[^/]+/(web\\.tsx?$|src/web/))" },
+      to: { path: "^(apps/server/|(apps|packages|modules)/[^/]+/(server\\.ts$|src/server/))" },
     },
     {
       name: "module-web-defines-no-styles",

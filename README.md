@@ -37,7 +37,7 @@ Integration tests (`*.int.test.ts`) start their own Postgres with Testcontainers
 
 ## Run
 
-Nothing runs yet beyond Storybook: `pnpm storybook` serves the component stories at http://localhost:6006. The repo has the baseline toolchain, the core database and the first UI primitive. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
+With the database up, `pnpm server` starts the capability API (Hono, port 3000) and `pnpm web` starts the SPA (Vite), which proxies `/api` to it. Until the dev user-switcher lands, no dev user is selected, so Home greets without a name. `pnpm storybook` serves the component stories at http://localhost:6006. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
 
 ## Docs
 

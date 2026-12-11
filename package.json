@@ -21,6 +21,7 @@
     "build-storybook": "storybook build",
     "prepare": "husky",
     "server": "pnpm --filter @wellkin/server start",
+    "web": "pnpm --filter @wellkin/web dev",
     "db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.ts"
   },
   "devDependencies": {
