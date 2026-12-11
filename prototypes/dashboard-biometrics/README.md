@@ -1,27 +1,20 @@
-# PROTOTYPE: Dashboard + Biometrics UI (throwaway)
+# PROTOTYPE: Goals + Settings pages (throwaway)
 
-Answers the wayfinder ticket **Dashboard and Biometrics UI prototype** (drewcgross/Wellkin#12):
-"What should the v1 website look like and behave like: dashboard shell, Biometrics entry/list/chart, dev user-switcher?"
-
-Three structurally different variants of the whole site, switchable via `?variant=A|B|C`
-(floating black bar at the bottom, or the left/right arrow keys). All data is in-memory mock data,
-generated per persona; reloading resets it. Not production code: no tests, no real capabilities.
+Answers the wayfinder ticket **Goals and Settings pages prototype** (drewcgross/Wellkin#18):
+"How should the Goals pages and Settings look and behave inside the E shell, plus shell-wide error/loading/toast patterns?"
+Branched from `prototype/dashboard-biometrics` (Wellkin#12); its A–E shell variants are still in `src/variants/` but no longer mounted.
 
 ```sh
 npm install
 npm run dev
 ```
 
-- **A: Sidebar workspace**: persistent evergreen sidebar, dashboard card grid, measure page with always-visible entry panel.
-- **B: Master-detail**: top nav, dashboard as a summary list, Biometrics as one page with measure list + detail, inline quick-log bar, readings grouped by day.
-- **C: Log-first**: icon rail, dashboard led by a quick-log composer + stacked small-multiple charts, measure page with a non-modal side sheet for entry and inline-edit table.
+Three variants, `?variant=1|2|3` (floating black bar or ←/→). The bar's **sim** menu fakes capability outcomes:
+`slow` (2.5s), `read-unavailable` (page loads fail), `write-conflict` / `write-rule` / `write-internal` (next writes fail).
+Personas via the DEV pill: **Lena** (`long`) has active, closed, edited, deadline-passed and unavailable goals; **Nadia** has none; **Ike** is imperial.
 
-- **D**: C's icon rail + full-width top bar (wordmark left, Settings right), C's pages.
-- **E (winner)**: same chrome as D, B's pages, content start-aligned next to the rail (32px padding, max 1440px; dashboard list capped at 768px).
+- **1, Master-detail, in place**: Goals mirrors Biometrics (list Active/Past left, detail right, inline edit/close, history). Chart default "Since start". Skeleton loading, errors in place, toast bottom-left only when the item moves away. Settings autosave per field with inline Saved.
+- **2, Separate pages**: `/goals` Active|Past tabs (past = table), `/goals/new`, `/goals/:id` (stat tiles, 3M chart, timeline), `/goals/:id/edit`, close via modal. Delayed spinner, whole-page error, every outcome a toast top-right (errors sticky + Retry). Settings form with Save/Discard.
+- **3, Board by measure**: one card per measure with its active goal or "Set a goal" inline, Details expands chart (since start, x-axis to deadline) + edit/close, Past goals per card. Progress bar + kept content, status banner at the top of content instead of toasts, Undo on settings changes. Settings two-pane.
 
-## Verdict
-
-**E** won: C's minimalist icon rail, a top bar with wordmark + Settings, B's master-detail pages,
-start-aligned content. Recorded on the ticket. This branch is the primary source and is never merged.
-
-The amber **DEV** toolbar (bottom right) is the dev user-switcher: same in every variant (it sits outside the shell).
+All data in memory; reload resets. Not production code.

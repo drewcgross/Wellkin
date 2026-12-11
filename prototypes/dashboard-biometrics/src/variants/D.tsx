@@ -7,7 +7,7 @@ import { Biometrics as BBiometrics, Dashboard as BDashboard } from "./B";
 import { Dashboard as CDashboard, MeasurePage as CMeasurePage, Rail } from "./C";
 
 // App frame: full-width header, full-height rail, only <main> scrolls (no sticky offsets to drift).
-function Chrome({ children }: { children: React.ReactNode }) {
+export function Chrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen flex-col">
       <header className="flex h-16 shrink-0 items-center border-b border-border bg-surface pr-4">

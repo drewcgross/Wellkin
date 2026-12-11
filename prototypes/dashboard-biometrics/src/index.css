@@ -14,6 +14,15 @@
   --wk-text-muted: #60736f;
   --wk-border: #dde5df;
   --wk-error: #b3412e; /* proto: coral fails text contrast, darker shade for errors */
+  --wk-border-strong: #7e8f8a;
+  --wk-error-subtle: #fbebe7;
+  --wk-success: #1f6e4e;
+  --wk-success-subtle: #e3f3ea;
+  --wk-warning: #8a5a0b;
+  --wk-warning-subtle: #fcf1dc;
+  --wk-info: #2e6c8c;
+  --wk-info-subtle: #e5f1f7;
+  --wk-chart-goal: #8a5a0b;
   --wk-font-heading: "Nunito Sans", system-ui, sans-serif;
   --wk-font-body: "Inter", system-ui, sans-serif;
 }
@@ -38,6 +47,15 @@
   --color-text: var(--wk-text);
   --color-muted: var(--wk-text-muted);
   --color-border: var(--wk-border);
+  --color-border-strong: var(--wk-border-strong);
+  --color-error: var(--wk-error);
+  --color-error-subtle: var(--wk-error-subtle);
+  --color-success: var(--wk-success);
+  --color-success-subtle: var(--wk-success-subtle);
+  --color-warning: var(--wk-warning);
+  --color-warning-subtle: var(--wk-warning-subtle);
+  --color-info: var(--wk-info);
+  --color-info-subtle: var(--wk-info-subtle);
   --font-heading: var(--wk-font-heading);
   --font-sans: var(--wk-font-body);
 }
@@ -96,6 +114,10 @@ h1, h2, h3 { font-family: var(--wk-font-heading); }
   border: 1px solid var(--wk-border);
   background: var(--wk-surface);
 }
+
+@utility skeleton { border-radius: 8px; background: var(--wk-border); animation: wk-pulse 1.4s ease-in-out infinite; }
+@keyframes wk-pulse { 50% { opacity: 0.5; } }
+@keyframes wk-bar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

@@ -29,11 +29,21 @@ export interface Reading {
 }
 
 export interface Goal {
-  measureId: MeasureId;
+  id: string;
+  measureId: string; // metric id; may point at a metric whose module went dark
+  metricName?: string; // last known name, for unavailable metrics
   target: number; // canonical
   direction: "<=" | ">=";
   deadline?: number;
+  status: "active" | "closed";
+  createdAt: number;
+  closedAt?: number;
+  closeNote?: string;
+  version: number;
+  history: { at: number; field: "target" | "deadline" | "direction"; from?: string; to?: string }[];
 }
+type SeedGoal = Pick<Goal, "measureId" | "target" | "direction" | "deadline"> & Partial<Goal>;
+export interface Prefs { unitSystem: UnitSystem; timeZone: string }
 
 export interface Persona {
   key: string;
@@ -147,7 +157,7 @@ const LONG_NOTE =
     2,
   ).slice(0, 500);
 
-function seed(p: Persona, anchor: number): { readings: Reading[]; goals: Goal[] } {
+function seed(p: Persona, anchor: number): { readings: Reading[]; goals: SeedGoal[] } {
   const rand = prng(p.key.split("").reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
   switch (p.key) {
     case "sparse":
@@ -167,7 +177,10 @@ function seed(p: Persona, anchor: number): { readings: Reading[]; goals: Goal[] 
         ],
         goals: [
           { measureId: "weight", target: 82, direction: "<=", deadline: anchor + 90 * DAY },
-          { measureId: "waist", target: 90, direction: "<=", deadline: anchor - 20 * DAY },
+          { measureId: "waist", target: 90, direction: "<=", deadline: anchor - 20 * DAY, createdAt: anchor - 200 * DAY },
+          { measureId: "weight", target: 88, direction: "<=", status: "closed", createdAt: anchor - 720 * DAY, closedAt: anchor - 420 * DAY, closeNote: "Reached it, setting a new target." },
+          { measureId: "body-fat", target: 24, direction: "<=", deadline: anchor - 200 * DAY, status: "closed", createdAt: anchor - 400 * DAY, closedAt: anchor - 150 * DAY },
+          { measureId: "sleep-hours", metricName: "Sleep", target: 7.5, direction: ">=", createdAt: anchor - 300 * DAY },
         ],
       };
     case "imperial":
@@ -200,8 +213,23 @@ function seed(p: Persona, anchor: number): { readings: Reading[]; goals: Goal[] 
 
 // ---------- store ----------
 const ANCHOR = Date.now();
-type DB = Record<string, { readings: Reading[]; goals: Goal[] }>;
-const db: DB = Object.fromEntries(PERSONAS.map((p) => [p.key, seed(p, ANCHOR)]));
+type DB = Record<string, { readings: Reading[]; goals: Goal[]; prefs: Prefs }>;
+let gid = 0;
+const db: DB = Object.fromEntries(
+  PERSONAS.map((p) => {
+    const s = seed(p, ANCHOR);
+    const goals: Goal[] = s.goals.map((g) => ({ id: `g${++gid}`, status: "active", createdAt: ANCHOR - 60 * DAY, version: 1, history: [], ...g }));
+    const t = goals.find((g) => g.measureId === "weight" && g.status === "active");
+    if (t && p.key === "long") t.history = [{ at: ANCHOR - 30 * DAY, field: "target", from: "83.0 kg", to: "82.0 kg" }, { at: ANCHOR - 30 * DAY, field: "deadline", from: "None", to: "set" }];
+    return [p.key, { readings: s.readings, goals, prefs: { unitSystem: p.unitSystem, timeZone: p.timeZone } }];
+  }),
+);
+
+// ---------- prototype failure simulation (set from the floating bar) ----------
+export type Sim = "normal" | "slow" | "write-conflict" | "write-rule" | "write-internal" | "read-unavailable";
+export let sim: Sim = (sessionStorage.getItem("wk-sim") as Sim) ?? "normal";
+export function setSim(s: Sim) { sim = s; sessionStorage.setItem("wk-sim", s); emit(); }
+export class CapError extends Error { constructor(public code: "conflict" | "rule_violation" | "internal" | "unavailable", public details?: Record<string, unknown>) { super(code); } }
 let currentKey = localStorage.getItem("wk-dev-user") ?? PERSONAS[0].key;
 let version = 0;
 const listeners = new Set<() => void>();
@@ -220,9 +248,11 @@ export function useStore() {
   const data = db[persona.key];
   return {
     persona,
-    sys: persona.unitSystem,
-    tz: persona.timeZone,
-    goals: data.goals,
+    sys: data.prefs.unitSystem,
+    tz: data.prefs.timeZone,
+    prefs: data.prefs,
+    goals: data.goals.filter((g) => g.status === "active"),
+    allGoals: data.goals,
     readings: (measureId?: MeasureId) =>
       data.readings.filter((r) => !measureId || r.measureId === measureId).sort((a, b) => b.takenAt - a.takenAt),
     latest: (measureId: MeasureId) => data.readings.filter((r) => r.measureId === measureId).sort((a, b) => b.takenAt - a.takenAt)[0],
@@ -236,7 +266,38 @@ export function switchUser(key: string) {
 }
 
 // Fake latency so loading/success states are visible ("do not imply a save succeeded until confirmed").
-const delay = () => new Promise((r) => setTimeout(r, 450));
+const delay = () => new Promise((r) => setTimeout(r, sim === "slow" ? 2500 : 450));
+async function write() {
+  await delay();
+  if (sim === "write-conflict") throw new CapError("conflict");
+  if (sim === "write-internal") throw new CapError("internal");
+  if (sim === "write-rule") throw new CapError("rule_violation", { field: "target" });
+}
+
+export async function createGoal(g: Pick<Goal, "measureId" | "target" | "direction" | "deadline">) {
+  await write();
+  const goal: Goal = { ...g, id: `g${++gid}`, status: "active", createdAt: NOW(), version: 1, history: [] };
+  db[currentKey].goals.push(goal);
+  emit();
+  return goal;
+}
+export async function editGoal(id: string, patch: Partial<Pick<Goal, "target" | "direction" | "deadline">>, hist: Goal["history"]) {
+  await write();
+  const g = db[currentKey].goals.find((x) => x.id === id)!;
+  Object.assign(g, patch, { version: g.version + 1, history: [...g.history, ...hist] });
+  emit();
+}
+export async function closeGoal(id: string, note?: string) {
+  await write();
+  const g = db[currentKey].goals.find((x) => x.id === id)!;
+  Object.assign(g, { status: "closed", closedAt: NOW(), closeNote: note, version: g.version + 1 });
+  emit();
+}
+export async function setPrefs(p: Partial<Prefs>) {
+  await write();
+  Object.assign(db[currentKey].prefs, p);
+  emit();
+}
 
 export async function logReading(r: Omit<Reading, "id">) {
   await delay();

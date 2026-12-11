@@ -88,10 +88,13 @@ export function Dashboard({ start = false }: { start?: boolean }) {
       ) : (
         <ul className="card divide-y divide-border">
           {goals.map((g) => {
-            const m = measureById(g.measureId)!;
+            const m = measureById(g.measureId);
+            if (!m) return (
+              <li key={g.id}><VLink to={`/goals/${g.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-bg"><Flag className="size-5 text-muted" /><p className="flex-1 font-semibold">{g.metricName}</p><p className="text-sm text-muted">Unavailable</p></VLink></li>
+            );
             const f = goalFacts(g, m, latest(m.id), sys, tz);
             return (
-              <li key={g.measureId} className="flex items-center gap-4 px-5 py-4">
+              <li key={g.id}><VLink to={`/goals/${g.id}`} className="flex items-center gap-4 px-5 py-4 hover:bg-bg">
                 <Flag className="size-5 text-primary" />
                 <div className="flex-1">
                   <p className="font-semibold">{m.name}: {f.target}</p>
@@ -101,7 +104,7 @@ export function Dashboard({ start = false }: { start?: boolean }) {
                   <p className="font-semibold">{f.current}</p>
                   <p className="text-sm text-muted">{f.remaining}</p>
                 </div>
-              </li>
+              </VLink></li>
             );
           })}
         </ul>
@@ -114,7 +117,7 @@ export function Biometrics({ start = false }: { start?: boolean }) {
   const { measure: mid } = useParams();
   const m = measureById(mid ?? "weight") ?? measureById("weight")!;
   const { readings, latest, sys, tz, goals } = useStore();
-  const [range, setRange] = useState<RangeKey>("1y");
+  const [range, setRange] = useState<RangeKey>("3m");
   const all = readings(m.id);
   const shown = inRange(all, range);
   const l = latest(m.id);
