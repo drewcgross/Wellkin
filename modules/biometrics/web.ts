@@ -1,7 +1,8 @@
 // Public entrypoint (@wellkin/biometrics/web): the module's web manifest. Only the SPA's
-// composition root imports it; the page itself loads lazily.
+// composition root imports it; the page and the dashboard card load lazily.
 import type { WebModule } from "@wellkin/core/web";
 import { Activity } from "lucide-react";
+import { lazy } from "react";
 import { biometricsMessages } from "./messages.ts";
 
 export const biometricsWeb: WebModule = {
@@ -13,6 +14,15 @@ export const biometricsWeb: WebModule = {
       lazy: async () => ({
         Component: (await import("./src/web/biometrics-page.tsx")).BiometricsPage,
       }),
+    },
+  ],
+  cards: [
+    {
+      id: "measures",
+      title: "modules.biometrics.name",
+      component: lazy(async () => ({
+        default: (await import("./src/web/biometrics-card.tsx")).BiometricsCard,
+      })),
     },
   ],
   messages: biometricsMessages,

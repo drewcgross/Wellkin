@@ -145,7 +145,8 @@ export const Saved = meta.story({
     await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    await expect(await within(toastRegion()).findByText("Settings saved")).toBeVisible();
+    // The toast fades in: wait for it to be visible, not just present.
+    await waitFor(() => expect(within(toastRegion()).getByText("Settings saved")).toBeVisible());
     await expect(calls.update).toEqual([
       { unitSystem: "imperial", timeZone: "Asia/Kathmandu", expectedVersion: 3 },
     ]);
@@ -178,7 +179,7 @@ export const ErrorThenRetry = meta.story({
     await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
 
     await userEvent.click(within(region).getByRole("button", { name: "Retry" }));
-    await expect(await within(region).findByText("Settings saved")).toBeVisible();
+    await waitFor(() => expect(within(region).getByText("Settings saved")).toBeVisible());
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
   },
 });

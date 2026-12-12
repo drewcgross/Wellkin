@@ -17,6 +17,8 @@ export const coreCatalogue = {
   "core.pageLoad.loading": "Loading",
   "core.pageLoad.failed": "Couldn't load this page",
   "core.pageLoad.dataSafe": "Something went wrong while loading. Your data is safe.",
+  "core.card.unavailable": "Unavailable right now. Your data is safe.",
+  "core.card.failed": "Couldn't load this. Your data is safe.",
   "core.settings.title": "Settings",
   "core.settings.units": "Units",
   "core.settings.metric": "Metric",
@@ -58,6 +60,7 @@ export const coreCatalogue = {
   "core.chart.highest": "Highest",
   "core.chart.latest": "Latest",
   "core.chart.valueOn": "{value} on {date}",
+  "core.chart.notLoggedYet": "Not logged yet",
   "core.chart.noneInRange": "No readings in the last {range}. Latest: {value} on {date}",
 } as const;
 

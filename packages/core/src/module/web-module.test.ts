@@ -9,6 +9,7 @@ function webModule(overrides: Partial<WebModule> = {}): WebModule {
     id: "sleep",
     nav: { path: "/sleep", icon: Icon, label: "modules.sleep.name" },
     routes: [{ path: "/sleep/:night?", lazy: async () => ({ Component: Page }) }],
+    cards: [{ id: "last-night", title: "modules.sleep.name", component: Page }],
     messages: { "modules.sleep.name": "Sleep" },
     ...overrides,
   };
@@ -31,6 +32,24 @@ describe("webModuleProblems", () => {
       "nav path /sleeping is not under /sleep",
       "route /goals is not under /sleep",
       "nav label modules.sleep.title is not a key of its messages",
+    ]);
+  });
+
+  test("reports dashboard cards with a repeated or malformed id, or a title it does not own", () => {
+    expect(
+      webModuleProblems(
+        webModule({
+          cards: [
+            { id: "last-night", title: "modules.sleep.name", component: Page },
+            { id: "last-night", title: "modules.sleep.name", component: Page },
+            { id: "Trend", title: "modules.sleep.trend", component: Page },
+          ],
+        }),
+      ),
+    ).toEqual([
+      "card id last-night is repeated",
+      "card id Trend is not kebab-case",
+      "card Trend: title modules.sleep.trend is not a key of its messages",
     ]);
   });
 

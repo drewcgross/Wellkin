@@ -28,6 +28,8 @@ export {
   ChartRange,
   DEFAULT_CHART_RANGE,
   rangeWindow,
+  SPARKLINE_DAYS,
+  sparklineWindow,
 } from "./src/chart/range.ts";
 export { convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";

@@ -40,6 +40,11 @@ export interface TestContext {
   logs: LogLine[];
   /** Stores a user with persona-neutral defaults for any field not given. */
   createUser(overrides?: Partial<NewUser>): Promise<User>;
+  /**
+   * The dispatcher and HTTP transport the server would run with only `modules` registered, over
+   * this context's database: a module left out has gone dark, its schema and data kept (ADR 0002).
+   */
+  registering(modules: readonly ServerModule[]): Pick<TestContext, "dispatcher" | "app">;
   /** Invocations acting on `userId` as each kind of principal. */
   as: Record<Principal["kind"], (userId: string) => Invocation>;
 }
@@ -67,13 +72,21 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
   };
   const modules = options.modules ?? [];
   await migrateModules(db, modules);
-  const registry = createRegistry([...appCapabilities(modules), ...(options.capabilities ?? [])]);
-
-  const dispatcher = createDispatcher({ db, registry, clock, ids, logger });
+  const serve = (registered: readonly ServerModule[]) => {
+    const registry = createRegistry([
+      ...appCapabilities(registered),
+      ...(options.capabilities ?? []),
+    ]);
+    const dispatcher = createDispatcher({ db, registry, clock, ids, logger });
+    return {
+      dispatcher,
+      app: createApi({ env: { WELLKIN_AUTH: "dev" }, db, registry, dispatcher }),
+    };
+  };
 
   return {
-    dispatcher,
-    app: createApi({ env: { WELLKIN_AUTH: "dev" }, db, registry, dispatcher }),
+    ...serve(modules),
+    registering: serve,
     db,
     clock,
     ids,

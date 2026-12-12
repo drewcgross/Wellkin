@@ -4,12 +4,12 @@ import { createTestContext } from "../../testing.ts";
 const ctx = await createTestContext();
 
 describe("core.user.get", () => {
-  test("returns the acting user's display name", async () => {
+  test("returns the acting user's id and display name", async () => {
     const user = await ctx.createUser({ displayName: "Ada Lovelace" });
 
     const result = await ctx.dispatcher.invoke("core.user.get", {}, ctx.as.user(user.id));
 
-    expect(result).toEqual({ ok: true, value: { displayName: "Ada Lovelace" } });
+    expect(result).toEqual({ ok: true, value: { id: user.id, displayName: "Ada Lovelace" } });
   });
 
   test("denies an agent principal, even on a user's own record", async () => {

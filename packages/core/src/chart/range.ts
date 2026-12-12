@@ -44,3 +44,16 @@ function monthsBefore(date: string, months: number): string {
   firstOfTarget.setUTCDate(Math.min(day, daysInTarget));
   return firstOfTarget.toISOString().slice(0, 10);
 }
+
+/** A sparkline always covers this many calendar days (spec #21 "Charting"). */
+export const SPARKLINE_DAYS = 90;
+
+/**
+ * The instants a sparkline covers: fixed at 90 days, ending `now`, starting at the start of the
+ * user's day 90 calendar days back. Stable through the day, so it can key a cached query.
+ */
+export function sparklineWindow(now: Date, timeZone: string): { from: Date; to: Date } {
+  const [year = 0, month = 1, day = 1] = plainDateIn(now, timeZone).split("-").map(Number);
+  const start = new Date(Date.UTC(year, month - 1, day - SPARKLINE_DAYS));
+  return { from: instantAt(start.toISOString().slice(0, 10), "00:00", timeZone), to: now };
+}
