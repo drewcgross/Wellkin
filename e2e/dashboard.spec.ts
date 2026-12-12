@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
 test.describe("dashboard", () => {
-  test("Home shows the Biometrics card; a row opens its measure", async ({ page }) => {
+  test("Home shows the Biometrics then the Goals card; a row opens its measure", async ({
+    page,
+  }) => {
     await page.goto("/");
     await page.getByRole("button", { name: /^DEV · / }).click();
     await page
@@ -18,6 +20,9 @@ test.describe("dashboard", () => {
     await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg · /);
     await expect(rows.nth(1)).toContainText(/^Body fat/);
     await expect(rows.nth(2)).toContainText(/^Waist/);
+    // Goals' card follows Biometrics' (registry order); Edge has no active goals.
+    await expect(page.getByRole("main").getByRole("region")).toHaveText([/^Biometrics/, /^Goals/]);
+    await expect(page.getByRole("region", { name: "Goals" })).toContainText("No active goals.");
     await expectNoAxeViolations(page);
 
     await rows.nth(1).click();

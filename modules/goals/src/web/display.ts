@@ -1,6 +1,8 @@
 import type { Capabilities } from "@wellkin/client";
 import {
   convertQuantity,
+  Dimension,
+  dimensionOf,
   displayUnit,
   formatQuantity,
   type Quantity,
@@ -30,3 +32,17 @@ export function metricDisplay(
   };
 }
 export type MetricDisplay = ReturnType<typeof metricDisplay>;
+
+/**
+ * How a user sees `goal`'s values. While no module offers the goal's metric (`metric` is null),
+ * the target shows in the user's unit of the target's dimension (a target's unit is always one the
+ * units library knows).
+ */
+export function goalDisplay(
+  goal: Pick<Goal, "target">,
+  metric: Pick<GoalMetric, "dimension" | "precision"> | null,
+  prefs: Pick<Prefs, "unitSystem">,
+): MetricDisplay {
+  const dimension = metric?.dimension ?? dimensionOf(goal.target.unit) ?? Dimension.Percent;
+  return metricDisplay({ dimension, precision: metric?.precision ?? {} }, prefs.unitSystem);
+}
