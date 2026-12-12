@@ -1,11 +1,11 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, Dimension, dimensionOf, formatDate } from "@wellkin/core";
+import { type DescriptorOf, formatDate } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
-import { type Goal, type GoalMetric, metricDisplay, type Prefs } from "./display.ts";
+import { type Goal, type GoalMetric, goalDisplay, type Prefs } from "./display.ts";
 import { GoalRow, targetText } from "./goal-row.tsx";
 import { goalsQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 
@@ -128,7 +128,7 @@ function ActiveGoals({ active, metrics, prefs }: GoalsPageData) {
             <GoalRow
               goal={goal}
               metric={metric}
-              display={displayOf(goal, metric, prefs)}
+              display={goalDisplay(goal, metric, prefs)}
               prefs={prefs}
             />
           </li>
@@ -154,7 +154,9 @@ function PastGoals({ past, metrics, prefs }: GoalsPageData) {
             className="border-border bg-surface flex flex-col gap-1 rounded-lg border p-5"
           >
             <h2 className="text-lg font-semibold">{metric?.name ?? goal.metricId}</h2>
-            <p className="tabular-nums">{say(targetText(goal, displayOf(goal, metric, prefs)))}</p>
+            <p className="tabular-nums">
+              {say(targetText(goal, goalDisplay(goal, metric, prefs)))}
+            </p>
             {goal.closedAt !== null && (
               <p className="text-text-muted text-sm">
                 {say({
@@ -168,11 +170,4 @@ function PastGoals({ past, metrics, prefs }: GoalsPageData) {
       })}
     </ul>
   );
-}
-
-// While no module offers a goal's metric, its target shows in the user's unit of the target's
-// dimension (a target's unit is always one the units library knows).
-function displayOf(goal: Goal, metric: Metric | null, prefs: Prefs) {
-  const dimension = metric?.dimension ?? dimensionOf(goal.target.unit) ?? Dimension.Percent;
-  return metricDisplay({ dimension, precision: metric?.precision ?? {} }, prefs.unitSystem);
 }
