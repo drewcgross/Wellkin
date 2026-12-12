@@ -1,5 +1,5 @@
 import { type Capabilities, FailedResult, type WellkinClient } from "@wellkin/client";
-import { ErrorCode } from "@wellkin/core";
+import { ErrorCode, noteFits } from "@wellkin/core";
 import { z } from "zod";
 
 // What the edit and close forms share: sending a change and telling a stale goal from a failure.
@@ -7,10 +7,8 @@ import { z } from "zod";
 export type EditGoalInput = Capabilities["modules.goals.editGoal"]["input"];
 export type CloseGoalInput = Capabilities["modules.goals.closeGoal"]["input"];
 
-/** The closing note's maximum, in characters (code points), as the server counts it. */
-export const NOTE_MAX_LENGTH = 500;
-
-export const noteTooLong = (note: string) => Array.from(note.trim()).length > NOTE_MAX_LENGTH;
+/** Whether the closing note typed breaks the server's length rule. */
+export const noteTooLong = (note: string) => !noteFits(note);
 
 export async function editGoal(client: WellkinClient, input: EditGoalInput) {
   const result = await client.invoke("modules.goals.editGoal", input);

@@ -1,15 +1,9 @@
-import { dimensionOf, plainDateIn, type Quantity } from "@wellkin/core";
+import { dimensionOf, normalizeNote, noteFits, plainDateIn, type Quantity } from "@wellkin/core";
 import type { MetricDeclaration } from "@wellkin/core/server";
 import { type Direction, GoalKind, GoalState } from "../goal-terms.ts";
 import type { GoalRow } from "../server/goal.ts";
 import type { Metric } from "../server/metric-reads.ts";
-import {
-  deadlineNotPast,
-  GoalRule,
-  normalizeNote,
-  noteFits,
-  targetWithinLimits,
-} from "../server/rules.ts";
+import { deadlineNotPast, GoalRule, targetWithinLimits } from "../server/rules.ts";
 import { inCanonicalUnit } from "../server/target-unit.ts";
 
 /** A metric as its module declares it: what the seed checks goals on it against. */

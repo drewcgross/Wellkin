@@ -1,6 +1,5 @@
-import { instantAt, plainDateIn, seededRandom, seededUuidV7 } from "@wellkin/core";
+import { instantAt, NOTE_MAX_LENGTH, plainDateIn, seededRandom, seededUuidV7 } from "@wellkin/core";
 import { Direction } from "../goal-terms.ts";
-import { NOTE_MAX_LENGTH } from "../server/rules.ts";
 import type { SeedGoal } from "./seed-goal.ts";
 
 // The Goals side of each persona (spec #21 "Personas"). Targets are set against the persona's

@@ -1,3 +1,4 @@
+import { noteFits } from "@wellkin/core";
 import type { Limits } from "../catalogue.ts";
 
 // The Biometrics rules a reading must keep (spec #21 "Rules"). Each broken rule is reported on
@@ -17,19 +18,12 @@ export interface Violation {
 
 /** A reading may be taken up to this far ahead of server now, to absorb clock skew. */
 const FUTURE_TOLERANCE_MS = 5 * 60_000;
-export const NOTE_MAX_LENGTH = 500;
-
-/** Trimmed; an empty note is no note. */
-export function normalizeNote(note: string | null | undefined): string | null {
-  const trimmed = note?.trim() ?? "";
-  return trimmed === "" ? null : trimmed;
-}
 
 export interface ReadingCandidate {
   /** In the measure's canonical unit. */
   value: number;
   takenAt: Date;
-  /** Already normalized. Its length is counted in characters (code points), not UTF-16 units. */
+  /** Already normalized (core's normalizeNote). */
   note: string | null;
 }
 
@@ -46,7 +40,7 @@ export function readingViolations(
   if (candidate.takenAt.getTime() > now.getTime() + FUTURE_TOLERANCE_MS) {
     violations.push({ field: "takenAt", rule: ReadingRule.InFuture });
   }
-  if (candidate.note !== null && Array.from(candidate.note).length > NOTE_MAX_LENGTH) {
+  if (!noteFits(candidate.note)) {
     violations.push({ field: "note", rule: ReadingRule.TooLong });
   }
   return violations;

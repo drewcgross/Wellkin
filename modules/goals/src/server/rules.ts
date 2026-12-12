@@ -36,19 +36,6 @@ export function deadlineNotPast(deadline: string | null, today: string): boolean
   return deadline === null || deadline >= today;
 }
 
-export const NOTE_MAX_LENGTH = 500;
-
-/** Trimmed; an empty note is no note. */
-export function normalizeNote(note: string | null | undefined): string | null {
-  const trimmed = note?.trim() ?? "";
-  return trimmed === "" ? null : trimmed;
-}
-
-/** Whether a normalized note fits, counted in characters (code points), not UTF-16 units. */
-export function noteFits(note: string | null): boolean {
-  return note === null || Array.from(note).length <= NOTE_MAX_LENGTH;
-}
-
 export function failOnViolations(violations: readonly Violation[]): void {
   if (violations.length > 0) {
     throw new CapabilityError(ErrorCode.RuleViolation, "The goal breaks a rule", { violations });

@@ -1,6 +1,7 @@
 import { convertQuantity, dimensionOf, type Quantity } from "@wellkin/core";
 import type { ConfiguredMeasure, MeasureId } from "../catalogue.ts";
-import { normalizeNote, readingViolations } from "../server/rules.ts";
+import { normalizeNote } from "@wellkin/core";
+import { readingViolations } from "../server/rules.ts";
 
 /** A later change to a seeded reading, made at `at`; fields left out keep their value. */
 export interface SeedEdit {

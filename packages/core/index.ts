@@ -35,6 +35,7 @@ export {
 export { convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
 export { quantityDisplay } from "./src/units/display.ts";
+export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
 export type { DisplaySpec, QuantityDisplay } from "./src/units/display.ts";
 export { UnitSystem } from "./src/user/user.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";

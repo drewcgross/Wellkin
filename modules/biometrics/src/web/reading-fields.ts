@@ -1,4 +1,4 @@
-import { type DescriptorOf, type QuantityDisplay } from "@wellkin/core";
+import { type DescriptorOf, noteFits, type QuantityDisplay } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
@@ -8,9 +8,6 @@ import type { Measure } from "./display.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Display = QuantityDisplay;
-
-// Mirrors the server's rule, so the common mistake is caught before a round trip.
-const NOTE_MAX_LENGTH = 500;
 
 /** "Enter a value from 20 kg to 400 kg.", in the user's unit. */
 export function limitsText(measure: Measure, display: Display): BiometricsText {
@@ -45,11 +42,9 @@ export function checkValue(
   return { value };
 }
 
-/** Why the note typed cannot be sent, if it cannot. */
+/** Why the note typed cannot be sent, if it cannot: the server's rule, checked before a round trip. */
 export function checkNote(typed: string): BiometricsText | undefined {
-  return Array.from(typed.trim()).length > NOTE_MAX_LENGTH
-    ? { key: "modules.biometrics.quickLog.noteTooLong" }
-    : undefined;
+  return !noteFits(typed) ? { key: "modules.biometrics.quickLog.noteTooLong" } : undefined;
 }
 
 /** The server reports the time as `takenAt`; the forms show it on the date field. */

@@ -1,4 +1,10 @@
-import { CapabilityError, convertQuantity, dimensionOf, ErrorCode } from "@wellkin/core";
+import {
+  CapabilityError,
+  convertQuantity,
+  dimensionOf,
+  ErrorCode,
+  normalizeNote,
+} from "@wellkin/core";
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
@@ -11,7 +17,7 @@ import {
   readingId,
   writeNextVersion,
 } from "./reading-store.ts";
-import { normalizeNote, readingViolations, type Violation } from "./rules.ts";
+import { readingViolations, type Violation } from "./rules.ts";
 
 const input = z.strictObject({
   id: readingId,

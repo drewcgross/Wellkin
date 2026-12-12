@@ -1,3 +1,4 @@
+import { normalizeNote, noteFits } from "@wellkin/core";
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
 import { GoalState } from "../goal-terms.ts";
@@ -11,7 +12,7 @@ import {
   goalId,
   writeNextVersion,
 } from "./goal-store.ts";
-import { failOnViolations, GoalRule, normalizeNote, noteFits } from "./rules.ts";
+import { failOnViolations, GoalRule } from "./rules.ts";
 
 const input = z.strictObject({
   id: goalId,

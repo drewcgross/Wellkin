@@ -1,4 +1,4 @@
-import { NOTE_MAX_LENGTH } from "../server/rules.ts";
+import { NOTE_MAX_LENGTH } from "@wellkin/core";
 import type { SeedReading } from "./seed-reading.ts";
 import { type StoryContext, tellStory, typed } from "./story.ts";
 

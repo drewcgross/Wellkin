@@ -1,4 +1,10 @@
-import { CapabilityError, convertQuantity, dimensionOf, ErrorCode } from "@wellkin/core";
+import {
+  CapabilityError,
+  convertQuantity,
+  dimensionOf,
+  ErrorCode,
+  normalizeNote,
+} from "@wellkin/core";
 import {
   type CapabilityContext,
   CreateOutcome,
@@ -9,7 +15,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
 import { readingFrom, readingOutput, type ReadingRow } from "./reading.ts";
-import { normalizeNote, readingViolations } from "./rules.ts";
+import { readingViolations } from "./rules.ts";
 import { reading } from "./schema.ts";
 
 /** `modules.biometrics.logReading`, over the catalogue as configured for this deployment. */
