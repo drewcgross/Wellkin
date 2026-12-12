@@ -23,6 +23,12 @@ export { systemClock } from "./src/time/clock.ts";
 export { newEntityId } from "./src/ids/entity-id.ts";
 export type { Clock } from "./src/time/clock.ts";
 export { formatDate, formatTime, instantAt, plainDateIn, plainTimeIn } from "./src/time/zoned.ts";
+export {
+  CHART_RANGES,
+  ChartRange,
+  DEFAULT_CHART_RANGE,
+  rangeWindow,
+} from "./src/chart/range.ts";
 export { convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
 export { UnitSystem } from "./src/user/user.ts";

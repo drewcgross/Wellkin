@@ -1,0 +1,220 @@
+import { createTestContext } from "@wellkin/core/testing";
+import { describe, expect, test } from "vitest";
+import { biometricsServer } from "../../server.ts";
+
+// Now is 2026-03-01T09:30:00Z.
+const ctx = await createTestContext({ modules: [biometricsServer] });
+
+const METRIC_VALUES = "modules.biometrics.metricValues";
+
+async function log(userId: string, measure: string, value: number, unit: string, takenAt: string) {
+  const id = ctx.ids.next();
+  const result = await ctx.dispatcher.invoke(
+    "modules.biometrics.logReading",
+    { id, measure, value: { value, unit }, takenAt },
+    ctx.as.user(userId),
+  );
+  if (!result.ok) throw new Error(`logReading failed: ${result.error.code}`);
+  return id;
+}
+
+describe("core.metrics.list with Biometrics registered", () => {
+  test("offers each measure as a level metric read through metricValues", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        items: [
+          {
+            id: "modules.biometrics.weight",
+            name: "Weight",
+            dimension: "mass",
+            canonicalUnit: "kg",
+            precision: { kg: 0.1, lb: 0.1 },
+            kind: "level",
+            values: METRIC_VALUES,
+          },
+          {
+            id: "modules.biometrics.body-fat",
+            name: "Body fat",
+            dimension: "percent",
+            canonicalUnit: "percent",
+            precision: { percent: 0.1 },
+            kind: "level",
+            values: METRIC_VALUES,
+          },
+          {
+            id: "modules.biometrics.waist",
+            name: "Waist",
+            dimension: "length",
+            canonicalUnit: "cm",
+            precision: { cm: 0.1, in: 0.25 },
+            kind: "level",
+            values: METRIC_VALUES,
+          },
+        ],
+      },
+    });
+  });
+});
+
+describe("modules.biometrics.metricValues", () => {
+  test("returns the user's readings of the metric's measure, oldest first, in canonical units", async () => {
+    const user = await ctx.createUser();
+    const other = await ctx.createUser();
+    await log(user.id, "weight", 82, "kg", "2026-02-28T08:00:00.000Z");
+    await log(user.id, "weight", 180, "lb", "2026-02-20T08:00:00.000Z");
+    await log(user.id, "waist", 90, "cm", "2026-02-25T08:00:00.000Z");
+    await log(other.id, "weight", 70, "kg", "2026-02-26T08:00:00.000Z");
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.weight" },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        {
+          takenAt: "2026-02-20T08:00:00.000Z",
+          value: { value: 180 * 0.45359237, unit: "kg" },
+        },
+        { takenAt: "2026-02-28T08:00:00.000Z", value: { value: 82, unit: "kg" } },
+      ],
+    });
+  });
+
+  test("keeps only readings taken from `from` (inclusive) to `to` (exclusive)", async () => {
+    const user = await ctx.createUser();
+    await log(user.id, "body-fat", 23, "percent", "2026-02-01T00:00:00.000Z");
+    await log(user.id, "body-fat", 22, "percent", "2026-02-10T00:00:00.000Z");
+    await log(user.id, "body-fat", 21, "percent", "2026-02-20T00:00:00.000Z");
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      {
+        metricId: "modules.biometrics.body-fat",
+        from: "2026-02-01T00:00:00.000Z",
+        to: "2026-02-20T00:00:00.000Z",
+      },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: [
+        { takenAt: "2026-02-01T00:00:00.000Z", value: { value: 23, unit: "percent" } },
+        { takenAt: "2026-02-10T00:00:00.000Z", value: { value: 22, unit: "percent" } },
+      ],
+    });
+  });
+
+  test("leaves out deleted readings", async () => {
+    const user = await ctx.createUser();
+    await log(user.id, "weight", 82, "kg", "2026-02-27T08:00:00.000Z");
+    const deleted = await log(user.id, "weight", 81, "kg", "2026-02-28T08:00:00.000Z");
+    const deletion = await ctx.dispatcher.invoke(
+      "modules.biometrics.deleteReading",
+      { id: deleted, expectedVersion: 1 },
+      ctx.as.user(user.id),
+    );
+    expect(deletion.ok).toBe(true);
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.weight" },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: [{ takenAt: "2026-02-27T08:00:00.000Z", value: { value: 82, unit: "kg" } }],
+    });
+  });
+
+  test("is empty before the first reading", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.waist" },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toEqual({ ok: true, value: [] });
+  });
+
+  test("refuses a metric Biometrics does not offer", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.goals.weight" },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "invalid_input", details: { issues: [{ path: ["metricId"] }] } },
+    });
+  });
+
+  test("refuses a window that is not ISO instants", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.weight", from: "last month" },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+  });
+
+  test("is denied to an agent", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.weight" },
+      ctx.as.agent(user.id),
+    );
+
+    expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+
+  test("returns 5,000 points but fails with too_many_points above that", {
+    timeout: 120_000,
+  }, async () => {
+    const user = await ctx.createUser();
+    const start = Date.parse("2020-01-01T00:00:00.000Z");
+    const hour = 60 * 60 * 1000;
+    const takenAt = (index: number) => new Date(start + index * hour).toISOString();
+    // In batches: each logReading is its own transaction.
+    for (let batch = 0; batch < 5_000; batch += 100) {
+      await Promise.all(
+        Array.from({ length: 100 }, (_, offset) =>
+          log(user.id, "weight", 80, "kg", takenAt(batch + offset)),
+        ),
+      );
+    }
+    const input = { metricId: "modules.biometrics.weight" };
+
+    const atCap = await ctx.dispatcher.invoke(METRIC_VALUES, input, ctx.as.user(user.id));
+    await log(user.id, "weight", 80, "kg", takenAt(5_000));
+    const overCap = await ctx.dispatcher.invoke(METRIC_VALUES, input, ctx.as.user(user.id));
+
+    expect(atCap.ok && Array.isArray(atCap.value) && atCap.value.length).toBe(5_000);
+    expect(overCap).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "from", rule: "too_many_points" }] },
+      },
+    });
+  });
+});

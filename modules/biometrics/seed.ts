@@ -12,6 +12,7 @@ import {
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
 type Reading = Capabilities["modules.biometrics.logReading"]["output"];
 type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
+type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
 
 /** What `listMeasures` returns for a deployment with `config`. */
 export function measureList(config: BiometricsConfig = {}): MeasureList {
@@ -48,6 +49,13 @@ export function readingOf(
 /** A last `listReadings` page holding `items`, newest first. */
 export function readingPage(...items: Reading[]): ReadingPage {
   return { items, nextCursor: null };
+}
+
+/** What `metricValues` returns for `readings`: their points, oldest first. */
+export function metricPointsOf(...readings: Reading[]): MetricPoints {
+  return readings
+    .map(({ takenAt, value }) => ({ takenAt, value }))
+    .toSorted((a, b) => a.takenAt.localeCompare(b.takenAt));
 }
 
 // Seed builders (spec #21 "Seed"): each persona's readings as a story told from a fixed PRNG seed

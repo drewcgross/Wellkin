@@ -25,7 +25,7 @@ test.describe("edit and delete a reading", () => {
     );
     await expect(readings.getByRole("listitem")).toHaveText([/^89\.5 cm\s*After the run$/]);
     // The latest value in the headline follows the edit.
-    await expect(detail.getByText("89.5 cm")).toHaveCount(2);
+    await expect(detail.getByRole("paragraph").filter({ hasText: /^89\.5 cm$/ })).toBeVisible();
     await page.reload();
     await expect(readings.getByRole("listitem")).toHaveText([/^89\.5 cm\s*After the run$/]);
 

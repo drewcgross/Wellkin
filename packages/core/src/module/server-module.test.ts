@@ -50,6 +50,57 @@ describe("serverModuleProblems", () => {
       "message core.nav.sleep: invalid-owner",
     ]);
   });
+
+  test("checks each metric's id, name and values capability against the module", () => {
+    const metric = {
+      id: "modules.sleep.duration",
+      name: "modules.sleep.name",
+      dimension: "mass",
+      canonicalUnit: "kg",
+      precision: { kg: 0.1, lb: 0.1 },
+      kind: "level",
+      values: "modules.sleep.listNights",
+    } as const;
+    expect(serverModuleProblems(serverModule({ metrics: [metric] }))).toEqual([]);
+    expect(
+      serverModuleProblems(
+        serverModule({
+          metrics: [
+            {
+              ...metric,
+              id: "modules.mood.duration",
+              name: "modules.sleep.duration",
+              values: "modules.sleep.metricValues",
+            },
+          ],
+        }),
+      ),
+    ).toEqual([
+      "metric modules.mood.duration is not under modules.sleep.",
+      "metric modules.mood.duration: name modules.sleep.duration is not a key of its messages",
+      "metric modules.mood.duration: values capability modules.sleep.metricValues is not the module's",
+    ]);
+  });
+
+  test("a metric's canonical unit must measure its dimension", () => {
+    expect(
+      serverModuleProblems(
+        serverModule({
+          metrics: [
+            {
+              id: "modules.sleep.duration",
+              name: "modules.sleep.name",
+              dimension: "length",
+              canonicalUnit: "kg",
+              precision: { kg: 0.1 },
+              kind: "level",
+              values: "modules.sleep.listNights",
+            },
+          ],
+        }),
+      ),
+    ).toEqual(["metric modules.sleep.duration: unit kg does not measure length"]);
+  });
 });
 
 describe("moduleCapabilities", () => {

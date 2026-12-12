@@ -11,6 +11,23 @@ export type Failure = {
 };
 
 export interface Capabilities {
+  /** List every metric the user's wellness modules offer: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, kind, and the id of the capability that returns its values (`{metricId, from, to}` → `[{takenAt, value}]`). */
+  "core.metrics.list": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        dimension: "mass" | "length" | "percent";
+        canonicalUnit: string;
+        precision: {
+          [key: string]: number;
+        };
+        kind: "level" | "quantity";
+        values: string;
+      }[];
+    };
+  };
   /** Get the user's preferences: the unit system they see and enter measures in, and their IANA timezone, which sets their day boundaries. */
   "core.prefs.get": {
     input: Record<string, never>;
@@ -177,9 +194,28 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) taken from `from` (inclusive) to `to` (exclusive), oldest first, as raw points in the measure's canonical unit. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
+  "modules.biometrics.metricValues": {
+    input: {
+      metricId: "modules.biometrics.weight" | "modules.biometrics.body-fat" | "modules.biometrics.waist";
+      from?: string;
+      to?: string;
+    };
+    output: {
+      takenAt: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+    }[];
+  };
 }
 
 export const capabilityRoutes = {
+  "core.metrics.list": {
+    path: "/api/capabilities/core/metrics/list",
+    kind: "query",
+  },
   "core.prefs.get": {
     path: "/api/capabilities/core/prefs/get",
     kind: "query",
@@ -215,5 +251,9 @@ export const capabilityRoutes = {
   "modules.biometrics.logReading": {
     path: "/api/capabilities/modules/biometrics/logReading",
     kind: "command",
+  },
+  "modules.biometrics.metricValues": {
+    path: "/api/capabilities/modules/biometrics/metricValues",
+    kind: "query",
   },
 } as const;
