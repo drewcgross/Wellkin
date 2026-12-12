@@ -179,8 +179,9 @@ export const ErrorThenRetry = meta.story({
     await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
 
     await userEvent.click(within(region).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(canvas.queryByText("Unsaved changes")).toBeNull());
+    // Shown once mounted; with toast motion off in stories, no fade-in to race.
     await waitFor(() => expect(within(region).getByText("Settings saved")).toBeVisible());
-    await expect(canvas.queryByText("Unsaved changes")).toBeNull();
   },
 });
 

@@ -3,3 +3,11 @@
 @source "../packages";
 @source "../modules";
 @source "../apps";
+
+/* Toasts appear without motion, as the app does under prefers-reduced-motion (sonner's own rule).
+   Otherwise their 400ms fade-in races visibility assertions when the test run is under load. */
+[data-sonner-toast],
+[data-sonner-toast] > * {
+  transition: none !important;
+  animation: none !important;
+}
