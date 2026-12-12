@@ -1,29 +1,19 @@
-import { CapabilityError, Dimension, ErrorCode } from "@wellkin/core";
-import type { CapabilityContext } from "@wellkin/core/server";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import {
+  type CapabilityContext,
+  type MetricOutput,
+  type MetricValuesOutput,
+  metricOutput,
+  metricValuesOutput,
+} from "@wellkin/core/server";
 import { z } from "zod";
 
 // How Goals reads other modules' data: only through core's registry and the declaring module's
 // capabilities, via `ctx.invoke` (ADR 0001). Nothing here knows which module offers a metric.
 
-const quantity = z.object({ value: z.number(), unit: z.string() });
-
-const metricList = z.object({
-  items: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      dimension: z.enum(Object.values(Dimension)),
-      canonicalUnit: z.string(),
-      precision: z.record(z.string(), z.number()),
-      limits: z.object({ min: quantity, max: quantity }).nullable(),
-      values: z.string(),
-    }),
-  ),
-});
-export type Metric = z.infer<typeof metricList>["items"][number];
-
-const points = z.array(z.object({ takenAt: z.string(), value: quantity }));
-export type Point = z.infer<typeof points>[number];
+const metricList = z.object({ items: z.array(metricOutput) });
+export type Metric = MetricOutput;
+export type Point = MetricValuesOutput[number];
 
 const prefs = z.object({ timeZone: z.string() });
 
@@ -77,7 +67,7 @@ export async function readValues(
   window: ValuesWindow,
 ): Promise<Point[] | null> {
   const result = await ctx.invoke(metric.values, { metricId: metric.id, ...window });
-  if (result.ok) return points.parse(result.value);
+  if (result.ok) return metricValuesOutput.parse(result.value);
   if (result.error.code === ErrorCode.Unavailable) return null;
   if (result.error.code === ErrorCode.RuleViolation) {
     throw new CapabilityError(ErrorCode.RuleViolation, result.error.message, result.error.details);

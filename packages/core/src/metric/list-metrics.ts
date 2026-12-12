@@ -7,7 +7,8 @@ import { MetricKind } from "./metric.ts";
 
 const quantity = z.object({ value: z.number(), unit: z.string() });
 
-const metricOutput = z.object({
+/** One metric as `core.metrics.list` returns it; consumers parse nested reads with it. */
+export const metricOutput = z.object({
   id: z.string().meta({ description: "The metric id, e.g. `modules.biometrics.weight`." }),
   name: z.string().meta({ description: "Display name in the user's language." }),
   dimension: z.enum(Object.values(Dimension)),
@@ -26,6 +27,8 @@ const metricOutput = z.object({
     .string()
     .meta({ description: "Id of the capability that returns the metric's values." }),
 });
+
+export type MetricOutput = z.infer<typeof metricOutput>;
 
 /** `core.metrics.list` over the registered modules: the only way consumers find metrics. */
 export function listMetrics(modules: readonly ServerModule[]) {
