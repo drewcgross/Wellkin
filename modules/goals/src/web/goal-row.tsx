@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, instantAt, systemClock } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
+import { Sparkline, useText } from "@wellkin/core/web";
 import type { GoalsMessages } from "../../messages.ts";
 import type { Goal, GoalMetric, MetricDisplay, Prefs } from "./display.ts";
-import { GoalSparkline } from "./goal-sparkline.tsx";
 import { goalValuesQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
@@ -58,7 +57,7 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
       </div>
       {progress.available ? (
         <>
-          <Sparkline goal={goal} />
+          <GoalSparkline goal={goal} display={display} />
           <div className="flex min-w-48 flex-col gap-1 tabular-nums">
             <p>
               {progress.current === null
@@ -96,11 +95,26 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
   );
 }
 
-function Sparkline({ goal }: { goal: Goal }) {
+// The smallest y span, in display steps, so day-to-day noise is not drawn as a trend.
+const MIN_SPAN_STEPS = 10;
+
+/** Core's sparkline over the goal's metric values since it started, up to now. */
+function GoalSparkline({ goal, display }: { goal: Goal; display: MetricDisplay }) {
   const values = useQuery(goalValuesQuery(useClient(), goal));
-  // Decorative: loading or failing draws nothing, the row's text carries the facts.
-  if (!values.data) return null;
+  // Decorative: loading, failing or no values draws nothing, the row's text carries the facts.
+  if (!values.data?.length) return null;
   return (
-    <GoalSparkline points={values.data} from={new Date(goal.createdAt)} to={systemClock.now()} />
+    <span data-testid="goal-sparkline" className="contents">
+      <Sparkline
+        points={values.data}
+        scale={{
+          unit: display.unit,
+          step: display.step,
+          minSpan: { value: display.step * MIN_SPAN_STEPS, unit: display.unit },
+        }}
+        from={new Date(goal.createdAt)}
+        to={systemClock.now()}
+      />
+    </span>
   );
 }

@@ -29,6 +29,12 @@ export function describeModuleRuntimeConformance(server: ServerModule) {
             dimension: metric.dimension,
             canonicalUnit: metric.canonicalUnit,
             precision: metric.precision,
+            limits: metric.limits
+              ? {
+                  min: { value: metric.limits.min, unit: metric.canonicalUnit },
+                  max: { value: metric.limits.max, unit: metric.canonicalUnit },
+                }
+              : null,
             kind: metric.kind,
             values: metric.values,
           })),
