@@ -12,5 +12,8 @@
     "@wellkin/core": "workspace:*",
     "@wellkin/dev-seed": "workspace:*",
     "hono": "5.0.1"
+  },
+  "devDependencies": {
+    "zod": "4.6.7"
   }
 }

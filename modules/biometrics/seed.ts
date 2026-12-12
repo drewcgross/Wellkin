@@ -49,3 +49,11 @@ export function readingOf(
 export function readingPage(...items: Reading[]): ReadingPage {
   return { items, nextCursor: null };
 }
+
+// Seed builders (spec #21 "Seed"): each persona's readings as a story told from a fixed PRNG seed
+// relative to an anchor, written by the dev seed and reused by MSW fixtures.
+export type { SeedEdit, SeedReading } from "./src/seed/seed-reading.ts";
+export type { ReadingStory, StoryContext } from "./src/seed/story.ts";
+export { edgeReadings, imperialReadings, sparseReadings } from "./src/seed/stories.ts";
+export { longHistoryReadings } from "./src/seed/long-history.ts";
+export { seedReadingOutputs, writeSeedReadings } from "./src/seed/write-readings.ts";
