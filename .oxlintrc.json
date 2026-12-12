@@ -62,6 +62,8 @@
         "ignoreProps": true
       }
     ],
+    // React 17+'s automatic JSX runtime (Vite's react plugin, tsconfig "jsx": "react-jsx")
+    // imports the factory itself, so JSX never needs React in scope.
     "react/react-in-jsx-scope": "off"
   },
   "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
@@ -73,6 +75,10 @@
       }
     },
     {
+      // Not user-visible product text, so outside the UI-text catalogues (spec #21 "UI text":
+      // dev toolbar, stories and tests are exempt). Stories and tests assert or stage literal
+      // fixtures; the dev toolbar is English-only developer tooling that never ships to
+      // production (`pnpm bundle:check`).
       "files": [
         "**/*.stories.tsx",
         "**/*.test.ts",
