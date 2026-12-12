@@ -1,11 +1,11 @@
 import { useQueries } from "@tanstack/react-query";
 import { type Capabilities, useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
+import { type DescriptorOf, quantityDisplay } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Link, useParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { GoalState } from "../goal-terms.ts";
-import { type Goal, metricDisplay, type Prefs } from "./display.ts";
+import { type Goal, type Prefs } from "./display.ts";
 import { EditGoalForm } from "./edit-goal-form.tsx";
 import { goalQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 
@@ -72,7 +72,7 @@ function EditGoal({ goal, metric, prefs }: EditGoalData) {
       key={goal.version}
       goal={goal}
       metric={metric}
-      display={metricDisplay(metric, prefs.unitSystem)}
+      display={quantityDisplay(metric, prefs.unitSystem)}
       prefs={prefs}
     />
   );

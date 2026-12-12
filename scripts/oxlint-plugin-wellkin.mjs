@@ -2,13 +2,15 @@
 // an AST selector live here.
 
 const isDate = (node) => node.type === "Identifier" && node.name === "Date";
+const isSystemClock = (node) => node.type === "Identifier" && node.name === "systemClock";
 
 /** Behaviour that depends on "now" takes an injected Clock (CODING_STANDARDS: Inject the clock). */
 const noDirectClock = {
   meta: {
     type: "problem",
     messages: {
-      direct: "Read the current time from an injected Clock (ctx.clock.now()), not {{call}}.",
+      direct:
+        "Read the current time from an injected Clock (ctx.clock.now(), useClock().now()), not {{call}}.",
     },
   },
   create(context) {
@@ -21,6 +23,18 @@ const noDirectClock = {
       },
       CallExpression(node) {
         const { callee } = node;
+        // The system clock is injected at composition roots (a dispatcher option, the SPA's
+        // ClockProvider); reading it, or handing it to a callee, is the direct read in disguise.
+        if (
+          callee.type === "MemberExpression" &&
+          isSystemClock(callee.object) &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "now"
+        ) {
+          context.report({ node, messageId: "direct", data: { call: "systemClock.now()" } });
+        } else if (node.arguments.some(isSystemClock)) {
+          context.report({ node, messageId: "direct", data: { call: "a call given systemClock" } });
+        }
         if (isDate(callee)) {
           context.report({ node, messageId: "direct", data: { call: "Date()" } });
         } else if (

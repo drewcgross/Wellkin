@@ -1,16 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, instantAt, systemClock } from "@wellkin/core";
-import { Sparkline, useText } from "@wellkin/core/web";
+import { type DescriptorOf, formatDate, instantAt, type QuantityDisplay } from "@wellkin/core";
+import { Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
-import {
-  chartScale,
-  type Goal,
-  type GoalMetric,
-  type MetricDisplay,
-  type Prefs,
-} from "./display.ts";
+import { chartScale, type Goal, type GoalMetric, type Prefs } from "./display.ts";
 import { goalValuesQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
@@ -19,12 +13,12 @@ export interface GoalRowProps {
   goal: Goal;
   /** The goal's metric, or `null` while no module offers it. */
   metric: Pick<GoalMetric, "name"> | null;
-  display: MetricDisplay;
+  display: QuantityDisplay;
   prefs: Prefs;
 }
 
 /** "At or below 82.0 kg", in the user's unit. */
-export function targetText(goal: Goal, display: MetricDisplay): GoalsText {
+export function targetText(goal: Goal, display: QuantityDisplay): GoalsText {
   return {
     key: `modules.goals.target.${goal.direction}`,
     values: { value: display.format(goal.target) },
@@ -105,8 +99,9 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
 }
 
 /** Core's sparkline over the goal's metric values since it started, up to now. */
-function GoalSparkline({ goal, display }: { goal: Goal; display: MetricDisplay }) {
+function GoalSparkline({ goal, display }: { goal: Goal; display: QuantityDisplay }) {
   const values = useQuery(goalValuesQuery(useClient(), goal));
+  const clock = useClock();
   // Decorative: loading, failing or no values draws nothing, the row's text carries the facts.
   if (!values.data?.length) return null;
   return (
@@ -115,7 +110,7 @@ function GoalSparkline({ goal, display }: { goal: Goal; display: MetricDisplay }
         points={values.data}
         scale={chartScale(display)}
         from={new Date(goal.createdAt)}
-        to={systemClock.now()}
+        to={clock.now()}
       />
     </span>
   );

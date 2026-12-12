@@ -2,6 +2,7 @@
 // packages. Everything under src/ is internal.
 export { Button } from "./src/web/button/button.tsx";
 export type { ButtonProps } from "./src/web/button/button.tsx";
+export { ClockProvider, useClock } from "./src/web/clock/clock.tsx";
 export { ConfirmDialog } from "./src/web/confirm-dialog/confirm-dialog.tsx";
 export type { ConfirmDialogProps } from "./src/web/confirm-dialog/confirm-dialog.tsx";
 export {

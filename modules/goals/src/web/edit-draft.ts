@@ -1,6 +1,6 @@
-import { type DescriptorOf, roundToStep } from "@wellkin/core";
+import { type DescriptorOf, roundToStep, type QuantityDisplay } from "@wellkin/core";
 import type { GoalsMessages } from "../../messages.ts";
-import type { Goal, GoalMetric, MetricDisplay } from "./display.ts";
+import type { Goal, GoalMetric } from "./display.ts";
 import { limitsText, typedNumber } from "./goal-draft.ts";
 import type { EditGoalInput } from "./goal-change.ts";
 
@@ -18,7 +18,7 @@ export interface EditDraft {
 export type GoalChanges = Omit<EditGoalInput, "id" | "expectedVersion">;
 
 /** The form as it opens: the goal as the user sees it, in their unit. */
-export function editDraftOf(goal: Goal, display: MetricDisplay): EditDraft {
+export function editDraftOf(goal: Goal, display: QuantityDisplay): EditDraft {
   return {
     target: String(roundToStep(display.convert(goal.target), display.step)),
     deadline: goal.deadline ?? "",
@@ -27,7 +27,7 @@ export function editDraftOf(goal: Goal, display: MetricDisplay): EditDraft {
 
 interface CheckOptions {
   metric: Pick<GoalMetric, "limits">;
-  display: MetricDisplay;
+  display: QuantityDisplay;
   today: string;
 }
 

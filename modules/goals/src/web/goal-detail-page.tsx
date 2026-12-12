@@ -1,18 +1,12 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
+import { type DescriptorOf, type QuantityDisplay } from "@wellkin/core";
 import { Button, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { ChevronLeft, Pencil } from "lucide-react";
 import { Link, useParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { CloseGoalDialog } from "./close-goal-dialog.tsx";
-import {
-  type Goal,
-  type GoalMetric,
-  goalDisplay,
-  type MetricDisplay,
-  type Prefs,
-} from "./display.ts";
+import { type Goal, type GoalMetric, goalDisplay, type Prefs } from "./display.ts";
 import { GoalChart } from "./goal-chart.tsx";
 import { targetText } from "./goal-row.tsx";
 import { GoalTiles } from "./goal-tiles.tsx";
@@ -25,7 +19,7 @@ type Events = Parameters<typeof GoalTimeline>[0]["events"];
 interface GoalDetailData {
   goal: Goal;
   metric: Pick<GoalMetric, "name"> | null;
-  display: MetricDisplay;
+  display: QuantityDisplay;
   events: Events;
   prefs: Prefs;
 }

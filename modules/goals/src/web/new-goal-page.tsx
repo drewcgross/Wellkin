@@ -6,7 +6,7 @@ import {
   formatDate,
   newEntityId,
   plainDateIn,
-  systemClock,
+  quantityDisplay,
 } from "@wellkin/core";
 import {
   Button,
@@ -17,6 +17,7 @@ import {
   PageLoad,
   type PageQuery,
   toast,
+  useClock,
   useText,
 } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
@@ -24,7 +25,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { Direction } from "../goal-terms.ts";
-import { type GoalMetric, metricDisplay, type Prefs } from "./display.ts";
+import { type GoalMetric, type Prefs } from "./display.ts";
 import {
   checkDraft,
   type CreateGoalInput,
@@ -67,6 +68,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
   const client = useClient();
+  const clock = useClock();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const id = useId();
@@ -76,10 +78,10 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
   // resends it as it was, id included, so the server stores it at most once.
   const [pending, setPending] = useState<CreateGoalInput | null>(null);
   const metric = metrics.find(({ id: metricId }) => metricId === draft.metricId);
-  const display = metric ? metricDisplay(metric, prefs.unitSystem) : null;
+  const display = metric ? quantityDisplay(metric, prefs.unitSystem) : null;
   const inferred = inferredDirection(metric, draft.target, display);
   const direction = draft.direction ?? inferred;
-  const today = () => plainDateIn(systemClock.now(), prefs.timeZone);
+  const today = () => plainDateIn(clock.now(), prefs.timeZone);
 
   const create = useMutation({
     mutationFn: async (input: CreateGoalInput) => {
@@ -127,7 +129,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
       return;
     }
     setErrors({});
-    const input = { id: newEntityId(systemClock), ...checked.goal };
+    const input = { id: newEntityId(clock), ...checked.goal };
     setPending(input);
     create.mutate(input);
   };
@@ -151,7 +153,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
             <p className="text-text-muted">{say({ key: "modules.goals.new.noMeasures" })}</p>
           )}
           {metrics.map((option) => {
-            const optionDisplay = metricDisplay(option, prefs.unitSystem);
+            const optionDisplay = quantityDisplay(option, prefs.unitSystem);
             const taken = option.activeGoalId !== null;
             return (
               <Choice

@@ -5,7 +5,7 @@ import {
   DEFAULT_CHART_RANGE,
   type DescriptorOf,
   rangeWindow,
-  systemClock,
+  quantityDisplay,
 } from "@wellkin/core";
 import {
   Button,
@@ -14,11 +14,12 @@ import {
   ChartSummary,
   RangePicker,
   TimeSeriesChart,
+  useClock,
   useText,
 } from "@wellkin/core/web";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, measureDisplay } from "./display.ts";
+import { type Measure } from "./display.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 
@@ -41,7 +42,7 @@ export function OverTime({ measure, prefs }: OverTimeProps) {
   const titleId = useId();
   const client = useClient();
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
-  const now = systemClock.now();
+  const now = useClock().now();
   const span = rangeWindow(range, now, prefs.timeZone);
   const latest = useQuery(latestReadingQuery(client, measure.id));
   const points = useQuery({
@@ -55,7 +56,7 @@ export function OverTime({ measure, prefs }: OverTimeProps) {
     return <p className="text-text-muted">{say({ key: "modules.biometrics.overTime.empty" })}</p>;
   }
 
-  const display = measureDisplay(measure, prefs.unitSystem);
+  const display = quantityDisplay(measure, prefs.unitSystem);
   const scale: ChartScale = {
     unit: display.unit,
     step: display.step,

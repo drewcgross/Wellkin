@@ -6,7 +6,8 @@ import {
   instantAt,
   newEntityId,
   plainDateIn,
-  systemClock,
+  quantityDisplay,
+  type QuantityDisplay,
 } from "@wellkin/core";
 import {
   Button,
@@ -15,12 +16,13 @@ import {
   fieldErrorsFromFailure,
   FormField,
   toast,
+  useClock,
   useText,
 } from "@wellkin/core/web";
 import { Check, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, measureDisplay } from "./display.ts";
+import { type Measure } from "./display.ts";
 import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 
@@ -53,10 +55,11 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const client = useClient();
+  const clock = useClock();
   const queryClient = useQueryClient();
   const id = useId();
-  const display = measureDisplay(measure, prefs.unitSystem);
-  const today = () => plainDateIn(systemClock.now(), prefs.timeZone);
+  const display = quantityDisplay(measure, prefs.unitSystem);
+  const today = () => plainDateIn(clock.now(), prefs.timeZone);
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(today()));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>("idle");
@@ -107,13 +110,18 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
       log.mutate(pending);
       return;
     }
-    const checked = checkDraft(draft, { measure, display, timeZone: prefs.timeZone });
+    const checked = checkDraft(draft, {
+      measure,
+      display,
+      timeZone: prefs.timeZone,
+      now: clock.now(),
+    });
     if ("errors" in checked) {
       setErrors(checked.errors);
       return;
     }
     setErrors({});
-    const input = { id: newEntityId(systemClock), measure: measure.id, ...checked.reading };
+    const input = { id: newEntityId(clock), measure: measure.id, ...checked.reading };
     setPending(input);
     log.mutate(input);
   };
@@ -210,13 +218,15 @@ type Checked =
 interface CheckOptions {
   measure: Measure;
   /** How the value is entered: in the user's unit. */
-  display: ReturnType<typeof measureDisplay>;
+  display: QuantityDisplay;
   timeZone: string;
+  /** When the reading is taken unless the draft sets a date. */
+  now: Date;
 }
 
 /** The reading a draft describes, or the inline errors that stop it being sent. */
 function checkDraft(draft: Draft, options: CheckOptions): Checked {
-  const { measure, display, timeZone } = options;
+  const { measure, display, timeZone, now } = options;
   const errors: Record<string, BiometricsText> = {};
   const value = checkValue(draft.value, measure, display);
   if ("error" in value) errors.value = value.error;
@@ -228,7 +238,7 @@ function checkDraft(draft: Draft, options: CheckOptions): Checked {
   if ("error" in value || Object.keys(errors).length > 0) return { errors };
   const takenAt = draft.setWhen
     ? instantAt(draft.date, draft.time === "" ? null : draft.time, timeZone)
-    : systemClock.now();
+    : now;
   return {
     reading: {
       value: { value: value.value, unit: display.unit },

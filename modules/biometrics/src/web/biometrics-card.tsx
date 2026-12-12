@@ -1,9 +1,9 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { formatDate, sparklineWindow, systemClock } from "@wellkin/core";
-import { type ChartScale, Sparkline, useText } from "@wellkin/core/web";
+import { formatDate, sparklineWindow, quantityDisplay } from "@wellkin/core";
+import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
-import { measureDisplay } from "./display.ts";
+
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
@@ -17,11 +17,12 @@ import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 export function BiometricsCard(_props: { userId: string }) {
   const text = useText();
   const client = useClient();
+  const clock = useClock();
   const [{ data: measures }, { data: prefs }] = useSuspenseQueries({
     queries: [measuresQuery(client), prefsQuery(client)],
   });
   // Starts at the start of the user's day, so the query key is stable through the day.
-  const window = sparklineWindow(systemClock.now(), prefs.timeZone);
+  const window = sparklineWindow(clock.now(), prefs.timeZone);
   const latests = useSuspenseQueries({
     queries: measures.items.map((measure) => latestReadingQuery(client, measure.id)),
   });
@@ -35,7 +36,7 @@ export function BiometricsCard(_props: { userId: string }) {
     <ul className="flex flex-col gap-1">
       {measures.items.map((measure, index) => {
         const latest = latests[index]?.data;
-        const display = measureDisplay(measure, prefs.unitSystem);
+        const display = quantityDisplay(measure, prefs.unitSystem);
         const scale: ChartScale = {
           unit: display.unit,
           step: display.step,

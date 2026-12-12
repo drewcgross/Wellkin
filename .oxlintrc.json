@@ -69,7 +69,13 @@
   "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
   "overrides": [
     {
-      "files": ["packages/core/src/time/clock.ts"],
+      // Composition roots: where the system clock is defined, provided to the SPA, and read
+      // once by the seed script's CLI. Everything else receives a Clock.
+      "files": [
+        "packages/core/src/time/clock.ts",
+        "packages/core/src/web/clock/clock.tsx",
+        "scripts/db-seed.ts"
+      ],
       "rules": {
         "wellkin/no-direct-clock": "off"
       }

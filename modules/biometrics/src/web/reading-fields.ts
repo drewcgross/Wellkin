@@ -1,13 +1,13 @@
-import type { DescriptorOf } from "@wellkin/core";
+import { type DescriptorOf, type QuantityDisplay } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure, measureDisplay } from "./display.ts";
+import type { Measure } from "./display.ts";
 
 // What the Quick log and the inline edit share about a reading's fields: the client-side checks
 // that mirror the server's rules, and the inline copy for each rule the server enforces.
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Display = ReturnType<typeof measureDisplay>;
+type Display = QuantityDisplay;
 
 // Mirrors the server's rule, so the common mistake is caught before a round trip.
 const NOTE_MAX_LENGTH = 500;

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
-import { type DescriptorOf, ErrorCode, plainDateIn, systemClock } from "@wellkin/core";
+import { type DescriptorOf, ErrorCode, plainDateIn, type QuantityDisplay } from "@wellkin/core";
 import {
   Button,
   errorToastText,
@@ -8,6 +8,7 @@ import {
   fieldErrorsFromFailure,
   FormField,
   toast,
+  useClock,
   useText,
 } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
@@ -15,7 +16,7 @@ import { useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { CloseGoalDialog } from "./close-goal-dialog.tsx";
-import type { Goal, MetricDisplay, Prefs } from "./display.ts";
+import type { Goal, Prefs } from "./display.ts";
 import { checkEdit, editDraftOf, type EditDraft } from "./edit-draft.ts";
 import { editGoal, type EditGoalInput, failureCode, isStaleGoal } from "./goal-change.ts";
 import { goalRuleMessages } from "./goal-draft.ts";
@@ -28,7 +29,7 @@ export interface EditGoalFormProps {
   /** An active goal whose metric is available. */
   goal: Goal;
   metric: Metric;
-  display: MetricDisplay;
+  display: QuantityDisplay;
   prefs: Prefs;
 }
 
@@ -41,13 +42,14 @@ export function EditGoalForm({ goal, metric, display, prefs }: EditGoalFormProps
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
   const client = useClient();
+  const clock = useClock();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const id = useId();
   const [initial] = useState(() => editDraftOf(goal, display));
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const today = () => plainDateIn(systemClock.now(), prefs.timeZone);
+  const today = () => plainDateIn(clock.now(), prefs.timeZone);
   const goalPath = `/goals/${goal.id}`;
 
   const save = useMutation({

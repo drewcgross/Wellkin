@@ -1,11 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { type Capabilities, useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, formatTime } from "@wellkin/core";
+import { type DescriptorOf, formatDate, formatTime, quantityDisplay } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, measureDisplay } from "./display.ts";
+import { type Measure } from "./display.ts";
 import { groupByDay } from "./reading-days.ts";
 import { ReadingEditor } from "./reading-editor.tsx";
 import { readingDaysQuery } from "./readings-query.ts";
@@ -28,7 +28,7 @@ export function ReadingsByDay({ measure, prefs }: ReadingsByDayProps) {
   const say = (descriptor: BiometricsText) => text(descriptor);
   const { timeZone } = prefs;
   const readings = useInfiniteQuery(readingDaysQuery(useClient(), measure.id, timeZone));
-  const display = measureDisplay(measure, prefs.unitSystem);
+  const display = quantityDisplay(measure, prefs.unitSystem);
   const days = groupByDay(readings.data?.pages.flatMap((page) => page.readings) ?? [], timeZone);
   const failed = readings.isError && !readings.isFetching;
   // One reading is edited at a time. Closing its editor returns focus to the reading; deleting

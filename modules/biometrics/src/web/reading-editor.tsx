@@ -8,6 +8,8 @@ import {
   plainDateIn,
   plainTimeIn,
   roundToStep,
+  quantityDisplay,
+  type QuantityDisplay,
 } from "@wellkin/core";
 import {
   Button,
@@ -22,7 +24,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, measureDisplay, type Reading } from "./display.ts";
+import { type Measure, type Reading } from "./display.ts";
 import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 
@@ -59,7 +61,7 @@ export function ReadingEditor({ reading, measure, prefs, onClose, onDeleted }: R
   const client = useClient();
   const queryClient = useQueryClient();
   const id = useId();
-  const display = measureDisplay(measure, prefs.unitSystem);
+  const display = quantityDisplay(measure, prefs.unitSystem);
   const [initial] = useState(() => draftOf(reading, display, prefs.timeZone));
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -224,7 +226,7 @@ export function ReadingEditor({ reading, measure, prefs, onClose, onDeleted }: R
 }
 
 /** The form as it opens: the reading as the user sees it, in their unit and timezone. */
-function draftOf(reading: Reading, display: ReturnType<typeof measureDisplay>, timeZone: string) {
+function draftOf(reading: Reading, display: QuantityDisplay, timeZone: string) {
   const takenAt = new Date(reading.takenAt);
   return {
     value: String(roundToStep(display.convert(reading.value), display.step)),
@@ -238,7 +240,7 @@ type Changes = Omit<EditInput, "id" | "expectedVersion">;
 
 interface CheckOptions {
   measure: Measure;
-  display: ReturnType<typeof measureDisplay>;
+  display: QuantityDisplay;
   timeZone: string;
 }
 

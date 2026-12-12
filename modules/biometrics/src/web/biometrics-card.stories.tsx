@@ -4,8 +4,8 @@ import {
   useQueryErrorResetBoundary,
 } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, systemClock } from "@wellkin/core";
-import { DashboardCardFrame, TextProvider } from "@wellkin/core/web";
+import { coreCatalogue, createTextRenderer, fixedClock } from "@wellkin/core";
+import { ClockProvider, DashboardCardFrame, TextProvider } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent } from "storybook/test";
@@ -27,9 +27,11 @@ const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 
-// The card's window ends now, so the fixtures are dated relative to it.
+// The card's window ends at the injected now, so the fixtures are dated relative to it.
+const NOW = new Date("2026-03-01T09:30:00Z");
+const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
-const daysAgo = (days: number) => new Date(systemClock.now().getTime() - days * DAY).toISOString();
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 const dateOf = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" }).format(new Date(iso));
 
@@ -98,9 +100,11 @@ function Home() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-        </TextProvider>
+        <ClockProvider clock={clock}>
+          <TextProvider render={renderText}>
+            <RouterProvider router={router} />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );

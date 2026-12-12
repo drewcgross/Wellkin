@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type CoreCatalogue, type DescriptorOf, type ErrorCode, systemClock } from "@wellkin/core";
-import { Button, errorToastText, PageLoad, toast, useText } from "@wellkin/core/web";
+import type { CoreCatalogue, DescriptorOf, ErrorCode } from "@wellkin/core";
+import { Button, errorToastText, PageLoad, toast, useClock, useText } from "@wellkin/core/web";
 import type { Capabilities } from "@wellkin/client";
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
@@ -40,10 +40,11 @@ function SettingsForm({ saved }: { saved: Prefs }) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
   const queryClient = useQueryClient();
+  const clock = useClock();
   const [draft, setDraft] = useState<Draft | null>(null);
   // Read once per visit: labels and the device shortcut need not track the clock live.
   const [{ now, deviceTimeZone }] = useState(() => ({
-    now: systemClock.now(),
+    now: clock.now(),
     deviceTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }));
   const shown = draft ?? { unitSystem: saved.unitSystem, timeZone: saved.timeZone };

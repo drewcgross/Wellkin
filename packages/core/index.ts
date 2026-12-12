@@ -19,7 +19,7 @@ export type {
   TranslatorOptions,
 } from "./src/text/translator.ts";
 export { LOCALE } from "./src/text/locale.ts";
-export { systemClock } from "./src/time/clock.ts";
+export { fixedClock, systemClock } from "./src/time/clock.ts";
 export { newEntityId } from "./src/ids/entity-id.ts";
 export { seededRandom, seededUuidV7 } from "./src/ids/seeded.ts";
 export type { Clock } from "./src/time/clock.ts";
@@ -34,6 +34,8 @@ export {
 } from "./src/chart/range.ts";
 export { convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
+export { quantityDisplay } from "./src/units/display.ts";
+export type { DisplaySpec, QuantityDisplay } from "./src/units/display.ts";
 export { UnitSystem } from "./src/user/user.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";
 export type { CapabilityFailure, Result } from "./src/capability/result.ts";

@@ -1,10 +1,10 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate } from "@wellkin/core";
+import { type DescriptorOf, formatDate, type QuantityDisplay } from "@wellkin/core";
 import { DashboardCardEmpty, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
-import { type Goal, goalDisplay, type MetricDisplay, type Prefs } from "./display.ts";
+import { type Goal, goalDisplay, type Prefs } from "./display.ts";
 import { deadlineText, targetText } from "./goal-row.tsx";
 import { goalsQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 
@@ -65,7 +65,7 @@ function GoalProgress({
   prefs,
 }: {
   goal: Goal;
-  display: MetricDisplay;
+  display: QuantityDisplay;
   prefs: Prefs;
 }) {
   const text = useText();

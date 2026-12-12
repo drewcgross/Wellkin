@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider } from "@wellkin/client";
-import { createTextRenderer } from "@wellkin/core";
-import { TextProvider, Toaster } from "@wellkin/core/web";
+import { createTextRenderer, systemClock } from "@wellkin/core";
+import { ClockProvider, TextProvider, Toaster } from "@wellkin/core/web";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { client } from "./api.ts";
@@ -25,10 +25,12 @@ const DevTools = import.meta.env.DEV
 export function App() {
   const app = (
     <ClientProvider client={client}>
-      <TextProvider render={renderText}>
-        <RouterProvider router={router} />
-        <Toaster />
-      </TextProvider>
+      <ClockProvider clock={systemClock}>
+        <TextProvider render={renderText}>
+          <RouterProvider router={router} />
+          <Toaster />
+        </TextProvider>
+      </ClockProvider>
     </ClientProvider>
   );
   return (

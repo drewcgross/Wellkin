@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, formatDate, systemClock } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -27,9 +27,11 @@ const METRICS = {
     })),
 };
 
-// The chart's ranges end now, so fixtures are placed relative to the real clock.
+// The chart's ranges end at the injected now, so fixtures are placed relative to it.
+const NOW = new Date("2026-03-01T09:30:00Z");
+const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
-const daysAgo = (days: number) => new Date(systemClock.now().getTime() - days * DAY).toISOString();
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 const daysAhead = (days: number) => daysAgo(-days).slice(0, 10);
 const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
 
@@ -52,9 +54,11 @@ function RoutedPage({ path }: { path: string }) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-        </TextProvider>
+        <ClockProvider clock={clock}>
+          <TextProvider render={renderText}>
+            <RouterProvider router={router} />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );

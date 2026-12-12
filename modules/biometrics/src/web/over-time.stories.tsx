@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, formatDate, systemClock } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
@@ -23,9 +23,11 @@ const TIME_ZONE = "Europe/London";
 const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
 const imperial = { unitSystem: "imperial", timeZone: TIME_ZONE } as const;
 
-// The chart ranges end now, so fixtures are placed relative to the real clock.
+// The chart ranges end at the injected now, so fixtures are placed relative to it.
+const NOW = new Date("2026-03-01T09:30:00Z");
+const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
-const daysAgo = (days: number) => new Date(systemClock.now().getTime() - days * DAY).toISOString();
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
 
 type Reading = ReturnType<typeof readingOf>;
@@ -52,9 +54,11 @@ function Detail({ prefs }: { prefs: typeof metric | typeof imperial }) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <OverTime measure={weight} prefs={prefs} />
-        </TextProvider>
+        <ClockProvider clock={clock}>
+          <TextProvider render={renderText}>
+            <OverTime measure={weight} prefs={prefs} />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );

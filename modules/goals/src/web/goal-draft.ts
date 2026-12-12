@@ -1,9 +1,9 @@
 import type { Capabilities } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
+import { type DescriptorOf, type QuantityDisplay } from "@wellkin/core";
 import type { FieldErrorMessages } from "@wellkin/core/web";
 import type { GoalsMessages } from "../../messages.ts";
 import { Direction } from "../goal-terms.ts";
-import type { GoalMetric, MetricDisplay } from "./display.ts";
+import type { GoalMetric } from "./display.ts";
 
 // The New goal form's rules, mirroring the server's so the common mistakes are caught before a
 // round trip, and the inline copy for each rule the server enforces.
@@ -34,7 +34,7 @@ export function typedNumber(typed: string): number | null {
 export function inferredDirection(
   metric: GoalMetric | undefined,
   target: string,
-  display: MetricDisplay | null,
+  display: QuantityDisplay | null,
 ): Direction | null {
   const value = typedNumber(target);
   if (!metric?.latest || value === null || display === null) return null;
@@ -47,7 +47,7 @@ export function inferredDirection(
 /** "Enter a target from 20 kg to 400 kg.", in the user's unit. */
 export function limitsText(
   limits: NonNullable<GoalMetric["limits"]>,
-  display: MetricDisplay,
+  display: QuantityDisplay,
 ): GoalsText {
   return {
     key: "modules.goals.new.outsideLimits",
@@ -58,7 +58,7 @@ export function limitsText(
 /** The inline copy for each rule the server reports on a goal's fields. */
 export function goalRuleMessages(
   metric: Pick<GoalMetric, "limits"> | undefined,
-  display: MetricDisplay | null,
+  display: QuantityDisplay | null,
 ): FieldErrorMessages {
   return {
     metricId: { already_active: { key: "modules.goals.new.alreadyActive" } satisfies GoalsText },
@@ -69,7 +69,7 @@ export function goalRuleMessages(
 
 interface CheckOptions {
   metric: GoalMetric | undefined;
-  display: MetricDisplay | null;
+  display: QuantityDisplay | null;
   direction: Direction | null;
   today: string;
 }

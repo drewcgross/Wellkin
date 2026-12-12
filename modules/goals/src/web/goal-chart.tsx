@@ -5,7 +5,7 @@ import {
   DEFAULT_CHART_RANGE,
   type DescriptorOf,
   rangeWindow,
-  systemClock,
+  type QuantityDisplay,
 } from "@wellkin/core";
 import {
   Button,
@@ -13,11 +13,12 @@ import {
   ChartSummary,
   RangePicker,
   TimeSeriesChart,
+  useClock,
   useText,
 } from "@wellkin/core/web";
 import { useId, useState } from "react";
 import type { GoalsMessages } from "../../messages.ts";
-import { chartScale, type Goal, type MetricDisplay, type Prefs } from "./display.ts";
+import { chartScale, type Goal, type Prefs } from "./display.ts";
 import { targetText } from "./goal-row.tsx";
 import { goalValuesFromQuery } from "./goals-query.ts";
 
@@ -28,7 +29,7 @@ export interface GoalChartProps {
   goal: Goal;
   /** The metric's latest value: there is a chart only once there is one. */
   latest: Point;
-  display: MetricDisplay;
+  display: QuantityDisplay;
   prefs: Prefs;
 }
 
@@ -43,7 +44,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
   const titleId = useId();
   const client = useClient();
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
-  const now = systemClock.now();
+  const now = useClock().now();
   const span = rangeWindow(range, now, prefs.timeZone);
   const points = useQuery(goalValuesFromQuery(client, goal.id, span.from?.toISOString()));
 

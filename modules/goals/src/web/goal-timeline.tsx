@@ -1,9 +1,8 @@
 import type { Capabilities } from "@wellkin/client";
-import { type DescriptorOf, formatDate, instantAt } from "@wellkin/core";
+import { type DescriptorOf, formatDate, instantAt, type QuantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { useId } from "react";
 import type { GoalsMessages } from "../../messages.ts";
-import type { MetricDisplay } from "./display.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 type GoalEvent = Capabilities["modules.goals.goalHistory"]["output"]["items"][number];
@@ -11,7 +10,7 @@ type GoalEvent = Capabilities["modules.goals.goalHistory"]["output"]["items"][nu
 export interface GoalTimelineProps {
   /** Newest first, as `goalHistory` returns them. */
   events: readonly GoalEvent[];
-  display: MetricDisplay;
+  display: QuantityDisplay;
   timeZone: string;
 }
 

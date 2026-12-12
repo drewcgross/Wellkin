@@ -1,9 +1,9 @@
-import { type DescriptorOf, formatDate, instantAt } from "@wellkin/core";
+import { type DescriptorOf, formatDate, instantAt, type QuantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import type { GoalsMessages } from "../../messages.ts";
-import type { Goal, MetricDisplay } from "./display.ts";
+import type { Goal } from "./display.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 type AvailableProgress = Extract<Goal["progress"], { available: true }>;
@@ -11,7 +11,7 @@ type AvailableProgress = Extract<Goal["progress"], { available: true }>;
 export interface GoalTilesProps {
   goal: Goal;
   progress: AvailableProgress;
-  display: MetricDisplay;
+  display: QuantityDisplay;
   timeZone: string;
 }
 
