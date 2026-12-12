@@ -7,7 +7,6 @@ import {
   newEntityId,
   plainDateIn,
   systemClock,
-  type Unit,
 } from "@wellkin/core";
 import {
   Button,
@@ -22,14 +21,12 @@ import { Check, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure, measureDisplay } from "./display.ts";
-import { READINGS_KEY } from "./readings-query.ts";
+import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
+import { invalidateReadings } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type LogReadingInput = Capabilities["modules.biometrics.logReading"]["input"];
 type Prefs = Capabilities["core.prefs.get"]["output"];
-
-// Mirrors the server's rule, so the common mistake is caught before a round trip.
-const NOTE_MAX_LENGTH = 500;
 
 interface Draft {
   value: string;
@@ -67,18 +64,6 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
   // resends it as it was, id and time included, so the server stores it at most once.
   const [pending, setPending] = useState<LogReadingInput | null>(null);
 
-  const limitsText = (): BiometricsText => ({
-    key: "modules.biometrics.quickLog.outsideLimits",
-    values: { min: display.format(measure.limits.min), max: display.format(measure.limits.max) },
-  });
-  const ruleMessages = () => ({
-    value: { outside_limits: limitsText() },
-    takenAt: {
-      in_future: { key: "modules.biometrics.quickLog.inFuture" } satisfies BiometricsText,
-    },
-    note: { too_long: { key: "modules.biometrics.quickLog.noteTooLong" } satisfies BiometricsText },
-  });
-
   const log = useMutation({
     mutationFn: async (input: LogReadingInput) => {
       const result = await client.invoke("modules.biometrics.logReading", input);
@@ -91,12 +76,14 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
       setStatus("saved");
       setDraft((current) => ({ ...emptyDraft(current.date), setWhen: current.setWhen }));
       toast.success({ key: "modules.biometrics.quickLog.logged" } satisfies BiometricsText);
-      await queryClient.invalidateQueries({ queryKey: [READINGS_KEY] });
+      await invalidateReadings(queryClient);
     },
     onError: (error, input) => {
       setStatus("idle");
       const failure = error instanceof FailedResult ? error.failure : null;
-      const fieldErrors = failure ? fieldErrorsFromFailure(failure, ruleMessages()) : {};
+      const fieldErrors = failure
+        ? fieldErrorsFromFailure(failure, readingRuleMessages(measure, display))
+        : {};
       if (Object.keys(fieldErrors).length > 0) {
         // The server refused this reading, so a corrected one is a new reading with a new id.
         setPending(null);
@@ -120,13 +107,7 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
       log.mutate(pending);
       return;
     }
-    const checked = checkDraft(draft, {
-      unit: display.unit,
-      min: display.convert(measure.limits.min),
-      max: display.convert(measure.limits.max),
-      timeZone: prefs.timeZone,
-      outsideLimits: limitsText(),
-    });
+    const checked = checkDraft(draft, { measure, display, timeZone: prefs.timeZone });
     if ("errors" in checked) {
       setErrors(checked.errors);
       return;
@@ -227,45 +208,32 @@ type Checked =
   | { errors: Record<string, BiometricsText> };
 
 interface CheckOptions {
-  /** The unit the value is entered in, and the measure's limits in it. */
-  unit: Unit;
-  min: number;
-  max: number;
+  measure: Measure;
+  /** How the value is entered: in the user's unit. */
+  display: ReturnType<typeof measureDisplay>;
   timeZone: string;
-  outsideLimits: BiometricsText;
 }
 
 /** The reading a draft describes, or the inline errors that stop it being sent. */
 function checkDraft(draft: Draft, options: CheckOptions): Checked {
-  const { unit, min, max, timeZone, outsideLimits } = options;
+  const { measure, display, timeZone } = options;
   const errors: Record<string, BiometricsText> = {};
-  const value = draft.value.trim() === "" ? Number.NaN : Number(draft.value.trim());
-  if (!Number.isFinite(value)) {
-    errors.value = { key: "modules.biometrics.quickLog.enterNumber" };
-  } else if (value < min || value > max) {
-    errors.value = outsideLimits;
-  }
+  const value = checkValue(draft.value, measure, display);
+  if ("error" in value) errors.value = value.error;
   if (draft.setWhen && draft.date === "") {
     errors.date = { key: "modules.biometrics.quickLog.enterDate" };
   }
-  if (Array.from(draft.note.trim()).length > NOTE_MAX_LENGTH) {
-    errors.note = { key: "modules.biometrics.quickLog.noteTooLong" };
-  }
-  if (Object.keys(errors).length > 0) return { errors };
+  const noteError = checkNote(draft.note);
+  if (noteError) errors.note = noteError;
+  if ("error" in value || Object.keys(errors).length > 0) return { errors };
   const takenAt = draft.setWhen
     ? instantAt(draft.date, draft.time === "" ? null : draft.time, timeZone)
     : systemClock.now();
   return {
     reading: {
-      value: { value, unit },
+      value: { value: value.value, unit: display.unit },
       takenAt: takenAt.toISOString(),
       note: draft.note.trim() === "" ? null : draft.note,
     },
   };
-}
-
-/** The server reports the time as `takenAt`; the form shows it on the date field. */
-function onFormFields(errors: FieldErrors): FieldErrors {
-  const { takenAt, ...rest } = errors;
-  return takenAt ? { ...rest, date: takenAt } : rest;
 }

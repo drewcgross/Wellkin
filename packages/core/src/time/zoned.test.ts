@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatDate, formatTime, instantAt, plainDateIn } from "../../index.ts";
+import { formatDate, formatTime, instantAt, plainDateIn, plainTimeIn } from "../../index.ts";
 
 describe("instantAt", () => {
   test("reads a wall-clock date and time in the user's timezone", () => {
@@ -29,6 +29,22 @@ describe("instantAt", () => {
 describe("plainDateIn", () => {
   test("is the calendar date in the user's timezone, not UTC's", () => {
     expect(plainDateIn(new Date("2026-02-28T18:15:00Z"), "Pacific/Auckland")).toBe("2026-03-01");
+  });
+});
+
+describe("plainTimeIn", () => {
+  test("is the 24-hour wall-clock time an instant shows in the timezone, to the minute", () => {
+    expect(plainTimeIn(new Date("2026-02-28T18:15:59Z"), "Pacific/Auckland")).toBe("07:15");
+    expect(plainTimeIn(new Date("2026-03-01T00:05:00Z"), "UTC")).toBe("00:05");
+  });
+
+  test("round-trips through instantAt with plainDateIn", () => {
+    const instant = new Date("2026-03-08T10:30:00Z");
+    const zone = "America/New_York";
+
+    expect(instantAt(plainDateIn(instant, zone), plainTimeIn(instant, zone), zone)).toEqual(
+      instant,
+    );
   });
 });
 

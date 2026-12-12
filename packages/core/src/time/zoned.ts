@@ -63,6 +63,11 @@ export function plainDateIn(instant: Date, timeZone: string): string {
   return new Date(wallClockMillis(instant, timeZone)).toISOString().slice(0, 10);
 }
 
+/** The wall-clock time ("07:15", 24-hour) `instant` shows in `timeZone`, to the minute. */
+export function plainTimeIn(instant: Date, timeZone: string): string {
+  return new Date(wallClockMillis(instant, timeZone)).toISOString().slice(11, 16);
+}
+
 /** A date for display ("Mar 1, 2026"), on the user's calendar. */
 export function formatDate(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, dateStyle: "medium" }).format(instant);

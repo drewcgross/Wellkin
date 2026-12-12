@@ -1,12 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import { valueOf, type WellkinClient } from "@wellkin/client";
 import type { Measure } from "./display.ts";
-import { READINGS_KEY } from "./readings-query.ts";
 
 /**
  * A measure's chart points from `from` (an ISO instant; omitted for All) onwards. Open-ended, so
- * a reading logged after the window was computed still shows. Keyed under `READINGS_KEY`, so a
- * new reading refreshes the chart with the readings it invalidates.
+ * a reading logged after the window was computed still shows. Keyed by its capability id, so
+ * `invalidateReadings` refreshes it when a reading is logged, edited or deleted.
  */
 export const metricValuesQuery = (
   client: WellkinClient,
@@ -14,7 +13,7 @@ export const metricValuesQuery = (
   from: string | undefined,
 ) =>
   queryOptions({
-    queryKey: [READINGS_KEY, "metricValues", { measure, from }],
+    queryKey: ["modules.biometrics.metricValues", { measure, from }],
     queryFn: ({ signal }) =>
       valueOf(
         client.invoke(

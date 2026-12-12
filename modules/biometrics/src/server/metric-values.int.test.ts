@@ -8,12 +8,14 @@ const ctx = await createTestContext({ modules: [biometricsServer] });
 const METRIC_VALUES = "modules.biometrics.metricValues";
 
 async function log(userId: string, measure: string, value: number, unit: string, takenAt: string) {
+  const id = ctx.ids.next();
   const result = await ctx.dispatcher.invoke(
     "modules.biometrics.logReading",
-    { id: ctx.ids.next(), measure, value: { value, unit }, takenAt },
+    { id, measure, value: { value, unit }, takenAt },
     ctx.as.user(userId),
   );
   if (!result.ok) throw new Error(`logReading failed: ${result.error.code}`);
+  return id;
 }
 
 describe("core.metrics.list with Biometrics registered", () => {
@@ -108,6 +110,29 @@ describe("modules.biometrics.metricValues", () => {
         { takenAt: "2026-02-01T00:00:00.000Z", value: { value: 23, unit: "percent" } },
         { takenAt: "2026-02-10T00:00:00.000Z", value: { value: 22, unit: "percent" } },
       ],
+    });
+  });
+
+  test("leaves out deleted readings", async () => {
+    const user = await ctx.createUser();
+    await log(user.id, "weight", 82, "kg", "2026-02-27T08:00:00.000Z");
+    const deleted = await log(user.id, "weight", 81, "kg", "2026-02-28T08:00:00.000Z");
+    const deletion = await ctx.dispatcher.invoke(
+      "modules.biometrics.deleteReading",
+      { id: deleted, expectedVersion: 1 },
+      ctx.as.user(user.id),
+    );
+    expect(deletion.ok).toBe(true);
+
+    const result = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.weight" },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: [{ takenAt: "2026-02-27T08:00:00.000Z", value: { value: 82, unit: "kg" } }],
     });
   });
 
