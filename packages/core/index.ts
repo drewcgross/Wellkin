@@ -21,6 +21,7 @@ export type {
 export { LOCALE } from "./src/text/locale.ts";
 export { systemClock } from "./src/time/clock.ts";
 export { newEntityId } from "./src/ids/entity-id.ts";
+export { seededRandom, seededUuidV7 } from "./src/ids/seeded.ts";
 export type { Clock } from "./src/time/clock.ts";
 export { formatDate, formatTime, instantAt, plainDateIn, plainTimeIn } from "./src/time/zoned.ts";
 export {

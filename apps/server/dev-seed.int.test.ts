@@ -230,11 +230,20 @@ describe("seedPersonas", () => {
              FROM mod_biometrics.reading_history ORDER BY history_id`,
         )
       ).rows,
+      goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
+      goalHistory: (
+        await db.execute(
+          `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
+             FROM mod_goals.goal_history ORDER BY history_id`,
+        )
+      ).rows,
     });
 
     const firstRows = await rows(first.db);
     expect(firstRows.users).toHaveLength(5);
     expect(firstRows.readings.length).toBeGreaterThan(500);
+    expect(firstRows.goals.length).toBeGreaterThan(0);
+    expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
     expect(await rows(second.db)).toEqual(firstRows);
   });
 

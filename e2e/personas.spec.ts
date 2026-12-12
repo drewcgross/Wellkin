@@ -39,3 +39,29 @@ test.describe("the dashboard loads for each persona", () => {
     });
   }
 });
+
+test("Long history's goals show as active and past, met and past their deadline", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^DEV · / }).click();
+  await page
+    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("button", { name: /Lena Long/ })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena Long" })).toBeVisible();
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Goals" }).click();
+  const tabs = page.getByRole("navigation", { name: "Goal lists" });
+  await expect(tabs.getByRole("link", { name: "Active (2)" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Body fat" })).toContainText(/Target met/);
+  await expect(page.getByRole("article", { name: "Weight" })).toContainText(/Deadline passed/);
+  await expectNoAxeViolations(page);
+
+  await tabs.getByRole("link", { name: "Past (2)" }).click();
+  const rows = page.getByRole("table", { name: "Past goals" }).getByRole("row");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1)).toContainText("Not met before closing");
+  await expect(rows.nth(2)).toContainText(/First met .*Got there and kept it off\./);
+  await expectNoAxeViolations(page);
+});

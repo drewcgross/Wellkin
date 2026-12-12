@@ -5,6 +5,7 @@ import {
   type ReadingStory,
   sparseReadings,
 } from "@wellkin/biometrics/seed";
+import { edgeGoals, type GoalStory, imperialGoals, longHistoryGoals } from "@wellkin/goals/seed";
 import { type NewUser, UnitSystem } from "@wellkin/core/seed";
 import { uuidV5 } from "./uuid-v5.ts";
 
@@ -30,6 +31,8 @@ export interface Persona extends NewUser {
   prngSeed: number;
   /** The persona's Biometrics readings; none when absent. */
   readings?: ReadingStory;
+  /** The persona's goals; none when absent. */
+  goals?: GoalStory;
 }
 
 // The switcher auto-selects the first persona, so the everyday one leads.
@@ -58,10 +61,12 @@ export const personas: readonly Persona[] = [
     displayName: "Lena Long",
     unitSystem: UnitSystem.Metric,
     timeZone: "Europe/Berlin",
-    purpose: "About three years of readings with gaps, edits, deletions and closed goals.",
+    purpose:
+      "About three years of readings with gaps, edits and deletions, and closed and active goals.",
     tags: ["dense", "edited", "deleted", "goals"],
     prngSeed: 3,
     readings: longHistoryReadings,
+    goals: longHistoryGoals,
   },
   {
     key: PersonaKey.ImperialFarTz,
@@ -72,6 +77,7 @@ export const personas: readonly Persona[] = [
     tags: ["far timezone"],
     prngSeed: 4,
     readings: imperialReadings,
+    goals: imperialGoals,
   },
   {
     key: PersonaKey.Edge,
@@ -83,6 +89,7 @@ export const personas: readonly Persona[] = [
     tags: ["limits", "day boundaries", "long notes"],
     prngSeed: 5,
     readings: edgeReadings,
+    goals: edgeGoals,
   },
 ];
 

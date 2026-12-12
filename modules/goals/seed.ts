@@ -94,3 +94,11 @@ export function goalOf(
 export function goalPage(...items: Goal[]): GoalPage {
   return { items, nextCursor: null };
 }
+
+// Seed builders (spec #21 "Seed"): each persona's goals as a story told relative to an anchor,
+// checked with the module's rules, written by the dev seed and reused by MSW fixtures.
+export type { SeedGoal, SeedGoalEdit, SeedMetric } from "./src/seed/seed-goal.ts";
+export type { GoalStory, GoalStoryContext } from "./src/seed/stories.ts";
+export { edgeGoals, imperialGoals, longHistoryGoals } from "./src/seed/stories.ts";
+export type { SeedGoalContext } from "./src/seed/write-goals.ts";
+export { seedGoalOutputs, writeSeedGoals } from "./src/seed/write-goals.ts";

@@ -24,7 +24,7 @@ export interface Violation {
 }
 
 /** Whether a target (in the metric's canonical unit) is within the metric's limits, if any. */
-export function targetWithinLimits(metric: Metric, target: number): boolean {
+export function targetWithinLimits(metric: Pick<Metric, "limits">, target: number): boolean {
   return (
     metric.limits === null ||
     (target >= metric.limits.min.value && target <= metric.limits.max.value)

@@ -498,6 +498,9 @@ importers:
       '@wellkin/core':
         specifier: workspace:*
         version: link:../core
+      '@wellkin/goals':
+        specifier: workspace:*
+        version: link:../../modules/goals
 
   packages/dev-tools:
     dependencies:

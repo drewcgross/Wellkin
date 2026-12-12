@@ -2,7 +2,7 @@ import { plainDateIn } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { meetsTarget } from "../goal-terms.ts";
 import type { GoalOutput, GoalRow, Progress } from "./goal.ts";
-import { listMetrics, type Metric, readValues, userTimeZone } from "./metric-reads.ts";
+import { listMetrics, type Metric, type Point, readValues, userTimeZone } from "./metric-reads.ts";
 
 // A goal's derived facts (spec #21 "Lifecycle", "Progress"): met, first met, remaining and
 // deadline passed are computed on every read from the metric's values, never stored. Descriptive
@@ -20,10 +20,9 @@ export async function goalsWithFacts(
   // One read per goal, sequential because nested reads share the transaction. Values come only
   // through each metric's own capability (ADR 0001), and a page of goals is capped.
   for (const row of rows) {
-    const asOfDay = row.closedAt ? plainDateIn(row.closedAt, timeZone) : today;
     goals.push({
       ...goalFrom(row),
-      deadlinePassed: row.deadline !== null && row.deadline < asOfDay,
+      deadlinePassed: deadlinePassed(row, today, timeZone),
       progress: await progressOf(ctx, row, metrics.get(row.metricId)),
     });
   }
@@ -36,7 +35,17 @@ export async function goalWithFacts(ctx: CapabilityContext<"user">, row: GoalRow
   return goal;
 }
 
-function goalFrom(row: GoalRow): Omit<GoalOutput, "deadlinePassed" | "progress"> {
+/** Whether the deadline is before `today` (before the closing day, once closed). */
+export function deadlinePassed(
+  row: Pick<GoalRow, "deadline" | "closedAt">,
+  today: string,
+  timeZone: string,
+): boolean {
+  const asOfDay = row.closedAt ? plainDateIn(row.closedAt, timeZone) : today;
+  return row.deadline !== null && row.deadline < asOfDay;
+}
+
+export function goalFrom(row: GoalRow): Omit<GoalOutput, "deadlinePassed" | "progress"> {
   return {
     id: row.id,
     metricId: row.metricId,
@@ -75,6 +84,18 @@ async function progressOf(
     if (before === null) return UNAVAILABLE;
     current = before[0] ?? null;
   }
+  return progressFrom(row, since, current);
+}
+
+/**
+ * Progress from `since`, the values taken since the goal started (up to closing), oldest first,
+ * and `current`, the latest of them or else the latest before the start.
+ */
+export function progressFrom(
+  row: Pick<GoalRow, "direction" | "target" | "targetUnit">,
+  since: readonly Point[],
+  current: Point | null,
+): Progress {
   const meets = (value: number) => meetsTarget(row.direction, row.target, value);
   const met = current !== null && meets(current.value.value);
   return {

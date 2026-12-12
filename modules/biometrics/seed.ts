@@ -7,6 +7,7 @@ import {
   describeMeasure,
   MEASURES,
   type MeasureId,
+  metricIdOf,
 } from "./src/catalogue.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
@@ -17,6 +18,16 @@ type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
 /** What `listMeasures` returns for a deployment with `config`. */
 export function measureList(config: BiometricsConfig = {}): MeasureList {
   return { items: configuredMeasures(config).map(describeMeasure) };
+}
+
+/** The metrics Biometrics declares for a deployment with `config`, for checking seeded goals. */
+export function seedMetrics(config: BiometricsConfig = {}) {
+  return configuredMeasures(config).map(({ id, dimension, canonicalUnit, limits }) => ({
+    id: metricIdOf(id),
+    dimension,
+    canonicalUnit,
+    limits,
+  }));
 }
 
 let fixtureCount = 0;

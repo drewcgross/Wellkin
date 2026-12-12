@@ -8,7 +8,14 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { goalsMessages } from "../../messages.ts";
-import { goalOf, goalPage, pointOf } from "../../seed.ts";
+import {
+  edgeGoals,
+  goalOf,
+  goalPage,
+  pointOf,
+  type SeedMetric,
+  seedGoalOutputs,
+} from "../../seed.ts";
 import { GoalsPage } from "./goals-page.tsx";
 
 const API = "/api/capabilities";
@@ -81,7 +88,7 @@ const listBody = z.object({ state: z.enum(["active", "closed"]) });
 
 /** A fake of the Goals API holding `goals`; each goal's sparkline is `values[goal id]`. */
 function api(
-  prefs: typeof metric | typeof imperial,
+  prefs: { unitSystem: string; timeZone: string; version: number },
   goals: Goal[],
   values: Record<string, ReturnType<typeof pointOf>[]> = {},
 ): HttpHandler[] {
@@ -311,5 +318,53 @@ export const LoadFailed = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't load this page");
+  },
+});
+
+// The Edge persona's goals, from the same builder the dev seed uses: a target at the lower limit
+// due today, and one at the upper limit closed at the anchor with a full-length note.
+export const EdgePersona = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    const anchor = new Date("2026-03-01T09:30:00Z");
+    const timeZone = "America/St_Johns";
+    const metrics: SeedMetric[] = [
+      { id: WEIGHT, dimension: "mass", canonicalUnit: "kg", limits: { min: 20, max: 400 } },
+      { id: WAIST, dimension: "length", canonicalUnit: "cm", limits: { min: 40, max: 250 } },
+    ];
+    const values = {
+      [WEIGHT]: [
+        pointOf(WEIGHT, 70, "2026-02-26T03:30:00.000Z"),
+        pointOf(WEIGHT, 69.8, anchor.toISOString()),
+      ],
+      [WAIST]: [
+        pointOf(WAIST, 250, "2026-02-20T15:30:00.000Z"),
+        pointOf(WAIST, 88.25, "2026-02-28T02:29:00.000Z"),
+      ],
+    };
+    const goals = seedGoalOutputs(edgeGoals({ anchor, timeZone, seed: 5 }), {
+      now: anchor,
+      timeZone,
+      metrics,
+      values,
+    });
+    msw.use(...api({ ...metric, timeZone }, goals));
+  },
+  play: async ({ canvas }) => {
+    const weight = await canvas.findByRole("article", { name: "Weight" });
+    await expect(within(weight).getByText("At or below 20.0 kg")).toBeVisible();
+    await expect(within(weight).getByText("By Mar 1, 2026")).toBeVisible();
+    await expect(within(weight).getByText("49.8 kg to go")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("link", { name: "Past (1)" }));
+    const table = await canvas.findByRole("table", { name: "Past goals" });
+    const [waist] = within(table).getAllByRole("row").slice(1);
+    await expect(cellsOf(waist).slice(0, 3)).toEqual([
+      "Waist",
+      "At or above 250.0 cm",
+      "Feb 9, 2026 – Mar 1, 2026",
+    ]);
+    await expect(within(table).getByText("First met Feb 20, 2026")).toBeVisible();
+    await expect(within(table).getByText(/^Hit the café-to-summit ride target/)).toBeVisible();
   },
 });

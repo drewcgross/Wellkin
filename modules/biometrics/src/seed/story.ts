@@ -1,4 +1,4 @@
-import { instantAt, plainDateIn, type Quantity } from "@wellkin/core";
+import { instantAt, plainDateIn, type Quantity, seededRandom, seededUuidV7 } from "@wellkin/core";
 import type { MeasureId } from "../catalogue.ts";
 import type { SeedReading } from "./seed-reading.ts";
 
@@ -17,32 +17,14 @@ export type ReadingStory = (context: StoryContext) => SeedReading[];
 
 const DAY_MS = 86_400_000;
 
-/** Mulberry32: a small, fast PRNG; plenty for plausible noise, and the same on every platform. */
-export function seededRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let mixed = state;
-    mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
-
 /** Builds one story: a seeded PRNG, the user's calendar and the readings logged so far. */
 export function tellStory({ anchor, timeZone, seed }: StoryContext) {
   const random = seededRandom(seed);
   const today = Date.parse(plainDateIn(anchor, timeZone));
   const readings: SeedReading[] = [];
 
-  const hex = (digits: number) =>
-    Array.from({ length: digits }, () => Math.floor(random() * 16).toString(16)).join("");
   /** A UUIDv7 stamped with `at`, its random bits from the story's PRNG. */
-  const idAt = (at: Date) => {
-    const millis = at.getTime().toString(16).padStart(12, "0");
-    const variant = (8 + Math.floor(random() * 4)).toString(16);
-    return `${millis.slice(0, 8)}-${millis.slice(8)}-7${hex(3)}-${variant}${hex(3)}-${hex(12)}`;
-  };
+  const idAt = (at: Date) => seededUuidV7(at, random);
 
   return {
     random,

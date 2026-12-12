@@ -9,13 +9,10 @@ import {
 } from "@wellkin/core/server";
 import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import { type ConfiguredMeasure, metricIdOf } from "../catalogue.ts";
 import { reading } from "./schema.ts";
 
 const METRIC_VALUES = "modules.biometrics.metricValues";
-
-/** Each measure is the metric `modules.biometrics.<measure>` (spec #21 "Metrics"). */
-export const metricIdOf = (measure: string) => `modules.biometrics.${measure}`;
 
 /** The metrics Biometrics offers: one `level` metric per configured measure. */
 export function biometricsMetrics(measures: readonly ConfiguredMeasure[]): MetricDeclaration[] {

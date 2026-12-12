@@ -20,9 +20,12 @@ test.describe("dashboard", () => {
     await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg · /);
     await expect(rows.nth(1)).toContainText(/^Body fat/);
     await expect(rows.nth(2)).toContainText(/^Waist/);
-    // Goals' card follows Biometrics' (registry order); Edge has no active goals.
+    // Goals' card follows Biometrics' (registry order); Edge's one active goal is due on the
+    // anchor's day, which the server's real clock may have passed.
     await expect(page.getByRole("main").getByRole("region")).toHaveText([/^Biometrics/, /^Goals/]);
-    await expect(page.getByRole("region", { name: "Goals" })).toContainText("No active goals.");
+    const goals = page.getByRole("region", { name: "Goals" }).getByRole("link");
+    await expect(goals).toHaveCount(1);
+    await expect(goals.first()).toContainText(/^WeightAt or below 20\.0 kg · .*Mar 1, 2026/);
     await expectNoAxeViolations(page);
 
     await rows.nth(1).click();

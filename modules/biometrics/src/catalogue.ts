@@ -89,6 +89,9 @@ export function configuredMeasures(config: BiometricsConfig = {}): readonly Conf
 }
 
 /** How `listMeasures` describes a measure: dimensioned values as canonical-unit quantities. */
+/** Each measure is the metric `modules.biometrics.<measure>` (spec #21 "Metrics"). */
+export const metricIdOf = (measureId: string) => `modules.biometrics.${measureId}`;
+
 export interface MeasureDescription {
   id: MeasureId;
   nameKey: string;
