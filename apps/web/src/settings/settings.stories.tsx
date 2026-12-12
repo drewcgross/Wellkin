@@ -145,7 +145,7 @@ export const Saved = meta.story({
     await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    // The toast fades in: wait for it to be visible, not just present.
+    // Visible once mounted (toast motion is off in stories).
     await waitFor(() => expect(within(toastRegion()).getByText("Settings saved")).toBeVisible());
     await expect(calls.update).toEqual([
       { unitSystem: "imperial", timeZone: "Asia/Kathmandu", expectedVersion: 3 },
@@ -153,7 +153,8 @@ export const Saved = meta.story({
     await waitFor(() => expect(calls.prefsGet).toBe(2));
     await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    // Saving lasts until the refetch it started settles, which the request count cannot see.
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled());
   },
 });
 
