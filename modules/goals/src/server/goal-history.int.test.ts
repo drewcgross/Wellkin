@@ -2,7 +2,17 @@ import { describe, expect, test } from "vitest";
 import { createGoalsTestKit, valueOf } from "./testing/goals-test-kit.ts";
 
 // Now is 2026-03-01T09:30:00Z.
-const { ctx, dark, revise } = await createGoalsTestKit();
+const { ctx, dark, at } = await createGoalsTestKit();
+
+/** Changes the goal at `now` through the user's own edit or close, as version `expectedVersion`. */
+async function change(
+  userId: string,
+  now: string,
+  capability: "editGoal" | "closeGoal",
+  input: Record<string, unknown>,
+) {
+  valueOf(await at(now).invoke(`modules.goals.${capability}`, input, ctx.as.user(userId)));
+}
 
 const GOAL_HISTORY = "modules.goals.goalHistory";
 
@@ -50,13 +60,15 @@ describe("modules.goals.goalHistory", () => {
   test("lists each target and deadline change from → to, then the closing, newest first", async () => {
     const user = await ctx.createUser();
     const id = await setGoal(user.id, null);
-    await revise(user.id, id, "2026-03-10T08:00:00Z", { target: 78 });
-    await revise(user.id, id, "2026-04-02T08:00:00Z", { deadline: "2026-09-30" });
-    await revise(user.id, id, "2026-05-05T08:00:00Z", { target: 77.5, deadline: null });
-    await revise(user.id, id, "2026-06-01T08:00:00Z", {
-      state: "closed",
-      closingNote: "Close enough",
-      closedAt: "2026-06-01T08:00:00Z",
+    const edit = (now: string, fields: object, expectedVersion: number) =>
+      change(user.id, now, "editGoal", { id, ...fields, expectedVersion });
+    await edit("2026-03-10T08:00:00Z", { target: { value: 78, unit: "kg" } }, 1);
+    await edit("2026-04-02T08:00:00Z", { deadline: "2026-09-30" }, 2);
+    await edit("2026-05-05T08:00:00Z", { target: { value: 77.5, unit: "kg" }, deadline: null }, 3);
+    await change(user.id, "2026-06-01T08:00:00Z", "closeGoal", {
+      id,
+      note: "Close enough",
+      expectedVersion: 4,
     });
 
     const result = await ctx.dispatcher.invoke(GOAL_HISTORY, { id }, ctx.as.user(user.id));
@@ -101,10 +113,15 @@ describe("modules.goals.goalHistory", () => {
     });
   });
 
-  test("leaves out changes that touch neither target, deadline nor state", async () => {
+  test("leaves out an edit that changes neither target nor deadline", async () => {
     const user = await ctx.createUser();
     const id = await setGoal(user.id);
-    await revise(user.id, id, "2026-03-10T08:00:00Z", {});
+    await change(user.id, "2026-03-10T08:00:00Z", "editGoal", {
+      id,
+      target: { value: 80, unit: "kg" },
+      deadline: "2026-06-30",
+      expectedVersion: 1,
+    });
 
     const result = await ctx.dispatcher.invoke(GOAL_HISTORY, { id }, ctx.as.user(user.id));
 

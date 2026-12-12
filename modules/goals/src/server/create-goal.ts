@@ -5,7 +5,6 @@ import {
   ErrorCode,
   isUnit,
   plainDateIn,
-  type Quantity,
 } from "@wellkin/core";
 import {
   type CapabilityContext,
@@ -18,7 +17,7 @@ import { z } from "zod";
 import { Direction, GoalKind, GoalState } from "../goal-terms.ts";
 import { type GoalRow, goalOutput } from "./goal.ts";
 import { goalWithFacts } from "./goal-facts.ts";
-import { findMetric, type Metric, userTimeZone } from "./metric-reads.ts";
+import { findMetric, userTimeZone } from "./metric-reads.ts";
 import {
   deadlineNotPast,
   failOnViolations,
@@ -27,6 +26,7 @@ import {
   type Violation,
 } from "./rules.ts";
 import { goal } from "./schema.ts";
+import { inCanonicalUnit } from "./target-unit.ts";
 
 const input = z.strictObject({
   id: z.uuidv7().meta({
@@ -125,23 +125,6 @@ async function hasActiveGoal(ctx: CapabilityContext<"user">, metricId: string) {
       ),
     );
   return row !== undefined;
-}
-
-/** The target in the metric's canonical unit; a unit of another dimension is invalid input. */
-function inCanonicalUnit(target: Quantity, metric: Metric): Quantity {
-  if (dimensionOf(target.unit) !== metric.dimension) {
-    throw new CapabilityError(ErrorCode.InvalidInput, "Input failed validation", {
-      issues: [
-        { code: "custom", path: ["target", "unit"], message: `Not a unit of ${metric.dimension}` },
-      ],
-    });
-  }
-  if (!isUnit(metric.canonicalUnit)) {
-    throw new Error(
-      `Metric ${metric.id} has canonical unit ${metric.canonicalUnit}, unknown to core`,
-    );
-  }
-  return convertQuantity(target, metric.canonicalUnit);
 }
 
 /** A retry of the same create replays it; anything else under that id is a conflict. */

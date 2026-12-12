@@ -1,10 +1,11 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { ChevronLeft } from "lucide-react";
+import { Button, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { ChevronLeft, Pencil } from "lucide-react";
 import { Link, useParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
+import { CloseGoalDialog } from "./close-goal-dialog.tsx";
 import {
   type Goal,
   type GoalMetric,
@@ -81,19 +82,44 @@ function GoalDetail({ goal, metric, display, events, prefs }: GoalDetailData) {
         <ChevronLeft aria-hidden className="size-5" />
         {say({ key: "modules.goals.name" })}
       </Link>
-      <div className="flex flex-col gap-1">
-        <p className="text-text-muted text-sm font-semibold tracking-wide uppercase">
-          {say({
-            key: `modules.goals.detail.eyebrow.${goal.state}`,
-            values: { measure: metric?.name ?? goal.metricId },
-          })}
-        </p>
-        <h1 className="text-3xl tabular-nums">
-          {progress.available
-            ? say(targetText(goal, display))
-            : say({ key: "modules.goals.detail.unavailable" })}
-        </h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <p className="text-text-muted text-sm font-semibold tracking-wide uppercase">
+            {say({
+              key: `modules.goals.detail.eyebrow.${goal.state}`,
+              values: { measure: metric?.name ?? goal.metricId },
+            })}
+          </p>
+          <h1 className="text-3xl tabular-nums">
+            {progress.available
+              ? say(targetText(goal, display))
+              : say({ key: "modules.goals.detail.unavailable" })}
+          </h1>
+        </div>
+        {/* Closed goals are read-only; so is a goal while its metric's module is unavailable. */}
+        {goal.state === "active" && progress.available && (
+          <div className="flex gap-2">
+            <Link
+              to={`/goals/${goal.id}/edit`}
+              className="border-border-strong hover:bg-bg inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 font-semibold no-underline"
+            >
+              <Pencil aria-hidden className="size-5" />
+              {say({ key: "modules.goals.detail.edit" })}
+            </Link>
+            <CloseGoalDialog
+              goal={goal}
+              trigger={
+                <Button variant="secondary">{say({ key: "modules.goals.close.action" })}</Button>
+              }
+            />
+          </div>
+        )}
       </div>
+      {goal.closingNote !== null && (
+        <p className="border-border bg-surface rounded-lg border px-5 py-4">
+          {say({ key: "modules.goals.detail.closingNote", values: { note: goal.closingNote } })}
+        </p>
+      )}
       {progress.available ? (
         <>
           <GoalTiles goal={goal} progress={progress} display={display} timeZone={prefs.timeZone} />

@@ -130,6 +130,15 @@ export const Active = meta.story({
     ).toBeVisible();
     await expect(canvas.getByText("Weight goal · Active")).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Goals" })).toHaveAttribute("href", "/goals");
+    await expect(canvas.getByRole("link", { name: "Edit" })).toHaveAttribute(
+      "href",
+      `/goals/${activeGoal.id}/edit`,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Close goal" }));
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Close this goal?",
+    });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
     const tiles = canvas.getByRole("list", { name: "Progress" });
     const tile = (name: string) => within(tiles).getByRole("listitem", { name });
@@ -228,6 +237,12 @@ export const Closed = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Weight goal · Closed")).toBeVisible();
+    await expect(canvas.getByText(/^Closing note:/)).toHaveTextContent(
+      "Closing note: Close enough",
+    );
+    // Closed goals are read-only.
+    await expect(canvas.queryByRole("link", { name: "Edit" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Close goal" })).toBeNull();
     const tiles = canvas.getByRole("list", { name: "Progress" });
     await expect(within(tiles).getByRole("listitem", { name: "Period" })).toHaveTextContent(
       `Period${dateOf(daysAgo(80))}to ${dateOf(daysAgo(5))}`,
@@ -306,6 +321,8 @@ export const MetricUnavailable = meta.story({
     await expect(canvas.getByText(`${BODY_FAT} goal · Active`)).toBeVisible();
     await expect(canvas.getByText("Unavailable. This goal is kept read-only.")).toBeVisible();
     await expect(canvas.queryByRole("list", { name: "Progress" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Edit" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Close goal" })).toBeNull();
     await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
     const timeline = canvas.getByRole("region", { name: "History" });
     await expect(within(timeline).getAllByRole("listitem")).toHaveLength(1);

@@ -138,36 +138,76 @@ function ActiveGoals({ active, metrics, prefs }: GoalsPageData) {
   );
 }
 
+/**
+ * Closed goals as a table: measure, target, the period from start to closing, and the outcome as
+ * a fact ("First met <date>" or "Not met before closing"), with the closing note if any.
+ */
 function PastGoals({ past, metrics, prefs }: GoalsPageData) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
+  const date = (instant: string) => formatDate(new Date(instant), prefs.timeZone);
   if (past.length === 0) {
     return <p className="text-text-muted">{say({ key: "modules.goals.past.empty" })}</p>;
   }
+  const cell = "border-border border-b px-3 py-3 text-left align-top";
   return (
-    <ul className="flex flex-col gap-3">
-      {past.map((goal) => {
-        const metric = metrics.get(goal.metricId) ?? null;
-        return (
-          <li
-            key={goal.id}
-            className="border-border bg-surface flex flex-col gap-1 rounded-lg border p-5"
-          >
-            <h2 className="text-lg font-semibold">{metric?.name ?? goal.metricId}</h2>
-            <p className="tabular-nums">
-              {say(targetText(goal, goalDisplay(goal, metric, prefs)))}
-            </p>
-            {goal.closedAt !== null && (
-              <p className="text-text-muted text-sm">
-                {say({
-                  key: "modules.goals.past.closed",
-                  values: { date: formatDate(new Date(goal.closedAt), prefs.timeZone) },
-                })}
-              </p>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse">
+        <caption className="sr-only">{say({ key: "modules.goals.past.caption" })}</caption>
+        <thead>
+          <tr className="text-text-muted text-sm">
+            <th scope="col" className={cell}>
+              {say({ key: "modules.goals.past.measure" })}
+            </th>
+            <th scope="col" className={cell}>
+              {say({ key: "modules.goals.past.target" })}
+            </th>
+            <th scope="col" className={cell}>
+              {say({ key: "modules.goals.past.period" })}
+            </th>
+            <th scope="col" className={cell}>
+              {say({ key: "modules.goals.past.outcome" })}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {past.map((goal) => {
+            const metric = metrics.get(goal.metricId) ?? null;
+            return (
+              <tr key={goal.id}>
+                <th scope="row" className={`${cell} font-semibold`}>
+                  {metric?.name ?? goal.metricId}
+                </th>
+                <td className={`${cell} tabular-nums`}>
+                  {say(targetText(goal, goalDisplay(goal, metric, prefs)))}
+                </td>
+                <td className={`${cell} tabular-nums`}>
+                  {say({
+                    key: "modules.goals.past.periodRange",
+                    values: {
+                      from: date(goal.createdAt),
+                      to: goal.closedAt === null ? "" : date(goal.closedAt),
+                    },
+                  })}
+                </td>
+                <td className={cell}>
+                  <p>{say(outcomeText(goal, date))}</p>
+                  {goal.closingNote !== null && (
+                    <p className="text-text-muted text-sm">{goal.closingNote}</p>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
+}
+
+/** Whether a closed goal was met before closing, as a fact. */
+function outcomeText(goal: Goal, date: (instant: string) => string): GoalsText {
+  if (!goal.progress.available) return { key: "modules.goals.past.unavailable" };
+  if (goal.progress.firstMetAt === null) return { key: "modules.goals.past.notMet" };
+  return { key: "modules.goals.past.firstMet", values: { date: date(goal.progress.firstMetAt) } };
 }

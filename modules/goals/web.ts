@@ -23,6 +23,12 @@ export const goalsWeb: WebModule = {
         Component: (await import("./src/web/goal-detail-page.tsx")).GoalDetailPage,
       }),
     },
+    {
+      path: "/goals/:id/edit",
+      lazy: async () => ({
+        Component: (await import("./src/web/edit-goal-page.tsx")).EditGoalPage,
+      }),
+    },
   ],
   cards: [
     {
