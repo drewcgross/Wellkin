@@ -15,9 +15,9 @@ test.describe("unit system change", () => {
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     const detail = page.getByRole("region", { name: "Weight" });
-    await expect(
-      detail.getByText("Log a reading with Quick log to start seeing it over time."),
-    ).toBeVisible();
+    // Sparse's seeded readings sit long before today (the E2E anchor is fixed), so the reading
+    // logged here is the only one in the last 3 months.
+    await expect(detail.getByText(/^Latest, /)).toBeVisible();
     const form = detail.getByRole("form", { name: "Quick log" });
     await form.getByRole("textbox", { name: "Weight" }).fill("81.6");
     await form.getByRole("button", { name: "Log reading" }).click();
@@ -25,6 +25,10 @@ test.describe("unit system change", () => {
     const chart = detail.getByRole("region", { name: "Over time" });
     await expect(chart.getByText(/^1 reading in the last 3 months, /)).toBeVisible();
     await expect(chart.getByRole("definition").first()).toHaveText(/^81\.6 kg on /);
+    // The success toast fades in; check contrast once it has settled.
+    await expect(
+      page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
+    ).toHaveCSS("opacity", "1");
     await expectNoAxeViolations(page);
 
     await page.getByRole("link", { name: "Settings" }).click();

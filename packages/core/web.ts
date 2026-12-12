@@ -13,6 +13,8 @@ export type {
   FieldErrors,
   FieldIssue,
 } from "./src/web/field-errors/field-errors.ts";
+export { DashboardCardEmpty, DashboardCardFrame } from "./src/web/dashboard/dashboard-card.tsx";
+export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
 export { FormField } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
 export { PageLoad } from "./src/web/page-load/page-load.tsx";
@@ -21,12 +23,19 @@ export { TextProvider, useText } from "./src/web/text/text.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";
-export type { WebModule, WebModuleNav, WebModuleRoute } from "./src/module/web-module.ts";
+export type {
+  DashboardCard,
+  WebModule,
+  WebModuleNav,
+  WebModuleRoute,
+} from "./src/module/web-module.ts";
 export { assertWebModules, webModuleProblems } from "./src/module/web-module.ts";
 export { ChartNoneInRange, ChartSummary } from "./src/web/chart/chart-summary.tsx";
 export type { ChartNoneInRangeProps, ChartSummaryProps } from "./src/web/chart/chart-summary.tsx";
 export { RangePicker } from "./src/web/chart/range-picker.tsx";
 export type { RangePickerProps } from "./src/web/chart/range-picker.tsx";
 export type { ChartPoint, ChartScale } from "./src/web/chart/series.ts";
+export { Sparkline } from "./src/web/chart/sparkline.tsx";
+export type { SparklineProps } from "./src/web/chart/sparkline.tsx";
 export { TimeSeriesChart } from "./src/web/chart/time-series-chart.tsx";
 export type { TimeSeriesChartProps } from "./src/web/chart/time-series-chart.tsx";

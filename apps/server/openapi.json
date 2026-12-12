@@ -286,7 +286,7 @@
         "tags": [
           "core"
         ],
-        "description": "Get the user's profile: the display name they chose, used to greet and address them.",
+        "description": "Get the user's profile: their id, and the display name they chose, used to greet and address them.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -317,11 +317,16 @@
                     "value": {
                       "type": "object",
                       "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The user's stable id."
+                        },
                         "displayName": {
                           "type": "string"
                         }
                       },
                       "required": [
+                        "id",
                         "displayName"
                       ]
                     },

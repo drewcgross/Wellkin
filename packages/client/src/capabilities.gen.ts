@@ -60,10 +60,11 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Get the user's profile: the display name they chose, used to greet and address them. */
+  /** Get the user's profile: their id, and the display name they chose, used to greet and address them. */
   "core.user.get": {
     input: Record<string, never>;
     output: {
+      id: string;
       displayName: string;
     };
   };

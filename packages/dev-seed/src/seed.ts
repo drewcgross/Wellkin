@@ -1,3 +1,4 @@
+import { writeSeedReadings } from "@wellkin/biometrics/seed";
 import {
   type Database,
   fixedClock,
@@ -34,11 +35,15 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
   const { tracing, value } = await runSeed(db, options.ids ?? randomIds, clock, async (tx) => {
     const created: PersonaKey[] = [];
     const skipped: PersonaKey[] = [];
-    // Sequential: a handful of personas, each a single insert in the same transaction.
-    for (const { key, displayName, unitSystem, timeZone } of wanted) {
+    // Sequential: a handful of personas in the same transaction, each user before their data.
+    for (const { key, displayName, unitSystem, timeZone, prngSeed, readings } of wanted) {
       const id = personaUserId(key);
       const isNew = await insertUserIfAbsent(tx, clock, { id, displayName, unitSystem, timeZone });
       (isNew ? created : skipped).push(key);
+      if (isNew && readings) {
+        const story = readings({ anchor: options.anchor, timeZone, seed: prngSeed });
+        await writeSeedReadings(tx, id, story, options.anchor);
+      }
     }
     return { created, skipped };
   });

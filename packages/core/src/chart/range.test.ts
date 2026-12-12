@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ChartRange, DEFAULT_CHART_RANGE, rangeWindow } from "../../index.ts";
+import { ChartRange, DEFAULT_CHART_RANGE, rangeWindow, sparklineWindow } from "../../index.ts";
 
 const now = new Date("2026-03-01T09:30:00Z");
 
@@ -55,5 +55,25 @@ describe("rangeWindow", () => {
 
   test("All has no start: it starts at the first reading", () => {
     expect(rangeWindow(ChartRange.All, now, "UTC").from).toBeNull();
+  });
+});
+
+describe("sparklineWindow", () => {
+  test("is fixed at 90 days: from the start of the user's day 90 days back, to now", () => {
+    expect(sparklineWindow(now, "UTC")).toEqual({
+      from: new Date("2025-12-01T00:00:00.000Z"),
+      to: now,
+    });
+  });
+
+  test("starts at midnight in the user's timezone, across a DST change", () => {
+    // 1 March in Berlin is CET (UTC+1); 90 days back is 1 December, also CET.
+    expect(sparklineWindow(now, "Europe/Berlin").from.toISOString()).toBe(
+      "2025-11-30T23:00:00.000Z",
+    );
+    // 22:30 on 1 March in Auckland (NZDT, UTC+13): 90 days back is 1 December, also NZDT.
+    expect(sparklineWindow(now, "Pacific/Auckland").from.toISOString()).toBe(
+      "2025-11-30T11:00:00.000Z",
+    );
   });
 });

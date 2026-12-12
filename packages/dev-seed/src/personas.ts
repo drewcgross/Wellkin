@@ -1,3 +1,10 @@
+import {
+  edgeReadings,
+  imperialReadings,
+  longHistoryReadings,
+  type ReadingStory,
+  sparseReadings,
+} from "@wellkin/biometrics/seed";
 import { type NewUser, UnitSystem } from "@wellkin/core/seed";
 import { uuidV5 } from "./uuid-v5.ts";
 
@@ -11,14 +18,18 @@ export const PersonaKey = {
 export type PersonaKey = (typeof PersonaKey)[keyof typeof PersonaKey];
 
 /**
- * One scenario the UI must handle (issue #21, "Personas"). A persona composes module seed
- * builders for its data; until modules exist it is a user and their preferences only.
+ * One scenario the UI must handle (issue #21, "Personas"): a user and their preferences, with
+ * data from module seed builders.
  */
 export interface Persona extends NewUser {
   key: PersonaKey;
   /** What this persona exists to show, for the dev user-switcher. */
   purpose: string;
   tags: readonly string[];
+  /** Seeds every builder's PRNG. Fixed forever: changing it changes the persona's data. */
+  prngSeed: number;
+  /** The persona's Biometrics readings; none when absent. */
+  readings?: ReadingStory;
 }
 
 // The switcher auto-selects the first persona, so the everyday one leads.
@@ -30,6 +41,7 @@ export const personas: readonly Persona[] = [
     timeZone: "Europe/London",
     purpose: "First run: no data anywhere, every empty state.",
     tags: ["empty"],
+    prngSeed: 1,
   },
   {
     key: PersonaKey.Sparse,
@@ -38,6 +50,8 @@ export const personas: readonly Persona[] = [
     timeZone: "America/New_York",
     purpose: "A few readings over two weeks and no goals.",
     tags: ["few readings", "no goals"],
+    prngSeed: 2,
+    readings: sparseReadings,
   },
   {
     key: PersonaKey.LongHistory,
@@ -46,6 +60,8 @@ export const personas: readonly Persona[] = [
     timeZone: "Europe/Berlin",
     purpose: "About three years of readings with gaps, edits, deletions and closed goals.",
     tags: ["dense", "edited", "deleted", "goals"],
+    prngSeed: 3,
+    readings: longHistoryReadings,
   },
   {
     key: PersonaKey.ImperialFarTz,
@@ -54,6 +70,8 @@ export const personas: readonly Persona[] = [
     timeZone: "Pacific/Auckland",
     purpose: "Imperial units in a timezone far from UTC.",
     tags: ["far timezone"],
+    prngSeed: 4,
+    readings: imperialReadings,
   },
   {
     key: PersonaKey.Edge,
@@ -63,6 +81,8 @@ export const personas: readonly Persona[] = [
     timeZone: "America/St_Johns",
     purpose: "Values at the limits, exact day-boundary readings and long notes.",
     tags: ["limits", "day boundaries", "long notes"],
+    prngSeed: 5,
+    readings: edgeReadings,
   },
 ];
 

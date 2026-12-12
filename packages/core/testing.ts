@@ -8,3 +8,4 @@ export type { LogLine, TestContext, TestContextOptions } from "./src/testing/tes
 export { createTestContext } from "./src/testing/test-context.ts";
 export { composePostgresImage } from "./src/testing/postgres-global-setup.ts";
 export { describeModuleConformance } from "./src/testing/module-conformance.ts";
+export { describeModuleRuntimeConformance } from "./src/testing/module-runtime-conformance.ts";

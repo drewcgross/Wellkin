@@ -22,6 +22,21 @@ export interface WebModuleNav {
 }
 
 /**
+ * A summary a module puts on Home (spec #21 "Dashboard cards"). Core frames it: the title, and
+ * the loading, error and unavailable states. The component fetches its own data through
+ * capabilities and suspends while it loads (`useSuspenseQuery`); a failed read thrown during
+ * render becomes the frame's error state, or its unavailable state when the module is dark.
+ */
+export interface DashboardCard {
+  /** Kebab-case, unique within the module. */
+  id: string;
+  /** Key in `messages` of the card's heading. */
+  title: string;
+  /** Receives the user whose Home it is. Lazy (`React.lazy`) so Home loads only what it shows. */
+  component: ComponentType<{ userId: string }>;
+}
+
+/**
  * The web half of the wellness module contract (spec #21), exported by a module's `/web`
  * entrypoint. Its id matches the module's server manifest.
  */
@@ -29,6 +44,8 @@ export interface WebModule {
   id: string;
   nav: WebModuleNav;
   routes: readonly WebModuleRoute[];
+  /** Home shows these in this order, after earlier-registered modules' cards. */
+  cards?: readonly DashboardCard[];
   /** The same catalogue as the server manifest's, from the module's `/messages` entrypoint. */
   messages: Catalogue;
 }
@@ -51,10 +68,25 @@ export function webModuleProblems(module: WebModule): string[] {
   if (!(module.nav.label in module.messages)) {
     problems.push(`nav label ${module.nav.label} is not a key of its messages`);
   }
+  problems.push(...cardProblems(module));
   for (const { key, problem } of checkCatalogues([
     { owner: `modules.${module.id}`, catalogue: module.messages },
   ])) {
     problems.push(`message ${key}: ${problem}`);
+  }
+  return problems;
+}
+
+function cardProblems(module: WebModule): string[] {
+  const problems: string[] = [];
+  const seen = new Set<string>();
+  for (const { id, title } of module.cards ?? []) {
+    if (seen.has(id)) problems.push(`card id ${id} is repeated`);
+    seen.add(id);
+    if (!MODULE_ID.test(id)) problems.push(`card id ${id} is not kebab-case`);
+    if (!(title in module.messages)) {
+      problems.push(`card ${id}: title ${title} is not a key of its messages`);
+    }
   }
   return problems;
 }
