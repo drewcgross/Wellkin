@@ -368,7 +368,7 @@
         "tags": [
           "core"
         ],
-        "description": "List every metric the user's wellness modules offer: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, kind, and the id of the capability that returns its values (`{metricId, from, to}` → `[{takenAt, value}]`).",
+        "description": "List every metric the user's wellness modules offer: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`).",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -431,6 +431,49 @@
                                 },
                                 "description": "Display step per unit the metric can be shown in."
                               },
+                              "limits": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "min": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "max": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "max"
+                                ],
+                                "description": "The plausible range of a value, if the metric has one."
+                              },
                               "kind": {
                                 "type": "string",
                                 "enum": [
@@ -450,6 +493,7 @@
                               "dimension",
                               "canonicalUnit",
                               "precision",
+                              "limits",
                               "kind",
                               "values"
                             ]
@@ -1457,7 +1501,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) taken from `from` (inclusive) to `to` (exclusive), oldest first, as raw points in the measure's canonical unit. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded.",
+        "description": "Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) taken from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -1484,6 +1528,12 @@
                     "type": "string",
                     "format": "date-time",
                     "description": "Only values before this ISO UTC instant; omit for all."
+                  },
+                  "last": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 5000,
+                    "description": "Only the newest `last` values in the window, still oldest first; `last: 1` gives the latest value."
                   }
                 },
                 "required": [
@@ -1539,6 +1589,1258 @@
                           "value"
                         ]
                       }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/goals/createGoal": {
+      "post": {
+        "operationId": "modules.goals.createGoal",
+        "summary": "modules.goals.createGoal",
+        "tags": [
+          "goals"
+        ],
+        "description": "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the caller makes for the new goal. Retrying with the same id and input is safe: it stores the goal once."
+                  },
+                  "metricId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A metric id from `core.metrics.list`, e.g. `modules.biometrics.weight`."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "reach"
+                    ],
+                    "description": "`reach`: reach a target value. The only kind in v1."
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "at_most",
+                      "at_least"
+                    ],
+                    "description": "`at_most`: met at or below the target; `at_least`: met at or above it. Fixed once set."
+                  },
+                  "target": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "number"
+                      },
+                      "unit": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ],
+                    "additionalProperties": false,
+                    "description": "In any unit of the metric's dimension; stored converted to its canonical unit."
+                  },
+                  "deadline": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "description": "A calendar date (YYYY-MM-DD) in the user's timezone; today or later."
+                  }
+                },
+                "required": [
+                  "id",
+                  "metricId",
+                  "kind",
+                  "direction",
+                  "target"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metricId": {
+                          "type": "string",
+                          "description": "The metric the goal is on, from `core.metrics.list`."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reach"
+                          ]
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_most",
+                            "at_least"
+                          ],
+                          "description": "`at_most`: met at or below the target; `at_least`: met at or above it."
+                        },
+                        "target": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "description": "In the metric's canonical unit."
+                        },
+                        "deadline": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "A calendar date (YYYY-MM-DD) in the user's timezone, if set."
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "closed"
+                          ]
+                        },
+                        "closingNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to change it."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "description": "When the goal started."
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "deadlinePassed": {
+                          "type": "boolean",
+                          "description": "Whether the deadline is before today (before the closing day, once closed)."
+                        },
+                        "progress": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "available": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    true
+                                  ]
+                                },
+                                "current": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "takenAt": {
+                                      "type": "string",
+                                      "description": "ISO UTC instant."
+                                    },
+                                    "value": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "number"
+                                        },
+                                        "unit": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ],
+                                      "description": "In the metric's canonical unit."
+                                    }
+                                  },
+                                  "required": [
+                                    "takenAt",
+                                    "value"
+                                  ],
+                                  "description": "The metric's latest value (as of closing, once closed); null if none."
+                                },
+                                "remaining": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "unit": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "unit"
+                                  ],
+                                  "description": "How far the current value is from the target; null when met or no value."
+                                },
+                                "met": {
+                                  "type": "boolean",
+                                  "description": "Whether the current value meets the target."
+                                },
+                                "firstMetAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "When a value taken since the goal started (and before it closed) first met the target."
+                                }
+                              },
+                              "required": [
+                                "available",
+                                "current",
+                                "remaining",
+                                "met",
+                                "firstMetAt"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "available": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    false
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "available"
+                              ]
+                            }
+                          ],
+                          "description": "Descriptive progress from the metric's values. Unavailable while the metric's module is: the goal is then read-only."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "metricId",
+                        "kind",
+                        "direction",
+                        "target",
+                        "deadline",
+                        "state",
+                        "closingNote",
+                        "closedAt",
+                        "version",
+                        "createdAt",
+                        "updatedAt",
+                        "deadlinePassed",
+                        "progress"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/goals/listGoals": {
+      "post": {
+        "operationId": "modules.goals.listGoals",
+        "summary": "modules.goals.listGoals",
+        "tags": [
+          "goals"
+        ],
+        "description": "List the user's goals in one state (`active` or `closed`), newest first (by when started, then id), optionally only those started from `from` (inclusive) to `to` (exclusive). Each goal carries its derived progress: the metric's current value and when it was taken, the remaining difference or met with the date first met, and whether the deadline has passed. Paged: pass `nextCursor` back as `cursor`.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "closed"
+                    ],
+                    "description": "`active` or `closed`."
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Only items at or after this ISO UTC instant."
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Only items before this ISO UTC instant."
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "description": "The `nextCursor` of the previous page; omit for the first page."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "Items per page; defaults to 50, capped at 100."
+                  }
+                },
+                "required": [
+                  "state"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "metricId": {
+                                "type": "string",
+                                "description": "The metric the goal is on, from `core.metrics.list`."
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "reach"
+                                ]
+                              },
+                              "direction": {
+                                "type": "string",
+                                "enum": [
+                                  "at_most",
+                                  "at_least"
+                                ],
+                                "description": "`at_most`: met at or below the target; `at_least`: met at or above it."
+                              },
+                              "target": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "number"
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ],
+                                "description": "In the metric's canonical unit."
+                              },
+                              "deadline": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "A calendar date (YYYY-MM-DD) in the user's timezone, if set."
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "active",
+                                  "closed"
+                                ]
+                              },
+                              "closingNote": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "closedAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "version": {
+                                "type": "integer",
+                                "description": "Pass back as `expectedVersion` to change it."
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "description": "When the goal started."
+                              },
+                              "updatedAt": {
+                                "type": "string"
+                              },
+                              "deadlinePassed": {
+                                "type": "boolean",
+                                "description": "Whether the deadline is before today (before the closing day, once closed)."
+                              },
+                              "progress": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "available": {
+                                        "type": "boolean",
+                                        "enum": [
+                                          true
+                                        ]
+                                      },
+                                      "current": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "takenAt": {
+                                            "type": "string",
+                                            "description": "ISO UTC instant."
+                                          },
+                                          "value": {
+                                            "type": "object",
+                                            "properties": {
+                                              "value": {
+                                                "type": "number"
+                                              },
+                                              "unit": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "value",
+                                              "unit"
+                                            ],
+                                            "description": "In the metric's canonical unit."
+                                          }
+                                        },
+                                        "required": [
+                                          "takenAt",
+                                          "value"
+                                        ],
+                                        "description": "The metric's latest value (as of closing, once closed); null if none."
+                                      },
+                                      "remaining": {
+                                        "type": [
+                                          "object",
+                                          "null"
+                                        ],
+                                        "properties": {
+                                          "value": {
+                                            "type": "number"
+                                          },
+                                          "unit": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "unit"
+                                        ],
+                                        "description": "How far the current value is from the target; null when met or no value."
+                                      },
+                                      "met": {
+                                        "type": "boolean",
+                                        "description": "Whether the current value meets the target."
+                                      },
+                                      "firstMetAt": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "description": "When a value taken since the goal started (and before it closed) first met the target."
+                                      }
+                                    },
+                                    "required": [
+                                      "available",
+                                      "current",
+                                      "remaining",
+                                      "met",
+                                      "firstMetAt"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "available": {
+                                        "type": "boolean",
+                                        "enum": [
+                                          false
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "available"
+                                    ]
+                                  }
+                                ],
+                                "description": "Descriptive progress from the metric's values. Unavailable while the metric's module is: the goal is then read-only."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "metricId",
+                              "kind",
+                              "direction",
+                              "target",
+                              "deadline",
+                              "state",
+                              "closingNote",
+                              "closedAt",
+                              "version",
+                              "createdAt",
+                              "updatedAt",
+                              "deadlinePassed",
+                              "progress"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Pass as `cursor` for the next page; null on the last page."
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/goals/getGoal": {
+      "post": {
+        "operationId": "modules.goals.getGoal",
+        "summary": "modules.goals.getGoal",
+        "tags": [
+          "goals"
+        ],
+        "description": "Get one of the user's goals by id, with its derived progress (the metric's current value and when it was taken, the remaining difference or met with the date first met, whether the deadline has passed) and the version to pass back as `expectedVersion` when changing it. Progress is unavailable while the metric's module is. Fails with not_found if there is no such goal.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The goal's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "metricId": {
+                          "type": "string",
+                          "description": "The metric the goal is on, from `core.metrics.list`."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "reach"
+                          ]
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "at_most",
+                            "at_least"
+                          ],
+                          "description": "`at_most`: met at or below the target; `at_least`: met at or above it."
+                        },
+                        "target": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "description": "In the metric's canonical unit."
+                        },
+                        "deadline": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "A calendar date (YYYY-MM-DD) in the user's timezone, if set."
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "closed"
+                          ]
+                        },
+                        "closingNote": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to change it."
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "description": "When the goal started."
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "deadlinePassed": {
+                          "type": "boolean",
+                          "description": "Whether the deadline is before today (before the closing day, once closed)."
+                        },
+                        "progress": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "available": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    true
+                                  ]
+                                },
+                                "current": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "takenAt": {
+                                      "type": "string",
+                                      "description": "ISO UTC instant."
+                                    },
+                                    "value": {
+                                      "type": "object",
+                                      "properties": {
+                                        "value": {
+                                          "type": "number"
+                                        },
+                                        "unit": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "unit"
+                                      ],
+                                      "description": "In the metric's canonical unit."
+                                    }
+                                  },
+                                  "required": [
+                                    "takenAt",
+                                    "value"
+                                  ],
+                                  "description": "The metric's latest value (as of closing, once closed); null if none."
+                                },
+                                "remaining": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "value": {
+                                      "type": "number"
+                                    },
+                                    "unit": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "unit"
+                                  ],
+                                  "description": "How far the current value is from the target; null when met or no value."
+                                },
+                                "met": {
+                                  "type": "boolean",
+                                  "description": "Whether the current value meets the target."
+                                },
+                                "firstMetAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "When a value taken since the goal started (and before it closed) first met the target."
+                                }
+                              },
+                              "required": [
+                                "available",
+                                "current",
+                                "remaining",
+                                "met",
+                                "firstMetAt"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "available": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    false
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "available"
+                              ]
+                            }
+                          ],
+                          "description": "Descriptive progress from the metric's values. Unavailable while the metric's module is: the goal is then read-only."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "metricId",
+                        "kind",
+                        "direction",
+                        "target",
+                        "deadline",
+                        "state",
+                        "closingNote",
+                        "closedAt",
+                        "version",
+                        "createdAt",
+                        "updatedAt",
+                        "deadlinePassed",
+                        "progress"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/goals/goalValues": {
+      "post": {
+        "operationId": "modules.goals.goalValues",
+        "summary": "modules.goals.goalValues",
+        "tags": [
+          "goals"
+        ],
+        "description": "Return the values of one of the user's goals' metric taken from `from` (inclusive) to `to` (exclusive), oldest first, as raw points in the metric's canonical unit: the series to chart against the goal's target. Read through the metric's own values capability, so a window over its point cap fails with rule_violation (`too_many_points`). Fails with not_found if there is no such goal and with unavailable while the metric's module is.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The goal's id."
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Only values at or after this ISO UTC instant; omit for all."
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Only values before this ISO UTC instant; omit for all."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "takenAt": {
+                            "type": "string",
+                            "description": "ISO UTC instant."
+                          },
+                          "value": {
+                            "type": "object",
+                            "properties": {
+                              "value": {
+                                "type": "number"
+                              },
+                              "unit": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "value",
+                              "unit"
+                            ],
+                            "description": "In the metric's canonical unit, never rounded."
+                          }
+                        },
+                        "required": [
+                          "takenAt",
+                          "value"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/goals/listGoalMetrics": {
+      "post": {
+        "operationId": "modules.goals.listGoalMetrics",
+        "summary": "modules.goals.listGoalMetrics",
+        "tags": [
+          "goals"
+        ],
+        "description": "List every metric a goal can be set on (all of `core.metrics.list`), each with its dimension, canonical unit, display precision, the range a target must be within, its latest value and the id of its active goal, if any. A metric with an active goal takes no new one until that goal is closed.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The metric id, e.g. `modules.biometrics.weight`."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Display name in the user's language."
+                              },
+                              "dimension": {
+                                "type": "string",
+                                "enum": [
+                                  "mass",
+                                  "length",
+                                  "percent"
+                                ]
+                              },
+                              "canonicalUnit": {
+                                "type": "string"
+                              },
+                              "precision": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "number"
+                                }
+                              },
+                              "limits": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "min": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "max": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "max"
+                                ],
+                                "description": "The range a target must be within, if the metric has one."
+                              },
+                              "latest": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "takenAt": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "takenAt",
+                                  "value"
+                                ],
+                                "description": "The metric's latest value, in its canonical unit; null if none."
+                              },
+                              "activeGoalId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The metric's active goal, if it has one: a metric has at most one."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "dimension",
+                              "canonicalUnit",
+                              "precision",
+                              "limits",
+                              "latest",
+                              "activeGoalId"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
                     },
                     "meta": {
                       "type": "object",

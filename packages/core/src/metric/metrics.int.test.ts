@@ -21,6 +21,7 @@ describe("core.metrics.list", () => {
             dimension: "mass",
             canonicalUnit: "kg",
             precision: { kg: 0.1, lb: 0.1 },
+            limits: null,
             kind: "level",
             values: "modules.fixture.metricValues",
           },

@@ -26,6 +26,11 @@ export interface MetricDeclaration {
   canonicalUnit: Unit;
   /** Display step per unit the metric is shown in; never applied to values. */
   precision: Readonly<Partial<Record<Unit, number>>>;
+  /**
+   * The plausible range of a value, in the canonical unit, when the metric has one. Consumers
+   * check values they set against the metric (a goal's target) with it.
+   */
+  limits?: { min: number; max: number };
   kind: MetricKind;
   /** Id of the module's capability that answers `metricValuesInput` with `metricValuesOutput`. */
   values: string;
@@ -48,6 +53,10 @@ export const metricValuesInput = z.strictObject({
     .datetime()
     .optional()
     .meta({ description: "Only values before this ISO UTC instant; omit for all." }),
+  last: z.number().int().positive().max(METRIC_VALUES_CAP).optional().meta({
+    description:
+      "Only the newest `last` values in the window, still oldest first; `last: 1` gives the latest value.",
+  }),
 });
 export type MetricValuesInput = z.infer<typeof metricValuesInput>;
 

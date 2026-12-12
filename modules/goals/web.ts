@@ -1,0 +1,21 @@
+// Public entrypoint (@wellkin/goals/web): the module's web manifest. Only the SPA's composition
+// root imports it; the pages themselves load lazily.
+import type { WebModule } from "@wellkin/core/web";
+import { Target } from "lucide-react";
+import { goalsMessages } from "./messages.ts";
+
+export const goalsWeb: WebModule = {
+  id: "goals",
+  nav: { path: "/goals", icon: Target, label: "modules.goals.name" },
+  routes: [
+    {
+      path: "/goals",
+      lazy: async () => ({ Component: (await import("./src/web/goals-page.tsx")).GoalsPage }),
+    },
+    {
+      path: "/goals/new",
+      lazy: async () => ({ Component: (await import("./src/web/new-goal-page.tsx")).NewGoalPage }),
+    },
+  ],
+  messages: goalsMessages,
+};

@@ -1,0 +1,256 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { coreCatalogue, createTextRenderer } from "@wellkin/core";
+import { TextProvider } from "@wellkin/core/web";
+import { HttpResponse, http, type HttpHandler } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { z } from "zod";
+import preview from "../../../../.storybook/preview.tsx";
+import { goalsMessages } from "../../messages.ts";
+import { goalOf, goalPage, pointOf } from "../../seed.ts";
+import { GoalsPage } from "./goals-page.tsx";
+
+const API = "/api/capabilities";
+const WEIGHT = "modules.biometrics.weight";
+const WAIST = "modules.biometrics.waist";
+const BODY_FAT = "modules.biometrics.body-fat";
+
+const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const imperial = { ...metric, unitSystem: "imperial" } as const;
+
+const METRICS = {
+  items: [
+    {
+      id: WEIGHT,
+      name: "Weight",
+      dimension: "mass",
+      canonicalUnit: "kg",
+      precision: { kg: 0.1, lb: 0.1 },
+      limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
+      kind: "level",
+      values: "modules.biometrics.metricValues",
+    },
+    {
+      id: WAIST,
+      name: "Waist",
+      dimension: "length",
+      canonicalUnit: "cm",
+      precision: { cm: 0.1, in: 0.25 },
+      limits: { min: { value: 40, unit: "cm" }, max: { value: 250, unit: "cm" } },
+      kind: "level",
+      values: "modules.biometrics.metricValues",
+    },
+  ],
+};
+
+const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMessages } });
+
+// Where the page navigates to, so a story can see it arrive.
+function Destination() {
+  return <h1>New goal</h1>;
+}
+
+function RoutedPage({ path }: { path: string }) {
+  const router = createMemoryRouter(
+    [
+      { path: "/goals", Component: GoalsPage },
+      { path: "/goals/new", Component: Destination },
+    ],
+    { initialEntries: [path] },
+  );
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <TextProvider render={renderText}>
+          <RouterProvider router={router} />
+        </TextProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+type Goal = ReturnType<typeof goalOf>;
+
+const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+const failure = (code: string, status: number) =>
+  HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
+const listBody = z.object({ state: z.enum(["active", "closed"]) });
+
+/** A fake of the Goals API holding `goals`; each goal's sparkline is `values[goal id]`. */
+function api(
+  prefs: typeof metric | typeof imperial,
+  goals: Goal[],
+  values: Record<string, ReturnType<typeof pointOf>[]> = {},
+): HttpHandler[] {
+  return [
+    http.post(`${API}/core/prefs/get`, () => ok(prefs)),
+    http.post(`${API}/core/metrics/list`, () => ok(METRICS)),
+    http.post(`${API}/modules/goals/listGoals`, async ({ request }) => {
+      const { state } = listBody.parse(await request.json());
+      return ok(goalPage(...goals.filter((goal) => goal.state === state)));
+    }),
+    http.post(`${API}/modules/goals/goalValues`, async ({ request }) => {
+      const { id } = z.object({ id: z.string() }).parse(await request.json());
+      return ok(values[id] ?? []);
+    }),
+  ];
+}
+
+const meta = preview.meta({ title: "Goals/Page", component: RoutedPage });
+
+const weightGoal = goalOf(WEIGHT, "at_most", 82, "2026-01-05T08:00:00.000Z", {
+  deadline: "2027-03-31",
+  progress: {
+    available: true,
+    current: pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z"),
+    remaining: { value: 1.5, unit: "kg" },
+    met: false,
+    firstMetAt: null,
+  },
+});
+const waistGoal = goalOf(WAIST, "at_most", 90, "2026-01-02T08:00:00.000Z", {
+  deadline: "2026-02-01",
+  deadlinePassed: true,
+  progress: {
+    available: true,
+    current: pointOf(WAIST, 89.5, "2026-02-20T08:00:00.000Z"),
+    remaining: null,
+    met: true,
+    firstMetAt: "2026-02-10T08:00:00.000Z",
+  },
+});
+const bodyFatGoal = goalOf(BODY_FAT, "at_most", 20, "2026-01-01T08:00:00.000Z", {
+  progress: { available: false },
+});
+const closedGoal = goalOf(WEIGHT, "at_least", 60, "2025-06-01T08:00:00.000Z", {
+  state: "closed",
+  closedAt: "2025-12-01T08:00:00.000Z",
+});
+
+// Each active goal states its target, deadline fact, current value and what remains, as facts.
+export const ActiveGoals = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api(metric, [weightGoal, waistGoal, closedGoal], {
+        [weightGoal.id]: [
+          pointOf(WEIGHT, 85, "2026-01-10T08:00:00.000Z"),
+          pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z"),
+        ],
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Goals" });
+    const tabs = canvas.getByRole("navigation", { name: "Goal lists" });
+    await expect(within(tabs).getByRole("link", { name: "Active (2)" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(within(tabs).getByRole("link", { name: "Past (1)" })).not.toHaveAttribute(
+      "aria-current",
+    );
+    await expect(canvas.getByRole("link", { name: "New goal" })).toHaveAttribute(
+      "href",
+      "/goals/new",
+    );
+
+    const weight = canvas.getByRole("article", { name: "Weight" });
+    await expect(within(weight).getByText("At or below 82.0 kg")).toBeVisible();
+    await expect(within(weight).getByText("By Mar 31, 2027")).toBeVisible();
+    // The current value's date is in the user's timezone (Kathmandu is already Mar 1).
+    await expect(within(weight).getByText("Current 83.5 kg, Mar 1, 2026")).toBeVisible();
+    await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
+    await waitFor(() => expect(within(weight).getByTestId("goal-sparkline")).toBeInTheDocument());
+
+    const waist = canvas.getByRole("article", { name: "Waist" });
+    await expect(within(waist).getByText("At or below 90.0 cm")).toBeVisible();
+    await expect(within(waist).getByText("Deadline passed, Feb 1, 2026")).toBeVisible();
+    await expect(within(waist).getByText("Target met, first on Feb 10, 2026")).toBeVisible();
+    // Facts only: no percentage complete.
+    await expect(canvas.queryByText(/%/)).toBeNull();
+  },
+});
+
+// Targets, current values and what remains show in the user's units.
+export const ImperialUnits = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(imperial, [weightGoal]));
+  },
+  play: async ({ canvas }) => {
+    const weight = await canvas.findByRole("article", { name: "Weight" });
+    await expect(within(weight).getByText("At or below 180.8 lb")).toBeVisible();
+    await expect(within(weight).getByText("Current 184.1 lb, Mar 1, 2026")).toBeVisible();
+    await expect(within(weight).getByText("3.3 lb to go")).toBeVisible();
+  },
+});
+
+// While the metric's module is unavailable the goal is still listed, read-only.
+export const MetricUnavailable = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, [bodyFatGoal]));
+  },
+  play: async ({ canvas }) => {
+    const row = await canvas.findByRole("article", { name: BODY_FAT });
+    await expect(within(row).getByText("No deadline")).toBeVisible();
+    await expect(within(row).getByText("Unavailable. This goal is kept read-only.")).toBeVisible();
+  },
+});
+
+export const NoActiveGoals = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, []));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Active (0)" })).toBeVisible();
+    await expect(
+      canvas.getByText("No active goals. Set one on any measure to follow it here."),
+    ).toBeVisible();
+  },
+});
+
+// The tab is in the URL, so Past can be linked to and survives a reload.
+export const PastTab = meta.story({
+  args: { path: "/goals?tab=past" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, [weightGoal, closedGoal]));
+  },
+  play: async ({ canvas }) => {
+    const past = await canvas.findByRole("link", { name: "Past (1)" });
+    await expect(past).toHaveAttribute("aria-current", "page");
+    await expect(canvas.getByText("At or above 60.0 kg")).toBeVisible();
+    await expect(canvas.getByText("Closed Dec 1, 2025")).toBeVisible();
+    await userEvent.click(canvas.getByRole("link", { name: "Active (1)" }));
+    await expect(await canvas.findByRole("article", { name: "Weight" })).toBeVisible();
+  },
+});
+
+export const NoPastGoals = meta.story({
+  args: { path: "/goals?tab=past" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, [weightGoal]));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Goals you close appear here.")).toBeVisible();
+  },
+});
+
+export const LoadFailed = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    // Handlers given first take precedence.
+    msw.use(
+      http.post(`${API}/modules/goals/listGoals`, () => failure("internal", 500)),
+      ...api(metric, []),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't load this page");
+  },
+});

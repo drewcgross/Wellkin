@@ -34,6 +34,7 @@ describe("core.metrics.list with Biometrics registered", () => {
             dimension: "mass",
             canonicalUnit: "kg",
             precision: { kg: 0.1, lb: 0.1 },
+            limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
             kind: "level",
             values: METRIC_VALUES,
           },
@@ -43,6 +44,7 @@ describe("core.metrics.list with Biometrics registered", () => {
             dimension: "percent",
             canonicalUnit: "percent",
             precision: { percent: 0.1 },
+            limits: { min: { value: 0, unit: "percent" }, max: { value: 100, unit: "percent" } },
             kind: "level",
             values: METRIC_VALUES,
           },
@@ -52,6 +54,7 @@ describe("core.metrics.list with Biometrics registered", () => {
             dimension: "length",
             canonicalUnit: "cm",
             precision: { cm: 0.1, in: 0.25 },
+            limits: { min: { value: 40, unit: "cm" }, max: { value: 250, unit: "cm" } },
             kind: "level",
             values: METRIC_VALUES,
           },
@@ -110,6 +113,36 @@ describe("modules.biometrics.metricValues", () => {
         { takenAt: "2026-02-01T00:00:00.000Z", value: { value: 23, unit: "percent" } },
         { takenAt: "2026-02-10T00:00:00.000Z", value: { value: 22, unit: "percent" } },
       ],
+    });
+  });
+
+  test("keeps only the newest `last` readings in the window, still oldest first", async () => {
+    const user = await ctx.createUser();
+    await log(user.id, "waist", 92, "cm", "2026-02-01T00:00:00.000Z");
+    await log(user.id, "waist", 91, "cm", "2026-02-10T00:00:00.000Z");
+    await log(user.id, "waist", 90, "cm", "2026-02-20T00:00:00.000Z");
+
+    const newestTwo = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.waist", last: 2 },
+      ctx.as.user(user.id),
+    );
+    const latestBefore = await ctx.dispatcher.invoke(
+      METRIC_VALUES,
+      { metricId: "modules.biometrics.waist", to: "2026-02-20T00:00:00.000Z", last: 1 },
+      ctx.as.user(user.id),
+    );
+
+    expect(newestTwo).toEqual({
+      ok: true,
+      value: [
+        { takenAt: "2026-02-10T00:00:00.000Z", value: { value: 91, unit: "cm" } },
+        { takenAt: "2026-02-20T00:00:00.000Z", value: { value: 90, unit: "cm" } },
+      ],
+    });
+    expect(latestBefore).toEqual({
+      ok: true,
+      value: [{ takenAt: "2026-02-10T00:00:00.000Z", value: { value: 91, unit: "cm" } }],
     });
   });
 

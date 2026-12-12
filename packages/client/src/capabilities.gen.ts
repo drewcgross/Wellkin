@@ -11,7 +11,7 @@ export type Failure = {
 };
 
 export interface Capabilities {
-  /** List every metric the user's wellness modules offer: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, kind, and the id of the capability that returns its values (`{metricId, from, to}` → `[{takenAt, value}]`). */
+  /** List every metric the user's wellness modules offer: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`). */
   "core.metrics.list": {
     input: Record<string, never>;
     output: {
@@ -23,6 +23,16 @@ export interface Capabilities {
         precision: {
           [key: string]: number;
         };
+        limits: {
+          min: {
+            value: number;
+            unit: string;
+          };
+          max: {
+            value: number;
+            unit: string;
+          };
+        } | null;
         kind: "level" | "quantity";
         values: string;
       }[];
@@ -194,10 +204,118 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) taken from `from` (inclusive) to `to` (exclusive), oldest first, as raw points in the measure's canonical unit. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
+  /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) taken from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
   "modules.biometrics.metricValues": {
     input: {
       metricId: "modules.biometrics.weight" | "modules.biometrics.body-fat" | "modules.biometrics.waist";
+      from?: string;
+      to?: string;
+      last?: number;
+    };
+    output: {
+      takenAt: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+    }[];
+  };
+  /** Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone. */
+  "modules.goals.createGoal": {
+    input: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline?: string | null;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
+  /** Get one of the user's goals by id, with its derived progress (the metric's current value and when it was taken, the remaining difference or met with the date first met, whether the deadline has passed) and the version to pass back as `expectedVersion` when changing it. Progress is unavailable while the metric's module is. Fails with not_found if there is no such goal. */
+  "modules.goals.getGoal": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
+  /** Return the values of one of the user's goals' metric taken from `from` (inclusive) to `to` (exclusive), oldest first, as raw points in the metric's canonical unit: the series to chart against the goal's target. Read through the metric's own values capability, so a window over its point cap fails with rule_violation (`too_many_points`). Fails with not_found if there is no such goal and with unavailable while the metric's module is. */
+  "modules.goals.goalValues": {
+    input: {
+      id: string;
       from?: string;
       to?: string;
     };
@@ -208,6 +326,88 @@ export interface Capabilities {
         unit: string;
       };
     }[];
+  };
+  /** List every metric a goal can be set on (all of `core.metrics.list`), each with its dimension, canonical unit, display precision, the range a target must be within, its latest value and the id of its active goal, if any. A metric with an active goal takes no new one until that goal is closed. */
+  "modules.goals.listGoalMetrics": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        dimension: "mass" | "length" | "percent";
+        canonicalUnit: string;
+        precision: {
+          [key: string]: number;
+        };
+        limits: {
+          min: {
+            value: number;
+            unit: string;
+          };
+          max: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        latest: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        activeGoalId: string | null;
+      }[];
+    };
+  };
+  /** List the user's goals in one state (`active` or `closed`), newest first (by when started, then id), optionally only those started from `from` (inclusive) to `to` (exclusive). Each goal carries its derived progress: the metric's current value and when it was taken, the remaining difference or met with the date first met, and whether the deadline has passed. Paged: pass `nextCursor` back as `cursor`. */
+  "modules.goals.listGoals": {
+    input: {
+      state: "active" | "closed";
+      from?: string;
+      to?: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        metricId: string;
+        kind: "reach";
+        direction: "at_most" | "at_least";
+        target: {
+          value: number;
+          unit: string;
+        };
+        deadline: string | null;
+        state: "active" | "closed";
+        closingNote: string | null;
+        closedAt: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+        deadlinePassed: boolean;
+        progress: {
+          available: true;
+          current: {
+            takenAt: string;
+            value: {
+              value: number;
+              unit: string;
+            };
+          } | null;
+          remaining: {
+            value: number;
+            unit: string;
+          } | null;
+          met: boolean;
+          firstMetAt: string | null;
+        } | {
+          available: false;
+        };
+      }[];
+      nextCursor: string | null;
+    };
   };
 }
 
@@ -254,6 +454,26 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.metricValues": {
     path: "/api/capabilities/modules/biometrics/metricValues",
+    kind: "query",
+  },
+  "modules.goals.createGoal": {
+    path: "/api/capabilities/modules/goals/createGoal",
+    kind: "command",
+  },
+  "modules.goals.getGoal": {
+    path: "/api/capabilities/modules/goals/getGoal",
+    kind: "query",
+  },
+  "modules.goals.goalValues": {
+    path: "/api/capabilities/modules/goals/goalValues",
+    kind: "query",
+  },
+  "modules.goals.listGoalMetrics": {
+    path: "/api/capabilities/modules/goals/listGoalMetrics",
+    kind: "query",
+  },
+  "modules.goals.listGoals": {
+    path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
 } as const;

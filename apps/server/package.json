@@ -11,6 +11,7 @@
     "@wellkin/biometrics": "workspace:*",
     "@wellkin/core": "workspace:*",
     "@wellkin/dev-seed": "workspace:*",
+    "@wellkin/goals": "workspace:*",
     "hono": "5.0.1"
   }
 }
