@@ -73,8 +73,6 @@ export {
   serverModuleProblems,
 } from "./src/module/server-module.ts";
 export { migrateModules } from "./src/module/migrate-modules.ts";
-export type { MetricOutput } from "./src/metric/list-metrics.ts";
-export { metricOutput } from "./src/metric/list-metrics.ts";
 export type {
   MetricDeclaration,
   MetricValuesInput,

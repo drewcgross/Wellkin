@@ -9,7 +9,6 @@ import { editGoal } from "./src/server/edit-goal.ts";
 import { getGoal } from "./src/server/get-goal.ts";
 import { goalHistory } from "./src/server/goal-history.ts";
 import { goalValues } from "./src/server/goal-values.ts";
-import { listGoalMetrics } from "./src/server/list-goal-metrics.ts";
 import { listGoals } from "./src/server/list-goals.ts";
 
 export const goalsServer: ServerModule = {
@@ -17,15 +16,6 @@ export const goalsServer: ServerModule = {
   name: "modules.goals.name",
   schema: "mod_goals",
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
-  capabilities: [
-    createGoal,
-    listGoals,
-    getGoal,
-    goalHistory,
-    goalValues,
-    listGoalMetrics,
-    editGoal,
-    closeGoal,
-  ],
+  capabilities: [createGoal, listGoals, getGoal, goalHistory, goalValues, editGoal, closeGoal],
   messages: goalsMessages,
 };

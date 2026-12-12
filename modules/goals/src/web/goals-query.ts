@@ -1,6 +1,7 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
-import { valueOf, type WellkinClient } from "@wellkin/client";
-import type { Goal } from "./display.ts";
+import { FailedResult, valueOf, type WellkinClient } from "@wellkin/client";
+import { ErrorCode } from "@wellkin/core";
+import type { Goal, Metric } from "./display.ts";
 
 /** Refetches everything a changed goal can affect: Goals queries are keyed by capability id. */
 export const invalidateGoals = (queryClient: QueryClient) =>
@@ -28,12 +29,22 @@ export const goalQuery = (client: WellkinClient, id: string) =>
     queryFn: ({ signal }) => valueOf(client.invoke("modules.goals.getGoal", { id }, { signal })),
   });
 
-/** Every metric a goal can be set on, with its latest value and active goal. */
-export const goalMetricsQuery = (client: WellkinClient) =>
+/**
+ * The metric's latest value, read through the values capability `core.metrics.list` names for
+ * it, so Goals never knows which module offers it. Null when it has none, or when its module has
+ * gone dark since the metric was listed. Keyed by that capability's id, so a changed reading in
+ * the module that owns it refreshes this too.
+ */
+export const latestValueQuery = (client: WellkinClient, metric: Pick<Metric, "id" | "values">) =>
   queryOptions({
-    queryKey: ["modules.goals.listGoalMetrics"],
-    queryFn: ({ signal }) =>
-      valueOf(client.invoke("modules.goals.listGoalMetrics", {}, { signal })),
+    queryKey: [metric.values, { metricId: metric.id, last: 1 }],
+    queryFn: async ({ signal }) => {
+      const input = { metricId: metric.id, last: 1 };
+      const result = await client.invokeMetricValues(metric.values, input, { signal });
+      if (result.ok) return result.value.at(-1) ?? null;
+      if (result.error.code === ErrorCode.Unavailable) return null;
+      throw new FailedResult(result.error);
+    },
   });
 
 /** The goal's metric values since it started: its sparkline. */

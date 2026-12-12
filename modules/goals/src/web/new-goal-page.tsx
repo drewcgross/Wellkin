@@ -24,7 +24,7 @@ import { LoaderCircle } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
-import { Direction } from "../goal-terms.ts";
+import { Direction, GoalState } from "../goal-terms.ts";
 import { type GoalMetric, type Prefs } from "./display.ts";
 import {
   checkDraft,
@@ -34,27 +34,48 @@ import {
   goalRuleMessages,
   inferredDirection,
 } from "./goal-draft.ts";
-import { goalMetricsQuery, invalidateGoals, prefsQuery } from "./goals-query.ts";
+import {
+  goalsQuery,
+  invalidateGoals,
+  latestValueQuery,
+  metricsQuery,
+  prefsQuery,
+} from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 
-/** New goal at `/goals/new` (spec #21 "Goals"). */
+/**
+ * New goal at `/goals/new` (spec #21 "Goals"). Composed from general capabilities, never a
+ * UI-shaped one: the metrics, each one's latest value through its own values capability, and
+ * the active goals (at most one per metric).
+ */
 export function NewGoalPage() {
   const client = useClient();
-  const page = useQueries({
-    queries: [goalMetricsQuery(client), prefsQuery(client)],
-    combine: ([metrics, prefs]): PageQuery<{ metrics: GoalMetric[]; prefs: Prefs }> => {
-      const refetch = () => Promise.all([metrics.refetch(), prefs.refetch()]);
-      if (metrics.isSuccess && prefs.isSuccess) {
-        return {
-          status: "success",
-          data: { metrics: metrics.data.items, prefs: prefs.data },
-          refetch,
-        };
-      }
-      return { status: metrics.isError || prefs.isError ? "error" : "pending", refetch };
-    },
+  const [metrics, active, prefs] = useQueries({
+    queries: [metricsQuery(client), goalsQuery(client, GoalState.Active), prefsQuery(client)],
   });
+  const latests = useQueries({
+    queries: (metrics.data?.items ?? []).map((metric) => latestValueQuery(client, metric)),
+  });
+  const queries = [metrics, active, prefs, ...latests];
+  const refetch = () => Promise.all(queries.map((query) => query.refetch()));
+  let page: PageQuery<{ metrics: GoalMetric[]; prefs: Prefs }>;
+  if (
+    metrics.isSuccess &&
+    active.isSuccess &&
+    prefs.isSuccess &&
+    latests.every((q) => q.isSuccess)
+  ) {
+    const activeGoalOf = new Map(active.data.items.map((goal) => [goal.metricId, goal.id]));
+    const offered = metrics.data.items.map((metric, index) => ({
+      ...metric,
+      latest: latests[index]?.data ?? null,
+      activeGoalId: activeGoalOf.get(metric.id) ?? null,
+    }));
+    page = { status: "success", data: { metrics: offered, prefs: prefs.data }, refetch };
+  } else {
+    page = { status: queries.some((query) => query.isError) ? "error" : "pending", refetch };
+  }
   return <PageLoad query={page}>{(data) => <NewGoalForm {...data} />}</PageLoad>;
 }
 

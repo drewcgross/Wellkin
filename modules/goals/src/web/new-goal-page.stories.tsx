@@ -5,9 +5,10 @@ import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { goalsMessages } from "../../messages.ts";
-import { goalMetricList, goalOf, pointOf } from "../../seed.ts";
+import { goalOf, goalPage, metricList, pointOf } from "../../seed.ts";
 import { NewGoalPage } from "./new-goal-page.tsx";
 
 const API = "/api/capabilities";
@@ -55,10 +56,15 @@ const ok = (value: unknown, status = 200) => HttpResponse.json({ ok: true, value
 const failure = (code: string, status: number, details?: unknown) =>
   HttpResponse.json({ ok: false, error: { code, message: "Failed", details } }, { status });
 
-const metrics = goalMetricList({
-  [WEIGHT]: { latest: pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z") },
-  [BODY_FAT]: { latest: pointOf(BODY_FAT, 22.4, "2026-02-27T08:00:00.000Z"), activeGoalId: "g" },
-});
+// The page composes general capabilities: the metrics, each one's latest value through its own
+// values capability, and the active goals. Weight has a latest value; body fat also has an active
+// goal; waist has neither.
+const latest: Record<string, ReturnType<typeof pointOf>> = {
+  [WEIGHT]: pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z"),
+  [BODY_FAT]: pointOf(BODY_FAT, 22.4, "2026-02-27T08:00:00.000Z"),
+};
+const activeGoals = goalPage(goalOf(BODY_FAT, "at_most", 20, "2026-02-01T08:00:00.000Z"));
+const valuesBody = z.object({ metricId: z.string(), last: z.literal(1) });
 
 /** A fake of the Goals API; `answer` overrides the answer to each `createGoal`. */
 function api(
@@ -68,7 +74,13 @@ function api(
   sent.createGoal = [];
   return [
     http.post(`${API}/core/prefs/get`, () => ok(prefs)),
-    http.post(`${API}/modules/goals/listGoalMetrics`, () => ok(metrics)),
+    http.post(`${API}/core/metrics/list`, () => ok(metricList())),
+    http.post(`${API}/modules/goals/listGoals`, () => ok(activeGoals)),
+    http.post(`${API}/modules/biometrics/metricValues`, async ({ request }) => {
+      const { metricId } = valuesBody.parse(await request.json());
+      const point = latest[metricId];
+      return ok(point ? [point] : []);
+    }),
     http.post(CREATE_GOAL, async ({ request }) => {
       sent.createGoal.push(await request.json());
       if (answer) return answer(sent.createGoal.length);

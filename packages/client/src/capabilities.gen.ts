@@ -457,39 +457,6 @@ export interface Capabilities {
       };
     }[];
   };
-  /** List every metric a goal can be set on (all of `core.metrics.list`), each with its dimension, canonical unit, display precision, the range a target must be within, its latest value and the id of its active goal, if any. A metric with an active goal takes no new one until that goal is closed. */
-  "modules.goals.listGoalMetrics": {
-    input: Record<string, never>;
-    output: {
-      items: {
-        id: string;
-        name: string;
-        dimension: "mass" | "length" | "percent";
-        canonicalUnit: string;
-        precision: {
-          [key: string]: number;
-        };
-        limits: {
-          min: {
-            value: number;
-            unit: string;
-          };
-          max: {
-            value: number;
-            unit: string;
-          };
-        } | null;
-        latest: {
-          takenAt: string;
-          value: {
-            value: number;
-            unit: string;
-          };
-        } | null;
-        activeGoalId: string | null;
-      }[];
-    };
-  };
   /** List the user's goals in one state (`active` or `closed`), newest first (by when started, then id), optionally only those started from `from` (inclusive) to `to` (exclusive). Each goal carries its derived progress: the metric's current value and when it was taken, the remaining difference or met with the date first met, and whether the deadline has passed. Paged: pass `nextCursor` back as `cursor`. */
   "modules.goals.listGoals": {
     input: {
@@ -608,10 +575,6 @@ export const capabilityRoutes = {
   },
   "modules.goals.goalValues": {
     path: "/api/capabilities/modules/goals/goalValues",
-    kind: "query",
-  },
-  "modules.goals.listGoalMetrics": {
-    path: "/api/capabilities/modules/goals/listGoalMetrics",
     kind: "query",
   },
   "modules.goals.listGoals": {

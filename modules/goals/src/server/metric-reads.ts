@@ -1,11 +1,12 @@
-import { CapabilityError, ErrorCode } from "@wellkin/core";
 import {
-  type CapabilityContext,
+  CapabilityError,
+  ErrorCode,
   type MetricOutput,
   type MetricValuesOutput,
   metricOutput,
   metricValuesOutput,
-} from "@wellkin/core/server";
+} from "@wellkin/core";
+import type { CapabilityContext } from "@wellkin/core/server";
 import { z } from "zod";
 
 // How Goals reads other modules' data: only through core's registry and the declaring module's

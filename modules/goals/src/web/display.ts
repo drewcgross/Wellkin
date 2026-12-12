@@ -2,7 +2,10 @@ import type { Capabilities } from "@wellkin/client";
 import { Dimension, dimensionOf, type QuantityDisplay, quantityDisplay } from "@wellkin/core";
 
 export type Goal = Capabilities["modules.goals.getGoal"]["output"];
-export type GoalMetric = Capabilities["modules.goals.listGoalMetrics"]["output"]["items"][number];
+export type Metric = Capabilities["core.metrics.list"]["output"]["items"][number];
+export type Point = Capabilities["modules.goals.goalValues"]["output"][number];
+/** A metric as the New goal form offers it: with its latest value and active goal, if any. */
+export type GoalMetric = Metric & { latest: Point | null; activeGoalId: string | null };
 export type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 /**

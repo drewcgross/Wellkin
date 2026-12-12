@@ -8,7 +8,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { goalsMessages } from "../../messages.ts";
-import { goalEventsOf, goalMetricList, goalOf, pointOf } from "../../seed.ts";
+import { goalEventsOf, goalOf, metricList, pointOf } from "../../seed.ts";
 import { GoalDetailPage } from "./goal-detail-page.tsx";
 
 const API = "/api/capabilities";
@@ -17,15 +17,7 @@ const BODY_FAT = "modules.biometrics.body-fat";
 const TIME_ZONE = "Europe/London";
 const metric = { unitSystem: "metric", timeZone: TIME_ZONE, version: 1 } as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
-const METRICS = {
-  items: goalMetricList()
-    .items.filter(({ id }) => id === WEIGHT)
-    .map(({ latest: _latest, activeGoalId: _activeGoalId, ...rest }) => ({
-      ...rest,
-      kind: "level",
-      values: "modules.biometrics.metricValues",
-    })),
-};
+const METRICS = { items: metricList().items.filter(({ id }) => id === WEIGHT) };
 
 // The chart's ranges end at the injected now, so fixtures are placed relative to it.
 const NOW = new Date("2026-03-01T09:30:00Z");

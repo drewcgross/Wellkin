@@ -5,13 +5,14 @@ import type { Capabilities } from "@wellkin/client";
 type Goal = Capabilities["modules.goals.getGoal"]["output"];
 type GoalPage = Capabilities["modules.goals.listGoals"]["output"];
 type GoalEvents = Capabilities["modules.goals.goalHistory"]["output"];
-type GoalMetric = Capabilities["modules.goals.listGoalMetrics"]["output"]["items"][number];
-type Point = NonNullable<GoalMetric["latest"]>;
+type MetricList = Capabilities["core.metrics.list"]["output"];
+type Metric = MetricList["items"][number];
+type Point = Capabilities["modules.goals.goalValues"]["output"][number];
 
 let fixtureCount = 0;
 
-/** The metrics Biometrics offers, as `listGoalMetrics` lists them before any reading or goal. */
-const METRICS: readonly GoalMetric[] = [
+/** The metrics Biometrics offers, as `core.metrics.list` lists them. */
+const METRICS: readonly Metric[] = [
   {
     id: "modules.biometrics.weight",
     name: "Weight",
@@ -19,8 +20,8 @@ const METRICS: readonly GoalMetric[] = [
     canonicalUnit: "kg",
     precision: { kg: 0.1, lb: 0.1 },
     limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
-    latest: null,
-    activeGoalId: null,
+    kind: "level",
+    values: "modules.biometrics.metricValues",
   },
   {
     id: "modules.biometrics.body-fat",
@@ -29,8 +30,8 @@ const METRICS: readonly GoalMetric[] = [
     canonicalUnit: "percent",
     precision: { percent: 0.1 },
     limits: { min: { value: 0, unit: "percent" }, max: { value: 100, unit: "percent" } },
-    latest: null,
-    activeGoalId: null,
+    kind: "level",
+    values: "modules.biometrics.metricValues",
   },
   {
     id: "modules.biometrics.waist",
@@ -39,8 +40,8 @@ const METRICS: readonly GoalMetric[] = [
     canonicalUnit: "cm",
     precision: { cm: 0.1, in: 0.25 },
     limits: { min: { value: 40, unit: "cm" }, max: { value: 250, unit: "cm" } },
-    latest: null,
-    activeGoalId: null,
+    kind: "level",
+    values: "modules.biometrics.metricValues",
   },
 ];
 
@@ -50,14 +51,9 @@ export function pointOf(metricId: string, value: number, takenAt: string): Point
   return { takenAt, value: { value, unit } };
 }
 
-/**
- * What `listGoalMetrics` returns: Biometrics' metrics, each with the latest value and active
- * goal given for it in `state`.
- */
-export function goalMetricList(
-  state: Partial<Record<string, Partial<Pick<GoalMetric, "latest" | "activeGoalId">>>> = {},
-): Capabilities["modules.goals.listGoalMetrics"]["output"] {
-  return { items: METRICS.map((metric) => ({ ...metric, ...state[metric.id] })) };
+/** What `core.metrics.list` returns while Biometrics is registered: its metrics. */
+export function metricList(): MetricList {
+  return { items: [...METRICS] };
 }
 
 /**
