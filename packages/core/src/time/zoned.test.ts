@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatDate, instantAt, plainDateIn } from "../../index.ts";
+import { formatDate, formatTime, instantAt, plainDateIn } from "../../index.ts";
 
 describe("instantAt", () => {
   test("reads a wall-clock date and time in the user's timezone", () => {
@@ -35,5 +35,11 @@ describe("plainDateIn", () => {
 describe("formatDate", () => {
   test("writes the date in the user's timezone", () => {
     expect(formatDate(new Date("2026-02-28T18:15:00Z"), "Pacific/Auckland")).toBe("Mar 1, 2026");
+  });
+});
+
+describe("formatTime", () => {
+  test("writes the time of day on the user's clock", () => {
+    expect(formatTime(new Date("2026-02-28T18:15:00Z"), "Pacific/Auckland")).toBe("7:15 AM");
   });
 });

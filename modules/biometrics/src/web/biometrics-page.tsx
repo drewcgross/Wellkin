@@ -9,6 +9,7 @@ import { LatestReading, LatestSummary } from "./latest-reading.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
+import { ReadingsByDay } from "./readings-by-day.tsx";
 import { prefsQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -90,6 +91,7 @@ export function BiometricsPage() {
                   <QuickLog key={active.id} measure={active} prefs={prefs} />
                   {/* Keyed so switching measure resets the range to 3M. */}
                   <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
+                  <ReadingsByDay measure={active} prefs={prefs} />
                 </section>
               )}
             </div>

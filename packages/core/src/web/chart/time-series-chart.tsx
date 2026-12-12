@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import { timeDomain, valueAxis } from "../../chart/axis.ts";
 import { LOCALE } from "../../text/locale.ts";
-import { formatDate } from "../../time/zoned.ts";
+import { formatDate, formatTime } from "../../time/zoned.ts";
 import { convertQuantity } from "../../units/convert.ts";
 import { formatQuantity } from "../../units/format.ts";
 import { type ChartPoint, type ChartScale, type PlotPoint, plotPoints } from "./series.ts";
@@ -113,7 +113,6 @@ function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipPr
   if (!point) return null;
   const value = formatQuantity({ value: point.value, unit: scale.unit }, scale.step);
   const takenAt = new Date(point.takenAt);
-  const time = new Intl.DateTimeFormat(LOCALE, { timeZone, timeStyle: "short" });
   return (
     <div className="border-border-strong bg-surface text-text rounded-md border px-3 py-2 text-sm">
       <p className="font-bold tabular-nums">{value}</p>
@@ -122,7 +121,7 @@ function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipPr
         {point.sharesDay && (
           <>
             {", "}
-            {time.format(takenAt)}
+            {formatTime(takenAt, timeZone)}
           </>
         )}
       </p>

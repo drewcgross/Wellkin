@@ -35,7 +35,8 @@ test.describe("unit system change", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await expect(detail.getByText("179.9 lb", { exact: true })).toBeVisible();
+    // The latest value and the readings list.
+    await expect(detail.getByText("179.9 lb", { exact: true })).toHaveCount(2);
     await expect(chart.getByRole("definition").first()).toHaveText(/^179\.9 lb on /);
     await expectNoAxeViolations(page);
   });

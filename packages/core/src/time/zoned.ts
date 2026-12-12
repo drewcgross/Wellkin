@@ -67,3 +67,8 @@ export function plainDateIn(instant: Date, timeZone: string): string {
 export function formatDate(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, dateStyle: "medium" }).format(instant);
 }
+
+/** A time of day for display ("7:15 AM"), on the user's clock. */
+export function formatTime(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone, timeStyle: "short" }).format(instant);
+}
