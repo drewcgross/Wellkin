@@ -1,5 +1,6 @@
 import { type CapabilityFailure, ErrorCode, type Result } from "../capability/result.ts";
 import { DEV_USER_HEADER, TracingHeader } from "../http/headers.ts";
+import type { MetricValuesInput, MetricValuesOutput } from "../metric/metric.ts";
 
 /** What a generated client knows about each capability: its input and output types. */
 export type CapabilityTypes<C> = { [Id in keyof C]: { input: unknown; output: unknown } };
@@ -38,6 +39,16 @@ export interface CapabilityClient<C extends CapabilityTypes<C>> {
     input: C[Id]["input"],
     options?: InvokeOptions,
   ): Promise<Result<C[Id]["output"]>>;
+  /**
+   * Reads a metric's values through the capability `core.metrics.list` names for it (`values`),
+   * so a consumer reads any module's metric without knowing the module. A capability this client
+   * was not generated with is `unavailable`, as a dark module's is.
+   */
+  invokeMetricValues(
+    valuesId: string,
+    input: MetricValuesInput,
+    options?: InvokeOptions,
+  ): Promise<Result<MetricValuesOutput>>;
 }
 
 /** The runtime under the generated client: one JSON POST per call, per ADR 0005. */
@@ -48,36 +59,50 @@ export function createCapabilityClient<C extends CapabilityTypes<C>>(
   const send = options.fetch ?? ((input, init) => fetch(input, init));
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  return {
-    async invoke(id, input, invokeOptions = {}) {
-      const headers = new Headers({ "content-type": "application/json" });
-      const devUser = options.devUserStorage?.getItem(DEV_USER_STORAGE_KEY);
-      if (devUser) headers.set(DEV_USER_HEADER, devUser);
-      if (invokeOptions.correlationId !== undefined) {
-        headers.set(TracingHeader.Correlation, invokeOptions.correlationId);
-      }
-      const timeout = AbortSignal.timeout(timeoutMs);
-      const signal = invokeOptions.signal
-        ? AbortSignal.any([invokeOptions.signal, timeout])
-        : timeout;
+  async function post<T>(
+    id: string,
+    path: string,
+    input: unknown,
+    invokeOptions: InvokeOptions,
+  ): Promise<Result<T>> {
+    const headers = new Headers({ "content-type": "application/json" });
+    const devUser = options.devUserStorage?.getItem(DEV_USER_STORAGE_KEY);
+    if (devUser) headers.set(DEV_USER_HEADER, devUser);
+    if (invokeOptions.correlationId !== undefined) {
+      headers.set(TracingHeader.Correlation, invokeOptions.correlationId);
+    }
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = invokeOptions.signal
+      ? AbortSignal.any([invokeOptions.signal, timeout])
+      : timeout;
 
-      let body: unknown;
-      try {
-        const response = await send(routes[id].path, {
-          method: "POST",
-          headers,
-          body: JSON.stringify(input),
-          signal,
-        });
-        body = await response.json();
-      } catch (error) {
-        // Cancellation is the caller's decision, not an outcome: TanStack Query expects a rejection.
-        if (invokeOptions.signal?.aborted) throw error;
-        return unavailable(`Capability ${id} could not be reached`);
-      }
-      return isResult<C[typeof id]["output"]>(body)
-        ? body
-        : unavailable(`Capability ${id} answered without a Result envelope`);
+    let body: unknown;
+    try {
+      const response = await send(path, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(input),
+        signal,
+      });
+      body = await response.json();
+    } catch (error) {
+      // Cancellation is the caller's decision, not an outcome: TanStack Query expects a rejection.
+      if (invokeOptions.signal?.aborted) throw error;
+      return unavailable(`Capability ${id} could not be reached`);
+    }
+    return isResult<T>(body)
+      ? body
+      : unavailable(`Capability ${id} answered without a Result envelope`);
+  }
+
+  // The generated table holds exactly the capabilities this client was built with.
+  const isRouted = (id: string): id is keyof C & string => Object.hasOwn(routes, id);
+
+  return {
+    invoke: (id, input, invokeOptions = {}) => post(id, routes[id].path, input, invokeOptions),
+    async invokeMetricValues(valuesId, input, invokeOptions = {}) {
+      if (!isRouted(valuesId)) return unavailable(`Capability ${valuesId} is not offered`);
+      return post(valuesId, routes[valuesId].path, input, invokeOptions);
     },
   };
 }

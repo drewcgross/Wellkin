@@ -136,3 +136,28 @@ test("a call that outlives its time bound becomes an unavailable failure", async
 
   expect(result).toMatchObject({ ok: false, error: { code: "unavailable" } });
 });
+
+test("a metric's values are read through the capability core.metrics.list names for it", async () => {
+  const points = [{ takenAt: "2026-03-01T09:30:00.000Z", value: { value: 82.4, unit: "kg" } }];
+  const { fetch, sent } = stubFetch(200, { ok: true, value: points });
+
+  const result = await createClient({ fetch }).invokeMetricValues(
+    "modules.biometrics.metricValues",
+    { metricId: "modules.biometrics.weight", last: 1 },
+  );
+
+  expect(result).toEqual({ ok: true, value: points });
+  expect(sent[0]?.url).toBe("/api/capabilities/modules/biometrics/metricValues");
+  expect(sent[0]?.body).toEqual({ metricId: "modules.biometrics.weight", last: 1 });
+});
+
+test("a metric-values capability this client was not generated with is unavailable", async () => {
+  const { fetch, sent } = stubFetch(200, { ok: true, value: [] });
+
+  const result = await createClient({ fetch }).invokeMetricValues("modules.sleep.metricValues", {
+    metricId: "modules.sleep.duration",
+  });
+
+  expect(result).toMatchObject({ ok: false, error: { code: "unavailable" } });
+  expect(sent).toHaveLength(0);
+});
