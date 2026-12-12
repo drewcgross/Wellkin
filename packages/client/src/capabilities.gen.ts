@@ -1,0 +1,584 @@
+// Generated from the OpenAPI document by `pnpm api:update`. Never edit by hand (ADR 0003).
+// A capability change that alters this file fails `pnpm check` until it is regenerated.
+
+export type Failure = {
+  ok: false;
+  error: {
+    code: "invalid_input" | "unauthenticated" | "forbidden" | "not_found" | "conflict" | "rule_violation" | "unavailable" | "internal";
+    message: string;
+    details?: unknown;
+  };
+};
+
+export interface Capabilities {
+  /** List every metric the user's wellness modules offer: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`). */
+  "core.metrics.list": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        dimension: "mass" | "length" | "percent";
+        canonicalUnit: string;
+        precision: {
+          [key: string]: number;
+        };
+        limits: {
+          min: {
+            value: number;
+            unit: string;
+          };
+          max: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        kind: "level" | "quantity";
+        values: string;
+      }[];
+    };
+  };
+  /** Get the user's preferences: the unit system they see and enter measures in, and their IANA timezone, which sets their day boundaries. */
+  "core.prefs.get": {
+    input: Record<string, never>;
+    output: {
+      unitSystem: "metric" | "imperial";
+      timeZone: string;
+      version: number;
+    };
+  };
+  /** Change the user's preferences: the unit system they see and enter measures in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version. */
+  "core.prefs.update": {
+    input: {
+      unitSystem: "metric" | "imperial";
+      timeZone: string;
+      expectedVersion: number;
+    };
+    output: {
+      unitSystem: "metric" | "imperial";
+      timeZone: string;
+      version: number;
+    };
+  };
+  /** Get the user's profile: their id, and the display name they chose, used to greet and address them. */
+  "core.user.get": {
+    input: Record<string, never>;
+    output: {
+      id: string;
+      displayName: string;
+    };
+  };
+  /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
+  "modules.biometrics.deleteReading": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      version: number;
+    };
+  };
+  /** Change one of the user's readings: any of its value (in any unit of the measure's dimension), the instant it was taken and its note. Fields left out keep their value; the measure cannot change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation, naming each field, for a changed value outside the measure's plausible range, a time more than 5 minutes in the future or a note longer than 500 characters. Limits are checked only when the value changes, so the note and time of a reading outside limits set later can still be edited. */
+  "modules.biometrics.editReading": {
+    input: {
+      id: string;
+      value?: {
+        value: number;
+        unit: string;
+      };
+      takenAt?: string;
+      note?: string | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      measure: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Get one of the user's readings by id, with its value in the measure's canonical unit and the version to pass back as `expectedVersion` when editing or deleting it. Fails with not_found if there is no such reading or it was deleted. */
+  "modules.biometrics.getReading": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      measure: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** List the body measures Wellkin tracks (weight, body fat, waist), in catalogue order: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. */
+  "modules.biometrics.listMeasures": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: "weight" | "body-fat" | "waist";
+        nameKey: string;
+        dimension: "mass" | "length" | "percent";
+        canonicalUnit: string;
+        precision: {
+          [key: string]: number;
+        };
+        limits: {
+          min: {
+            value: number;
+            unit: string;
+          };
+          max: {
+            value: number;
+            unit: string;
+          };
+        };
+        minChartSpan: {
+          value: number;
+          unit: string;
+        };
+      }[];
+    };
+  };
+  /** List the user's readings of one measure, newest first (by when taken, then id), optionally only those taken from `from` (inclusive) to `to` (exclusive). Values are in the measure's canonical unit. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. */
+  "modules.biometrics.listReadings": {
+    input: {
+      measure: "weight" | "body-fat" | "waist";
+      from?: string;
+      to?: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        measure: string;
+        value: {
+          value: number;
+          unit: string;
+        };
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+      nextCursor: string | null;
+    };
+  };
+  /** Record a reading of one of the user's measures: a value in any unit of the measure's dimension, the instant it was taken and an optional note. Idempotent on the caller-made id: a retry with the same input returns the stored reading (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation, naming each field, when the value is outside the measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. */
+  "modules.biometrics.logReading": {
+    input: {
+      id: string;
+      measure: "weight" | "body-fat" | "waist";
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note?: string | null;
+    };
+    output: {
+      id: string;
+      measure: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) taken from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
+  "modules.biometrics.metricValues": {
+    input: {
+      metricId: "modules.biometrics.weight" | "modules.biometrics.body-fat" | "modules.biometrics.waist";
+      from?: string;
+      to?: string;
+      last?: number;
+    };
+    output: {
+      takenAt: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+    }[];
+  };
+  /** Close an active goal now, with an optional note. A closed goal is read-only and can't be reopened; its progress is then as of closing, and its metric is free for a new goal. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming the field, when the goal is already closed (`state`) or the note is longer than 500 characters (`note`). */
+  "modules.goals.closeGoal": {
+    input: {
+      id: string;
+      note?: string | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
+  /** Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone. */
+  "modules.goals.createGoal": {
+    input: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline?: string | null;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
+  /** Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range, or a changed deadline is before today in the user's timezone. */
+  "modules.goals.editGoal": {
+    input: {
+      id: string;
+      target?: {
+        value: number;
+        unit: string;
+      };
+      deadline?: string | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
+  /** Get one of the user's goals by id, with its derived progress (the metric's current value and when it was taken, the remaining difference or met with the date first met, whether the deadline has passed) and the version to pass back as `expectedVersion` when changing it. Progress is unavailable while the metric's module is. Fails with not_found if there is no such goal. */
+  "modules.goals.getGoal": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
+  /** Return how one of the user's goals evolved, newest first: when it was created (with its target and deadline then), each change of target or deadline from → to, and when it was closed (with the closing note). Targets are in the unit the goal was set in. Readable while the metric's module is unavailable. Fails with not_found if there is no such goal. */
+  "modules.goals.goalHistory": {
+    input: {
+      id: string;
+    };
+    output: {
+      items: ({
+        kind: "created";
+        at: string;
+        target: {
+          value: number;
+          unit: string;
+        };
+        deadline: string | null;
+      } | {
+        kind: "target_changed";
+        at: string;
+        from: {
+          value: number;
+          unit: string;
+        };
+        to: {
+          value: number;
+          unit: string;
+        };
+      } | {
+        kind: "deadline_changed";
+        at: string;
+        from: string | null;
+        to: string | null;
+      } | {
+        kind: "closed";
+        at: string;
+        note: string | null;
+      })[];
+    };
+  };
+  /** Return the values of one of the user's goals' metric taken from `from` (inclusive) to `to` (exclusive), oldest first, as raw points in the metric's canonical unit: the series to chart against the goal's target. Read through the metric's own values capability, so a window over its point cap fails with rule_violation (`too_many_points`). Fails with not_found if there is no such goal and with unavailable while the metric's module is. */
+  "modules.goals.goalValues": {
+    input: {
+      id: string;
+      from?: string;
+      to?: string;
+    };
+    output: {
+      takenAt: string;
+      value: {
+        value: number;
+        unit: string;
+      };
+    }[];
+  };
+  /** List the user's goals in one state (`active` or `closed`), newest first (by when started, then id), optionally only those started from `from` (inclusive) to `to` (exclusive). Each goal carries its derived progress: the metric's current value and when it was taken, the remaining difference or met with the date first met, and whether the deadline has passed. Paged: pass `nextCursor` back as `cursor`. */
+  "modules.goals.listGoals": {
+    input: {
+      state: "active" | "closed";
+      from?: string;
+      to?: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        metricId: string;
+        kind: "reach";
+        direction: "at_most" | "at_least";
+        target: {
+          value: number;
+          unit: string;
+        };
+        deadline: string | null;
+        state: "active" | "closed";
+        closingNote: string | null;
+        closedAt: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+        deadlinePassed: boolean;
+        progress: {
+          available: true;
+          current: {
+            takenAt: string;
+            value: {
+              value: number;
+              unit: string;
+            };
+          } | null;
+          remaining: {
+            value: number;
+            unit: string;
+          } | null;
+          met: boolean;
+          firstMetAt: string | null;
+        } | {
+          available: false;
+        };
+      }[];
+      nextCursor: string | null;
+    };
+  };
+}
+
+export const capabilityRoutes = {
+  "core.metrics.list": {
+    path: "/api/capabilities/core/metrics/list",
+    kind: "query",
+  },
+  "core.prefs.get": {
+    path: "/api/capabilities/core/prefs/get",
+    kind: "query",
+  },
+  "core.prefs.update": {
+    path: "/api/capabilities/core/prefs/update",
+    kind: "command",
+  },
+  "core.user.get": {
+    path: "/api/capabilities/core/user/get",
+    kind: "query",
+  },
+  "modules.biometrics.deleteReading": {
+    path: "/api/capabilities/modules/biometrics/deleteReading",
+    kind: "command",
+  },
+  "modules.biometrics.editReading": {
+    path: "/api/capabilities/modules/biometrics/editReading",
+    kind: "command",
+  },
+  "modules.biometrics.getReading": {
+    path: "/api/capabilities/modules/biometrics/getReading",
+    kind: "query",
+  },
+  "modules.biometrics.listMeasures": {
+    path: "/api/capabilities/modules/biometrics/listMeasures",
+    kind: "query",
+  },
+  "modules.biometrics.listReadings": {
+    path: "/api/capabilities/modules/biometrics/listReadings",
+    kind: "query",
+  },
+  "modules.biometrics.logReading": {
+    path: "/api/capabilities/modules/biometrics/logReading",
+    kind: "command",
+  },
+  "modules.biometrics.metricValues": {
+    path: "/api/capabilities/modules/biometrics/metricValues",
+    kind: "query",
+  },
+  "modules.goals.closeGoal": {
+    path: "/api/capabilities/modules/goals/closeGoal",
+    kind: "command",
+  },
+  "modules.goals.createGoal": {
+    path: "/api/capabilities/modules/goals/createGoal",
+    kind: "command",
+  },
+  "modules.goals.editGoal": {
+    path: "/api/capabilities/modules/goals/editGoal",
+    kind: "command",
+  },
+  "modules.goals.getGoal": {
+    path: "/api/capabilities/modules/goals/getGoal",
+    kind: "query",
+  },
+  "modules.goals.goalHistory": {
+    path: "/api/capabilities/modules/goals/goalHistory",
+    kind: "query",
+  },
+  "modules.goals.goalValues": {
+    path: "/api/capabilities/modules/goals/goalValues",
+    kind: "query",
+  },
+  "modules.goals.listGoals": {
+    path: "/api/capabilities/modules/goals/listGoals",
+    kind: "query",
+  },
+} as const;

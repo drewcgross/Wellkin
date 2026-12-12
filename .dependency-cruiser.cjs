@@ -19,19 +19,39 @@ module.exports = {
       to: { path: "^modules/", pathNot: "^modules/$1/" },
     },
     {
+      name: "modules-import-only-core-entrypoints",
+      comment:
+        "Wellness modules import only core's public entrypoints and the generated client (core's typed API), never an app.",
+      severity: "error",
+      from: { path: "^modules/" },
+      to: {
+        path: "^(apps|packages)/",
+        pathNot: "^packages/(core/(index|server|testing|web)\\.ts|client/index\\.ts)$",
+      },
+    },
+    {
       name: "core-does-not-import-modules",
       comment:
-        "Core and shared packages never import wellness modules; only apps/ (composition roots) may.",
+        "Core and shared packages never import wellness modules; only apps/ (composition roots) may, and dev-seed through seed entries (below).",
       severity: "error",
-      from: { path: "^packages/" },
+      from: { path: "^packages/", pathNot: "^packages/dev-seed/" },
       to: { path: "^modules/" },
     },
     {
       name: "web-does-not-import-server",
-      comment: "Web code never imports server code (ADR 0003).",
+      comment:
+        "Web code (the SPA and every /web entrypoint) never imports server code (ADR 0003), so no secret can reach the bundle.",
       severity: "error",
-      from: { path: "^(apps|packages|modules)/[^/]+/(web\\.tsx?$|src/web/)" },
-      to: { path: "^(apps|packages|modules)/[^/]+/(server\\.ts$|src/server/)" },
+      from: { path: "^(apps/web/|(apps|packages|modules)/[^/]+/(web\\.tsx?$|src/web/))" },
+      to: { path: "^(apps/server/|(apps|packages|modules)/[^/]+/(server\\.ts$|src/server/))" },
+    },
+    {
+      name: "module-web-defines-no-styles",
+      comment:
+        "Module /web packages style with core's token utilities only and never define colours (spec #21); a stylesheet is where they would.",
+      severity: "error",
+      from: { path: "^modules/[^/]+/(web\\.tsx?$|src/web/)" },
+      to: { path: "\\.css$" },
     },
     {
       name: "dev-seed-uses-seed-entries-only",
@@ -39,6 +59,14 @@ module.exports = {
       severity: "error",
       from: { path: "^packages/dev-seed/" },
       to: { path: "^modules/", pathNot: "^modules/[^/]+/seed\\.ts$" },
+    },
+    {
+      name: "only-dev-tools-calls-dev-api",
+      comment:
+        "Only dev-tools calls /api/dev (spec #21): the dev API contract is importable by dev-tools and core alone.",
+      severity: "error",
+      from: { pathNot: "^packages/(dev-tools|core)/" },
+      to: { path: "^packages/core/(dev\\.ts$|src/dev/)" },
     },
     {
       name: "no-circular",

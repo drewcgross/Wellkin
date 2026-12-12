@@ -1,0 +1,30 @@
+import type { UnitSystem } from "../user/user.ts";
+import { convertQuantity, type Quantity } from "./convert.ts";
+import type { Dimension, Unit } from "./dimension.ts";
+import { displayUnit, formatQuantity, unitSymbol } from "./format.ts";
+
+/** What a measure or metric declares about display: its dimension and step per unit. */
+export interface DisplaySpec {
+  dimension: Dimension;
+  precision: Readonly<Partial<Record<Unit, number>>>;
+}
+
+/**
+ * How a user with `unitSystem` sees and enters a measure or metric: its unit, display step and
+ * symbol, and conversions of canonical-unit quantities from the API into that unit.
+ */
+export function quantityDisplay(spec: DisplaySpec, unitSystem: UnitSystem) {
+  const unit = displayUnit(spec.dimension, unitSystem);
+  // Every catalogue measure declares a step for each unit it can be shown in.
+  const step = spec.precision[unit] ?? 0.1;
+  return {
+    unit,
+    step,
+    symbol: unitSymbol(unit),
+    /** A canonical-unit quantity from the API, in the user's unit, without rounding. */
+    convert: (quantity: Quantity) => convertQuantity(quantity, unit).value,
+    /** A canonical-unit quantity from the API, for display in the user's unit. */
+    format: (quantity: Quantity) => formatQuantity(convertQuantity(quantity, unit), step),
+  };
+}
+export type QuantityDisplay = ReturnType<typeof quantityDisplay>;

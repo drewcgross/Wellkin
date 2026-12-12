@@ -1,0 +1,5 @@
+/* The SPA's one stylesheet: core's theme, and Tailwind scanning every package the app renders. */
+@import "@wellkin/core/theme.css";
+@source "../../packages";
+@source "../../modules";
+@source ".";

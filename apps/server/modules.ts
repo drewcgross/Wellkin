@@ -1,0 +1,10 @@
+import { biometricsServer } from "@wellkin/biometrics/server";
+import type { ServerModule } from "@wellkin/core/server";
+import { goalsServer } from "@wellkin/goals/server";
+
+/**
+ * The module registry's server half: every wellness module the server runs, in registry order
+ * (migration order). Removing one takes it dark and keeps its data (ADR 0002). The SPA's
+ * `apps/web/modules.ts` must register the same modules.
+ */
+export const serverModules: readonly ServerModule[] = [biometricsServer, goalsServer];

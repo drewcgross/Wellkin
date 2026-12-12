@@ -1,0 +1,162 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { measureList } from "@wellkin/biometrics/seed";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { createTextRenderer } from "@wellkin/core";
+import { TextProvider } from "@wellkin/core/web";
+import { HttpResponse, http } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { expect, userEvent, within } from "storybook/test";
+import preview from "../../../../.storybook/preview.tsx";
+import { appCatalogue } from "../../modules.ts";
+import { routes } from "../routes.tsx";
+
+const USER_GET = "/api/capabilities/core/user/get";
+const PREFS_GET = "/api/capabilities/core/prefs/get";
+const LIST_MEASURES = "/api/capabilities/modules/biometrics/listMeasures";
+
+const renderText = createTextRenderer({ bundled: appCatalogue });
+
+// The app's real route tree in memory, so the frame is exercised exactly as the SPA mounts it.
+function RoutedApp({ path }: { path: string }) {
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <TextProvider render={renderText}>
+          <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+        </TextProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+const meta = preview.meta({
+  title: "App/Frame",
+  component: RoutedApp,
+  parameters: { layout: "fullscreen" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(USER_GET, () => HttpResponse.json({ ok: true, value: { displayName: "Ada" } })),
+      http.post(PREFS_GET, () =>
+        HttpResponse.json({
+          ok: true,
+          value: { unitSystem: "metric", timeZone: "UTC", version: 1 },
+        }),
+      ),
+      http.post(LIST_MEASURES, () => HttpResponse.json({ ok: true, value: measureList() })),
+    );
+  },
+});
+
+export const OnHome = meta.story({
+  args: { path: "/" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    await expect(canvas.getByRole("banner")).toBeVisible();
+    await expect(canvas.getByRole("navigation", { name: "Main" })).toBeVisible();
+    await expect(canvas.getByRole("main")).toBeVisible();
+    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+
+    const home = canvas.getByRole("link", { name: "Home" });
+    await expect(home).toHaveAttribute("aria-current", "page");
+    await expect(within(home).getByText("Home")).toHaveClass("font-bold");
+  },
+});
+
+// A wellness module's rail entry comes from its web manifest and stays active on its sub-pages.
+export const OnModulePage = meta.story({
+  args: { path: "/biometrics/waist" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
+    const rail = canvas.getByRole("navigation", { name: "Main" });
+    const biometrics = within(rail).getByRole("link", { name: "Biometrics" });
+    await expect(biometrics).toHaveAttribute("href", "/biometrics");
+    await expect(biometrics).toHaveAttribute("aria-current", "page");
+    await expect(within(rail).getByRole("link", { name: "Home" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  },
+});
+
+// The skip link is the first stop and moves focus past the frame into the page.
+export const SkipToMain = meta.story({
+  args: { path: "/" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1 });
+    await userEvent.tab();
+    const skip = canvas.getByRole("link", { name: "Skip to main content" });
+    await expect(skip).toHaveFocus();
+    await expect(skip).toBeVisible();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("main")).toHaveFocus();
+  },
+});
+
+// Tab order follows reading order: skip link, wordmark, Settings, then the rail.
+export const KeyboardToSettings = meta.story({
+  args: { path: "/" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1 });
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(canvas.getByRole("link", { name: "Wellkin" })).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole("link", { name: "Home" })).toHaveFocus();
+
+    await userEvent.tab({ shift: true });
+    await userEvent.keyboard("{Enter}");
+    await expect(await canvas.findByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(canvas.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+  },
+});
+
+// Only the content area scrolls: a long page leaves the top bar and rail in place.
+export const OnlyContentScrolls = meta.story({
+  args: { path: "/" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1 });
+    const main = canvas.getByRole("main");
+    const filler = document.createElement("div");
+    filler.style.height = "4000px";
+    main.append(filler);
+
+    main.scrollTop = 1000;
+    await expect(main.scrollTop).toBeGreaterThan(0);
+    await expect(document.scrollingElement?.scrollTop ?? 0).toBe(0);
+    await expect(canvas.getByRole("banner").getBoundingClientRect().top).toBe(0);
+    filler.remove();
+  },
+});
+
+// WCAG 1.4.12 text-spacing overrides plus doubled text (what 200% zoom does to a 640px-wide
+// window): the frame grows instead of clipping, and nothing forces a horizontal scroll.
+export const TextSpacingAndZoom = meta.story({
+  args: { path: "/" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1 });
+    const override = document.createElement("style");
+    override.textContent = `html { font-size: 200%; }
+      * { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+          word-spacing: 0.16em !important; }
+      p { margin-bottom: 2em !important; }`;
+    document.head.append(override);
+    try {
+      const header = canvas.getByRole("banner");
+      const home = canvas.getByRole("link", { name: "Home" });
+      await expect(header.scrollHeight).toBeLessThanOrEqual(header.clientHeight);
+      await expect(home.scrollWidth).toBeLessThanOrEqual(home.clientWidth);
+      const page = document.scrollingElement;
+      await expect(page?.scrollWidth).toBeLessThanOrEqual(page?.clientWidth ?? 0);
+    } finally {
+      override.remove();
+    }
+  },
+});
