@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, instantAt, type QuantityDisplay } from "@wellkin/core";
 import { Sparkline, useClock, useText } from "@wellkin/core/web";
+import { CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { chartScale, type Goal, type GoalMetric, type Prefs } from "./display.ts";
@@ -74,12 +75,16 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
                   })}
             </p>
             {progress.met && progress.firstMetAt !== null && (
-              <p className="text-success font-semibold">
+              <p className="text-success flex items-center gap-1 font-semibold">
+                <CircleCheck aria-hidden className="size-4" />
                 {say({ key: "modules.goals.metOn", values: { date: date(progress.firstMetAt) } })}
               </p>
             )}
             {progress.met && progress.firstMetAt === null && (
-              <p className="text-success font-semibold">{say({ key: "modules.goals.met" })}</p>
+              <p className="text-success flex items-center gap-1 font-semibold">
+                <CircleCheck aria-hidden className="size-4" />
+                {say({ key: "modules.goals.met" })}
+              </p>
             )}
             {!progress.met && progress.remaining !== null && (
               <p className="font-semibold">

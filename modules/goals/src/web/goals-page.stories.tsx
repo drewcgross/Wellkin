@@ -194,6 +194,12 @@ export const ActiveGoals = meta.story({
     await expect(within(waist).getByText("At or below 90.0 cm")).toBeVisible();
     await expect(within(waist).getByText("Deadline passed, Feb 1, 2026")).toBeVisible();
     await expect(within(waist).getByText("Target met, first on Feb 10, 2026")).toBeVisible();
+    // Status is icon plus text, never colour alone.
+    await expect(
+      within(waist)
+        .getByText("Target met, first on Feb 10, 2026")
+        .querySelector("svg[aria-hidden]"),
+    ).not.toBeNull();
     // Facts only: no percentage complete.
     await expect(canvas.queryByText(/%/)).toBeNull();
   },

@@ -2,6 +2,7 @@ import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, type QuantityDisplay } from "@wellkin/core";
 import { DashboardCardEmpty, useText } from "@wellkin/core/web";
+import { CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { type Goal, goalDisplay, type Prefs } from "./display.ts";
@@ -90,7 +91,10 @@ function GoalProgress({
             })}
       </span>
       {progress.met && (
-        <span className="text-success font-semibold">{say({ key: "modules.goals.met" })}</span>
+        <span className="text-success flex items-center gap-1 font-semibold">
+          <CircleCheck aria-hidden className="size-4" />
+          {say({ key: "modules.goals.met" })}
+        </span>
       )}
       {!progress.met && progress.remaining !== null && (
         <span className="font-semibold">

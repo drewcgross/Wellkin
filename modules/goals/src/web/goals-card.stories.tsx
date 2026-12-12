@@ -8,7 +8,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { DashboardCardFrame, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { goalsMessages } from "../../messages.ts";
 import { goalOf, goalPage, pointOf } from "../../seed.ts";
@@ -141,6 +141,11 @@ export const Default = meta.story({
     await expect(waist).toHaveTextContent(
       "WaistAt or below 90.0 cm · Deadline passed, Feb 1, 2026Current 89.5 cm, Feb 20, 2026Target met",
     );
+    // Status is icon plus text, never colour alone; the icon is decorative beside its text.
+    if (!waist) throw new Error("no waist row");
+    await expect(
+      within(waist).getByText("Target met").querySelector("svg[aria-hidden]"),
+    ).not.toBeNull();
     // Facts only: no percentage complete.
     await expect(canvas.queryByText(/%/)).toBeNull();
   },
