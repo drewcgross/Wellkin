@@ -7,6 +7,7 @@
     ".": "./index.ts"
   },
   "dependencies": {
+    "@wellkin/biometrics": "workspace:*",
     "@wellkin/core": "workspace:*"
   }
 }

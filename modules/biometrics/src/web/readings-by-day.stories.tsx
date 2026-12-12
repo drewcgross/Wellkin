@@ -7,7 +7,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf } from "../../seed.ts";
+import { edgeReadings, measureList, readingOf, seedReadingOutputs } from "../../seed.ts";
 import { ReadingsByDay } from "./readings-by-day.tsx";
 
 const LIST_READINGS = "/api/capabilities/modules/biometrics/listReadings";
@@ -163,5 +163,23 @@ export const LoadFailed = meta.story({
 
     await expect(await within(region).findByText("81.6 kg")).toBeVisible();
     await expect(within(region).queryByRole("alert")).toBeNull();
+  },
+});
+
+// The Edge persona's weight readings, from the same builder the dev seed uses: values at both
+// limits and a note at full length.
+export const EdgePersona = meta.story({
+  beforeEach: ({ msw }) => {
+    const anchor = new Date("2026-03-01T09:30:00Z");
+    const story = edgeReadings({ anchor, timeZone: "America/St_Johns", seed: 5 });
+    msw.use(
+      listReadings(seedReadingOutputs(story, anchor).filter(({ measure }) => measure === "weight")),
+    );
+  },
+  play: async ({ canvas }) => {
+    const region = await canvas.findByRole("region", { name: "Readings" });
+    await expect(await within(region).findByText("400.0 kg")).toBeVisible();
+    await expect(within(region).getByText("20.0 kg")).toBeVisible();
+    await expect(within(region).getByText(/^Weighed after a long café ride/)).toBeVisible();
   },
 });

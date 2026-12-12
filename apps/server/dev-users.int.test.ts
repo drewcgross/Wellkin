@@ -1,9 +1,11 @@
 import { createTestContext } from "@wellkin/core/testing";
 import { coreCapabilities, createApi, createRegistry } from "@wellkin/core/server";
 import { describe, expect, test } from "vitest";
-import { listDevUsers, PersonaKey, personaUserId, seedPersonas } from "../index.ts";
+import { serverModules } from "./modules.ts";
+import { listDevUsers, PersonaKey, personaUserId, seedPersonas } from "@wellkin/dev-seed";
 
-const ctx = await createTestContext();
+// Seeding writes every module's persona data, so the database carries the server's modules.
+const ctx = await createTestContext({ modules: serverModules });
 const registry = createRegistry(coreCapabilities);
 
 function api(devUsers?: () => ReturnType<typeof listDevUsers>) {

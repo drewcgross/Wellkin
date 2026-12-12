@@ -4,17 +4,23 @@ import { expectNoAxeViolations } from "./axe.ts";
 test.describe("dashboard", () => {
   test("Home shows the Biometrics card; a row opens its measure", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
+    await page.getByRole("button", { name: /^DEV · / }).click();
+    await page
+      .getByRole("region", { name: "Dev user switcher" })
+      .getByRole("button", { name: /Edie Edge/ })
+      .click();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Edie Edge" })).toBeVisible();
 
     const card = page.getByRole("region", { name: "Biometrics" });
-    await expect(card.getByRole("link")).toHaveText([
-      "WeightNot logged yet",
-      "Body fatNot logged yet",
-      "WaistNot logged yet",
-    ]);
+    const rows = card.getByRole("link");
+    await expect(rows).toHaveCount(3);
+    // Edge's latest weight is the one taken exactly at the seed anchor.
+    await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg · /);
+    await expect(rows.nth(1)).toContainText(/^Body fat/);
+    await expect(rows.nth(2)).toContainText(/^Waist/);
     await expectNoAxeViolations(page);
 
-    await card.getByRole("link", { name: /^Body fat/ }).click();
+    await rows.nth(1).click();
     await expect(page).toHaveURL("/biometrics/body-fat");
   });
 
