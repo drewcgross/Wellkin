@@ -1,18 +1,22 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { formatDate, sparklineWindow, quantityDisplay } from "@wellkin/core";
+import { type DescriptorOf, formatDate, quantityDisplay, sparklineWindow } from "@wellkin/core";
 import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
-
+import type { BiometricsMessages } from "../../messages.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 
+type BiometricsText = DescriptorOf<BiometricsMessages>;
+
 /**
  * Biometrics on Home (spec #21 "Dashboard cards"): a row per measure with its latest value and
- * date and a 90-day sparkline, linking to the measure's page. It suspends while loading and
- * throws a failed read, so core's frame shows the loading, error or unavailable state. Every
- * query is keyed by its capability id, so a changed reading refreshes the card too.
+ * date and a 90-day sparkline, linking to the measure's page. Core's sparkline reads "Not logged
+ * yet" with no points, which is only true of a measure never logged (spec story 8); one logged
+ * only before the window says so instead. It suspends while loading and throws a failed read,
+ * so core's frame shows the loading, error or unavailable state. Every query is keyed by its
+ * capability id, so a changed reading refreshes the card too.
  */
 export function BiometricsCard(_props: { userId: string }) {
   const text = useText();
@@ -36,6 +40,7 @@ export function BiometricsCard(_props: { userId: string }) {
     <ul className="flex flex-col gap-1">
       {measures.items.map((measure, index) => {
         const latest = latests[index]?.data;
+        const points = series[index]?.data ?? [];
         const display = quantityDisplay(measure, prefs.unitSystem);
         const scale: ChartScale = {
           unit: display.unit,
@@ -58,7 +63,13 @@ export function BiometricsCard(_props: { userId: string }) {
                   </span>
                 )}
               </span>
-              <Sparkline points={series[index]?.data ?? []} scale={scale} {...window} />
+              {latest && points.length === 0 ? (
+                <span className="text-text-muted text-sm">
+                  {text({ key: "modules.biometrics.card.noRecent" } satisfies BiometricsText)}
+                </span>
+              ) : (
+                <Sparkline points={points} scale={scale} {...window} />
+              )}
             </Link>
           </li>
         );

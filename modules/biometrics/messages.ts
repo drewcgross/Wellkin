@@ -8,6 +8,7 @@ export const biometricsMessages = {
   "modules.biometrics.measure.waist": "Waist",
   "modules.biometrics.latest": "Latest, {date}",
   "modules.biometrics.noReadings": "No readings yet",
+  "modules.biometrics.card.noRecent": "No readings in the last 90 days",
   "modules.biometrics.overTime.title": "Over time",
   "modules.biometrics.overTime.empty": "Log a reading with Quick log to start seeing it over time.",
   "modules.biometrics.overTime.failed": "Couldn't load the chart.",
