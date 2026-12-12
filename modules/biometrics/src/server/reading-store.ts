@@ -1,5 +1,10 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
-import type { CapabilityContext } from "@wellkin/core/server";
+import {
+  assertVersion as assertRecordVersion,
+  type CapabilityContext,
+  expectedVersionField,
+  staleVersion,
+} from "@wellkin/core/server";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
@@ -10,9 +15,7 @@ import { reading } from "./schema.ts";
 
 /** The input fields naming one reading, for the capabilities that read or change it. */
 export const readingId = z.uuid().meta({ description: "The reading's id." });
-export const expectedVersion = z.number().int().positive().meta({
-  description: "The reading's `version` as last read; a stale one fails with conflict.",
-});
+export const expectedVersion = expectedVersionField("reading");
 
 /**
  * The user's reading `id` with its measure as configured, or `not_found`: a reading that does not
@@ -35,15 +38,9 @@ export async function findOwnReading(
   return { row, definition };
 }
 
-function staleVersion(currentVersion: number) {
-  return new CapabilityError(ErrorCode.Conflict, "The reading changed since expectedVersion", {
-    currentVersion,
-  });
-}
-
 /** Fails with `conflict` unless `row` is still at the version the caller last read. */
 export function assertVersion(row: ReadingRow, expected: number): void {
-  if (row.version !== expected) throw staleVersion(row.version);
+  assertRecordVersion("reading", row, expected);
 }
 
 export type ReadingChanges = Partial<
@@ -64,6 +61,6 @@ export async function writeNextVersion(
     .set({ ...changes, version: sql`${reading.version} + 1`, updatedAt: ctx.clock.now() })
     .where(and(eq(reading.id, row.id), eq(reading.version, row.version), isNull(reading.deletedAt)))
     .returning();
-  if (!updated) throw staleVersion(row.version + 1);
+  if (!updated) throw staleVersion("reading", row.version + 1);
   return updated;
 }

@@ -34,6 +34,11 @@ export {
   pageSize,
 } from "./src/capability/list.ts";
 export { CreateOutcome, Outcome, outcome } from "./src/capability/outcome.ts";
+export {
+  assertVersion,
+  expectedVersionField,
+  staleVersion,
+} from "./src/capability/versioned.ts";
 export { appCapabilities, coreCapabilities } from "./src/capability/core-capabilities.ts";
 export type {
   Dispatched,

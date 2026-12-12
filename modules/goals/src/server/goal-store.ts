@@ -1,5 +1,10 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
-import type { CapabilityContext } from "@wellkin/core/server";
+import {
+  assertVersion,
+  type CapabilityContext,
+  expectedVersionField,
+  staleVersion,
+} from "@wellkin/core/server";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { GoalState } from "../goal-terms.ts";
@@ -11,9 +16,7 @@ import { goal } from "./schema.ts";
 
 /** The input fields naming one goal, for the capabilities that read or change it. */
 export const goalId = z.uuid().meta({ description: "The goal's id." });
-export const expectedVersion = z.number().int().positive().meta({
-  description: "The goal's `version` as last read; a stale one fails with conflict.",
-});
+export const expectedVersion = expectedVersionField("goal");
 
 /**
  * The user's goal `id`, or `not_found`: a goal that does not exist and another user's are hidden
@@ -28,18 +31,12 @@ export async function findOwnGoal(ctx: CapabilityContext<"user">, id: string): P
   return row;
 }
 
-function staleVersion(currentVersion: number) {
-  return new CapabilityError(ErrorCode.Conflict, "The goal changed since expectedVersion", {
-    currentVersion,
-  });
-}
-
 /**
  * The goal as the caller last read it, still open to change: `conflict` unless it is at the
  * version they read, then `rule_violation` on `state` once closed, as closed goals are read-only.
  */
 export function assertChangeable(row: GoalRow, expected: number): void {
-  if (row.version !== expected) throw staleVersion(row.version);
+  assertVersion("goal", row, expected);
   if (row.state === GoalState.Closed) failOnViolations([{ field: "state", rule: GoalRule.Closed }]);
 }
 
@@ -61,6 +58,6 @@ export async function writeNextVersion(
     .set({ ...changes, version: sql`${goal.version} + 1`, updatedAt: ctx.clock.now() })
     .where(and(eq(goal.id, row.id), eq(goal.version, row.version)))
     .returning();
-  if (!updated) throw staleVersion(row.version + 1);
+  if (!updated) throw staleVersion("goal", row.version + 1);
   return updated;
 }
