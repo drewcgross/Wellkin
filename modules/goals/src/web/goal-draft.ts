@@ -45,7 +45,10 @@ export function inferredDirection(
 }
 
 /** "Enter a target from 20 kg to 400 kg.", in the user's unit. */
-function limitsText(limits: NonNullable<GoalMetric["limits"]>, display: MetricDisplay): GoalsText {
+export function limitsText(
+  limits: NonNullable<GoalMetric["limits"]>,
+  display: MetricDisplay,
+): GoalsText {
   return {
     key: "modules.goals.new.outsideLimits",
     values: { min: display.format(limits.min), max: display.format(limits.max) },
@@ -54,7 +57,7 @@ function limitsText(limits: NonNullable<GoalMetric["limits"]>, display: MetricDi
 
 /** The inline copy for each rule the server reports on a goal's fields. */
 export function goalRuleMessages(
-  metric: GoalMetric | undefined,
+  metric: Pick<GoalMetric, "limits"> | undefined,
   display: MetricDisplay | null,
 ): FieldErrorMessages {
   return {

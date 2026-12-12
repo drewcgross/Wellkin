@@ -129,6 +129,23 @@ const closedGoal = goalOf(WEIGHT, "at_least", 60, "2025-06-01T08:00:00.000Z", {
   state: "closed",
   closedAt: "2025-12-01T08:00:00.000Z",
 });
+const metClosedGoal = goalOf(WAIST, "at_most", 88, "2025-03-01T08:00:00.000Z", {
+  state: "closed",
+  closingNote: "Happy here.",
+  closedAt: "2025-09-15T08:00:00.000Z",
+  progress: {
+    available: true,
+    current: pointOf(WAIST, 89, "2025-09-10T08:00:00.000Z"),
+    remaining: { value: 1, unit: "cm" },
+    met: false,
+    firstMetAt: "2025-07-04T08:00:00.000Z",
+  },
+});
+const unavailableClosedGoal = goalOf(BODY_FAT, "at_most", 18, "2025-01-01T08:00:00.000Z", {
+  state: "closed",
+  closedAt: "2025-02-01T08:00:00.000Z",
+  progress: { available: false },
+});
 
 // Each active goal states its target, deadline fact, current value and what remains, as facts.
 export const ActiveGoals = meta.story({
@@ -224,10 +241,52 @@ export const PastTab = meta.story({
   play: async ({ canvas }) => {
     const past = await canvas.findByRole("link", { name: "Past (1)" });
     await expect(past).toHaveAttribute("aria-current", "page");
-    await expect(canvas.getByText("At or above 60.0 kg")).toBeVisible();
-    await expect(canvas.getByText("Closed Dec 1, 2025")).toBeVisible();
+    await expect(canvas.getByRole("table", { name: "Past goals" })).toBeVisible();
     await userEvent.click(canvas.getByRole("link", { name: "Active (1)" }));
     await expect(await canvas.findByRole("article", { name: "Weight" })).toBeVisible();
+  },
+});
+
+/** A table row's cell texts, its row header first. */
+const cellsOf = (row: HTMLElement | undefined) =>
+  [...(row?.querySelectorAll("th, td") ?? [])].map((cell) => cell.textContent);
+
+// Past goals as a table: measure, target, period and outcome, met or not, as facts.
+export const PastGoalsTable = meta.story({
+  args: { path: "/goals?tab=past" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, [closedGoal, metClosedGoal, unavailableClosedGoal]));
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("table", { name: "Past goals" });
+    const headers = within(table).getAllByRole("columnheader");
+    await expect(headers.map((header) => header.textContent)).toEqual([
+      "Measure",
+      "Target",
+      "Period",
+      "Outcome",
+    ]);
+    const [weight, waist, bodyFat] = within(table).getAllByRole("row").slice(1);
+    await expect(cellsOf(weight)).toEqual([
+      "Weight",
+      "At or above 60.0 kg",
+      "Jun 1, 2025 – Dec 1, 2025",
+      "Not met before closing",
+    ]);
+    await expect(cellsOf(waist).slice(0, 3)).toEqual([
+      "Waist",
+      "At or below 88.0 cm",
+      "Mar 1, 2025 – Sep 15, 2025",
+    ]);
+    // The closing note, when there is one, follows the outcome.
+    await expect(within(waist ?? table).getByText("First met Jul 4, 2025")).toBeVisible();
+    await expect(within(waist ?? table).getByText("Happy here.")).toBeVisible();
+    await expect(cellsOf(bodyFat)).toEqual([
+      BODY_FAT,
+      "At or below 18.0%",
+      "Jan 1, 2025 – Feb 1, 2025",
+      "Unavailable",
+    ]);
   },
 });
 

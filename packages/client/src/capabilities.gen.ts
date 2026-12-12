@@ -221,6 +221,50 @@ export interface Capabilities {
       };
     }[];
   };
+  /** Close an active goal now, with an optional note. A closed goal is read-only and can't be reopened; its progress is then as of closing, and its metric is free for a new goal. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming the field, when the goal is already closed (`state`) or the note is longer than 500 characters (`note`). */
+  "modules.goals.closeGoal": {
+    input: {
+      id: string;
+      note?: string | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
   /** Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone. */
   "modules.goals.createGoal": {
     input: {
@@ -233,6 +277,54 @@ export interface Capabilities {
         unit: string;
       };
       deadline?: string | null;
+    };
+    output: {
+      id: string;
+      metricId: string;
+      kind: "reach";
+      direction: "at_most" | "at_least";
+      target: {
+        value: number;
+        unit: string;
+      };
+      deadline: string | null;
+      state: "active" | "closed";
+      closingNote: string | null;
+      closedAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      deadlinePassed: boolean;
+      progress: {
+        available: true;
+        current: {
+          takenAt: string;
+          value: {
+            value: number;
+            unit: string;
+          };
+        } | null;
+        remaining: {
+          value: number;
+          unit: string;
+        } | null;
+        met: boolean;
+        firstMetAt: string | null;
+      } | {
+        available: false;
+      };
+    };
+  };
+  /** Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range, or a changed deadline is before today in the user's timezone. */
+  "modules.goals.editGoal": {
+    input: {
+      id: string;
+      target?: {
+        value: number;
+        unit: string;
+      };
+      deadline?: string | null;
+      expectedVersion: number;
     };
     output: {
       id: string;
@@ -457,8 +549,16 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/metricValues",
     kind: "query",
   },
+  "modules.goals.closeGoal": {
+    path: "/api/capabilities/modules/goals/closeGoal",
+    kind: "command",
+  },
   "modules.goals.createGoal": {
     path: "/api/capabilities/modules/goals/createGoal",
+    kind: "command",
+  },
+  "modules.goals.editGoal": {
+    path: "/api/capabilities/modules/goals/editGoal",
     kind: "command",
   },
   "modules.goals.getGoal": {

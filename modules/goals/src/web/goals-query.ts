@@ -21,6 +21,13 @@ export const goalsQuery = (client: WellkinClient, state: Goal["state"]) =>
       ),
   });
 
+/** One of the user's goals, with its progress and version. */
+export const goalQuery = (client: WellkinClient, id: string) =>
+  queryOptions({
+    queryKey: ["modules.goals.getGoal", { id }],
+    queryFn: ({ signal }) => valueOf(client.invoke("modules.goals.getGoal", { id }, { signal })),
+  });
+
 /** Every metric a goal can be set on, with its latest value and active goal. */
 export const goalMetricsQuery = (client: WellkinClient) =>
   queryOptions({
