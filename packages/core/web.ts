@@ -38,4 +38,4 @@ export type { ChartPoint, ChartScale } from "./src/web/chart/series.ts";
 export { Sparkline } from "./src/web/chart/sparkline.tsx";
 export type { SparklineProps } from "./src/web/chart/sparkline.tsx";
 export { TimeSeriesChart } from "./src/web/chart/time-series-chart.tsx";
-export type { TimeSeriesChartProps } from "./src/web/chart/time-series-chart.tsx";
+export type { ChartGoal, TimeSeriesChartProps } from "./src/web/chart/time-series-chart.tsx";

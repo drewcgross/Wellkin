@@ -405,6 +405,43 @@ export interface Capabilities {
       };
     };
   };
+  /** Return how one of the user's goals evolved, newest first: when it was created (with its target and deadline then), each change of target or deadline from → to, and when it was closed (with the closing note). Targets are in the unit the goal was set in. Readable while the metric's module is unavailable. Fails with not_found if there is no such goal. */
+  "modules.goals.goalHistory": {
+    input: {
+      id: string;
+    };
+    output: {
+      items: ({
+        kind: "created";
+        at: string;
+        target: {
+          value: number;
+          unit: string;
+        };
+        deadline: string | null;
+      } | {
+        kind: "target_changed";
+        at: string;
+        from: {
+          value: number;
+          unit: string;
+        };
+        to: {
+          value: number;
+          unit: string;
+        };
+      } | {
+        kind: "deadline_changed";
+        at: string;
+        from: string | null;
+        to: string | null;
+      } | {
+        kind: "closed";
+        at: string;
+        note: string | null;
+      })[];
+    };
+  };
   /** Return the values of one of the user's goals' metric taken from `from` (inclusive) to `to` (exclusive), oldest first, as raw points in the metric's canonical unit: the series to chart against the goal's target. Read through the metric's own values capability, so a window over its point cap fails with rule_violation (`too_many_points`). Fails with not_found if there is no such goal and with unavailable while the metric's module is. */
   "modules.goals.goalValues": {
     input: {
@@ -563,6 +600,10 @@ export const capabilityRoutes = {
   },
   "modules.goals.getGoal": {
     path: "/api/capabilities/modules/goals/getGoal",
+    kind: "query",
+  },
+  "modules.goals.goalHistory": {
+    path: "/api/capabilities/modules/goals/goalHistory",
     kind: "query",
   },
   "modules.goals.goalValues": {

@@ -118,6 +118,38 @@ export const SinglePoint = meta.story({
   },
 });
 
+// A goal line: dashed in the goal colour, labelled, and inside the y-domain even when the data
+// never reaches it.
+export const GoalLine = meta.story({
+  args: { goal: { value: { value: 78, unit: "kg" }, label: "At or below 78.0 kg" } },
+  play: async ({ canvas, canvasElement }) => {
+    await chartSvg(canvasElement);
+    const line = await waitFor(() => {
+      const found = canvasElement.querySelector(".wk-chart-goal line");
+      if (!found) throw new Error("goal line not rendered yet");
+      return found;
+    });
+    await expect(line).toHaveAttribute("stroke", "var(--wk-chart-goal)");
+    await expect(line).toHaveAttribute("stroke-dasharray");
+    await expect(canvas.getByText("At or below 78.0 kg")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(yTicksIn(canvasElement)).toEqual(["78.0 kg", "80.0 kg", "82.0 kg", "84.0 kg"]),
+    );
+  },
+});
+
+// A labelled vertical marker at an instant, such as when a goal started.
+export const Marker = meta.story({
+  args: { marker: { at: new Date("2026-01-20T10:00:00Z"), label: "Started" } },
+  play: async ({ canvas, canvasElement }) => {
+    await chartSvg(canvasElement);
+    await waitFor(() =>
+      expect(canvasElement.querySelector(".wk-chart-marker line")).not.toBeNull(),
+    );
+    await expect(canvas.getByText("Started")).toBeInTheDocument();
+  },
+});
+
 // The tooltip shows the value and date, plus the time on a day with more than one reading.
 export const Tooltip = meta.story({
   play: async ({ canvasElement }) => {
@@ -150,6 +182,21 @@ export const Summary = meta.story({
       "Highest",
       "Latest",
     ]);
+  },
+});
+
+// With a goal line shown, the text alternative states the goal too.
+export const SummaryWithGoal = meta.story({
+  render: (args) => (
+    <ChartSummary
+      {...args}
+      range={DEFAULT_CHART_RANGE}
+      goal={{ value: { value: 78, unit: "kg" }, label: "At or below 78.0 kg" }}
+    />
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("term").at(-1)).toHaveTextContent("Goal");
+    await expect(canvas.getAllByRole("definition").at(-1)).toHaveTextContent("At or below 78.0 kg");
   },
 });
 

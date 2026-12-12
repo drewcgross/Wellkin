@@ -1,0 +1,344 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { coreCatalogue, createTextRenderer, formatDate, systemClock } from "@wellkin/core";
+import { TextProvider } from "@wellkin/core/web";
+import { HttpResponse, http, type HttpHandler } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { z } from "zod";
+import preview from "../../../../.storybook/preview.tsx";
+import { goalsMessages } from "../../messages.ts";
+import { goalEventsOf, goalMetricList, goalOf, pointOf } from "../../seed.ts";
+import { GoalDetailPage } from "./goal-detail-page.tsx";
+
+const API = "/api/capabilities";
+const WEIGHT = "modules.biometrics.weight";
+const BODY_FAT = "modules.biometrics.body-fat";
+const TIME_ZONE = "Europe/London";
+const metric = { unitSystem: "metric", timeZone: TIME_ZONE, version: 1 } as const;
+const imperial = { ...metric, unitSystem: "imperial" } as const;
+const METRICS = {
+  items: goalMetricList()
+    .items.filter(({ id }) => id === WEIGHT)
+    .map(({ latest: _latest, activeGoalId: _activeGoalId, ...rest }) => ({
+      ...rest,
+      kind: "level",
+      values: "modules.biometrics.metricValues",
+    })),
+};
+
+// The chart's ranges end now, so fixtures are placed relative to the real clock.
+const DAY = 24 * 60 * 60 * 1000;
+const daysAgo = (days: number) => new Date(systemClock.now().getTime() - days * DAY).toISOString();
+const daysAhead = (days: number) => daysAgo(-days).slice(0, 10);
+const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+
+const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMessages } });
+
+function GoalsList() {
+  return <h1>Goals</h1>;
+}
+
+function RoutedPage({ path }: { path: string }) {
+  const router = createMemoryRouter(
+    [
+      { path: "/goals", Component: GoalsList },
+      { path: "/goals/:id", Component: GoalDetailPage },
+    ],
+    { initialEntries: [path] },
+  );
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <TextProvider render={renderText}>
+          <RouterProvider router={router} />
+        </TextProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+type Goal = ReturnType<typeof goalOf>;
+type Point = ReturnType<typeof pointOf>;
+type Events = ReturnType<typeof goalEventsOf>;
+
+const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+const failure = (code: string, status: number) =>
+  HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
+const valuesBody = z.object({ id: z.string(), from: z.string().optional() });
+
+/** The Goals read API over one goal, its metric's `points` and its `history`. */
+function api(
+  prefs: typeof metric | typeof imperial,
+  goal: Goal,
+  points: Point[],
+  history: Events,
+): HttpHandler[] {
+  return [
+    http.post(`${API}/core/prefs/get`, () => ok(prefs)),
+    http.post(`${API}/core/metrics/list`, () => ok(METRICS)),
+    http.post(`${API}/modules/goals/getGoal`, () => ok(goal)),
+    http.post(`${API}/modules/goals/goalHistory`, () => ok(history)),
+    http.post(`${API}/modules/goals/goalValues`, async ({ request }) => {
+      const { from } = valuesBody.parse(await request.json());
+      return ok(points.filter(({ takenAt }) => from === undefined || takenAt >= from));
+    }),
+  ];
+}
+
+const startedAt = daysAgo(40);
+const points = [
+  pointOf(WEIGHT, 85.1, daysAgo(200)),
+  pointOf(WEIGHT, 84.6, daysAgo(60)),
+  pointOf(WEIGHT, 84.0, daysAgo(30)),
+  pointOf(WEIGHT, 83.5, daysAgo(2)),
+];
+const activeGoal = goalOf(WEIGHT, "at_most", 82, startedAt, {
+  deadline: daysAhead(90),
+  progress: {
+    available: true,
+    current: pointOf(WEIGHT, 83.5, daysAgo(2)),
+    remaining: { value: 1.5, unit: "kg" },
+    met: false,
+    firstMetAt: null,
+  },
+});
+const history = goalEventsOf(
+  { kind: "deadline_changed", at: daysAgo(10), from: null, to: daysAhead(90) },
+  {
+    kind: "target_changed",
+    at: daysAgo(20),
+    from: { value: 80, unit: "kg" },
+    to: { value: 82, unit: "kg" },
+  },
+  { kind: "created", at: startedAt, target: { value: 80, unit: "kg" }, deadline: null },
+);
+
+const meta = preview.meta({ title: "Goals/Detail", component: RoutedPage });
+
+// Tiles, the 3M chart against the goal line with its Started marker, and how the goal evolved.
+export const Active = meta.story({
+  args: { path: `/goals/${activeGoal.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, activeGoal, points, history));
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      await canvas.findByRole("heading", { level: 1, name: "At or below 82.0 kg" }),
+    ).toBeVisible();
+    await expect(canvas.getByText("Weight goal · Active")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Goals" })).toHaveAttribute("href", "/goals");
+    await expect(canvas.getByRole("link", { name: "Edit" })).toHaveAttribute(
+      "href",
+      `/goals/${activeGoal.id}/edit`,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Close goal" }));
+    const dialog = await within(document.body).findByRole("alertdialog", {
+      name: "Close this goal?",
+    });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    const tiles = canvas.getByRole("list", { name: "Progress" });
+    const tile = (name: string) => within(tiles).getByRole("listitem", { name });
+    await expect(tile("Current")).toHaveTextContent(`Current83.5 kg${dateOf(daysAgo(2))}`);
+    await expect(tile("To go")).toHaveTextContent("To go1.5 kg");
+    await expect(tile("Deadline")).toHaveTextContent(`Deadline${dateOf(daysAhead(90))}`);
+    await expect(tile("Started")).toHaveTextContent(`Started${dateOf(startedAt)}`);
+
+    const chart = canvas.getByRole("region", { name: "Over time" });
+    await expect(within(chart).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
+    await expect(
+      await within(chart).findByText(/^3 readings in the last 3 months, /),
+    ).toBeVisible();
+    await expect(within(chart).getAllByRole("definition").at(-1)).toHaveTextContent(
+      "At or below 82.0 kg",
+    );
+    await waitFor(() => expect(canvasElement.querySelector(".wk-chart-goal line")).not.toBeNull());
+    await expect(canvasElement.querySelector(".wk-chart-marker line")).not.toBeNull();
+
+    const timeline = canvas.getByRole("region", { name: "History" });
+    await expect(
+      within(timeline)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      `Deadline: None → ${dateOf(daysAhead(90))}${dateOf(daysAgo(10))}`,
+      `Target: 80.0 kg → 82.0 kg${dateOf(daysAgo(20))}`,
+      `Created${dateOf(startedAt)}`,
+    ]);
+    // Facts only: no percentage complete.
+    await expect(canvas.queryByText(/%/)).toBeNull();
+  },
+});
+
+// Changing range refetches the goal's values; All reaches back before the goal started.
+export const ChangeRange = meta.story({
+  args: { path: `/goals/${activeGoal.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, activeGoal, points, history));
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByText(/^3 readings in the last 3 months/);
+    await userEvent.click(canvas.getByRole("button", { name: "All" }));
+    await expect(await canvas.findByText(/^4 readings in all, /)).toBeVisible();
+  },
+});
+
+// Met is a fact with the date first met; a passed deadline is a fact too, never a failure.
+export const MetAndPassed = meta.story({
+  args: { path: "/goals/met" },
+  beforeEach: ({ msw }) => {
+    const goal = goalOf(WEIGHT, "at_most", 84, daysAgo(100), {
+      deadline: daysAhead(-5),
+      deadlinePassed: true,
+      progress: {
+        available: true,
+        current: pointOf(WEIGHT, 83.5, daysAgo(2)),
+        remaining: null,
+        met: true,
+        firstMetAt: daysAgo(30),
+      },
+    });
+    msw.use(...api(metric, goal, points, goalEventsOf()));
+  },
+  play: async ({ canvas }) => {
+    const tiles = await canvas.findByRole("list", { name: "Progress" });
+    await expect(within(tiles).getByRole("listitem", { name: "Status" })).toHaveTextContent(
+      `StatusTarget metFirst met ${dateOf(daysAgo(30))}`,
+    );
+    await expect(within(tiles).getByRole("listitem", { name: "Deadline" })).toHaveTextContent(
+      `Deadline${dateOf(daysAhead(-5))}Passed`,
+    );
+  },
+});
+
+// A closed goal shows its period and its closing in the history.
+export const Closed = meta.story({
+  args: { path: "/goals/closed" },
+  beforeEach: ({ msw }) => {
+    const goal = goalOf(WEIGHT, "at_most", 82, daysAgo(80), {
+      state: "closed",
+      closedAt: daysAgo(5),
+      closingNote: "Close enough",
+    });
+    msw.use(
+      ...api(
+        metric,
+        goal,
+        points,
+        goalEventsOf(
+          { kind: "closed", at: daysAgo(5), note: "Close enough" },
+          { kind: "created", at: daysAgo(80), target: { value: 82, unit: "kg" }, deadline: null },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Weight goal · Closed")).toBeVisible();
+    await expect(canvas.getByText(/^Closing note:/)).toHaveTextContent(
+      "Closing note: Close enough",
+    );
+    // Closed goals are read-only.
+    await expect(canvas.queryByRole("link", { name: "Edit" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Close goal" })).toBeNull();
+    const tiles = canvas.getByRole("list", { name: "Progress" });
+    await expect(within(tiles).getByRole("listitem", { name: "Period" })).toHaveTextContent(
+      `Period${dateOf(daysAgo(80))}to ${dateOf(daysAgo(5))}`,
+    );
+    await expect(within(tiles).getByRole("listitem", { name: "Deadline" })).toHaveTextContent(
+      "DeadlineNone",
+    );
+    const timeline = canvas.getByRole("region", { name: "History" });
+    await expect(within(timeline).getAllByRole("listitem")[0]).toHaveTextContent(
+      `ClosedClose enough${dateOf(daysAgo(5))}`,
+    );
+  },
+});
+
+// Targets, values and history in the user's units.
+export const ImperialUnits = meta.story({
+  args: { path: `/goals/${activeGoal.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(imperial, activeGoal, points, history));
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { level: 1, name: "At or below 180.8 lb" }),
+    ).toBeVisible();
+    const timeline = canvas.getByRole("region", { name: "History" });
+    await expect(within(timeline).getAllByRole("listitem")[1]).toHaveTextContent(
+      /^Target: 176\.4 lb → 180\.8 lb/,
+    );
+  },
+});
+
+// No readings yet: no chart, only the facts that exist.
+export const NoReadings = meta.story({
+  args: { path: "/goals/none" },
+  beforeEach: ({ msw }) => {
+    const goal = goalOf(WEIGHT, "at_most", 82, daysAgo(3));
+    msw.use(...api(metric, goal, [], goalEventsOf()));
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const tiles = await canvas.findByRole("list", { name: "Progress" });
+    await expect(within(tiles).getByRole("listitem", { name: "Current" })).toHaveTextContent(
+      "CurrentNo readings yet",
+    );
+    await expect(within(tiles).getByRole("listitem", { name: "To go" })).toHaveTextContent(
+      "To go—",
+    );
+    await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+    await expect(canvasElement.querySelector("svg.recharts-surface")).toBeNull();
+  },
+});
+
+// While the metric's module is unavailable the goal is kept read-only: no chart and no tiles.
+export const MetricUnavailable = meta.story({
+  args: { path: "/goals/dark" },
+  beforeEach: ({ msw }) => {
+    const goal = goalOf(BODY_FAT, "at_most", 20, daysAgo(30), { progress: { available: false } });
+    msw.use(
+      http.post(`${API}/modules/goals/goalValues`, () => failure("unavailable", 503)),
+      ...api(
+        metric,
+        goal,
+        [],
+        goalEventsOf({
+          kind: "created",
+          at: daysAgo(30),
+          target: { value: 20, unit: "percent" },
+          deadline: null,
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { level: 1, name: "Unavailable" }),
+    ).toBeVisible();
+    await expect(canvas.getByText(`${BODY_FAT} goal · Active`)).toBeVisible();
+    await expect(canvas.getByText("Unavailable. This goal is kept read-only.")).toBeVisible();
+    await expect(canvas.queryByRole("list", { name: "Progress" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Edit" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Close goal" })).toBeNull();
+    await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+    const timeline = canvas.getByRole("region", { name: "History" });
+    await expect(within(timeline).getAllByRole("listitem")).toHaveLength(1);
+  },
+});
+
+export const LoadFailed = meta.story({
+  args: { path: "/goals/failed" },
+  beforeEach: ({ msw }) => {
+    // Handlers given first take precedence.
+    msw.use(
+      http.post(`${API}/modules/goals/getGoal`, () => failure("not_found", 404)),
+      ...api(metric, activeGoal, points, history),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't load this page");
+  },
+});

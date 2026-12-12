@@ -18,6 +18,12 @@ export const goalsWeb: WebModule = {
       lazy: async () => ({ Component: (await import("./src/web/new-goal-page.tsx")).NewGoalPage }),
     },
     {
+      path: "/goals/:id",
+      lazy: async () => ({
+        Component: (await import("./src/web/goal-detail-page.tsx")).GoalDetailPage,
+      }),
+    },
+    {
       path: "/goals/:id/edit",
       lazy: async () => ({
         Component: (await import("./src/web/edit-goal-page.tsx")).EditGoalPage,

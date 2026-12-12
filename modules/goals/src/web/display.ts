@@ -46,3 +46,15 @@ export function goalDisplay(
   const dimension = metric?.dimension ?? dimensionOf(goal.target.unit) ?? Dimension.Percent;
   return metricDisplay({ dimension, precision: metric?.precision ?? {} }, prefs.unitSystem);
 }
+
+// The smallest y span, in display steps, so day-to-day noise is not drawn as a trend.
+const MIN_SPAN_STEPS = 10;
+
+/** The scale core's charts draw a goal's metric values on. */
+export function chartScale(display: MetricDisplay) {
+  return {
+    unit: display.unit,
+    step: display.step,
+    minSpan: { value: display.step * MIN_SPAN_STEPS, unit: display.unit },
+  };
+}

@@ -4,6 +4,7 @@ import type { Capabilities } from "@wellkin/client";
 
 type Goal = Capabilities["modules.goals.getGoal"]["output"];
 type GoalPage = Capabilities["modules.goals.listGoals"]["output"];
+type GoalEvents = Capabilities["modules.goals.goalHistory"]["output"];
 type GoalMetric = Capabilities["modules.goals.listGoalMetrics"]["output"]["items"][number];
 type Point = NonNullable<GoalMetric["latest"]>;
 
@@ -93,6 +94,11 @@ export function goalOf(
 /** A last `listGoals` page holding `items`. */
 export function goalPage(...items: Goal[]): GoalPage {
   return { items, nextCursor: null };
+}
+
+/** What `goalHistory` returns: `events`, given newest first. */
+export function goalEventsOf(...events: GoalEvents["items"]): GoalEvents {
+  return { items: events };
 }
 
 // Seed builders (spec #21 "Seed"): each persona's goals as a story told relative to an anchor,

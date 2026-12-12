@@ -2558,6 +2558,256 @@
         }
       }
     },
+    "/api/capabilities/modules/goals/goalHistory": {
+      "post": {
+        "operationId": "modules.goals.goalHistory",
+        "summary": "modules.goals.goalHistory",
+        "tags": [
+          "goals"
+        ],
+        "description": "Return how one of the user's goals evolved, newest first: when it was created (with its target and deadline then), each change of target or deadline from → to, and when it was closed (with the closing note). Targets are in the unit the goal was set in. Readable while the metric's module is unavailable. Fails with not_found if there is no such goal.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The goal's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "created"
+                                    ]
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "description": "When it happened: an ISO UTC instant."
+                                  },
+                                  "target": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "deadline": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "A calendar date (YYYY-MM-DD) in the user's timezone; null for none."
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "at",
+                                  "target",
+                                  "deadline"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "target_changed"
+                                    ]
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "description": "When it happened: an ISO UTC instant."
+                                  },
+                                  "from": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "to": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "number"
+                                      },
+                                      "unit": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "at",
+                                  "from",
+                                  "to"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "deadline_changed"
+                                    ]
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "description": "When it happened: an ISO UTC instant."
+                                  },
+                                  "from": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "A calendar date (YYYY-MM-DD) in the user's timezone; null for none."
+                                  },
+                                  "to": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "A calendar date (YYYY-MM-DD) in the user's timezone; null for none."
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "at",
+                                  "from",
+                                  "to"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "closed"
+                                    ]
+                                  },
+                                  "at": {
+                                    "type": "string",
+                                    "description": "When it happened: an ISO UTC instant."
+                                  },
+                                  "note": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "at",
+                                  "note"
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/capabilities/modules/goals/goalValues": {
       "post": {
         "operationId": "modules.goals.goalValues",
