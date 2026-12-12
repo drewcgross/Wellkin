@@ -2,8 +2,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, instantAt, systemClock } from "@wellkin/core";
 import { Sparkline, useText } from "@wellkin/core/web";
+import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
-import type { Goal, GoalMetric, MetricDisplay, Prefs } from "./display.ts";
+import {
+  chartScale,
+  type Goal,
+  type GoalMetric,
+  type MetricDisplay,
+  type Prefs,
+} from "./display.ts";
 import { goalValuesQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
@@ -51,7 +58,9 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
       className="border-border bg-surface flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border p-5"
     >
       <div className="flex min-w-48 flex-1 flex-col gap-1">
-        <h2 className="text-lg font-semibold">{metric?.name ?? goal.metricId}</h2>
+        <h2 className="text-lg font-semibold">
+          <Link to={`/goals/${goal.id}`}>{metric?.name ?? goal.metricId}</Link>
+        </h2>
         <p className="tabular-nums">{say(targetText(goal, display))}</p>
         <p className="text-text-muted text-sm">{say(deadlineText(goal, prefs.timeZone))}</p>
       </div>
@@ -95,9 +104,6 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
   );
 }
 
-// The smallest y span, in display steps, so day-to-day noise is not drawn as a trend.
-const MIN_SPAN_STEPS = 10;
-
 /** Core's sparkline over the goal's metric values since it started, up to now. */
 function GoalSparkline({ goal, display }: { goal: Goal; display: MetricDisplay }) {
   const values = useQuery(goalValuesQuery(useClient(), goal));
@@ -107,11 +113,7 @@ function GoalSparkline({ goal, display }: { goal: Goal; display: MetricDisplay }
     <span data-testid="goal-sparkline" className="contents">
       <Sparkline
         points={values.data}
-        scale={{
-          unit: display.unit,
-          step: display.step,
-          minSpan: { value: display.step * MIN_SPAN_STEPS, unit: display.unit },
-        }}
+        scale={chartScale(display)}
         from={new Date(goal.createdAt)}
         to={systemClock.now()}
       />

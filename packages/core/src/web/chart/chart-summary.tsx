@@ -4,6 +4,7 @@ import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import { formatDate } from "../../time/zoned.ts";
 import { formatQuantity } from "../../units/format.ts";
 import { useText } from "../text/text.tsx";
+import type { ChartGoal } from "./time-series-chart.tsx";
 import {
   type ChartPoint,
   type ChartScale,
@@ -23,14 +24,24 @@ export interface ChartSummaryProps {
   from: Date | null;
   to: Date;
   timeZone: string;
+  /** The goal line the chart shows, if any: the summary states it too. */
+  goal?: ChartGoal;
 }
 
 /**
  * The chart's visible text alternative (spec #21 "Charting"): the reading count, the range and
  * its dates, and the first, lowest, highest and latest values with their dates. Descriptive
- * only: no change or delta figure. Values in the user's unit, dates in their timezone.
+ * only: no change or delta figure. States the goal when the chart shows one. Values in the user's unit, dates in their timezone.
  */
-export function ChartSummary({ points, scale, range, from, to, timeZone }: ChartSummaryProps) {
+export function ChartSummary({
+  points,
+  scale,
+  range,
+  from,
+  to,
+  timeZone,
+  goal,
+}: ChartSummaryProps) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
   const facts = seriesFacts(plotPoints(points, scale.unit, timeZone));
@@ -73,6 +84,12 @@ export function ChartSummary({ points, scale, range, from, to, timeZone }: Chart
             <dd className="tabular-nums">{valueOn(point)}</dd>
           </div>
         ))}
+        {goal && (
+          <div className="contents">
+            <dt className="text-text-muted">{say({ key: "core.chart.goal" })}</dt>
+            <dd className="tabular-nums">{goal.label}</dd>
+          </div>
+        )}
       </dl>
     </div>
   );

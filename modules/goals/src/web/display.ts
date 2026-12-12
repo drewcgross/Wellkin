@@ -1,6 +1,8 @@
 import type { Capabilities } from "@wellkin/client";
 import {
   convertQuantity,
+  Dimension,
+  dimensionOf,
   displayUnit,
   formatQuantity,
   type Quantity,
@@ -30,3 +32,28 @@ export function metricDisplay(
   };
 }
 export type MetricDisplay = ReturnType<typeof metricDisplay>;
+
+/**
+ * How a goal's quantities show: by its metric, or, while no module offers the metric, in the
+ * user's unit of the target's dimension (a target's unit is always one the units library knows).
+ */
+export function goalDisplay(
+  goal: Pick<Goal, "target">,
+  metric: Pick<GoalMetric, "dimension" | "precision"> | null,
+  prefs: Prefs,
+): MetricDisplay {
+  const dimension = metric?.dimension ?? dimensionOf(goal.target.unit) ?? Dimension.Percent;
+  return metricDisplay({ dimension, precision: metric?.precision ?? {} }, prefs.unitSystem);
+}
+
+// The smallest y span, in display steps, so day-to-day noise is not drawn as a trend.
+const MIN_SPAN_STEPS = 10;
+
+/** The scale core's charts draw a goal's metric values on. */
+export function chartScale(display: MetricDisplay) {
+  return {
+    unit: display.unit,
+    step: display.step,
+    minSpan: { value: display.step * MIN_SPAN_STEPS, unit: display.unit },
+  };
+}

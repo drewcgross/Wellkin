@@ -43,6 +43,35 @@ export const goalValuesQuery = (client: WellkinClient, goal: Pick<Goal, "id" | "
       ),
   });
 
+/** One of the user's goals, with its progress facts. */
+export const goalQuery = (client: WellkinClient, id: string) =>
+  queryOptions({
+    queryKey: ["modules.goals.getGoal", { id }],
+    queryFn: ({ signal }) => valueOf(client.invoke("modules.goals.getGoal", { id }, { signal })),
+  });
+
+/** How the goal evolved, newest first: its timeline. */
+export const goalHistoryQuery = (client: WellkinClient, id: string) =>
+  queryOptions({
+    queryKey: ["modules.goals.goalHistory", { id }],
+    queryFn: ({ signal }) =>
+      valueOf(client.invoke("modules.goals.goalHistory", { id }, { signal })),
+  });
+
+/** The goal's metric values from `from` (all of them when undefined): its chart's range. */
+export const goalValuesFromQuery = (client: WellkinClient, id: string, from: string | undefined) =>
+  queryOptions({
+    queryKey: ["modules.goals.goalValues", { id, from }],
+    queryFn: ({ signal }) =>
+      valueOf(
+        client.invoke(
+          "modules.goals.goalValues",
+          { id, ...(from === undefined ? {} : { from }) },
+          { signal },
+        ),
+      ),
+  });
+
 /** Every metric's display name, dimension and precision. */
 export const metricsQuery = (client: WellkinClient) =>
   queryOptions({

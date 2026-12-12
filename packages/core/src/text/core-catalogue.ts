@@ -59,6 +59,7 @@ export const coreCatalogue = {
   "core.chart.lowest": "Lowest",
   "core.chart.highest": "Highest",
   "core.chart.latest": "Latest",
+  "core.chart.goal": "Goal",
   "core.chart.valueOn": "{value} on {date}",
   "core.chart.notLoggedYet": "Not logged yet",
   "core.chart.noneInRange": "No readings in the last {range}. Latest: {value} on {date}",

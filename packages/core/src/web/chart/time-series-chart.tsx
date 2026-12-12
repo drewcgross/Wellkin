@@ -2,6 +2,7 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -10,7 +11,7 @@ import {
 import { timeDomain, valueAxis } from "../../chart/axis.ts";
 import { LOCALE } from "../../text/locale.ts";
 import { formatDate, formatTime } from "../../time/zoned.ts";
-import { convertQuantity } from "../../units/convert.ts";
+import { type Quantity, convertQuantity } from "../../units/convert.ts";
 import { formatQuantity } from "../../units/format.ts";
 import { type ChartPoint, type ChartScale, type PlotPoint, plotPoints } from "./series.ts";
 
@@ -26,6 +27,16 @@ export interface TimeSeriesChartProps {
   from: Date | null;
   to: Date;
   timeZone: string;
+  /** A goal value drawn as a dashed, labelled line, always inside the y-domain. */
+  goal?: ChartGoal;
+  /** A labelled vertical line at an instant, e.g. when a goal started. */
+  marker?: { at: Date; label: string };
+}
+
+/** A goal value to show against the series: any unit of its dimension, and how to name it. */
+export interface ChartGoal {
+  value: Quantity;
+  label: string;
 }
 
 /**
@@ -33,10 +44,19 @@ export interface TimeSeriesChartProps {
  * line, a y-axis that is never zero-based, and a tooltip. The SVG is hidden from assistive
  * technology: `ChartSummary` is its text alternative and points are not focusable.
  */
-export function TimeSeriesChart({ points, scale, from, to, timeZone }: TimeSeriesChartProps) {
+export function TimeSeriesChart({
+  points,
+  scale,
+  from,
+  to,
+  timeZone,
+  goal,
+  marker,
+}: TimeSeriesChartProps) {
   const data = plotPoints(points, scale.unit, timeZone);
+  const goalValue = goal && convertQuantity(goal.value, scale.unit).value;
   const y = valueAxis(
-    data.map(({ value }) => value),
+    [...data.map(({ value }) => value), ...(goalValue === undefined ? [] : [goalValue])],
     { minSpan: convertQuantity(scale.minSpan, scale.unit).value },
   );
   const x = timeDomain(
@@ -83,6 +103,34 @@ export function TimeSeriesChart({ points, scale, from, to, timeZone }: TimeSerie
             cursor={{ stroke: "var(--wk-border-strong)" }}
             content={<PointTooltip points={data} scale={scale} timeZone={timeZone} />}
           />
+          {goalValue !== undefined && goal && (
+            <ReferenceLine
+              className="wk-chart-goal"
+              y={goalValue}
+              stroke="var(--wk-chart-goal)"
+              strokeWidth={2}
+              strokeDasharray="6 4"
+              label={{
+                value: goal.label,
+                position: "insideTopRight",
+                fill: "var(--wk-chart-goal)",
+                fontSize: 12,
+              }}
+            />
+          )}
+          {marker && (
+            <ReferenceLine
+              className="wk-chart-marker"
+              x={marker.at.getTime()}
+              stroke="var(--wk-border-strong)"
+              label={{
+                value: marker.label,
+                position: "insideTopLeft",
+                fill: "var(--wk-text-muted)",
+                fontSize: 12,
+              }}
+            />
+          )}
           <Line
             dataKey="value"
             type="linear"
