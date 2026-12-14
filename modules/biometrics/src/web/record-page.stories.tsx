@@ -121,7 +121,9 @@ export const Partial = meta.story({
     await expect(weight).toHaveFocus();
     await addMeasure(form, "Body fat");
     await addMeasure(form, "Waist");
-    await expect(within(form).queryByRole("combobox", { name: "Add a measure" })).toBeNull();
+    // A measure already in the form is no longer offered.
+    const picker = within(form).getByRole("combobox", { name: "Add a measure" });
+    await expect(within(picker).queryByRole("option", { name: "Waist" })).toBeNull();
     await userEvent.click(within(form).getByRole("button", { name: "Remove Body fat" }));
     await expect(within(form).queryByRole("textbox", { name: "Body fat" })).toBeNull();
     await addMeasure(form, "Body fat");

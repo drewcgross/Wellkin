@@ -12,7 +12,7 @@ export interface ChartPoint {
 export interface ChartScale {
   unit: Unit;
   step: number;
-  /** The smallest y-axis span; any unit of the same dimension. */
+  /** The smallest y-axis span, a difference (no zero point); any unit of the same dimension. */
   minSpan: Quantity;
 }
 

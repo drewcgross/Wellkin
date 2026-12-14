@@ -1,5 +1,6 @@
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import { biometricsServer, createBiometricsServer } from "../../server.ts";
 
 const ctx = await createTestContext({ modules: [biometricsServer] });
@@ -12,39 +13,54 @@ describe("modules.biometrics.listMeasures", () => {
 
     const result = await ctx.dispatcher.invoke(LIST_MEASURES, {}, ctx.as.user(user.id));
 
-    expect(result).toEqual({
-      ok: true,
-      value: {
-        items: [
-          {
-            id: "weight",
-            nameKey: "modules.biometrics.measure.weight",
-            dimension: "mass",
-            canonicalUnit: "kg",
-            precision: { kg: 0.1, lb: 0.1 },
-            limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
-            minChartSpan: { value: 2, unit: "kg" },
-          },
-          {
-            id: "body-fat",
-            nameKey: "modules.biometrics.measure.body-fat",
-            dimension: "percent",
-            canonicalUnit: "percent",
-            precision: { percent: 0.1 },
-            limits: { min: { value: 0, unit: "percent" }, max: { value: 100, unit: "percent" } },
-            minChartSpan: { value: 1, unit: "percent" },
-          },
-          {
-            id: "waist",
-            nameKey: "modules.biometrics.measure.waist",
-            dimension: "length",
-            canonicalUnit: "cm",
-            precision: { cm: 0.1, in: 0.25 },
-            limits: { min: { value: 40, unit: "cm" }, max: { value: 250, unit: "cm" } },
-            minChartSpan: { value: 2, unit: "cm" },
-          },
-        ],
-      },
+    if (!result.ok) throw new Error(`listMeasures failed: ${result.error.code}`);
+    const { items } = z
+      .object({ items: z.array(z.object({ id: z.string() })) })
+      .parse(result.value);
+    expect(items.map(({ id }) => id)).toEqual([
+      "weight",
+      "height",
+      "neck",
+      "chest",
+      "waist",
+      "hips",
+      "upper-arm",
+      "forearm",
+      "thigh",
+      "calf",
+      "body-fat",
+      "muscle-mass",
+      "lean-body-mass",
+      "body-water",
+      "resting-heart-rate",
+      "systolic-blood-pressure",
+      "diastolic-blood-pressure",
+      "heart-rate-variability",
+      "resting-respiratory-rate",
+      "blood-oxygen-saturation",
+      "body-temperature",
+    ]);
+    expect(result.value).toMatchObject({
+      items: expect.arrayContaining([
+        {
+          id: "weight",
+          nameKey: "modules.biometrics.measure.weight",
+          dimension: "mass",
+          canonicalUnit: "kg",
+          precision: { kg: 0.1, lb: 0.1 },
+          limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
+          minChartSpan: { value: 2, unit: "kg" },
+        },
+        {
+          id: "body-temperature",
+          nameKey: "modules.biometrics.measure.body-temperature",
+          dimension: "temperature",
+          canonicalUnit: "celsius",
+          precision: { celsius: 0.1, fahrenheit: 0.1 },
+          limits: { min: { value: 30, unit: "celsius" }, max: { value: 45, unit: "celsius" } },
+          minChartSpan: { value: 1, unit: "celsius" },
+        },
+      ]),
     });
   });
 
@@ -93,7 +109,7 @@ describe("modules.biometrics.listMeasures", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       ok: true,
-      value: { items: [{ id: "weight" }, { id: "body-fat" }, { id: "waist" }] },
+      value: { items: expect.arrayContaining([expect.objectContaining({ id: "weight" })]) },
     });
   });
 });
@@ -114,14 +130,20 @@ describe("limits overridden by config", () => {
     expect(result).toMatchObject({
       ok: true,
       value: {
-        items: [
-          {
+        items: expect.arrayContaining([
+          expect.objectContaining({
             id: "weight",
             limits: { min: { value: 30, unit: "kg" }, max: { value: 250, unit: "kg" } },
-          },
-          { id: "body-fat", limits: { min: { value: 0 }, max: { value: 100 } } },
-          { id: "waist", limits: { min: { value: 40 }, max: { value: 250 } } },
-        ],
+          }),
+          expect.objectContaining({
+            id: "body-fat",
+            limits: { min: { value: 0, unit: "percent" }, max: { value: 100, unit: "percent" } },
+          }),
+          expect.objectContaining({
+            id: "waist",
+            limits: { min: { value: 40, unit: "cm" }, max: { value: 250, unit: "cm" } },
+          }),
+        ]),
       },
     });
   });

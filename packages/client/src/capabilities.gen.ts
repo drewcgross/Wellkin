@@ -179,12 +179,12 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** List the body measures Wellkin tracks (weight, body fat, waist), in catalogue order: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. */
+  /** List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
     output: {
       items: {
-        id: "weight" | "body-fat" | "waist";
+        id: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
         nameKey: string;
         dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
         canonicalUnit: string;
@@ -211,7 +211,7 @@ export interface Capabilities {
   /** List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. */
   "modules.biometrics.listReadings": {
     input: {
-      measure: "weight" | "body-fat" | "waist";
+      measure: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
       from?: string;
       to?: string;
       cursor?: string;
@@ -242,7 +242,7 @@ export interface Capabilities {
   /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
   "modules.biometrics.metricValues": {
     input: {
-      metricId: "modules.biometrics.weight" | "modules.biometrics.body-fat" | "modules.biometrics.waist";
+      metricId: "modules.biometrics.weight" | "modules.biometrics.height" | "modules.biometrics.neck" | "modules.biometrics.chest" | "modules.biometrics.waist" | "modules.biometrics.hips" | "modules.biometrics.upper-arm" | "modules.biometrics.forearm" | "modules.biometrics.thigh" | "modules.biometrics.calf" | "modules.biometrics.body-fat" | "modules.biometrics.muscle-mass" | "modules.biometrics.lean-body-mass" | "modules.biometrics.body-water" | "modules.biometrics.resting-heart-rate" | "modules.biometrics.systolic-blood-pressure" | "modules.biometrics.diastolic-blood-pressure" | "modules.biometrics.heart-rate-variability" | "modules.biometrics.resting-respiratory-rate" | "modules.biometrics.blood-oxygen-saturation" | "modules.biometrics.body-temperature";
       from?: string;
       to?: string;
       last?: number;
@@ -263,7 +263,7 @@ export interface Capabilities {
       note?: string | null;
       readings: {
         id: string;
-        measure: "weight" | "body-fat" | "waist";
+        measure: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
         value: {
           value: number;
           unit: string;

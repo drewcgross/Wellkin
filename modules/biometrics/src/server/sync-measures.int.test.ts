@@ -20,14 +20,37 @@ const storedMeasures = () =>
     })
     .from(measure)
     .leftJoin(measureDefinition, eq(measureDefinition.measureId, measure.id))
-    .orderBy(asc(measure.id));
+    .orderBy(asc(measure.id))
+    .then((rows) => rows.toSorted((a, b) => (a.id < b.id ? -1 : 1)));
 
 const quantity = { valueType: "quantity", current: true };
-const CATALOGUE_ROWS = [
-  { id: "body-fat", canonicalUnit: "percent", ...quantity },
-  { id: "waist", canonicalUnit: "cm", ...quantity },
-  { id: "weight", canonicalUnit: "kg", ...quantity },
-];
+const CATALOGUE_ROWS = (
+  [
+    ["height", "cm"],
+    ["weight", "kg"],
+    ["neck", "cm"],
+    ["chest", "cm"],
+    ["waist", "cm"],
+    ["hips", "cm"],
+    ["upper-arm", "cm"],
+    ["forearm", "cm"],
+    ["thigh", "cm"],
+    ["calf", "cm"],
+    ["body-fat", "percent"],
+    ["muscle-mass", "kg"],
+    ["lean-body-mass", "kg"],
+    ["body-water", "percent"],
+    ["resting-heart-rate", "bpm"],
+    ["systolic-blood-pressure", "mmHg"],
+    ["diastolic-blood-pressure", "mmHg"],
+    ["heart-rate-variability", "ms"],
+    ["resting-respiratory-rate", "breaths-per-min"],
+    ["blood-oxygen-saturation", "percent"],
+    ["body-temperature", "celsius"],
+  ] as const
+)
+  .map(([id, canonicalUnit]) => ({ id, canonicalUnit, ...quantity }))
+  .toSorted((a, b) => (a.id < b.id ? -1 : 1));
 
 describe("syncing the measure catalogue on migrate", () => {
   test("stores each catalogue measure once with one current quantity definition, however often it runs", async () => {
@@ -40,7 +63,7 @@ describe("syncing the measure catalogue on migrate", () => {
   test("fails loudly when a measure's canonical unit changed, and stores nothing", async () => {
     await expect(
       syncMeasures(ctx.db, [
-        { id: "height", canonicalUnit: "cm" },
+        { id: "shoe-size", canonicalUnit: "cm" },
         { id: "weight", canonicalUnit: "lb" },
       ]),
     ).rejects.toThrow("Measure weight is stored in kg but the catalogue says lb");
@@ -55,10 +78,10 @@ describe("syncing the measure catalogue on migrate", () => {
   });
 
   test("gives a measure new to the catalogue its one current definition", async () => {
-    await syncMeasures(ctx.db, [{ id: "height", canonicalUnit: "cm" }]);
+    await syncMeasures(ctx.db, [{ id: "shoe-size", canonicalUnit: "cm" }]);
 
     expect(await storedMeasures()).toContainEqual({
-      id: "height",
+      id: "shoe-size",
       canonicalUnit: "cm",
       ...quantity,
     });

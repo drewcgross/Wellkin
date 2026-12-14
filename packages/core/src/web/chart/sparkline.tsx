@@ -1,7 +1,7 @@
 import { timeDomain, valueAxis } from "../../chart/axis.ts";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
-import { convertQuantity } from "../../units/convert.ts";
+import { convertDifference, convertQuantity } from "../../units/convert.ts";
 import { useText } from "../text/text.tsx";
 import type { ChartPoint, ChartScale } from "./series.ts";
 
@@ -50,7 +50,7 @@ export function Sparkline({ points, scale, from, to }: SparklineProps) {
   );
   const [yLow, yHigh] = valueAxis(
     data.map(({ value }) => value),
-    { minSpan: convertQuantity(scale.minSpan, scale.unit).value },
+    { minSpan: convertDifference(scale.minSpan, scale.unit).value },
   ).domain;
   const x = (time: number) => INSET + ((time - xLow) / (xHigh - xLow)) * (WIDTH - 2 * INSET);
   const y = (value: number) =>
