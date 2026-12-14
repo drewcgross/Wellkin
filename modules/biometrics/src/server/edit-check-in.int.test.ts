@@ -42,6 +42,8 @@ describe("modules.biometrics.editCheckIn", () => {
         id: weekly.id,
         name: null,
         nameKey: "modules.biometrics.checkIn.weekly",
+        description: null,
+        descriptionKey: "modules.biometrics.checkIn.weekly.description",
         members: ["waist", "weight"],
         version: 2,
       },

@@ -38,6 +38,8 @@ describe("modules.biometrics.createCheckIn", () => {
         id: sent.id,
         name: "After a run",
         nameKey: null,
+        description: null,
+        descriptionKey: null,
         members: ["weight", "waist"],
         version: 1,
       },

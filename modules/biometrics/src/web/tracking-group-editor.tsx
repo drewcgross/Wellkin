@@ -2,13 +2,14 @@ import { newEntityId } from "@wellkin/core";
 import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
+import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
 import type { Measure } from "./display.ts";
 import { MeasureMembers } from "./measure-members.tsx";
 import { knownMembers } from "./set-command.ts";
 import { type TrackingGroup, useTrackingGroupCommand } from "./tracking-groups-query.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
-type CreateInput = { id: string; name: string; members: string[] };
+type CreateInput = { id: string; name: string; description: string; members: string[] };
 
 export interface TrackingGroupEditorProps {
   /** The tracking group to edit; a new one is created without it. */
@@ -18,13 +19,14 @@ export interface TrackingGroupEditorProps {
   onSaved: (group: TrackingGroup) => void;
 }
 
-/** Creates a tracking group or changes one's name and members. */
+/** Creates a tracking group or changes one's name, description and members. */
 export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupEditorProps) {
   const text = useText();
   const say = useBiometricsText();
   const clock = useClock();
   const id = useId();
   const [name, setName] = useState(group?.name ?? "");
+  const [description, setDescription] = useState(group?.description ?? "");
   // Members the user can no longer see are left out: saving keeps only those listed.
   const [members, setMembers] = useState<Measure["id"][]>(() =>
     group ? knownMembers(group.members, measures) : [],
@@ -54,16 +56,17 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
     }
     setNameError(undefined);
     if (!group) {
-      const input = pending ?? { id: newEntityId(clock), name, members };
+      const input = pending ?? { id: newEntityId(clock), name, description, members };
       setPending(input);
       create.mutate(input);
       return;
     }
     const renamed = name.trim() !== group.name;
+    const described = description.trim() !== (group.description ?? "");
     const reordered =
       members.length !== group.members.length ||
       members.some((member, index) => member !== group.members[index]);
-    if (!renamed && !reordered) {
+    if (!renamed && !described && !reordered) {
       onSaved(group);
       return;
     }
@@ -71,6 +74,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
       id: group.id,
       expectedVersion: group.version,
       ...(renamed ? { name } : {}),
+      ...(described ? { description } : {}),
       ...(reordered ? { members } : {}),
     });
   };
@@ -101,6 +105,19 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
           value={name}
           error={nameError}
           onChange={(event) => change(() => setName(event.target.value))}
+        />
+        <FormField
+          label={{ key: "modules.biometrics.trackingGroups.description" } satisfies BiometricsText}
+          maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
+          autoComplete="off"
+          value={description}
+          hint={
+            {
+              key: "modules.biometrics.trackingGroups.descriptionHint",
+              values: { limit: String(GROUP_DESCRIPTION_MAX_LENGTH) },
+            } satisfies BiometricsText
+          }
+          onChange={(event) => change(() => setDescription(event.target.value))}
         />
         <MeasureMembers
           of="group"

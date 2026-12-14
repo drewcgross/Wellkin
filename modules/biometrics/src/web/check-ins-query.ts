@@ -18,6 +18,14 @@ export const checkInsQuery = (client: WellkinClient) =>
 export const checkInName = (checkIn: CheckIn, text: RenderText): string =>
   checkIn.name ?? (checkIn.nameKey === null ? "" : text({ key: checkIn.nameKey }));
 
+/**
+ * A check-in's description: the user's own, or a provided check-in's default in the user's
+ * language; null when it has none, so its measurements are shown instead.
+ */
+export const checkInDescription = (checkIn: CheckIn, text: RenderText): string | null =>
+  checkIn.description ??
+  (checkIn.descriptionKey === null ? null : text({ key: checkIn.descriptionKey }));
+
 type CheckInCommand =
   | "modules.biometrics.createCheckIn"
   | "modules.biometrics.editCheckIn"

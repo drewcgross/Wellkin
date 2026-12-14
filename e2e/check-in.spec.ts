@@ -20,9 +20,12 @@ test.describe("check-in", () => {
       "Recovery check-in",
     ]);
     await expect(page.getByRole("main")).not.toContainText(/missed|overdue|streak|complete/i);
+    // A provided check-in is described by its default until the user describes it.
+    await expect(checkIns.getByText("Everyday measurements")).toBeVisible();
     await expectNoAxeViolations(page);
 
-    // Configure: the daily check-in also records body fat and waist.
+    // Configure: the daily check-in also records body fat and waist, and loses its description,
+    // so its measurements show in its place.
     // Its actions sit in its ⋯ menu, reachable by keyboard.
     await page.getByRole("button", { name: "Actions for Daily check-in", exact: true }).focus();
     await page.keyboard.press("Enter");
@@ -34,6 +37,9 @@ test.describe("check-in", () => {
       await editor.getByRole("combobox", { name: "Add a measurement" }).selectOption(name);
       await editor.getByRole("button", { name: "Add" }).click();
     }
+    const description = editor.getByRole("textbox", { name: "Description (optional)" });
+    await expect(description).toHaveValue("Everyday measurements");
+    await description.fill("");
     await expectNoAxeViolations(page);
     await editor.getByRole("button", { name: "Save check-in" }).click();
     await expect(

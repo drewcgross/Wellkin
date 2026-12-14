@@ -25,6 +25,10 @@ export const PROVIDED_CHECK_INS: readonly {
 export const providedNameKey = (provided: ProvidedCheckIn) =>
   `modules.biometrics.checkIn.${provided}` as const;
 
+/** The UI text key of a provided check-in's default description. */
+export const providedDescriptionKey = (provided: ProvidedCheckIn) =>
+  `modules.biometrics.checkIn.${provided}.description` as const;
+
 /**
  * The provided check-ins as this deployment configures its catalogue: a member the catalogue does
  * not hold is left out, so a check-in never offers a measure the user cannot record.

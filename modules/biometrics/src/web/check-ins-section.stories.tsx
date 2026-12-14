@@ -85,7 +85,7 @@ const meta = preview.meta({
   beforeEach: () => () => toast.dismissAll(),
 });
 
-// A new user's provided check-ins, each with its measures, to start or edit. Nothing is due.
+// A new user's provided check-ins, each described by its default, to start or edit. Nothing is due.
 export const Provided = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api());
@@ -99,12 +99,16 @@ export const Provided = meta.story({
     await expect(canvas.getByRole("heading", { level: 2, name: "Check-ins" })).toHaveStyle({
       color: tokenTextColour("text-text-strong"),
     });
-    const weeklyMeasures = canvas.getByRole("list", { name: "Measurements in Weekly check-in" });
+    for (const description of [
+      "Everyday measurements",
+      "Longer-term tracking",
+      "How your body is recovering",
+    ]) {
+      await expect(canvas.getByText(description)).toBeVisible();
+    }
     await expect(
-      within(weeklyMeasures)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["Weight", "Body fat", "Waist", "Hips"]);
+      canvas.queryByRole("list", { name: "Measurements in Weekly check-in" }),
+    ).toBeNull();
     // Each check-in's actions sit in its ⋯ menu; the first can't move up, the last can't move down.
     await userEvent.click(canvas.getByRole("button", { name: "Actions for Daily check-in" }));
     await expect(menuItems(await screen.findByRole("menu"))).toEqual([
@@ -183,7 +187,7 @@ export const Delete = meta.story({
   },
 });
 
-// A user who deleted every check-in sees how to make one; a renamed one shows the user's name.
+// A user who deleted every check-in sees how to make one.
 export const Empty = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([]));
@@ -198,12 +202,28 @@ export const Empty = meta.story({
   },
 });
 
+// The user's own check-ins: one described in the user's words, one listing its measurements as it
+// has no description, and one with neither.
 export const Renamed = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(...api([checkInOf("After a run", ["weight", "waist"]), checkInOf("Evenings", [])]));
+    msw.use(
+      ...api([
+        checkInOf("Before bed", ["weight"], "Winding down"),
+        checkInOf("After a run", ["weight", "waist"]),
+        checkInOf("Evenings", []),
+      ]),
+    );
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "After a run" })).toBeVisible();
+    await expect(canvas.getByText("Winding down")).toBeVisible();
+    await expect(canvas.queryByRole("list", { name: "Measurements in Before bed" })).toBeNull();
+    const afterARun = canvas.getByRole("list", { name: "Measurements in After a run" });
+    await expect(
+      within(afterARun)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Weight", "Waist"]);
     await expect(canvas.getByText("No measurements yet")).toBeVisible();
   },
 });

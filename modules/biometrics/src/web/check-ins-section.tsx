@@ -3,7 +3,13 @@ import { useClient } from "@wellkin/client";
 import { ButtonLink, PageLoad, type PageQuery, toast, useText } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
+import {
+  type CheckIn,
+  checkInDescription,
+  checkInName,
+  checkInsQuery,
+  useCheckInCommand,
+} from "./check-ins-query.ts";
 import { type Measure, namedMembers } from "./display.ts";
 import {
   MeasureSetEmpty,
@@ -92,6 +98,7 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
             key={checkIn.id}
             kind="checkIn"
             name={name}
+            description={checkInDescription(checkIn, text)}
             members={namedMembers(checkIn.members, measures, text)}
             renderPrimaryAction={(nameId) => (
               <ButtonLink
