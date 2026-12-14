@@ -77,7 +77,7 @@ export const OnHome = meta.story({
 export const OnModulePage = meta.story({
   args: { path: "/biometrics/measures/waist" },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Measures" });
+    await canvas.findByRole("heading", { level: 1, name: "Measures" }, { timeout: 5000 });
     await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
     await expect(within(tabs).getByRole("link", { name: "Measures" })).toHaveAttribute(
@@ -98,7 +98,8 @@ export const OnModulePage = meta.story({
 export const OnModuleOverview = meta.story({
   args: { path: "/biometrics" },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
+    // The layout and the page load lazily, one after the other; the first visit compiles both.
+    await canvas.findByRole("heading", { level: 1, name: "Biometrics" }, { timeout: 5000 });
     const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
     await expect(within(tabs).getByRole("link", { name: "Overview" })).toHaveAttribute(
       "aria-current",
