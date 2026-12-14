@@ -8,7 +8,7 @@ import { isDerived, isRecorded, type Measure, measureDescription, measureName } 
 import { RecordedSummary } from "./measure-summary.tsx";
 import { editMeasurePath, RECORD_PATH } from "./paths.ts";
 import { QuickLog } from "./quick-log.tsx";
-import { ReadingsByDay } from "./readings-by-day.tsx";
+import { ReadingsTable } from "./readings-table.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
@@ -67,7 +67,7 @@ export function MeasureDetail({ measure, measures, prefs }: MeasureDetailProps) 
             <RecordedSummary key={`summary-${measure.id}`} measure={measure} prefs={prefs} />
             {/* Keyed so switching measure starts a fresh draft. */}
             <QuickLog key={measure.id} measure={measure} prefs={prefs} />
-            <ReadingsByDay measure={measure} prefs={prefs} />
+            <ReadingsTable measure={measure} prefs={prefs} />
           </>
         )
       )}

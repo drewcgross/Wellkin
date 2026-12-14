@@ -3,13 +3,13 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, fixedClock } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
 import { RecordedSummary } from "./measure-summary.tsx";
-import { ReadingsByDay } from "./readings-by-day.tsx";
+import { ReadingsTable } from "./readings-table.tsx";
 
 // A custom scale whose bounds changed from 0–5 to 0–10 (spec #51, ADR 0007): the chart shows only
 // readings under the current definition and says earlier ones exist; the readings list labels
@@ -42,7 +42,7 @@ function Detail() {
           <TextProvider render={renderText}>
             <div className="flex flex-col gap-6">
               <RecordedSummary measure={SHOULDER} prefs={prefs} />
-              <ReadingsByDay measure={SHOULDER} prefs={prefs} />
+              <ReadingsTable measure={SHOULDER} prefs={prefs} />
             </div>
           </TextProvider>
         </ClockProvider>
@@ -82,9 +82,10 @@ export const Default = meta.story({
     await expect(within(readings).getAllByText(/Earlier scale/)).toHaveLength(1);
 
     // An earlier reading is corrected on the scale it was rated on.
-    const button = label.closest("button");
-    if (!button) throw new Error("The earlier reading opens its editor");
-    await userEvent.click(button);
+    const row = label.closest("tr");
+    if (!row) throw new Error("The earlier reading has a row");
+    await userEvent.click(within(row).getByRole("button", { name: /^Actions for / }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Correct" }));
     const value = await within(readings).findByRole("textbox", { name: "Shoulder discomfort" });
     await expect(value).toHaveValue("4");
     await userEvent.clear(value);
