@@ -9,6 +9,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: E2E_WEB_URL, trace: "retain-on-failure" },
+  // Without motion, as the app is under prefers-reduced-motion: axe then never scans a toast
+  // mid-fade (a 5s success toast fading out raced check-in.spec's colour-contrast check).
+  use: { baseURL: E2E_WEB_URL, trace: "retain-on-failure", reducedMotion: "reduce" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });
