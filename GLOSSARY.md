@@ -18,7 +18,7 @@ _Avoid_: Account, profile, member
 
 **Measure**:
 A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measures; a user can also create their own custom measures, which belong only to them.
-_Avoid_: Metric, biometric, stat, concept
+_Avoid_: Metric, measurement, biometric, stat, concept
 
 **Measure definition**:
 How a measure is assessed: its value type and what gives a value meaning, such as its unit or a scale's bounds. A measure has one or more definitions over time; changing how it is assessed adds a new definition instead of changing the meaning of earlier readings.
@@ -34,7 +34,7 @@ _Avoid_: Entry, log, data point, observation
 
 **Recording**:
 One occasion on which a user records one or more readings together. It carries when they were collected and an optional note describing the circumstances.
-_Avoid_: Session, entry, submission
+_Avoid_: Session, entry, submission, collection event
 
 **Correction**:
 Changing a reading or recording that was recorded inaccurately. It is not a new reading; earlier versions are kept as history.
