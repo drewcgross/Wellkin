@@ -63,7 +63,7 @@ export const coreCatalogue = {
   "core.chart.goal": "Goal",
   "core.chart.valueOn": "{value} on {date}",
   "core.chart.notRecordedYet": "Not recorded yet",
-  "core.chart.noneInRange": "No readings in the last {range}. Latest: {value} on {date}",
+  "core.chart.noneInRange": "No readings in the last {range}. Last: {value} · {date}",
 } as const;
 
 export type CoreCatalogue = typeof coreCatalogue;

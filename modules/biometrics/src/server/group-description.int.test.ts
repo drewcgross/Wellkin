@@ -2,6 +2,7 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { biometricsServer } from "../../server.ts";
+import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
 
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
@@ -38,7 +39,7 @@ describe("a tracking group's description", () => {
     ]);
   });
 
-  test("may be up to 120 characters once trimmed; longer is refused", async () => {
+  test("may be up to its maximum length once trimmed; longer is refused", async () => {
     const user = await ctx.createUser();
     const create = (description: string) =>
       ctx.dispatcher.invoke(
@@ -47,8 +48,10 @@ describe("a tracking group's description", () => {
         ctx.as.user(user.id),
       );
 
-    expect(await create(` ${"a".repeat(120)} `)).toMatchObject({ ok: true });
-    expect(await create("a".repeat(121))).toMatchObject({
+    expect(await create(` ${"a".repeat(GROUP_DESCRIPTION_MAX_LENGTH)} `)).toMatchObject({
+      ok: true,
+    });
+    expect(await create("a".repeat(GROUP_DESCRIPTION_MAX_LENGTH + 1))).toMatchObject({
       ok: false,
       error: { code: "invalid_input" },
     });
@@ -157,7 +160,12 @@ describe("a check-in's description", () => {
     expect(
       await ctx.dispatcher.invoke(
         "modules.biometrics.createCheckIn",
-        { id: ctx.ids.next(), name: "Long", members: [], description: "a".repeat(121) },
+        {
+          id: ctx.ids.next(),
+          name: "Long",
+          members: [],
+          description: "a".repeat(GROUP_DESCRIPTION_MAX_LENGTH + 1),
+        },
         ctx.as.user(user.id),
       ),
     ).toMatchObject({ ok: false, error: { code: "invalid_input" } });
@@ -176,5 +184,24 @@ describe("a check-in's description", () => {
 
     expect(await create("After dinner")).toMatchObject({ ok: true, meta: { outcome: "replayed" } });
     expect(await create("Before bed")).toMatchObject({ ok: false, error: { code: "conflict" } });
+  });
+
+  test("a retried create replays whether no description is left out or sent empty", async () => {
+    const user = await ctx.createUser();
+    const id = ctx.ids.next();
+    const create = (input: object) =>
+      ctx.dispatcher.invoke(
+        "modules.biometrics.createCheckIn",
+        { id, name: "Evenings", members: [], ...input },
+        ctx.as.user(user.id),
+      );
+    await create({});
+
+    expect(await create({ description: "" })).toMatchObject({
+      ok: true,
+      value: { description: null },
+      meta: { outcome: "replayed" },
+    });
+    expect(await create({})).toMatchObject({ ok: true, meta: { outcome: "replayed" } });
   });
 });

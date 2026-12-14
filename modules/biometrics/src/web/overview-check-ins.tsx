@@ -86,7 +86,7 @@ export function CheckInPills({
 }
 
 /**
- * A check-in's pill: its name, then its description, or its measures when it has none; the whole
+ * A check-in's pill: its name, then its description, or its measurements when it has none; the whole
  * pill starts it, so its accessible name is all it shows.
  */
 function CheckInPill({ checkIn, measures }: { checkIn: CheckIn; measures: readonly Measure[] }) {

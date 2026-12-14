@@ -8,9 +8,9 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
 import { MAX_TRACKING_GROUPS, TOO_MANY } from "../limits.ts";
-import { nextPosition } from "./measure-set.ts";
+import { type CreatedSet, holdsCreated, nextPosition } from "./measure-set.ts";
 import { assertMembers } from "./members.ts";
-import { replayOrConflict, sameMembers } from "./replay.ts";
+import { replayOrConflict } from "./replay.ts";
 import { MemberRule } from "./rules.ts";
 import { trackingGroup } from "./schema.ts";
 import {
@@ -28,7 +28,7 @@ export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
   return defineCapability({
     id: "modules.biometrics.createTrackingGroup",
     kind: "command",
-    description: `Create a tracking group for the user: a name, an optional description and the measures in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome \`replayed\`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation \`${MemberRule.UnknownMeasure}\` on \`members.<index>\` for a measure the user cannot see, and \`${TOO_MANY}\` on \`id\` when the user already has ${MAX_TRACKING_GROUPS} tracking groups.`,
+    description: `Create a tracking group for the user: a name, an optional description and the measurements in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome \`replayed\`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation \`${MemberRule.UnknownMeasure}\` on \`members.<index>\` for a measurement the user cannot see, and \`${TOO_MANY}\` on \`id\` when the user already has ${MAX_TRACKING_GROUPS} tracking groups.`,
     input: z.strictObject({
       id: z.uuidv7().meta({ description: "A UUIDv7 the client makes for the new tracking group." }),
       name: trackingGroupName,
@@ -36,7 +36,7 @@ export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
       members: trackingGroupMembers,
     }),
     output: trackingGroupOutput,
-    async handler(ctx, { id, name, description = "", members }) {
+    async handler(ctx, { id, name, description, members }) {
       const [existing] = await ctx.db.select().from(trackingGroup).where(eq(trackingGroup.id, id));
       if (existing) return replayed(ctx, existing, { name, description, members });
 
@@ -49,7 +49,8 @@ export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
           id,
           userId: ctx.userId,
           name,
-          description,
+          // Left out, the description was never given: null, unlike an empty one the user chose.
+          description: description ?? null,
           members,
           position,
           createdAt: now,
@@ -66,20 +67,11 @@ export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
   });
 }
 
-function replayed(
-  ctx: CapabilityContext<"user">,
-  row: TrackingGroupRow,
-  sent: { name: string; description: string; members: readonly string[] },
-) {
+function replayed(ctx: CapabilityContext<"user">, row: TrackingGroupRow, sent: CreatedSet) {
   return replayOrConflict(
     ctx,
     { ownerId: row.userId, what: TRACKING_GROUP.what },
-    () =>
-      row.deletedAt === null &&
-      row.version === 1 &&
-      row.name === sent.name &&
-      (row.description ?? "") === sent.description &&
-      sameMembers(row.members, sent.members),
+    () => holdsCreated(row, sent),
     () => trackingGroupFrom(row),
   );
 }

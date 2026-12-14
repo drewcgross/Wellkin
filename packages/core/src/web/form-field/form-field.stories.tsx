@@ -101,16 +101,16 @@ export const UnitInside = meta.story({
 // Context for the value, such as the last one recorded, is shown beside the label, at the
 // field's end, and read with the field before its hint.
 export const WithContext = meta.story({
-  args: { context: "Latest: 81.6 kg · Feb 27, 2026" },
+  args: { context: "Last: 81.6 kg · Feb 27, 2026" },
   play: async ({ canvas }) => {
     const input = canvas.getByRole("textbox", { name: "Weight" });
     const label = canvas.getByText("Weight").getBoundingClientRect();
-    const context = canvas.getByText("Latest: 81.6 kg · Feb 27, 2026").getBoundingClientRect();
+    const context = canvas.getByText("Last: 81.6 kg · Feb 27, 2026").getBoundingClientRect();
     await expect(context.bottom).toBeLessThanOrEqual(input.getBoundingClientRect().top);
     await expect(context.top).toBeLessThan(label.bottom);
     await expect(Math.round(context.right)).toBe(Math.round(input.getBoundingClientRect().right));
     await expect(input).toHaveAccessibleDescription(
-      "Latest: 81.6 kg · Feb 27, 2026 Your weight this morning.",
+      "Last: 81.6 kg · Feb 27, 2026 Your weight this morning.",
     );
     await expect(input).toHaveValue("");
   },

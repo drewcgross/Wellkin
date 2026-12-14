@@ -3,7 +3,6 @@ export const sheetMessages = {
   "modules.biometrics.sheet.checkInHint": "Record whichever measurements you have today.",
   "modules.biometrics.sheet.measurements": "Measurements",
   "modules.biometrics.sheet.empty": "Add the measurements you want to record.",
-  "modules.biometrics.sheet.addMeasurement": "Add a measurement",
   "modules.biometrics.sheet.latest": "Last: {value} · {date}",
   "modules.biometrics.sheet.when": "When",
   "modules.biometrics.sheet.now": "Now",

@@ -107,12 +107,12 @@ export interface MeasureSetOrder {
 interface MeasureSetRowProps {
   kind: MeasureSetKind;
   name: string;
-  /** What the set is for, in the user's words; without one, its measures are listed instead. */
+  /** What the set is for, in the user's words; without one, its measurements are listed instead. */
   description: string | null;
   /** The set's measures, in its order (`namedMembers`). */
   members: readonly { id: string; name: string }[];
   /**
-   * The set's one main action, full width under its measures. Its label stays fixed, so it takes
+   * The set's one main action, full width under its measurements. Its label stays fixed, so it takes
    * the id of the set's name to be described by.
    */
   renderPrimaryAction: (nameId: string) => ReactNode;
@@ -123,8 +123,8 @@ interface MeasureSetRowProps {
 }
 
 /**
- * A measure set in a panel: its name and ⋯ menu (Edit, Move up, Move down, Delete), its
- * description or else its measures as a list, then its main action. Delete asks first; cancelling returns focus to the ⋯ button.
+ * A group in a panel: its name and ⋯ menu (Edit, Move up, Move down, Delete), its
+ * description or else its measurements as a list, then its main action. Delete asks first; cancelling returns focus to the ⋯ button.
  */
 export function MeasureSetRow({
   kind,

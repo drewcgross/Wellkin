@@ -27,7 +27,8 @@ export interface ScaleRowProps {
  * A scale's values as a row of choices, a radio group: arrow keys move along it, choosing as they
  * go. The values share the field's width, wrapping only where a 44px value wouldn't fit. Each
  * end's meaning sits under it and describes it. Clear, between them, takes a chosen value back,
- * leaving the scale blank, as radios alone can't be unchosen.
+ * leaving the scale blank, as radios alone can't be unchosen; the scale's name describes it, so a
+ * screen reader hears which scale it clears.
  */
 export function ScaleRow({
   label,
@@ -63,7 +64,9 @@ export function ScaleRow({
       className="min-w-0"
     >
       {/* Floated, the legend shares a line with the context, as a field's label does. */}
-      <legend className="float-left font-semibold">{text(label)}</legend>
+      <legend id={`${id}-name`} className="float-left font-semibold">
+        {text(label)}
+      </legend>
       {context && (
         <p id={`${id}-context`} className="text-text-muted text-right text-sm leading-6">
           {context}
@@ -101,6 +104,7 @@ export function ScaleRow({
               {chosen && (
                 <Button
                   variant="link"
+                  aria-describedby={`${id}-name`}
                   onClick={() => {
                     onChange("");
                     // The button goes with the choice, so focus moves to the row, at its low end.

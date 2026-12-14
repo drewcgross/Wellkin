@@ -123,7 +123,7 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
           value={description}
           hint={
             {
-              key: "modules.biometrics.checkIns.descriptionHint",
+              key: "modules.biometrics.groups.descriptionHint",
               values: { limit: String(GROUP_DESCRIPTION_MAX_LENGTH) },
             } satisfies BiometricsText
           }

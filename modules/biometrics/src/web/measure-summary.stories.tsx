@@ -203,7 +203,7 @@ export const NoneInRange = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(
       await canvas.findByText(
-        `No readings in the last 3 months. Latest: 85.1 kg on ${dateOf(old.takenAt)}`,
+        `No readings in the last 3 months. Last: 85.1 kg · ${dateOf(old.takenAt)}`,
       ),
     ).toBeVisible();
     await headline(canvas, "85.1", "kg");

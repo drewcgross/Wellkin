@@ -9,7 +9,7 @@ import { MeasureSummary } from "./measure-summary.tsx";
 import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 /**
- * A derived measure's latest value and its inputs' values. Keyed by its capability id, so
+ * A derived measurement's latest value and its inputs' values. Keyed by its capability id, so
  * `invalidateReadings` refreshes it when an input reading changes.
  */
 export const derivedValueQuery = (client: WellkinClient, measure: DerivedMeasure["id"]) =>
@@ -25,7 +25,7 @@ interface DerivedProps {
 }
 
 /**
- * A derived measure's summary: its value with the value of each input reading it was calculated
+ * A derived measurement's summary: its value with the value of each input reading it was calculated
  * from, or Unavailable, naming the inputs with no reading; then, while it has a value, its change,
  * chart and range facts. There is no Record action and no readings list: a derived measure has no
  * readings of its own.

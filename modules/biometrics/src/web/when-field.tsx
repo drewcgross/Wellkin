@@ -3,13 +3,13 @@ import { useId, useRef } from "react";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 import type { Draft } from "./recording-draft.ts";
 
-type CollectedAt = Pick<Draft, "setWhen" | "date" | "time">;
+type RecordedAt = Pick<Draft, "setWhen" | "date" | "time">;
 
-export interface CollectionTimeProps {
-  value: CollectedAt;
+export interface WhenFieldProps {
+  value: RecordedAt;
   /** Shown on the date field. */
   error: FieldErrors[string];
-  onChange: (change: Partial<CollectedAt>) => void;
+  onChange: (change: Partial<RecordedAt>) => void;
 }
 
 /**
@@ -17,7 +17,7 @@ export interface CollectionTimeProps {
  * required date and an optional time; Use now goes back, keeping what was typed should the user
  * change it again.
  */
-export function CollectionTime({ value, error, onChange }: CollectionTimeProps) {
+export function WhenField({ value, error, onChange }: WhenFieldProps) {
   const say = useBiometricsText();
   const id = useId();
   // Set by Change, so the date field takes focus once it renders.

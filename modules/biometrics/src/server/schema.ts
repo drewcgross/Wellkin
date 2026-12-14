@@ -163,7 +163,7 @@ export const reading = biometricsSchema.table(
  * A check-in (glossary): a named, ordered set of measures a user records together. A provided
  * check-in is named by `provided` until the user renames it, and described by it while
  * `description` is null (never given): an empty description is the user's choice of none. Its row
- * is kept when deleted, so it is never provided again. Members are measure ids in the user's order: a check-in only names
+ * is kept when deleted, so it is never provided again. Members are measurement ids in the user's order: a check-in only names
  * what to record, and recordings never reference it. History is kept by core's trigger.
  */
 export const checkIn = biometricsSchema.table(

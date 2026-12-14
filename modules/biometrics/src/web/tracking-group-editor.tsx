@@ -113,7 +113,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
           value={description}
           hint={
             {
-              key: "modules.biometrics.trackingGroups.descriptionHint",
+              key: "modules.biometrics.groups.descriptionHint",
               values: { limit: String(GROUP_DESCRIPTION_MAX_LENGTH) },
             } satisfies BiometricsText
           }

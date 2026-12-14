@@ -261,7 +261,7 @@ export const NoneInRange = meta.story({
   ),
   play: async ({ canvas, canvasElement }) => {
     await expect(
-      canvas.getByText("No readings in the last month. Latest: 82.4 kg on Nov 20, 2025"),
+      canvas.getByText("No readings in the last month. Last: 82.4 kg · Nov 20, 2025"),
     ).toBeVisible();
     await expect(canvasElement.querySelector("svg")).toBeNull();
   },

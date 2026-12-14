@@ -3,7 +3,6 @@ import { useClient } from "@wellkin/client";
 import {
   type ChartRange,
   DEFAULT_CHART_RANGE,
-  formatDateAsOf,
   formatDateRangeAsOf,
   formatQuantity,
   rangeWindow,
@@ -34,7 +33,7 @@ import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText, WORD_SPACE } from "./biometrics-text.ts";
+import { type Prefs, useBiometricsText, useTakenOn, WORD_SPACE } from "./biometrics-text.ts";
 
 interface RecordedSummaryProps {
   measure: RecordedMeasure;
@@ -99,6 +98,7 @@ export function MeasureSummary({
   const client = useClient();
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
   const now = useClock().now();
+  const date = useTakenOn(prefs.timeZone);
   const span = rangeWindow(range, now, prefs.timeZone);
   const points = useQuery({
     ...metricValuesQuery(client, measure, span.from?.toISOString()),
@@ -131,7 +131,6 @@ export function MeasureSummary({
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
   const chart = { scale, from: span.from, to, timeZone: prefs.timeZone };
   const summary = points.data ? rangeSummary(points.data, scale, prefs.timeZone) : null;
-  const date = (iso: string) => formatDateAsOf(new Date(iso), prefs.timeZone, now);
   const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
 
   return (
