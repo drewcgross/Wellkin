@@ -373,7 +373,7 @@
         "tags": [
           "core"
         ],
-        "description": "List every metric the user's wellness modules offer: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`).",
+        "description": "List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`).",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -415,19 +415,24 @@
                               },
                               "name": {
                                 "type": "string",
-                                "description": "Display name in the user's language."
+                                "description": "Display name in the user's language, or the user's own."
                               },
                               "dimension": {
-                                "type": "string",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
                                 "enum": [
                                   "mass",
                                   "length",
-                                  "percent"
-                                ]
+                                  "percent",
+                                  null
+                                ],
+                                "description": "What the values measure; null for a scale metric, whose values are whole numbers within its limits."
                               },
                               "canonicalUnit": {
                                 "type": "string",
-                                "description": "The unit every value is in."
+                                "description": "The unit every value is in; `scale:<min>-<max>` for a scale metric."
                               },
                               "precision": {
                                 "type": "object",

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { DEV_USER_HEADER } from "../http/headers.ts";
 import { capabilityPath } from "../http/openapi.ts";
+import type { DeclaredMetric } from "../metric/metric.ts";
 import type { ServerModule } from "../module/server-module.ts";
 import { createTestContext } from "./test-context.ts";
 
@@ -20,25 +21,10 @@ export function describeModuleRuntimeConformance(server: ServerModule) {
 
       const listed = await live.dispatcher.invoke("core.metrics.list", {}, live.as.user(user.id));
 
+      // A fresh user has none of their own metrics yet, so exactly the declared ones are listed.
       expect(listed).toEqual({
         ok: true,
-        value: {
-          items: (server.metrics ?? []).map((metric) => ({
-            id: metric.id,
-            name: server.messages[metric.name],
-            dimension: metric.dimension,
-            canonicalUnit: metric.canonicalUnit,
-            precision: metric.precision,
-            limits: metric.limits
-              ? {
-                  min: { value: metric.limits.min, unit: metric.canonicalUnit },
-                  max: { value: metric.limits.max, unit: metric.canonicalUnit },
-                }
-              : null,
-            kind: metric.kind,
-            values: metric.values,
-          })),
-        },
+        value: { items: (server.metrics ?? []).map((metric) => listedAs(server, metric)) },
       });
       for (const metric of server.metrics ?? []) {
         const values = await live.dispatcher.invoke(
@@ -73,4 +59,37 @@ export function describeModuleRuntimeConformance(server: ServerModule) {
       });
     });
   });
+}
+
+/** `metric` as `core.metrics.list` should project it, from the declaration alone. */
+function listedAs(server: ServerModule, metric: DeclaredMetric) {
+  const name = typeof metric.name === "string" ? server.messages[metric.name] : metric.name.text;
+  if ("scale" in metric) {
+    const unit = `scale:${metric.scale.min}-${metric.scale.max}`;
+    return {
+      id: metric.id,
+      name,
+      dimension: null,
+      canonicalUnit: unit,
+      precision: { [unit]: 1 },
+      limits: { min: { value: metric.scale.min, unit }, max: { value: metric.scale.max, unit } },
+      kind: "level",
+      values: metric.values,
+    };
+  }
+  return {
+    id: metric.id,
+    name,
+    dimension: metric.dimension,
+    canonicalUnit: metric.canonicalUnit,
+    precision: metric.precision,
+    limits: metric.limits
+      ? {
+          min: { value: metric.limits.min, unit: metric.canonicalUnit },
+          max: { value: metric.limits.max, unit: metric.canonicalUnit },
+        }
+      : null,
+    kind: metric.kind,
+    values: metric.values,
+  };
 }
