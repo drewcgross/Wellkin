@@ -68,3 +68,16 @@ export function convertQuantity<U extends Unit>(quantity: Quantity, to: U): Quan
   if (from === to) return { value: quantity.value, unit: to };
   return { value: fromBase(toBase(quantity.value, UNITS[from]), UNITS[to]), unit: to };
 }
+
+/**
+ * Converts a difference between two values, such as a chart's minimum span, to another unit of
+ * the same dimension: a span has no zero point, so 1 °C of difference is 1.8 °F, not 33.8 °F.
+ */
+export function convertDifference<U extends Unit>(difference: Quantity, to: U): Quantity<U> {
+  const from = difference.unit;
+  if (!isUnit(from) || UNITS[from].dimension !== UNITS[to].dimension) {
+    throw new Error(`Cannot convert ${from} to ${to}`);
+  }
+  const base = toBase(difference.value, UNITS[from]) - toBase(0, UNITS[from]);
+  return { value: fromBase(base, UNITS[to]) - fromBase(0, UNITS[to]), unit: to };
+}

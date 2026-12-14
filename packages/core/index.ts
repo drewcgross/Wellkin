@@ -32,7 +32,7 @@ export {
   SPARKLINE_DAYS,
   sparklineWindow,
 } from "./src/chart/range.ts";
-export { convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
+export { convertDifference, convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
 export { quantityDisplay } from "./src/units/display.ts";
 export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";

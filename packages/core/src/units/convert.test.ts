@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { convertQuantity, dimensionOf } from "../../index.ts";
+import { convertDifference, convertQuantity, dimensionOf } from "../../index.ts";
 
 describe("convertQuantity", () => {
   test("converts pounds to kilograms using the exact definition", () => {
@@ -75,6 +75,26 @@ describe("convertQuantity", () => {
   test("refuses to convert between the new dimensions", () => {
     expect(() => convertQuantity({ value: 60, unit: "bpm" }, "breaths-per-min")).toThrow(
       "Cannot convert bpm to breaths-per-min",
+    );
+  });
+});
+
+describe("convertDifference", () => {
+  test("converts a temperature span without the offset", () => {
+    expect(convertDifference({ value: 1, unit: "celsius" }, "fahrenheit").value).toBeCloseTo(
+      1.8,
+      12,
+    );
+    expect(convertDifference({ value: 9, unit: "fahrenheit" }, "celsius").value).toBe(5);
+  });
+
+  test("converts a span of a unit with no offset as a quantity", () => {
+    expect(convertDifference({ value: 2, unit: "kg" }, "lb").value).toBeCloseTo(4.409, 3);
+  });
+
+  test("refuses to convert between dimensions", () => {
+    expect(() => convertDifference({ value: 1, unit: "kg" }, "cm")).toThrow(
+      "Cannot convert kg to cm",
     );
   });
 });
