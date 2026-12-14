@@ -10,6 +10,7 @@ import {
   sheetNamed,
   toastRegion,
   UUID_V7,
+  weekly,
 } from "./recording-sheet.fixtures.tsx";
 
 const meta = preview.meta({
@@ -274,6 +275,29 @@ export const ErrorThenRetry = meta.story({
   },
 });
 
+// The actions close the sheet: Cancel beside a count of the values filled in, Save under them.
+// Cancel leaves the page as it was and gives focus back to what opened the sheet.
+export const Actions = meta.story({
+  args: { path: "/biometrics/recordings" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("link", { name: "Record" }));
+    const sheet = await sheetNamed("New recording");
+    await expect(within(sheet).getByText("No readings entered")).toBeVisible();
+    await addMeasure(sheet, "Weight");
+    await userEvent.type(within(sheet).getByRole("textbox", { name: "Weight" }), "81.2");
+    await expect(within(sheet).getByText("1 reading entered")).toBeVisible();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByText("Showing /biometrics/recordings")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Record" })).toHaveFocus();
+    await expect(sent.recordReadings).toEqual([]);
+  },
+});
+
 // On a phone the sheet fills the screen.
 export const Phone = meta.story({
   args: { path: "/biometrics/measures/weight?record=weight" },
@@ -287,5 +311,23 @@ export const Phone = meta.story({
     await expect(sheet.getBoundingClientRect().width).toBe(window.innerWidth);
     await expect(sheet.getBoundingClientRect().height).toBe(window.innerHeight);
     await expect(within(sheet).getByRole("button", { name: "Save readings" })).toBeVisible();
+  },
+});
+
+// However many measures a check-in holds, Save stays on screen: the actions are pinned to the
+// sheet's foot while its measures scroll.
+export const PhoneActionsReachable = meta.story({
+  args: { path: `/biometrics?checkIn=${weekly?.id}` },
+  globals: { viewport: { value: "mobile1" } },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async () => {
+    const sheet = await sheetNamed("Weekly check-in");
+    await waitFor(() => expect(sheet.getBoundingClientRect().top).toBe(0));
+    const save = within(sheet).getByRole("button", { name: "Save readings" });
+    await expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    const cancel = within(sheet).getByRole("button", { name: "Cancel" });
+    await expect(cancel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 });

@@ -26,18 +26,22 @@ export interface RecordingSheetFormProps {
   prefs: Prefs;
   /** Called once the server confirms. */
   onRecorded: (recording: Recording) => void;
+  /** Cancel was chosen: nothing is recorded and the owner closes the sheet. */
+  onCancel: () => void;
 }
 
 /**
  * The recording sheet's form: an input per measure, each starting blank, one collection time (now
  * unless changed) and one optional note, recorded together as one recording. Save counts the
- * values filled in; blank ones are not recorded.
+ * values filled in; blank ones are not recorded. The actions stay pinned to the sheet's foot
+ * while the measures scroll, so Save is in reach however many there are.
  */
 export function RecordingSheetForm({
   setup,
   measures,
   prefs,
   onRecorded,
+  onCancel,
 }: RecordingSheetFormProps) {
   const text = useText();
   const say = useBiometricsText();
@@ -62,7 +66,7 @@ export function RecordingSheetForm({
   return (
     <form
       noValidate
-      className="flex flex-col gap-6"
+      className="flex min-h-full flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         submit(draft);
@@ -95,7 +99,7 @@ export function RecordingSheetForm({
         ) : (
           <div>
             <Button
-              variant="secondary"
+              variant="link"
               onClick={() => {
                 focusNote.current = true;
                 setNoteShown(true);
@@ -106,18 +110,29 @@ export function RecordingSheetForm({
             </Button>
           </div>
         )}
-        <div className="flex flex-col gap-2">
-          <Button type="submit" disabled={saving} className="self-start">
+      </fieldset>
+      {/* Sticky past the scrolling body's padding, so it meets the sheet's edge. */}
+      <div className="bg-surface sticky -bottom-6 -mx-6 mt-auto -mb-6 px-6 pb-6">
+        <div className="border-border flex flex-col gap-3 border-t pt-4">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-text-muted text-sm">
+              {say({ key: "modules.biometrics.sheet.entered", values: { count } })}
+            </p>
+            <Button variant="link" disabled={saving} onClick={onCancel}>
+              {text({ key: "core.actions.cancel" })}
+            </Button>
+          </div>
+          <Button type="submit" disabled={saving} className="w-full">
             {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
             {saving
               ? text({ key: "core.actions.saving" })
               : say({ key: "modules.biometrics.sheet.save", values: { count } })}
           </Button>
-          <p className="text-text-muted text-sm">
+          <p className="text-text-muted text-center text-sm">
             {say({ key: "modules.biometrics.sheet.blankSkipped" })}
           </p>
         </div>
-      </fieldset>
+      </div>
     </form>
   );
 }

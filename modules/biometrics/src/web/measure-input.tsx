@@ -1,6 +1,6 @@
 import { quantityDisplay, type TextDescriptor, type UnitSystem } from "@wellkin/core";
 import { FormField, useText } from "@wellkin/core/web";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { measureName, type RecordedMeasure, scaleOf } from "./display.ts";
 import { valueInput } from "./reading-fields.ts";
 import { scaleChoices } from "./scale-choice.ts";
@@ -15,6 +15,8 @@ export interface MeasureInputProps {
   /** Shown with the input and read first in its description: the latest reading. */
   context: string;
   onChange: (value: string) => void;
+  /** A control for the measure itself (e.g. removing it from the sheet), level with the input. */
+  action?: ReactNode;
   /** The control that takes focus when the measure is added. */
   ref?: Ref<HTMLInputElement>;
 }
@@ -31,6 +33,7 @@ export function MeasureInput({
   error,
   context,
   onChange,
+  action,
   ref,
 }: MeasureInputProps) {
   const text = useText();
@@ -48,16 +51,18 @@ export function MeasureInput({
         error={error}
         context={context === "" ? undefined : context}
         onChange={onChange}
+        action={action}
       />
     );
   }
   return (
     <FormField
       ref={ref}
-      className="w-full max-w-60"
+      className="w-full"
       label={measureName(measure)}
       context={context === "" ? undefined : context}
       {...valueInput(measure, quantityDisplay(measure, unitSystem), text)}
+      action={action}
       autoComplete="off"
       value={value}
       error={error}

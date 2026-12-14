@@ -23,7 +23,12 @@ test.describe("check-in", () => {
     await expectNoAxeViolations(page);
 
     // Configure: the daily check-in also records body fat and waist.
-    await page.getByRole("link", { name: "Edit Daily check-in" }).click();
+    // Its actions sit in its ⋯ menu, reachable by keyboard.
+    await page.getByRole("button", { name: "Actions for Daily check-in", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "Edit" })).toBeFocused();
+    await expectNoAxeViolations(page);
+    await page.keyboard.press("Enter");
     const editor = page.getByRole("form", { name: "Edit check-in" });
     for (const name of ["Body fat", "Waist"]) {
       await editor.getByRole("combobox", { name: "Add a measure" }).selectOption(name);

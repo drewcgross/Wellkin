@@ -22,6 +22,7 @@ test.describe("record several measures", () => {
     await form.getByRole("textbox", { name: "Body fat" }).fill("19.5");
     await form.getByRole("button", { name: "Add a note" }).click();
     await form.getByRole("textbox", { name: "Note (optional)" }).fill("After the run");
+    await expect(form.getByText("2 readings entered")).toBeVisible();
     await expect(form.getByText("Measures left blank won't be recorded.")).toBeVisible();
     await expectNoAxeViolations(page);
     await form.getByRole("button", { name: "Save 2 readings" }).click();
@@ -50,5 +51,25 @@ test.describe("record several measures", () => {
     const first = readingRows(bodyFat.getByRole("region", { name: "Readings" })).first();
     await expect(first).toContainText("19.5%");
     await expect(first).toContainText("After the run");
+  });
+
+  test("on a phone the actions stay in reach, and Cancel records nothing", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/biometrics/recordings");
+    await page.getByRole("link", { name: "Record", exact: true }).click();
+    const form = recordingSheet(page, "New recording");
+    for (const name of ["Weight", "Body fat", "Waist", "Hips"]) {
+      await form.getByRole("combobox", { name: "Add a measure" }).selectOption(name);
+      await form.getByRole("button", { name: "Add", exact: true }).click();
+    }
+    await form.getByRole("textbox", { name: "Weight" }).fill("70.1");
+    await expect(form.getByRole("button", { name: "Save 1 reading" })).toBeInViewport();
+    await expect(form.getByRole("button", { name: "Cancel" })).toBeInViewport();
+    await expectNoAxeViolations(page);
+
+    await form.getByRole("button", { name: "Cancel" }).click();
+    await expect(form).toBeHidden();
+    await expect(page.getByRole("link", { name: "Record", exact: true })).toBeFocused();
+    await expect(page.getByRole("region", { name: /Notifications/ })).not.toContainText("saved");
   });
 });

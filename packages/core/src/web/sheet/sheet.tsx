@@ -53,16 +53,21 @@ export function Sheet({ title, onClose, children }: SheetProps) {
       }}
       className={[
         "bg-surface text-text fixed inset-0 m-0 flex h-dvh max-h-dvh w-full max-w-full flex-col p-0",
-        "backdrop:bg-text/50 sm:left-auto sm:max-w-lg sm:shadow-lg",
+        "backdrop:bg-text/50 sm:left-auto sm:max-w-xl sm:shadow-lg xl:max-w-2xl",
         "motion-safe:transition-transform motion-safe:duration-200",
         "starting:translate-y-8 sm:starting:translate-x-8 sm:starting:translate-y-0",
       ].join(" ")}
     >
-      <div className="border-border flex items-center justify-between gap-4 border-b px-6 py-3">
-        <h2 id={`${id}-title`} className="text-text-strong text-xl font-bold">
+      <div className="flex items-start justify-between gap-4 px-6 pt-6">
+        <h2 id={`${id}-title`} className="text-text-strong text-3xl font-bold">
           {title}
         </h2>
-        <Button variant="secondary" className="px-0" aria-label={text(CLOSE)} onClick={onClose}>
+        <Button
+          variant="link"
+          className="text-text-muted hover:text-text -mt-1 -mr-3 shrink-0"
+          aria-label={text(CLOSE)}
+          onClick={onClose}
+        >
           <X aria-hidden className="size-5" />
         </Button>
       </div>

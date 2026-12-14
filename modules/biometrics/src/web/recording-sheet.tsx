@@ -90,6 +90,7 @@ function OpenSheet({ request, onClose }: OpenSheetProps) {
               } satisfies BiometricsText);
               onClose();
             }}
+            onCancel={onClose}
           />
         )}
       </PageLoad>

@@ -4,6 +4,7 @@ import { expectNoAxeViolations } from "./axe.ts";
 import {
   biometricsTab,
   catalogueOfAll,
+  groupAction,
   openFilters,
   readingRows,
   recordFromDetail,
@@ -101,7 +102,7 @@ test.describe("custom measure", () => {
       /Water \(glasses\).*3/,
     );
     await page.goto("/biometrics/check-ins");
-    await page.getByRole("button", { name: `Delete ${own}` }).click();
+    await groupAction(page, own, "Delete");
     await page
       .getByRole("alertdialog", { name: `Delete ${own}?` })
       .getByRole("button", { name: "Delete" })
