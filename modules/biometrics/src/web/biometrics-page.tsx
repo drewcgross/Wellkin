@@ -2,11 +2,11 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { History, Layers, ListChecks, Plus } from "lucide-react";
+import { History, Layers, ListChecks, Pencil, Plus } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { DerivedDetail } from "./derived-value.tsx";
-import { isDerived, isRecorded, type Measure } from "./display.ts";
+import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
 import { LatestReading } from "./latest-reading.tsx";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 import { measuresQuery } from "./measures-query.ts";
@@ -62,6 +62,9 @@ export function BiometricsPage() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h1 className="text-3xl">{say({ key: "modules.biometrics.name" })}</h1>
               <div className="flex flex-wrap items-center gap-4">
+                <Link to="/biometrics/measures/new" className="inline-flex min-h-11 items-center">
+                  {say({ key: "modules.biometrics.customMeasure.new" })}
+                </Link>
                 <Link
                   to="/biometrics/tracking-groups"
                   className="inline-flex min-h-11 items-center gap-1"
@@ -100,28 +103,41 @@ export function BiometricsPage() {
                   className="flex min-w-0 flex-1 flex-col gap-6"
                 >
                   <div className="flex flex-col gap-1">
-                    <h2 id="measure-detail" className="text-2xl">
-                      {text({ key: active.nameKey })}
-                    </h2>
-                    <p className="text-text-muted">{text({ key: active.descriptionKey })}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <h2 id="measure-detail" className="text-2xl">
+                        {text(measureName(active))}
+                      </h2>
+                      {active.origin === "custom" && (
+                        <Link
+                          to={`/biometrics/measures/${active.id}`}
+                          className="inline-flex min-h-11 items-center gap-1"
+                        >
+                          <Pencil aria-hidden className="size-4" />
+                          {say({ key: "modules.biometrics.customMeasure.edit" })}
+                        </Link>
+                      )}
+                    </div>
+                    {(active.origin === "standard" || active.description !== "") && (
+                      <p className="text-text-muted">{text(measureDescription(active))}</p>
+                    )}
                   </div>
-                  {isRecorded(active) ? (
-                    <>
-                      <LatestReading measure={active} prefs={prefs} />
-                      {/* Keyed so switching measure starts a fresh draft. */}
-                      <QuickLog key={active.id} measure={active} prefs={prefs} />
-                      {/* Keyed so switching measure resets the range to 3M. */}
-                      <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
-                      <ReadingsByDay measure={active} prefs={prefs} />
-                    </>
+                  {isDerived(active) ? (
+                    <DerivedDetail
+                      key={active.id}
+                      measure={active}
+                      prefs={prefs}
+                      measures={measures}
+                    />
                   ) : (
-                    isDerived(active) && (
-                      <DerivedDetail
-                        key={active.id}
-                        measure={active}
-                        prefs={prefs}
-                        measures={measures}
-                      />
+                    isRecorded(active) && (
+                      <>
+                        <LatestReading measure={active} prefs={prefs} />
+                        {/* Keyed so switching measure starts a fresh draft. */}
+                        <QuickLog key={active.id} measure={active} prefs={prefs} />
+                        {/* Keyed so switching measure resets the range to 3M. */}
+                        <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
+                        <ReadingsByDay measure={active} prefs={prefs} />
+                      </>
                     )
                   )}
                 </section>

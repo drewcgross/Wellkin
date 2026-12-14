@@ -18,7 +18,6 @@ import { unrecordableMembers } from "./recordable.ts";
 
 /** `modules.biometrics.editCheckIn`, over the catalogue as configured for this deployment. */
 export function editCheckIn(measures: readonly ConfiguredMeasure[]) {
-  const byId = new Map(measures.map((entry) => [entry.id, entry]));
   return defineCapability({
     id: "modules.biometrics.editCheckIn",
     kind: "command",
@@ -42,7 +41,7 @@ export function editCheckIn(measures: readonly ConfiguredMeasure[]) {
       const changes: CheckInChanges = {};
       if (name !== undefined) changes.name = name;
       if (members !== undefined) {
-        const violations = await unrecordableMembers(ctx, byId, members);
+        const violations = await unrecordableMembers(ctx, measures, members);
         if (violations.length > 0) {
           throw new CapabilityError(ErrorCode.RuleViolation, "A member cannot be recorded", {
             violations,

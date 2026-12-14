@@ -1,8 +1,8 @@
 import { CapabilityError, ErrorCode, type Quantity } from "@wellkin/core";
-import type { ConfiguredMeasure } from "../catalogue.ts";
 import { type DefinitionRow, definitionRule, storedValue } from "./definitions.ts";
 import {
   type RecordingCandidate,
+  type ValueRule,
   recordingViolations,
   valueViolation,
   type Violation,
@@ -27,7 +27,8 @@ export interface CheckedReading {
 }
 
 interface CheckContext {
-  byId: ReadonlyMap<string, ConfiguredMeasure>;
+  /** What each measure's values are checked against, by measure id. */
+  byId: ReadonlyMap<string, ValueRule>;
   /** Each measure's current definition, by measure id. */
   definitions: ReadonlyMap<string, DefinitionRow>;
   recording: RecordingCandidate;
@@ -36,23 +37,23 @@ interface CheckContext {
 
 /**
  * The rows `readings` are stored as, each under its measure's current definition. Fails with
- * invalid_input for a unit outside a definition's dimension (or not its scale's), then with rule_violation naming every
- * field (the recording's and each reading's) that breaks a rule.
+ * invalid_input for a unit outside a definition's dimension (or not its scale's), then with
+ * rule_violation naming every field (the recording's and each reading's) that breaks a rule.
  */
 export function checkReadings(
   readings: readonly ReadingInput[],
   { byId, definitions, recording, now }: CheckContext,
 ): CheckedReading[] {
   const located = readings.map((input, index) => {
-    const entry = byId.get(input.measure);
+    const measureRule = byId.get(input.measure);
     const definition = definitions.get(input.measure);
-    if (!entry || !definition) {
+    if (!measureRule || !definition) {
       throw new Error(`Measure ${input.measure} passed validation but has no current definition`);
     }
     return {
       input,
       definition,
-      rule: definitionRule(definition, entry),
+      rule: definitionRule(definition, measureRule),
       stored: storedValue(definition, input.value, ["readings", index, "value"]),
     };
   });

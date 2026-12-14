@@ -565,7 +565,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios). For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value), its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measures a derived measure is calculated from. Values are in the canonical unit. Listing a measure never means it is recommended.",
+        "description": "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios), then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value), its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measures a derived measure is calculated from. A standard or derived measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -599,112 +599,151 @@
                         "items": {
                           "type": "array",
                           "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "enum": [
-                                  "weight",
-                                  "height",
-                                  "neck",
-                                  "chest",
-                                  "waist",
-                                  "hips",
-                                  "upper-arm",
-                                  "forearm",
-                                  "thigh",
-                                  "calf",
-                                  "body-fat",
-                                  "muscle-mass",
-                                  "lean-body-mass",
-                                  "body-water",
-                                  "resting-heart-rate",
-                                  "systolic-blood-pressure",
-                                  "diastolic-blood-pressure",
-                                  "heart-rate-variability",
-                                  "resting-respiratory-rate",
-                                  "blood-oxygen-saturation",
-                                  "body-temperature",
-                                  "energy",
-                                  "fatigue",
-                                  "soreness",
-                                  "pain",
-                                  "perceived-stress",
-                                  "bmi",
-                                  "waist-to-height",
-                                  "waist-to-hip"
-                                ],
-                                "description": "Stable measure id, e.g. `body-fat`."
-                              },
-                              "origin": {
-                                "type": "string",
-                                "enum": [
-                                  "standard",
-                                  "custom"
-                                ],
-                                "description": "`standard` for a catalogue measure, `custom` for one the user made."
-                              },
-                              "category": {
-                                "type": "string",
-                                "enum": [
-                                  "general",
-                                  "body-circumference",
-                                  "body-composition",
-                                  "cardiovascular",
-                                  "respiratory",
-                                  "general-physiological",
-                                  "subjective",
-                                  "derived"
-                                ]
-                              },
-                              "nameKey": {
-                                "type": "string",
-                                "description": "UI text catalogue key of the measure's name."
-                              },
-                              "descriptionKey": {
-                                "type": "string",
-                                "description": "UI text catalogue key of what the measure is."
-                              },
-                              "hasReadings": {
-                                "type": "boolean",
-                                "description": "Whether the user has a reading of the measure (deleted ones aside)."
-                              },
-                              "dimension": {
-                                "type": [
-                                  "string",
-                                  "null"
-                                ],
-                                "enum": [
-                                  "mass",
-                                  "length",
-                                  "percent",
-                                  "heart-rate",
-                                  "pressure",
-                                  "time",
-                                  "respiratory-rate",
-                                  "temperature",
-                                  "count",
-                                  "body-mass-index",
-                                  "ratio",
-                                  null
-                                ],
-                                "description": "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits."
-                              },
-                              "canonicalUnit": {
-                                "type": "string",
-                                "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
-                              },
-                              "precision": {
-                                "type": "object",
-                                "additionalProperties": {
-                                  "type": "number"
-                                },
-                                "description": "Display step per unit the measure can be shown in."
-                              },
-                              "limits": {
+                            "oneOf": [
+                              {
                                 "type": "object",
                                 "properties": {
-                                  "min": {
+                                  "origin": {
+                                    "type": "string",
+                                    "enum": [
+                                      "standard"
+                                    ],
+                                    "description": "A catalogue measure, recorded or derived."
+                                  },
+                                  "category": {
+                                    "type": "string",
+                                    "enum": [
+                                      "general",
+                                      "body-circumference",
+                                      "body-composition",
+                                      "cardiovascular",
+                                      "respiratory",
+                                      "general-physiological",
+                                      "subjective",
+                                      "derived"
+                                    ]
+                                  },
+                                  "nameKey": {
+                                    "type": "string",
+                                    "description": "UI text catalogue key of the measure's name."
+                                  },
+                                  "descriptionKey": {
+                                    "type": "string",
+                                    "description": "UI text catalogue key of what the measure is."
+                                  },
+                                  "dimension": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "mass",
+                                      "length",
+                                      "percent",
+                                      "heart-rate",
+                                      "pressure",
+                                      "time",
+                                      "respiratory-rate",
+                                      "temperature",
+                                      "count",
+                                      "body-mass-index",
+                                      "ratio",
+                                      null
+                                    ],
+                                    "description": "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits."
+                                  },
+                                  "scale": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "min": {
+                                        "type": "integer"
+                                      },
+                                      "max": {
+                                        "type": "integer"
+                                      },
+                                      "lowLabelKey": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "highLabelKey": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max",
+                                      "lowLabelKey",
+                                      "highLabelKey"
+                                    ],
+                                    "description": "For a measure rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity."
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                                  },
+                                  "hasReadings": {
+                                    "type": "boolean",
+                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                                  },
+                                  "canonicalUnit": {
+                                    "type": "string",
+                                    "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
+                                  },
+                                  "precision": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": "number"
+                                    },
+                                    "description": "Display step per unit the measure can be shown in."
+                                  },
+                                  "limits": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "object",
+                                        "properties": {
+                                          "value": {
+                                            "type": "number"
+                                          },
+                                          "unit": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "unit"
+                                        ]
+                                      },
+                                      "max": {
+                                        "type": "object",
+                                        "properties": {
+                                          "value": {
+                                            "type": "number"
+                                          },
+                                          "unit": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "unit"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max"
+                                    ]
+                                  },
+                                  "minChartSpan": {
                                     "type": "object",
                                     "properties": {
                                       "value": {
@@ -719,7 +758,135 @@
                                       "unit"
                                     ]
                                   },
-                                  "max": {
+                                  "recordable": {
+                                    "type": "boolean",
+                                    "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                                  },
+                                  "inputs": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                                  }
+                                },
+                                "required": [
+                                  "origin",
+                                  "category",
+                                  "nameKey",
+                                  "descriptionKey",
+                                  "dimension",
+                                  "scale",
+                                  "id",
+                                  "hasReadings",
+                                  "canonicalUnit",
+                                  "precision",
+                                  "limits",
+                                  "minChartSpan",
+                                  "recordable",
+                                  "inputs"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "origin": {
+                                    "type": "string",
+                                    "enum": [
+                                      "custom"
+                                    ],
+                                    "description": "A measure the user made."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "The user's own name for it, as typed."
+                                  },
+                                  "description": {
+                                    "type": "string",
+                                    "description": "The user's own description, as typed; may be empty."
+                                  },
+                                  "version": {
+                                    "type": "integer",
+                                    "description": "Pass back as `expectedVersion` to edit it."
+                                  },
+                                  "dimension": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mass",
+                                      "length",
+                                      "percent",
+                                      "heart-rate",
+                                      "pressure",
+                                      "time",
+                                      "respiratory-rate",
+                                      "temperature",
+                                      "count"
+                                    ],
+                                    "description": "What the values measure."
+                                  },
+                                  "scale": {
+                                    "type": "null",
+                                    "description": "Custom measures are quantities."
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                                  },
+                                  "hasReadings": {
+                                    "type": "boolean",
+                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                                  },
+                                  "canonicalUnit": {
+                                    "type": "string",
+                                    "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
+                                  },
+                                  "precision": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": "number"
+                                    },
+                                    "description": "Display step per unit the measure can be shown in."
+                                  },
+                                  "limits": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "object",
+                                        "properties": {
+                                          "value": {
+                                            "type": "number"
+                                          },
+                                          "unit": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "unit"
+                                        ]
+                                      },
+                                      "max": {
+                                        "type": "object",
+                                        "properties": {
+                                          "value": {
+                                            "type": "number"
+                                          },
+                                          "unit": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "value",
+                                          "unit"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max"
+                                    ]
+                                  },
+                                  "minChartSpan": {
                                     "type": "object",
                                     "properties": {
                                       "value": {
@@ -733,94 +900,527 @@
                                       "value",
                                       "unit"
                                     ]
+                                  },
+                                  "recordable": {
+                                    "type": "boolean",
+                                    "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                                  },
+                                  "inputs": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                                   }
                                 },
                                 "required": [
-                                  "min",
-                                  "max"
+                                  "origin",
+                                  "name",
+                                  "description",
+                                  "version",
+                                  "dimension",
+                                  "scale",
+                                  "id",
+                                  "hasReadings",
+                                  "canonicalUnit",
+                                  "precision",
+                                  "limits",
+                                  "minChartSpan",
+                                  "recordable",
+                                  "inputs"
                                 ]
-                              },
-                              "minChartSpan": {
-                                "type": "object",
-                                "properties": {
-                                  "value": {
-                                    "type": "number"
-                                  },
-                                  "unit": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "value",
-                                  "unit"
-                                ]
-                              },
-                              "scale": {
-                                "type": [
-                                  "object",
-                                  "null"
-                                ],
-                                "properties": {
-                                  "min": {
-                                    "type": "integer"
-                                  },
-                                  "max": {
-                                    "type": "integer"
-                                  },
-                                  "lowLabelKey": {
-                                    "type": [
-                                      "string",
-                                      "null"
-                                    ]
-                                  },
-                                  "highLabelKey": {
-                                    "type": [
-                                      "string",
-                                      "null"
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "min",
-                                  "max",
-                                  "lowLabelKey",
-                                  "highLabelKey"
-                                ],
-                                "description": "For a measure rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity."
-                              },
-                              "recordable": {
-                                "type": "boolean",
-                                "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
-                              },
-                              "inputs": {
-                                "type": "array",
-                                "items": {
-                                  "type": "string"
-                                },
-                                "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                               }
-                            },
-                            "required": [
-                              "id",
-                              "origin",
-                              "category",
-                              "nameKey",
-                              "descriptionKey",
-                              "hasReadings",
-                              "dimension",
-                              "canonicalUnit",
-                              "precision",
-                              "limits",
-                              "minChartSpan",
-                              "scale",
-                              "recordable",
-                              "inputs"
                             ]
                           }
                         }
                       },
                       "required": [
                         "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/createMeasure": {
+      "post": {
+        "operationId": "modules.biometrics.createMeasure",
+        "summary": "modules.biometrics.createMeasure",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Create a custom quantity measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and the dimension of its values. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. Its readings must be finite and within broad sanity bounds for the dimension; a count is never negative. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the caller makes for the new measure. Retrying with the same id and input is safe: it creates the measure once."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Up to 80 characters; trimmed; required."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "What it measures and why it matters. Up to 500 characters; trimmed; may be empty."
+                  },
+                  "dimension": {
+                    "type": "string",
+                    "enum": [
+                      "mass",
+                      "length",
+                      "percent",
+                      "heart-rate",
+                      "pressure",
+                      "time",
+                      "respiratory-rate",
+                      "temperature",
+                      "count"
+                    ],
+                    "description": "What its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Not a derived measure's dimension (`body-mass-index`, `ratio`)."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "description",
+                  "dimension"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "custom"
+                          ],
+                          "description": "A measure the user made."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The user's own name for it, as typed."
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "The user's own description, as typed; may be empty."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to edit it."
+                        },
+                        "dimension": {
+                          "type": "string",
+                          "enum": [
+                            "mass",
+                            "length",
+                            "percent",
+                            "heart-rate",
+                            "pressure",
+                            "time",
+                            "respiratory-rate",
+                            "temperature",
+                            "count"
+                          ],
+                          "description": "What the values measure."
+                        },
+                        "scale": {
+                          "type": "null",
+                          "description": "Custom measures are quantities."
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                        },
+                        "hasReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                        },
+                        "canonicalUnit": {
+                          "type": "string",
+                          "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
+                        },
+                        "precision": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "number"
+                          },
+                          "description": "Display step per unit the measure can be shown in."
+                        },
+                        "limits": {
+                          "type": "object",
+                          "properties": {
+                            "min": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "max": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "min",
+                            "max"
+                          ]
+                        },
+                        "minChartSpan": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "recordable": {
+                          "type": "boolean",
+                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                        }
+                      },
+                      "required": [
+                        "origin",
+                        "name",
+                        "description",
+                        "version",
+                        "dimension",
+                        "scale",
+                        "id",
+                        "hasReadings",
+                        "canonicalUnit",
+                        "precision",
+                        "limits",
+                        "minChartSpan",
+                        "recordable",
+                        "inputs"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/editMeasure": {
+      "post": {
+        "operationId": "modules.biometrics.editMeasure",
+        "summary": "modules.biometrics.editMeasure",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: what a measure assesses never changes here (a different dimension is a different measure). Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The custom measure's id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Up to 80 characters; trimmed; required."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Up to 500 characters; trimmed; may be empty."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The measure's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "custom"
+                          ],
+                          "description": "A measure the user made."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The user's own name for it, as typed."
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "The user's own description, as typed; may be empty."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to edit it."
+                        },
+                        "dimension": {
+                          "type": "string",
+                          "enum": [
+                            "mass",
+                            "length",
+                            "percent",
+                            "heart-rate",
+                            "pressure",
+                            "time",
+                            "respiratory-rate",
+                            "temperature",
+                            "count"
+                          ],
+                          "description": "What the values measure."
+                        },
+                        "scale": {
+                          "type": "null",
+                          "description": "Custom measures are quantities."
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                        },
+                        "hasReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                        },
+                        "canonicalUnit": {
+                          "type": "string",
+                          "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
+                        },
+                        "precision": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "number"
+                          },
+                          "description": "Display step per unit the measure can be shown in."
+                        },
+                        "limits": {
+                          "type": "object",
+                          "properties": {
+                            "min": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "max": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "min",
+                            "max"
+                          ]
+                        },
+                        "minChartSpan": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "recordable": {
+                          "type": "boolean",
+                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                        }
+                      },
+                      "required": [
+                        "origin",
+                        "name",
+                        "description",
+                        "version",
+                        "dimension",
+                        "scale",
+                        "id",
+                        "hasReadings",
+                        "canonicalUnit",
+                        "precision",
+                        "limits",
+                        "minChartSpan",
+                        "recordable",
+                        "inputs"
                       ]
                     },
                     "meta": {
@@ -866,7 +1466,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a measure is derived (`not_recordable`: Wellkin calculates it), a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
+        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -904,38 +1504,7 @@
                         },
                         "measure": {
                           "type": "string",
-                          "enum": [
-                            "weight",
-                            "height",
-                            "neck",
-                            "chest",
-                            "waist",
-                            "hips",
-                            "upper-arm",
-                            "forearm",
-                            "thigh",
-                            "calf",
-                            "body-fat",
-                            "muscle-mass",
-                            "lean-body-mass",
-                            "body-water",
-                            "resting-heart-rate",
-                            "systolic-blood-pressure",
-                            "diastolic-blood-pressure",
-                            "heart-rate-variability",
-                            "resting-respiratory-rate",
-                            "blood-oxygen-saturation",
-                            "body-temperature",
-                            "energy",
-                            "fatigue",
-                            "soreness",
-                            "pain",
-                            "perceived-stress",
-                            "bmi",
-                            "waist-to-height",
-                            "waist-to-hip"
-                          ],
-                          "description": "The measure id, e.g. `weight`."
+                          "description": "The measure id: a standard one (e.g. `weight`) or one of the user's own."
                         },
                         "value": {
                           "type": "object",
@@ -1155,7 +1724,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading.",
+        "description": "List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. Fails with invalid_input on `measure` for a measure that does not exist or is another user's.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -1166,35 +1735,7 @@
                 "properties": {
                   "measure": {
                     "type": "string",
-                    "enum": [
-                      "weight",
-                      "height",
-                      "neck",
-                      "chest",
-                      "waist",
-                      "hips",
-                      "upper-arm",
-                      "forearm",
-                      "thigh",
-                      "calf",
-                      "body-fat",
-                      "muscle-mass",
-                      "lean-body-mass",
-                      "body-water",
-                      "resting-heart-rate",
-                      "systolic-blood-pressure",
-                      "diastolic-blood-pressure",
-                      "heart-rate-variability",
-                      "resting-respiratory-rate",
-                      "blood-oxygen-saturation",
-                      "body-temperature",
-                      "energy",
-                      "fatigue",
-                      "soreness",
-                      "pain",
-                      "perceived-stress"
-                    ],
-                    "description": "The measure id, e.g. `weight`."
+                    "description": "The measure id: a standard one (e.g. `weight`) or one of the user's own."
                   },
                   "from": {
                     "type": "string",
@@ -2590,7 +3131,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. A derived measure's metric (e.g. `modules.biometrics.bmi`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded.",
+        "description": "Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. A derived measure's metric (e.g. `modules.biometrics.bmi`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -2601,37 +3142,6 @@
                 "properties": {
                   "metricId": {
                     "type": "string",
-                    "enum": [
-                      "modules.biometrics.weight",
-                      "modules.biometrics.height",
-                      "modules.biometrics.neck",
-                      "modules.biometrics.chest",
-                      "modules.biometrics.waist",
-                      "modules.biometrics.hips",
-                      "modules.biometrics.upper-arm",
-                      "modules.biometrics.forearm",
-                      "modules.biometrics.thigh",
-                      "modules.biometrics.calf",
-                      "modules.biometrics.body-fat",
-                      "modules.biometrics.muscle-mass",
-                      "modules.biometrics.lean-body-mass",
-                      "modules.biometrics.body-water",
-                      "modules.biometrics.resting-heart-rate",
-                      "modules.biometrics.systolic-blood-pressure",
-                      "modules.biometrics.diastolic-blood-pressure",
-                      "modules.biometrics.heart-rate-variability",
-                      "modules.biometrics.resting-respiratory-rate",
-                      "modules.biometrics.blood-oxygen-saturation",
-                      "modules.biometrics.body-temperature",
-                      "modules.biometrics.energy",
-                      "modules.biometrics.fatigue",
-                      "modules.biometrics.soreness",
-                      "modules.biometrics.pain",
-                      "modules.biometrics.perceived-stress",
-                      "modules.biometrics.bmi",
-                      "modules.biometrics.waist-to-height",
-                      "modules.biometrics.waist-to-hip"
-                    ],
                     "description": "The metric id, e.g. `modules.biometrics.weight`."
                   },
                   "from": {
@@ -2704,6 +3214,295 @@
                           "value"
                         ]
                       }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/listUserMetrics": {
+      "post": {
+        "operationId": "modules.biometrics.listUserMetrics",
+        "summary": "modules.biometrics.listUserMetrics",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text. Values come from `modules.biometrics.metricValues`.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "`modules.<module id>.<name>`."
+                                  },
+                                  "name": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "dimension": {
+                                    "type": "string",
+                                    "enum": [
+                                      "mass",
+                                      "length",
+                                      "percent",
+                                      "heart-rate",
+                                      "pressure",
+                                      "time",
+                                      "respiratory-rate",
+                                      "temperature",
+                                      "count",
+                                      "body-mass-index",
+                                      "ratio"
+                                    ]
+                                  },
+                                  "canonicalUnit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "kg",
+                                      "lb",
+                                      "cm",
+                                      "in",
+                                      "percent",
+                                      "bpm",
+                                      "mmHg",
+                                      "ms",
+                                      "breaths-per-min",
+                                      "celsius",
+                                      "fahrenheit",
+                                      "count",
+                                      "kg-per-m2",
+                                      "ratio"
+                                    ]
+                                  },
+                                  "precision": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kg": {
+                                        "type": "number"
+                                      },
+                                      "lb": {
+                                        "type": "number"
+                                      },
+                                      "cm": {
+                                        "type": "number"
+                                      },
+                                      "in": {
+                                        "type": "number"
+                                      },
+                                      "percent": {
+                                        "type": "number"
+                                      },
+                                      "bpm": {
+                                        "type": "number"
+                                      },
+                                      "mmHg": {
+                                        "type": "number"
+                                      },
+                                      "ms": {
+                                        "type": "number"
+                                      },
+                                      "breaths-per-min": {
+                                        "type": "number"
+                                      },
+                                      "celsius": {
+                                        "type": "number"
+                                      },
+                                      "fahrenheit": {
+                                        "type": "number"
+                                      },
+                                      "count": {
+                                        "type": "number"
+                                      },
+                                      "kg-per-m2": {
+                                        "type": "number"
+                                      },
+                                      "ratio": {
+                                        "type": "number"
+                                      }
+                                    }
+                                  },
+                                  "limits": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "number"
+                                      },
+                                      "max": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "level",
+                                      "quantity"
+                                    ]
+                                  },
+                                  "values": {
+                                    "type": "string",
+                                    "description": "Id of the module's capability that returns the metric's values."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "dimension",
+                                  "canonicalUnit",
+                                  "precision",
+                                  "kind",
+                                  "values"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "`modules.<module id>.<name>`."
+                                  },
+                                  "name": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "text": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "text"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "scale": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "integer"
+                                      },
+                                      "max": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "values": {
+                                    "type": "string",
+                                    "description": "Id of the module's capability that returns the metric's values."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "scale",
+                                  "values"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "description": "Each metric's name is a message key or `{ text }`, the user's own; a scale metric has `scale` bounds instead of a dimension."
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
                     },
                     "meta": {
                       "type": "object",

@@ -9,12 +9,13 @@ import {
   ANY,
   byCategory,
   type CatalogueFilter,
+  type CatalogueSection,
   filterMeasures,
   isFiltered,
   NO_FILTER,
 } from "./catalogue-filter.ts";
 import { DerivedSummary } from "./derived-value.tsx";
-import { isDerived, isRecorded, type Measure } from "./display.ts";
+import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
 import { LatestSummary } from "./latest-reading.tsx";
 import type { TrackingGroup } from "./tracking-groups-query.ts";
 
@@ -23,7 +24,10 @@ type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "time
 
 const SELECT = "border-border-strong bg-surface text-text min-h-11 w-full rounded-lg border px-3";
 
-const categoryKey = (category: Measure["category"]) => `modules.biometrics.category.${category}`;
+const sectionKey = (section: CatalogueSection) =>
+  section === "custom"
+    ? "modules.biometrics.catalogue.custom"
+    : `modules.biometrics.category.${section}`;
 
 export interface MeasureCatalogueProps {
   measures: readonly Measure[];
@@ -49,8 +53,8 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
     measures,
     filter,
     (measure) => ({
-      name: text({ key: measure.nameKey }),
-      description: text({ key: measure.descriptionKey }),
+      name: text(measureName(measure)),
+      description: text(measureDescription(measure)),
     }),
     groups,
   );
@@ -60,10 +64,12 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
     ? [{ key: `group-${group.id}`, heading: group.name, items: shown }]
     : byCategory(shown).map(({ category, items }) => ({
         key: category,
-        heading: text({ key: categoryKey(category) }),
+        heading: text({ key: sectionKey(category) }),
         items,
       }));
-  const categories = byCategory(measures).map(({ category }) => category);
+  const categories = byCategory(measures).flatMap(({ category }) =>
+    category === "custom" ? [] : [category],
+  );
   const clear = isFiltered({ ...filter, group: group?.id ?? ANY }) && (
     <Button variant="secondary" onClick={() => setFilter(NO_FILTER)}>
       <X aria-hidden className="size-5" />
@@ -100,7 +106,7 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
             </option>
             {categories.map((category) => (
               <option key={category} value={category}>
-                {text({ key: categoryKey(category) })}
+                {text({ key: sectionKey(category) })}
               </option>
             ))}
           </select>
@@ -182,7 +188,7 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
                     {({ isActive }) => (
                       <>
                         <span className={isActive ? "font-bold" : undefined}>
-                          {text({ key: measure.nameKey })}
+                          {text(measureName(measure))}
                         </span>
                         {/* Unread measures skip the request: they have no latest value. A
                             derived one "has readings" once each of its inputs has. */}

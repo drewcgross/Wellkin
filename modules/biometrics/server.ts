@@ -10,8 +10,10 @@ import { createTrackingGroup } from "./src/server/create-tracking-group.ts";
 import { deleteTrackingGroup } from "./src/server/delete-tracking-group.ts";
 import { editTrackingGroup } from "./src/server/edit-tracking-group.ts";
 import { reorderTrackingGroups } from "./src/server/reorder-tracking-groups.ts";
+import { createMeasure } from "./src/server/create-measure.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
+import { editMeasure } from "./src/server/edit-measure.ts";
 import { editCheckIn } from "./src/server/edit-check-in.ts";
 import { editReading } from "./src/server/edit-reading.ts";
 import { editRecording } from "./src/server/edit-recording.ts";
@@ -25,6 +27,7 @@ import { listRecordings } from "./src/server/list-recordings.ts";
 import { listTrackingGroups } from "./src/server/list-tracking-groups.ts";
 import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { recordReadings } from "./src/server/record-readings.ts";
+import { listUserMetrics } from "./src/server/user-metrics.ts";
 import { reorderCheckIns } from "./src/server/reorder-check-ins.ts";
 import { syncMeasures } from "./src/server/sync-measures.ts";
 
@@ -41,6 +44,8 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
     afterMigrate: (db) => syncMeasures(db, measures),
     capabilities: [
       listMeasures(measures),
+      createMeasure,
+      editMeasure,
       recordReadings(measures),
       listReadings(measures),
       getReading(measures),
@@ -51,6 +56,7 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       deleteReading(measures),
       deleteRecording,
       metricValues(measures),
+      listUserMetrics,
       listCheckIns,
       createCheckIn(measures),
       editCheckIn(measures),
@@ -64,6 +70,7 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       deleteTrackingGroup,
     ],
     metrics: biometricsMetrics(measures),
+    userMetrics: listUserMetrics.id,
     messages: biometricsMessages,
   };
 }

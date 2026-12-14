@@ -21,7 +21,6 @@ import { unknownMembers } from "./visible-measures.ts";
 
 /** `modules.biometrics.createTrackingGroup`, over the catalogue as configured for this deployment. */
 export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
-  const byId = new Map(measures.map((entry) => [entry.id, entry]));
   return defineCapability({
     id: "modules.biometrics.createTrackingGroup",
     kind: "command",
@@ -36,7 +35,7 @@ export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
       const [existing] = await ctx.db.select().from(trackingGroup).where(eq(trackingGroup.id, id));
       if (existing) return replayOrConflict(ctx, existing, name, members);
 
-      const violations = await unknownMembers(ctx, byId, members);
+      const violations = await unknownMembers(ctx, measures, members);
       if (violations.length > 0) {
         throw new CapabilityError(ErrorCode.RuleViolation, "A member is not a known measure", {
           violations,

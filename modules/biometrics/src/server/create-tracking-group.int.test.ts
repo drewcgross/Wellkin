@@ -95,6 +95,31 @@ describe("modules.biometrics.createTrackingGroup", () => {
     ]);
   });
 
+  test("the user's own custom measure may be a member; another user's is unknown to them", async () => {
+    const owner = await ctx.createUser();
+    const other = await ctx.createUser();
+    const custom = ctx.ids.next();
+    const created = await ctx.dispatcher.invoke(
+      "modules.biometrics.createMeasure",
+      { id: custom, name: "Shoulder reach", description: "", dimension: "length" },
+      ctx.as.user(owner.id),
+    );
+    expect(created).toMatchObject({ ok: true });
+
+    const own = await create(owner.id, { name: "Mine", members: ["weight", custom] });
+    const others = await create(other.id, { name: "Theirs", members: ["weight", custom] });
+
+    expect(own).toMatchObject({ ok: true, value: { members: ["weight", custom] } });
+    expect(others).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "members.1", rule: "unknown_measure" }] },
+      },
+    });
+    expect(await groupsOf(other.id)).toEqual([]);
+  });
+
   test("rejects a blank name or a repeated member", async () => {
     const user = await ctx.createUser();
 

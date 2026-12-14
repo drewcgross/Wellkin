@@ -24,8 +24,6 @@ const input = z.strictObject({
 
 /** `modules.biometrics.editReading`, over the catalogue as configured for this deployment. */
 export function editReading(measures: readonly ConfiguredMeasure[]) {
-  const byId = new Map(measures.map((entry) => [entry.id, entry]));
-
   return defineCapability({
     id: "modules.biometrics.editReading",
     kind: "command",
@@ -34,7 +32,7 @@ export function editReading(measures: readonly ConfiguredMeasure[]) {
     input,
     output: readingOutput,
     async handler(ctx, { id, value, expectedVersion: expected }) {
-      const found = await findOwnReading(ctx, id, byId);
+      const found = await findOwnReading(ctx, id, measures);
       const { reading: row, definition, measure } = found;
       assertVersion(row, expected);
       const stored = storedValue(definition, value, ["value"]);
@@ -50,7 +48,7 @@ export function editReading(measures: readonly ConfiguredMeasure[]) {
       const unchanged = canonical === row.value;
       const rule = unchanged
         ? undefined
-        : valueViolation(canonical, definitionRule(definition, measure));
+        : valueViolation(canonical, definitionRule(definition, measure.rule));
       if (rule) {
         throw new CapabilityError(ErrorCode.RuleViolation, "The reading breaks a rule", {
           violations: [{ field: "value", rule }],

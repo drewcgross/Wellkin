@@ -5,7 +5,7 @@ import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, measureName } from "./display.ts";
 import { RecordingEditor } from "./recording-editor.tsx";
 import { type Recording, recordingsQuery } from "./recordings-query.ts";
 
@@ -144,7 +144,7 @@ function RecordingSummary({ recording, measures, prefs, editRef, onEdit }: Recor
             if (!measure) return null;
             return (
               <li key={reading.id} className="flex gap-2">
-                <span className="text-text-muted">{text({ key: measure.nameKey })}</span>
+                <span className="text-text-muted">{text(measureName(measure))}</span>
                 <span className="font-semibold tabular-nums">
                   {quantityDisplay(measure, prefs.unitSystem).format(reading.value)}
                 </span>

@@ -24,7 +24,6 @@ export const MAX_CHECK_INS = 50;
 
 /** `modules.biometrics.createCheckIn`, over the catalogue as configured for this deployment. */
 export function createCheckIn(measures: readonly ConfiguredMeasure[]) {
-  const byId = new Map(measures.map((entry) => [entry.id, entry]));
   return defineCapability({
     id: "modules.biometrics.createCheckIn",
     kind: "command",
@@ -39,7 +38,7 @@ export function createCheckIn(measures: readonly ConfiguredMeasure[]) {
       const [existing] = await ctx.db.select().from(checkIn).where(eq(checkIn.id, id));
       if (existing) return replayOrConflict(ctx, existing, name, members);
 
-      const violations = await unrecordableMembers(ctx, byId, members);
+      const violations = await unrecordableMembers(ctx, measures, members);
       if (violations.length > 0) {
         throw new CapabilityError(ErrorCode.RuleViolation, "A member cannot be recorded", {
           violations,

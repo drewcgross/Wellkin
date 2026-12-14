@@ -22,6 +22,8 @@ import {
   describeDerivedMeasure,
   RECORDED,
 } from "./src/derived.ts";
+import { describeCustomMeasure } from "./src/custom-measure.ts";
+import { type CustomDimension, customQuantity } from "./src/custom-quantity.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
 type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
@@ -55,6 +57,27 @@ export function measureList(
       ),
     ],
   };
+}
+
+/**
+ * A custom measure as `listMeasures` returns it: the user's own `name` measured in `dimension`,
+ * at version 1 unless `overrides` say otherwise.
+ */
+export function customMeasureOf(
+  name: string,
+  dimension: CustomDimension,
+  overrides: { id?: string; description?: string; version?: number; hasReadings?: boolean } = {},
+): MeasureList["items"][number] {
+  return describeCustomMeasure(
+    {
+      id: overrides.id ?? "019ca8bb-b5c0-7000-8000-00000000c057",
+      name,
+      description: overrides.description ?? "",
+      version: overrides.version ?? 1,
+      quantity: customQuantity(dimension),
+    },
+    overrides.hasReadings ?? false,
+  );
 }
 
 /**

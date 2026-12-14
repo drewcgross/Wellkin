@@ -3,7 +3,7 @@ import { Button, useText } from "@wellkin/core/web";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, measureName } from "./display.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -69,7 +69,7 @@ export function MeasureMembers({ of, measures, members, onChange }: MeasureMembe
       {listed.length > 0 && (
         <ol className="flex flex-col gap-2">
           {listed.map((measure, index) => {
-            const values = { measure: text({ key: measure.nameKey }) };
+            const values = { measure: text(measureName(measure)) };
             return (
               <li key={measure.id} className="flex items-center gap-2">
                 <span className="min-w-40 flex-1">{values.measure}</span>
@@ -122,7 +122,7 @@ export function MeasureMembers({ of, measures, members, onChange }: MeasureMembe
             >
               {available.map((measure) => (
                 <option key={measure.id} value={measure.id}>
-                  {text({ key: measure.nameKey })}
+                  {text(measureName(measure))}
                 </option>
               ))}
             </select>

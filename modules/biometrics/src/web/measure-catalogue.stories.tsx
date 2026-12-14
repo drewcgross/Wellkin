@@ -8,7 +8,14 @@ import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf, readingPage, trackingGroupOf } from "../../seed.ts";
+import {
+  customMeasureOf,
+  measureList,
+  readingOf,
+  readingPage,
+  trackingGroupOf,
+} from "../../seed.ts";
+import type { Measure } from "./display.ts";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 
 const LIST_READINGS = "/api/capabilities/modules/biometrics/listReadings";
@@ -32,9 +39,12 @@ const GROUPS = [
 function Catalogue({
   recorded,
   groups,
+  custom = [],
 }: {
   recorded: typeof RECORDED;
   groups: ReturnType<typeof trackingGroupOf>[];
+  /** The user's own measures, listed after the catalogue's. */
+  custom?: Measure[];
 }) {
   const router = createMemoryRouter(
     [
@@ -42,7 +52,7 @@ function Catalogue({
         path: "/biometrics/:measure?",
         element: (
           <MeasureCatalogue
-            measures={measureList({}, recorded).items}
+            measures={[...measureList({}, recorded).items, ...custom]}
             groups={groups}
             prefs={prefs}
           />
@@ -196,5 +206,37 @@ export const NoTrackingGroups = meta.story({
     const nav = catalogue(canvasElement);
     await expect(nav.getByRole("status")).toHaveTextContent(EVERY);
     await expect(nav.queryByRole("combobox", { name: "Tracking group" })).toBeNull();
+  },
+});
+
+// The user's own measures follow the catalogue's under "Custom", with their names as typed; the
+// origin filter keeps them alone, and search matches their own descriptions.
+export const WithCustomMeasures = meta.story({
+  args: {
+    custom: [
+      customMeasureOf("Glasses of water", "count", { description: "Each full glass." }),
+      customMeasureOf("Grip strength", "mass", { id: "019ca8bb-b5c0-7000-8000-00000000c058" }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const nav = catalogue(canvasElement);
+    const headings = nav.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    await expect(headings.at(-1)).toBe("Custom");
+    await expect(linkNames(nav).slice(-2)).toEqual(["Glasses of water", "Grip strength"]);
+
+    await userEvent.selectOptions(
+      nav.getByRole("combobox", { name: "Standard or custom" }),
+      "Custom",
+    );
+    await expect(nav.getByRole("status")).toHaveTextContent("2 measures");
+    // Custom measures have no category to filter by.
+    await expect(
+      within(nav.getByRole("combobox", { name: "Category" })).queryByRole("option", {
+        name: "Custom",
+      }),
+    ).toBeNull();
+
+    await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "glass");
+    await expect(linkNames(nav)).toEqual(["Glasses of water"]);
   },
 });

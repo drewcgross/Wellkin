@@ -24,7 +24,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, type Reading } from "./display.ts";
+import { type Measure, measureName, type Reading } from "./display.ts";
 import {
   checkNote,
   checkValue,
@@ -198,7 +198,7 @@ export function ReadingEditor({ reading, measure, prefs, onClose, onDeleted }: R
         <div className="flex flex-wrap items-start gap-3">
           <FormField
             className="w-40"
-            label={{ key: measure.nameKey }}
+            label={measureName(measure)}
             {...valueInput(measure, display, text)}
             autoComplete="off"
             // Opening the editor moves focus into it; Esc returns it to the reading.

@@ -8,6 +8,7 @@ import {
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
+import { type UsableMeasure, usableMeasures } from "./measures.ts";
 import { type ReadingInContext, type ReadingRow, selectReadings } from "./reading.ts";
 import { reading } from "./schema.ts";
 
@@ -18,17 +19,21 @@ export const readingId = z.uuid().meta({ description: "The reading's id." });
 export const expectedVersion = expectedVersionField("reading");
 
 /**
- * The user's reading `id` in context, with its measure as configured, or `not_found`: a reading
- * that does not exist, is another user's, is deleted, or is of a measure no longer in the
- * catalogue is hidden alike, so the answer never reveals which.
+ * The user's reading `id` in context, with its measure, or `not_found`: a reading that does not
+ * exist, is another user's, is deleted, or is of a measure no longer in the catalogue is hidden
+ * alike, so the answer never reveals which.
  */
 export async function findOwnReading(
   ctx: CapabilityContext<"user">,
   id: string,
-  byId: ReadonlyMap<string, ConfiguredMeasure>,
-): Promise<ReadingInContext & { measure: ConfiguredMeasure }> {
+  catalogue: readonly ConfiguredMeasure[],
+): Promise<ReadingInContext & { measure: UsableMeasure }> {
   const [found] = await selectReadings(ctx, eq(reading.id, id));
-  const measure = found && byId.get(found.reading.measureId);
+  const measureId = found?.reading.measureId;
+  const measure =
+    measureId === undefined
+      ? undefined
+      : (await usableMeasures(ctx, catalogue, [measureId])).get(measureId);
   if (!found || !measure) {
     throw new CapabilityError(ErrorCode.NotFound, "No such reading", { id });
   }

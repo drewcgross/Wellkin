@@ -4,7 +4,7 @@ import { type DescriptorOf, formatDate, quantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { CircleDashed } from "lucide-react";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { DerivedMeasure, Measure } from "./display.ts";
+import { type DerivedMeasure, type Measure, measureName } from "./display.ts";
 import { OverTimeChart } from "./over-time.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -44,7 +44,7 @@ export function DerivedDetail({
   const { value, takenAt, inputs } = derived.data;
   const nameOf = (id: string) => {
     const input = measures.find((entry) => entry.id === id);
-    return input ? text({ key: input.nameKey }) : id;
+    return input ? text(measureName(input)) : id;
   };
   return (
     <>

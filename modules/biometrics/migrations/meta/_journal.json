@@ -43,6 +43,13 @@
       "when": 1797231756422,
       "tag": "0005_tracking_group",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797233000189,
+      "tag": "0006_custom_measure",
+      "breakpoints": true
     }
   ]
 }

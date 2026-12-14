@@ -23,7 +23,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { CollectedAtFields } from "./collected-at-fields.tsx";
-import { type Measure } from "./display.ts";
+import { type Measure, measureName } from "./display.ts";
 import {
   checkNote,
   checkValue,
@@ -155,7 +155,7 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
         <div className="flex flex-wrap items-start gap-3">
           <FormField
             className="w-48"
-            label={{ key: measure.nameKey }}
+            label={measureName(measure)}
             {...valueInput(measure, display, text)}
             autoComplete="off"
             value={draft.value}

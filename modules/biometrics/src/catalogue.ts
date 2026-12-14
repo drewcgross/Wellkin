@@ -342,13 +342,13 @@ export const MeasureOrigin = { Standard: "standard", Custom: "custom" } as const
 export type MeasureOrigin = (typeof MeasureOrigin)[keyof typeof MeasureOrigin];
 
 /**
- * How `listMeasures` describes a measure, in the shape core lists metrics in: a quantity's
+ * How `listMeasures` describes a standard measure, in the shape core lists metrics in: a quantity's
  * dimensioned values as canonical-unit quantities; a scale with no dimension, its unit
  * `scale:<min>-<max>`, its bounds as limits and its end labels.
  */
 export interface MeasureDescription {
   id: MeasureId;
-  origin: MeasureOrigin;
+  origin: typeof MeasureOrigin.Standard;
   category: MeasureCategory;
   nameKey: string;
   descriptionKey: string;

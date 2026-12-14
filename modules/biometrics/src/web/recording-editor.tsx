@@ -22,7 +22,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, measureName } from "./display.ts";
 import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
@@ -218,7 +218,7 @@ export function RecordingEditor({
               <li key={reading.id} className="flex flex-wrap items-end gap-3">
                 <FormField
                   className="w-40"
-                  label={{ key: measure.nameKey }}
+                  label={measureName(measure)}
                   unit={displayOf(measure).symbol}
                   inputMode="decimal"
                   autoComplete="off"

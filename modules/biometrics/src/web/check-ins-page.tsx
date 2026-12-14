@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -84,7 +84,7 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
         const name = checkInName(checkIn, text);
         const members = checkIn.members.flatMap((id) => {
           const measure = measures.find((known) => known.id === id);
-          return measure ? [text({ key: measure.nameKey })] : [];
+          return measure ? [text(measureName(measure))] : [];
         });
         return (
           <li key={checkIn.id} className="border-border flex flex-col gap-3 rounded-xl border p-4">
