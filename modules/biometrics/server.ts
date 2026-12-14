@@ -8,9 +8,13 @@ import { createMeasure } from "./src/server/create-measure.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
 import { editMeasure } from "./src/server/edit-measure.ts";
+import { createCheckIn } from "./src/server/create-check-in.ts";
+import { deleteCheckIn } from "./src/server/delete-check-in.ts";
+import { editCheckIn } from "./src/server/edit-check-in.ts";
 import { editReading } from "./src/server/edit-reading.ts";
 import { editRecording } from "./src/server/edit-recording.ts";
 import { getReading } from "./src/server/get-reading.ts";
+import { listCheckIns } from "./src/server/list-check-ins.ts";
 import { getRecording } from "./src/server/get-recording.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
@@ -18,6 +22,7 @@ import { listRecordings } from "./src/server/list-recordings.ts";
 import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { recordReadings } from "./src/server/record-readings.ts";
 import { listUserMetrics } from "./src/server/user-metrics.ts";
+import { reorderCheckIns } from "./src/server/reorder-check-ins.ts";
 import { syncMeasures } from "./src/server/sync-measures.ts";
 
 export type { BiometricsConfig } from "./src/catalogue.ts";
@@ -46,6 +51,11 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       deleteRecording,
       metricValues(measures),
       listUserMetrics,
+      listCheckIns,
+      createCheckIn(measures),
+      editCheckIn(measures),
+      reorderCheckIns,
+      deleteCheckIn,
     ],
     metrics: biometricsMetrics(measures),
     userMetrics: listUserMetrics.id,

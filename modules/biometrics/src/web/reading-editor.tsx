@@ -24,8 +24,14 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, type Reading, measureName } from "./display.ts";
-import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
+import { type Measure, measureName, type Reading } from "./display.ts";
+import {
+  checkNote,
+  checkValue,
+  onFormFields,
+  readingRuleMessages,
+  valueInput,
+} from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -193,8 +199,7 @@ export function ReadingEditor({ reading, measure, prefs, onClose, onDeleted }: R
           <FormField
             className="w-40"
             label={measureName(measure)}
-            unit={display.symbol}
-            inputMode="decimal"
+            {...valueInput(measure, display, text)}
             autoComplete="off"
             // Opening the editor moves focus into it; Esc returns it to the reading.
             autoFocus

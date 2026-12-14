@@ -563,7 +563,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
+        "description": "List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -616,7 +616,8 @@
                                       "body-composition",
                                       "cardiovascular",
                                       "respiratory",
-                                      "general-physiological"
+                                      "general-physiological",
+                                      "subjective"
                                     ]
                                   },
                                   "nameKey": {
@@ -627,16 +628,11 @@
                                     "type": "string",
                                     "description": "UI text catalogue key of what the measure is."
                                   },
-                                  "id": {
-                                    "type": "string",
-                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
-                                  },
-                                  "hasReadings": {
-                                    "type": "boolean",
-                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
-                                  },
                                   "dimension": {
-                                    "type": "string",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
                                     "enum": [
                                       "mass",
                                       "length",
@@ -646,12 +642,55 @@
                                       "time",
                                       "respiratory-rate",
                                       "temperature",
-                                      "count"
-                                    ]
+                                      "count",
+                                      null
+                                    ],
+                                    "description": "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits."
+                                  },
+                                  "scale": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "min": {
+                                        "type": "integer"
+                                      },
+                                      "max": {
+                                        "type": "integer"
+                                      },
+                                      "lowLabelKey": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "highLabelKey": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max",
+                                      "lowLabelKey",
+                                      "highLabelKey"
+                                    ],
+                                    "description": "For a measure rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity."
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                                  },
+                                  "hasReadings": {
+                                    "type": "boolean",
+                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
                                   },
                                   "canonicalUnit": {
                                     "type": "string",
-                                    "description": "The unit readings are stored and returned in."
+                                    "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
                                   },
                                   "precision": {
                                     "type": "object",
@@ -720,9 +759,10 @@
                                   "category",
                                   "nameKey",
                                   "descriptionKey",
+                                  "dimension",
+                                  "scale",
                                   "id",
                                   "hasReadings",
-                                  "dimension",
                                   "canonicalUnit",
                                   "precision",
                                   "limits",
@@ -751,14 +791,6 @@
                                     "type": "integer",
                                     "description": "Pass back as `expectedVersion` to edit it."
                                   },
-                                  "id": {
-                                    "type": "string",
-                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
-                                  },
-                                  "hasReadings": {
-                                    "type": "boolean",
-                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
-                                  },
                                   "dimension": {
                                     "type": "string",
                                     "enum": [
@@ -771,11 +803,24 @@
                                       "respiratory-rate",
                                       "temperature",
                                       "count"
-                                    ]
+                                    ],
+                                    "description": "What the values measure."
+                                  },
+                                  "scale": {
+                                    "type": "null",
+                                    "description": "Custom measures are quantities."
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                                  },
+                                  "hasReadings": {
+                                    "type": "boolean",
+                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
                                   },
                                   "canonicalUnit": {
                                     "type": "string",
-                                    "description": "The unit readings are stored and returned in."
+                                    "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
                                   },
                                   "precision": {
                                     "type": "object",
@@ -844,9 +889,10 @@
                                   "name",
                                   "description",
                                   "version",
+                                  "dimension",
+                                  "scale",
                                   "id",
                                   "hasReadings",
-                                  "dimension",
                                   "canonicalUnit",
                                   "precision",
                                   "limits",
@@ -989,14 +1035,6 @@
                           "type": "integer",
                           "description": "Pass back as `expectedVersion` to edit it."
                         },
-                        "id": {
-                          "type": "string",
-                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
-                        },
-                        "hasReadings": {
-                          "type": "boolean",
-                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
-                        },
                         "dimension": {
                           "type": "string",
                           "enum": [
@@ -1009,11 +1047,24 @@
                             "respiratory-rate",
                             "temperature",
                             "count"
-                          ]
+                          ],
+                          "description": "What the values measure."
+                        },
+                        "scale": {
+                          "type": "null",
+                          "description": "Custom measures are quantities."
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                        },
+                        "hasReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
                         },
                         "canonicalUnit": {
                           "type": "string",
-                          "description": "The unit readings are stored and returned in."
+                          "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
                         },
                         "precision": {
                           "type": "object",
@@ -1082,9 +1133,10 @@
                         "name",
                         "description",
                         "version",
+                        "dimension",
+                        "scale",
                         "id",
                         "hasReadings",
-                        "dimension",
                         "canonicalUnit",
                         "precision",
                         "limits",
@@ -1206,14 +1258,6 @@
                           "type": "integer",
                           "description": "Pass back as `expectedVersion` to edit it."
                         },
-                        "id": {
-                          "type": "string",
-                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
-                        },
-                        "hasReadings": {
-                          "type": "boolean",
-                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
-                        },
                         "dimension": {
                           "type": "string",
                           "enum": [
@@ -1226,11 +1270,24 @@
                             "respiratory-rate",
                             "temperature",
                             "count"
-                          ]
+                          ],
+                          "description": "What the values measure."
+                        },
+                        "scale": {
+                          "type": "null",
+                          "description": "Custom measures are quantities."
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                        },
+                        "hasReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
                         },
                         "canonicalUnit": {
                           "type": "string",
-                          "description": "The unit readings are stored and returned in."
+                          "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
                         },
                         "precision": {
                           "type": "object",
@@ -1299,9 +1356,10 @@
                         "name",
                         "description",
                         "version",
+                        "dimension",
+                        "scale",
                         "id",
                         "hasReadings",
-                        "dimension",
                         "canonicalUnit",
                         "precision",
                         "limits",
@@ -1351,7 +1409,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
+        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -1406,7 +1464,7 @@
                             "unit"
                           ],
                           "additionalProperties": false,
-                          "description": "In any unit of the measure's dimension; stored converted to its canonical unit."
+                          "description": "In any unit of the measure's dimension, stored converted to its canonical unit; for a measure rated on a scale, a whole number in the scale's unit, `scale:<min>-<max>`."
                         }
                       },
                       "required": [
@@ -2402,7 +2460,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Correct the value of one of the user's readings, in any unit of its definition's dimension. Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range. Re-entering the stored value, even in another unit, changes nothing.",
+        "description": "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -2431,7 +2489,7 @@
                       "unit"
                     ],
                     "additionalProperties": false,
-                    "description": "In any unit of the measure's dimension; stored converted."
+                    "description": "In any unit of the measure's dimension, or a scale's unit for a scale; stored converted."
                   },
                   "expectedVersion": {
                     "type": "integer",
@@ -3016,7 +3074,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure.",
+        "description": "Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -3415,6 +3473,643 @@
         }
       }
     },
+    "/api/capabilities/modules/biometrics/listCheckIns": {
+      "post": {
+        "operationId": "modules.biometrics.listCheckIns",
+        "summary": "modules.biometrics.listCheckIns",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "List the user's check-ins in their order: named sets of measures the user records together, each with its measure ids in order. A check-in has no schedule; nothing is ever due or missed. A user starts with daily, weekly and recovery check-ins (named by `nameKey` until renamed); each is provided once, and one the user deletes is never provided again.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The user's name for it; null for a provided check-in not renamed."
+                              },
+                              "nameKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "UI text catalogue key of a provided check-in's name, until the user renames it."
+                              },
+                              "members": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "The ids of the measures it records, in the user's order."
+                              },
+                              "version": {
+                                "type": "integer",
+                                "description": "Pass back as `expectedVersion` to change it."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "nameKey",
+                              "members",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/createCheckIn": {
+      "post": {
+        "operationId": "modules.biometrics.createCheckIn",
+        "summary": "modules.biometrics.createCheckIn",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on the caller-made id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record, and `too_many` on `id` when the user already has 50 check-ins.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the caller makes for the new check-in."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "1 to 100 characters; trimmed."
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "maxItems": 100,
+                    "description": "Measure ids in the order the check-in records them. Each must be a measure the user can record."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "members"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The user's name for it; null for a provided check-in not renamed."
+                        },
+                        "nameKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "UI text catalogue key of a provided check-in's name, until the user renames it."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The ids of the measures it records, in the user's order."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to change it."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "nameKey",
+                        "members",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/editCheckIn": {
+      "post": {
+        "operationId": "modules.biometrics.editCheckIn",
+        "summary": "modules.biometrics.editCheckIn",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Rename one of the user's check-ins and/or set its members: the measures it records, in order, replacing the ones it had. Fields left out keep their value. Recordings made with it are unchanged. Fails with conflict if expectedVersion is not the check-in's current version, with not_found if there is no such check-in, and with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The check-in's id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "1 to 100 characters; trimmed."
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "maxItems": 100,
+                    "description": "Measure ids in the order the check-in records them. Each must be a measure the user can record."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The check-in's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The user's name for it; null for a provided check-in not renamed."
+                        },
+                        "nameKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "UI text catalogue key of a provided check-in's name, until the user renames it."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The ids of the measures it records, in the user's order."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to change it."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "nameKey",
+                        "members",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/reorderCheckIns": {
+      "post": {
+        "operationId": "modules.biometrics.reorderCheckIns",
+        "summary": "modules.biometrics.reorderCheckIns",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Put the user's check-ins in a new order. `ids` lists every one of the user's check-ins, each once, in the order wanted; each check-in that moves gets a new version. Returns the check-ins in their new order. Fails with conflict when `ids` is not exactly the user's check-ins, e.g. one was created or deleted since they were listed.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 100,
+                    "description": "Every one of the user's check-in ids, in the order wanted."
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The user's name for it; null for a provided check-in not renamed."
+                              },
+                              "nameKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "UI text catalogue key of a provided check-in's name, until the user renames it."
+                              },
+                              "members": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "The ids of the measures it records, in the user's order."
+                              },
+                              "version": {
+                                "type": "integer",
+                                "description": "Pass back as `expectedVersion` to change it."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "nameKey",
+                              "members",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/deleteCheckIn": {
+      "post": {
+        "operationId": "modules.biometrics.deleteCheckIn",
+        "summary": "modules.biometrics.deleteCheckIn",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Delete one of the user's check-ins. Recordings made with it are unchanged. A deleted provided check-in is never provided again. Fails with conflict if expectedVersion is not the check-in's current version, and with not_found if there is no such check-in or it was already deleted.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The check-in's id."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The check-in's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "The deleted check-in's final version."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/capabilities/modules/goals/createGoal": {
       "post": {
         "operationId": "modules.goals.createGoal",
@@ -3422,7 +4117,7 @@
         "tags": [
           "goals"
         ],
-        "description": "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone.",
+        "description": "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or the deadline is before today in the user's timezone.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -3471,7 +4166,7 @@
                       "unit"
                     ],
                     "additionalProperties": false,
-                    "description": "In any unit of the metric's dimension; stored converted to its canonical unit."
+                    "description": "In any unit of the metric's dimension, stored converted to its canonical unit; a whole number in a scale metric's own unit (`scale:<min>-<max>`)."
                   },
                   "deadline": {
                     "type": [
@@ -4721,7 +5416,7 @@
         "tags": [
           "goals"
         ],
-        "description": "Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range, or a changed deadline is before today in the user's timezone.",
+        "description": "Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or a changed deadline is before today in the user's timezone.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -4750,7 +5445,7 @@
                       "unit"
                     ],
                     "additionalProperties": false,
-                    "description": "In any unit of the metric's dimension; stored converted."
+                    "description": "In any unit of the metric's dimension, or a scale metric's own unit; stored converted."
                   },
                   "deadline": {
                     "type": [

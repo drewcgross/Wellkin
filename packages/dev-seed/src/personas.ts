@@ -6,8 +6,7 @@ import {
   sparseReadings,
 } from "@wellkin/biometrics/seed";
 import { edgeGoals, type GoalStory, imperialGoals, longHistoryGoals } from "@wellkin/goals/seed";
-import { type NewUser, UnitSystem } from "@wellkin/core/seed";
-import { uuidV5 } from "./uuid-v5.ts";
+import { type NewUser, UnitSystem, uuidV5 } from "@wellkin/core/seed";
 
 export const PersonaKey = {
   New: "new",

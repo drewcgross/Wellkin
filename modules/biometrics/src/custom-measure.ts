@@ -30,6 +30,7 @@ export interface CustomMeasureDescription {
   precision: Readonly<Record<string, number>>;
   limits: { min: Quantity; max: Quantity };
   minChartSpan: Quantity;
+  scale: null;
 }
 
 export function describeCustomMeasure(
@@ -49,5 +50,6 @@ export function describeCustomMeasure(
     precision: quantity.precision,
     limits: { min: inCanonical(quantity.limits.min), max: inCanonical(quantity.limits.max) },
     minChartSpan: inCanonical(quantity.minChartSpan),
+    scale: null,
   };
 }

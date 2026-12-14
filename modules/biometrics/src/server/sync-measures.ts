@@ -1,17 +1,18 @@
 import type { Database } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { AnyCatalogueMeasure } from "../catalogue.ts";
-import { measure, measureDefinition, ValueType } from "./schema.ts";
+import { catalogueUnit } from "../catalogue.ts";
+import { type CatalogueAssessment, catalogueDefinition, unitOf } from "./definitions.ts";
+import { measure, measureDefinition } from "./schema.ts";
 
 /**
  * Upserts the catalogue into the measure table, idempotently, on every migrate: a measure new to
- * the table gets its one definition, a quantity in its canonical unit. Rows are never deleted.
- * Throws if a stored definition's canonical unit differs from the catalogue's: readings are stored
- * in that unit, so changing it would silently reinterpret them.
+ * the table gets its one definition, a quantity in its canonical unit or a scale with its bounds.
+ * Rows are never deleted. Throws if a stored definition's unit differs from the catalogue's:
+ * readings are stored in that unit, so changing it would silently reinterpret them.
  */
 export async function syncMeasures(
   db: Database,
-  measures: readonly Pick<AnyCatalogueMeasure, "id" | "canonicalUnit">[],
+  measures: readonly CatalogueAssessment[],
 ): Promise<void> {
   if (measures.length === 0) return;
   await db.transaction(async (tx) => {
@@ -30,7 +31,7 @@ export async function syncMeasures(
       .values(ids.map((id) => ({ id })))
       .onConflictDoNothing();
     const stored = await tx
-      .select({ measureId: measureDefinition.measureId, unit: measureDefinition.canonicalUnit })
+      .select()
       .from(measureDefinition)
       .where(
         and(
@@ -40,10 +41,11 @@ export async function syncMeasures(
         ),
       );
     for (const row of stored) {
-      const expected = measures.find(({ id }) => id === row.measureId)?.canonicalUnit;
-      if (row.unit !== expected) {
+      const entry = measures.find(({ id }) => id === row.measureId);
+      const expected = entry && catalogueUnit(entry);
+      if (unitOf(row) !== expected) {
         throw new Error(
-          `Measure ${row.measureId} is stored in ${row.unit} but the catalogue says ${expected}. A canonical unit never changes; give the measure a new id.`,
+          `Measure ${row.measureId} is stored in ${unitOf(row)} but the catalogue says ${expected}. A canonical unit never changes; give the measure a new id.`,
         );
       }
     }
@@ -51,11 +53,10 @@ export async function syncMeasures(
     const undefinedMeasures = measures.filter(({ id }) => !defined.has(id));
     if (undefinedMeasures.length === 0) return;
     await tx.insert(measureDefinition).values(
-      undefinedMeasures.map(({ id, canonicalUnit }) => ({
+      undefinedMeasures.map((entry) => ({
         id: sql`uuidv7()`,
-        measureId: id,
-        valueType: ValueType.Quantity,
-        canonicalUnit,
+        measureId: entry.id,
+        ...catalogueDefinition(entry),
         current: true,
         // A migrate has no injected clock; the definition is created when the deployment migrates.
         createdAt: sql`now()`,

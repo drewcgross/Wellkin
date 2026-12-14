@@ -141,6 +141,33 @@ describe("custom measures in use", () => {
     });
   });
 
+  test("is a check-in member for its owner alone", async () => {
+    const owner = await ctx.createUser();
+    const other = await ctx.createUser();
+    const measure = await createMeasure(owner.id, "count", "Glasses of water");
+    const checkIn = (members: string[]) => ({ id: ctx.ids.next(), name: "Evening", members });
+
+    const owned = await ctx.dispatcher.invoke(
+      "modules.biometrics.createCheckIn",
+      checkIn(["weight", measure]),
+      ctx.as.user(owner.id),
+    );
+    const notOwned = await ctx.dispatcher.invoke(
+      "modules.biometrics.createCheckIn",
+      checkIn(["weight", measure]),
+      ctx.as.user(other.id),
+    );
+
+    expect(owned).toMatchObject({ ok: true, value: { members: ["weight", measure] } });
+    expect(notOwned).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "members.1", rule: "not_recordable" }] },
+      },
+    });
+  });
+
   test("another user can never record, list, read, correct or chart someone's custom measure", async () => {
     const owner = await ctx.createUser();
     const other = await ctx.createUser();

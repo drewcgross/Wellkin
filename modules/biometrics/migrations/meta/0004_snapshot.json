@@ -1,22 +1,28 @@
 {
-  "id": "0725e145-28f1-4669-8623-b91348c2dff4",
+  "id": "77e21af6-a886-4eb1-918e-50cc385fdf48",
   "prevId": "e3cbffdf-5ac8-4cce-b62a-6bc8c994d983",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "mod_biometrics.measure": {
-      "name": "measure",
+    "mod_biometrics.check_in": {
+      "name": "check_in",
       "schema": "mod_biometrics",
       "columns": {
         "id": {
           "name": "id",
-          "type": "text",
+          "type": "uuid",
           "primaryKey": true,
           "notNull": true
         },
-        "owner_id": {
-          "name": "owner_id",
+        "user_id": {
+          "name": "user_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provided": {
+          "name": "provided",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -26,11 +32,17 @@
           "primaryKey": false,
           "notNull": false
         },
-        "description": {
-          "name": "description",
-          "type": "text",
+        "members": {
+          "name": "members",
+          "type": "text[]",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         },
         "version": {
           "name": "version",
@@ -43,28 +55,40 @@
           "name": "created_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "updated_at": {
           "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
       },
       "indexes": {
-        "measure_owner_idx": {
-          "name": "measure_owner_idx",
+        "check_in_user_position_idx": {
+          "name": "check_in_user_position_idx",
           "columns": [
             {
-              "expression": "owner_id",
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "where": "\"mod_biometrics\".\"measure\".\"owner_id\" IS NOT NULL",
+          "where": "\"mod_biometrics\".\"check_in\".\"deleted_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -72,14 +96,42 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "measure_origin_check": {
-          "name": "measure_origin_check",
-          "value": "(\"mod_biometrics\".\"measure\".\"owner_id\" IS NULL AND \"mod_biometrics\".\"measure\".\"name\" IS NULL AND \"mod_biometrics\".\"measure\".\"description\" IS NULL AND \"mod_biometrics\".\"measure\".\"created_at\" IS NULL AND \"mod_biometrics\".\"measure\".\"updated_at\" IS NULL) OR (\"mod_biometrics\".\"measure\".\"owner_id\" IS NOT NULL AND \"mod_biometrics\".\"measure\".\"name\" IS NOT NULL AND \"mod_biometrics\".\"measure\".\"description\" IS NOT NULL AND \"mod_biometrics\".\"measure\".\"created_at\" IS NOT NULL AND \"mod_biometrics\".\"measure\".\"updated_at\" IS NOT NULL)"
+      "uniqueConstraints": {
+        "check_in_user_provided_unique": {
+          "name": "check_in_user_provided_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "provided"
+          ]
         }
       },
+      "policies": {},
+      "checkConstraints": {
+        "check_in_named_check": {
+          "name": "check_in_named_check",
+          "value": "\"mod_biometrics\".\"check_in\".\"name\" IS NOT NULL OR \"mod_biometrics\".\"check_in\".\"provided\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "mod_biometrics.measure": {
+      "name": "measure",
+      "schema": "mod_biometrics",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "mod_biometrics.measure_definition": {

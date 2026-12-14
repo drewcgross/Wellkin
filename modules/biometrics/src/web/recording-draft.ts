@@ -3,7 +3,7 @@ import { type DescriptorOf, instantAt, quantityDisplay, type UnitSystem } from "
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
-import { checkNote, checkValue, limitsText } from "./reading-fields.ts";
+import { checkNote, checkValue, valueRuleMessages } from "./reading-fields.ts";
 
 // The recording form's draft: what the user has typed, how it is checked before it is sent, and
 // how the server's verdict on what was sent maps back onto the form's fields.
@@ -107,7 +107,7 @@ export function recordingRuleMessages(
     const measure = measures.find(({ id }) => id === reading.measure);
     if (measure) {
       const display = quantityDisplay(measure, unitSystem);
-      messages[`readings.${index}.value`] = { outside_limits: limitsText(measure, display) };
+      messages[`readings.${index}.value`] = valueRuleMessages(measure, display);
     }
   });
   return messages;

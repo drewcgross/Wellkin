@@ -93,7 +93,7 @@ describe("modules.goals.getGoal", () => {
       name: { text: "Shoulder" },
       values: "modules.scale.metricValues",
     };
-    // Goals cannot yet set a target on a scale, so the goal is set while the metric is a quantity.
+    // The goal is set while the metric is a quantity.
     scale.declare(user.id, {
       ...custom,
       dimension: "percent",

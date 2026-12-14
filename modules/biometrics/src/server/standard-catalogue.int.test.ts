@@ -92,6 +92,11 @@ describe("the expanded standard catalogue", () => {
       "modules.biometrics.resting-respiratory-rate breaths-per-min",
       "modules.biometrics.blood-oxygen-saturation percent",
       "modules.biometrics.body-temperature celsius",
+      "modules.biometrics.energy scale:0-10",
+      "modules.biometrics.fatigue scale:0-10",
+      "modules.biometrics.soreness scale:0-10",
+      "modules.biometrics.pain scale:0-10",
+      "modules.biometrics.perceived-stress scale:0-10",
     ]);
   });
 

@@ -33,8 +33,15 @@
     {
       "idx": 4,
       "version": "7",
-      "when": 1797230383679,
-      "tag": "0004_custom_measure",
+      "when": 1797229417120,
+      "tag": "0004_check_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797231517806,
+      "tag": "0005_custom_measure",
       "breakpoints": true
     }
   ]

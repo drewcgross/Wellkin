@@ -1,8 +1,9 @@
 import {
   CapabilityError,
+  convertible,
   convertQuantity,
-  dimensionOf,
   ErrorCode,
+  isScaleUnit,
   isUnit,
   plainDateIn,
 } from "@wellkin/core";
@@ -22,7 +23,7 @@ import {
   deadlineNotPast,
   failOnViolations,
   GoalRule,
-  targetWithinLimits,
+  targetViolation,
   type Violation,
 } from "./rules.ts";
 import { goal } from "./schema.ts";
@@ -44,7 +45,8 @@ const input = z.strictObject({
       "`at_most`: met at or below the target; `at_least`: met at or above it. Fixed once set.",
   }),
   target: z.strictObject({ value: z.number(), unit: z.string() }).meta({
-    description: "In any unit of the metric's dimension; stored converted to its canonical unit.",
+    description:
+      "In any unit of the metric's dimension, stored converted to its canonical unit; a whole number in a scale metric's own unit (`scale:<min>-<max>`).",
   }),
   deadline: z.iso
     .date()
@@ -58,7 +60,7 @@ export const createGoal = defineCapability({
   id: "modules.goals.createGoal",
   kind: "command",
   description:
-    "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone.",
+    "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or the deadline is before today in the user's timezone.",
   input,
   output: goalOutput,
   async handler(ctx, request) {
@@ -73,9 +75,8 @@ export const createGoal = defineCapability({
     if (await hasActiveGoal(ctx, request.metricId)) {
       violations.push({ field: "metricId", rule: GoalRule.AlreadyActive });
     }
-    if (!targetWithinLimits(metric, target.value)) {
-      violations.push({ field: "target", rule: GoalRule.OutsideLimits });
-    }
+    const targetRule = targetViolation(metric, target.value);
+    if (targetRule) violations.push({ field: "target", rule: targetRule });
     if (!deadlineNotPast(deadline, today)) {
       violations.push({ field: "deadline", rule: GoalRule.InPast });
     }
@@ -129,11 +130,11 @@ async function hasActiveGoal(ctx: CapabilityContext<"user">, metricId: string) {
 
 /** A retry of the same create replays it; anything else under that id is a conflict. */
 async function replayOrConflict(ctx: CapabilityContext<"user">, row: GoalRow, request: Input) {
+  const storedUnit = row.targetUnit;
   const sameTarget =
-    dimensionOf(request.target.unit) !== undefined &&
-    isUnit(row.targetUnit) &&
-    dimensionOf(request.target.unit) === dimensionOf(row.targetUnit) &&
-    convertQuantity(request.target, row.targetUnit).value === row.target;
+    (isUnit(storedUnit) || isScaleUnit(storedUnit)) &&
+    convertible(request.target.unit, storedUnit) &&
+    convertQuantity(request.target, storedUnit).value === row.target;
   const same =
     sameTarget &&
     row.userId === ctx.userId &&

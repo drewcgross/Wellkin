@@ -27,7 +27,7 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
     }),
     value: z.strictObject({ value: z.number(), unit: z.string() }).meta({
       description:
-        "In any unit of the measure's dimension; stored converted to its canonical unit.",
+        "In any unit of the measure's dimension, stored converted to its canonical unit; for a measure rated on a scale, a whole number in the scale's unit, `scale:<min>-<max>`.",
     }),
   });
 
@@ -73,7 +73,7 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.recordReadings",
     kind: "command",
     description:
-      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
+      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
     input,
     output: recordingOutput,
     async handler(ctx, { id, takenAt, note, readings }) {
@@ -96,7 +96,7 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
       if (unknown.length > 0) throw noSuchMeasure(unknown);
       const definitions = await currentDefinitions(ctx, [...usable.keys()]);
       const checked = checkReadings(readings, {
-        byId: new Map([...usable].map(([measureId, { quantity }]) => [measureId, quantity])),
+        byId: new Map([...usable].map(([measureId, { rule }]) => [measureId, rule])),
         definitions,
         recording: candidate,
         now: ctx.clock.now(),

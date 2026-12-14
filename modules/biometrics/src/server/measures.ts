@@ -1,9 +1,10 @@
-import { CapabilityError, dimensionOf, ErrorCode, isUnit } from "@wellkin/core";
+import { CapabilityError, dimensionOf, ErrorCode, isUnit, type ValueUnit } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import { type ConfiguredMeasure, MeasureOrigin } from "../catalogue.ts";
+import { catalogueUnit, type ConfiguredMeasure, MeasureOrigin } from "../catalogue.ts";
 import type { CustomMeasure } from "../custom-measure.ts";
 import { type AnyQuantitySpec, customQuantity } from "../custom-quantity.ts";
+import { type ValueRule, valueRuleOf } from "./rules.ts";
 import { measure, measureDefinition, reading, ValueType } from "./schema.ts";
 
 // Which measures a caller can use (ADR 0007): the standard catalogue plus their own custom
@@ -15,13 +16,17 @@ export type UsableMeasure =
   | {
       origin: typeof MeasureOrigin.Standard;
       id: string;
-      quantity: AnyQuantitySpec;
+      /** What its values are stored and reported in. */
+      unit: ValueUnit;
+      /** What its values are checked against, unless their definition says otherwise. */
+      rule: ValueRule;
       entry: ConfiguredMeasure;
     }
   | {
       origin: typeof MeasureOrigin.Custom;
       id: string;
-      quantity: AnyQuantitySpec;
+      unit: ValueUnit;
+      rule: ValueRule;
       custom: CustomMeasure;
     };
 
@@ -40,7 +45,8 @@ export async function usableMeasures(
       (entry): UsableMeasure => ({
         origin: MeasureOrigin.Standard,
         id: entry.id,
-        quantity: entry,
+        unit: catalogueUnit(entry),
+        rule: valueRuleOf(entry),
         entry,
       }),
     );
@@ -48,7 +54,8 @@ export async function usableMeasures(
     (own): UsableMeasure => ({
       origin: MeasureOrigin.Custom,
       id: own.id,
-      quantity: own.quantity,
+      unit: own.quantity.canonicalUnit,
+      rule: { limits: own.quantity.limits, whole: false },
       custom: own,
     }),
   );

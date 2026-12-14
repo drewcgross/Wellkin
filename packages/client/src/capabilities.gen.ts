@@ -68,6 +68,21 @@ export interface Capabilities {
       displayName: string;
     };
   };
+  /** Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on the caller-made id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record, and `too_many` on `id` when the user already has 50 check-ins. */
+  "modules.biometrics.createCheckIn": {
+    input: {
+      id: string;
+      name: string;
+      members: string[];
+    };
+    output: {
+      id: string;
+      name: string | null;
+      nameKey: string | null;
+      members: string[];
+      version: number;
+    };
+  };
   /** Create a custom quantity measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and the dimension of its values. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. Its readings must be finite and within broad sanity bounds for the dimension; a count is never negative. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed). */
   "modules.biometrics.createMeasure": {
     input: {
@@ -81,9 +96,10 @@ export interface Capabilities {
       name: string;
       description: string;
       version: number;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+      scale: null;
       id: string;
       hasReadings: boolean;
-      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
       canonicalUnit: string;
       precision: {
         [key: string]: number;
@@ -102,6 +118,17 @@ export interface Capabilities {
         value: number;
         unit: string;
       };
+    };
+  };
+  /** Delete one of the user's check-ins. Recordings made with it are unchanged. A deleted provided check-in is never provided again. Fails with conflict if expectedVersion is not the check-in's current version, and with not_found if there is no such check-in or it was already deleted. */
+  "modules.biometrics.deleteCheckIn": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      version: number;
     };
   };
   /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Deleting the last reading of a recording deletes the recording too (`recordingDeleted`). Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
@@ -127,6 +154,22 @@ export interface Capabilities {
       version: number;
     };
   };
+  /** Rename one of the user's check-ins and/or set its members: the measures it records, in order, replacing the ones it had. Fields left out keep their value. Recordings made with it are unchanged. Fails with conflict if expectedVersion is not the check-in's current version, with not_found if there is no such check-in, and with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record. */
+  "modules.biometrics.editCheckIn": {
+    input: {
+      id: string;
+      name?: string;
+      members?: string[];
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string | null;
+      nameKey: string | null;
+      members: string[];
+      version: number;
+    };
+  };
   /** Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: what a measure assesses never changes here (a different dimension is a different measure). Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed). */
   "modules.biometrics.editMeasure": {
     input: {
@@ -140,9 +183,10 @@ export interface Capabilities {
       name: string;
       description: string;
       version: number;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+      scale: null;
       id: string;
       hasReadings: boolean;
-      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
       canonicalUnit: string;
       precision: {
         [key: string]: number;
@@ -163,7 +207,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Correct the value of one of the user's readings, in any unit of its definition's dimension. Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range. Re-entering the stored value, even in another unit, changes nothing. */
+  /** Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing. */
   "modules.biometrics.editReading": {
     input: {
       id: string;
@@ -283,18 +327,37 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended. */
+  /** List the user's check-ins in their order: named sets of measures the user records together, each with its measure ids in order. A check-in has no schedule; nothing is ever due or missed. A user starts with daily, weekly and recovery check-ins (named by `nameKey` until renamed); each is provided once, and one the user deletes is never provided again. */
+  "modules.biometrics.listCheckIns": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string | null;
+        nameKey: string | null;
+        members: string[];
+        version: number;
+      }[];
+    };
+  };
+  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
     output: {
       items: ({
         origin: "standard";
-        category: "general" | "body-circumference" | "body-composition" | "cardiovascular" | "respiratory" | "general-physiological";
+        category: "general" | "body-circumference" | "body-composition" | "cardiovascular" | "respiratory" | "general-physiological" | "subjective";
         nameKey: string;
         descriptionKey: string;
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
+        scale: {
+          min: number;
+          max: number;
+          lowLabelKey: string | null;
+          highLabelKey: string | null;
+        } | null;
         id: string;
         hasReadings: boolean;
-        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
         canonicalUnit: string;
         precision: {
           [key: string]: number;
@@ -318,9 +381,10 @@ export interface Capabilities {
         name: string;
         description: string;
         version: number;
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+        scale: null;
         id: string;
         hasReadings: boolean;
-        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
         canonicalUnit: string;
         precision: {
           [key: string]: number;
@@ -455,7 +519,7 @@ export interface Capabilities {
       })[];
     };
   };
-  /** Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure. */
+  /** Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure. */
   "modules.biometrics.metricValues": {
     input: {
       metricId: string;
@@ -471,7 +535,7 @@ export interface Capabilities {
       };
     }[];
   };
-  /** Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's. */
+  /** Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's. */
   "modules.biometrics.recordReadings": {
     input: {
       id: string;
@@ -510,6 +574,21 @@ export interface Capabilities {
         version: number;
         createdAt: string;
         updatedAt: string;
+      }[];
+    };
+  };
+  /** Put the user's check-ins in a new order. `ids` lists every one of the user's check-ins, each once, in the order wanted; each check-in that moves gets a new version. Returns the check-ins in their new order. Fails with conflict when `ids` is not exactly the user's check-ins, e.g. one was created or deleted since they were listed. */
+  "modules.biometrics.reorderCheckIns": {
+    input: {
+      ids: string[];
+    };
+    output: {
+      items: {
+        id: string;
+        name: string | null;
+        nameKey: string | null;
+        members: string[];
+        version: number;
       }[];
     };
   };
@@ -557,7 +636,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone. */
+  /** Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or the deadline is before today in the user's timezone. */
   "modules.goals.createGoal": {
     input: {
       id: string;
@@ -607,7 +686,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range, or a changed deadline is before today in the user's timezone. */
+  /** Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or a changed deadline is before today in the user's timezone. */
   "modules.goals.editGoal": {
     input: {
       id: string;
@@ -817,8 +896,16 @@ export const capabilityRoutes = {
     path: "/api/capabilities/core/user/get",
     kind: "query",
   },
+  "modules.biometrics.createCheckIn": {
+    path: "/api/capabilities/modules/biometrics/createCheckIn",
+    kind: "command",
+  },
   "modules.biometrics.createMeasure": {
     path: "/api/capabilities/modules/biometrics/createMeasure",
+    kind: "command",
+  },
+  "modules.biometrics.deleteCheckIn": {
+    path: "/api/capabilities/modules/biometrics/deleteCheckIn",
     kind: "command",
   },
   "modules.biometrics.deleteReading": {
@@ -827,6 +914,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.deleteRecording": {
     path: "/api/capabilities/modules/biometrics/deleteRecording",
+    kind: "command",
+  },
+  "modules.biometrics.editCheckIn": {
+    path: "/api/capabilities/modules/biometrics/editCheckIn",
     kind: "command",
   },
   "modules.biometrics.editMeasure": {
@@ -847,6 +938,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.getRecording": {
     path: "/api/capabilities/modules/biometrics/getRecording",
+    kind: "query",
+  },
+  "modules.biometrics.listCheckIns": {
+    path: "/api/capabilities/modules/biometrics/listCheckIns",
     kind: "query",
   },
   "modules.biometrics.listMeasures": {
@@ -871,6 +966,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.recordReadings": {
     path: "/api/capabilities/modules/biometrics/recordReadings",
+    kind: "command",
+  },
+  "modules.biometrics.reorderCheckIns": {
+    path: "/api/capabilities/modules/biometrics/reorderCheckIns",
     kind: "command",
   },
   "modules.goals.closeGoal": {

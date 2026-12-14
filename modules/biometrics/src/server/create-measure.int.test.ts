@@ -48,6 +48,7 @@ describe("modules.biometrics.createMeasure", () => {
       precision: { cm: 0.1, in: 0.25 },
       limits: { min: { value: 0, unit: "cm" }, max: { value: 10_000, unit: "cm" } },
       minChartSpan: { value: 2, unit: "cm" },
+      scale: null,
     };
     expect(result).toEqual({ ok: true, value: created, meta: { outcome: "created" } });
     const listed = await measuresOf(user.id);

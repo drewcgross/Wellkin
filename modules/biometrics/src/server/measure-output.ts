@@ -17,8 +17,9 @@ const shared = {
   hasReadings: z
     .boolean()
     .meta({ description: "Whether the user has a reading of the measure (deleted ones aside)." }),
-  dimension: z.enum(Dimension),
-  canonicalUnit: z.string().meta({ description: "The unit readings are stored and returned in." }),
+  canonicalUnit: z.string().meta({
+    description: "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale.",
+  }),
   precision: z
     .record(z.string(), z.number())
     .meta({ description: "Display step per unit the measure can be shown in." }),
@@ -31,6 +32,22 @@ const standardMeasureOutput = z.object({
   category: z.enum(MeasureCategory),
   nameKey: z.string().meta({ description: "UI text catalogue key of the measure's name." }),
   descriptionKey: z.string().meta({ description: "UI text catalogue key of what the measure is." }),
+  dimension: z.enum(Dimension).nullable().meta({
+    description:
+      "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits.",
+  }),
+  scale: z
+    .object({
+      min: z.number().int(),
+      max: z.number().int(),
+      lowLabelKey: z.string().nullable(),
+      highLabelKey: z.string().nullable(),
+    })
+    .nullable()
+    .meta({
+      description:
+        "For a measure rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity.",
+    }),
   ...shared,
 });
 
@@ -42,6 +59,8 @@ export const customMeasureOutput = z.object({
     .string()
     .meta({ description: "The user's own description, as typed; may be empty." }),
   version: z.number().int().meta({ description: "Pass back as `expectedVersion` to edit it." }),
+  dimension: z.enum(Dimension).meta({ description: "What the values measure." }),
+  scale: z.null().meta({ description: "Custom measures are quantities." }),
   ...shared,
 });
 
