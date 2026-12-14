@@ -236,6 +236,7 @@ describe("seedPersonas", () => {
     expect(report).toMatchObject({ created: ["edge"], skipped: [] });
   });
 
+  // Migrates and fully seeds two fresh databases, so it is given longer than a unit of work.
   test("is deterministic for an anchor: two fresh databases get identical rows", async () => {
     const [first, second] = [await createTestDatabase(), await createTestDatabase()];
     for (const { db } of [first, second]) {
@@ -284,7 +285,7 @@ describe("seedPersonas", () => {
     expect(firstRows.goals.length).toBeGreaterThan(0);
     expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
     expect(await rows(second.db)).toEqual(firstRows);
-  });
+  }, 30_000);
 
   test("a different anchor moves every reading with it", async () => {
     const { db } = await createTestDatabase();

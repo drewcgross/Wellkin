@@ -142,7 +142,7 @@ export const MeasureSelected = meta.story({
     await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
     const list = canvas.getByRole("navigation", { name: "Measures" });
     const links = within(list).getAllByRole("link");
-    await expect(links).toHaveLength(3);
+    await expect(links).toHaveLength(measureList().items.length);
 
     const active = within(list).getByRole("link", { name: /^Body fat/ });
     await expect(active).toHaveAttribute("aria-current", "page");

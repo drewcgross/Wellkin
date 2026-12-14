@@ -10,9 +10,9 @@ import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
-// The card stays as spec #21 made it (spec #51 "UI"): which measures a user sees on Home is the
-// configurable dashboard's to decide (BIO-015), not every measure in the catalogue.
-const CARD_MEASURES: ReadonlySet<string> = new Set(["weight", "body-fat", "waist"]);
+// The card stays as spec #21 made it (spec #51 "UI"): these measures, in this order. Which
+// measures a user sees on Home is the configurable dashboard's to decide (BIO-015).
+const CARD_MEASURES = ["weight", "body-fat", "waist"];
 
 /**
  * Biometrics on Home (spec #21 "Dashboard cards"): a row per card measure with its latest value and
@@ -29,7 +29,9 @@ export function BiometricsCard(_props: { userId: string }) {
   const [{ data: catalogue }, { data: prefs }] = useSuspenseQueries({
     queries: [measuresQuery(client), prefsQuery(client)],
   });
-  const measures = { items: catalogue.items.filter(({ id }) => CARD_MEASURES.has(id)) };
+  const measures = {
+    items: CARD_MEASURES.flatMap((id) => catalogue.items.filter((measure) => measure.id === id)),
+  };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);
   const latests = useSuspenseQueries({
