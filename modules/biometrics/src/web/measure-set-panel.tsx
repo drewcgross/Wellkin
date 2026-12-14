@@ -109,8 +109,11 @@ interface MeasureSetRowProps {
   name: string;
   /** The set's measures, in its order (`namedMembers`). */
   members: readonly { id: string; name: string }[];
-  /** The set's one main action, full width under its measures. */
-  primaryAction: ReactNode;
+  /**
+   * The set's one main action, full width under its measures. Its label stays fixed, so it takes
+   * the id of the set's name to be described by.
+   */
+  renderPrimaryAction: (nameId: string) => ReactNode;
   order: MeasureSetOrder;
   onEdit: () => void;
   /** Deletes the set once the user confirms. */
@@ -125,12 +128,13 @@ export function MeasureSetRow({
   kind,
   name,
   members,
-  primaryAction,
+  renderPrimaryAction,
   order: { index, count, onMove, busy },
   onEdit,
   onDelete,
 }: MeasureSetRowProps) {
   const text = useBiometricsText();
+  const nameId = useId();
   const keys = ROW_TEXT[kind];
   const menuButton = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState(false);
@@ -156,7 +160,9 @@ export function MeasureSetRow({
   return (
     <li className="flex flex-col gap-2 py-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-text-strong text-lg">{name}</h3>
+        <h3 id={nameId} className="text-text-strong text-lg">
+          {name}
+        </h3>
         <ActionMenu
           ref={menuButton}
           label={{ key: keys.actions, values: { name } } satisfies BiometricsText}
@@ -179,7 +185,7 @@ export function MeasureSetRow({
           ))}
         </ul>
       )}
-      <div className="mt-2 flex flex-col">{primaryAction}</div>
+      <div className="mt-2 flex flex-col">{renderPrimaryAction(nameId)}</div>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

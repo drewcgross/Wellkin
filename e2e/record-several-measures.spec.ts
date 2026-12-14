@@ -11,11 +11,11 @@ test.describe("record several measures", () => {
     await page.goto("/biometrics/recordings");
     await page.getByRole("link", { name: "Record", exact: true }).click();
     const form = recordingSheet(page, "New recording");
-    await expect(form.getByText("Add the measures you want to record.")).toBeVisible();
+    await expect(form.getByText("Add the measurements you want to record.")).toBeVisible();
     await expectNoAxeViolations(page);
 
     for (const name of ["Weight", "Body fat", "Waist"]) {
-      await form.getByRole("combobox", { name: "Add a measure" }).selectOption(name);
+      await form.getByRole("combobox", { name: "Add a measurement" }).selectOption(name);
       await form.getByRole("button", { name: "Add", exact: true }).click();
     }
     await form.getByRole("textbox", { name: "Weight" }).fill("77.7");
@@ -23,17 +23,17 @@ test.describe("record several measures", () => {
     await form.getByRole("button", { name: "Add a note" }).click();
     await form.getByRole("textbox", { name: "Note (optional)" }).fill("After the run");
     await expect(form.getByText("2 readings entered")).toBeVisible();
-    await expect(form.getByText("Measures left blank won't be recorded.")).toBeVisible();
+    await expect(form.getByText("Blank measurements won't be recorded.")).toBeVisible();
     await expectNoAxeViolations(page);
-    await form.getByRole("button", { name: "Save 2 readings" }).click();
+    await form.getByRole("button", { name: "Save" }).click();
 
     // Saved, the sheet closes on the page it was opened from.
     await expect(form).toBeHidden();
-    await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByText("2 readings saved"),
     ).toBeVisible();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await page
       .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Weight/ })
@@ -59,11 +59,11 @@ test.describe("record several measures", () => {
     await page.getByRole("link", { name: "Record", exact: true }).click();
     const form = recordingSheet(page, "New recording");
     for (const name of ["Weight", "Body fat", "Waist", "Hips"]) {
-      await form.getByRole("combobox", { name: "Add a measure" }).selectOption(name);
+      await form.getByRole("combobox", { name: "Add a measurement" }).selectOption(name);
       await form.getByRole("button", { name: "Add", exact: true }).click();
     }
     await form.getByRole("textbox", { name: "Weight" }).fill("70.1");
-    await expect(form.getByRole("button", { name: "Save 1 reading" })).toBeInViewport();
+    await expect(form.getByRole("button", { name: "Save" })).toBeInViewport();
     await expect(form.getByRole("button", { name: "Cancel" })).toBeInViewport();
     await expectNoAxeViolations(page);
 

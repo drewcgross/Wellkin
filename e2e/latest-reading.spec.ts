@@ -15,18 +15,18 @@ test.describe("record a reading", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await openMeasure(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await expectNoAxeViolations(page);
 
     await detail.getByRole("link", { name: "Record reading" }).click();
-    const sheet = recordingSheet(page, "Record Weight");
+    const sheet = recordingSheet(page, "Weight");
     await expect(sheet.getByRole("textbox", { name: "Weight" })).toHaveValue("");
     await expectNoAxeViolations(page);
     await sheet.getByRole("textbox", { name: "Weight" }).fill("81.6");
-    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await sheet.getByRole("button", { name: "Save" }).click();
 
     // The sheet closes on the detail it was opened from.
     await expect(sheet).toBeHidden();

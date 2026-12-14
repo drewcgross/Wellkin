@@ -93,17 +93,14 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
             kind="checkIn"
             name={name}
             members={namedMembers(checkIn.members, measures, text)}
-            primaryAction={
+            renderPrimaryAction={(nameId) => (
               <ButtonLink
                 to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
-                aria-label={say({
-                  key: "modules.biometrics.checkIns.startNamed",
-                  values: { name },
-                })}
+                aria-describedby={nameId}
               >
                 {say({ key: "modules.biometrics.checkIns.start" })}
               </ButtonLink>
-            }
+            )}
             order={{ index, count: checkIns.length, onMove: move, busy }}
             onEdit={() => void navigate(editCheckInPath(checkIn.id))}
             onDelete={() => remove.mutate({ id: checkIn.id, expectedVersion: checkIn.version })}

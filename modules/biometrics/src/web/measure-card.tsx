@@ -14,6 +14,7 @@ import {
   type Reading,
   scaleOf,
 } from "./display.ts";
+import { DerivedInputs } from "./derived-inputs.tsx";
 import { cardPresentation } from "./measure-cards.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { measurePath } from "./paths.ts";
@@ -75,11 +76,17 @@ export function MeasureCard({ measure, latest, measures, prefs }: MeasureCardPro
             />
           ) : null}
         </div>
-        {/* Until its points load, neither: a trend could replace the way to its history. */}
+        {/* Until its points load, neither: a trend could replace the way to its history. A bare
+            chevron, named for a screen reader only. */}
         {!points.isSuccess || presentation === "trend" ? null : (
-          <span className="text-primary mt-auto inline-flex items-center gap-1 text-sm">
-            {text({ key: "modules.biometrics.overview.viewHistory" } satisfies BiometricsText)}
-            <ChevronRight aria-hidden className="size-4" />
+          <span className="text-primary mt-auto self-end">
+            <ChevronRight aria-hidden className="size-5" />
+            <span className="sr-only">
+              {text({
+                key: "modules.biometrics.overview.viewMeasurementHistory",
+                values: { measurement: text(measureName(measure)) },
+              } satisfies BiometricsText)}
+            </span>
           </span>
         )}
       </>
@@ -154,7 +161,7 @@ function ScaleBody({
   );
 }
 
-/** A derived measure's value and the date of each input reading it was calculated from. */
+/** A derived measure's value and the value of each input reading it was calculated from. */
 function DerivedBody({
   measure,
   derived,
@@ -166,34 +173,15 @@ function DerivedBody({
   measures: readonly Measure[];
   prefs: Prefs;
 }) {
-  const text = useText();
   const say = useBiometricsText();
   if (!derived.value) return null;
-  const nameOf = (id: string) => {
-    const input = measures.find((entry) => entry.id === id);
-    return input ? text(measureName(input)) : id;
-  };
   return (
     <>
       <Headline value={quantityDisplay(measure, prefs.unitSystem).format(derived.value)} />
-      <p className="text-text-muted group-hover:text-text text-sm">
-        {say({ key: "modules.biometrics.derived.inputs" })}
-      </p>
-      <ul className="text-sm">
-        {derived.inputs.map(({ measure: input, takenAt }) =>
-          takenAt === null ? null : (
-            <li key={input}>
-              {say({
-                key: "modules.biometrics.derived.input",
-                values: {
-                  measure: nameOf(input),
-                  date: takenOn(takenAt, prefs.timeZone),
-                },
-              })}
-            </li>
-          ),
-        )}
-      </ul>
+      <div className="text-text-muted group-hover:text-text text-sm">
+        <p>{say({ key: "modules.biometrics.derived.inputs" })}</p>
+        <DerivedInputs inputs={derived.inputs} measures={measures} prefs={prefs} inline />
+      </div>
     </>
   );
 }

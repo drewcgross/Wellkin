@@ -126,9 +126,9 @@ export const Default = meta.story({
       weight?.querySelector("svg polyline")?.getAttribute("points")?.split(" "),
     ).toHaveLength(4);
     // Never logged: no value, and the sparkline says so.
-    await expect(bodyFat).toHaveTextContent("Body fatNot logged yet");
+    await expect(bodyFat).toHaveTextContent("Body fatNot recorded yet");
     // Logged, but not in the last 90 days: the latest value still shows, with no sparkline and
-    // never "Not logged yet", which is only for a measure never logged.
+    // never "Not recorded yet", which is only for a measure never recorded.
     await expect(waist).toHaveTextContent(
       `Waist90.0 cm · ${dateOf(daysAgo(200))}No readings in the last 90 days`,
     );
@@ -164,9 +164,9 @@ export const NeverLogged = meta.story({
   play: async ({ canvas }) => {
     const rows = await rowsIn(canvas);
     await expect(rows.map((row) => row.textContent)).toEqual([
-      "WeightNot logged yet",
-      "Body fatNot logged yet",
-      "WaistNot logged yet",
+      "WeightNot recorded yet",
+      "Body fatNot recorded yet",
+      "WaistNot recorded yet",
     ]);
   },
 });

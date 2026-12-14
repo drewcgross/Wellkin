@@ -46,7 +46,7 @@ test.describe("expanded standard catalogue", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await page
       .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Body temperature/ })

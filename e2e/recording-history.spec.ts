@@ -14,8 +14,8 @@ test.describe("recording history", () => {
     const readings = detail.getByRole("region", { name: "Readings" });
     await recordFromDetail(page, "Waist", "88", { note: "Before review" });
 
-    await biometricsTab(page, "Recordings").click();
-    await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
+    await biometricsTab(page, "History").click();
+    await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
     const recorded = page.getByRole("article").filter({ hasText: "Before review" });
     await expect(recorded).toContainText(/Waist.*88\.0 cm/);
     // It is listed under the day it was collected.
@@ -43,7 +43,7 @@ test.describe("recording history", () => {
     await expect(reviewed).toContainText(/Waist.*87\.5 cm/);
 
     // The measure's own view shows the correction.
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await page
       .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Waist(?!-)/ })
@@ -51,9 +51,14 @@ test.describe("recording history", () => {
     await expect(readingRows(readings)).toHaveText([/\d{4}\s*Reviewed87\.5 cm$/]);
 
     // Removing its only reading removes the recording.
-    await biometricsTab(page, "Recordings").click();
+    await biometricsTab(page, "History").click();
     await reviewed.getByRole("button", { name: "Correct" }).click();
-    await editor.getByRole("button", { name: "Remove Waist" }).click();
+    // Every reading's Remove reads the same; the measurement it removes describes it.
+    await editor
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("textbox", { name: "Waist" }) })
+      .getByRole("button", { name: "Remove reading" })
+      .click();
     const confirm = page.getByRole("alertdialog", { name: "Remove this reading?" });
     await expectNoAxeViolations(page);
     await confirm.getByRole("button", { name: "Remove" }).click();

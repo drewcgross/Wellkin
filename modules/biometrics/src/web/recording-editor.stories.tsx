@@ -105,7 +105,9 @@ async function openEditor(canvas: ReturnType<typeof within>) {
 }
 
 async function removeReading(form: HTMLElement, measure: string) {
-  await userEvent.click(within(form).getByRole("button", { name: `Remove ${measure}` }));
+  // Every reading's Remove reads the same; the measurement it removes describes it.
+  const remove = within(form).getByRole("button", { name: "Remove reading", description: measure });
+  await userEvent.click(remove);
   const dialog = await within(document.body).findByRole("alertdialog", {
     name: "Remove this reading?",
   });
@@ -254,6 +256,6 @@ export const RemoveLastReading = meta.story({
     await expect(
       await canvas.findByText("Readings you record appear here, grouped as you recorded them."),
     ).toBeVisible();
-    await expect(canvas.getByRole("heading", { name: "Recording history" })).toHaveFocus();
+    await expect(canvas.getByRole("heading", { name: "History" })).toHaveFocus();
   },
 });

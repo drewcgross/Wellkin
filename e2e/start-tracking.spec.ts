@@ -18,7 +18,7 @@ test.describe("start tracking", () => {
   }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     const catalogue = await catalogueOfAll(page);
     const search = catalogue.getByRole("searchbox", { name: "Find a measurement" });
     const recorded = catalogue.getByRole("button", { name: "Recorded" });

@@ -76,7 +76,11 @@ function OpenSheet({ request, onClose }: OpenSheetProps) {
   const setup = page.status === "success" ? sheetSetup(request, page.data, text) : undefined;
 
   return (
-    <Sheet title={setup?.title ?? text(NEW_RECORDING)} onClose={onClose}>
+    <Sheet
+      title={setup?.title ?? text(NEW_RECORDING)}
+      description={setup?.description}
+      onClose={onClose}
+    >
       <PageLoad query={page}>
         {(data) => (
           <RecordingSheetForm
@@ -99,11 +103,12 @@ function OpenSheet({ request, onClose }: OpenSheetProps) {
 }
 
 const NEW_RECORDING: BiometricsText = { key: "modules.biometrics.recording.title" };
+const CHECK_IN_HINT: BiometricsText = { key: "modules.biometrics.sheet.checkInHint" };
 
 /**
  * What each mode puts in the sheet. Empty: no measures, any addable. One measure: just that one,
- * fixed. A check-in: its recordable measures in order, which can be added to or removed for this
- * recording without changing the check-in. A measure or check-in that can't be found (or a derived
+ * fixed, under its name, with no count. A check-in: its recordable measures in order, which can be
+ * added to or removed for this recording without changing the check-in. A measure or check-in that can't be found (or a derived
  * measure) opens the empty sheet instead.
  */
 function sheetSetup(
@@ -115,12 +120,10 @@ function sheetSetup(
     const measure = measures.find(({ id }) => id === request.measure);
     if (measure) {
       return {
-        title: text({
-          key: "modules.biometrics.sheet.recordMeasure",
-          values: { measure: text(measureName(measure)) },
-        } satisfies BiometricsText),
+        title: text(measureName(measure)),
         initial: [measure.id],
         changeable: false,
+        counted: false,
       };
     }
   }
@@ -129,10 +132,12 @@ function sheetSetup(
     if (checkIn) {
       return {
         title: checkInName(checkIn, text),
+        description: text(CHECK_IN_HINT),
         initial: knownMembers(checkIn.members, measures),
         changeable: true,
+        counted: true,
       };
     }
   }
-  return { title: text(NEW_RECORDING), initial: [], changeable: true };
+  return { title: text(NEW_RECORDING), initial: [], changeable: true, counted: true };
 }

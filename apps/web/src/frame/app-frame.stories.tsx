@@ -82,7 +82,7 @@ export const OnModulePage = meta.story({
       "Biometrics",
     ]);
     const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
-    await expect(within(tabs).getByRole("link", { name: "Measures" })).toHaveAttribute(
+    await expect(within(tabs).getByRole("link", { name: "Measurements" })).toHaveAttribute(
       "aria-current",
       "page",
     );
