@@ -123,7 +123,7 @@ export const Default = meta.story({
     await expect(takenBox.left).toBeGreaterThan(labelBox.right);
     await expect(Math.abs(takenBox.top - labelBox.top)).toBeLessThan(8);
     await expect(value?.getBoundingClientRect().top).toBeGreaterThanOrEqual(labelBox.bottom);
-    const card = await canvas.findByRole("region", { name: "Over time" });
+    const card = await canvas.findByRole("region", { name: "Weight over time" });
     await expect(within(card).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
     await expect(
       await canvas.findByText(`\u22121.8 kg since ${dateOf(recent[0]?.takenAt ?? "")}`),
@@ -243,7 +243,7 @@ export const NeverLogged = meta.story({
     await expect(
       await canvas.findByText("Record a reading to start seeing it over time."),
     ).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+    await expect(canvas.queryByRole("region", { name: "Weight over time" })).toBeNull();
     await expect(canvas.queryByRole("group", { name: "Range" })).toBeNull();
   },
 });

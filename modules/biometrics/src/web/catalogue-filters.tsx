@@ -22,7 +22,8 @@ export interface CatalogueFiltersProps {
 
 /**
  * Category, origin and tracking group behind a Filters disclosure, so the catalogue stays compact.
- * Closed, the button still says how many are on: the list may be narrowed by filters out of sight.
+ * Closed, it still says how many are on, beside the button: the list may be narrowed by filters
+ * out of sight.
  */
 export function CatalogueFilters({ filter, onChange, categories, groups }: CatalogueFiltersProps) {
   const text = useText();
@@ -38,16 +39,24 @@ export function CatalogueFilters({ filter, onChange, categories, groups }: Catal
 
   return (
     <div className="flex flex-col gap-3">
-      <Button
-        variant="link"
-        aria-expanded={open}
-        aria-controls={`${id}-filters`}
-        onClick={() => setOpen((was) => !was)}
-        className="gap-1 self-start"
-      >
-        {say({ key: "modules.biometrics.catalogue.filters", values: { count: on } })}
-        <ChevronRight aria-hidden className={`size-4 ${open ? "rotate-90" : ""}`} />
-      </Button>
+      <div className="flex flex-wrap items-center gap-x-2">
+        <Button
+          variant="link"
+          aria-expanded={open}
+          aria-controls={`${id}-filters`}
+          aria-describedby={on > 0 ? `${id}-on` : undefined}
+          onClick={() => setOpen((was) => !was)}
+          className="gap-1"
+        >
+          {say({ key: "modules.biometrics.catalogue.filters" })}
+          <ChevronRight aria-hidden className={`size-4 ${open ? "rotate-90" : ""}`} />
+        </Button>
+        {on > 0 && (
+          <span id={`${id}-on`} className="text-text-muted text-sm">
+            {say({ key: "modules.biometrics.catalogue.filtersOn", values: { count: on } })}
+          </span>
+        )}
+      </div>
       <div id={`${id}-filters`} hidden={!open} className="flex flex-col gap-3 pb-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-category`} className="font-semibold">

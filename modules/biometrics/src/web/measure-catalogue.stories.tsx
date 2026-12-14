@@ -30,7 +30,7 @@ const LATEST = [
   readingOf("resting-heart-rate", 58, "2026-02-28T07:00:00.000Z"),
 ];
 const RECORDED = LATEST.map(({ measure }) => measure);
-const EVERY = `${measureList().items.length} measures`;
+const EVERY = `${measureList().items.length} measurements`;
 
 const GROUPS = [
   trackingGroupOf("Morning", ["resting-heart-rate", "weight", "neck"]),
@@ -93,12 +93,12 @@ const meta = preview.meta({
 });
 
 const catalogue = (canvasElement: HTMLElement) =>
-  within(within(canvasElement).getByRole("navigation", { name: "Measures" }));
+  within(within(canvasElement).getByRole("navigation", { name: "Measurements" }));
 type Nav = ReturnType<typeof catalogue>;
 const linkNames = (nav: Nav) =>
   nav.queryAllByRole("link").flatMap((link) => link.querySelector("span")?.textContent ?? []);
-const showAll = (nav: Nav) => userEvent.click(nav.getByRole("button", { name: /^All/ }));
-const openFilters = (nav: Nav) => userEvent.click(nav.getByRole("button", { name: /^Filters/ }));
+const showAll = (nav: Nav) => userEvent.click(nav.getByRole("button", { name: "All" }));
+const openFilters = (nav: Nav) => userEvent.click(nav.getByRole("button", { name: "Filters" }));
 
 // A user with readings starts on the measures they have recorded; All shows every measure, grouped
 // by category in catalogue order, with latest values only where recorded.
@@ -106,10 +106,12 @@ export const Browse = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
     const recorded = nav.getByRole("button", { name: "Recorded" });
-    const all = nav.getByRole("button", { name: `All ${measureList().items.length}` });
+    const all = nav.getByRole("button", { name: "All" });
     await expect(recorded).toHaveAttribute("aria-pressed", "true");
     await expect(all).toHaveAttribute("aria-pressed", "false");
-    await expect(nav.getByRole("status")).toHaveTextContent("3 measures");
+    // All holds no count: how many are listed is shown under the toggle.
+    await expect(nav.getByRole("status")).toHaveTextContent("3 measurements");
+    await expect(nav.getByRole("status")).toBeVisible();
     await expect(linkNames(nav)).toEqual(["Weight", "Waist", "Resting heart rate"]);
 
     await userEvent.click(all);
@@ -137,15 +139,15 @@ const follows = (first: HTMLElement, then: HTMLElement) =>
 export const SearchAndNewMeasure = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
-    const search = nav.getByRole("searchbox", { name: "Search measures" });
+    const search = nav.getByRole("searchbox", { name: "Find a measurement" });
     await expect(search).toBeVisible();
-    await expect(search).toHaveAttribute("placeholder", "Search measures");
+    await expect(search).toHaveAttribute("placeholder", "Find a measurement");
     const selected = nav.getByRole("link", { name: /^Weight/ });
     await expect(selected).toHaveAttribute("aria-current", "page");
     await expect(follows(search, selected)).toBe(true);
     const lastItem = (await nav.findAllByRole("listitem")).at(-1);
     const filters = nav.getByRole("button", { name: "Filters" });
-    const newMeasure = nav.getByRole("link", { name: "New measure" });
+    const newMeasure = nav.getByRole("link", { name: "New measurement" });
     await expect(lastItem && follows(lastItem, filters)).toBe(true);
     await expect(follows(filters, newMeasure)).toBe(true);
     await expect(newMeasure).toHaveAttribute("href", "/biometrics/measures/new");
@@ -170,7 +172,10 @@ export const FiltersDisclosure = meta.story({
 
     await userEvent.click(filters);
     await expect(nav.queryByRole("combobox", { name: "Category" })).toBeNull();
-    await expect(filters).toHaveAccessibleName("Filters (1 on)");
+    // The count sits beside the button, which keeps its own fixed label.
+    await expect(filters).toHaveAccessibleName("Filters");
+    await expect(filters).toHaveAccessibleDescription("1 filter on");
+    await expect(nav.getByText("1 filter on")).toBeVisible();
     await expect(linkNames(nav)).toEqual(["Resting heart rate"]);
   },
 });
@@ -181,13 +186,16 @@ export const Filtered = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
     await showAll(nav);
-    await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "circumference");
-    await expect(nav.getByRole("status")).toHaveTextContent("10 measures");
+    await userEvent.type(
+      nav.getByRole("searchbox", { name: "Find a measurement" }),
+      "circumference",
+    );
+    await expect(nav.getByRole("status")).toHaveTextContent("10 measurements");
 
     await userEvent.click(nav.getByRole("button", { name: "Recorded" }));
     await expect(linkNames(nav)).toEqual(["Waist"]);
 
-    await userEvent.clear(nav.getByRole("searchbox", { name: "Search measures" }));
+    await userEvent.clear(nav.getByRole("searchbox", { name: "Find a measurement" }));
     await openFilters(nav);
     await userEvent.selectOptions(
       nav.getByRole("combobox", { name: "Category" }),
@@ -203,7 +211,7 @@ export const Filtered = meta.story({
     ]);
 
     await userEvent.click(nav.getByRole("button", { name: "Clear search and filters" }));
-    await expect(nav.getByRole("status")).toHaveTextContent("3 measures");
+    await expect(nav.getByRole("status")).toHaveTextContent("3 measurements");
     await expect(nav.getByRole("button", { name: "Recorded" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -223,8 +231,8 @@ export const EmptyResult = meta.story({
       "Custom",
     );
 
-    await expect(nav.getByText("No measures match your search and filters.")).toBeVisible();
-    await expect(nav.getByRole("status")).toHaveTextContent("0 measures");
+    await expect(nav.getByText("No measurements match your search and filters.")).toBeVisible();
+    await expect(nav.getByRole("status")).toHaveTextContent("0 measurements");
     await expect(linkNames(nav)).toEqual([]);
 
     await userEvent.click(nav.getByRole("button", { name: "Clear search and filters" }));
@@ -236,10 +244,10 @@ export const EmptyResult = meta.story({
 export const NoRecordedMatch = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
-    await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "forearm");
-    await expect(nav.getByText("None of your recorded measures match.")).toBeVisible();
+    await userEvent.type(nav.getByRole("searchbox", { name: "Find a measurement" }), "forearm");
+    await expect(nav.getByText("None of your recorded measurements match.")).toBeVisible();
 
-    await userEvent.click(nav.getByRole("button", { name: "Search all measures" }));
+    await userEvent.click(nav.getByRole("button", { name: "Search all measurements" }));
     await expect(linkNames(nav)).toEqual(["Forearm"]);
   },
 });
@@ -250,12 +258,12 @@ export const NoReadings = meta.story({
   args: { recorded: [] },
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
-    await expect(nav.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(nav.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
     await expect(nav.getByRole("status")).toHaveTextContent(EVERY);
     await expect(nav.getByRole("link", { name: "Weight" })).toBeVisible();
 
     await userEvent.click(nav.getByRole("button", { name: "Recorded" }));
-    await expect(nav.getByText("None of your recorded measures match.")).toBeVisible();
+    await expect(nav.getByText("None of your recorded measurements match.")).toBeVisible();
   },
 });
 
@@ -272,14 +280,14 @@ export const ByTrackingGroup = meta.story({
     await expect(nav.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Morning",
     ]);
-    await expect(nav.getByRole("status")).toHaveTextContent("3 measures");
+    await expect(nav.getByRole("status")).toHaveTextContent("3 measurements");
 
     await userEvent.click(nav.getByRole("button", { name: "Recorded" }));
     await expect(linkNames(nav)).toEqual(["Resting heart rate", "Weight"]);
 
     await userEvent.click(nav.getByRole("button", { name: "Clear search and filters" }));
     await expect(nav.getByRole("combobox", { name: "Tracking group" })).toHaveValue("any");
-    await expect(nav.getByRole("status")).toHaveTextContent("3 measures");
+    await expect(nav.getByRole("status")).toHaveTextContent("3 measurements");
   },
 });
 
@@ -314,7 +322,7 @@ export const WithCustomMeasures = meta.story({
       nav.getByRole("combobox", { name: "Standard or custom" }),
       "Custom",
     );
-    await expect(nav.getByRole("status")).toHaveTextContent("2 measures");
+    await expect(nav.getByRole("status")).toHaveTextContent("2 measurements");
     // Custom measures have no category to filter by.
     await expect(
       within(nav.getByRole("combobox", { name: "Category" })).queryByRole("option", {
@@ -322,7 +330,7 @@ export const WithCustomMeasures = meta.story({
       }),
     ).toBeNull();
 
-    await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "glass");
+    await userEvent.type(nav.getByRole("searchbox", { name: "Find a measurement" }), "glass");
     await expect(linkNames(nav)).toEqual(["Glasses of water"]);
   },
 });

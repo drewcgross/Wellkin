@@ -9,7 +9,7 @@ import { dated, readingRows, recordingSheet } from "./biometrics.ts";
 test.describe("custom scale", () => {
   test("create a bounded scale, record it, set a goal and change its bounds", async ({ page }) => {
     await page.goto("/biometrics/measures/new");
-    const form = page.getByRole("form", { name: "New measure" });
+    const form = page.getByRole("form", { name: "New measurement" });
     await form.getByRole("textbox", { name: "Name" }).fill("Shoulder discomfort");
     await form
       .getByRole("textbox", { name: "Description (optional)" })
@@ -22,11 +22,11 @@ test.describe("custom scale", () => {
     await scale.getByRole("textbox", { name: /Lowest means/ }).fill("None");
     await scale.getByRole("textbox", { name: /Highest means/ }).fill("Worst");
     await expectNoAxeViolations(page);
-    await form.getByRole("button", { name: "Create measure" }).click();
+    await form.getByRole("button", { name: "Create measurement" }).click();
 
     const detail = page.getByRole("region", { name: "Shoulder discomfort" });
     await expect(detail.getByText("Left shoulder, after lifting.")).toBeVisible();
-    await detail.getByRole("link", { name: "Record Shoulder discomfort" }).click();
+    await detail.getByRole("link", { name: "Record reading" }).click();
     const sheet = recordingSheet(page, "Shoulder discomfort");
     // Six steps, so it is rated from a row of its values, its ends' meanings under them.
     const row = sheet.getByRole("radiogroup", { name: "Shoulder discomfort" });
@@ -53,13 +53,13 @@ test.describe("custom scale", () => {
     // New bounds: the user is warned of the goal before the change.
     await page.goto("/biometrics/measures");
     await page
-      .getByRole("navigation", { name: "Measures" })
+      .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Shoulder discomfort/ })
       .click();
-    await detail.getByRole("link", { name: "Edit measure" }).click();
-    const edit = page.getByRole("form", { name: "Edit measure" });
+    await detail.getByRole("link", { name: "Edit measurement" }).click();
+    const edit = page.getByRole("form", { name: "Edit measurement" });
     await edit.getByRole("textbox", { name: "Highest value" }).fill("10");
-    await expect(edit.getByText(/A goal uses this measure\./)).toBeVisible();
+    await expect(edit.getByText(/A goal uses this measurement\./)).toBeVisible();
     await expectNoAxeViolations(page);
     await edit.getByRole("button", { name: "Save changes" }).click();
     const dialog = page.getByRole("alertdialog", { name: "Change the range?" });
@@ -69,10 +69,10 @@ test.describe("custom scale", () => {
     await expect(readingRows(readings)).toHaveText([dated(/4\s*Earlier scale, 0 to 5$/)]);
     await expect(
       detail
-        .getByRole("region", { name: "Over time" })
-        .getByText(/Readings from before this measure's definition changed/),
+        .getByRole("region", { name: "Shoulder discomfort over time" })
+        .getByText(/Readings from before this measurement's definition changed/),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Record Shoulder discomfort" }).click();
+    await page.getByRole("link", { name: "Record reading" }).click();
     await sheet
       .getByRole("radiogroup", { name: "Shoulder discomfort" })
       .getByRole("radio", { name: "8" })

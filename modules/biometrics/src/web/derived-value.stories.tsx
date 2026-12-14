@@ -77,7 +77,7 @@ export const Available = meta.story({
     await expect(value).toBeVisible();
     await expect(canvas.getByText("Weight 81.0 kg")).toBeVisible();
     await expect(canvas.getByText("Height 180.0 cm")).toBeVisible();
-    await expect(await canvas.findByRole("region", { name: "Over time" })).toBeVisible();
+    await expect(await canvas.findByRole("region", { name: "BMI over time" })).toBeVisible();
     await expect(
       await canvas.findByText(`\u22120.9 since ${dateOf(weights[0]?.takenAt ?? "")}`),
     ).toBeVisible();
@@ -97,7 +97,7 @@ export const Unavailable = meta.story({
     await expect(canvas.getByText("Height: no readings yet")).toBeVisible();
     await expect(canvas.getByText("Weight 81.0 kg")).toBeVisible();
     await expect(canvas.queryByText(/^\d/)).toBeNull();
-    await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+    await expect(canvas.queryByRole("region", { name: "BMI over time" })).toBeNull();
     await expect(canvas.queryByText(/ since /)).toBeNull();
   },
 });

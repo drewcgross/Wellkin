@@ -22,7 +22,13 @@ import {
 } from "@wellkin/core/web";
 import { Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { isEarlierDefinition, type Measure, type RecordedMeasure, scaleOf } from "./display.ts";
+import {
+  isEarlierDefinition,
+  type Measure,
+  measureName,
+  type RecordedMeasure,
+  scaleOf,
+} from "./display.ts";
 import { LatestReading } from "./latest-reading.tsx";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
@@ -142,7 +148,10 @@ export function MeasureSummary({
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div className="flex flex-col gap-1">
               <h3 id={titleId} className="text-text-strong text-lg font-semibold">
-                {say({ key: "modules.biometrics.overTime.title" })}
+                {say({
+                  key: "modules.biometrics.overTime.title",
+                  values: { measurement: text(measureName(measure)) },
+                })}
               </h3>
               {summary && (
                 <p className="text-text-muted text-sm tabular-nums">

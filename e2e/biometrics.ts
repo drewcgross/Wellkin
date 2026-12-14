@@ -5,8 +5,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * and specs share Nova's data, so whether Nova has any depends on which specs ran first.
  */
 export async function catalogueOfAll(page: Page) {
-  const catalogue = page.getByRole("navigation", { name: "Measures" });
-  await catalogue.getByRole("button", { name: /^All \d+$/ }).click();
+  const catalogue = page.getByRole("navigation", { name: "Measurements" });
+  await catalogue.getByRole("button", { name: "All", exact: true }).click();
   return catalogue;
 }
 
@@ -18,7 +18,7 @@ export async function openMeasure(page: Page, name: string) {
 
 /** Opens the catalogue's Filters, behind which sit category, origin and tracking group. */
 export const openFilters = (catalogue: Locator) =>
-  catalogue.getByRole("button", { name: /^Filters/ }).click();
+  catalogue.getByRole("button", { name: "Filters", exact: true }).click();
 
 /**
  * A row of a readings list led by its date, then text matching `rest`. The date reads "Dec 14",
@@ -61,7 +61,7 @@ export const groupMainAction = (page: Page, group: string, action: string) =>
 export const recordingSheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 
 /**
- * Records one value of the measure whose detail is showing, through its "Record <measure>" action
+ * Records one value of the measurement whose page is showing, through its "Record reading" action
  * and the recording sheet, and waits for the sheet to close.
  */
 export async function recordFromDetail(
@@ -70,7 +70,7 @@ export async function recordFromDetail(
   value: string,
   options: { note?: string; date?: string } = {},
 ) {
-  await page.getByRole("link", { name: `Record ${measure}`, exact: true }).click();
+  await page.getByRole("link", { name: "Record reading", exact: true }).click();
   const sheet = recordingSheet(page, measure);
   await sheet.getByRole("textbox", { name: measure, exact: true }).fill(value);
   if (options.note !== undefined) {

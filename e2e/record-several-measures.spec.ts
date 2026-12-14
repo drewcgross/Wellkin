@@ -35,7 +35,7 @@ test.describe("record several measures", () => {
     ).toBeVisible();
     await biometricsTab(page, "Measurements").click();
     await page
-      .getByRole("navigation", { name: "Measures" })
+      .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Weight/ })
       .click();
     const weight = page.getByRole("region", { name: "Weight" });
@@ -44,7 +44,7 @@ test.describe("record several measures", () => {
     await expect(readingRows(readings).first()).toContainText("After the run");
 
     // The other value shares the recording's note.
-    const measures = page.getByRole("navigation", { name: "Measures" });
+    const measures = page.getByRole("navigation", { name: "Measurements" });
     await expect(measures.getByRole("link", { name: /^Body fat/ })).toContainText("19.5%");
     await measures.getByRole("link", { name: /^Body fat/ }).click();
     const bodyFat = page.getByRole("region", { name: "Body fat" });

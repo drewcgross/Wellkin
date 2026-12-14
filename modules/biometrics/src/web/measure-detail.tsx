@@ -49,10 +49,7 @@ export function MeasureDetail({ measure, measures, prefs }: MeasureDetailProps) 
           {isRecorded(measure) && (
             <ButtonLink to={record}>
               <Plus aria-hidden className="size-5" />
-              {say({
-                key: "modules.biometrics.detail.record",
-                values: { measure: name },
-              })}
+              {say({ key: "modules.biometrics.detail.record" })}
             </ButtonLink>
           )}
         </div>
