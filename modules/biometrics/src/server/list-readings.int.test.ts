@@ -6,17 +6,16 @@ import { biometricsServer } from "../../server.ts";
 // Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
-const LOG_READING = "modules.biometrics.logReading";
 const LIST_READINGS = "modules.biometrics.listReadings";
 
 async function log(userId: string, measure: string, value: number, unit: string, takenAt: string) {
   const id = ctx.ids.next();
   const result = await ctx.dispatcher.invoke(
-    LOG_READING,
-    { id, measure, value: { value, unit }, takenAt },
+    "modules.biometrics.recordReadings",
+    { id: ctx.ids.next(), takenAt, readings: [{ id, measure, value: { value, unit } }] },
     ctx.as.user(userId),
   );
-  if (!result.ok) throw new Error(`logReading failed: ${result.error.code}`);
+  if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
   return id;
 }
 

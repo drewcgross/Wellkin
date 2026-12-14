@@ -10,7 +10,7 @@ import {
 import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import { type ConfiguredMeasure, metricIdOf } from "../catalogue.ts";
-import { reading } from "./schema.ts";
+import { measureDefinition, reading, recording } from "./schema.ts";
 
 const METRIC_VALUES = "modules.biometrics.metricValues";
 
@@ -35,7 +35,7 @@ export function metricValues(measures: readonly ConfiguredMeasure[]) {
   return defineCapability({
     id: METRIC_VALUES,
     kind: "query",
-    description: `Return the user's readings of a Biometrics metric (one per measure, e.g. \`modules.biometrics.weight\`) taken from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded.`,
+    description: `Return the user's readings of a Biometrics metric (one per measure, e.g. \`modules.biometrics.weight\`) collected from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded.`,
     input: metricValuesInput.extend({
       metricId: z
         .enum([...byMetricId.keys()])
@@ -46,21 +46,27 @@ export function metricValues(measures: readonly ConfiguredMeasure[]) {
       const measure = byMetricId.get(metricId);
       if (!measure) throw new Error(`Metric ${metricId} passed validation but is not configured`);
       const rows = await ctx.db
-        .select({ takenAt: reading.takenAt, value: reading.value })
+        .select({ takenAt: recording.takenAt, value: reading.value })
         .from(reading)
+        .innerJoin(recording, eq(recording.id, reading.recordingId))
+        // Only readings under the measure's current definition are its values (ADR 0007).
+        .innerJoin(
+          measureDefinition,
+          and(eq(measureDefinition.id, reading.definitionId), eq(measureDefinition.current, true)),
+        )
         .where(
           and(
             eq(reading.userId, ctx.userId),
             eq(reading.measureId, measure.id),
             isNull(reading.deletedAt),
-            from === undefined ? undefined : gte(reading.takenAt, new Date(from)),
-            to === undefined ? undefined : lt(reading.takenAt, new Date(to)),
+            from === undefined ? undefined : gte(recording.takenAt, new Date(from)),
+            to === undefined ? undefined : lt(recording.takenAt, new Date(to)),
           ),
         )
         .orderBy(
           ...(last === undefined
-            ? [asc(reading.takenAt), asc(reading.id)]
-            : [desc(reading.takenAt), desc(reading.id)]),
+            ? [asc(recording.takenAt), asc(reading.id)]
+            : [desc(recording.takenAt), desc(reading.id)]),
         )
         // One over the cap tells a full window from an overfull one; `last` is within the cap.
         .limit(last ?? METRIC_VALUES_CAP + 1);

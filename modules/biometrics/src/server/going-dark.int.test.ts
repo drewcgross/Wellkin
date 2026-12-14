@@ -9,8 +9,12 @@ test("unregistering Biometrics keeps its readings: re-registered, they are all s
   const user = await ctx.createUser();
   const id = ctx.ids.next();
   const logged = await ctx.dispatcher.invoke(
-    "modules.biometrics.logReading",
-    { id, measure: "weight", value: { value: 82.4, unit: "kg" }, takenAt: "2026-02-28T07:30:00Z" },
+    "modules.biometrics.recordReadings",
+    {
+      id,
+      takenAt: "2026-02-28T07:30:00Z",
+      readings: [{ id: ctx.ids.next(), measure: "weight", value: { value: 82.4, unit: "kg" } }],
+    },
     ctx.as.user(user.id),
   );
   expect(logged.ok).toBe(true);
@@ -33,6 +37,6 @@ test("unregistering Biometrics keeps its readings: re-registered, they are all s
     ),
   ).toMatchObject({
     ok: true,
-    value: { items: [{ id, value: { value: 82.4, unit: "kg" } }], nextCursor: null },
+    value: { items: [{ recording: { id }, value: { value: 82.4, unit: "kg" } }], nextCursor: null },
   });
 });

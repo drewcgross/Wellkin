@@ -220,14 +220,29 @@ describe("seedPersonas", () => {
     }
 
     // Read raw: the rows themselves, timestamps and history included, are what must match.
-    // History ids are a sequence, so only the order they give is compared.
+    // History ids are a sequence, so only the order they give is compared. Measure definitions
+    // are made on migrate, not seeded, so readings are compared by their definition's measure.
     const rows = async (db: typeof first.db) => ({
       users: (await db.execute("SELECT * FROM core.user ORDER BY id")).rows,
-      readings: (await db.execute("SELECT * FROM mod_biometrics.reading ORDER BY id")).rows,
+      recordings: (await db.execute("SELECT * FROM mod_biometrics.recording ORDER BY id")).rows,
+      readings: (
+        await db.execute(
+          `SELECT r.*, NULL AS definition_id, d.measure_id AS definition_measure
+             FROM mod_biometrics.reading r
+             JOIN mod_biometrics.measure_definition d ON d.id = r.definition_id ORDER BY r.id`,
+        )
+      ).rows,
       history: (
         await db.execute(
-          `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
+          `SELECT entity_id, op, snapshot - 'definition_id' AS snapshot, changed_at,
+                  principal_kind, principal_id
              FROM mod_biometrics.reading_history ORDER BY history_id`,
+        )
+      ).rows,
+      recordingHistory: (
+        await db.execute(
+          `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
+             FROM mod_biometrics.recording_history ORDER BY history_id`,
         )
       ).rows,
       goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
@@ -253,7 +268,9 @@ describe("seedPersonas", () => {
     const later = new Date(ANCHOR.getTime() + 30 * DAY_MS);
     await seedPersonas(db, { anchor: later, personas: [PersonaKey.Sparse] });
 
-    const { rows } = await db.execute("SELECT max(taken_at) AS latest FROM mod_biometrics.reading");
+    const { rows } = await db.execute(
+      "SELECT max(taken_at) AS latest FROM mod_biometrics.recording",
+    );
     const latest = z.object({ latest: z.coerce.date() }).parse(rows[0]).latest;
 
     expect(latest.getTime()).toBeGreaterThan(ANCHOR.getTime());

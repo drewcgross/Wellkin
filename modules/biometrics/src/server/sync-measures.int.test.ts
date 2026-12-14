@@ -1,25 +1,36 @@
 import { migrateModules } from "@wellkin/core/server";
 import { createTestContext } from "@wellkin/core/testing";
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { biometricsServer } from "../../server.ts";
-import { measure } from "./schema.ts";
+import { measure, measureDefinition } from "./schema.ts";
 import { syncMeasures } from "./sync-measures.ts";
 
-// The lookup table has no capability of its own yet (readings will reference it), so these tests
-// read it directly: it is the sync's only observable outcome.
+// The measure and definition tables have no capability of their own yet, so these tests read them
+// directly: they are the sync's only observable outcome.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
-const storedMeasures = () => ctx.db.select().from(measure).orderBy(asc(measure.id));
+const storedMeasures = () =>
+  ctx.db
+    .select({
+      id: measure.id,
+      valueType: measureDefinition.valueType,
+      canonicalUnit: measureDefinition.canonicalUnit,
+      current: measureDefinition.current,
+    })
+    .from(measure)
+    .leftJoin(measureDefinition, eq(measureDefinition.measureId, measure.id))
+    .orderBy(asc(measure.id));
 
+const quantity = { valueType: "quantity", current: true };
 const CATALOGUE_ROWS = [
-  { id: "body-fat", canonicalUnit: "percent" },
-  { id: "waist", canonicalUnit: "cm" },
-  { id: "weight", canonicalUnit: "kg" },
+  { id: "body-fat", canonicalUnit: "percent", ...quantity },
+  { id: "waist", canonicalUnit: "cm", ...quantity },
+  { id: "weight", canonicalUnit: "kg", ...quantity },
 ];
 
 describe("syncing the measure catalogue on migrate", () => {
-  test("stores each catalogue measure's id and canonical unit once, however often it runs", async () => {
+  test("stores each catalogue measure once with one current quantity definition, however often it runs", async () => {
     await migrateModules(ctx.db, [biometricsServer]);
     await migrateModules(ctx.db, [biometricsServer]);
 
@@ -41,5 +52,15 @@ describe("syncing the measure catalogue on migrate", () => {
     await syncMeasures(ctx.db, [{ id: "weight", canonicalUnit: "kg" }]);
 
     expect(await storedMeasures()).toEqual(CATALOGUE_ROWS);
+  });
+
+  test("gives a measure new to the catalogue its one current definition", async () => {
+    await syncMeasures(ctx.db, [{ id: "height", canonicalUnit: "cm" }]);
+
+    expect(await storedMeasures()).toContainEqual({
+      id: "height",
+      canonicalUnit: "cm",
+      ...quantity,
+    });
   });
 });
