@@ -20,6 +20,13 @@ export async function openMeasure(page: Page, name: string) {
 export const openFilters = (catalogue: Locator) =>
   catalogue.getByRole("button", { name: "Filters", exact: true }).click();
 
+/**
+ * A row of a readings list led by its date, then text matching `rest`. The date reads "Dec 14",
+ * with its year only when that is not the current year on the app's real clock ("Jan 15, 2026").
+ */
+export const dated = (rest: RegExp) =>
+  new RegExp(String.raw`^[A-Z][a-z]{2} \d{1,2}(?:, \d{4})?` + rest.source);
+
 /** A measure detail's headline row: "Latest reading", with the day it was taken across from it. */
 const latestRow = (detail: Locator) =>
   detail.getByText("Latest reading", { exact: true }).locator("xpath=..");
@@ -29,7 +36,7 @@ export const latestDate = (detail: Locator) => latestRow(detail).locator("time")
 
 /**
  * A measure detail's headline value, under "Latest reading": its number and unit, set apart, read
- * as one ("81.6 kg", "99.1 °F").
+ * as one ("81.6 kg", "99.1°F").
  */
 export const latestValue = (detail: Locator) =>
   latestRow(detail).locator("xpath=following-sibling::p[1]");

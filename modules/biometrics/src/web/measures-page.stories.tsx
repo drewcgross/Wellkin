@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider, Toaster, toast } from "@wellkin/core/web";
+import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, metricPointsOf, readingOf, readingPage, recordingOf } from "../../seed.ts";
@@ -57,10 +58,12 @@ function RoutedPage({ path }: { path: string }) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-          <Toaster />
-        </TextProvider>
+        <ClockProvider clock={storyClock}>
+          <TextProvider render={renderText}>
+            <RouterProvider router={router} />
+            <Toaster />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );
@@ -190,10 +193,10 @@ export const MeasureSelected = meta.story({
     await expect(detailHeading).toHaveStyle({ color: tokenTextColour("text-text-strong") });
     // The latest value heads the detail and leads the readings list.
     await waitFor(() =>
-      expect(within(detail).getByText("22.5").closest("p")).toHaveTextContent("22.5 %"),
+      expect(within(detail).getByText("22.5").closest("p")).toHaveTextContent("22.5%"),
     );
     await expect(within(detail).getAllByText("22.5%")).toHaveLength(1);
-    await expect(within(detail).getByText("Mar 1, 2026", { selector: "time" })).toBeVisible();
+    await expect(within(detail).getByText("Mar 1", { selector: "time" })).toBeVisible();
     await expect(within(detail).getByRole("link", { name: "Record reading" })).toHaveAttribute(
       "href",
       "/biometrics/measures/body-fat?record=body-fat",

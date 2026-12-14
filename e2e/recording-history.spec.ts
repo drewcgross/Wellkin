@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, readingRows, recordFromDetail } from "./biometrics.ts";
+import { dated, biometricsTab, readingRows, recordFromDetail } from "./biometrics.ts";
 
 // A recording is reviewed later in recording history and corrected there, and the correction shows
 // wherever the reading does. Other specs share Nova's data, so this one finds its recording by its
@@ -18,11 +18,9 @@ test.describe("recording history", () => {
     await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
     const recorded = page.getByRole("article").filter({ hasText: "Before review" });
     await expect(recorded).toContainText(/Waist.*88\.0 cm/);
-    // It is listed under the day it was collected.
+    // It is listed under the day it was collected: today, so no year.
     await expect(
-      page
-        .getByRole("region", { name: /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/ })
-        .filter({ has: recorded }),
+      page.getByRole("region", { name: /^[A-Z][a-z]{2} \d{1,2}$/ }).filter({ has: recorded }),
     ).toHaveCount(1);
     await expectNoAxeViolations(page);
 
@@ -48,7 +46,7 @@ test.describe("recording history", () => {
       .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Waist(?!-)/ })
       .click();
-    await expect(readingRows(readings)).toHaveText([/\d{4}\s*Reviewed87\.5 cm$/]);
+    await expect(readingRows(readings)).toHaveText([dated(/\s*Reviewed87\.5 cm$/)]);
 
     // Removing its only reading removes the recording.
     await biometricsTab(page, "History").click();

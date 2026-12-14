@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 import {
   biometricsTab,
+  dated,
   latestValue,
   openMeasure,
   readingRows,
@@ -39,7 +40,7 @@ test.describe("record a reading", () => {
     await expect(latestValue(detail)).toHaveText("81.6 kg");
     await expect(latestDate(detail)).toBeVisible();
     const readings = detail.getByRole("region", { name: "Readings" });
-    await expect(readingRows(readings)).toHaveText([/\d{4}81\.6 kg$/]);
+    await expect(readingRows(readings)).toHaveText([dated(/81\.6 kg$/)]);
     await expect(
       page.getByRole("navigation", { name: "Measurements" }).getByRole("link", { name: /^Weight/ }),
     ).toContainText("81.6 kg");
@@ -47,6 +48,6 @@ test.describe("record a reading", () => {
 
     // It was stored, not just shown: it is still the latest after a reload.
     await page.reload();
-    await expect(readingRows(readings)).toHaveText([/\d{4}81\.6 kg$/]);
+    await expect(readingRows(readings)).toHaveText([dated(/81\.6 kg$/)]);
   });
 });

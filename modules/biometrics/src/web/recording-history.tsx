@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { formatDate, formatTime } from "@wellkin/core";
+import { formatTime } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, Pencil } from "lucide-react";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
@@ -9,7 +9,12 @@ import { recordingDays } from "./recording-days.ts";
 import { RecordingEditor } from "./recording-editor.tsx";
 import { RecordingRow } from "./recording-row.tsx";
 import { type Recording, recordingsQuery } from "./recordings-query.ts";
-import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
+import {
+  type BiometricsText,
+  type Prefs,
+  useBiometricsText,
+  useTakenOn,
+} from "./biometrics-text.ts";
 
 interface RecordingHistoryProps {
   measures: readonly Measure[];
@@ -124,10 +129,11 @@ interface RecordingDayProps {
 /** One day's recordings under its date, as a table-like list of rows. */
 function RecordingDay({ when, prefs, children }: RecordingDayProps) {
   const headingId = useId();
+  const takenOn = useTakenOn(prefs.timeZone);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h3 id={headingId} className="text-text-strong text-lg font-bold tabular-nums">
-        {formatDate(when, prefs.timeZone)}
+        {takenOn(when)}
       </h3>
       <ul className="card divide-border flex flex-col divide-y">{children}</ul>
     </section>
@@ -152,6 +158,7 @@ function RecordingSummary({
 }: RecordingSummaryProps) {
   const text = useText();
   const whenId = useId();
+  const takenOn = useTakenOn(prefs.timeZone);
   const takenAt = new Date(recording.takenAt);
 
   return (
@@ -160,7 +167,7 @@ function RecordingSummary({
         {text({
           key: "modules.biometrics.recordings.when",
           values: {
-            date: formatDate(takenAt, prefs.timeZone),
+            date: takenOn(takenAt),
             time: formatTime(takenAt, prefs.timeZone),
           },
         } satisfies BiometricsText)}

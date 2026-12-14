@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { latestValue, readingAction, readingRows, recordFromDetail } from "./biometrics.ts";
+import { dated, latestValue, readingAction, readingRows, recordFromDetail } from "./biometrics.ts";
 
 // A backdated entry, a corrected value and a removed duplicate leave the latest value accurate.
 // (Each change's history is covered by the capabilities' tests.)
@@ -17,15 +17,15 @@ test.describe("backdated entry and correction", () => {
     await recordFromDetail(page, "Body fat", "22");
     // An earlier observation, entered afterwards: the latest is still today's.
     await recordFromDetail(page, "Body fat", "25", { date: "2026-01-15" });
-    await expect(readingRows(readings)).toHaveText([/M22\.0%$/, /M22\.0%$/, /\d{4}25\.0%$/]);
-    await expect(latestValue(detail)).toHaveText("22.0 %");
+    await expect(readingRows(readings)).toHaveText([/M22\.0%$/, /M22\.0%$/, dated(/25\.0%$/)]);
+    await expect(latestValue(detail)).toHaveText("22.0%");
 
     // The earlier value was wrong.
     await readingAction(readings, "25.0%", "Correct");
     const editor = readings.getByRole("form", { name: "Correct reading" });
     await editor.getByRole("textbox", { name: "Body fat" }).fill("24");
     await editor.getByRole("button", { name: "Save" }).click();
-    await expect(readingRows(readings)).toHaveText([/M22\.0%$/, /M22\.0%$/, /\d{4}24\.0%$/]);
+    await expect(readingRows(readings)).toHaveText([/M22\.0%$/, /M22\.0%$/, dated(/24\.0%$/)]);
 
     // Remove the duplicate.
     await readingAction(readings, "22.0%", "Remove");
@@ -33,12 +33,12 @@ test.describe("backdated entry and correction", () => {
       .getByRole("alertdialog", { name: "Remove this reading?" })
       .getByRole("button", { name: "Remove" })
       .click();
-    await expect(readingRows(readings)).toHaveText([/\d{4}22\.0%$/, /\d{4}24\.0%$/]);
-    await expect(latestValue(detail)).toHaveText("22.0 %");
+    await expect(readingRows(readings)).toHaveText([dated(/22\.0%$/), dated(/24\.0%$/)]);
+    await expect(latestValue(detail)).toHaveText("22.0%");
 
     await page.reload();
-    await expect(readingRows(readings)).toHaveText([/\d{4}22\.0%$/, /\d{4}24\.0%$/]);
-    await expect(latestValue(detail)).toHaveText("22.0 %");
+    await expect(readingRows(readings)).toHaveText([dated(/22\.0%$/), dated(/24\.0%$/)]);
+    await expect(latestValue(detail)).toHaveText("22.0%");
     await expect(
       page
         .getByRole("navigation", { name: "Measurements" })

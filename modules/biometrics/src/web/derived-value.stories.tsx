@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect } from "storybook/test";
@@ -27,7 +27,7 @@ const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
 const NOW = new Date("2026-03-01T09:30:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), TIME_ZONE, NOW);
 
 type Reading = ReturnType<typeof readingOf>;
 
@@ -72,16 +72,17 @@ export const Available = meta.story({
   },
   play: async ({ canvas }) => {
     const value = (await canvas.findByText("25.0")).closest("p");
-    await expect(value).toHaveTextContent("25.0 kg/m²");
+    // BMI is shown bare, with no unit.
+    await expect(value?.textContent).toBe("25.0");
     await expect(value).toBeVisible();
     await expect(canvas.getByText("Weight 81.0 kg")).toBeVisible();
     await expect(canvas.getByText("Height 180.0 cm")).toBeVisible();
     await expect(await canvas.findByRole("region", { name: "BMI over time" })).toBeVisible();
     await expect(
-      await canvas.findByText(`\u22120.9 kg/m² since ${dateOf(weights[0]?.takenAt ?? "")}`),
+      await canvas.findByText(`\u22120.9 since ${dateOf(weights[0]?.takenAt ?? "")}`),
     ).toBeVisible();
     await expect(canvas.getAllByRole("definition")[1]).toHaveTextContent(
-      `25.0 kg/m² on ${dateOf(weights[1]?.takenAt ?? "")}`,
+      `25.0 on ${dateOf(weights[1]?.takenAt ?? "")}`,
     );
   },
 });
@@ -95,7 +96,7 @@ export const Unavailable = meta.story({
     await expect(await canvas.findByText("Unavailable")).toBeVisible();
     await expect(canvas.getByText("Height: no readings yet")).toBeVisible();
     await expect(canvas.getByText("Weight 81.0 kg")).toBeVisible();
-    await expect(canvas.queryByText(/kg\/m²/)).toBeNull();
+    await expect(canvas.queryByText(/^\d/)).toBeNull();
     await expect(canvas.queryByRole("region", { name: "BMI over time" })).toBeNull();
     await expect(canvas.queryByText(/ since /)).toBeNull();
   },
