@@ -6,7 +6,7 @@ import { CircleDashed } from "lucide-react";
 import { type DerivedMeasure, type Measure, measureName } from "./display.ts";
 import { BigValue } from "./big-value.tsx";
 import { MeasureSummary } from "./measure-summary.tsx";
-import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
+import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
 
 /**
  * A derived measure's latest value and its inputs' times. Keyed by its capability id, so
@@ -37,6 +37,7 @@ export function DerivedDetail({
 }: DerivedProps & { measures: Measure[] }) {
   const text = useText();
   const say = useBiometricsText();
+  const takenOn = useTakenOn(prefs.timeZone);
   const derived = useQuery(derivedValueQuery(useClient(), measure.id));
   // Loading and failure show nothing, as for a recorded measure's latest reading.
   if (derived.data === undefined) return null;
@@ -78,7 +79,7 @@ export function DerivedDetail({
                   key: "modules.biometrics.derived.input",
                   values: {
                     measure: nameOf(input.measure),
-                    date: takenOn(input.takenAt, prefs.timeZone),
+                    date: takenOn(input.takenAt),
                   },
                 })}
           </li>

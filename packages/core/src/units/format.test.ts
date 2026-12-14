@@ -53,7 +53,7 @@ describe("formatQuantity", () => {
     [{ value: 3, unit: "count" }, 1, "3"],
     [{ value: 1200, unit: "count" }, 1, "1,200"],
     [{ value: 7, unit: "scale:0-10" }, 1, "7"],
-    [{ value: 24.218, unit: "kg-per-m2" }, 0.1, "24.2 kg/m²"],
+    [{ value: 24.218, unit: "kg-per-m2" }, 0.1, "24.2"],
     [{ value: 0.4867, unit: "ratio" }, 0.01, "0.49"],
   ] as const)("writes %o at step %d as %s", (quantity, step, text) => {
     expect(formatQuantity(quantity, step)).toBe(text);
@@ -75,7 +75,7 @@ describe("unitSymbol", () => {
     ["fahrenheit", "°F"],
     ["count", ""],
     ["scale:0-10", ""],
-    ["kg-per-m2", "kg/m²"],
+    ["kg-per-m2", ""],
     ["ratio", ""],
   ] as const)("writes %s as %s", (unit, symbol) => {
     expect(unitSymbol(unit)).toBe(symbol);

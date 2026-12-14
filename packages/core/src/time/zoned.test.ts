@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import {
   formatDate,
   formatDateRange,
+  formatDateRangeAsOf,
+  formatDateAsOf,
   formatTime,
   instantAt,
   plainDateIn,
@@ -58,6 +60,55 @@ describe("plainTimeIn", () => {
 describe("formatDate", () => {
   test("writes the date in the user's timezone", () => {
     expect(formatDate(new Date("2026-02-28T18:15:00Z"), "Pacific/Auckland")).toBe("Mar 1, 2026");
+  });
+});
+
+describe("formatDateAsOf", () => {
+  const now = new Date("2026-12-14T15:00:00Z");
+
+  test("drops the year for a date in the current year", () => {
+    expect(formatDateAsOf(new Date("2026-03-01T12:00:00Z"), "UTC", now)).toBe("Mar 1");
+  });
+
+  test("keeps the year for a date in an earlier year", () => {
+    expect(formatDateAsOf(new Date("2025-12-14T12:00:00Z"), "UTC", now)).toBe("Dec 14, 2025");
+  });
+
+  test("judges the current year on the user's calendar, around New Year", () => {
+    // 10:30 UTC on 31 Dec 2026 is already 1 Jan 2027 in Auckland (UTC+13).
+    const newYearInAuckland = new Date("2026-12-31T11:30:00Z");
+    const lastYearsEve = new Date("2026-12-31T09:00:00Z");
+
+    expect(formatDateAsOf(lastYearsEve, "Pacific/Auckland", newYearInAuckland)).toBe(
+      "Dec 31, 2026",
+    );
+    expect(formatDateAsOf(lastYearsEve, "UTC", newYearInAuckland)).toBe("Dec 31");
+  });
+});
+
+describe("formatDateRangeAsOf", () => {
+  const now = new Date("2026-12-14T15:00:00Z");
+
+  test("drops the year when both dates are in the current year", () => {
+    expect(
+      formatDateRangeAsOf(
+        new Date("2026-02-01T12:00:00Z"),
+        new Date("2026-03-01T12:00:00Z"),
+        "UTC",
+        now,
+      ),
+    ).toMatch(/^Feb 1\s–\sMar 1$/);
+  });
+
+  test("names the years when the range starts in an earlier year", () => {
+    expect(
+      formatDateRangeAsOf(
+        new Date("2025-12-30T12:00:00Z"),
+        new Date("2026-01-02T12:00:00Z"),
+        "UTC",
+        now,
+      ),
+    ).toMatch(/^Dec 30, 2025\s–\sJan 2, 2026$/);
   });
 });
 

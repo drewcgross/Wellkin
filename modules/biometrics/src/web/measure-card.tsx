@@ -17,7 +17,12 @@ import {
 import { cardPresentation } from "./measure-cards.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { measurePath } from "./paths.ts";
-import { type BiometricsText, type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
+import {
+  type BiometricsText,
+  type Prefs,
+  useBiometricsText,
+  useTakenOn,
+} from "./biometrics-text.ts";
 
 /** What a card shows of its measure: its latest reading, or a derived measure's value. */
 export type CardLatest = { reading: Reading } | { derived: DerivedValue };
@@ -106,17 +111,18 @@ function Headline({ value }: { value: string }) {
 
 function Collected({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
   const text = useText();
+  const takenOn = useTakenOn(prefs.timeZone);
   return (
     <p className="text-text-muted group-hover:text-text text-sm">
       {text({
         key: "modules.biometrics.latest",
-        values: { date: takenOn(takenAt, prefs.timeZone) },
+        values: { date: takenOn(takenAt) },
       } satisfies BiometricsText)}
     </p>
   );
 }
 
-/** A scale's value out of its range, on a bar bounded by the scale's ends, with their labels. */
+/** A scale's value over the top of its range, on a bar bounded by the scale's ends, with their labels. */
 function ScaleBody({
   measure,
   reading,
@@ -127,20 +133,23 @@ function ScaleBody({
   prefs: Prefs;
 }) {
   const text = useText();
+  const say = useBiometricsText();
   const scale = scaleOf(measure);
   if (!scale) return null;
   const { value } = reading.value;
+  const values = { value: String(value), max: String(scale.max) };
   const share = ((value - scale.min) / (scale.max - scale.min)) * 100;
   const end = (label: TextDescriptor | null, bound: number) =>
     label ? `${String(bound)} ${text(label)}` : String(bound);
   return (
     <>
-      <Headline
-        value={text({
-          key: "modules.biometrics.overview.scaleValue",
-          values: { value: String(value), max: String(scale.max) },
-        } satisfies BiometricsText)}
-      />
+      {/* Shown "7 / 10", but read in words: a screen reader would say "slash". */}
+      <p className="text-3xl font-bold tabular-nums">
+        <span aria-hidden>{say({ key: "modules.biometrics.overview.scaleValue", values })}</span>
+        <span className="sr-only">
+          {say({ key: "modules.biometrics.overview.scaleValueSpoken", values })}
+        </span>
+      </p>
       {/* The value above states the reading; the bar only shows where it sits in the range. */}
       <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">
         <div className="bg-chart-series h-full rounded-full" style={{ width: `${share}%` }} />
@@ -168,6 +177,7 @@ function DerivedBody({
 }) {
   const text = useText();
   const say = useBiometricsText();
+  const takenOn = useTakenOn(prefs.timeZone);
   if (!derived.value) return null;
   const nameOf = (id: string) => {
     const input = measures.find((entry) => entry.id === id);
@@ -187,7 +197,7 @@ function DerivedBody({
                 key: "modules.biometrics.derived.input",
                 values: {
                   measure: nameOf(input),
-                  date: takenOn(takenAt, prefs.timeZone),
+                  date: takenOn(takenAt),
                 },
               })}
             </li>

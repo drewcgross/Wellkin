@@ -3,6 +3,7 @@ import { expect, type Locator, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 import {
   biometricsTab,
+  dated,
   catalogueOfAll,
   groupAction,
   openFilters,
@@ -42,7 +43,7 @@ test.describe("custom measure", () => {
 
     await recordFromDetail(page, "Glasses of water", "6", { note: "Hot day" });
     const readings = detail.getByRole("region", { name: "Readings" });
-    await expect(readingRows(readings)).toHaveText([/\d{4}\s*Hot day6$/]);
+    await expect(readingRows(readings)).toHaveText([dated(/\s*Hot day6$/)]);
     // Checked once the toast has faded in, so its contrast is measured at full opacity.
     await expect(
       page
@@ -68,7 +69,7 @@ test.describe("custom measure", () => {
 
     const renamed = page.getByRole("region", { name: "Water (glasses)" });
     await expect(readingRows(renamed.getByRole("region", { name: "Readings" }))).toHaveText([
-      /\d{4}\s*Hot day6$/,
+      dated(/\s*Hot day6$/),
     ]);
     await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("article").filter({ hasText: "Hot day" })).toContainText(

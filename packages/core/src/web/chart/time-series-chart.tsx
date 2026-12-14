@@ -11,9 +11,10 @@ import {
 } from "recharts";
 import { scaleAxis, timeDomain, valueAxis } from "../../chart/axis.ts";
 import { LOCALE } from "../../text/locale.ts";
-import { formatDate, formatTime } from "../../time/zoned.ts";
+import { formatDateAsOf, formatTime } from "../../time/zoned.ts";
 import { type Quantity, convertDifference, convertQuantity } from "../../units/convert.ts";
-import { formatQuantity } from "../../units/format.ts";
+import { formatQuantity, quantityParts } from "../../units/format.ts";
+import { useClock } from "../clock/clock.tsx";
 import { type ChartPoint, type ChartScale, type PlotPoint, plotPoints } from "./series.ts";
 
 /** Above this many visible points the line carries no dots (spec #21 "Charting"). */
@@ -72,7 +73,8 @@ export function TimeSeriesChart({
     { length: X_TICKS + 1 },
     (_, index) => x[0] + ((x[1] - x[0]) * index) / X_TICKS,
   );
-  const format = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
+  // The headline names the unit; the ticks are bare numbers.
+  const tick = (value: number) => quantityParts({ value, unit: scale.unit }, scale.step).number;
   const shortDate = new Intl.DateTimeFormat(LOCALE, { timeZone, month: "short", day: "numeric" });
   const dotted = data.length <= MAX_DOTTED_POINTS;
 
@@ -98,7 +100,7 @@ export function TimeSeriesChart({
             domain={y.domain}
             ticks={y.ticks}
             allowDataOverflow
-            tickFormatter={format}
+            tickFormatter={tick}
             width={72}
             axisLine={false}
             tickLine={false}
@@ -223,6 +225,7 @@ interface PointTooltipProps {
 
 /** Value and date; the time only when the day has more than one reading. No note. */
 function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipProps) {
+  const now = useClock().now();
   const point = active ? points.find(({ time }) => time === label) : undefined;
   if (!point) return null;
   const value = formatQuantity({ value: point.value, unit: scale.unit }, scale.step);
@@ -231,7 +234,7 @@ function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipPr
     <div className="border-border-strong bg-surface text-text rounded-md border px-3 py-2 text-sm">
       <p className="font-bold tabular-nums">{value}</p>
       <p>
-        {formatDate(takenAt, timeZone)}
+        {formatDateAsOf(takenAt, timeZone, now)}
         {point.sharesDay && (
           <>
             {", "}

@@ -5,7 +5,7 @@ import { BigValue } from "./big-value.tsx";
 import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type RecordedMeasure } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
+import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
 
 interface LatestProps {
   measure: RecordedMeasure;
@@ -18,6 +18,7 @@ interface LatestProps {
  */
 export function LatestReading({ measure, prefs }: LatestProps) {
   const say = useBiometricsText();
+  const takenOn = useTakenOn(prefs.timeZone);
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));
   // Loading and failure show nothing here: the page itself has loaded, and a failed read is
   // retried on the next refetch.
@@ -31,7 +32,7 @@ export function LatestReading({ measure, prefs }: LatestProps) {
       <div className="text-text-muted flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
         <p>{say({ key: "modules.biometrics.detail.latestReading" })}</p>
         <p>
-          <time dateTime={latest.data.takenAt}>{takenOn(latest.data.takenAt, prefs.timeZone)}</time>
+          <time dateTime={latest.data.takenAt}>{takenOn(latest.data.takenAt)}</time>
         </p>
       </div>
       <BigValue {...display.parts(latest.data.value)} />

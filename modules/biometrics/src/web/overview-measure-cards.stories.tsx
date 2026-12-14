@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
@@ -39,7 +39,7 @@ const renderText = createTextRenderer({
 const NOW = new Date("2026-03-01T09:30:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), TIME_ZONE, NOW);
 
 type Reading = ReturnType<typeof readingOf>;
 
@@ -156,7 +156,7 @@ export const QuantityWithFewReadings = meta.story({
   },
 });
 
-// Energy, rated 0 (None) to 10 (Very high): the value out of the range, on a bar between its ends.
+// Energy, rated 0 (None) to 10 (Very high): the value over the range's top, on a bar between its ends.
 const energy = [readingOf("energy", 7, daysAgo(1))];
 
 export const Scale = meta.story({
@@ -166,7 +166,9 @@ export const Scale = meta.story({
   },
   play: async ({ canvas }) => {
     const card = await cardOf(canvas, "Energy");
-    await expect(card).toHaveTextContent("7 out of 10");
+    // Shown "7 / 10"; read out in words, the slash never spoken.
+    await expect(within(card).getByText("7 / 10")).toBeVisible();
+    await expect(card).toHaveAccessibleName(/^Energy 7 out of 10 /);
     await expect(card).toHaveTextContent("0 None");
     await expect(card).toHaveTextContent("10 Very high");
     await expect(card).toHaveTextContent(`Latest, ${dateOf(daysAgo(1))}`);
@@ -184,7 +186,7 @@ export const DerivedAvailable = meta.story({
   },
   play: async ({ canvas }) => {
     const card = await cardOf(canvas, "BMI");
-    await expect(card).toHaveTextContent("25.2 kg/m²");
+    await expect(card).toHaveTextContent(/^BMI25\.2Calculated from/);
     await expect(card).toHaveTextContent(`Weight: ${dateOf(daysAgo(2))}`);
     await expect(card).toHaveTextContent(`Height: ${dateOf(height.takenAt)}`);
   },

@@ -36,7 +36,7 @@ export const Prefilled = meta.story({
     for (const input of inputs) await expect(input).toHaveValue("");
     await waitFor(() =>
       expect(within(sheet).getByRole("textbox", { name: "Weight" })).toHaveAccessibleDescription(
-        "Latest: 81.6 kg · Feb 27, 2026",
+        "Latest: 81.6 kg · Feb 27",
       ),
     );
 

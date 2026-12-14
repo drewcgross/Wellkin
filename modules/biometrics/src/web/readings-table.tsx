@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { formatDate, formatTime, quantityDisplay } from "@wellkin/core";
+import { formatTime, quantityDisplay } from "@wellkin/core";
 import { ActionMenu, Button, ConfirmDialog, toast, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
@@ -10,7 +10,12 @@ import { type ReadingRow, readingRows } from "./reading-days.ts";
 import { ReadingEditor } from "./reading-editor.tsx";
 import { readingDaysQuery } from "./readings-query.ts";
 import { useRemoveReading } from "./remove-reading.tsx";
-import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
+import {
+  type BiometricsText,
+  type Prefs,
+  useBiometricsText,
+  useTakenOn,
+} from "./biometrics-text.ts";
 
 /** Rows shown before View all: enough to see the recent trend at a glance. */
 const RECENT_READINGS = 5;
@@ -31,6 +36,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
   const say = useBiometricsText();
   const titleId = useId();
   const { timeZone } = prefs;
+  const takenOn = useTakenOn(timeZone);
   const readings = useInfiniteQuery(readingDaysQuery(useClient(), measure.id, timeZone));
   const allRows = readingRows(
     readings.data?.pages.flatMap((page) => page.readings) ?? [],
@@ -60,7 +66,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
     quantityDisplay(asAssessed(measure, reading), prefs.unitSystem);
   const whenOf = ({ reading, showTime }: ReadingRow) => {
     const takenAt = new Date(reading.takenAt);
-    const date = formatDate(takenAt, timeZone);
+    const date = takenOn(takenAt);
     if (!showTime) return date;
     return say({
       key: "modules.biometrics.readingsTable.when",

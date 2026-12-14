@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { z } from "zod";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import {
@@ -46,9 +47,11 @@ function RoutedOverview() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-        </TextProvider>
+        <ClockProvider clock={storyClock}>
+          <TextProvider render={renderText}>
+            <RouterProvider router={router} />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );
@@ -197,8 +200,9 @@ export const RecentRecordings = meta.story({
     if (!newest || !older) throw new Error("Expected two recent recordings");
     // Newest first, in the user's timezone, with each reading's value and unit.
     // Each leads with the measure, then when it was collected, then the value.
-    await expect(newest).toHaveTextContent(/^WeightFeb 28, 2026, 8:00 AM81\.6 kgWaist90\.0 cm$/);
-    await expect(older).toHaveTextContent(/^Body fatFeb 26, 2026, 8:00 PM22\.5%$/);
+    // Each recording by its date alone, no time; this year's date without its year.
+    await expect(newest).toHaveTextContent(/^WeightFeb 2881\.6 kgWaist90\.0 cm$/);
+    await expect(older).toHaveTextContent(/^Body fatFeb 2622\.5%$/);
 
     await userEvent.click(within(newest).getByRole("link"));
     await expect(await canvas.findByText("Opened /biometrics/recordings")).toBeVisible();

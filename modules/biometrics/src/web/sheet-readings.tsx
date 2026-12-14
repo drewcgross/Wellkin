@@ -8,7 +8,12 @@ import { asAssessed, measureName, type RecordedMeasure } from "./display.ts";
 import { MeasureInput } from "./measure-input.tsx";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
-import { type BiometricsText, type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
+import {
+  type BiometricsText,
+  type Prefs,
+  useBiometricsText,
+  useTakenOn,
+} from "./biometrics-text.ts";
 
 type DraftReadings = Draft["readings"];
 
@@ -195,11 +200,12 @@ function ReadingRow({
 }
 
 /**
- * The measure's latest reading as context, "Latest: 81.6 kg · Feb 27, 2026", or "No readings
+ * The measure's latest reading as context, "Latest: 81.6 kg · Feb 27", or "No readings
  * yet"; blank while it loads or if it can't be read, as the sheet works without it.
  */
 function useLatestText(measure: RecordedMeasure, prefs: Prefs): string {
   const text = useText();
+  const takenOn = useTakenOn(prefs.timeZone);
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));
   if (latest.data === undefined) return "";
   if (latest.data === null)
@@ -207,7 +213,7 @@ function useLatestText(measure: RecordedMeasure, prefs: Prefs): string {
   const value = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem).format(
     latest.data.value,
   );
-  const date = takenOn(latest.data.takenAt, prefs.timeZone);
+  const date = takenOn(latest.data.takenAt);
   return text({
     key: "modules.biometrics.sheet.latest",
     values: { value, date },
