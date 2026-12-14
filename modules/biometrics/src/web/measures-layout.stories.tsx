@@ -56,14 +56,14 @@ const meta = preview.meta({
 });
 
 const catalogue = (canvasElement: HTMLElement) =>
-  within(canvasElement).queryByRole("navigation", { name: "Measures" });
+  within(canvasElement).queryByRole("navigation", { name: "Measurements" });
 
 // On a phone, Measures opens on the catalogue alone, at full width.
 export const PhoneList = meta.story({
   play: async ({ canvas, canvasElement }) => {
-    const nav = await canvas.findByRole("navigation", { name: "Measures" });
+    const nav = await canvas.findByRole("navigation", { name: "Measurements" });
     await expect(nav.getBoundingClientRect().width).toBeGreaterThan(300);
-    await expect(canvas.getByText("Choose a measure to see its readings.")).not.toBeVisible();
+    await expect(canvas.getByText("Choose a measurement to see its readings.")).not.toBeVisible();
     await expect(catalogue(canvasElement)).toBeVisible();
   },
 });
@@ -71,14 +71,14 @@ export const PhoneList = meta.story({
 // Choosing a measure on a phone shows its detail alone, with a link back to the list.
 export const PhoneDetail = meta.story({
   play: async ({ canvas, canvasElement }) => {
-    const nav = await canvas.findByRole("navigation", { name: "Measures" });
+    const nav = await canvas.findByRole("navigation", { name: "Measurements" });
     await userEvent.click(within(nav).getByRole("link", { name: /^Weight/ }));
 
     await expect(await canvas.findByRole("region", { name: "Weight" })).toBeVisible();
     await expect(catalogue(canvasElement)).toBeNull();
-    await userEvent.click(canvas.getByRole("link", { name: "All measures" }));
+    await userEvent.click(canvas.getByRole("link", { name: "All measurements" }));
 
-    await expect(await canvas.findByRole("navigation", { name: "Measures" })).toBeVisible();
+    await expect(await canvas.findByRole("navigation", { name: "Measurements" })).toBeVisible();
     await expect(canvas.queryByRole("region", { name: "Weight" })).toBeNull();
   },
 });
@@ -88,11 +88,11 @@ export const WideDetail = meta.story({
   args: { path: "/biometrics/measures/weight", width: 1024 },
   play: async ({ canvas }) => {
     const detail = await canvas.findByRole("region", { name: "Weight" });
-    const nav = canvas.getByRole("navigation", { name: "Measures" });
+    const nav = canvas.getByRole("navigation", { name: "Measurements" });
     await expect(nav.getBoundingClientRect().right).toBeLessThanOrEqual(
       detail.getBoundingClientRect().left,
     );
-    await expect(canvas.queryByRole("link", { name: "All measures" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "All measurements" })).toBeNull();
   },
 });
 
@@ -100,7 +100,9 @@ export const WideDetail = meta.story({
 export const WideNoneChosen = meta.story({
   args: { width: 1024 },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Choose a measure to see its readings.")).toBeVisible();
-    await expect(canvas.getByRole("navigation", { name: "Measures" })).toBeVisible();
+    await expect(
+      await canvas.findByText("Choose a measurement to see its readings."),
+    ).toBeVisible();
+    await expect(canvas.getByRole("navigation", { name: "Measurements" })).toBeVisible();
   },
 });

@@ -45,7 +45,7 @@ test.describe("recording history", () => {
     // The measure's own view shows the correction.
     await biometricsTab(page, "Measures").click();
     await page
-      .getByRole("navigation", { name: "Measures" })
+      .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Waist(?!-)/ })
       .click();
     await expect(readingRows(readings)).toHaveText([/\d{4}\s*Reviewed87\.5 cm$/]);

@@ -21,7 +21,7 @@ test.describe("record a reading", () => {
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await expectNoAxeViolations(page);
 
-    await detail.getByRole("link", { name: "Record Weight" }).click();
+    await detail.getByRole("link", { name: "Record reading" }).click();
     const sheet = recordingSheet(page, "Record Weight");
     await expect(sheet.getByRole("textbox", { name: "Weight" })).toHaveValue("");
     await expectNoAxeViolations(page);
@@ -41,7 +41,7 @@ test.describe("record a reading", () => {
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(readingRows(readings)).toHaveText([/\d{4}81\.6 kg$/]);
     await expect(
-      page.getByRole("navigation", { name: "Measures" }).getByRole("link", { name: /^Weight/ }),
+      page.getByRole("navigation", { name: "Measurements" }).getByRole("link", { name: /^Weight/ }),
     ).toContainText("81.6 kg");
     await expectNoAxeViolations(page);
 

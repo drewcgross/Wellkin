@@ -35,7 +35,7 @@ test.describe("tracking group", () => {
 
     await page.getByRole("link", { name: `View measures in ${name}` }).click();
     await expect(biometricsTab(page, "Measures")).toHaveAttribute("aria-current", "page");
-    const catalogue = page.getByRole("navigation", { name: "Measures" });
+    const catalogue = page.getByRole("navigation", { name: "Measurements" });
     await expect(catalogue.getByRole("link", { name: /^Waist/ })).toHaveAttribute(
       "aria-current",
       "page",
@@ -46,7 +46,7 @@ test.describe("tracking group", () => {
     await expect(listed).toHaveText([/^Waist/, /^Hips/, /^Resting heart rate/]);
 
     // Combines with the catalogue filters.
-    await catalogue.getByRole("searchbox", { name: "Search measures" }).fill("hips");
+    await catalogue.getByRole("searchbox", { name: "Find a measurement" }).fill("hips");
     await expect(listed).toHaveText([/^Hips/]);
     await expectNoAxeViolations(page);
   });

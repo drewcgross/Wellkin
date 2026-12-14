@@ -20,8 +20,8 @@ test.describe("custom measure", () => {
   }) => {
     await page.goto("/biometrics");
     await biometricsTab(page, "Measures").click();
-    await page.getByRole("link", { name: "New measure" }).click();
-    const form = page.getByRole("form", { name: "New measure" });
+    await page.getByRole("link", { name: "New measurement" }).click();
+    const form = page.getByRole("form", { name: "New measurement" });
     await form.getByRole("textbox", { name: "Name" }).fill("Glasses of water");
     await form
       .getByRole("textbox", { name: "Description (optional)" })
@@ -30,7 +30,7 @@ test.describe("custom measure", () => {
       .getByRole("combobox", { name: "Measured as" })
       .selectOption("Count (a number of things)");
     await expectNoAxeViolations(page);
-    await form.getByRole("button", { name: "Create measure" }).click();
+    await form.getByRole("button", { name: "Create measurement" }).click();
 
     const detail = page.getByRole("region", { name: "Glasses of water" });
     await expect(detail.getByText("Full glasses drunk in the day.")).toBeVisible();
@@ -59,8 +59,8 @@ test.describe("custom measure", () => {
     // Renamed, it keeps its readings and shows the new name wherever it appears.
     await biometricsTab(page, "Measures").click();
     await catalogue.getByRole("link", { name: /^Glasses of water/ }).click();
-    await detail.getByRole("link", { name: "Edit measure" }).click();
-    const edit = page.getByRole("form", { name: "Edit measure" });
+    await detail.getByRole("link", { name: "Edit measurement" }).click();
+    const edit = page.getByRole("form", { name: "Edit measurement" });
     await expect(edit.getByText(/This can't be changed\./)).toBeVisible();
     await edit.getByRole("textbox", { name: "Name" }).fill("Water (glasses)");
     await expectNoAxeViolations(page);

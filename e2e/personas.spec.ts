@@ -29,7 +29,7 @@ test.describe("the dashboard loads for each persona", () => {
       await biometricsTab(page, "Measures").click();
       await openMeasure(page, "Weight");
       const detail = page.getByRole("region", { name: "Weight" });
-      await expect(detail.getByRole("link", { name: "Record Weight" })).toBeVisible();
+      await expect(detail.getByRole("link", { name: "Record reading" })).toBeVisible();
       // Other journeys log readings as New, so its seeded emptiness is not asserted here.
       if (weight !== null) {
         await expect(latestDate(detail)).toBeVisible();
@@ -85,7 +85,7 @@ test("Long history's weight shows its recent readings, then pages through the re
   await openMeasure(page, "Weight");
   const detail = page.getByRole("region", { name: "Weight" });
   // The chart is captioned with the span it covers and how many readings that is.
-  const chart = detail.getByRole("region", { name: "Over time" });
+  const chart = detail.getByRole("region", { name: "Weight over time" });
   // All, as the seeded history may end before the default range.
   await chart.getByRole("button", { name: "All" }).click();
   await expect(chart.getByText(/ · \d+ readings$/)).toBeVisible();

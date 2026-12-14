@@ -26,7 +26,7 @@ test.describe("derived measure", () => {
     await expect(bmi.getByText("Height: no readings yet")).toBeVisible();
     await expect(bmi.getByText(/^Weight: /)).toBeVisible();
     // Calculated, never recorded: no Record action.
-    await expect(bmi.getByRole("link", { name: "Record BMI" })).toHaveCount(0);
+    await expect(bmi.getByRole("link", { name: "Record reading" })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
     await measures.getByRole("link", { name: /^Height/ }).click();
@@ -39,7 +39,7 @@ test.describe("derived measure", () => {
     await expect(bmi.getByText(/^\d+\.\d kg\/m²$/).first()).toBeVisible();
     await expect(bmi.getByText(/^Height: /)).toBeVisible();
     await expect(bmi.getByText("Unavailable")).toHaveCount(0);
-    await expect(bmi.getByRole("region", { name: "Over time" })).toBeVisible();
+    await expect(bmi.getByRole("region", { name: "BMI over time" })).toBeVisible();
     await expect(measures.getByRole("link", { name: /^BMI/ })).toContainText("kg/m²");
     await expectNoAxeViolations(page);
 

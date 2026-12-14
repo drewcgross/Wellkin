@@ -99,7 +99,7 @@ export const Create = meta.story({
     msw.use(...api());
   },
   play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "New measure" });
+    const form = await canvas.findByRole("form", { name: "New measurement" });
     await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "Shoulder");
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Measured as" }),
@@ -110,7 +110,7 @@ export const Create = meta.story({
     await userEvent.clear(max);
     await userEvent.type(max, "5");
     await userEvent.type(within(scale).getByRole("textbox", { name: /Lowest means/ }), "None");
-    await userEvent.click(within(form).getByRole("button", { name: "Create measure" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Create measurement" }));
 
     await expect(await canvas.findByText(`Opened ${SHOULDER.id}`)).toBeVisible();
     await expect(sent.create).toEqual([
@@ -131,7 +131,7 @@ export const BoundsErrors = meta.story({
     msw.use(...api());
   },
   play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "New measure" });
+    const form = await canvas.findByRole("form", { name: "New measurement" });
     await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "Shoulder");
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Measured as" }),
@@ -143,12 +143,12 @@ export const BoundsErrors = meta.story({
     await userEvent.type(min, "2.5");
     await userEvent.clear(max);
     await userEvent.type(max, "-1");
-    await userEvent.click(within(form).getByRole("button", { name: "Create measure" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Create measurement" }));
 
     await expect(min).toHaveAccessibleDescription("Enter a whole number.");
     await userEvent.clear(min);
     await userEvent.type(min, "3");
-    await userEvent.click(within(form).getByRole("button", { name: "Create measure" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Create measurement" }));
     await expect(max).toHaveAccessibleDescription("Make the highest value more than the lowest.");
     await expect(sent.create).toEqual([]);
   },
@@ -161,7 +161,7 @@ export const Relabel = meta.story({
     msw.use(...api(1));
   },
   play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Edit measure" });
+    const form = await canvas.findByRole("form", { name: "Edit measurement" });
     await expect(
       within(form).getByText(/Rated on a scale\. It can't become a quantity/),
     ).toBeVisible();
@@ -170,7 +170,7 @@ export const Relabel = meta.story({
     await userEvent.type(high, "Can't lift my arm");
     await userEvent.click(within(form).getByRole("button", { name: "Save changes" }));
 
-    await within(toastRegion()).findByText("Measure updated");
+    await within(toastRegion()).findByText("Measurement updated");
     await expect(sent.change).toEqual([
       {
         id: SHOULDER.id,
@@ -189,7 +189,7 @@ export const GoalWarning = meta.story({
     msw.use(...api(1));
   },
   play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Edit measure" });
+    const form = await canvas.findByRole("form", { name: "Edit measurement" });
     const max = within(form).getByRole("textbox", { name: "Highest value" });
     await expect(
       within(form).getByText(/Changing the range starts a new definition/),
@@ -197,7 +197,7 @@ export const GoalWarning = meta.story({
     await userEvent.clear(max);
     await userEvent.type(max, "10");
 
-    await expect(await within(form).findByText(/A goal uses this measure\./)).toBeVisible();
+    await expect(await within(form).findByText(/A goal uses this measurement\./)).toBeVisible();
     await userEvent.click(within(form).getByRole("button", { name: "Save changes" }));
     const dialog = await within(document.body).findByRole("alertdialog", {
       name: "Change the range?",
@@ -206,7 +206,7 @@ export const GoalWarning = meta.story({
     await expect(sent.change).toEqual([]);
     await userEvent.click(within(dialog).getByRole("button", { name: "Change range" }));
 
-    await within(toastRegion()).findByText("Measure updated");
+    await within(toastRegion()).findByText("Measurement updated");
     await waitFor(() =>
       expect(sent.change).toEqual([
         {

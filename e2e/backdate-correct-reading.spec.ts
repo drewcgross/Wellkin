@@ -40,7 +40,9 @@ test.describe("backdated entry and correction", () => {
     await expect(readingRows(readings)).toHaveText([/\d{4}22\.0%$/, /\d{4}24\.0%$/]);
     await expect(latestValue(detail)).toHaveText("22.0 %");
     await expect(
-      page.getByRole("navigation", { name: "Measures" }).getByRole("link", { name: /^Body fat/ }),
+      page
+        .getByRole("navigation", { name: "Measurements" })
+        .getByRole("link", { name: /^Body fat/ }),
     ).toContainText("22.0%");
   });
 });

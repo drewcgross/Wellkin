@@ -155,15 +155,15 @@ export const MeasureSelected = meta.story({
   },
   play: async ({ canvas }) => {
     // The tab names the page visibly; its heading is for navigation only.
-    await expect(await canvas.findByRole("heading", { level: 2, name: "Measures" })).toHaveClass(
-      "sr-only",
-    );
+    await expect(
+      await canvas.findByRole("heading", { level: 2, name: "Measurements" }),
+    ).toHaveClass("sr-only");
     // Headings are bold Evergreen, the strong-text token.
     await expect(canvas.getByRole("heading", { level: 1, name: "Biometrics" })).toHaveStyle({
       color: tokenTextColour("text-text-strong"),
       fontWeight: "700",
     });
-    const list = canvas.getByRole("navigation", { name: "Measures" });
+    const list = canvas.getByRole("navigation", { name: "Measurements" });
     // The catalogue opens on the measures with readings.
     const links = within(list).getAllByRole("link");
     await expect(links.map((link) => link.querySelector("span")?.textContent)).toEqual([
@@ -194,12 +194,12 @@ export const MeasureSelected = meta.story({
     );
     await expect(within(detail).getAllByText("22.5%")).toHaveLength(1);
     await expect(within(detail).getByText("Mar 1, 2026", { selector: "time" })).toBeVisible();
-    await expect(within(detail).getByRole("link", { name: "Record Body fat" })).toHaveAttribute(
+    await expect(within(detail).getByRole("link", { name: "Record reading" })).toHaveAttribute(
       "href",
       "/biometrics/measures/body-fat?record=body-fat",
     );
     // All lists the measures without readings too.
-    await userEvent.click(within(list).getByRole("button", { name: /^All/ }));
+    await userEvent.click(within(list).getByRole("button", { name: "All" }));
     await expect(within(list).getByRole("link", { name: "Waist" })).toBeVisible();
   },
 });
@@ -213,7 +213,7 @@ export const NoneChosen = meta.story({
   play: async ({ canvas }) => {
     const weight = await canvas.findByRole("link", { name: "Weight" });
     await expect(weight).not.toHaveAttribute("aria-current");
-    await expect(canvas.getByText("Choose a measure to see its readings.")).toBeVisible();
+    await expect(canvas.getByText("Choose a measurement to see its readings.")).toBeVisible();
   },
 });
 
@@ -226,7 +226,7 @@ export const NoReadings = meta.story({
   play: async ({ canvas }) => {
     const detail = await canvas.findByRole("region", { name: "Waist" });
     await expect(await within(detail).findByText("No readings yet")).toBeVisible();
-    await userEvent.click(within(detail).getByRole("link", { name: "Record Waist" }));
+    await userEvent.click(within(detail).getByRole("link", { name: "Record reading" }));
     const sheet = await screen.findByRole("dialog", { name: "Record Waist" });
     const waist = await within(sheet).findByRole("textbox", { name: "Waist" });
     await expect(waist).toHaveValue("");
@@ -244,15 +244,15 @@ export const DetailActions = meta.story({
   play: async ({ canvas }) => {
     const detail = await canvas.findByRole("region", { name: "Weight" });
     await expect(within(detail).getByText("Your body weight.")).toBeVisible();
-    await expect(within(detail).getByRole("link", { name: "Record Weight" })).toHaveAttribute(
+    await expect(within(detail).getByRole("link", { name: "Record reading" })).toHaveAttribute(
       "href",
       "/biometrics/measures/weight?record=weight",
     );
     await expect(within(detail).queryByRole("link", { name: "Edit" })).toBeNull();
 
-    const list = canvas.getByRole("navigation", { name: "Measures" });
+    const list = canvas.getByRole("navigation", { name: "Measurements" });
     // BMI is not available without a height, so it is listed under All.
-    await userEvent.click(within(list).getByRole("button", { name: /^All/ }));
+    await userEvent.click(within(list).getByRole("button", { name: "All" }));
     await userEvent.click(within(list).getByRole("link", { name: /^BMI/ }));
     const bmi = await canvas.findByRole("region", { name: "BMI" });
     await expect(within(bmi).queryByRole("link", { name: /^Record / })).toBeNull();
@@ -267,7 +267,7 @@ export const RecordAReading = meta.story({
     msw.use(...api(imperial, [readingOf("weight", 82, "2026-02-01T08:00:00.000Z")]));
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("link", { name: "Record Weight" }));
+    await userEvent.click(await canvas.findByRole("link", { name: "Record reading" }));
     const sheet = await screen.findByRole("dialog", { name: "Record Weight" });
     await userEvent.type(await within(sheet).findByRole("textbox", { name: "Weight" }), "180.4");
     await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
@@ -285,7 +285,7 @@ export const RecordAReading = meta.story({
     );
     const readings = within(detail).getByRole("region", { name: "Readings" });
     await expect(within(readings).getAllByText("180.4 lb")).toHaveLength(1);
-    const list = canvas.getByRole("navigation", { name: "Measures" });
+    const list = canvas.getByRole("navigation", { name: "Measurements" });
     await expect(within(list).getByRole("link", { name: /^Weight/ })).toHaveTextContent("180.4 lb");
   },
 });
