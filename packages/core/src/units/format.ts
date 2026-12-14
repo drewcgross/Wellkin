@@ -7,6 +7,12 @@ const DISPLAY_UNITS: { [D in Dimension]: Record<UnitSystem, UnitOf<D>> } = {
   mass: { metric: "kg", imperial: "lb" },
   length: { metric: "cm", imperial: "in" },
   percent: { metric: "percent", imperial: "percent" },
+  "heart-rate": { metric: "bpm", imperial: "bpm" },
+  pressure: { metric: "mmHg", imperial: "mmHg" },
+  time: { metric: "ms", imperial: "ms" },
+  "respiratory-rate": { metric: "breaths-per-min", imperial: "breaths-per-min" },
+  temperature: { metric: "celsius", imperial: "fahrenheit" },
+  count: { metric: "count", imperial: "count" },
 };
 
 /** The unit a user with `unitSystem` sees and enters a `dimension` in. */
@@ -14,13 +20,24 @@ export function displayUnit<D extends Dimension>(dimension: D, unitSystem: UnitS
   return DISPLAY_UNITS[dimension][unitSystem];
 }
 
-// Intl's sanctioned unit identifiers (ECMA-402 IsSanctionedSingleUnitIdentifier).
-const INTL_UNIT: Record<Unit, string> = {
-  kg: "kilogram",
-  lb: "pound",
-  cm: "centimeter",
-  in: "inch",
-  percent: "percent",
+/**
+ * How each unit is written: Intl's sanctioned unit identifier where one exists (ECMA-402
+ * IsSanctionedSingleUnitIdentifier), otherwise a fixed symbol after the number. Count is
+ * unitless and written as a bare number.
+ */
+const WRITTEN_AS: Record<Unit, { intl: string } | { symbol: string }> = {
+  kg: { intl: "kilogram" },
+  lb: { intl: "pound" },
+  cm: { intl: "centimeter" },
+  in: { intl: "inch" },
+  percent: { intl: "percent" },
+  bpm: { symbol: "bpm" },
+  mmHg: { symbol: "mmHg" },
+  ms: { intl: "millisecond" },
+  "breaths-per-min": { symbol: "breaths/min" },
+  celsius: { intl: "celsius" },
+  fahrenheit: { intl: "fahrenheit" },
+  count: { symbol: "" },
 };
 
 /** Decimal places of a display step: 0.1 → 1, 0.25 → 2, 1 → 0. */
@@ -33,10 +50,9 @@ const isPowerOfTen = (step: number) => Number.isInteger(Math.log10(step));
 
 function numberFormat(unit: Unit, step: number): Intl.NumberFormat {
   const decimals = decimalsOf(step);
+  const written = WRITTEN_AS[unit];
   return new Intl.NumberFormat(LOCALE, {
-    style: "unit",
-    unit: INTL_UNIT[unit],
-    unitDisplay: "short",
+    ...("intl" in written ? { style: "unit", unit: written.intl, unitDisplay: "short" } : {}),
     maximumFractionDigits: decimals,
     minimumFractionDigits: isPowerOfTen(step) ? decimals : 0,
   });
@@ -48,15 +64,20 @@ export function roundToStep(value: number, step: number): number {
 }
 
 /**
- * A quantity for display ("82.4 kg", "32.5 in", "22.5%"), rounded to the measure's display
- * step for its unit. Never apply to a value that is stored.
+ * A quantity for display ("82.4 kg", "22.5%", "36.8°C", "61 bpm"), rounded to the measure's
+ * display step for its unit. Never apply to a value that is stored.
  */
 export function formatQuantity(quantity: Quantity<Unit>, step: number): string {
-  return numberFormat(quantity.unit, step).format(roundToStep(quantity.value, step));
+  const number = numberFormat(quantity.unit, step).format(roundToStep(quantity.value, step));
+  const written = WRITTEN_AS[quantity.unit];
+  if ("intl" in written || written.symbol === "") return number;
+  return `${number} ${written.symbol}`;
 }
 
-/** The symbol a unit is written with: the suffix of a value field ("kg", "in", "%"). */
+/** The symbol a unit is written with: the suffix of a value field ("kg", "in", "%", "bpm"). */
 export function unitSymbol(unit: Unit): string {
+  const written = WRITTEN_AS[unit];
+  if (!("intl" in written)) return written.symbol;
   return (
     numberFormat(unit, 1)
       .formatToParts(1)

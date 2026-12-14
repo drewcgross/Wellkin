@@ -426,6 +426,12 @@
                                   "mass",
                                   "length",
                                   "percent",
+                                  "heart-rate",
+                                  "pressure",
+                                  "time",
+                                  "respiratory-rate",
+                                  "temperature",
+                                  "count",
                                   null
                                 ],
                                 "description": "What the values measure; null for a scale metric, whose values are whole numbers within its limits."
@@ -611,7 +617,13 @@
                                 "enum": [
                                   "mass",
                                   "length",
-                                  "percent"
+                                  "percent",
+                                  "heart-rate",
+                                  "pressure",
+                                  "time",
+                                  "respiratory-rate",
+                                  "temperature",
+                                  "count"
                                 ]
                               },
                               "canonicalUnit": {

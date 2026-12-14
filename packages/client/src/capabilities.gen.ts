@@ -18,7 +18,7 @@ export interface Capabilities {
       items: {
         id: string;
         name: string;
-        dimension: "mass" | "length" | "percent" | null;
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
         canonicalUnit: string;
         precision: {
           [key: string]: number;
@@ -131,7 +131,7 @@ export interface Capabilities {
       items: {
         id: "weight" | "body-fat" | "waist";
         nameKey: string;
-        dimension: "mass" | "length" | "percent";
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
         canonicalUnit: string;
         precision: {
           [key: string]: number;
