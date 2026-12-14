@@ -22,11 +22,11 @@ test.describe("correct and remove a reading", () => {
     await expect(page.getByRole("region", { name: /Notifications/ })).toContainText(
       "Reading corrected",
     );
-    await expect(readingRows(readings)).toHaveText([/\d{4}89\.5 cm\s*After the run$/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}\s*After the run89\.5 cm$/]);
     // The latest value in the headline follows the correction.
     await expect(latestValue(detail)).toHaveText("89.5 cm");
     await page.reload();
-    await expect(readingRows(readings)).toHaveText([/\d{4}89\.5 cm\s*After the run$/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}\s*After the run89\.5 cm$/]);
 
     await readings.getByRole("button", { name: /^Actions for 89\.5 cm on / }).click();
     await expect(page.getByRole("menu")).toBeVisible();

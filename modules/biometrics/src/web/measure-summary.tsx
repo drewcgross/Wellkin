@@ -3,6 +3,7 @@ import { useClient } from "@wellkin/client";
 import {
   type ChartRange,
   DEFAULT_CHART_RANGE,
+  formatDateRange,
   formatQuantity,
   rangeWindow,
   quantityDisplay,
@@ -27,6 +28,9 @@ import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
+
+/** Between a First, Lowest or Highest value and its date, which only assistive technology reads. */
+const WORD_SPACE = " ";
 
 interface RecordedSummaryProps {
   measure: RecordedMeasure;
@@ -137,10 +141,27 @@ export function MeasureSummary({
       </div>
       {latest !== null && (
         <section aria-labelledby={titleId} className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h3 id={titleId} className="text-text-strong text-lg font-semibold">
-              {say({ key: "modules.biometrics.overTime.title" })}
-            </h3>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="flex flex-col gap-1">
+              <h3 id={titleId} className="text-text-strong text-lg font-semibold">
+                {say({ key: "modules.biometrics.overTime.title" })}
+              </h3>
+              {summary && (
+                <p className="text-text-muted text-sm tabular-nums">
+                  {say({
+                    key: "modules.biometrics.detail.chartCaption",
+                    values: {
+                      span: formatDateRange(
+                        new Date(summary.first.takenAt),
+                        new Date(summary.latest.takenAt),
+                        prefs.timeZone,
+                      ),
+                      count: summary.count,
+                    },
+                  })}
+                </p>
+              )}
+            </div>
             <RangePicker value={range} onChange={setRange} />
           </div>
           {measure.hasEarlierReadings && (
@@ -170,9 +191,11 @@ export function MeasureSummary({
           ) : (
             <>
               <TimeSeriesChart points={points.data ?? []} {...chart} />
-              {hint && <p className="text-text-muted text-sm">{text(hint)}</p>}
-              {/* The chart is hidden from assistive technology: these facts are its text. */}
-              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {/*
+               * The chart is hidden from assistive technology: these facts are its text. Each
+               * date is read out but not shown, as the chart shows where each value falls.
+               */}
+              <dl className="border-border @container grid grid-cols-3 gap-4 border-t pt-4">
                 {(
                   [
                     ["core.chart.first", summary.first],
@@ -180,20 +203,25 @@ export function MeasureSummary({
                     ["core.chart.highest", summary.highest],
                   ] as const
                 ).map(([key, point]) => (
-                  <div key={key} className="flex flex-col gap-1">
+                  <div
+                    key={key}
+                    className="flex flex-col @md:flex-row @md:items-baseline @md:gap-2"
+                  >
                     <dt className="text-text-muted text-sm">{text({ key })}</dt>
                     <dd className="font-semibold tabular-nums">
-                      {text({
-                        key: "core.chart.valueOn",
-                        values: {
-                          value: quantity(point.value),
-                          date: date(point.takenAt),
-                        },
-                      })}
+                      {quantity(point.value)}
+                      <span className="sr-only">
+                        {WORD_SPACE}
+                        {say({
+                          key: "modules.biometrics.detail.factTakenOn",
+                          values: { date: date(point.takenAt) },
+                        })}
+                      </span>
                     </dd>
                   </div>
                 ))}
               </dl>
+              {hint && <p className="text-text-muted text-sm">{text(hint)}</p>}
             </>
           )}
         </section>

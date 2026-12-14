@@ -123,11 +123,17 @@ export const Default = meta.story({
     await expect(
       await canvas.findByText(`\u22121.8 kg since ${dateOf(recent[0]?.takenAt ?? "")}`),
     ).toBeVisible();
+    // The chart's caption: the span its readings cover, and how many there are.
     await expect(
-      within(card)
-        .getAllByRole("term")
-        .map((item) => item.textContent),
-    ).toEqual(["First", "Lowest", "Highest"]);
+      within(card).getByText(/^Dec 11, 2025\s–\sFeb 27, 2026 · 4 readings$/),
+    ).toBeVisible();
+    const terms = within(card).getAllByRole("term");
+    await expect(terms.map((item) => item.textContent)).toEqual(["First", "Lowest", "Highest"]);
+    // First, Lowest and Highest sit side by side in one compact row.
+    for (const items of [terms, within(card).getAllByRole("definition")]) {
+      const tops = items.map((item) => item.getBoundingClientRect().top);
+      await expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8);
+    }
     await expect(rangeFacts(within(card))).toEqual([
       `83.4 kg on ${dateOf(recent[0]?.takenAt ?? "")}`,
       `81.6 kg on ${dateOf(recent[3]?.takenAt ?? "")}`,

@@ -73,6 +73,14 @@ export function formatDate(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, dateStyle: "medium" }).format(instant);
 }
 
+/**
+ * A span of dates for display ("Feb 1 – Mar 1, 2026"), on the user's calendar: a year the two
+ * share is written once, and a span within one day is that day.
+ */
+export function formatDateRange(from: Date, to: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { timeZone, dateStyle: "medium" }).formatRange(from, to);
+}
+
 /** A time of day for display ("7:15 AM"), on the user's clock. */
 export function formatTime(instant: Date, timeZone: string): string {
   return new Intl.DateTimeFormat(LOCALE, { timeZone, timeStyle: "short" }).format(instant);

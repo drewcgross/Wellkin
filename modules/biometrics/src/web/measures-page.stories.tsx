@@ -283,7 +283,8 @@ export const RecordAReading = meta.story({
     await waitFor(() =>
       expect(within(detail).getByText("180.4").closest("p")).toHaveTextContent("180.4 lb"),
     );
-    await expect(within(detail).getAllByText("180.4 lb")).toHaveLength(1);
+    const readings = within(detail).getByRole("region", { name: "Readings" });
+    await expect(within(readings).getAllByText("180.4 lb")).toHaveLength(1);
     const list = canvas.getByRole("navigation", { name: "Measures" });
     await expect(within(list).getByRole("link", { name: /^Weight/ })).toHaveTextContent("180.4 lb");
   },

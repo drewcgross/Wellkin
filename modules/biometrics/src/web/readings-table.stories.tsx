@@ -3,6 +3,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
+import { MemoryRouter } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
@@ -38,7 +39,9 @@ function Readings() {
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <ReadingsTable measure={weight} prefs={prefs} />
+          <MemoryRouter>
+            <ReadingsTable measure={weight} prefs={prefs} />
+          </MemoryRouter>
           <Toaster />
         </TextProvider>
       </ClientProvider>
@@ -134,21 +137,21 @@ export const Default = meta.story({
       within(table)
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["Date", "Value", "Note", "Actions"]);
+    ).toEqual(["Date", "Note", "Value", "Actions"]);
     await expect(rowsOf(region)).toEqual([
-      ["Mar 1, 2026", "81.6 kg", "After the holiday", ""],
-      [expect.stringMatching(/^Feb 28, 2026, 1:45\sPM$/), "82.4 kg", "", ""],
-      [expect.stringMatching(/^Feb 28, 2026, 8:00\sAM$/), "82.1 kg", "", ""],
-      ["Feb 20, 2026", "82.9 kg", "", ""],
+      ["Mar 1, 2026", "After the holiday", "81.6 kg", ""],
+      [expect.stringMatching(/^Feb 28, 2026, 1:45\sPM$/), "", "82.4 kg", ""],
+      [expect.stringMatching(/^Feb 28, 2026, 8:00\sAM$/), "", "82.1 kg", ""],
+      ["Feb 20, 2026", "", "82.9 kg", ""],
     ]);
     await expect(
       within(region).getByRole("button", { name: "Actions for 81.6 kg on Mar 1, 2026" }),
     ).toBeVisible();
-    await expect(within(region).queryByRole("button", { name: "View all" })).toBeNull();
+    await expect(within(region).queryByRole("link", { name: "View all" })).toBeNull();
   },
 });
 
-// The recent readings first; View all shows the rest, then pages in earlier ones.
+// The recent readings only; View all leads on to Recordings, where every reading is.
 export const ViewAll = meta.story({
   beforeEach: ({ msw }) => {
     const readings = [];
@@ -162,23 +165,11 @@ export const ViewAll = meta.story({
   },
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
-    const viewAll = await within(region).findByRole("button", { name: "View all" });
+    const viewAll = await within(region).findByRole("link", { name: "View all" });
+    await expect(viewAll).toHaveAttribute("href", "/biometrics/recordings");
     await expect(rowsOf(region)).toHaveLength(5);
     await expect(rowsOf(region)[0]?.[0]).toMatch(/^Jan 30, 2026, /);
-
-    await userEvent.click(viewAll);
-
-    // The first reading shown takes focus, so a keyboard user carries on where the list grew.
-    await waitFor(() => expect(rowsOf(region).length).toBeGreaterThan(5));
-    await expect(within(region).getAllByRole("button", { name: /^Actions for / })[5]).toHaveFocus();
-    await expect(rowsOf(region).flat()).not.toContain("Jan 1, 2026, 7:45 AM");
-    await userEvent.click(within(region).getByRole("button", { name: "Show earlier readings" }));
-
-    await waitFor(() => expect(rowsOf(region)).toHaveLength(60));
-    await expect(rowsOf(region).at(-1)?.[0]).toMatch(/^Jan 1, 2026, 7:45\sAM$/);
-    await expect(
-      within(region).queryByRole("button", { name: "Show earlier readings" }),
-    ).toBeNull();
+    await expect(within(region).queryByRole("button", { name: /^Show earlier/ })).toBeNull();
   },
 });
 
@@ -263,7 +254,7 @@ export const Remove = meta.story({
 
     await within(toastRegion()).findByText("Reading removed");
     await expect(removal.requests).toEqual([{ id: toRemove[0]?.id, expectedVersion: 3 }]);
-    await waitFor(() => expect(rowsOf(region)).toEqual([["Feb 20, 2026", "82.9 kg", "", ""]]));
+    await waitFor(() => expect(rowsOf(region)).toEqual([["Feb 20, 2026", "", "82.9 kg", ""]]));
     await expect(within(region).getByRole("heading", { name: "Readings" })).toHaveFocus();
   },
 });

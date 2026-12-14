@@ -63,6 +63,20 @@ describe("rangeSummary", () => {
     });
   });
 
+  test("counts the readings in the range, for the chart's caption", () => {
+    const summary = rangeSummary(
+      [
+        kg(82.4, "2026-02-01T08:00:00Z"),
+        kg(83.1, "2026-02-10T08:00:00Z"),
+        kg(82.2, "2026-02-27T08:00:00Z"),
+      ],
+      kilograms,
+      "UTC",
+    );
+
+    expect(summary?.count).toBe(3);
+  });
+
   test("a tie for lowest or highest is the earliest, when the value was first seen", () => {
     const summary = rangeSummary(
       [

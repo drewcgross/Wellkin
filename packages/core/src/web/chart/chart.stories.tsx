@@ -75,10 +75,12 @@ const meta = preview.meta({
   args: { points: weights, scale: kg, from, to, timeZone: StoryTimeZone.London },
 });
 
-// Raw points joined by one line, each with a dot. The SVG is hidden from assistive technology.
+// Raw points joined by one line, each with a dot, the area under it filled. The SVG is hidden from
+// assistive technology.
 export const Default = meta.story({
   play: async ({ canvasElement }) => {
     const svg = await chartSvg(canvasElement);
+    await waitFor(() => expect(svg.querySelector(".recharts-area-area")).not.toBeNull());
     await expect(svg.closest("[aria-hidden='true']")).not.toBeNull();
     await expect(svg).not.toHaveAttribute("tabindex");
     await waitFor(() => expect(dotsIn(canvasElement)).toBe(12));

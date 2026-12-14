@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { formatDate, formatTime, instantAt, plainDateIn, plainTimeIn } from "../../index.ts";
+import {
+  formatDate,
+  formatDateRange,
+  formatTime,
+  instantAt,
+  plainDateIn,
+  plainTimeIn,
+} from "../../index.ts";
 
 describe("instantAt", () => {
   test("reads a wall-clock date and time in the user's timezone", () => {
@@ -57,5 +64,26 @@ describe("formatDate", () => {
 describe("formatTime", () => {
   test("writes the time of day on the user's clock", () => {
     expect(formatTime(new Date("2026-02-28T18:15:00Z"), "Pacific/Auckland")).toBe("7:15 AM");
+  });
+});
+
+describe("formatDateRange", () => {
+  test("writes the dates in the user's timezone, the shared year once", () => {
+    expect(
+      formatDateRange(
+        new Date("2026-01-31T18:15:00Z"),
+        new Date("2026-02-28T18:15:00Z"),
+        "Pacific/Auckland",
+      ),
+    ).toMatch(/^Feb 1\s–\sMar 1, 2026$/);
+  });
+
+  test("names both years when they differ, and one date when the range is a single day", () => {
+    expect(
+      formatDateRange(new Date("2025-12-30T12:00:00Z"), new Date("2026-01-02T12:00:00Z"), "UTC"),
+    ).toMatch(/^Dec 30, 2025\s–\sJan 2, 2026$/);
+    expect(
+      formatDateRange(new Date("2026-03-01T08:00:00Z"), new Date("2026-03-01T20:00:00Z"), "UTC"),
+    ).toBe("Mar 1, 2026");
   });
 });

@@ -48,7 +48,7 @@ test.describe("recording history", () => {
       .getByRole("navigation", { name: "Measures" })
       .getByRole("link", { name: /^Waist(?!-)/ })
       .click();
-    await expect(readingRows(readings)).toHaveText([/\d{4}87\.5 cm\s*Reviewed$/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}\s*Reviewed87\.5 cm$/]);
 
     // Removing its only reading removes the recording.
     await biometricsTab(page, "Recordings").click();
