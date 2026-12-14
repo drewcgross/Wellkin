@@ -22,7 +22,7 @@ type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
  */
 export function measureList(
   config: BiometricsConfig = {},
-  withReadings: readonly MeasureId[] = [],
+  withReadings: readonly string[] = [],
 ): MeasureList {
   return {
     items: configuredMeasures(config).map((entry) =>
