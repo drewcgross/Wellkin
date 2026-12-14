@@ -4,12 +4,15 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, readingPage, trackingGroupOf } from "../../seed.ts";
 import { MeasuresPage } from "./measures-page.tsx";
+
+const openFilters = (catalogue: HTMLElement) =>
+  userEvent.click(within(catalogue).getByRole("button", { name: /^Filters/ }));
 
 const API = "/api/capabilities";
 
@@ -67,21 +70,21 @@ export const OpenedFromATrackingGroup = meta.story({
     );
     await expect(
       within(catalogue)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
     ).toEqual(["Hips", "Waist"]);
   },
 });
 
-// A tracking group deleted since leaves Measures unfiltered.
+// A tracking group deleted since leaves Measures unfiltered, with no measure chosen.
 export const TrackingGroupGone = meta.story({
   args: { path: "/biometrics/measures?trackingGroup=019ca8bb-b5c0-7000-9000-ffffffffffff" },
   play: async ({ canvas }) => {
     const catalogue = await canvas.findByRole("navigation", { name: "Measures" });
-    await expect(await within(catalogue).findByRole("link", { name: "Weight" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      await within(catalogue).findByRole("link", { name: "Weight" }),
+    ).not.toHaveAttribute("aria-current");
+    await openFilters(catalogue);
     await expect(within(catalogue).getByRole("combobox", { name: "Tracking group" })).toHaveValue(
       "any",
     );

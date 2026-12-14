@@ -42,15 +42,12 @@ test.describe("tracking group", () => {
     );
     await expect(catalogue.getByRole("status")).toHaveText("3 measures");
     await expect(catalogue.getByRole("heading", { level: 2 })).toHaveText([name]);
-    await expect(catalogue.getByRole("link")).toHaveText([
-      /^Waist/,
-      /^Hips/,
-      /^Resting heart rate/,
-    ]);
+    const listed = catalogue.getByRole("listitem").getByRole("link");
+    await expect(listed).toHaveText([/^Waist/, /^Hips/, /^Resting heart rate/]);
 
     // Combines with the catalogue filters.
     await catalogue.getByRole("searchbox", { name: "Search measures" }).fill("hips");
-    await expect(catalogue.getByRole("link")).toHaveText([/^Hips/]);
+    await expect(listed).toHaveText([/^Hips/]);
     await expectNoAxeViolations(page);
   });
 });
