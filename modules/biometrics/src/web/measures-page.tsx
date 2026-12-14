@@ -3,7 +3,7 @@ import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { ButtonLink, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Pencil, Plus } from "lucide-react";
-import { Link, Navigate, useParams } from "react-router";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { DerivedDetail } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
@@ -13,7 +13,7 @@ import { measuresQuery } from "./measures-query.ts";
 import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
 import { ReadingsByDay } from "./readings-by-day.tsx";
-import { editMeasurePath, measurePath, NEW_MEASURE_PATH } from "./paths.ts";
+import { editMeasurePath, measurePath, NEW_MEASURE_PATH, TRACKING_GROUP_PARAM } from "./paths.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 
@@ -22,12 +22,16 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 /**
  * The Measures tab at `/biometrics/measures/:measure` (spec #21 "UI shell and screens"): the
  * measure catalogue, with the selected measure's detail beside it. A derived measure's detail is its
- * calculated value instead of readings. `/biometrics/measures` opens the first measure.
+ * calculated value instead of readings. `/biometrics/measures` opens the first measure; with a
+ * `trackingGroup` search parameter, the catalogue opens filtered to that tracking group and the
+ * first of its measures.
  */
 export function MeasuresPage() {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const selected = useParams().measure;
+  const { search } = useLocation();
+  const openedGroup = new URLSearchParams(search).get(TRACKING_GROUP_PARAM) ?? undefined;
   const client = useClient();
   const page = useQueries({
     queries: [measuresQuery(client), prefsQuery(client), trackingGroupsQuery(client)],
@@ -52,9 +56,13 @@ export function MeasuresPage() {
   return (
     <PageLoad query={page}>
       {({ measures, prefs, groups }) => {
-        const [first] = measures;
+        const groupMembers = groups.find(({ id }) => id === openedGroup)?.members ?? [];
+        const first =
+          groupMembers.map((member) => measures.find(({ id }) => id === member)).find(Boolean) ??
+          measures[0];
         if (selected === undefined && first) {
-          return <Navigate to={measurePath(first.id)} replace />;
+          // Keeps the search, so the catalogue still opens filtered.
+          return <Navigate to={{ pathname: measurePath(first.id), search }} replace />;
         }
         const active = measures.find(({ id }) => id === selected);
         return (
@@ -69,7 +77,12 @@ export function MeasuresPage() {
               </ButtonLink>
             </div>
             <div className="flex flex-wrap items-start gap-8">
-              <MeasureCatalogue measures={measures} groups={groups} prefs={prefs} />
+              <MeasureCatalogue
+                measures={measures}
+                groups={groups}
+                prefs={prefs}
+                initialGroup={openedGroup}
+              />
               {active && (
                 <section
                   aria-labelledby="measure-detail"

@@ -9,7 +9,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { checkInOf, measureList, providedCheckIns } from "../../seed.ts";
-import { CheckInsPage } from "./check-ins-page.tsx";
+import { CheckInsSection } from "./check-ins-section.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
 
@@ -20,10 +20,10 @@ function Elsewhere() {
   return <p>{`Opened ${useLocation().pathname}`}</p>;
 }
 
-function RoutedCheckInsPage() {
+function RoutedCheckInsSection() {
   const router = createMemoryRouter(
     [
-      { path: "/biometrics/check-ins", Component: CheckInsPage },
+      { path: "/biometrics/check-ins", Component: CheckInsSection },
       { path: "*", Component: Elsewhere },
     ],
     { initialEntries: ["/biometrics/check-ins"] },
@@ -69,8 +69,8 @@ function api(checkIns = provided) {
 }
 
 const meta = preview.meta({
-  title: "Biometrics/Check-ins",
-  component: RoutedCheckInsPage,
+  title: "Biometrics/Check-ins & tracking groups/Check-ins",
+  component: RoutedCheckInsSection,
   beforeEach: () => () => toast.dismissAll(),
 });
 
@@ -82,15 +82,10 @@ export const Provided = meta.story({
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { name: "Daily check-in" });
     await expect(
-      canvas.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+      canvas.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
     ).toEqual(["Daily check-in", "Weekly check-in", "Recovery check-in"]);
     // Headings are Evergreen, the strong-text token.
-    // Tracking groups share the check-ins' tab, so the way to them starts here.
-    await expect(canvas.getByRole("link", { name: "Tracking groups" })).toHaveAttribute(
-      "href",
-      "/biometrics/tracking-groups",
-    );
-    await expect(canvas.getByRole("heading", { level: 1 })).toHaveStyle({
+    await expect(canvas.getByRole("heading", { level: 2, name: "Check-ins" })).toHaveStyle({
       color: tokenTextColour("text-text-strong"),
     });
     const weeklyMeasures = canvas.getByRole("list", { name: "Measures in Weekly check-in" });

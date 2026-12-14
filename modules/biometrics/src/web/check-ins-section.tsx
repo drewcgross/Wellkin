@@ -10,23 +10,24 @@ import {
   toast,
   useText,
 } from "@wellkin/core/web";
-import { ArrowDown, ArrowUp, Layers, Plus } from "lucide-react";
-import { Link } from "react-router";
+import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { useId } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
 import { type Measure, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
-import { NEW_CHECK_IN_PATH, TRACKING_GROUPS_PATH } from "./paths.ts";
+import { checkInPath, editCheckInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
- * The user's check-ins at `/biometrics/check-ins`: start one, or create, edit, reorder and delete
+ * The user's check-ins, what they record together: start one, or create, edit, reorder and delete
  * them. Nothing here is ever due, missed or scored.
  */
-export function CheckInsPage() {
+export function CheckInsSection() {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
+  const id = useId();
   const client = useClient();
   const page = useQueries({
     queries: [checkInsQuery(client), measuresQuery(client)],
@@ -44,21 +45,18 @@ export function CheckInsPage() {
   });
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-text-strong text-3xl">
-          {say({ key: "modules.biometrics.checkIns.title" })}
-        </h1>
-        <div className="flex flex-wrap items-center gap-4">
-          <Link to={TRACKING_GROUPS_PATH} className="inline-flex min-h-11 items-center gap-1">
-            <Layers aria-hidden className="size-5" />
-            {say({ key: "modules.biometrics.trackingGroups.title" })}
-          </Link>
-          <ButtonLink to={NEW_CHECK_IN_PATH} variant="secondary">
-            <Plus aria-hidden className="size-5" />
-            {say({ key: "modules.biometrics.checkIns.new" })}
-          </ButtonLink>
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id={`${id}-title`} className="text-text-strong text-2xl">
+            {say({ key: "modules.biometrics.checkIns.title" })}
+          </h2>
+          <p className="font-semibold">{say({ key: "modules.biometrics.checkIns.purpose" })}</p>
         </div>
+        <ButtonLink to={NEW_CHECK_IN_PATH} variant="secondary">
+          <Plus aria-hidden className="size-5" />
+          {say({ key: "modules.biometrics.checkIns.new" })}
+        </ButtonLink>
       </div>
       <p className="text-text-muted">{say({ key: "modules.biometrics.checkIns.intro" })}</p>
       <PageLoad query={page}>
@@ -70,7 +68,7 @@ export function CheckInsPage() {
           )
         }
       </PageLoad>
-    </div>
+    </section>
   );
 }
 
@@ -100,7 +98,7 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
         });
         return (
           <li key={checkIn.id} className="border-border flex flex-col gap-3 rounded-xl border p-4">
-            <h2 className="text-text-strong text-xl">{name}</h2>
+            <h3 className="text-text-strong text-xl">{name}</h3>
             {members.length === 0 ? (
               <p className="text-text-muted">
                 {say({ key: "modules.biometrics.checkIns.noMembers" })}
@@ -122,7 +120,7 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
             )}
             <div className="flex flex-wrap items-center gap-2">
               <ButtonLink
-                to={`/biometrics/check-ins/${checkIn.id}`}
+                to={checkInPath(checkIn.id)}
                 aria-label={say({
                   key: "modules.biometrics.checkIns.startNamed",
                   values: { name },
@@ -131,7 +129,7 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
                 {say({ key: "modules.biometrics.checkIns.start" })}
               </ButtonLink>
               <ButtonLink
-                to={`/biometrics/check-ins/${checkIn.id}/edit`}
+                to={editCheckInPath(checkIn.id)}
                 aria-label={say({ key: "modules.biometrics.checkIns.editNamed", values: { name } })}
                 variant="secondary"
               >
