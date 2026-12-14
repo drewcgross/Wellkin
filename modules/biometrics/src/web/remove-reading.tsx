@@ -3,7 +3,7 @@ import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import { type DescriptorOf, ErrorCode, quantityDisplay } from "@wellkin/core";
 import { Button, ConfirmDialog, errorToastText, toast, useText } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, measureName } from "./display.ts";
+import { asAssessed, type Measure, measureName } from "./display.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
 
@@ -34,7 +34,9 @@ export function RemoveReading({
   const client = useClient();
   const queryClient = useQueryClient();
   const name = text(measureName(measure));
-  const value = quantityDisplay(measure, prefs.unitSystem).format(reading.value);
+  const value = quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
+    reading.value,
+  );
 
   const remove = useMutation({
     mutationFn: async () => {

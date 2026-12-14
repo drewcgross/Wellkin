@@ -1,7 +1,13 @@
-import { type DescriptorOf, noteFits, type QuantityDisplay, type RenderText } from "@wellkin/core";
+import {
+  type DescriptorOf,
+  noteFits,
+  type QuantityDisplay,
+  type RenderText,
+  type TextDescriptor,
+} from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, scaleOf } from "./display.ts";
 
 // What the Quick log and the inline edit share about a reading's fields: the client-side checks
 // that mirror the server's rules, and the inline copy for each rule the server enforces.
@@ -38,16 +44,16 @@ export function valueRuleMessages(measure: Measure, display: Display) {
  * number with its ends' meanings as the hint, "0 = None, 10 = Very high".
  */
 export function valueInput(measure: Measure, display: Display, text: RenderText) {
-  const { scale } = measure;
+  const scale = scaleOf(measure);
   if (!scale) return { unit: display.symbol, inputMode: "decimal" as const };
-  const label = (key: string | null) => (key === null ? "" : text({ key }));
+  const label = (end: TextDescriptor | null) => (end === null ? "" : text(end));
   const hint: BiometricsText = {
     key: "modules.biometrics.scale.ends",
     values: {
       min: String(scale.min),
-      low: label(scale.lowLabelKey),
+      low: label(scale.low),
       max: String(scale.max),
-      high: label(scale.highLabelKey),
+      high: label(scale.high),
     },
   };
   return { inputMode: "numeric" as const, hint };

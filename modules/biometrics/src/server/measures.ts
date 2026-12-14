@@ -1,9 +1,16 @@
 import { CapabilityError, dimensionOf, ErrorCode, isUnit, type ValueUnit } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { catalogueUnit, type ConfiguredMeasure, MeasureOrigin } from "../catalogue.ts";
-import type { CustomMeasure } from "../custom-measure.ts";
-import { type AnyQuantitySpec, customQuantity, isCustomDimension } from "../custom-quantity.ts";
+import {
+  type CustomAssessment,
+  type CustomMeasure,
+  customUnit,
+  NO_READINGS,
+  type ReadingPresence,
+} from "../custom-measure.ts";
+import { customQuantity, isCustomDimension } from "../custom-quantity.ts";
+import type { DefinitionRow } from "./definitions.ts";
 import { type ValueRule, valueRuleOf } from "./rules.ts";
 import { measure, measureDefinition, reading, ValueType } from "./schema.ts";
 
@@ -54,8 +61,10 @@ export async function usableMeasures(
     (own): UsableMeasure => ({
       origin: MeasureOrigin.Custom,
       id: own.id,
-      unit: own.quantity.canonicalUnit,
-      rule: { limits: own.quantity.limits, whole: false },
+      unit: customUnit(own),
+      rule: own.scale
+        ? { limits: own.scale, whole: true }
+        : { limits: own.quantity.limits, whole: false },
       custom: own,
     }),
   );
@@ -82,8 +91,8 @@ export function noSuchMeasure(paths: readonly (readonly (string | number)[])[]):
 }
 
 /**
- * The caller's custom measures among `ids` (all of them when omitted), oldest first, each with
- * its current definition's quantity.
+ * The caller's custom measures among `ids` (all of them when omitted), oldest first, each as its
+ * current definition assesses it.
  */
 export async function ownMeasures(
   ctx: CapabilityContext<"user">,
@@ -108,21 +117,30 @@ export async function ownMeasures(
       ),
     )
     .orderBy(asc(measure.createdAt), asc(measure.id));
-  return rows.map(({ measure: row, definition }) => {
-    const unit = definition.canonicalUnit;
-    const dimension = unit !== null && isUnit(unit) ? dimensionOf(unit) : undefined;
-    if (
-      definition.valueType !== ValueType.Quantity ||
-      dimension === undefined ||
-      !isCustomDimension(dimension)
-    ) {
-      throw new Error(`Custom measure ${row.id} has no quantity definition`);
-    }
-    return customMeasureFrom(row, customQuantity(dimension));
-  });
+  return rows.map(({ measure: row, definition }) => customMeasureFrom(row, definition));
 }
 
-export function customMeasureFrom(row: MeasureRow, quantity: AnyQuantitySpec): CustomMeasure {
+/** How `definition`, a custom measure's, assesses its readings. */
+function assessmentOf(definition: DefinitionRow): CustomAssessment {
+  const { canonicalUnit: unit, scaleMin: min, scaleMax: max } = definition;
+  switch (definition.valueType) {
+    case ValueType.Quantity: {
+      const dimension = unit !== null && isUnit(unit) ? dimensionOf(unit) : undefined;
+      if (dimension === undefined || !isCustomDimension(dimension)) break;
+      return { quantity: customQuantity(dimension), scale: null };
+    }
+    case ValueType.Scale:
+      if (min === null || max === null) break;
+      return {
+        quantity: null,
+        scale: { min, max, lowLabel: definition.lowLabel, highLabel: definition.highLabel },
+      };
+  }
+  throw new Error(`Measure definition ${definition.id} breaks its value type check`);
+}
+
+/** The custom measure `row` is, assessed as `definition`, its current one. */
+export function customMeasureFrom(row: MeasureRow, definition: DefinitionRow): CustomMeasure {
   if (row.name === null || row.description === null) {
     throw new Error(`Measure ${row.id} breaks its origin check`);
   }
@@ -131,25 +149,48 @@ export function customMeasureFrom(row: MeasureRow, quantity: AnyQuantitySpec): C
     name: row.name,
     description: row.description,
     version: row.version,
-    quantity,
+    definition: definition.id,
+    ...assessmentOf(definition),
   };
 }
 
-/** Whether the caller has a live reading of `measureId`, under any definition. */
-export async function hasReadings(
+/**
+ * Whether the caller has live readings of each of `measureIds` (every measure when omitted):
+ * any at all, and any under a definition that is no longer current. Measures without are absent.
+ */
+export async function readingPresence(
   ctx: CapabilityContext<"user">,
-  measureId: string,
-): Promise<boolean> {
-  const [found] = await ctx.db
-    .select({ id: reading.id })
+  measureIds?: readonly string[],
+): Promise<Map<string, ReadingPresence>> {
+  if (measureIds?.length === 0) return new Map();
+  // At most one row per measure the user can see.
+  const rows = await ctx.db
+    .select({
+      measureId: reading.measureId,
+      hasEarlierReadings: sql<boolean>`bool_or(NOT ${measureDefinition.current})`,
+    })
     .from(reading)
+    .innerJoin(measureDefinition, eq(measureDefinition.id, reading.definitionId))
     .where(
       and(
         eq(reading.userId, ctx.userId),
-        eq(reading.measureId, measureId),
         isNull(reading.deletedAt),
+        measureIds === undefined ? undefined : inArray(reading.measureId, [...measureIds]),
       ),
     )
-    .limit(1);
-  return found !== undefined;
+    .groupBy(reading.measureId);
+  return new Map(
+    rows.map(({ measureId, hasEarlierReadings }) => [
+      measureId,
+      { hasReadings: true, hasEarlierReadings },
+    ]),
+  );
+}
+
+/** Whether the caller has live readings of `measureId`, any and under an earlier definition. */
+export async function presenceOf(
+  ctx: CapabilityContext<"user">,
+  measureId: string,
+): Promise<ReadingPresence> {
+  return (await readingPresence(ctx, [measureId])).get(measureId) ?? NO_READINGS;
 }

@@ -24,7 +24,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, measureName, type Reading } from "./display.ts";
+import { asAssessed, type Measure, measureName, type Reading } from "./display.ts";
 import {
   checkNote,
   checkValue,
@@ -75,7 +75,15 @@ export interface ReadingEditorProps {
  * changed fields are sent, so the note or time of a reading now outside the limits can still be
  * edited. Esc cancels. Delete asks first; there is no undo.
  */
-export function ReadingEditor({ reading, measure, prefs, onClose, onDeleted }: ReadingEditorProps) {
+export function ReadingEditor({
+  reading,
+  measure: currentMeasure,
+  prefs,
+  onClose,
+  onDeleted,
+}: ReadingEditorProps) {
+  // A reading under an earlier definition is corrected on the scale it was rated on.
+  const measure = asAssessed(currentMeasure, reading);
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const client = useClient();

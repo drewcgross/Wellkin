@@ -43,6 +43,8 @@ describe("modules.biometrics.createMeasure", () => {
       description: "Arm raised.",
       version: 1,
       hasReadings: false,
+      hasEarlierReadings: false,
+      definition: expect.any(String),
       dimension: "length",
       canonicalUnit: "cm",
       precision: { cm: 0.1, in: 0.25 },

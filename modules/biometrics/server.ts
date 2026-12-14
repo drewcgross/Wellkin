@@ -4,16 +4,17 @@ import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { biometricsMessages } from "./messages.ts";
 import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
-import { createCheckIn } from "./src/server/create-check-in.ts";
-import { deleteCheckIn } from "./src/server/delete-check-in.ts";
+import { changeMeasureDefinition } from "./src/server/change-measure-definition.ts";
+import { createMeasure } from "./src/server/create-measure.ts";
 import { createTrackingGroup } from "./src/server/create-tracking-group.ts";
 import { deleteTrackingGroup } from "./src/server/delete-tracking-group.ts";
 import { editTrackingGroup } from "./src/server/edit-tracking-group.ts";
 import { reorderTrackingGroups } from "./src/server/reorder-tracking-groups.ts";
-import { createMeasure } from "./src/server/create-measure.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
 import { editMeasure } from "./src/server/edit-measure.ts";
+import { createCheckIn } from "./src/server/create-check-in.ts";
+import { deleteCheckIn } from "./src/server/delete-check-in.ts";
 import { editCheckIn } from "./src/server/edit-check-in.ts";
 import { editReading } from "./src/server/edit-reading.ts";
 import { editRecording } from "./src/server/edit-recording.ts";
@@ -46,6 +47,7 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       listMeasures(measures),
       createMeasure,
       editMeasure,
+      changeMeasureDefinition,
       recordReadings(measures),
       listReadings(measures),
       getReading(measures),

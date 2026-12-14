@@ -565,7 +565,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios), then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value), its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measures a derived measure is calculated from. A standard or derived measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
+        "description": "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios), then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value) and any under an earlier definition, its current definition's id, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measures a derived measure is calculated from. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -693,6 +693,17 @@
                                     "type": "boolean",
                                     "description": "Whether the user has a reading of the measure (deleted ones aside)."
                                   },
+                                  "hasEarlierReadings": {
+                                    "type": "boolean",
+                                    "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                                  },
+                                  "definition": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
+                                  },
                                   "canonicalUnit": {
                                     "type": "string",
                                     "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
@@ -779,6 +790,8 @@
                                   "scale",
                                   "id",
                                   "hasReadings",
+                                  "hasEarlierReadings",
+                                  "definition",
                                   "canonicalUnit",
                                   "precision",
                                   "limits",
@@ -810,7 +823,10 @@
                                     "description": "Pass back as `expectedVersion` to edit it."
                                   },
                                   "dimension": {
-                                    "type": "string",
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
                                     "enum": [
                                       "mass",
                                       "length",
@@ -820,13 +836,43 @@
                                       "time",
                                       "respiratory-rate",
                                       "temperature",
-                                      "count"
+                                      "count",
+                                      null
                                     ],
-                                    "description": "What the values measure."
+                                    "description": "What the values measure; null for a measure rated on a scale."
                                   },
                                   "scale": {
-                                    "type": "null",
-                                    "description": "Custom measures are quantities."
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "min": {
+                                        "type": "integer"
+                                      },
+                                      "max": {
+                                        "type": "integer"
+                                      },
+                                      "lowLabel": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "highLabel": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max",
+                                      "lowLabel",
+                                      "highLabel"
+                                    ],
+                                    "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
                                   },
                                   "id": {
                                     "type": "string",
@@ -835,6 +881,17 @@
                                   "hasReadings": {
                                     "type": "boolean",
                                     "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                                  },
+                                  "hasEarlierReadings": {
+                                    "type": "boolean",
+                                    "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                                  },
+                                  "definition": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                                   },
                                   "canonicalUnit": {
                                     "type": "string",
@@ -922,6 +979,8 @@
                                   "scale",
                                   "id",
                                   "hasReadings",
+                                  "hasEarlierReadings",
+                                  "definition",
                                   "canonicalUnit",
                                   "precision",
                                   "limits",
@@ -981,7 +1040,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Create a custom quantity measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and the dimension of its values. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. Its readings must be finite and within broad sanity bounds for the dimension; a count is never negative. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
+        "description": "Create a custom measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is never negative); a scale's must be whole numbers within its bounds. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `name` (blank, or over 80 characters trimmed), `description` (over 500 characters trimmed), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed).",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -1016,14 +1075,50 @@
                       "temperature",
                       "count"
                     ],
-                    "description": "What its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Not a derived measure's dimension (`body-mass-index`, `ratio`)."
+                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`."
+                  },
+                  "scale": {
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "The lowest value, a whole number."
+                      },
+                      "max": {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "The highest value, a whole number above `min`."
+                      },
+                      "lowLabel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "What the scale's low end means, e.g. \"None\". Up to 40 characters; trimmed; blank or left out for no label."
+                      },
+                      "highLabel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "What the scale's high end means, e.g. \"None\". Up to 40 characters; trimmed; blank or left out for no label."
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "For a bounded scale: its values are whole numbers from `min` to `max` inclusive, in the unit `scale:<min>-<max>`. Send this or `dimension`."
                   }
                 },
                 "required": [
                   "id",
                   "name",
-                  "description",
-                  "dimension"
+                  "description"
                 ],
                 "additionalProperties": false
               }
@@ -1067,7 +1162,10 @@
                           "description": "Pass back as `expectedVersion` to edit it."
                         },
                         "dimension": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "mass",
                             "length",
@@ -1077,13 +1175,43 @@
                             "time",
                             "respiratory-rate",
                             "temperature",
-                            "count"
+                            "count",
+                            null
                           ],
-                          "description": "What the values measure."
+                          "description": "What the values measure; null for a measure rated on a scale."
                         },
                         "scale": {
-                          "type": "null",
-                          "description": "Custom measures are quantities."
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "min": {
+                              "type": "integer"
+                            },
+                            "max": {
+                              "type": "integer"
+                            },
+                            "lowLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "highLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "min",
+                            "max",
+                            "lowLabel",
+                            "highLabel"
+                          ],
+                          "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
                         },
                         "id": {
                           "type": "string",
@@ -1092,6 +1220,17 @@
                         "hasReadings": {
                           "type": "boolean",
                           "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                        },
+                        "hasEarlierReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                        },
+                        "definition": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1179,6 +1318,8 @@
                         "scale",
                         "id",
                         "hasReadings",
+                        "hasEarlierReadings",
+                        "definition",
                         "canonicalUnit",
                         "precision",
                         "limits",
@@ -1230,7 +1371,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: what a measure assesses never changes here (a different dimension is a different measure). Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
+        "description": "Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: how a measure is assessed changes only through `changeMeasureDefinition`. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -1303,7 +1444,10 @@
                           "description": "Pass back as `expectedVersion` to edit it."
                         },
                         "dimension": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "mass",
                             "length",
@@ -1313,13 +1457,43 @@
                             "time",
                             "respiratory-rate",
                             "temperature",
-                            "count"
+                            "count",
+                            null
                           ],
-                          "description": "What the values measure."
+                          "description": "What the values measure; null for a measure rated on a scale."
                         },
                         "scale": {
-                          "type": "null",
-                          "description": "Custom measures are quantities."
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "min": {
+                              "type": "integer"
+                            },
+                            "max": {
+                              "type": "integer"
+                            },
+                            "lowLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "highLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "min",
+                            "max",
+                            "lowLabel",
+                            "highLabel"
+                          ],
+                          "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
                         },
                         "id": {
                           "type": "string",
@@ -1328,6 +1502,17 @@
                         "hasReadings": {
                           "type": "boolean",
                           "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                        },
+                        "hasEarlierReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                        },
+                        "definition": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1415,6 +1600,334 @@
                         "scale",
                         "id",
                         "hasReadings",
+                        "hasEarlierReadings",
+                        "definition",
+                        "canonicalUnit",
+                        "precision",
+                        "limits",
+                        "minChartSpan",
+                        "recordable",
+                        "inputs"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/changeMeasureDefinition": {
+      "post": {
+        "operationId": "modules.biometrics.changeMeasureDefinition",
+        "summary": "modules.biometrics.changeMeasureDefinition",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Change how one of the user's custom measures is assessed (ADR 0007). For a scale, send its bounds and end labels as they should be: new bounds make a new current definition, and readings already recorded keep the definition they were rated under, never rescaled; from then on the measure's metric values, charts and goals use only readings under the new one, and a goal set on the old bounds becomes unavailable. New end labels alone reword the current definition in place. A quantity's dimension cannot change, nor can a quantity become a scale or a scale a quantity: make a new measure instead. Sending a quantity's own dimension changes nothing. Every change bumps the measure's version. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be changed), with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `scale` or `dimension` (`value_type_fixed`), `dimension` (`dimension_fixed`), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed).",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The custom measure's id."
+                  },
+                  "dimension": {
+                    "type": "string",
+                    "enum": [
+                      "mass",
+                      "length",
+                      "percent",
+                      "heart-rate",
+                      "pressure",
+                      "time",
+                      "respiratory-rate",
+                      "temperature",
+                      "count"
+                    ],
+                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`."
+                  },
+                  "scale": {
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "The lowest value, a whole number."
+                      },
+                      "max": {
+                        "type": "integer",
+                        "minimum": -1000000,
+                        "maximum": 1000000,
+                        "description": "The highest value, a whole number above `min`."
+                      },
+                      "lowLabel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "What the scale's low end means, e.g. \"None\". Up to 40 characters; trimmed; blank or left out for no label."
+                      },
+                      "highLabel": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "What the scale's high end means, e.g. \"None\". Up to 40 characters; trimmed; blank or left out for no label."
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max"
+                    ],
+                    "additionalProperties": false,
+                    "description": "For a bounded scale: its values are whole numbers from `min` to `max` inclusive, in the unit `scale:<min>-<max>`. Send this or `dimension`."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The measure's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "custom"
+                          ],
+                          "description": "A measure the user made."
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The user's own name for it, as typed."
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "The user's own description, as typed; may be empty."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to edit it."
+                        },
+                        "dimension": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "mass",
+                            "length",
+                            "percent",
+                            "heart-rate",
+                            "pressure",
+                            "time",
+                            "respiratory-rate",
+                            "temperature",
+                            "count",
+                            null
+                          ],
+                          "description": "What the values measure; null for a measure rated on a scale."
+                        },
+                        "scale": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "min": {
+                              "type": "integer"
+                            },
+                            "max": {
+                              "type": "integer"
+                            },
+                            "lowLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "highLabel": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "min",
+                            "max",
+                            "lowLabel",
+                            "highLabel"
+                          ],
+                          "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
+                        },
+                        "id": {
+                          "type": "string",
+                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                        },
+                        "hasReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                        },
+                        "hasEarlierReadings": {
+                          "type": "boolean",
+                          "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                        },
+                        "definition": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
+                        },
+                        "canonicalUnit": {
+                          "type": "string",
+                          "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
+                        },
+                        "precision": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "number"
+                          },
+                          "description": "Display step per unit the measure can be shown in."
+                        },
+                        "limits": {
+                          "type": "object",
+                          "properties": {
+                            "min": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            },
+                            "max": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": "number"
+                                },
+                                "unit": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "unit"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "min",
+                            "max"
+                          ]
+                        },
+                        "minChartSpan": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "recordable": {
+                          "type": "boolean",
+                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                        }
+                      },
+                      "required": [
+                        "origin",
+                        "name",
+                        "description",
+                        "version",
+                        "dimension",
+                        "scale",
+                        "id",
+                        "hasReadings",
+                        "hasEarlierReadings",
+                        "definition",
                         "canonicalUnit",
                         "precision",
                         "limits",
@@ -3258,7 +3771,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text. Values come from `modules.biometrics.metricValues`.",
+        "description": "List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text; a scale metric on its current bounds for a custom scale. Values come from `modules.biometrics.metricValues`.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,

@@ -124,13 +124,18 @@ export const RECORDED: Readonly<Derivation> = { recordable: true, inputs: [] };
 
 /**
  * How `listMeasures` describes a derived measure: as a standard one, plus its inputs.
- * `hasReadings` says the caller has a reading of every input, so the measure has a value.
+ * `hasReadings` says the caller has a reading of every input, so the measure has a value. It has
+ * no definition of its own: it is calculated, never recorded under one.
  */
 export function describeDerivedMeasure(
   entry: AnyDerivedMeasure,
   hasReadings: boolean,
-): Omit<MeasureDescription, "id" | "category"> &
-  Derivation & { id: DerivedMeasureId; category: typeof MeasureCategory.Derived } {
+): Omit<MeasureDescription, "id" | "category" | "definition"> &
+  Derivation & {
+    id: DerivedMeasureId;
+    category: typeof MeasureCategory.Derived;
+    definition: null;
+  } {
   const inCanonical = (value: number): Quantity => ({ value, unit: entry.canonicalUnit });
   return {
     id: entry.id,
@@ -139,6 +144,8 @@ export function describeDerivedMeasure(
     nameKey: entry.nameKey,
     descriptionKey: entry.descriptionKey,
     hasReadings,
+    hasEarlierReadings: false,
+    definition: null,
     dimension: entry.dimension,
     canonicalUnit: entry.canonicalUnit,
     precision: entry.precision,

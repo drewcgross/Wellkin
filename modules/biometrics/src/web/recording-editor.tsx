@@ -22,7 +22,8 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure, measureName } from "./display.ts";
+import { DefinitionLabel } from "./definition-label.tsx";
+import { asAssessed, definitionLabel, type Measure, measureName } from "./display.ts";
 import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
@@ -138,7 +139,8 @@ export function RecordingEditor({
   /** A failed part's rule violations, on the form's fields: a reading's value on its own field. */
   const fieldErrorsOf = (part: string, failure: FailedResult["failure"]): FieldErrors => {
     const reading = recording.readings.find(({ id: readingId }) => readingId === part);
-    const measure = reading && measures.get(reading.measure);
+    const current = reading && measures.get(reading.measure);
+    const measure = current && asAssessed(current, reading);
     if (!measure) return onFormFields(fieldErrorsFromFailure(failure, RECORDING_RULES));
     const { value, ...rest } = fieldErrorsFromFailure(
       failure,
@@ -212,8 +214,9 @@ export function RecordingEditor({
         />
         <ul className="flex flex-col gap-3">
           {recording.readings.map((reading) => {
-            const measure = measures.get(reading.measure);
-            if (!measure) return null;
+            const current = measures.get(reading.measure);
+            if (!current) return null;
+            const measure = asAssessed(current, reading);
             return (
               <li key={reading.id} className="flex flex-wrap items-end gap-3">
                 <FormField
@@ -228,9 +231,10 @@ export function RecordingEditor({
                     edit({ values: { ...draft.values, [reading.id]: event.target.value } })
                   }
                 />
+                <DefinitionLabel label={definitionLabel(current, reading)} />
                 <RemoveReading
                   reading={reading}
-                  measure={measure}
+                  measure={current}
                   prefs={prefs}
                   last={recording.readings.length === 1}
                   onRecordingDeleted={onDeleted}
@@ -278,9 +282,9 @@ function draftOf(
   const takenAt = new Date(recording.takenAt);
   const values: Record<string, string> = {};
   for (const reading of recording.readings) {
-    const measure = measures.get(reading.measure);
-    if (!measure) continue;
-    const display = quantityDisplay(measure, unitSystem);
+    const current = measures.get(reading.measure);
+    if (!current) continue;
+    const display = quantityDisplay(asAssessed(current, reading), unitSystem);
     values[reading.id] = String(roundToStep(display.convert(reading.value), display.step));
   }
   return {
@@ -302,9 +306,10 @@ function checkEdit(
   const errors: Record<string, BiometricsText> = {};
   const changes: Changes = { readings: [] };
   for (const reading of recording.readings) {
-    const measure = measures.get(reading.measure);
+    const current = measures.get(reading.measure);
     const typed = draft.values[reading.id];
-    if (!measure || typed === undefined || typed === initial.values[reading.id]) continue;
+    if (!current || typed === undefined || typed === initial.values[reading.id]) continue;
+    const measure = asAssessed(current, reading);
     const display = quantityDisplay(measure, unitSystem);
     const value = checkValue(typed, measure, display);
     if ("error" in value) errors[reading.id] = value.error;

@@ -14,7 +14,7 @@ import {
   measureTextViolations,
 } from "../measure-text.ts";
 import { customMeasureOutput } from "./measure-output.ts";
-import { customMeasureFrom, hasReadings, ownMeasures } from "./measures.ts";
+import { ownMeasures, presenceOf } from "./measures.ts";
 import { measure } from "./schema.ts";
 
 /** `modules.biometrics.editMeasure`. */
@@ -22,7 +22,7 @@ export const editMeasure = defineCapability({
   id: "modules.biometrics.editMeasure",
   kind: "command",
   description:
-    "Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: what a measure assesses never changes here (a different dimension is a different measure). Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
+    "Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: how a measure is assessed changes only through `changeMeasureDefinition`. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
   input: z.strictObject({
     id: z.string().meta({ description: "The custom measure's id." }),
     name: z
@@ -60,8 +60,13 @@ export const editMeasure = defineCapability({
       .returning();
     if (!updated) throw staleVersion("measure", own.version + 1);
     return describeCustomMeasure(
-      customMeasureFrom(updated, own.quantity),
-      await hasReadings(ctx, id),
+      {
+        ...own,
+        name: updated.name ?? own.name,
+        description: updated.description ?? own.description,
+        version: updated.version,
+      },
+      await presenceOf(ctx, id),
     );
   },
 });

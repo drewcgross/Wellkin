@@ -6,6 +6,7 @@ import {
   type DescriptorOf,
   rangeWindow,
   quantityDisplay,
+  type TextDescriptor,
 } from "@wellkin/core";
 import {
   Button,
@@ -18,9 +19,10 @@ import {
   useClock,
   useText,
 } from "@wellkin/core/web";
+import { Info } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure, RecordedMeasure } from "./display.ts";
+import { isEarlierDefinition, type Measure, type RecordedMeasure, scaleOf } from "./display.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
@@ -35,12 +37,20 @@ interface OverTimeProps {
 
 /**
  * The measure detail's "Over time" chart (spec #21 "Charting"): a range picker that opens on 3M
- * and is never persisted, core's chart and its visible text summary. Before the first reading
- * there is no chart card, only a pointer to Quick log.
+ * and is never persisted, core's chart and its visible text summary. It charts only readings under
+ * the measure's current definition, and says so when there are earlier ones (spec #51). Before the
+ * first reading there is no chart card, only a pointer to Quick log.
  */
 export function OverTime({ measure, prefs }: OverTimeProps) {
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));
-  return <OverTimeChart measure={measure} prefs={prefs} latest={latest.data} />;
+  return (
+    <OverTimeChart
+      measure={measure}
+      prefs={prefs}
+      latest={latest.data}
+      latestIsEarlier={Boolean(latest.data && isEarlierDefinition(measure, latest.data))}
+    />
+  );
 }
 
 interface OverTimeChartProps {
@@ -49,10 +59,20 @@ interface OverTimeChartProps {
   prefs: Prefs;
   /** The latest point, `null` before there is one, `undefined` while it loads. */
   latest: ChartPoint | null | undefined;
+  /**
+   * The latest reading is under an earlier definition, so it is not on the chart and there may be
+   * no reading to point to.
+   */
+  latestIsEarlier?: boolean;
 }
 
 /** The "Over time" card of any measure, given its latest point. */
-export function OverTimeChart({ measure, prefs, latest }: OverTimeChartProps) {
+export function OverTimeChart({
+  measure,
+  prefs,
+  latest,
+  latestIsEarlier = false,
+}: OverTimeChartProps) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const titleId = useId();
@@ -61,7 +81,7 @@ export function OverTimeChart({ measure, prefs, latest }: OverTimeChartProps) {
   const now = useClock().now();
   const span = rangeWindow(range, now, prefs.timeZone);
   const points = useQuery({
-    ...metricValuesQuery(client, measure.id, span.from?.toISOString()),
+    ...metricValuesQuery(client, measure, span.from?.toISOString()),
     enabled: Boolean(latest),
   });
 
@@ -72,22 +92,23 @@ export function OverTimeChart({ measure, prefs, latest }: OverTimeChartProps) {
   }
 
   const display = quantityDisplay(measure, prefs.unitSystem);
-  const label = (key: string | null | undefined) => (key ? text({ key }) : undefined);
+  const ends = scaleOf(measure);
+  const label = (end: TextDescriptor | null) => (end ? text(end) : undefined);
   const scale: ChartScale = {
     unit: display.unit,
     step: display.step,
     minSpan: measure.minChartSpan,
     // A scale's y-axis is fixed to its bounds, each end labelled with what it means.
-    bounds: measure.scale
+    bounds: ends
       ? {
-          min: measure.scale.min,
-          max: measure.scale.max,
-          lowLabel: label(measure.scale.lowLabelKey),
-          highLabel: label(measure.scale.highLabelKey),
+          min: ends.min,
+          max: ends.max,
+          lowLabel: label(ends.low),
+          highLabel: label(ends.high),
         }
       : undefined,
   };
-  const { hint: ends } = valueInput(measure, display, text);
+  const { hint } = valueInput(measure, display, text);
   // A reading may be up to five minutes ahead of this device's clock.
   const lastTaken = points.data?.at(-1)?.takenAt;
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
@@ -104,6 +125,12 @@ export function OverTimeChart({ measure, prefs, latest }: OverTimeChartProps) {
         </h3>
         <RangePicker value={range} onChange={setRange} />
       </div>
+      {measure.hasEarlierReadings && (
+        <p className="flex items-start gap-2 text-sm">
+          <Info aria-hidden className="text-text-muted size-4 shrink-0 translate-y-0.5" />
+          {say({ key: "modules.biometrics.overTime.earlierDefinition" })}
+        </p>
+      )}
       {points.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-4">
           <p>{say({ key: "modules.biometrics.overTime.failed" })}</p>
@@ -112,13 +139,14 @@ export function OverTimeChart({ measure, prefs, latest }: OverTimeChartProps) {
           </Button>
         </div>
       ) : points.data === undefined ? null : points.data.length === 0 ? (
-        range !== "All" && (
+        range !== "All" &&
+        !latestIsEarlier && (
           <ChartNoneInRange range={range} latest={latest} scale={scale} timeZone={prefs.timeZone} />
         )
       ) : (
         <>
           <TimeSeriesChart points={points.data} {...chart} />
-          {ends && <p className="text-text-muted text-sm">{text(ends)}</p>}
+          {hint && <p className="text-text-muted text-sm">{text(hint)}</p>}
           <ChartSummary points={points.data} range={range} {...chart} />
         </>
       )}

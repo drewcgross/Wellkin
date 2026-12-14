@@ -11,6 +11,9 @@ import {
   type MeasureId,
   metricIdOf,
 } from "./src/catalogue.ts";
+import { type CustomAssessment, describeCustomMeasure } from "./src/custom-measure.ts";
+import { normalizeScale } from "./src/custom-scale.ts";
+import { type CustomDimension, customQuantity } from "./src/custom-quantity.ts";
 import { PROVIDED_CHECK_INS, providedNameKey } from "./src/provided-check-ins.ts";
 import { valueRuleOf } from "./src/server/rules.ts";
 import {
@@ -22,8 +25,6 @@ import {
   describeDerivedMeasure,
   RECORDED,
 } from "./src/derived.ts";
-import { describeCustomMeasure } from "./src/custom-measure.ts";
-import { type CustomDimension, customQuantity } from "./src/custom-quantity.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
 type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
@@ -46,7 +47,11 @@ export function measureList(
   return {
     items: [
       ...configuredMeasures(config).map((entry) => ({
-        ...describeMeasure(entry, withReadings.includes(entry.id)),
+        ...describeMeasure(
+          entry,
+          { hasReadings: withReadings.includes(entry.id), hasEarlierReadings: false },
+          fixtureDefinitionId(entry.id),
+        ),
         ...RECORDED,
       })),
       ...DERIVED_MEASURES.map((entry) =>
@@ -66,17 +71,49 @@ export function measureList(
 export function customMeasureOf(
   name: string,
   dimension: CustomDimension,
-  overrides: { id?: string; description?: string; version?: number; hasReadings?: boolean } = {},
+  overrides: CustomOverrides = {},
 ): MeasureList["items"][number] {
+  return customOf(name, { quantity: customQuantity(dimension), scale: null }, overrides);
+}
+
+/**
+ * A custom scale as `listMeasures` returns it: the user's own `name` rated from `scale.min` to
+ * `scale.max`, at version 1 unless `overrides` say otherwise.
+ */
+export function customScaleOf(
+  name: string,
+  scale: { min: number; max: number; lowLabel?: string | null; highLabel?: string | null },
+  overrides: CustomOverrides = {},
+): MeasureList["items"][number] {
+  return customOf(name, { quantity: null, scale: normalizeScale(scale) }, overrides);
+}
+
+interface CustomOverrides {
+  id?: string;
+  description?: string;
+  version?: number;
+  hasReadings?: boolean;
+  hasEarlierReadings?: boolean;
+  definition?: string;
+}
+
+const CUSTOM_FIXTURE_ID = "019ca8bb-b5c0-7000-8000-00000000c057";
+
+function customOf(name: string, assessment: CustomAssessment, overrides: CustomOverrides) {
+  const id = overrides.id ?? CUSTOM_FIXTURE_ID;
   return describeCustomMeasure(
     {
-      id: overrides.id ?? "019ca8bb-b5c0-7000-8000-00000000c057",
+      id,
       name,
       description: overrides.description ?? "",
       version: overrides.version ?? 1,
-      quantity: customQuantity(dimension),
+      definition: overrides.definition ?? fixtureDefinitionId(id),
+      ...assessment,
     },
-    overrides.hasReadings ?? false,
+    {
+      hasReadings: overrides.hasReadings ?? false,
+      hasEarlierReadings: overrides.hasEarlierReadings ?? false,
+    },
   );
 }
 
@@ -121,6 +158,35 @@ export function readingOf(
     createdAt: takenAt,
     updatedAt: takenAt,
     ...overrides,
+  };
+}
+
+/**
+ * A reading of `measure` (any, custom ones included) as `listReadings` returns it, alone in its
+ * recording: under its current definition, or under `earlier`, a definition since replaced, with
+ * that definition's unit.
+ */
+export function readingUnder(
+  measure: { id: string; definition: string | null; canonicalUnit: string },
+  value: number,
+  takenAt: string,
+  earlier?: { definition: string; unit: string },
+): Reading {
+  const definition = earlier?.definition ?? measure.definition;
+  if (definition === null) throw new Error(`${measure.id} is derived: it has no readings`);
+  fixtureCount += 1;
+  const id = `019ca8bb-b5c0-7000-8000-${fixtureCount.toString(16).padStart(12, "0")}`;
+  return {
+    id,
+    measure: measure.id,
+    definition,
+    recording: { id, version: 1 },
+    value: { value, unit: earlier?.unit ?? measure.canonicalUnit },
+    takenAt,
+    note: null,
+    version: 1,
+    createdAt: takenAt,
+    updatedAt: takenAt,
   };
 }
 
