@@ -13,8 +13,8 @@ const around = (story: Story, centre: number, spread: number, step: number) =>
 
 /**
  * Long history's last six months: weekly morning vitals (blood pressure as two readings taken
- * together), weekly body composition, monthly circumferences, a cold's temperatures, and height
- * once, long ago.
+ * together), weekly body composition, monthly circumferences, a cold's temperatures, height once,
+ * long ago, and weekly subjective ratings.
  */
 export function logLongHistoryVitals(story: Story, days: number): void {
   story.log("height", { value: 178.4, unit: "cm" }, story.at(story.dayAgo(days - 2), "09:00"));
@@ -73,6 +73,29 @@ export function logLongHistoryVitals(story: Story, days: number): void {
       ] as const) {
         story.log(measure, { value: around(story, centre, 0.8, 0.5), unit: "cm" }, evening);
       }
+    }
+  }
+  logLongHistoryRatings(story);
+}
+
+/**
+ * Long history's subjective ratings: a weekly evening check of each on its 0–10 scale, pain and
+ * soreness flaring for a fortnight. Told after the rest so their values stay as they were.
+ */
+function logLongHistoryRatings(story: Story): void {
+  const unit = "scale:0-10";
+  for (let daysAgo = 26 * 7 + 3; daysAgo >= 0; daysAgo -= 7) {
+    const evening = story.at(story.dayAgo(daysAgo), story.time(20, story.between(0, 45)));
+    const flare = daysAgo >= 60 && daysAgo < 75 ? 4 : 0;
+    for (const [measure, centre] of [
+      ["energy", 6],
+      ["fatigue", 4],
+      ["soreness", 2 + flare],
+      ["pain", 1 + flare],
+      ["perceived-stress", 4],
+    ] as const) {
+      const value = Math.min(10, Math.max(0, around(story, centre, 2, 1)));
+      story.log(measure, { value, unit }, evening);
     }
   }
 }
