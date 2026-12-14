@@ -2,10 +2,12 @@
 // and web manifests. English is the source of truth and, through `as const`, the key type.
 import { checkInsTabMessages } from "./src/check-ins-tab-messages.ts";
 import { measureCardMessages } from "./src/measure-card-messages.ts";
+import { measureDetailMessages } from "./src/measure-detail-messages.ts";
 import { measureMessages } from "./src/measure-messages.ts";
 
 export const biometricsMessages = {
   ...measureMessages,
+  ...measureDetailMessages,
   ...checkInsTabMessages,
   ...measureCardMessages,
   "modules.biometrics.name": "Biometrics",

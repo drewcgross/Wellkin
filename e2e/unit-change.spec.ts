@@ -25,8 +25,12 @@ test.describe("unit system change", () => {
     await form.getByRole("button", { name: "Log reading" }).click();
 
     const chart = detail.getByRole("region", { name: "Over time" });
-    await expect(chart.getByText(/^1 reading in the last 3 months, /)).toBeVisible();
-    await expect(chart.getByRole("definition").first()).toHaveText(/^81\.6 kg on /);
+    // The one reading in range is its first, lowest and highest.
+    await expect(chart.getByRole("definition")).toHaveText([
+      /^81\.6 kg on /,
+      /^81\.6 kg on /,
+      /^81\.6 kg on /,
+    ]);
     // The success toast fades in; check contrast once it has settled.
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
@@ -43,7 +47,8 @@ test.describe("unit system change", () => {
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measures").click();
     // The latest value and the readings list.
-    await expect(detail.getByText("179.9 lb", { exact: true })).toHaveCount(2);
+    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
+    await expect(detail.getByText("179.9 lb", { exact: true }).first()).toBeVisible();
     await expect(chart.getByRole("definition").first()).toHaveText(/^179\.9 lb on /);
     await expectNoAxeViolations(page);
   });

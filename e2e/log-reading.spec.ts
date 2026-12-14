@@ -23,7 +23,8 @@ test.describe("log a reading", () => {
     await expect(toast).toContainText("Reading logged");
     await expect(toast).toHaveCSS("opacity", "1");
     // The latest value heads the detail and leads today's readings.
-    await expect(detail.getByText("81.6 kg", { exact: true })).toHaveCount(2);
+    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
+    await expect(detail.getByText("81.6 kg", { exact: true }).first()).toBeVisible();
     await expect(detail.getByText(/^Latest, /)).toBeVisible();
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(readings.getByRole("listitem")).toHaveText(["81.6 kg"]);
