@@ -80,6 +80,32 @@ describe("modules.biometrics.createMeasure", () => {
     });
   });
 
+  test("a user makes at most 100 custom measures", async () => {
+    const user = await ctx.createUser();
+    for (let index = 0; index < 100; index += 1) {
+      const made = await ctx.dispatcher.invoke(
+        CREATE,
+        measureInput({ name: `Measure ${index}` }),
+        ctx.as.user(user.id),
+      );
+      expect(made).toMatchObject({ ok: true });
+    }
+
+    const result = await ctx.dispatcher.invoke(CREATE, measureInput(), ctx.as.user(user.id));
+    const otherUser = await ctx.createUser();
+    const theirs = await ctx.dispatcher.invoke(CREATE, measureInput(), ctx.as.user(otherUser.id));
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "id", rule: "too_many" }] },
+      },
+    });
+    expect(theirs).toMatchObject({ ok: true });
+    expect(await customOf(user.id)).toHaveLength(100);
+  });
+
   test("is idempotent on the id: a retry replays, different input under it is a conflict, another user's id not found", async () => {
     const user = await ctx.createUser();
     const input = measureInput();

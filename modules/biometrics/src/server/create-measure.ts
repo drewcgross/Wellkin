@@ -5,7 +5,7 @@ import {
   defineCapability,
   outcome,
 } from "@wellkin/core/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { describeCustomMeasure, NO_READINGS } from "../custom-measure.ts";
 import { type CustomScale, normalizeScale } from "../custom-scale.ts";
@@ -23,8 +23,15 @@ import {
   scaleFieldViolations,
 } from "./custom-definition.ts";
 import { customMeasureOutput } from "./measure-output.ts";
-import { customMeasureFrom, type MeasureRow, ownMeasures, presenceOf } from "./measures.ts";
+import {
+  customMeasureFrom,
+  MAX_CUSTOM_MEASURES,
+  type MeasureRow,
+  ownMeasures,
+  presenceOf,
+} from "./measures.ts";
 import { replayOrConflict } from "./replay.ts";
+import { TOO_MANY, tooMany } from "./rules.ts";
 import { measure, measureDefinition } from "./schema.ts";
 
 const input = z
@@ -53,8 +60,7 @@ type Sent = { id: string; name: string; description: string } & (
 export const createMeasure = defineCapability({
   id: "modules.biometrics.createMeasure",
   kind: "command",
-  description:
-    "Create a custom measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is a whole number, never negative); a scale's must be whole numbers within its bounds. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `name` (blank, or over 80 characters trimmed), `description` (over 500 characters trimmed), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed).",
+  description: `Create a custom measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric \`modules.biometrics.<id>\`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is a whole number, never negative); a scale's must be whole numbers within its bounds. Idempotent on its id: a retry with the same input returns the stored measure (outcome \`replayed\`); different input under the same id fails with conflict, and an id another user's measure has fails with not_found. Fails with invalid_input unless exactly one of \`dimension\` and \`scale\` is sent, and with rule_violation on \`name\` (blank, or over 80 characters trimmed), \`description\` (over 500 characters trimmed), \`scale.max\` (\`not_above_min\`) or \`scale.lowLabel\`/\`scale.highLabel\` (over 40 characters trimmed), and with rule_violation \`${TOO_MANY}\` on \`id\` when the user already has ${MAX_CUSTOM_MEASURES} custom measures.`,
   input,
   output: customMeasureOutput,
   async handler(ctx, raw) {
@@ -67,6 +73,11 @@ export const createMeasure = defineCapability({
     if (existing) return replayed(ctx, existing, sent);
 
     assertNoViolations([...measureTextViolations(raw), ...scaleFieldViolations(raw.scale)]);
+    const [owned] = await ctx.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(measure)
+      .where(eq(measure.ownerId, ctx.userId));
+    if ((owned?.count ?? 0) >= MAX_CUSTOM_MEASURES) throw tooMany("custom measures");
     const now = ctx.clock.now();
     const [inserted] = await ctx.db
       .insert(measure)
