@@ -1,4 +1,12 @@
-import { Dimension, type Quantity, type UnitOf } from "@wellkin/core";
+import {
+  Dimension,
+  type Quantity,
+  type ScaleBounds,
+  scaleUnit,
+  type Unit,
+  type UnitOf,
+  type ValueUnit,
+} from "@wellkin/core";
 import type { BiometricsMessages } from "../messages.ts";
 
 /** A plausible range in the canonical unit; checked only when a value is written or changed. */
@@ -18,6 +26,7 @@ export const MeasureCategory = {
   Cardiovascular: "cardiovascular",
   Respiratory: "respiratory",
   GeneralPhysiological: "general-physiological",
+  Subjective: "subjective",
 } as const;
 export type MeasureCategory = (typeof MeasureCategory)[keyof typeof MeasureCategory];
 
@@ -43,10 +52,39 @@ export interface CatalogueMeasure<Id extends string, D extends Dimension> {
   minChartSpan: number;
 }
 
-/** A catalogue entry of any dimension, its precision keyed by that dimension's units. */
-export type AnyCatalogueMeasure = {
+/**
+ * A standard measure rated on a bounded scale: whole numbers from `scale.min` to `scale.max`, each
+ * end labelled with what it means, so the direction of the scale is unambiguous.
+ */
+export interface CatalogueScale<Id extends string> {
+  id: Id;
+  nameKey: keyof BiometricsMessages;
+  descriptionKey: keyof BiometricsMessages;
+  category: MeasureCategory;
+  /** Never changes: different bounds mean a new measure id. */
+  scale: ScaleBounds;
+  lowLabelKey: keyof BiometricsMessages;
+  highLabelKey: keyof BiometricsMessages;
+}
+
+/** A catalogue quantity of any dimension, its precision keyed by that dimension's units. */
+export type AnyCatalogueQuantity = {
   [D in Dimension]: CatalogueMeasure<string, D>;
 }[Dimension];
+
+/** Any catalogue entry: a quantity, or a measure rated on a scale. */
+export type AnyCatalogueMeasure = AnyCatalogueQuantity | CatalogueScale<string>;
+
+export function isScale<M extends { canonicalUnit: Unit } | { scale: ScaleBounds }>(
+  entry: M,
+): entry is Extract<M, { scale: ScaleBounds }> {
+  return "scale" in entry;
+}
+
+/** The unit an entry's readings are stored in: a quantity's canonical unit, or its scale's. */
+export function catalogueUnit(entry: { canonicalUnit: Unit } | { scale: ScaleBounds }): ValueUnit {
+  return isScale(entry) ? scaleUnit(entry.scale) : entry.canonicalUnit;
+}
 
 function measure<const Id extends string, D extends Dimension>(
   entry: CatalogueMeasure<Id, D>,
@@ -80,6 +118,24 @@ function circumference<const Id extends CircumferenceId>(
     limits,
     minChartSpan: 2,
   });
+}
+
+type SubjectiveId = "energy" | "fatigue" | "soreness" | "pain" | "perceived-stress";
+
+/** A subjective rating, 0 (none) to 10 (`highLabelKey`), in the Subjective category. */
+function subjective<const Id extends SubjectiveId>(
+  id: Id,
+  highLabelKey: keyof BiometricsMessages,
+): CatalogueScale<Id> {
+  return {
+    id,
+    nameKey: `modules.biometrics.measure.${id}`,
+    descriptionKey: `modules.biometrics.measure.${id}.description`,
+    category: MeasureCategory.Subjective,
+    scale: { min: 0, max: 10 },
+    lowLabelKey: "modules.biometrics.scale.none",
+    highLabelKey,
+  };
 }
 
 /**
@@ -241,21 +297,30 @@ export const MEASURES = [
     limits: { min: 30, max: 45 },
     minChartSpan: 1,
   }),
+  subjective("energy", "modules.biometrics.scale.veryHigh"),
+  subjective("fatigue", "modules.biometrics.scale.worstImaginable"),
+  subjective("soreness", "modules.biometrics.scale.worstImaginable"),
+  subjective("pain", "modules.biometrics.scale.worstImaginable"),
+  subjective("perceived-stress", "modules.biometrics.scale.worstImaginable"),
 ] as const satisfies readonly AnyCatalogueMeasure[];
 
 export type MeasureId = (typeof MEASURES)[number]["id"];
+/** A catalogue quantity's id: the measures whose limits a deployment may configure. */
+export type QuantityMeasureId = Exclude<(typeof MEASURES)[number], CatalogueScale<string>>["id"];
 
 export interface BiometricsConfig {
-  /** Replaces a measure's default limits, in its canonical unit. */
-  limits?: Partial<Record<MeasureId, Limits>>;
+  /** Replaces a quantity measure's default limits, in its canonical unit. */
+  limits?: Partial<Record<QuantityMeasureId, Limits>>;
 }
 
 /** A catalogue measure as this deployment configures it. */
 export type ConfiguredMeasure = AnyCatalogueMeasure & { id: MeasureId };
+export type ConfiguredQuantity = AnyCatalogueQuantity & { id: QuantityMeasureId };
 
 /** The catalogue with the config's limits applied. Throws on limits that admit no value. */
 export function configuredMeasures(config: BiometricsConfig = {}): readonly ConfiguredMeasure[] {
-  return MEASURES.map((entry) => {
+  return MEASURES.map((entry): ConfiguredMeasure => {
+    if (isScale(entry)) return entry;
     const limits = config.limits?.[entry.id] ?? entry.limits;
     if (!(limits.min < limits.max)) {
       throw new Error(`Limits for measure ${entry.id} must have min below max`);
@@ -264,29 +329,49 @@ export function configuredMeasures(config: BiometricsConfig = {}): readonly Conf
   });
 }
 
-/** How `listMeasures` describes a measure: dimensioned values as canonical-unit quantities. */
 /** Each measure is the metric `modules.biometrics.<measure>` (spec #21 "Metrics"). */
 export const metricIdOf = (measureId: string) => `modules.biometrics.${measureId}`;
 
+/**
+ * How `listMeasures` describes a measure, in the shape core lists metrics in: a quantity's
+ * dimensioned values as canonical-unit quantities; a scale with no dimension, its unit
+ * `scale:<min>-<max>`, its bounds as limits and its end labels.
+ */
 export interface MeasureDescription {
   id: MeasureId;
   nameKey: string;
-  dimension: Dimension;
+  dimension: Dimension | null;
   canonicalUnit: string;
   precision: Readonly<Record<string, number>>;
   limits: { min: Quantity; max: Quantity };
   minChartSpan: Quantity;
+  scale: (ScaleBounds & { lowLabelKey: string | null; highLabelKey: string | null }) | null;
 }
 
 export function describeMeasure(entry: ConfiguredMeasure): MeasureDescription {
-  const inCanonical = (value: number): Quantity => ({ value, unit: entry.canonicalUnit });
+  const unit = catalogueUnit(entry);
+  const inUnit = (value: number): Quantity => ({ value, unit });
+  if (isScale(entry)) {
+    const { min, max } = entry.scale;
+    return {
+      id: entry.id,
+      nameKey: entry.nameKey,
+      dimension: null,
+      canonicalUnit: unit,
+      precision: { [unit]: 1 },
+      limits: { min: inUnit(min), max: inUnit(max) },
+      minChartSpan: inUnit(max - min),
+      scale: { min, max, lowLabelKey: entry.lowLabelKey, highLabelKey: entry.highLabelKey },
+    };
+  }
   return {
     id: entry.id,
     nameKey: entry.nameKey,
     dimension: entry.dimension,
-    canonicalUnit: entry.canonicalUnit,
+    canonicalUnit: unit,
     precision: entry.precision,
-    limits: { min: inCanonical(entry.limits.min), max: inCanonical(entry.limits.max) },
-    minChartSpan: inCanonical(entry.minChartSpan),
+    limits: { min: inUnit(entry.limits.min), max: inUnit(entry.limits.max) },
+    minChartSpan: inUnit(entry.minChartSpan),
+    scale: null,
   };
 }

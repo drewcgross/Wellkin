@@ -1,12 +1,21 @@
 import { UNITS_BY_DIMENSION } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
 import { biometricsMessages } from "../messages.ts";
-import { MEASURES, MeasureCategory } from "./catalogue.ts";
+import {
+  catalogueUnit,
+  configuredMeasures,
+  describeMeasure,
+  isScale,
+  MEASURES,
+  MeasureCategory,
+} from "./catalogue.ts";
 
 const byCategory = (category: MeasureCategory) =>
   MEASURES.filter((entry) => entry.category === category).map(
-    ({ id, canonicalUnit }) => `${id} ${canonicalUnit}`,
+    (entry) => `${entry.id} ${catalogueUnit(entry)}`,
   );
+const QUANTITIES = MEASURES.filter((entry) => !isScale(entry));
+const SCALES = MEASURES.filter((entry) => isScale(entry));
 
 describe("the measure catalogue", () => {
   test("has unique kebab-case ids", () => {
@@ -28,7 +37,7 @@ describe("the measure catalogue", () => {
   });
 
   test("gives each measure a canonical unit and a positive precision for every unit of its dimension", () => {
-    for (const { dimension, canonicalUnit, precision } of MEASURES) {
+    for (const { dimension, canonicalUnit, precision } of QUANTITIES) {
       const units: readonly string[] = UNITS_BY_DIMENSION[dimension];
       expect(units).toContain(canonicalUnit);
       expect(Object.keys(precision).toSorted()).toEqual(units.toSorted());
@@ -37,7 +46,7 @@ describe("the measure catalogue", () => {
   });
 
   test("has default limits that admit values and a positive minimum chart span", () => {
-    for (const { limits, minChartSpan } of MEASURES) {
+    for (const { limits, minChartSpan } of QUANTITIES) {
       expect(limits.min).toBeLessThan(limits.max);
       expect(minChartSpan).toBeGreaterThan(0);
     }
@@ -73,6 +82,50 @@ describe("the measure catalogue", () => {
       "blood-oxygen-saturation percent",
     ]);
     expect(byCategory(MeasureCategory.GeneralPhysiological)).toEqual(["body-temperature celsius"]);
+  });
+
+  test("rates the subjective measures on a 0–10 scale, none to very high or worst imaginable", () => {
+    expect(byCategory(MeasureCategory.Subjective)).toEqual([
+      "energy scale:0-10",
+      "fatigue scale:0-10",
+      "soreness scale:0-10",
+      "pain scale:0-10",
+      "perceived-stress scale:0-10",
+    ]);
+    const labels = Object.fromEntries(
+      SCALES.map(({ id, lowLabelKey, highLabelKey }) => [
+        id,
+        [biometricsMessages[lowLabelKey], biometricsMessages[highLabelKey]],
+      ]),
+    );
+    expect(labels).toEqual({
+      energy: ["None", "Very high"],
+      fatigue: ["None", "Worst imaginable"],
+      soreness: ["None", "Worst imaginable"],
+      pain: ["None", "Worst imaginable"],
+      "perceived-stress": ["None", "Worst imaginable"],
+    });
+  });
+
+  test("describes a scale in the shape core lists metrics in: no dimension, its bounds as limits", () => {
+    const pain = configuredMeasures().find(({ id }) => id === "pain");
+    if (!pain) throw new Error("pain is in the catalogue");
+    const unit = "scale:0-10";
+    expect(describeMeasure(pain)).toEqual({
+      id: "pain",
+      nameKey: "modules.biometrics.measure.pain",
+      dimension: null,
+      canonicalUnit: unit,
+      precision: { [unit]: 1 },
+      limits: { min: { value: 0, unit }, max: { value: 10, unit } },
+      minChartSpan: { value: 10, unit },
+      scale: {
+        min: 0,
+        max: 10,
+        lowLabelKey: "modules.biometrics.scale.none",
+        highLabelKey: "modules.biometrics.scale.worstImaginable",
+      },
+    });
   });
 
   test("lists measures grouped by category, in category order", () => {

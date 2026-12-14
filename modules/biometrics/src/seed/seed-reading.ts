@@ -1,6 +1,6 @@
-import { convertQuantity, dimensionOf, normalizeNote, type Quantity } from "@wellkin/core";
-import type { ConfiguredMeasure, MeasureId } from "../catalogue.ts";
-import { recordingViolations, valueViolation } from "../server/rules.ts";
+import { convertible, convertQuantity, normalizeNote, type Quantity } from "@wellkin/core";
+import { catalogueUnit, type ConfiguredMeasure, type MeasureId } from "../catalogue.ts";
+import { recordingViolations, valueRuleOf, valueViolation } from "../server/rules.ts";
 
 /**
  * A later correction to a seeded reading, made at `at`; fields left out keep their value. A new
@@ -77,12 +77,13 @@ export function versionsOf(
   entry: ConfiguredMeasure,
   now: Date,
 ): SeedVersions {
+  const unit = catalogueUnit(entry);
   const valueOf = (entered: Quantity): SeedReadingFields => {
-    if (dimensionOf(entered.unit) !== entry.dimension) {
+    if (!convertible(entered.unit, unit)) {
       throw brokenSeed(reading, `is entered in ${entered.unit}, not a unit of its measure`);
     }
-    const value = convertQuantity(entered, entry.canonicalUnit).value;
-    const rule = valueViolation(value, entry.limits);
+    const value = convertQuantity(entered, unit).value;
+    const rule = valueViolation(value, valueRuleOf(entry));
     if (rule) throw brokenSeed(reading, `breaks a rule: ${rule}`);
     return { value, enteredValue: entered.value, enteredUnit: entered.unit };
   };

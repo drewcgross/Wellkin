@@ -1,4 +1,5 @@
-import { MEASURES } from "../catalogue.ts";
+import { catalogueUnit, MEASURES } from "../catalogue.ts";
+import { valueRuleOf } from "../server/rules.ts";
 import { type tellStory, typed } from "./story.ts";
 
 // The measures spec #51 adds to the catalogue, told after a persona's spec #21 readings so those
@@ -101,12 +102,14 @@ export function logImperialVitals(story: Story): void {
 
 const SPEC_21_MEASURES: ReadonlySet<string> = new Set(["weight", "body-fat", "waist"]);
 
-/** Edge: every measure spec #51 adds, at both of its default limits. */
+/** Edge: every measure spec #51 adds, at both of its default limits (a scale's bounds). */
 export function logEdgeVitals(story: Story): void {
   const added = MEASURES.filter(({ id }) => !SPEC_21_MEASURES.has(id));
-  for (const [index, { id, canonicalUnit, limits }] of added.entries()) {
+  for (const [index, entry] of added.entries()) {
     const day = story.dayAgo(20 + index);
-    story.log(id, { value: limits.min, unit: canonicalUnit }, story.at(day, "10:00"));
-    story.log(id, { value: limits.max, unit: canonicalUnit }, story.at(day, "14:00"));
+    const unit = catalogueUnit(entry);
+    const { limits } = valueRuleOf(entry);
+    story.log(entry.id, { value: limits.min, unit }, story.at(day, "10:00"));
+    story.log(entry.id, { value: limits.max, unit }, story.at(day, "14:00"));
   }
 }

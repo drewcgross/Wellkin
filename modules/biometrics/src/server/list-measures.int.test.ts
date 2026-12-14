@@ -39,6 +39,11 @@ describe("modules.biometrics.listMeasures", () => {
       "resting-respiratory-rate",
       "blood-oxygen-saturation",
       "body-temperature",
+      "energy",
+      "fatigue",
+      "soreness",
+      "pain",
+      "perceived-stress",
     ]);
     expect(result.value).toMatchObject({
       items: expect.arrayContaining([
@@ -50,6 +55,7 @@ describe("modules.biometrics.listMeasures", () => {
           precision: { kg: 0.1, lb: 0.1 },
           limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
           minChartSpan: { value: 2, unit: "kg" },
+          scale: null,
         },
         {
           id: "body-temperature",
@@ -59,6 +65,22 @@ describe("modules.biometrics.listMeasures", () => {
           precision: { celsius: 0.1, fahrenheit: 0.1 },
           limits: { min: { value: 30, unit: "celsius" }, max: { value: 45, unit: "celsius" } },
           minChartSpan: { value: 1, unit: "celsius" },
+          scale: null,
+        },
+        {
+          id: "energy",
+          nameKey: "modules.biometrics.measure.energy",
+          dimension: null,
+          canonicalUnit: "scale:0-10",
+          precision: { "scale:0-10": 1 },
+          limits: { min: { value: 0, unit: "scale:0-10" }, max: { value: 10, unit: "scale:0-10" } },
+          minChartSpan: { value: 10, unit: "scale:0-10" },
+          scale: {
+            min: 0,
+            max: 10,
+            lowLabelKey: "modules.biometrics.scale.none",
+            highLabelKey: "modules.biometrics.scale.veryHigh",
+          },
         },
       ]),
     });

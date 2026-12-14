@@ -3,12 +3,15 @@
 import type { Capabilities } from "@wellkin/client";
 import {
   type BiometricsConfig,
+  catalogueUnit,
   configuredMeasures,
   describeMeasure,
+  isScale,
   MEASURES,
   type MeasureId,
   metricIdOf,
 } from "./src/catalogue.ts";
+import { valueRuleOf } from "./src/server/rules.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
 type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
@@ -21,13 +24,16 @@ export function measureList(config: BiometricsConfig = {}): MeasureList {
   return { items: configuredMeasures(config).map(describeMeasure) };
 }
 
-/** The metrics Biometrics declares for a deployment with `config`, for checking seeded goals. */
+/**
+ * The metrics Biometrics declares for a deployment with `config`, for checking seeded goals: a
+ * scale's with no dimension, its unit `scale:<min>-<max>` and its bounds as limits.
+ */
 export function seedMetrics(config: BiometricsConfig = {}) {
-  return configuredMeasures(config).map(({ id, dimension, canonicalUnit, limits }) => ({
-    id: metricIdOf(id),
-    dimension,
-    canonicalUnit,
-    limits,
+  return configuredMeasures(config).map((entry) => ({
+    id: metricIdOf(entry.id),
+    dimension: isScale(entry) ? null : entry.dimension,
+    canonicalUnit: catalogueUnit(entry),
+    limits: valueRuleOf(entry).limits,
   }));
 }
 
@@ -44,7 +50,8 @@ export function readingOf(
   overrides: Partial<Omit<Reading, "measure" | "definition" | "value" | "takenAt">> = {},
 ): Reading {
   fixtureCount += 1;
-  const canonicalUnit = MEASURES.find(({ id }) => id === measure)?.canonicalUnit ?? "";
+  const entry = MEASURES.find(({ id }) => id === measure);
+  const canonicalUnit = entry ? catalogueUnit(entry) : "";
   const id = `019ca8bb-b5c0-7000-8000-${fixtureCount.toString(16).padStart(12, "0")}`;
   return {
     id,

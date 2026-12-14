@@ -563,7 +563,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit.",
+        "description": "List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. Values are in the canonical unit.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -622,7 +622,12 @@
                                   "heart-rate-variability",
                                   "resting-respiratory-rate",
                                   "blood-oxygen-saturation",
-                                  "body-temperature"
+                                  "body-temperature",
+                                  "energy",
+                                  "fatigue",
+                                  "soreness",
+                                  "pain",
+                                  "perceived-stress"
                                 ],
                                 "description": "Stable measure id, e.g. `body-fat`."
                               },
@@ -631,7 +636,10 @@
                                 "description": "UI text catalogue key of the measure's name."
                               },
                               "dimension": {
-                                "type": "string",
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
                                 "enum": [
                                   "mass",
                                   "length",
@@ -641,12 +649,14 @@
                                   "time",
                                   "respiratory-rate",
                                   "temperature",
-                                  "count"
-                                ]
+                                  "count",
+                                  null
+                                ],
+                                "description": "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits."
                               },
                               "canonicalUnit": {
                                 "type": "string",
-                                "description": "The unit readings are stored and returned in."
+                                "description": "The unit readings are stored and returned in; `scale:<min>-<max>` for a scale."
                               },
                               "precision": {
                                 "type": "object",
@@ -708,6 +718,39 @@
                                   "value",
                                   "unit"
                                 ]
+                              },
+                              "scale": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "min": {
+                                    "type": "integer"
+                                  },
+                                  "max": {
+                                    "type": "integer"
+                                  },
+                                  "lowLabelKey": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "highLabelKey": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "max",
+                                  "lowLabelKey",
+                                  "highLabelKey"
+                                ],
+                                "description": "For a measure rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity."
                               }
                             },
                             "required": [
@@ -717,7 +760,8 @@
                               "canonicalUnit",
                               "precision",
                               "limits",
-                              "minChartSpan"
+                              "minChartSpan",
+                              "scale"
                             ]
                           }
                         }
@@ -769,7 +813,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
+        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -828,7 +872,12 @@
                             "heart-rate-variability",
                             "resting-respiratory-rate",
                             "blood-oxygen-saturation",
-                            "body-temperature"
+                            "body-temperature",
+                            "energy",
+                            "fatigue",
+                            "soreness",
+                            "pain",
+                            "perceived-stress"
                           ],
                           "description": "The measure id, e.g. `weight`."
                         },
@@ -847,7 +896,7 @@
                             "unit"
                           ],
                           "additionalProperties": false,
-                          "description": "In any unit of the measure's dimension; stored converted to its canonical unit."
+                          "description": "In any unit of the measure's dimension, stored converted to its canonical unit; for a measure rated on a scale, a whole number in the scale's unit, `scale:<min>-<max>`."
                         }
                       },
                       "required": [
@@ -1082,7 +1131,12 @@
                       "heart-rate-variability",
                       "resting-respiratory-rate",
                       "blood-oxygen-saturation",
-                      "body-temperature"
+                      "body-temperature",
+                      "energy",
+                      "fatigue",
+                      "soreness",
+                      "pain",
+                      "perceived-stress"
                     ],
                     "description": "The measure id, e.g. `weight`."
                   },
@@ -1432,7 +1486,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Correct the value of one of the user's readings, in any unit of its definition's dimension. Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range. Re-entering the stored value, even in another unit, changes nothing.",
+        "description": "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -1461,7 +1515,7 @@
                       "unit"
                     ],
                     "additionalProperties": false,
-                    "description": "In any unit of the measure's dimension; stored converted."
+                    "description": "In any unit of the measure's dimension, or a scale's unit for a scale; stored converted."
                   },
                   "expectedVersion": {
                     "type": "integer",
@@ -2046,7 +2100,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded.",
+        "description": "Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -2078,7 +2132,12 @@
                       "modules.biometrics.heart-rate-variability",
                       "modules.biometrics.resting-respiratory-rate",
                       "modules.biometrics.blood-oxygen-saturation",
-                      "modules.biometrics.body-temperature"
+                      "modules.biometrics.body-temperature",
+                      "modules.biometrics.energy",
+                      "modules.biometrics.fatigue",
+                      "modules.biometrics.soreness",
+                      "modules.biometrics.pain",
+                      "modules.biometrics.perceived-stress"
                     ],
                     "description": "The metric id, e.g. `modules.biometrics.weight`."
                   },
@@ -2196,7 +2255,7 @@
         "tags": [
           "goals"
         ],
-        "description": "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range, or the deadline is before today in the user's timezone.",
+        "description": "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or the deadline is before today in the user's timezone.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -2245,7 +2304,7 @@
                       "unit"
                     ],
                     "additionalProperties": false,
-                    "description": "In any unit of the metric's dimension; stored converted to its canonical unit."
+                    "description": "In any unit of the metric's dimension, stored converted to its canonical unit; a whole number in a scale metric's own unit (`scale:<min>-<max>`)."
                   },
                   "deadline": {
                     "type": [
@@ -3495,7 +3554,7 @@
         "tags": [
           "goals"
         ],
-        "description": "Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range, or a changed deadline is before today in the user's timezone.",
+        "description": "Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or a changed deadline is before today in the user's timezone.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -3524,7 +3583,7 @@
                       "unit"
                     ],
                     "additionalProperties": false,
-                    "description": "In any unit of the metric's dimension; stored converted."
+                    "description": "In any unit of the metric's dimension, or a scale metric's own unit; stored converted."
                   },
                   "deadline": {
                     "type": [
