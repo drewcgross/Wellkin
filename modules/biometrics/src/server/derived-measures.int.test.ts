@@ -66,6 +66,30 @@ describe("derived measures in listMeasures", () => {
     expect(items[0]).toEqual({ id: "weight", recordable: true, inputs: [] });
   });
 
+  test("are standard, in the Derived category, with readings once every input has some", async () => {
+    const user = await ctx.createUser();
+    await record(user.id, "2026-02-01T08:00:00.000Z", ["weight", 80, "kg"], ["height", 180, "cm"]);
+
+    const { items } = z
+      .object({
+        items: z.array(
+          z.object({
+            id: z.string(),
+            origin: z.string(),
+            category: z.string(),
+            hasReadings: z.boolean(),
+          }),
+        ),
+      })
+      .parse(await invoke("modules.biometrics.listMeasures", {}, user.id));
+
+    expect(items.slice(-3)).toEqual([
+      { id: "bmi", origin: "standard", category: "derived", hasReadings: true },
+      { id: "waist-to-height", origin: "standard", category: "derived", hasReadings: false },
+      { id: "waist-to-hip", origin: "standard", category: "derived", hasReadings: false },
+    ]);
+  });
+
   test("describe BMI in kg/m², with a display precision and a chart span", async () => {
     const user = await ctx.createUser();
 

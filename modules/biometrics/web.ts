@@ -16,6 +16,13 @@ export const biometricsWeb: WebModule = {
       }),
     },
     {
+      // Ranks above `:measure`, so no measure may have the id `recordings`.
+      path: "/biometrics/recordings",
+      lazy: async () => ({
+        Component: (await import("./src/web/recordings-page.tsx")).RecordingsPage,
+      }),
+    },
+    {
       path: "/biometrics/:measure?",
       lazy: async () => ({
         Component: (await import("./src/web/biometrics-page.tsx")).BiometricsPage,

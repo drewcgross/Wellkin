@@ -266,13 +266,25 @@ export function configuredMeasures(config: BiometricsConfig = {}): readonly Conf
   });
 }
 
-/** How `listMeasures` describes a measure: dimensioned values as canonical-unit quantities. */
 /** Each measure is the metric `modules.biometrics.<measure>` (spec #21 "Metrics"). */
 export const metricIdOf = (measureId: string) => `modules.biometrics.${measureId}`;
 
+/**
+ * Whether a measure comes from the catalogue or a user made it (ADR 0007): derived from whether the
+ * measure has an owner, never stored.
+ */
+export const MeasureOrigin = { Standard: "standard", Custom: "custom" } as const;
+export type MeasureOrigin = (typeof MeasureOrigin)[keyof typeof MeasureOrigin];
+
+/** How `listMeasures` describes a measure: dimensioned values as canonical-unit quantities. */
 export interface MeasureDescription {
   id: MeasureId;
+  origin: MeasureOrigin;
+  category: MeasureCategory;
   nameKey: string;
+  descriptionKey: string;
+  /** Whether the caller has a live reading of it, under any definition. */
+  hasReadings: boolean;
   dimension: Dimension;
   canonicalUnit: string;
   precision: Readonly<Record<string, number>>;
@@ -280,11 +292,18 @@ export interface MeasureDescription {
   minChartSpan: Quantity;
 }
 
-export function describeMeasure(entry: ConfiguredMeasure): MeasureDescription {
+export function describeMeasure(
+  entry: ConfiguredMeasure,
+  hasReadings: boolean,
+): MeasureDescription {
   const inCanonical = (value: number): Quantity => ({ value, unit: entry.canonicalUnit });
   return {
     id: entry.id,
+    origin: MeasureOrigin.Standard,
+    category: entry.category,
     nameKey: entry.nameKey,
+    descriptionKey: entry.descriptionKey,
+    hasReadings,
     dimension: entry.dimension,
     canonicalUnit: entry.canonicalUnit,
     precision: entry.precision,

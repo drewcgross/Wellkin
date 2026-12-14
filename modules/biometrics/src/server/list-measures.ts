@@ -1,15 +1,32 @@
 import { Dimension } from "@wellkin/core";
 import { defineCapability } from "@wellkin/core/server";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { describeMeasure, type ConfiguredMeasure } from "../catalogue.ts";
+import {
+  describeMeasure,
+  MeasureCategory,
+  MeasureOrigin,
+  type ConfiguredMeasure,
+} from "../catalogue.ts";
 import { DERIVED_MEASURES, describeDerivedMeasure, RECORDED } from "../derived.ts";
+import { reading } from "./schema.ts";
 
 const quantity = z.object({ value: z.number(), unit: z.string() });
 
 const measureDescription = (ids: readonly string[]) =>
   z.object({
     id: z.enum(ids).meta({ description: "Stable measure id, e.g. `body-fat`." }),
+    origin: z.enum(MeasureOrigin).meta({
+      description: "`standard` for a catalogue measure, `custom` for one the user made.",
+    }),
+    category: z.enum(MeasureCategory),
     nameKey: z.string().meta({ description: "UI text catalogue key of the measure's name." }),
+    descriptionKey: z
+      .string()
+      .meta({ description: "UI text catalogue key of what the measure is." }),
+    hasReadings: z
+      .boolean()
+      .meta({ description: "Whether the user has a reading of the measure (deleted ones aside)." }),
     dimension: z.enum(Dimension),
     canonicalUnit: z
       .string()
@@ -34,16 +51,30 @@ export function listMeasures(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.listMeasures",
     kind: "query",
     description:
-      "List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios): for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, whether it can be recorded, and the measures a derived measure is calculated from. Values are in the canonical unit.",
+      "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios). For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value), its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, whether it can be recorded, and the measures a derived measure is calculated from. Values are in the canonical unit. Listing a measure never means it is recommended.",
     input: z.strictObject({}),
     output: z.object({
       items: z.array(measureDescription([...measures, ...DERIVED_MEASURES].map(({ id }) => id))),
     }),
-    async handler() {
+    async handler(ctx) {
+      // At most one row per measure, so bounded by the catalogue's size.
+      const recorded = await ctx.db
+        .selectDistinct({ measureId: reading.measureId })
+        .from(reading)
+        .where(and(eq(reading.userId, ctx.userId), isNull(reading.deletedAt)));
+      const withReadings = new Set<string>(recorded.map(({ measureId }) => measureId));
       return {
         items: [
-          ...measures.map((entry) => ({ ...describeMeasure(entry), ...RECORDED })),
-          ...DERIVED_MEASURES.map(describeDerivedMeasure),
+          ...measures.map((entry) => ({
+            ...describeMeasure(entry, withReadings.has(entry.id)),
+            ...RECORDED,
+          })),
+          ...DERIVED_MEASURES.map((entry) =>
+            describeDerivedMeasure(
+              entry,
+              entry.inputs.every((input) => withReadings.has(input)),
+            ),
+          ),
         ],
       };
     },

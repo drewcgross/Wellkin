@@ -13,7 +13,8 @@ const ctx = await createTestContext({ now: ANCHOR, modules: serverModules });
 
 const ALL_KEYS = personas.map((persona) => persona.key);
 // The catalogue as the dev seed's deployment configures it: its ids and limits, canonical units.
-const CATALOGUE = measureList().items;
+// Derived measures have no readings of their own, so only the recorded ones are seeded.
+const CATALOGUE = measureList().items.filter(({ recordable }) => recordable);
 const MEASURES: string[] = CATALOGUE.map(({ id }) => id);
 const LIMITS = new Map<string, { min: number; max: number }>(
   CATALOGUE.map(({ id, limits }) => [id, { min: limits.min.value, max: limits.max.value }]),

@@ -10,8 +10,10 @@ import { editReading } from "./src/server/edit-reading.ts";
 import { editRecording } from "./src/server/edit-recording.ts";
 import { getDerivedValue } from "./src/server/get-derived-value.ts";
 import { getReading } from "./src/server/get-reading.ts";
+import { getRecording } from "./src/server/get-recording.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
+import { listRecordings } from "./src/server/list-recordings.ts";
 import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { recordReadings } from "./src/server/record-readings.ts";
 import { syncMeasures } from "./src/server/sync-measures.ts";
@@ -32,6 +34,8 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       recordReadings(measures),
       listReadings(measures),
       getReading(measures),
+      listRecordings,
+      getRecording,
       editReading(measures),
       editRecording,
       deleteReading(measures),

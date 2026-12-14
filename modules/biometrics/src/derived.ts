@@ -1,11 +1,11 @@
-import { Dimension, type UnitOf } from "@wellkin/core";
+import { Dimension, type Quantity, type UnitOf } from "@wellkin/core";
 import type { BiometricsMessages } from "../messages.ts";
-import type { Quantity } from "@wellkin/core";
 import {
   type Limits,
   MeasureCategory,
   type MeasureDescription,
   type MeasureId,
+  MeasureOrigin,
 } from "./catalogue.ts";
 
 // Derived measures (glossary; spec #51 "Derived measures"): calculated on demand from other
@@ -122,14 +122,23 @@ export interface Derivation {
 /** A recorded measure's derivation: recordable, from nothing. */
 export const RECORDED: Readonly<Derivation> = { recordable: true, inputs: [] };
 
-/** How `listMeasures` describes a derived measure: as a recorded one, plus its inputs. */
+/**
+ * How `listMeasures` describes a derived measure: as a standard one, plus its inputs.
+ * `hasReadings` says the caller has a reading of every input, so the measure has a value.
+ */
 export function describeDerivedMeasure(
   entry: AnyDerivedMeasure,
-): Omit<MeasureDescription, "id"> & Derivation & { id: DerivedMeasureId } {
+  hasReadings: boolean,
+): Omit<MeasureDescription, "id" | "category"> &
+  Derivation & { id: DerivedMeasureId; category: typeof MeasureCategory.Derived } {
   const inCanonical = (value: number): Quantity => ({ value, unit: entry.canonicalUnit });
   return {
     id: entry.id,
+    origin: MeasureOrigin.Standard,
+    category: entry.category,
     nameKey: entry.nameKey,
+    descriptionKey: entry.descriptionKey,
+    hasReadings,
     dimension: entry.dimension,
     canonicalUnit: entry.canonicalUnit,
     precision: entry.precision,

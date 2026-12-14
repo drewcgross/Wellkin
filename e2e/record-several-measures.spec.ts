@@ -9,7 +9,7 @@ test.describe("record several measures", () => {
     page,
   }) => {
     await page.goto("/biometrics");
-    await page.getByRole("link", { name: "Record" }).click();
+    await page.getByRole("link", { name: "Record", exact: true }).click();
     const form = page.getByRole("form", { name: "New recording" });
     await expect(form.getByText("Add the measures you want to record.")).toBeVisible();
     await expectNoAxeViolations(page);

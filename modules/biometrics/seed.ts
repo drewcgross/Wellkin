@@ -26,12 +26,26 @@ type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
 type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
 type DerivedValue = Capabilities["modules.biometrics.getDerivedValue"]["output"];
 
-/** What `listMeasures` returns for a deployment with `config`. */
-export function measureList(config: BiometricsConfig = {}): MeasureList {
+/**
+ * What `listMeasures` returns for a deployment with `config`, to a user who has readings of
+ * `withReadings` only.
+ */
+export function measureList(
+  config: BiometricsConfig = {},
+  withReadings: readonly string[] = [],
+): MeasureList {
   return {
     items: [
-      ...configuredMeasures(config).map((entry) => ({ ...describeMeasure(entry), ...RECORDED })),
-      ...DERIVED_MEASURES.map(describeDerivedMeasure),
+      ...configuredMeasures(config).map((entry) => ({
+        ...describeMeasure(entry, withReadings.includes(entry.id)),
+        ...RECORDED,
+      })),
+      ...DERIVED_MEASURES.map((entry) =>
+        describeDerivedMeasure(
+          entry,
+          entry.inputs.every((input) => withReadings.includes(input)),
+        ),
+      ),
     ],
   };
 }

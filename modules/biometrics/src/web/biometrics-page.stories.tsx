@@ -82,7 +82,14 @@ function api(
   sent.recordReadings = [];
   const stored = [...readings];
   return [
-    http.post(LIST_MEASURES, () => ok(measureList())),
+    http.post(LIST_MEASURES, () =>
+      ok(
+        measureList(
+          {},
+          stored.map(({ measure }) => measure),
+        ),
+      ),
+    ),
     http.post(PREFS_GET, () => ok(prefs)),
     http.post(LIST_READINGS, async ({ request }) => {
       const { measure, to, limit } = listBody.parse(await request.json());
