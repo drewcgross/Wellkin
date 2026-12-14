@@ -4,6 +4,7 @@ import { quantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { CircleDashed } from "lucide-react";
 import { type DerivedMeasure, type Measure, measureName } from "./display.ts";
+import { BigValue } from "./latest-reading.tsx";
 import { MeasureSummary } from "./measure-summary.tsx";
 import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
 
@@ -47,9 +48,7 @@ export function DerivedDetail({
   const headline = (
     <div className="flex flex-col gap-2">
       {value ? (
-        <p className="text-4xl font-bold tabular-nums">
-          {quantityDisplay(measure, prefs.unitSystem).format(value)}
-        </p>
+        <BigValue {...quantityDisplay(measure, prefs.unitSystem).parts(value)} />
       ) : (
         // A status is an icon plus text, never colour alone.
         <p className="flex items-center gap-2 text-2xl font-semibold">
@@ -97,16 +96,14 @@ export function DerivedDetail({
   );
 }
 
-/** A measure list item's derived value and the date it came to be; nothing while unavailable. */
+/** A measure list item's derived value; nothing while unavailable. */
 export function DerivedSummary({ measure, prefs }: DerivedProps) {
   const derived = useQuery(derivedValueQuery(useClient(), measure.id));
-  const { value, takenAt } = derived.data ?? {};
-  if (!value || !takenAt) return null;
+  const { value } = derived.data ?? {};
+  if (!value) return null;
   return (
-    <span className="text-text text-sm tabular-nums">
+    <span className="text-sm tabular-nums">
       {quantityDisplay(measure, prefs.unitSystem).format(value)}
-      {" · "}
-      {takenOn(takenAt, prefs.timeZone)}
     </span>
   );
 }

@@ -30,32 +30,32 @@ export function MeasureDetail({ measure, measures, prefs }: MeasureDetailProps) 
   const record = useSheetLinks()({ mode: "measure", measure: measure.id });
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id={titleId} className="text-text-strong text-2xl">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id={titleId} className="text-text-strong text-3xl">
             {name}
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
-            {measure.origin === "custom" && (
-              <ButtonLink to={editMeasurePath(measure.id)} variant="secondary">
-                <Pencil aria-hidden className="size-4" />
-                {say({ key: "modules.biometrics.customMeasure.edit" })}
-              </ButtonLink>
-            )}
-            {isRecorded(measure) && (
-              <ButtonLink to={record}>
-                <Plus aria-hidden className="size-5" />
-                {say({
-                  key: "modules.biometrics.detail.record",
-                  values: { measure: name },
-                })}
-              </ButtonLink>
-            )}
-          </div>
+          {(measure.origin === "standard" || measure.description !== "") && (
+            <p className="text-text-muted">{text(measureDescription(measure))}</p>
+          )}
         </div>
-        {(measure.origin === "standard" || measure.description !== "") && (
-          <p className="text-text-muted">{text(measureDescription(measure))}</p>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {measure.origin === "custom" && (
+            <ButtonLink to={editMeasurePath(measure.id)} variant="secondary">
+              <Pencil aria-hidden className="size-4" />
+              {say({ key: "modules.biometrics.customMeasure.edit" })}
+            </ButtonLink>
+          )}
+          {isRecorded(measure) && (
+            <ButtonLink to={record}>
+              <Plus aria-hidden className="size-5" />
+              {say({
+                key: "modules.biometrics.detail.record",
+                values: { measure: name },
+              })}
+            </ButtonLink>
+          )}
+        </div>
       </div>
       {isDerived(measure) ? (
         <DerivedDetail key={measure.id} measure={measure} prefs={prefs} measures={measures} />

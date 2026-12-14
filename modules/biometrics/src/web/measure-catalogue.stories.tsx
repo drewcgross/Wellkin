@@ -121,22 +121,34 @@ export const Browse = meta.story({
       "Body circumference",
       "Body composition",
     ]);
-    await expect(await nav.findByRole("link", { name: /^Waist\s*84\.0 cm/ })).toBeVisible();
+    // An item is its name and latest value: the date is the detail's to tell.
+    await expect(await nav.findByRole("link", { name: /^Waist\s*84\.0 cm$/ })).toBeVisible();
     // Not recorded: no request, no value.
     await expect(nav.getByRole("link", { name: "Neck" })).toBeVisible();
     await expect(nav.queryByRole("button", { name: "Clear search and filters" })).toBeNull();
   },
 });
 
-// The search box is always on show, and a custom measure is made from the catalogue.
+const follows = (first: HTMLElement, then: HTMLElement) =>
+  Boolean(first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+// The search box is always on show, above the list, and names itself in its placeholder; Filters
+// and New measure close the list, and a custom measure is made from the catalogue.
 export const SearchAndNewMeasure = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
-    await expect(nav.getByRole("searchbox", { name: "Search measures" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "New measure" })).toHaveAttribute(
-      "href",
-      "/biometrics/measures/new",
-    );
+    const search = nav.getByRole("searchbox", { name: "Search measures" });
+    await expect(search).toBeVisible();
+    await expect(search).toHaveAttribute("placeholder", "Search measures");
+    const selected = nav.getByRole("link", { name: /^Weight/ });
+    await expect(selected).toHaveAttribute("aria-current", "page");
+    await expect(follows(search, selected)).toBe(true);
+    const lastItem = (await nav.findAllByRole("listitem")).at(-1);
+    const filters = nav.getByRole("button", { name: "Filters" });
+    const newMeasure = nav.getByRole("link", { name: "New measure" });
+    await expect(lastItem && follows(lastItem, filters)).toBe(true);
+    await expect(follows(filters, newMeasure)).toBe(true);
+    await expect(newMeasure).toHaveAttribute("href", "/biometrics/measures/new");
   },
 });
 

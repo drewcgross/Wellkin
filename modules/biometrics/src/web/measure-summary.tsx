@@ -217,7 +217,7 @@ function ChangeLine({
   const say = useBiometricsText();
   const sign = difference > 0 ? "+" : "−";
   return (
-    <p className="text-text tabular-nums">
+    <p className="text-text-muted tabular-nums">
       {difference === 0
         ? say({
             key: "modules.biometrics.detail.noChange",

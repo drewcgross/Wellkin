@@ -20,6 +20,13 @@ export async function openMeasure(page: Page, name: string) {
 export const openFilters = (catalogue: Locator) =>
   catalogue.getByRole("button", { name: /^Filters/ }).click();
 
+/**
+ * A measure detail's headline value, under "Latest, <date>": its number and unit, set apart, read
+ * as one ("81.6 kg", "99.1 °F").
+ */
+export const latestValue = (detail: Locator) =>
+  detail.getByText(/^Latest, /).locator("xpath=following-sibling::p[1]");
+
 /** One of Biometrics' module tabs, shown on every Biometrics page. */
 export const biometricsTab = (
   page: Page,

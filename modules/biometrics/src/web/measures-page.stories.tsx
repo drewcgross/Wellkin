@@ -174,11 +174,14 @@ export const MeasureSelected = meta.story({
 
     const active = within(list).getByRole("link", { name: /^Body fat/ });
     await expect(active).toHaveAttribute("aria-current", "page");
-    await expect(active).toHaveClass("bg-selected/50", "before:bg-primary");
-    // The list shows each measure's latest value and date (in the user's timezone).
-    await waitFor(() => expect(active).toHaveTextContent("Body fat22.5% · Mar 1, 2026"));
+    // Active is a tinted card and a bolder name, not colour alone.
+    await expect(active).toHaveClass("bg-accent-surface");
+    await expect(active.querySelector("span")).toHaveStyle({ fontWeight: "700" });
+    // The list shows each measure's latest value; the detail tells its date.
+    await waitFor(() => expect(active).toHaveTextContent(/^Body fat22\.5%$/));
     const weight = within(list).getByRole("link", { name: /^Weight/ });
-    await waitFor(() => expect(weight).toHaveTextContent("Weight81.6 kg · Feb 27, 2026"));
+    await expect(weight.querySelector("span")).toHaveStyle({ fontWeight: "500" });
+    await waitFor(() => expect(weight).toHaveTextContent(/^Weight81\.6 kg$/));
     await expect(weight).not.toHaveAttribute("aria-current");
 
     const detail = canvas.getByRole("region", { name: "Body fat" });
@@ -186,7 +189,10 @@ export const MeasureSelected = meta.story({
     await expect(detailHeading).toHaveTextContent("Body fat");
     await expect(detailHeading).toHaveStyle({ color: tokenTextColour("text-text-strong") });
     // The latest value heads the detail and leads the readings list.
-    await waitFor(() => expect(within(detail).getAllByText("22.5%")).toHaveLength(2));
+    await waitFor(() =>
+      expect(within(detail).getByText("22.5").closest("p")).toHaveTextContent("22.5 %"),
+    );
+    await expect(within(detail).getAllByText("22.5%")).toHaveLength(1);
     await expect(within(detail).getByText("Latest, Mar 1, 2026")).toBeVisible();
     await expect(within(detail).getByRole("link", { name: "Record Body fat" })).toHaveAttribute(
       "href",
@@ -273,7 +279,11 @@ export const RecordAReading = meta.story({
     ]);
     await within(toastRegion()).findByText("1 reading saved");
     const detail = canvas.getByRole("region", { name: "Weight" });
-    await waitFor(() => expect(within(detail).getAllByText("180.4 lb")).toHaveLength(2));
+    // The headline, its number and unit set apart, and the readings table.
+    await waitFor(() =>
+      expect(within(detail).getByText("180.4").closest("p")).toHaveTextContent("180.4 lb"),
+    );
+    await expect(within(detail).getAllByText("180.4 lb")).toHaveLength(1);
     const list = canvas.getByRole("navigation", { name: "Measures" });
     await expect(within(list).getByRole("link", { name: /^Weight/ })).toHaveTextContent("180.4 lb");
   },

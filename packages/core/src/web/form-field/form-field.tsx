@@ -5,6 +5,11 @@ import { useText } from "../text/text.tsx";
 
 export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describedby"> & {
   label: TextDescriptor;
+  /**
+   * Shows the label inside the empty box, as its placeholder, rather than above it: for a lone
+   * field whose purpose is plain, such as a search box. It still names the field.
+   */
+  labelInside?: boolean | undefined;
   /** The unit symbol shown after the value, from the units library (`kg`, `lb`, `%`). */
   unit?: string | undefined;
   /** Shown beside the label and read first in the description: what to know before entering. */
@@ -22,6 +27,7 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
  */
 export function FormField({
   label,
+  labelInside = false,
   unit,
   context,
   action,
@@ -40,8 +46,15 @@ export function FormField({
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <label htmlFor={id} className="font-semibold">
+      {/* A label inside the box leaves the row above it empty, unless there is context. */}
+      <div
+        className={
+          labelInside && !context
+            ? "contents"
+            : "flex flex-wrap items-baseline justify-between gap-x-4"
+        }
+      >
+        <label htmlFor={id} className={labelInside ? "sr-only" : "font-semibold"}>
           {text(label)}
         </label>
         {context && (
@@ -57,11 +70,12 @@ export function FormField({
           type="text"
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
+          placeholder={labelInside ? text(label) : undefined}
           style={
             unit === undefined ? undefined : { paddingInlineEnd: `calc(${unit.length}ch + 1.5rem)` }
           }
           className={cn(
-            "border-border-strong bg-surface text-text col-start-1 row-start-1 min-h-11 w-full min-w-0 rounded-lg border px-3",
+            "border-border-strong bg-surface text-text placeholder:text-text-muted col-start-1 row-start-1 min-h-11 w-full min-w-0 rounded-lg border px-3",
             "disabled:bg-bg disabled:text-text-muted disabled:cursor-not-allowed",
             error && "border-error border-2",
           )}

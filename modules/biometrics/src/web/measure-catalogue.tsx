@@ -28,10 +28,11 @@ export interface MeasureCatalogueProps {
 }
 
 /**
- * The measure list as a compact catalogue browser: search by name and description, always on show;
- * Recorded or All; and filters by category, origin and tracking group behind Filters. All combine,
- * and search and filters clear together. A tracking group lists its members in the group's order. Every measure is listed alike: nothing
- * suggests one is recommended or expected.
+ * The measure list as a compact catalogue browser in a panel: search by name and description,
+ * always on show; Recorded or All; then each measure with its latest value; and, closing the list,
+ * filters by category, origin and tracking group behind Filters, and New measure. All combine,
+ * and search and filters clear together. A tracking group lists its members in the group's order.
+ * Every measure is listed alike: nothing suggests one is recommended or expected.
  */
 export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: MeasureCatalogueProps) {
   const text = useText();
@@ -90,10 +91,14 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
   );
 
   return (
-    <nav aria-label={say({ key: "modules.biometrics.measures" })} className="flex flex-col gap-4">
-      <div role="search" className="flex flex-col gap-3">
+    <nav
+      aria-label={say({ key: "modules.biometrics.measures" })}
+      className="card flex flex-col gap-4 p-3"
+    >
+      <div role="search" className="flex flex-col gap-1">
         <FormField
           type="search"
+          labelInside
           label={{ key: "modules.biometrics.catalogue.search" } satisfies BiometricsText}
           value={filter.search}
           onChange={(event) => change({ search: event.target.value })}
@@ -104,15 +109,10 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
           value={filter.withReadingsOnly ? "recorded" : "all"}
           onChange={(view) => change({ withReadingsOnly: view === "recorded" })}
         />
-        <CatalogueFilters
-          filter={filter}
-          onChange={change}
-          categories={categories}
-          groups={groups}
-        />
         {clear}
       </div>
-      <p role="status" className="text-text-muted text-sm">
+      {/* "All" already says how many there are; the count is announced as the list changes. */}
+      <p role="status" className="sr-only">
         {say({ key: "modules.biometrics.catalogue.count", values: { count: shown.length } })}
       </p>
       {shown.length === 0 ? (
@@ -123,22 +123,25 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
       ) : (
         sections.map(({ key, heading, items }) => (
           <section key={key} aria-labelledby={`${id}-${key}`} className="flex flex-col gap-1">
-            <h2 id={`${id}-${key}`} className="text-text-muted text-sm font-semibold">
+            <h2 id={`${id}-${key}`} className="text-text-muted px-1 text-sm font-semibold">
               {heading}
             </h2>
             <ul className="flex flex-col gap-1">
               {items.map((measure) => (
                 <li key={measure.id}>
-                  {/* Active is tint plus a bar, never colour alone (aria-current too). */}
+                  {/* Active is a tinted card and a bolder name, never colour alone (aria-current
+                      too). Full-contrast text on the tint: muted text is too faint on it. */}
                   <NavLink
                     to={measurePath(measure.id)}
                     className={({ isActive }) =>
-                      `relative flex flex-col rounded-md py-3 pr-3 pl-4 text-text no-underline hover:bg-selected/50 ${isActive ? "bg-selected/50 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-primary" : ""}`
+                      `flex flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        <span className={isActive ? "font-bold" : undefined}>
+                        <span
+                          className={`text-text-strong ${isActive ? "font-bold" : "font-medium"}`}
+                        >
                           {text(measureName(measure))}
                         </span>
                         {/* Unread measures skip the request: they have no latest value. A
@@ -158,10 +161,18 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
           </section>
         ))
       )}
-      <ButtonLink to={NEW_MEASURE_PATH} variant="secondary">
-        <Plus aria-hidden className="size-5" />
-        {say({ key: "modules.biometrics.customMeasure.new" })}
-      </ButtonLink>
+      <div className="border-border flex flex-col items-start border-t px-1 pt-2">
+        <CatalogueFilters
+          filter={filter}
+          onChange={change}
+          categories={categories}
+          groups={groups}
+        />
+        <ButtonLink to={NEW_MEASURE_PATH} variant="link">
+          <Plus aria-hidden className="size-4" />
+          {say({ key: "modules.biometrics.customMeasure.new" })}
+        </ButtonLink>
+      </div>
     </nav>
   );
 }

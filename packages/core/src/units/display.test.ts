@@ -13,6 +13,20 @@ describe("quantityDisplay", () => {
     expect(display.convert({ value: 0.45359237, unit: "kg" })).toBeCloseTo(1, 12);
   });
 
+  test("splits a displayed quantity into its number and unit, to set them apart", () => {
+    const display = quantityDisplay(weight, "imperial");
+    expect(display.parts({ value: 1, unit: "kg" })).toEqual({ number: "2.2", unit: "lb" });
+    const percent = quantityDisplay({ dimension: "percent", precision: {} }, "metric");
+    expect(percent.parts({ value: 22.46, unit: "percent" })).toEqual({
+      number: "22.5",
+      unit: "%",
+    });
+    const pulse = quantityDisplay({ dimension: "heart-rate", precision: { bpm: 1 } }, "metric");
+    expect(pulse.parts({ value: 1200, unit: "bpm" })).toEqual({ number: "1,200", unit: "bpm" });
+    const scale = quantityDisplay({ dimension: null, canonicalUnit: "scale:0-10" }, "metric");
+    expect(scale.parts({ value: 7, unit: "scale:0-10" })).toEqual({ number: "7", unit: "" });
+  });
+
   test("falls back to a 0.1 step when the unit declares none", () => {
     expect(quantityDisplay({ dimension: "length", precision: {} }, "metric").step).toBe(0.1);
   });
