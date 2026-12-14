@@ -1,6 +1,7 @@
 import { plainDateIn, plainTimeIn } from "@wellkin/core";
 import { migrateModules } from "@wellkin/core/server";
 import { createTestContext, createTestDatabase, sequentialIds } from "@wellkin/core/testing";
+import { measureList } from "@wellkin/biometrics/seed";
 import { PersonaKey, personas, personaUserId, seedPersonas } from "@wellkin/dev-seed";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
@@ -11,18 +12,18 @@ const ANCHOR = new Date("2026-03-01T09:30:00Z");
 const ctx = await createTestContext({ now: ANCHOR, modules: serverModules });
 
 const ALL_KEYS = personas.map((persona) => persona.key);
-const MEASURES = ["weight", "body-fat", "waist"] as const;
-const LIMITS = {
-  weight: { min: 20, max: 400 },
-  "body-fat": { min: 0, max: 100 },
-  waist: { min: 40, max: 250 },
-};
+// The catalogue as the dev seed's deployment configures it: its ids and limits, canonical units.
+const CATALOGUE = measureList().items;
+const MEASURES: string[] = CATALOGUE.map(({ id }) => id);
+const LIMITS = new Map<string, { min: number; max: number }>(
+  CATALOGUE.map(({ id, limits }) => [id, { min: limits.min.value, max: limits.max.value }]),
+);
 const DAY_MS = 86_400_000;
 
 const reading = z.object({
   id: z.uuidv7(),
-  measure: z.enum(MEASURES),
-  value: z.object({ value: z.number(), unit: z.enum(["kg", "percent", "cm"]) }),
+  measure: z.string(),
+  value: z.object({ value: z.number(), unit: z.string() }),
   takenAt: z.iso.datetime(),
   note: z.string().min(1).max(500).nullable(),
   version: z.number().int().positive(),
@@ -84,8 +85,10 @@ describe("seedPersonas", () => {
   test("every seeded reading reads back valid: within limits, not after the anchor", async () => {
     for (const key of ALL_KEYS) {
       for (const item of await allReadingsOf(key)) {
-        expect(item.value.value).toBeGreaterThanOrEqual(LIMITS[item.measure].min);
-        expect(item.value.value).toBeLessThanOrEqual(LIMITS[item.measure].max);
+        const limits = LIMITS.get(item.measure);
+        expect(limits).toBeDefined();
+        expect(item.value.value).toBeGreaterThanOrEqual(limits?.min ?? Number.NaN);
+        expect(item.value.value).toBeLessThanOrEqual(limits?.max ?? Number.NaN);
         expect(Date.parse(item.takenAt)).toBeLessThanOrEqual(ANCHOR.getTime());
         expect(Date.parse(item.updatedAt)).toBeLessThanOrEqual(ANCHOR.getTime());
       }
@@ -123,6 +126,23 @@ describe("seedPersonas", () => {
     expect((await readingsOf(PersonaKey.LongHistory, "waist")).length).toBeGreaterThan(20);
   });
 
+  test("Long history has readings of every measure spec #51 adds, height once", async () => {
+    const added = MEASURES.filter((id) => !["weight", "body-fat", "waist"].includes(id));
+    const counts = await Promise.all(
+      added.map(async (measure) => ({
+        measure,
+        count: (await readingsOf(PersonaKey.LongHistory, measure)).length,
+      })),
+    );
+
+    for (const { measure, count } of counts) {
+      expect({ measure, enough: count >= (measure === "height" ? 1 : 5) }).toEqual({
+        measure,
+        enough: true,
+      });
+    }
+  });
+
   test("Long history's edits and deletions are in history, stamped by the seed", async () => {
     const { rows } = await ctx.db.execute(
       `SELECT h.op, h.principal_kind, count(*)::int AS n
@@ -145,7 +165,7 @@ describe("seedPersonas", () => {
     expect(z.object({ n: z.number() }).parse(rows[1]).n).toBeGreaterThan(deletedCount);
   });
 
-  test("Imperial far-TZ entered its readings in pounds and inches", async () => {
+  test("Imperial far-TZ entered its readings in pounds, inches and °F", async () => {
     const { rows } = await ctx.db.execute(
       `SELECT DISTINCT measure_id, entered_unit FROM mod_biometrics.reading
         WHERE user_id = '${personaUserId(PersonaKey.ImperialFarTz)}' ORDER BY measure_id`,
@@ -153,6 +173,10 @@ describe("seedPersonas", () => {
 
     expect(rows).toEqual([
       { measure_id: "body-fat", entered_unit: "percent" },
+      { measure_id: "body-temperature", entered_unit: "fahrenheit" },
+      { measure_id: "chest", entered_unit: "in" },
+      { measure_id: "height", entered_unit: "in" },
+      { measure_id: "hips", entered_unit: "in" },
       { measure_id: "waist", entered_unit: "in" },
       { measure_id: "weight", entered_unit: "lb" },
     ]);
@@ -165,8 +189,8 @@ describe("seedPersonas", () => {
       items.filter((item) => item.measure === measure).map((item) => item.value.value);
 
     for (const measure of MEASURES) {
-      expect(valuesOf(measure)).toContain(LIMITS[measure].min);
-      expect(valuesOf(measure)).toContain(LIMITS[measure].max);
+      expect(valuesOf(measure)).toContain(LIMITS.get(measure)?.min);
+      expect(valuesOf(measure)).toContain(LIMITS.get(measure)?.max);
     }
     const local = items.map((item) => {
       const instant = new Date(item.takenAt);
