@@ -22,6 +22,7 @@ import {
 import { Check, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
+import { CollectedAtFields } from "./collected-at-fields.tsx";
 import { type Measure } from "./display.ts";
 import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
@@ -169,38 +170,7 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
                 })}
           </Button>
         </div>
-        <label className="flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            className="accent-primary size-4"
-            checked={draft.setWhen}
-            onChange={(event) => edit({ setWhen: event.target.checked })}
-          />
-          {say({
-            key: draft.setWhen
-              ? "modules.biometrics.quickLog.setTime"
-              : "modules.biometrics.quickLog.now",
-          })}
-        </label>
-        {draft.setWhen && (
-          <div className="flex flex-wrap gap-3">
-            <FormField
-              type="date"
-              className="w-48"
-              label={{ key: "modules.biometrics.quickLog.date" } satisfies BiometricsText}
-              value={draft.date}
-              error={errors.date}
-              onChange={(event) => edit({ date: event.target.value })}
-            />
-            <FormField
-              type="time"
-              className="w-40"
-              label={{ key: "modules.biometrics.quickLog.time" } satisfies BiometricsText}
-              value={draft.time}
-              onChange={(event) => edit({ time: event.target.value })}
-            />
-          </div>
-        )}
+        <CollectedAtFields value={draft} error={errors.date} onChange={edit} />
         <FormField
           label={{ key: "modules.biometrics.quickLog.note" } satisfies BiometricsText}
           value={draft.note}
