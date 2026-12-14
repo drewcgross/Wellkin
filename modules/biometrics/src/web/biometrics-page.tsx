@@ -2,7 +2,8 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { Navigate, NavLink, useParams } from "react-router";
+import { History } from "lucide-react";
+import { Link, Navigate, NavLink, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
 import { LatestReading, LatestSummary } from "./latest-reading.tsx";
@@ -52,7 +53,13 @@ export function BiometricsPage() {
         const active = measures.find(({ id }) => id === selected);
         return (
           <div className="flex flex-col gap-6">
-            <h1 className="text-3xl">{say({ key: "modules.biometrics.name" })}</h1>
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <h1 className="text-3xl">{say({ key: "modules.biometrics.name" })}</h1>
+              <Link to="/biometrics/recordings" className="inline-flex min-h-11 items-center gap-1">
+                <History aria-hidden className="size-5" />
+                {say({ key: "modules.biometrics.recordings.title" })}
+              </Link>
+            </div>
             <div className="flex flex-wrap items-start gap-8">
               <nav aria-label={say({ key: "modules.biometrics.measures" })} className="w-64">
                 <ul className="flex flex-col gap-1">
