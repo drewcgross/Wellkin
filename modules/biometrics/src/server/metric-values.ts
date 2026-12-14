@@ -10,13 +10,15 @@ import {
 import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import { type ConfiguredMeasure, metricIdOf } from "../catalogue.ts";
+import { DERIVED_MEASURES } from "../derived.ts";
+import { derivedMetricValues } from "./derived-inputs.ts";
 import { measureDefinition, reading, recording } from "./schema.ts";
 
 const METRIC_VALUES = "modules.biometrics.metricValues";
 
-/** The metrics Biometrics offers: one `level` metric per configured measure. */
+/** The metrics Biometrics offers: one `level` metric per configured and per derived measure. */
 export function biometricsMetrics(measures: readonly ConfiguredMeasure[]): MetricDeclaration[] {
-  return measures.map((measure) => ({
+  return [...measures, ...DERIVED_MEASURES].map((measure) => ({
     id: metricIdOf(measure.id),
     name: measure.nameKey,
     dimension: measure.dimension,
@@ -31,18 +33,23 @@ export function biometricsMetrics(measures: readonly ConfiguredMeasure[]): Metri
 /** `modules.biometrics.metricValues`: a measure's readings in core's metric shape. */
 export function metricValues(measures: readonly ConfiguredMeasure[]) {
   const byMetricId = new Map(measures.map((measure) => [metricIdOf(measure.id), measure]));
+  const derivedByMetricId = new Map(
+    DERIVED_MEASURES.map((measure) => [metricIdOf(measure.id), measure]),
+  );
 
   return defineCapability({
     id: METRIC_VALUES,
     kind: "query",
-    description: `Return the user's readings of a Biometrics metric (one per measure, e.g. \`modules.biometrics.weight\`) collected from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded.`,
+    description: `Return the user's readings of a Biometrics metric (one per measure, e.g. \`modules.biometrics.weight\`) collected from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. A derived measure's metric (e.g. \`modules.biometrics.bmi\`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded.`,
     input: metricValuesInput.extend({
       metricId: z
-        .enum([...byMetricId.keys()])
+        .enum([...byMetricId.keys(), ...derivedByMetricId.keys()])
         .meta({ description: "The metric id, e.g. `modules.biometrics.weight`." }),
     }),
     output: metricValuesOutput,
     async handler(ctx, { metricId, from, to, last }) {
+      const derived = derivedByMetricId.get(metricId);
+      if (derived) return derivedMetricValues(ctx, derived, { from, to, last });
       const measure = byMetricId.get(metricId);
       if (!measure) throw new Error(`Metric ${metricId} passed validation but is not configured`);
       const rows = await ctx.db

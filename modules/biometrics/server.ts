@@ -8,6 +8,7 @@ import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
 import { editReading } from "./src/server/edit-reading.ts";
 import { editRecording } from "./src/server/edit-recording.ts";
+import { getDerivedValue } from "./src/server/get-derived-value.ts";
 import { getReading } from "./src/server/get-reading.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
@@ -36,6 +37,7 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       deleteReading(measures),
       deleteRecording,
       metricValues(measures),
+      getDerivedValue,
     ],
     metrics: biometricsMetrics(measures),
     messages: biometricsMessages,

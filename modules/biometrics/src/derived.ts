@@ -1,14 +1,22 @@
 import { Dimension, type UnitOf } from "@wellkin/core";
 import type { BiometricsMessages } from "../messages.ts";
-import { type Limits, MeasureCategory, type MeasureId } from "./catalogue.ts";
+import type { Quantity } from "@wellkin/core";
+import {
+  type Limits,
+  MeasureCategory,
+  type MeasureDescription,
+  type MeasureId,
+} from "./catalogue.ts";
 
 // Derived measures (glossary; spec #51 "Derived measures"): calculated on demand from other
 // measures' readings, never stored and never recorded. There is no health classification.
 
+export type DerivedMeasureId = "bmi" | "waist-to-height" | "waist-to-hip";
+
 /** A derived measure's entry in the code catalogue. */
 export interface DerivedMeasure<D extends Dimension = Dimension> {
   /** Stable, kebab-case, distinct from every recorded measure's id. */
-  id: string;
+  id: DerivedMeasureId;
   nameKey: keyof BiometricsMessages;
   /** What the measure is, descriptively: never what a value of it means for the user. */
   descriptionKey: keyof BiometricsMessages;
@@ -87,7 +95,7 @@ export const DERIVED_MEASURES: readonly AnyDerivedMeasure[] = [
   }),
 ];
 
-const DERIVED_IDS = new Set(DERIVED_MEASURES.map(({ id }) => id));
+const DERIVED_IDS = new Set<string>(DERIVED_MEASURES.map(({ id }) => id));
 
 /** The derived measure with `id`, if it is one. */
 export function derivedMeasureOf(id: string): AnyDerivedMeasure | undefined {
@@ -100,6 +108,36 @@ export function derivedMeasureOf(id: string): AnyDerivedMeasure | undefined {
  */
 export function isRecordable(measureId: string): boolean {
   return !DERIVED_IDS.has(measureId);
+}
+
+/**
+ * How `listMeasures` tells recorded and derived measures apart: whether readings of it can be
+ * recorded, and the measures it is calculated from (none for a recorded measure).
+ */
+export interface Derivation {
+  recordable: boolean;
+  inputs: MeasureId[];
+}
+
+/** A recorded measure's derivation: recordable, from nothing. */
+export const RECORDED: Readonly<Derivation> = { recordable: true, inputs: [] };
+
+/** How `listMeasures` describes a derived measure: as a recorded one, plus its inputs. */
+export function describeDerivedMeasure(
+  entry: AnyDerivedMeasure,
+): Omit<MeasureDescription, "id"> & Derivation & { id: DerivedMeasureId } {
+  const inCanonical = (value: number): Quantity => ({ value, unit: entry.canonicalUnit });
+  return {
+    id: entry.id,
+    nameKey: entry.nameKey,
+    dimension: entry.dimension,
+    canonicalUnit: entry.canonicalUnit,
+    precision: entry.precision,
+    limits: { min: inCanonical(entry.limits.min), max: inCanonical(entry.limits.max) },
+    minChartSpan: inCanonical(entry.minChartSpan),
+    recordable: false,
+    inputs: [...entry.inputs],
+  };
 }
 
 /** An input's reading: its value in the input's canonical unit and its recording's time. */

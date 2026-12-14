@@ -92,6 +92,10 @@ describe("the expanded standard catalogue", () => {
       "modules.biometrics.resting-respiratory-rate breaths-per-min",
       "modules.biometrics.blood-oxygen-saturation percent",
       "modules.biometrics.body-temperature celsius",
+      // Then the derived measures' (derived-measures.int.test.ts).
+      "modules.biometrics.bmi kg-per-m2",
+      "modules.biometrics.waist-to-height ratio",
+      "modules.biometrics.waist-to-hip ratio",
     ]);
   });
 

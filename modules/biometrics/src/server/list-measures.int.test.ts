@@ -8,7 +8,7 @@ const ctx = await createTestContext({ modules: [biometricsServer] });
 const LIST_MEASURES = "modules.biometrics.listMeasures";
 
 describe("modules.biometrics.listMeasures", () => {
-  test("lists the catalogue's measures in catalogue order, values in canonical units", async () => {
+  test("lists the catalogue's measures in catalogue order, then the derived ones, values in canonical units", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke(LIST_MEASURES, {}, ctx.as.user(user.id));
@@ -39,6 +39,9 @@ describe("modules.biometrics.listMeasures", () => {
       "resting-respiratory-rate",
       "blood-oxygen-saturation",
       "body-temperature",
+      "bmi",
+      "waist-to-height",
+      "waist-to-hip",
     ]);
     expect(result.value).toMatchObject({
       items: expect.arrayContaining([
@@ -50,6 +53,8 @@ describe("modules.biometrics.listMeasures", () => {
           precision: { kg: 0.1, lb: 0.1 },
           limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
           minChartSpan: { value: 2, unit: "kg" },
+          recordable: true,
+          inputs: [],
         },
         {
           id: "body-temperature",
@@ -59,6 +64,8 @@ describe("modules.biometrics.listMeasures", () => {
           precision: { celsius: 0.1, fahrenheit: 0.1 },
           limits: { min: { value: 30, unit: "celsius" }, max: { value: 45, unit: "celsius" } },
           minChartSpan: { value: 1, unit: "celsius" },
+          recordable: true,
+          inputs: [],
         },
       ]),
     });
