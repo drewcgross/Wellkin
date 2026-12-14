@@ -3,12 +3,21 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
+import { z } from "zod";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { checkInOf, measureList, providedCheckIns, readingOf, recordingOf } from "../../seed.ts";
+import {
+  checkInOf,
+  measureList,
+  metricPointsOf,
+  providedCheckIns,
+  readingOf,
+  readingPage,
+  recordingOf,
+} from "../../seed.ts";
 import { OverviewPage } from "./overview-page.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
@@ -49,6 +58,8 @@ type Recording = ReturnType<typeof recordingOf>;
 
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 
+const listBody = z.object({ measure: z.string() });
+
 const provided = providedCheckIns();
 const [daily, weekly] = provided;
 
@@ -59,8 +70,19 @@ function api({
   checkIns?: ReturnType<typeof providedCheckIns>;
   recordings?: Recording[];
 }) {
+  const readings = recordings.flatMap(({ readings: inRecording }) => inRecording);
+  const recorded = [...new Set(readings.map(({ measure }) => measure))];
   return [
-    http.post(`${API}/listMeasures`, () => ok(measureList())),
+    http.post(`${API}/listMeasures`, () => ok(measureList({}, recorded))),
+    // The latest reading of each recorded measure, for its card; no trends.
+    http.post(`${API}/listReadings`, async ({ request }) => {
+      const { measure } = listBody.parse(await request.json());
+      const newest = readings
+        .filter((reading) => reading.measure === measure)
+        .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt));
+      return ok(readingPage(...newest.slice(0, 1)));
+    }),
+    http.post(`${API}/metricValues`, () => ok(metricPointsOf())),
     http.post(PREFS_GET, () => ok(prefs)),
     http.post(`${API}/listCheckIns`, () => ok({ items: checkIns })),
     http.post(`${API}/listRecordings`, () => ok({ items: recordings, nextCursor: null })),
@@ -99,7 +121,46 @@ export const WithCheckInsAndRecordings = meta.story({
   },
 });
 
-export const CheckInCards = meta.story({
+// The sections in the order the user needs them: the invitation, their measures, their check-ins,
+// then what they recorded.
+export const SectionOrder = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("region", { name: "Your measures" });
+    await expect(
+      canvas.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(["Ready to check in?", "Your measures", "Your check-ins", "Recent recordings"]);
+  },
+});
+
+// On a wide screen the measure cards sit two to a row.
+export const MeasureCardsTwoWide = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={{ width: 1024 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measures" });
+    const tops = within(cards)
+      .getAllByRole("listitem")
+      .map((card) => Math.round(card.getBoundingClientRect().top));
+    // Three cards: two on the first row, the third below them.
+    await expect(tops).toHaveLength(3);
+    await expect(tops[1]).toBe(tops[0]);
+    await expect(tops[2]).toBeGreaterThan(tops[0] ?? 0);
+  },
+});
+
+// Each check-in is a compact pill, its name over its measures, and the whole pill starts it.
+export const CheckInPills = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api({ recordings: [morningWeighIn] }));
   },
@@ -110,11 +171,18 @@ export const CheckInCards = meta.story({
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(["Daily check-in", "Weekly check-in", "Recovery check-in"]);
-    const members = within(checkIns).getByRole("list", { name: "Measures in Daily check-in" });
-    await expect(within(members).getByText("Weight")).toBeVisible();
+    const weeklyPill = within(checkIns).getByRole("link", { name: /^Weekly check-in/ });
+    await expect(weeklyPill).toHaveAttribute("href", `/biometrics?checkIn=${weekly?.id ?? ""}`);
+    // The pill holds the check-in's name and, as its description, its measures; no Start button.
     await expect(
-      within(checkIns).getByRole("link", { name: "Start Weekly check-in" }),
-    ).toHaveAttribute("href", `/biometrics?checkIn=${weekly?.id ?? ""}`);
+      within(weeklyPill).getByRole("heading", { level: 3, name: "Weekly check-in" }),
+    ).toBeVisible();
+    await expect(weeklyPill).toHaveTextContent("Weight, Body fat, Waist, Hips");
+    await expect(within(checkIns).queryByText("Start", { exact: true })).toBeNull();
+    // The check-ins are managed on their own tab.
+    await expect(
+      within(checkIns).getByRole("link", { name: "Check-ins & tracking groups" }),
+    ).toHaveAttribute("href", "/biometrics/check-ins");
   },
 });
 
@@ -215,7 +283,7 @@ export const LoadFailed = meta.story({
   },
 });
 
-// On a phone every section fits the width: nothing scrolls sideways.
+// On a phone every section fits the width, nothing scrolls sideways, and the measure cards stack.
 export const Narrow = meta.story({
   decorators: [
     (Story) => (
@@ -229,6 +297,7 @@ export const Narrow = meta.story({
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("region", { name: "Recent recordings" });
+    const measures = await canvas.findByRole("region", { name: "Your measures" });
     const phone = canvas.getByTestId("phone");
     const { right } = phone.getBoundingClientRect();
     const overflowing = [...phone.querySelectorAll("*")].filter(
@@ -236,5 +305,10 @@ export const Narrow = meta.story({
     );
     await expect(overflowing).toEqual([]);
     await expect(phone.scrollWidth).toBeLessThanOrEqual(phone.clientWidth);
+    const tops = within(measures)
+      .getAllByRole("listitem")
+      .map((card) => card.getBoundingClientRect().top);
+    await expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+    await expect(new Set(tops).size).toBe(tops.length);
   },
 });
