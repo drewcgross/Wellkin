@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, recordFromDetail } from "./biometrics.ts";
+import { biometricsTab, readingRows, recordFromDetail } from "./biometrics.ts";
 
 // A user makes a measure of their own, records it and reviews its history like any other, and adds
 // it to a check-in and a tracking group. Custom measures cannot be deleted and specs share Nova's
@@ -33,7 +33,7 @@ test.describe("custom measure", () => {
 
     await recordFromDetail(page, "Glasses of water", "6", { note: "Hot day" });
     const readings = detail.getByRole("region", { name: "Readings" });
-    await expect(readings.getByRole("listitem")).toHaveText([/^6\s*Hot day$/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}6\s*Hot day$/]);
     // Checked once the toast has faded in, so its contrast is measured at full opacity.
     await expect(
       page
@@ -58,9 +58,9 @@ test.describe("custom measure", () => {
     await edit.getByRole("button", { name: "Save changes" }).click();
 
     const renamed = page.getByRole("region", { name: "Water (glasses)" });
-    await expect(
-      renamed.getByRole("region", { name: "Readings" }).getByRole("listitem"),
-    ).toHaveText([/^6\s*Hot day$/]);
+    await expect(readingRows(renamed.getByRole("region", { name: "Readings" }))).toHaveText([
+      /\d{4}6\s*Hot day$/,
+    ]);
     await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("article").filter({ hasText: "Hot day" })).toContainText(
       /Water \(glasses\)\s*6/,

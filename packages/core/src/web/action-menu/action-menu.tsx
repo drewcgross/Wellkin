@@ -21,7 +21,8 @@ export interface ActionMenuProps {
 
 /**
  * A ⋯ button opening a menu of actions on one thing. Enter, Space or ↓ opens it on the first
- * item, arrows move, Enter chooses, and Esc closes it with focus back on the button.
+ * item, arrows move, Enter chooses, and Esc closes it with focus back on the button. The menu
+ * renders in place (not in a portal), so it stays inside the page's landmarks.
  */
 export function ActionMenu({ label, items, ref, className }: ActionMenuProps) {
   const text = useText();
@@ -37,23 +38,21 @@ export function ActionMenu({ label, items, ref, className }: ActionMenuProps) {
       >
         <Ellipsis aria-hidden className="size-5" />
       </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={4}
-          className="border-border bg-surface text-text flex min-w-40 flex-col rounded-lg border p-1 shadow-lg"
-        >
-          {items.map((item) => (
-            <DropdownMenu.Item
-              key={item.label.key}
-              onSelect={item.onSelect}
-              className="data-highlighted:bg-selected/50 flex min-h-11 cursor-pointer items-center rounded-md px-3"
-            >
-              {text(item.label)}
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
+      <DropdownMenu.Content
+        align="end"
+        sideOffset={4}
+        className="border-border bg-surface text-text flex min-w-40 flex-col rounded-lg border p-1 shadow-lg"
+      >
+        {items.map((item) => (
+          <DropdownMenu.Item
+            key={item.label.key}
+            onSelect={item.onSelect}
+            className="data-highlighted:bg-selected/50 flex min-h-11 cursor-pointer items-center rounded-md px-3"
+          >
+            {text(item.label)}
+          </DropdownMenu.Item>
+        ))}
+      </DropdownMenu.Content>
     </DropdownMenu.Root>
   );
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, readingRows } from "./biometrics.ts";
 
 // Each seeded persona's data loads: Home greets them and Biometrics shows their latest weight.
 const personas = [
@@ -34,7 +34,7 @@ test.describe("the dashboard loads for each persona", () => {
         await expect(detail.getByText(/^Latest, /)).toBeVisible();
         await expect(detail.getByText(weight).first()).toBeVisible();
         await expect(
-          detail.getByRole("region", { name: "Readings" }).getByRole("listitem").first(),
+          readingRows(detail.getByRole("region", { name: "Readings" })).first(),
         ).toBeVisible();
       }
       await expectNoAxeViolations(page);

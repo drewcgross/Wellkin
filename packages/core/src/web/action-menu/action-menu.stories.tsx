@@ -23,7 +23,7 @@ const meta = preview.meta({
   },
 });
 
-// The menu portals to document.body, outside the story canvas, so it is queried via `screen`.
+// Queried via `screen`: the menu is not a descendant of the trigger.
 export const Default = meta.story({
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole("button", { name: "Actions for 81.6 kg" });
