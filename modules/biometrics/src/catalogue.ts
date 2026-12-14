@@ -18,6 +18,8 @@ export const MeasureCategory = {
   Cardiovascular: "cardiovascular",
   Respiratory: "respiratory",
   GeneralPhysiological: "general-physiological",
+  /** Calculated from other measures (`derived.ts`); never recorded. */
+  Derived: "derived",
 } as const;
 export type MeasureCategory = (typeof MeasureCategory)[keyof typeof MeasureCategory];
 

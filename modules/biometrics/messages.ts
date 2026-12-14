@@ -52,12 +52,22 @@ export const biometricsMessages = {
     "How much of your blood's capacity to carry oxygen is in use.",
   "modules.biometrics.measure.body-temperature": "Body temperature",
   "modules.biometrics.measure.body-temperature.description": "The temperature of your body.",
+  "modules.biometrics.measure.bmi": "BMI",
+  "modules.biometrics.measure.bmi.description":
+    "Body mass index: your weight in kilograms divided by the square of your height in metres.",
+  "modules.biometrics.measure.waist-to-height": "Waist-to-height ratio",
+  "modules.biometrics.measure.waist-to-height.description":
+    "Your waist circumference divided by your height.",
+  "modules.biometrics.measure.waist-to-hip": "Waist-to-hip ratio",
+  "modules.biometrics.measure.waist-to-hip.description":
+    "Your waist circumference divided by your hip circumference.",
   "modules.biometrics.category.general": "General",
   "modules.biometrics.category.body-circumference": "Body circumference",
   "modules.biometrics.category.body-composition": "Body composition",
   "modules.biometrics.category.cardiovascular": "Cardiovascular",
   "modules.biometrics.category.respiratory": "Respiratory",
   "modules.biometrics.category.general-physiological": "General physiological",
+  "modules.biometrics.category.derived": "Derived",
   "modules.biometrics.latest": "Latest, {date}",
   "modules.biometrics.noReadings": "No readings yet",
   "modules.biometrics.card.noRecent": "No readings in the last 90 days",
