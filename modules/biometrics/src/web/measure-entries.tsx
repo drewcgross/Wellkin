@@ -1,0 +1,158 @@
+import { type DescriptorOf, quantityDisplay, type UnitSystem } from "@wellkin/core";
+import { Button, type FieldErrors, FormField, useText } from "@wellkin/core/web";
+import { CircleAlert, Plus, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import type { BiometricsMessages } from "../../messages.ts";
+import type { Measure } from "./display.ts";
+import { type Draft, valueField } from "./recording-draft.ts";
+
+type BiometricsText = DescriptorOf<BiometricsMessages>;
+type Entries = Draft["entries"];
+
+export interface MeasureEntriesProps {
+  measures: readonly Measure[];
+  unitSystem: UnitSystem;
+  entries: Entries;
+  /** Each value's error, keyed by `valueField(measure)`. */
+  errors: FieldErrors;
+  /** An error about the measures as a whole, e.g. that no value is filled in. */
+  error: FieldErrors[string];
+  onChange: (entries: Entries) => void;
+}
+
+/**
+ * The recording form's measures: a value field for each measure added, in the user's unit, each
+ * removable, and a picker to add any measure not yet in the form.
+ */
+export function MeasureEntries({
+  measures,
+  unitSystem,
+  entries,
+  errors,
+  error,
+  onChange,
+}: MeasureEntriesProps) {
+  const text = useText();
+  const say = (descriptor: BiometricsText) => text(descriptor);
+  const id = useId();
+  const nameOf = (measure: Measure) => text({ key: measure.nameKey });
+  const available = measures.filter(({ id: measureId }) =>
+    entries.every((entry) => entry.measure !== measureId),
+  );
+  const [picked, setPicked] = useState<string>("");
+  const choice = available.find(({ id: measureId }) => measureId === picked) ?? available[0];
+  const pickerRef = useRef<HTMLSelectElement>(null);
+  // The measure just added, whose value field takes focus once it renders.
+  const focusNext = useRef<string | null>(null);
+
+  const add = () => {
+    if (!choice) return;
+    focusNext.current = choice.id;
+    setPicked("");
+    onChange([...entries, { measure: choice.id, value: "" }]);
+  };
+
+  const remove = (measureId: Measure["id"]) => {
+    onChange(entries.filter((entry) => entry.measure !== measureId));
+    pickerRef.current?.focus();
+  };
+
+  return (
+    <fieldset
+      aria-describedby={[`${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ")}
+      className="flex flex-col gap-4"
+    >
+      <legend className="mb-1 text-lg font-semibold">
+        {say({ key: "modules.biometrics.recording.measures" })}
+      </legend>
+      <p id={`${id}-hint`} className="text-text-muted text-sm">
+        {say({
+          key:
+            entries.length === 0
+              ? "modules.biometrics.recording.empty"
+              : "modules.biometrics.recording.hint",
+        })}
+      </p>
+      {entries.length > 0 && (
+        <ul className="flex flex-col gap-3">
+          {entries.map((entry) => {
+            const measure = measures.find(({ id: measureId }) => measureId === entry.measure);
+            if (!measure) return null;
+            const display = quantityDisplay(measure, unitSystem);
+            return (
+              <li key={measure.id} className="flex items-start gap-3">
+                <FormField
+                  ref={(input) => {
+                    if (input && focusNext.current === measure.id) {
+                      focusNext.current = null;
+                      input.focus();
+                    }
+                  }}
+                  className="w-48"
+                  label={{ key: measure.nameKey }}
+                  unit={display.symbol}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={entry.value}
+                  error={errors[valueField(measure.id)]}
+                  onChange={(event) =>
+                    onChange(
+                      entries.map((other) =>
+                        other.measure === measure.id
+                          ? { ...other, value: event.target.value }
+                          : other,
+                      ),
+                    )
+                  }
+                />
+                <Button
+                  variant="secondary"
+                  className="mt-7 px-0"
+                  aria-label={say({
+                    key: "modules.biometrics.recording.remove",
+                    values: { measure: nameOf(measure) },
+                  })}
+                  onClick={() => remove(measure.id)}
+                >
+                  <X aria-hidden className="size-5" />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {available.length > 0 && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-add`} className="font-semibold">
+              {say({ key: "modules.biometrics.recording.addMeasure" })}
+            </label>
+            <select
+              id={`${id}-add`}
+              ref={pickerRef}
+              className="border-border-strong bg-surface text-text min-h-11 w-48 rounded-lg border px-3"
+              value={choice?.id ?? ""}
+              onChange={(event) => setPicked(event.target.value)}
+            >
+              {available.map((measure) => (
+                <option key={measure.id} value={measure.id}>
+                  {nameOf(measure)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button variant="secondary" onClick={add}>
+            <Plus aria-hidden className="size-5" />
+            {say({ key: "modules.biometrics.recording.add" })}
+          </Button>
+        </div>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="text-error flex items-start gap-1 text-sm font-semibold">
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {text(error)}
+        </p>
+      )}
+    </fieldset>
+  );
+}
