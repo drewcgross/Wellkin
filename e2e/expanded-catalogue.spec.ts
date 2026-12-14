@@ -17,7 +17,8 @@ test.describe("expanded standard catalogue", () => {
     await form.getByRole("button", { name: "Log reading" }).click();
 
     await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
-    await expect(detail.getByText("118 mmHg", { exact: true })).toHaveCount(2);
+    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
+    await expect(detail.getByText("118 mmHg", { exact: true }).first()).toBeVisible();
     const chart = detail.getByRole("region", { name: "Over time" });
     await expect(chart.getByRole("definition").first()).toHaveText(/^118 mmHg on /);
     await expect(
@@ -56,7 +57,8 @@ test.describe("expanded standard catalogue", () => {
     await form.getByRole("button", { name: "Log reading" }).click();
 
     await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
-    await expect(detail.getByText("99.1°F", { exact: true })).toHaveCount(2);
+    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
+    await expect(detail.getByText("99.1°F", { exact: true }).first()).toBeVisible();
     await expectNoAxeViolations(page);
   });
 

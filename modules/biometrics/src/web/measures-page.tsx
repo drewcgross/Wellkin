@@ -2,18 +2,14 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { ChevronLeft, Pencil } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
-import { DerivedDetail } from "./derived-value.tsx";
-import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
-import { LatestReading } from "./latest-reading.tsx";
+import type { Measure } from "./display.ts";
+import { MeasureDetail } from "./measure-detail.tsx";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 import { measuresQuery } from "./measures-query.ts";
-import { OverTime } from "./over-time.tsx";
-import { QuickLog } from "./quick-log.tsx";
-import { ReadingsByDay } from "./readings-by-day.tsx";
-import { editMeasurePath, MEASURES_PATH, measurePath, TRACKING_GROUP_PARAM } from "./paths.ts";
+import { MEASURES_PATH, measurePath, TRACKING_GROUP_PARAM } from "./paths.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 
@@ -87,10 +83,7 @@ export function MeasuresPage() {
                 </p>
               )}
               {active && (
-                <section
-                  aria-labelledby="measure-detail"
-                  className="flex min-w-0 flex-1 flex-col gap-6"
-                >
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <Link
                     to={MEASURES_PATH}
                     className="inline-flex min-h-11 items-center gap-1 self-start @3xl:hidden"
@@ -98,45 +91,8 @@ export function MeasuresPage() {
                     <ChevronLeft aria-hidden className="size-4" />
                     {say({ key: "modules.biometrics.measures.backToList" })}
                   </Link>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <h2 id="measure-detail" className="text-text-strong text-2xl">
-                        {text(measureName(active))}
-                      </h2>
-                      {active.origin === "custom" && (
-                        <Link
-                          to={editMeasurePath(active.id)}
-                          className="inline-flex min-h-11 items-center gap-1"
-                        >
-                          <Pencil aria-hidden className="size-4" />
-                          {say({ key: "modules.biometrics.customMeasure.edit" })}
-                        </Link>
-                      )}
-                    </div>
-                    {(active.origin === "standard" || active.description !== "") && (
-                      <p className="text-text-muted">{text(measureDescription(active))}</p>
-                    )}
-                  </div>
-                  {isDerived(active) ? (
-                    <DerivedDetail
-                      key={active.id}
-                      measure={active}
-                      prefs={prefs}
-                      measures={measures}
-                    />
-                  ) : (
-                    isRecorded(active) && (
-                      <>
-                        <LatestReading measure={active} prefs={prefs} />
-                        {/* Keyed so switching measure starts a fresh draft. */}
-                        <QuickLog key={active.id} measure={active} prefs={prefs} />
-                        {/* Keyed so switching measure resets the range to 3M. */}
-                        <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
-                        <ReadingsByDay measure={active} prefs={prefs} />
-                      </>
-                    )
-                  )}
-                </section>
+                  <MeasureDetail measure={active} measures={measures} prefs={prefs} />
+                </div>
               )}
             </div>
           </div>
