@@ -48,6 +48,7 @@ describe("formatQuantity", () => {
     [{ value: 98.24, unit: "fahrenheit" }, 0.1, "98.2°F"],
     [{ value: 3, unit: "count" }, 1, "3"],
     [{ value: 1200, unit: "count" }, 1, "1,200"],
+    [{ value: 7, unit: "scale:0-10" }, 1, "7"],
   ] as const)("writes %o at step %d as %s", (quantity, step, text) => {
     expect(formatQuantity(quantity, step)).toBe(text);
   });
@@ -67,6 +68,7 @@ describe("unitSymbol", () => {
     ["celsius", "°C"],
     ["fahrenheit", "°F"],
     ["count", ""],
+    ["scale:0-10", ""],
   ] as const)("writes %s as %s", (unit, symbol) => {
     expect(unitSymbol(unit)).toBe(symbol);
   });

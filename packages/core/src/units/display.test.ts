@@ -48,4 +48,18 @@ describe("quantityDisplay", () => {
       expect(display.step).toBe(1);
     }
   });
+
+  test("shows a scale's values in its own unit, as whole numbers, with its bounds", () => {
+    const display = quantityDisplay({ dimension: null, canonicalUnit: "scale:0-10" }, "imperial");
+    expect(display.unit).toBe("scale:0-10");
+    expect(display.step).toBe(1);
+    expect(display.symbol).toBe("");
+    expect(display.bounds).toEqual({ min: 0, max: 10 });
+    expect(display.convert({ value: 7, unit: "scale:0-10" })).toBe(7);
+    expect(display.format({ value: 7, unit: "scale:0-10" })).toBe("7");
+  });
+
+  test("a quantity has no bounds", () => {
+    expect(quantityDisplay({ dimension: "mass", precision: {} }, "metric").bounds).toBeNull();
+  });
 });

@@ -25,7 +25,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { Direction, GoalState } from "../goal-terms.ts";
-import { type GoalMetric, isQuantityMetric, type Prefs } from "./display.ts";
+import { type GoalMetric, type Prefs } from "./display.ts";
 import {
   checkDraft,
   type CreateGoalInput,
@@ -67,13 +67,11 @@ export function NewGoalPage() {
     latests.every((q) => q.isSuccess)
   ) {
     const activeGoalOf = new Map(active.data.items.map((goal) => [goal.metricId, goal.id]));
-    const offered = metrics.data.items
-      .map((metric, index) => ({
-        ...metric,
-        latest: latests[index]?.data ?? null,
-        activeGoalId: activeGoalOf.get(metric.id) ?? null,
-      }))
-      .filter(isQuantityMetric);
+    const offered = metrics.data.items.map((metric, index) => ({
+      ...metric,
+      latest: latests[index]?.data ?? null,
+      activeGoalId: activeGoalOf.get(metric.id) ?? null,
+    }));
     page = { status: "success", data: { metrics: offered, prefs: prefs.data }, refetch };
   } else {
     page = { status: queries.some((query) => query.isError) ? "error" : "pending", refetch };
@@ -209,7 +207,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
               className="w-48"
               label={{ key: "modules.goals.new.target" } satisfies GoalsText}
               unit={display.symbol}
-              inputMode="decimal"
+              inputMode={display.bounds ? "numeric" : "decimal"}
               autoComplete="off"
               value={draft.target}
               error={errors.target}

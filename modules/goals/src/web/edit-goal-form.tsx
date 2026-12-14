@@ -114,7 +114,7 @@ export function EditGoalForm({ goal, metric, display, prefs }: EditGoalFormProps
           className="w-48"
           label={{ key: "modules.goals.new.target" } satisfies GoalsText}
           unit={display.symbol}
-          inputMode="decimal"
+          inputMode={display.bounds ? "numeric" : "decimal"}
           autoComplete="off"
           value={draft.target}
           error={errors.target}

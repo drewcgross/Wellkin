@@ -24,7 +24,13 @@ import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { CollectedAtFields } from "./collected-at-fields.tsx";
 import { type Measure } from "./display.ts";
-import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
+import {
+  checkNote,
+  checkValue,
+  onFormFields,
+  readingRuleMessages,
+  valueInput,
+} from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -150,8 +156,7 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
           <FormField
             className="w-48"
             label={{ key: measure.nameKey }}
-            unit={display.symbol}
-            inputMode="decimal"
+            {...valueInput(measure, display, text)}
             autoComplete="off"
             value={draft.value}
             error={errors.value}

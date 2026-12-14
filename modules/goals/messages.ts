@@ -63,6 +63,7 @@ export const goalsMessages = {
   "modules.goals.new.chooseDirection": "Choose a direction.",
   "modules.goals.new.enterNumber": "Enter a number.",
   "modules.goals.new.outsideLimits": "Enter a target from {min} to {max}.",
+  "modules.goals.new.outsideScale": "Enter a whole number from {min} to {max}.",
   "modules.goals.new.inPast": "Choose today or a later date.",
   "modules.goals.new.noMeasures": "No measures can take a goal right now.",
   "modules.goals.detail.eyebrow.active": "{measure} goal · Active",

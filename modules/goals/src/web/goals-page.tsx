@@ -10,7 +10,7 @@ import { GoalRow, targetText } from "./goal-row.tsx";
 import { goalsQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
-type Metric = Pick<ListedMetric, "id" | "name" | "dimension" | "precision">;
+type Metric = Pick<ListedMetric, "id" | "name" | "dimension" | "canonicalUnit" | "precision">;
 
 interface GoalsPageData {
   active: Goal[];

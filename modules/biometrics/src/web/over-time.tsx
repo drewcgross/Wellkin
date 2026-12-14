@@ -21,6 +21,7 @@ import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure } from "./display.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
+import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -57,11 +58,22 @@ export function OverTime({ measure, prefs }: OverTimeProps) {
   }
 
   const display = quantityDisplay(measure, prefs.unitSystem);
+  const label = (key: string | null | undefined) => (key ? text({ key }) : undefined);
   const scale: ChartScale = {
     unit: display.unit,
     step: display.step,
     minSpan: measure.minChartSpan,
+    // A scale's y-axis is fixed to its bounds, each end labelled with what it means.
+    bounds: measure.scale
+      ? {
+          min: measure.scale.min,
+          max: measure.scale.max,
+          lowLabel: label(measure.scale.lowLabelKey),
+          highLabel: label(measure.scale.highLabelKey),
+        }
+      : undefined,
   };
+  const { hint: ends } = valueInput(measure, display, text);
   // A reading may be up to five minutes ahead of this device's clock.
   const lastTaken = points.data?.at(-1)?.takenAt;
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
@@ -97,6 +109,7 @@ export function OverTime({ measure, prefs }: OverTimeProps) {
       ) : (
         <>
           <TimeSeriesChart points={points.data} {...chart} />
+          {ends && <p className="text-text-muted text-sm">{text(ends)}</p>}
           <ChartSummary points={points.data} range={range} {...chart} />
         </>
       )}
