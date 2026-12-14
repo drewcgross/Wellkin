@@ -211,13 +211,17 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. */
+  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category. For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. Listing a measure never means it is recommended. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
     output: {
       items: {
         id: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
+        origin: "standard" | "custom";
+        category: "general" | "body-circumference" | "body-composition" | "cardiovascular" | "respiratory" | "general-physiological";
         nameKey: string;
+        descriptionKey: string;
+        hasReadings: boolean;
         dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
         canonicalUnit: string;
         precision: {

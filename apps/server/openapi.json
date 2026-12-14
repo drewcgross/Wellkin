@@ -563,7 +563,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit.",
+        "description": "List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category. For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. Listing a measure never means it is recommended.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -626,9 +626,36 @@
                                 ],
                                 "description": "Stable measure id, e.g. `body-fat`."
                               },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "standard",
+                                  "custom"
+                                ],
+                                "description": "`standard` for a catalogue measure, `custom` for one the user made."
+                              },
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "general",
+                                  "body-circumference",
+                                  "body-composition",
+                                  "cardiovascular",
+                                  "respiratory",
+                                  "general-physiological"
+                                ]
+                              },
                               "nameKey": {
                                 "type": "string",
                                 "description": "UI text catalogue key of the measure's name."
+                              },
+                              "descriptionKey": {
+                                "type": "string",
+                                "description": "UI text catalogue key of what the measure is."
+                              },
+                              "hasReadings": {
+                                "type": "boolean",
+                                "description": "Whether the user has a reading of the measure (deleted ones aside)."
                               },
                               "dimension": {
                                 "type": "string",
@@ -712,7 +739,11 @@
                             },
                             "required": [
                               "id",
+                              "origin",
+                              "category",
                               "nameKey",
+                              "descriptionKey",
+                              "hasReadings",
                               "dimension",
                               "canonicalUnit",
                               "precision",

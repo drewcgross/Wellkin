@@ -6,6 +6,36 @@ import { biometricsServer, createBiometricsServer } from "../../server.ts";
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
 const LIST_MEASURES = "modules.biometrics.listMeasures";
+const RECORD = "modules.biometrics.recordReadings";
+const DELETE_READING = "modules.biometrics.deleteReading";
+
+const listed = z.object({
+  items: z.array(z.object({ id: z.string(), hasReadings: z.boolean() })),
+});
+
+async function measuresOf(userId: string) {
+  const result = await ctx.dispatcher.invoke(LIST_MEASURES, {}, ctx.as.user(userId));
+  if (!result.ok) throw new Error(`listMeasures failed: ${result.error.code}`);
+  return listed.parse(result.value).items;
+}
+
+const withReadings = async (userId: string) =>
+  (await measuresOf(userId)).filter(({ hasReadings }) => hasReadings).map(({ id }) => id);
+
+async function record(userId: string, ...measures: [string, number, string][]) {
+  const readings = measures.map(([measure, value, unit]) => ({
+    id: ctx.ids.next(),
+    measure,
+    value: { value, unit },
+  }));
+  const result = await ctx.dispatcher.invoke(
+    RECORD,
+    { id: ctx.ids.next(), takenAt: "2026-03-01T07:15:00.000Z", readings },
+    ctx.as.user(userId),
+  );
+  if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
+  return readings;
+}
 
 describe("modules.biometrics.listMeasures", () => {
   test("lists the catalogue's measures in catalogue order, values in canonical units", async () => {
@@ -44,7 +74,11 @@ describe("modules.biometrics.listMeasures", () => {
       items: expect.arrayContaining([
         {
           id: "weight",
+          origin: "standard",
+          category: "general",
           nameKey: "modules.biometrics.measure.weight",
+          descriptionKey: "modules.biometrics.measure.weight.description",
+          hasReadings: false,
           dimension: "mass",
           canonicalUnit: "kg",
           precision: { kg: 0.1, lb: 0.1 },
@@ -53,7 +87,11 @@ describe("modules.biometrics.listMeasures", () => {
         },
         {
           id: "body-temperature",
+          origin: "standard",
+          category: "general-physiological",
           nameKey: "modules.biometrics.measure.body-temperature",
+          descriptionKey: "modules.biometrics.measure.body-temperature.description",
+          hasReadings: false,
           dimension: "temperature",
           canonicalUnit: "celsius",
           precision: { celsius: 0.1, fahrenheit: 0.1 },
@@ -62,6 +100,37 @@ describe("modules.biometrics.listMeasures", () => {
         },
       ]),
     });
+  });
+
+  test("flags the measures the caller has a live reading of", async () => {
+    const user = await ctx.createUser();
+
+    await record(user.id, ["waist", 84, "cm"], ["resting-heart-rate", 58, "bpm"]);
+
+    expect(await withReadings(user.id)).toEqual(["waist", "resting-heart-rate"]);
+  });
+
+  test("never counts another user's readings", async () => {
+    const owner = await ctx.createUser();
+    const other = await ctx.createUser();
+
+    await record(owner.id, ["weight", 82.4, "kg"]);
+
+    expect(await withReadings(other.id)).toEqual([]);
+  });
+
+  test("clears the flag once the measure's last reading is deleted", async () => {
+    const user = await ctx.createUser();
+    const [neck] = await record(user.id, ["neck", 38, "cm"], ["chest", 100, "cm"]);
+
+    const deleted = await ctx.dispatcher.invoke(
+      DELETE_READING,
+      { id: neck?.id, expectedVersion: 1 },
+      ctx.as.user(user.id),
+    );
+
+    expect(deleted).toMatchObject({ ok: true });
+    expect(await withReadings(user.id)).toEqual(["chest"]);
   });
 
   test("rejects input it does not declare as invalid_input", async () => {
