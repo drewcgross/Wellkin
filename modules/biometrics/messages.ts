@@ -54,6 +54,38 @@ export const biometricsMessages = {
   "modules.biometrics.checkIn.daily": "Daily check-in",
   "modules.biometrics.checkIn.weekly": "Weekly check-in",
   "modules.biometrics.checkIn.recovery": "Recovery check-in",
+  "modules.biometrics.checkIns.action": "Check in",
+  "modules.biometrics.checkIns.title": "Check-ins",
+  "modules.biometrics.checkIns.intro":
+    "Sets of measures you record together. Use one whenever you like and fill in only what you have.",
+  "modules.biometrics.checkIns.empty":
+    "You have no check-ins. Create one to record several measures together.",
+  "modules.biometrics.checkIns.new": "New check-in",
+  "modules.biometrics.checkIns.editTitle": "Edit check-in",
+  "modules.biometrics.checkIns.start": "Start",
+  "modules.biometrics.checkIns.startNamed": "Start {name}",
+  "modules.biometrics.checkIns.edit": "Edit",
+  "modules.biometrics.checkIns.editNamed": "Edit {name}",
+  "modules.biometrics.checkIns.moveUp": "Move {name} up",
+  "modules.biometrics.checkIns.moveDown": "Move {name} down",
+  "modules.biometrics.checkIns.delete": "Delete",
+  "modules.biometrics.checkIns.deleteNamed": "Delete {name}",
+  "modules.biometrics.checkIns.deleteTitle": "Delete {name}?",
+  "modules.biometrics.checkIns.deleteDescription":
+    "Recordings you made with it stay as they are. This can't be undone.",
+  "modules.biometrics.checkIns.deleted": "Check-in deleted",
+  "modules.biometrics.checkIns.name": "Name",
+  "modules.biometrics.checkIns.enterName": "Enter a name.",
+  "modules.biometrics.checkIns.members": "Measures",
+  "modules.biometrics.checkIns.membersOf": "Measures in {name}",
+  "modules.biometrics.checkIns.membersHint": "Shown in this order when you check in.",
+  "modules.biometrics.checkIns.noMembers": "No measures yet",
+  "modules.biometrics.checkIns.moveMemberUp": "Move {measure} up",
+  "modules.biometrics.checkIns.moveMemberDown": "Move {measure} down",
+  "modules.biometrics.checkIns.save": "Save check-in",
+  "modules.biometrics.checkIns.saved": "Check-in saved",
+  "modules.biometrics.checkIns.notFound": "This check-in no longer exists.",
+  "modules.biometrics.checkIns.back": "All check-ins",
 } as const;
 
 export type BiometricsMessages = typeof biometricsMessages;

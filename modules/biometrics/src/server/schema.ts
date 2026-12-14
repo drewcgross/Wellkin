@@ -13,6 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ProvidedCheckIn } from "../provided-check-ins.ts";
 
 /** The only schema the module owns (spec #21 "Wellness module contract"). */
 export const biometricsSchema = pgSchema("mod_biometrics");
@@ -137,10 +138,6 @@ export const reading = biometricsSchema.table(
     index("reading_recording_idx").on(table.recordingId),
   ],
 );
-
-/** The check-ins Wellkin provides every user (spec #51), until the user deletes them. */
-export const ProvidedCheckIn = { Daily: "daily", Weekly: "weekly", Recovery: "recovery" } as const;
-export type ProvidedCheckIn = (typeof ProvidedCheckIn)[keyof typeof ProvidedCheckIn];
 
 /**
  * A check-in (glossary): a named, ordered set of measures a user records together. A provided

@@ -6,25 +6,15 @@ import {
   staleVersion,
   uuidV5,
 } from "@wellkin/core/server";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { MeasureId } from "../catalogue.ts";
-import { checkIn, ProvidedCheckIn } from "./schema.ts";
+import { PROVIDED_CHECK_INS, providedNameKey } from "../provided-check-ins.ts";
+import { checkIn } from "./schema.ts";
 
 // What the check-in capabilities share: their output, the provided check-ins, and how a user's
 // check-ins are found and changed.
 
 export type CheckInRow = typeof checkIn.$inferSelect;
-
-/**
- * The check-ins every user starts with, in order, and what each starts with (requirements §6:
- * decided in UX). Changing this changes them for users who have not yet changed any check-in.
- */
-const PROVIDED: readonly { provided: ProvidedCheckIn; members: readonly MeasureId[] }[] = [
-  { provided: ProvidedCheckIn.Daily, members: ["weight"] },
-  { provided: ProvidedCheckIn.Weekly, members: ["weight", "body-fat", "waist"] },
-  { provided: ProvidedCheckIn.Recovery, members: [] },
-];
 
 /** Names a user's provided check-ins, so each has one id before and after it is stored. */
 const PROVIDED_NAMESPACE = "0b1d3c52-4f0a-4f5e-9d61-3a7c2a9e8b10";
@@ -66,10 +56,7 @@ export function checkInFrom(row: CheckInRow): CheckInOutput {
   return {
     id: row.id,
     name: row.name,
-    nameKey:
-      row.name === null && row.provided !== null
-        ? `modules.biometrics.checkIn.${row.provided}`
-        : null,
+    nameKey: row.name === null && row.provided !== null ? providedNameKey(row.provided) : null,
     members: row.members,
     version: row.version,
   };
@@ -82,7 +69,7 @@ function unstoredProvided(
   now: Date,
 ): CheckInRow[] {
   const had = new Set(stored.map(({ provided }) => provided));
-  return PROVIDED.flatMap(({ provided, members }, position) =>
+  return PROVIDED_CHECK_INS.flatMap(({ provided, members }, position) =>
     had.has(provided)
       ? []
       : [
@@ -112,7 +99,13 @@ export async function liveCheckIns(ctx: CapabilityContext<"user">): Promise<Chec
   const rows = await ctx.db
     .select()
     .from(checkIn)
-    .where(eq(checkIn.userId, ctx.userId))
+    // Deleted provided rows too: they keep their check-in from being provided again.
+    .where(
+      and(
+        eq(checkIn.userId, ctx.userId),
+        or(isNull(checkIn.deletedAt), isNotNull(checkIn.provided)),
+      ),
+    )
     .orderBy(asc(checkIn.position), asc(checkIn.id));
   return [
     ...rows.filter(({ deletedAt }) => deletedAt === null),
@@ -125,7 +118,7 @@ export async function storeProvided(ctx: CapabilityContext<"user">): Promise<voi
   const stored = await ctx.db
     .select({ provided: checkIn.provided })
     .from(checkIn)
-    .where(eq(checkIn.userId, ctx.userId));
+    .where(and(eq(checkIn.userId, ctx.userId), isNotNull(checkIn.provided)));
   const missing = unstoredProvided(ctx.userId, stored, ctx.clock.now());
   // A concurrent command may store them first; the unique (user, provided) keeps one.
   if (missing.length > 0) await ctx.db.insert(checkIn).values(missing).onConflictDoNothing();

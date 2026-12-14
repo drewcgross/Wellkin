@@ -16,6 +16,30 @@ export const biometricsWeb: WebModule = {
       }),
     },
     {
+      path: "/biometrics/check-ins",
+      lazy: async () => ({
+        Component: (await import("./src/web/check-ins-page.tsx")).CheckInsPage,
+      }),
+    },
+    {
+      path: "/biometrics/check-ins/new",
+      lazy: async () => ({
+        Component: (await import("./src/web/check-in-page.tsx")).NewCheckInPage,
+      }),
+    },
+    {
+      path: "/biometrics/check-ins/:checkIn",
+      lazy: async () => ({
+        Component: (await import("./src/web/check-in-page.tsx")).CheckInPage,
+      }),
+    },
+    {
+      path: "/biometrics/check-ins/:checkIn/edit",
+      lazy: async () => ({
+        Component: (await import("./src/web/check-in-page.tsx")).EditCheckInPage,
+      }),
+    },
+    {
       path: "/biometrics/:measure?",
       lazy: async () => ({
         Component: (await import("./src/web/biometrics-page.tsx")).BiometricsPage,

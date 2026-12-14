@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { Plus } from "lucide-react";
+import { ListChecks, Plus } from "lucide-react";
 import { Link, Navigate, NavLink, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
@@ -55,13 +55,22 @@ export function BiometricsPage() {
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h1 className="text-3xl">{say({ key: "modules.biometrics.name" })}</h1>
-              <Link
-                to="/biometrics/record"
-                className="bg-primary text-on-primary hover:bg-primary-hover inline-flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold no-underline"
-              >
-                <Plus aria-hidden className="size-5" />
-                {say({ key: "modules.biometrics.record" })}
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  to="/biometrics/check-ins"
+                  className="border-border-strong text-text hover:bg-selected/50 inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 font-semibold no-underline"
+                >
+                  <ListChecks aria-hidden className="size-5" />
+                  {say({ key: "modules.biometrics.checkIns.action" })}
+                </Link>
+                <Link
+                  to="/biometrics/record"
+                  className="bg-primary text-on-primary hover:bg-primary-hover inline-flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold no-underline"
+                >
+                  <Plus aria-hidden className="size-5" />
+                  {say({ key: "modules.biometrics.record" })}
+                </Link>
+              </div>
             </div>
             <div className="flex flex-wrap items-start gap-8">
               <nav aria-label={say({ key: "modules.biometrics.measures" })} className="w-64">
