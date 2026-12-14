@@ -8,11 +8,11 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf, readingPage, recordingOf } from "../../seed.ts";
+import { customScaleOf, measureList, readingOf, readingPage, recordingOf } from "../../seed.ts";
 import { BiometricsLayout } from "./biometrics-layout.tsx";
 
-// A scale measure's value field (spec #51): a whole number from its min to its max, its ends'
-// meanings shown with it, in the recording sheet whether opened empty or for the measure.
+// A scale measure's input in the recording sheet: a row of its values to choose from, its ends'
+// meanings under the ends, when it has at most 11 steps; a number field when it has more.
 
 const API = "/api/capabilities";
 const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
@@ -20,6 +20,12 @@ const metric = { unitSystem: "metric", timeZone: StoryTimeZone.London, version: 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 const saved = readingOf("energy", 7, "2026-03-01T09:30:00.000Z");
+const ALERTNESS = customScaleOf("Alertness", {
+  min: 1,
+  max: 100,
+  lowLabel: "Asleep",
+  highLabel: "Wired",
+});
 
 /** What the stories' API received, reset by `api` before each story. */
 const sent: { recordReadings: unknown[] } = { recordReadings: [] };
@@ -27,7 +33,9 @@ const sent: { recordReadings: unknown[] } = { recordReadings: [] };
 function api(answerRecord?: () => Response) {
   sent.recordReadings = [];
   return [
-    http.post(`${API}/modules/biometrics/listMeasures`, () => ok(measureList())),
+    http.post(`${API}/modules/biometrics/listMeasures`, () =>
+      ok({ items: [...measureList().items, ALERTNESS] }),
+    ),
     http.post(`${API}/core/prefs/get`, () => ok(metric)),
     http.post(`${API}/modules/biometrics/listReadings`, () => ok(readingPage())),
     http.post(RECORD_READINGS, async ({ request }) => {
@@ -75,9 +83,10 @@ const meta = preview.meta({
   beforeEach: () => () => toast.dismissAll(),
 });
 
-// A rating is a whole number on the scale: its ends' meanings are the field's description; a
-// fraction or a number past an end is caught inline and nothing is sent.
-export const RecordingForm = meta.story({
+// A 0 to 10 scale is a row of 11 values, none chosen until the user picks one; the ends'
+// meanings are under the ends and describe them. Arrow keys move along the row, choosing as
+// they go, with the focus ring on the value chosen.
+export const ZeroToTenRow = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
@@ -89,22 +98,32 @@ export const RecordingForm = meta.story({
       "Energy",
     );
     await userEvent.click(within(form).getByRole("button", { name: "Add" }));
-    const field = within(form).getByRole("textbox", { name: "Energy" });
-    await waitFor(() =>
-      expect(field).toHaveAccessibleDescription("No readings yet 0 = None, 10 = Very high"),
+    const row = within(form).getByRole("radiogroup", { name: "Energy" });
+    await waitFor(() => expect(row).toHaveAccessibleDescription("No readings yet"));
+    const values = within(row).getAllByRole("radio");
+    await expect(values).toHaveLength(11);
+    await expect(within(row).getByRole("radio", { name: "0" })).toHaveAccessibleDescription("None");
+    await expect(within(row).getByRole("radio", { name: "10" })).toHaveAccessibleDescription(
+      "Very high",
     );
-    await expect(field).toHaveAttribute("inputmode", "numeric");
+    await expect(within(row).getByText("None")).toBeVisible();
+    await expect(within(row).getByText("Very high")).toBeVisible();
+    for (const value of values) await expect(value).not.toBeChecked();
 
-    for (const typed of ["6.5", "11"]) {
-      await userEvent.clear(field);
-      await userEvent.type(field, typed);
-      await userEvent.click(within(form).getByRole("button", { name: "Save 1 reading" }));
-      await expect(field).toHaveAccessibleDescription(/Enter a whole number from 0 to 10\./);
+    // Added, the row takes focus; arrows choose as they move.
+    await expect(within(row).getByRole("radio", { name: "0" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}{ArrowLeft}");
+    const two = within(row).getByRole("radio", { name: "2" });
+    await expect(two).toBeChecked();
+    await expect(two).toHaveFocus();
+    await expect(two).toHaveStyle({ outlineStyle: "solid", outlineWidth: "2px" });
+    // Every value is a 44px target (rounded: the sheet may still be easing into place).
+    for (const value of values) {
+      const { width, height } = value.getBoundingClientRect();
+      await expect(Math.round(Math.min(width, height))).toBeGreaterThanOrEqual(44);
     }
-    await expect(sent.recordReadings).toEqual([]);
 
-    await userEvent.clear(field);
-    await userEvent.type(field, "7");
+    await userEvent.click(within(row).getByRole("radio", { name: "7" }));
     await userEvent.click(within(form).getByRole("button", { name: "Save 1 reading" }));
 
     await expect(await canvas.findByText("Showing /biometrics/measures/energy")).toBeVisible();
@@ -114,8 +133,8 @@ export const RecordingForm = meta.story({
   },
 });
 
-// Opened for the measure, it rates the same way; the server's not_whole_number is shown on the
-// field.
+// Opened for the measure, it rates the same way; the server's not_whole_number is shown with the
+// row and marks it invalid.
 export const ForTheMeasure = meta.story({
   args: { path: "/biometrics/measures/energy?record=energy" },
   beforeEach: ({ msw }) => {
@@ -137,19 +156,54 @@ export const ForTheMeasure = meta.story({
   },
   play: async () => {
     const sheet = await screen.findByRole("dialog", { name: "Record Energy" });
-    const field = await within(sheet).findByRole("textbox", { name: "Energy" });
-    await waitFor(() =>
-      expect(field).toHaveAccessibleDescription("No readings yet 0 = None, 10 = Very high"),
-    );
+    const row = await within(sheet).findByRole("radiogroup", { name: "Energy" });
 
-    await userEvent.type(field, "4");
+    await userEvent.click(within(row).getByRole("radio", { name: "4" }));
     await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
 
     await expect(
       await within(sheet).findByText("Enter a whole number from 0 to 10."),
     ).toBeVisible();
+    await expect(row).toBeInvalid();
+    await expect(row).toHaveAccessibleDescription(/Enter a whole number from 0 to 10\./);
     await expect(sent.recordReadings).toMatchObject([
       { readings: [{ measure: "energy", value: { value: 4, unit: "scale:0-10" } }] },
     ]);
+  },
+});
+
+// A scale with more than 11 steps is typed as a whole number, its ends' meanings as the field's
+// hint; a fraction or a number past an end is caught inline and nothing is sent.
+export const LargeSpanNumberField = meta.story({
+  args: { path: `/biometrics/measures/${ALERTNESS.id}?record=${ALERTNESS.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async () => {
+    const sheet = await screen.findByRole("dialog", { name: "Record Alertness" });
+    const field = await within(sheet).findByRole("textbox", { name: "Alertness" });
+    await expect(within(sheet).queryByRole("radiogroup")).toBeNull();
+    await waitFor(() =>
+      expect(field).toHaveAccessibleDescription("No readings yet 1 = Asleep, 100 = Wired"),
+    );
+    await expect(field).toHaveAttribute("inputmode", "numeric");
+
+    for (const typed of ["6.5", "101"]) {
+      await userEvent.clear(field);
+      await userEvent.type(field, typed);
+      await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+      await expect(field).toHaveAccessibleDescription(/Enter a whole number from 1 to 100\./);
+    }
+    await expect(sent.recordReadings).toEqual([]);
+
+    await userEvent.clear(field);
+    await userEvent.type(field, "64");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+
+    await waitFor(() =>
+      expect(sent.recordReadings).toMatchObject([
+        { readings: [{ measure: ALERTNESS.id, value: { value: 64, unit: "scale:1-100" } }] },
+      ]),
+    );
   },
 });

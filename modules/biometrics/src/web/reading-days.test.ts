@@ -1,18 +1,19 @@
 import { describe, expect, test } from "vitest";
 import { readingOf } from "../../seed.ts";
 import type { Reading } from "./display.ts";
-import { fetchDays, groupByDay, type ReadingsRequest } from "./reading-days.ts";
+import { fetchDays, readingRows, type ReadingsRequest } from "./reading-days.ts";
 
-describe("groupByDay", () => {
-  test("groups newest-first readings under the day they were taken in the user's timezone", () => {
+describe("readingRows", () => {
+  test("shows a reading's time only on a day in the user's timezone with more than one reading", () => {
     // Auckland is UTC+13 in February: 11:30 UTC is already the next day there.
     const pastMidnight = readingOf("weight", 81, "2026-02-27T11:30:00.000Z");
     const morning = readingOf("weight", 82, "2026-02-26T20:00:00.000Z");
     const earlyMorning = readingOf("weight", 83, "2026-02-26T12:00:00.000Z");
 
-    expect(groupByDay([pastMidnight, morning, earlyMorning], "Pacific/Auckland")).toEqual([
-      { date: "2026-02-28", readings: [pastMidnight] },
-      { date: "2026-02-27", readings: [morning, earlyMorning] },
+    expect(readingRows([pastMidnight, morning, earlyMorning], "Pacific/Auckland")).toEqual([
+      { reading: pastMidnight, showTime: false },
+      { reading: morning, showTime: true },
+      { reading: earlyMorning, showTime: true },
     ]);
   });
 });

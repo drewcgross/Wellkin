@@ -8,26 +8,31 @@ export interface ReadingsRequest {
   limit: number;
 }
 
+const dayOf = (reading: Reading, timeZone: string) =>
+  plainDateIn(new Date(reading.takenAt), timeZone);
+
 type FetchReadings = (
   request: ReadingsRequest,
 ) => Promise<{ items: Reading[]; nextCursor: string | null }>;
 
-/** The readings taken on one calendar day (`date`, "2026-03-01") in the user's timezone. */
-export interface ReadingDay {
-  date: string;
-  readings: Reading[];
+/** A row of the readings table: the reading, and whether its day needs its time to tell it apart. */
+export interface ReadingRow {
+  reading: Reading;
+  /** Its day in the user's timezone has more than one reading. */
+  showTime: boolean;
 }
 
-/** Newest-first `readings` under the day each was taken in `timeZone`, newest day first. */
-export function groupByDay(readings: readonly Reading[], timeZone: string): ReadingDay[] {
-  const days: ReadingDay[] = [];
+/** Newest-first `readings` as rows, timed only on a day (in `timeZone`) with more than one. */
+export function readingRows(readings: readonly Reading[], timeZone: string): ReadingRow[] {
+  const perDay = new Map<string, number>();
   for (const reading of readings) {
-    const date = plainDateIn(new Date(reading.takenAt), timeZone);
-    const day = days.at(-1);
-    if (day?.date === date) day.readings.push(reading);
-    else days.push({ date, readings: [reading] });
+    const day = dayOf(reading, timeZone);
+    perDay.set(day, (perDay.get(day) ?? 0) + 1);
   }
-  return days;
+  return readings.map((reading) => ({
+    reading,
+    showTime: (perDay.get(dayOf(reading, timeZone)) ?? 0) > 1,
+  }));
 }
 
 /** Whole days of readings, and where the page after them starts. */
@@ -37,9 +42,6 @@ export interface DaysPage {
   /** The start of the oldest day here, as the next page's `before`; null on the last page. */
   before: string | null;
 }
-
-const dayOf = (reading: Reading, timeZone: string) =>
-  plainDateIn(new Date(reading.takenAt), timeZone);
 
 /**
  * A page of whole days taken before `before` (or ever): about `limit` readings, extended to the

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, openMeasure, recordingSheet } from "./biometrics.ts";
+import { biometricsTab, openMeasure, readingRows, recordingSheet } from "./biometrics.ts";
 
 test.describe("log a reading", () => {
   test("a reading recorded from the measure's detail becomes its latest", async ({ page }) => {
@@ -33,7 +33,7 @@ test.describe("log a reading", () => {
     await expect(detail.getByText("81.6 kg", { exact: true }).first()).toBeVisible();
     await expect(detail.getByText(/^Latest, /)).toBeVisible();
     const readings = detail.getByRole("region", { name: "Readings" });
-    await expect(readings.getByRole("listitem")).toHaveText(["81.6 kg"]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}81\.6 kg$/]);
     await expect(
       page.getByRole("navigation", { name: "Measures" }).getByRole("link", { name: /^Weight/ }),
     ).toContainText("81.6 kg");
@@ -41,6 +41,6 @@ test.describe("log a reading", () => {
 
     // It was stored, not just shown: it is still the latest after a reload.
     await page.reload();
-    await expect(readings.getByRole("listitem")).toHaveText(["81.6 kg"]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}81\.6 kg$/]);
   });
 });

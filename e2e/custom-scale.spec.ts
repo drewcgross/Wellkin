@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { recordFromDetail, recordingSheet } from "./biometrics.ts";
+import { readingRows, recordingSheet } from "./biometrics.ts";
 
 // A user makes a bounded scale of their own, records it, sets a goal on it, then changes its
 // bounds. Readings keep the scale they were rated on, the chart says earlier readings exist, and
@@ -28,15 +28,19 @@ test.describe("custom scale", () => {
     await expect(detail.getByText("Left shoulder, after lifting.")).toBeVisible();
     await detail.getByRole("link", { name: "Record Shoulder discomfort" }).click();
     const sheet = recordingSheet(page, "Record Shoulder discomfort");
-    const value = sheet.getByRole("textbox", { name: "Shoulder discomfort" });
-    await value.fill("7");
-    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
-    await expect(value).toHaveAccessibleDescription(/whole number from 0 to 5/);
-    await value.fill("4");
+    // Six steps, so it is rated from a row of its values, its ends' meanings under them.
+    const row = sheet.getByRole("radiogroup", { name: "Shoulder discomfort" });
+    await expect(row.getByRole("radio")).toHaveCount(6);
+    await expect(row.getByRole("radio", { name: "0" })).toHaveAccessibleDescription("None");
+    await expect(row.getByRole("radio", { name: "5" })).toHaveAccessibleDescription("Worst");
+    await expectNoAxeViolations(page);
+    await row.getByRole("radio", { name: "3" }).click();
+    await row.getByRole("radio", { name: "3" }).press("ArrowRight");
+    await expect(row.getByRole("radio", { name: "4" })).toBeChecked();
     await sheet.getByRole("button", { name: "Save 1 reading" }).click();
     await expect(sheet).toBeHidden();
     const readings = detail.getByRole("region", { name: "Readings" });
-    await expect(readings.getByRole("listitem")).toHaveText([/^4\b/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}4$/]);
 
     // A goal on the scale, in the scale's unit.
     await page.goto("/goals/new");
@@ -62,17 +66,23 @@ test.describe("custom scale", () => {
     await dialog.getByRole("button", { name: "Change range" }).click();
 
     // The earlier reading keeps its own scale and is labelled with it; the chart says so.
-    await expect(readings.getByRole("listitem")).toHaveText([/^4\s*Earlier scale, 0 to 5$/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}4\s*Earlier scale, 0 to 5$/]);
     await expect(
       detail
         .getByRole("region", { name: "Over time" })
         .getByText(/Readings from before this measure's definition changed/),
     ).toBeVisible();
-    await recordFromDetail(page, "Shoulder discomfort", "8");
+    await page.getByRole("link", { name: "Record Shoulder discomfort" }).click();
+    await sheet
+      .getByRole("radiogroup", { name: "Shoulder discomfort" })
+      .getByRole("radio", { name: "8" })
+      .click();
+    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await expect(sheet).toBeHidden();
     // Two readings today, so each shows its time.
-    await expect(readings.getByRole("listitem")).toHaveText([
-      /^8\s*\d/,
-      /^4\s*Earlier scale, 0 to 5\s*\d/,
+    await expect(readingRows(readings)).toHaveText([
+      /\d\s[AP]M8$/,
+      /\d\s[AP]M4\s*Earlier scale, 0 to 5$/,
     ]);
     // Checked once the toast has faded in, so its contrast is measured at full opacity.
     await expect(

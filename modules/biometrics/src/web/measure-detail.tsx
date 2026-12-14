@@ -7,7 +7,7 @@ import { DerivedDetail } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
 import { RecordedSummary } from "./measure-summary.tsx";
 import { editMeasurePath } from "./paths.ts";
-import { ReadingsByDay } from "./readings-by-day.tsx";
+import { ReadingsTable } from "./readings-table.tsx";
 import { useSheetLink } from "./sheet-request.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -67,7 +67,7 @@ export function MeasureDetail({ measure, measures, prefs }: MeasureDetailProps) 
           <>
             {/* Keyed so switching measure resets the range to 3M. */}
             <RecordedSummary key={`summary-${measure.id}`} measure={measure} prefs={prefs} />
-            <ReadingsByDay measure={measure} prefs={prefs} />
+            <ReadingsTable measure={measure} prefs={prefs} />
           </>
         )
       )}

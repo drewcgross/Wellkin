@@ -1,8 +1,10 @@
 import { quantityDisplay, type TextDescriptor, type UnitSystem } from "@wellkin/core";
 import { FormField, useText } from "@wellkin/core/web";
 import type { Ref } from "react";
-import { measureName, type RecordedMeasure } from "./display.ts";
+import { measureName, type RecordedMeasure, scaleOf } from "./display.ts";
 import { valueInput } from "./reading-fields.ts";
+import { scaleChoices } from "./scale-choice.ts";
+import { ScaleRow } from "./scale-row.tsx";
 
 export interface MeasureInputProps {
   measure: RecordedMeasure;
@@ -18,8 +20,9 @@ export interface MeasureInputProps {
 }
 
 /**
- * How the recording sheet takes one measure's value: a field in the user's unit, or a scale's
- * whole number with its ends' meanings. Never prefilled: the latest reading is context only.
+ * How the recording sheet takes one measure's value: a field in the user's unit; a scale of at
+ * most 11 steps as a row of its values, its ends' meanings under them; a wider scale's whole number
+ * in a field with its ends' meanings as the hint. Never prefilled: the latest reading is context only.
  */
 export function MeasureInput({
   measure,
@@ -31,6 +34,23 @@ export function MeasureInput({
   ref,
 }: MeasureInputProps) {
   const text = useText();
+  const scale = scaleOf(measure);
+  const choices = scale && scaleChoices(scale);
+  if (scale && choices) {
+    return (
+      <ScaleRow
+        ref={ref}
+        label={measureName(measure)}
+        choices={choices}
+        low={scale.low}
+        high={scale.high}
+        value={value}
+        error={error}
+        context={context === "" ? undefined : context}
+        onChange={onChange}
+      />
+    );
+  }
   return (
     <FormField
       ref={ref}
