@@ -5,6 +5,7 @@ import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { derivedPointsOf, derivedValueOf, measureList, readingOf } from "../../seed.ts";
 import { DerivedDetail } from "./derived-value.tsx";
@@ -19,7 +20,7 @@ const bmi = (() => {
   if (!found) throw new Error("The catalogue has no BMI");
   return found;
 })();
-const TIME_ZONE = "Europe/London";
+const TIME_ZONE = StoryTimeZone.London;
 const prefs = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
 
 const NOW = new Date("2026-03-01T09:30:00Z");

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../../.storybook/time-zones.ts";
 import { type ChartRange, DEFAULT_CHART_RANGE } from "../../chart/range.ts";
 import { ChartNoneInRange, ChartSummary } from "./chart-summary.tsx";
 import { RangePicker } from "./range-picker.tsx";
@@ -71,7 +72,7 @@ async function pointAt(canvasElement: HTMLElement, index: number) {
 const meta = preview.meta({
   title: "Core/Charts/TimeSeriesChart",
   component: TimeSeriesChart,
-  args: { points: weights, scale: kg, from, to, timeZone: "Europe/London" },
+  args: { points: weights, scale: kg, from, to, timeZone: StoryTimeZone.London },
 });
 
 // Raw points joined by one line, each with a dot. The SVG is hidden from assistive technology.

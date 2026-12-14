@@ -6,6 +6,7 @@ import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
 import { edgeReadings, measureList, readingOf, seedReadingOutputs } from "../../seed.ts";
@@ -19,8 +20,7 @@ const listBody = z.object({
   limit: z.number(),
 });
 
-// Kathmandu (UTC+5:45, no DST) puts 20:00 UTC on the next calendar day.
-const prefs = { unitSystem: "metric", timeZone: "Asia/Kathmandu" } as const;
+const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
 const weight = (() => {
   const measure = measureList()
     .items.filter(isRecorded)
@@ -174,7 +174,7 @@ export const LoadFailed = meta.story({
 export const EdgePersona = meta.story({
   beforeEach: ({ msw }) => {
     const anchor = new Date("2026-03-01T09:30:00Z");
-    const story = edgeReadings({ anchor, timeZone: "America/St_Johns", seed: 5 });
+    const story = edgeReadings({ anchor, timeZone: StoryTimeZone.StJohns, seed: 5 });
     msw.use(
       listReadings(seedReadingOutputs(story, anchor).filter(({ measure }) => measure === "weight")),
     );

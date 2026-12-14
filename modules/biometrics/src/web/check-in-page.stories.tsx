@@ -6,13 +6,14 @@ import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, providedCheckIns, readingOf, recordingOf } from "../../seed.ts";
 import { CheckInPage, EditCheckInPage, NewCheckInPage } from "./check-in-page.tsx";
 
 const API = "/api/capabilities";
 const BIOMETRICS = `${API}/modules/biometrics`;
-const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 

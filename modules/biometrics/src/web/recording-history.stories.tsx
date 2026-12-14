@@ -6,6 +6,7 @@ import { HttpResponse, http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, readingOf, recordingOf } from "../../seed.ts";
 import { RecordingHistory } from "./recording-history.tsx";
@@ -13,7 +14,7 @@ import { RecordingHistory } from "./recording-history.tsx";
 const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
 
 // Kathmandu (UTC+5:45, no DST): 02:15 UTC is 08:00 there.
-const prefs = { unitSystem: "metric", timeZone: "Asia/Kathmandu" } as const;
+const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
 const { items: measures } = measureList();
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });

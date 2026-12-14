@@ -7,6 +7,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import { goalOf, goalPage, metricList, pointOf } from "../../seed.ts";
 import { NewGoalPage } from "./new-goal-page.tsx";
@@ -17,7 +18,7 @@ const WEIGHT = "modules.biometrics.weight";
 const BODY_FAT = "modules.biometrics.body-fat";
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMessages } });

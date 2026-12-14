@@ -6,6 +6,7 @@ import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, readingOf, recordingOf } from "../../seed.ts";
 import { QuickLog } from "./quick-log.tsx";
@@ -16,7 +17,7 @@ import { RecordPage } from "./record-page.tsx";
 
 const API = "/api/capabilities";
 const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
-const metric = { unitSystem: "metric", timeZone: "Europe/London", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.London, version: 1 } as const;
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 const energy = (() => {
   const found = measureList().items.find(({ id }) => id === "energy");

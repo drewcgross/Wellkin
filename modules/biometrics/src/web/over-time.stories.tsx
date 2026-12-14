@@ -6,6 +6,7 @@ import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
 import { measureList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
@@ -22,7 +23,7 @@ const measureOf = (measureId: string) => {
   if (!found) throw new Error(`The catalogue has no ${measureId} measure`);
   return found;
 };
-const TIME_ZONE = "Europe/London";
+const TIME_ZONE = StoryTimeZone.London;
 const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
 const imperial = { unitSystem: "imperial", timeZone: TIME_ZONE } as const;
 

@@ -7,6 +7,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import {
   customMeasureOf,
@@ -20,7 +21,7 @@ import { MeasureCatalogue } from "./measure-catalogue.tsx";
 
 const LIST_READINGS = "/api/capabilities/modules/biometrics/listReadings";
 
-const prefs = { unitSystem: "metric", timeZone: "Europe/London" } as const;
+const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.London } as const;
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 
 const LATEST = [

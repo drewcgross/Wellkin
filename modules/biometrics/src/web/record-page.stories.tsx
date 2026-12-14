@@ -6,6 +6,7 @@ import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, readingOf, recordingOf } from "../../seed.ts";
 import { RecordPage } from "./record-page.tsx";
@@ -15,8 +16,7 @@ const LIST_MEASURES = `${API}/modules/biometrics/listMeasures`;
 const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
 const PREFS_GET = `${API}/core/prefs/get`;
 
-// Kathmandu (UTC+5:45, no DST).
-const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 

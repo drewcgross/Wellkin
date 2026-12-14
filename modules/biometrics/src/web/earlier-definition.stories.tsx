@@ -5,6 +5,7 @@ import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
 import { OverTime } from "./over-time.tsx";
@@ -16,7 +17,7 @@ import { ReadingsByDay } from "./readings-by-day.tsx";
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 const clock = fixedClock(new Date("2026-03-01T09:30:00Z"));
-const prefs = { unitSystem: "metric", timeZone: "Europe/London" } as const;
+const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.London } as const;
 
 const SHOULDER = customScaleOf(
   "Shoulder discomfort",
