@@ -140,7 +140,7 @@ describe("recording a derived measure", () => {
 });
 
 describe("modules.biometrics.getDerivedValue", () => {
-  test("is the value from each input's latest reading, with each input's date", async () => {
+  test("is the value from each input's latest reading, with each input's value and date", async () => {
     const user = await ctx.createUser();
     await record(user.id, "2024-06-01T08:00:00.000Z", ["height", 180, "cm"]);
     await record(user.id, "2026-02-01T08:00:00.000Z", ["weight", 85, "kg"]);
@@ -153,8 +153,16 @@ describe("modules.biometrics.getDerivedValue", () => {
       value: { value: 25, unit: "kg-per-m2" },
       takenAt: "2026-02-20T08:00:00.000Z",
       inputs: [
-        { measure: "weight", takenAt: "2026-02-20T08:00:00.000Z" },
-        { measure: "height", takenAt: "2024-06-01T08:00:00.000Z" },
+        {
+          measure: "weight",
+          value: { value: 81, unit: "kg" },
+          takenAt: "2026-02-20T08:00:00.000Z",
+        },
+        {
+          measure: "height",
+          value: { value: 180, unit: "cm" },
+          takenAt: "2024-06-01T08:00:00.000Z",
+        },
       ],
     });
   });
@@ -182,8 +190,8 @@ describe("modules.biometrics.getDerivedValue", () => {
       value: null,
       takenAt: null,
       inputs: [
-        { measure: "waist", takenAt: "2026-02-01T08:00:00.000Z" },
-        { measure: "hips", takenAt: null },
+        { measure: "waist", value: { value: 90, unit: "cm" }, takenAt: "2026-02-01T08:00:00.000Z" },
+        { measure: "hips", value: null, takenAt: null },
       ],
     });
   });

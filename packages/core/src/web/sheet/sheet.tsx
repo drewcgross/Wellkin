@@ -8,6 +8,8 @@ import { useText } from "../text/text.tsx";
 export interface SheetProps {
   /** The sheet's heading and accessible name, already rendered (it may hold user text). */
   title: string;
+  /** A line under the heading saying what the sheet is for, which also describes it. */
+  description?: string | undefined;
   /** Close or Esc was chosen; the owner stops rendering the sheet. */
   onClose: () => void;
   children: ReactNode;
@@ -20,7 +22,7 @@ const CLOSE: DescriptorOf<typeof coreCatalogue> = { key: "core.actions.close" };
  * right edge on a wider screen. Esc or Close closes it. A native modal `<dialog>`, so the page
  * behind is inert, Tab stays inside, and focus returns to what opened it.
  */
-export function Sheet({ title, onClose, children }: SheetProps) {
+export function Sheet({ title, description, onClose, children }: SheetProps) {
   const text = useText();
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -40,6 +42,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
     <dialog
       ref={ref}
       aria-labelledby={`${id}-title`}
+      aria-describedby={description ? `${id}-description` : undefined}
       // Esc is handled here as well as by the browser's cancel (a phone's Back), so it works the
       // same whatever sends it. Either way the owner decides: it stops rendering the sheet.
       onKeyDown={(event) => {
@@ -59,9 +62,16 @@ export function Sheet({ title, onClose, children }: SheetProps) {
       ].join(" ")}
     >
       <div className="flex items-start justify-between gap-4 px-6 pt-6">
-        <h2 id={`${id}-title`} className="text-text-strong text-3xl font-bold">
-          {title}
-        </h2>
+        <div className="flex flex-col gap-1">
+          <h2 id={`${id}-title`} className="text-text-strong text-3xl font-bold">
+            {title}
+          </h2>
+          {description && (
+            <p id={`${id}-description`} className="text-text-muted">
+              {description}
+            </p>
+          )}
+        </div>
         <Button
           variant="link"
           className="text-text-muted hover:text-text -mt-1 -mr-3 shrink-0"

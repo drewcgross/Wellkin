@@ -175,7 +175,7 @@ export const Scale = meta.story({
   },
 });
 
-// Weight and height recorded: BMI shows its value and the readings it was calculated from.
+// Weight and height recorded: BMI shows its value and the values it was calculated from.
 const height = readingOf("height", 180, daysAgo(400));
 const bmiInputs = [height, ...weights];
 
@@ -187,8 +187,8 @@ export const DerivedAvailable = meta.story({
   play: async ({ canvas }) => {
     const card = await cardOf(canvas, "BMI");
     await expect(card).toHaveTextContent(/^BMI25\.2Calculated from/);
-    await expect(card).toHaveTextContent(`Weight: ${dateOf(daysAgo(2))}`);
-    await expect(card).toHaveTextContent(`Height: ${dateOf(height.takenAt)}`);
+    await expect(within(card).getByText("Weight 81.6 kg")).toBeVisible();
+    await expect(within(card).getByText("Height 180.0 cm")).toBeVisible();
   },
 });
 

@@ -7,7 +7,7 @@ import { FormField } from "../form-field/form-field.tsx";
 import { Sheet } from "./sheet.tsx";
 
 /** A page with a button that opens the sheet, as a module's Record action does. */
-function Opener({ onClose }: { onClose: () => void }) {
+function Opener({ onClose, description }: { onClose: () => void; description?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -15,6 +15,7 @@ function Opener({ onClose }: { onClose: () => void }) {
       {open && (
         <Sheet
           title="New recording"
+          description={description}
           onClose={() => {
             onClose();
             setOpen(false);
@@ -50,6 +51,18 @@ export const Default = meta.story({
     await expect(sheet.matches(":modal")).toBe(true);
     await expect(screen.getByRole("heading", { level: 2, name: "New recording" })).toBeVisible();
     await expect(sheet.contains(document.activeElement)).toBe(true);
+  },
+});
+
+// A line under the heading says what the sheet is for, and describes it.
+export const Described = meta.story({
+  args: { description: "Record whichever measurements you have today." },
+  play: async ({ canvas }) => {
+    const { sheet } = await openSheet(canvas);
+    await expect(sheet).toHaveAccessibleDescription(
+      "Record whichever measurements you have today.",
+    );
+    await expect(screen.getByText("Record whichever measurements you have today.")).toBeVisible();
   },
 });
 

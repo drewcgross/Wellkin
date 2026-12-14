@@ -119,7 +119,7 @@ export async function sheetNamed(name: string) {
 
 export async function addMeasure(sheet: HTMLElement, name: string) {
   await userEvent.selectOptions(
-    within(sheet).getByRole("combobox", { name: "Add a measure" }),
+    within(sheet).getByRole("combobox", { name: "Add a measurement" }),
     name,
   );
   await userEvent.click(within(sheet).getByRole("button", { name: "Add" }));

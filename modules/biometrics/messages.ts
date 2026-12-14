@@ -109,7 +109,7 @@ export const biometricsMessages = {
   "modules.biometrics.derived.calculated":
     "Calculated from the latest reading of each of these. It can't be recorded.",
   "modules.biometrics.derived.inputs": "Calculated from",
-  "modules.biometrics.derived.input": "{measure}: {date}",
+  "modules.biometrics.derived.input": "{measure} {value}",
   "modules.biometrics.derived.inputMissing": "{measure}: no readings yet",
   "modules.biometrics.derived.needsInputs":
     "Record a reading of each measure below to see this value.",
@@ -160,8 +160,6 @@ export const biometricsMessages = {
   "modules.biometrics.fields.noteTooLong": "Keep the note to 500 characters or fewer.",
   "modules.biometrics.record": "Record",
   "modules.biometrics.recording.title": "New recording",
-  "modules.biometrics.recording.measures": "Measures",
-  "modules.biometrics.recording.empty": "Add the measures you want to record.",
   "modules.biometrics.recording.addMeasure": "Add a measure",
   "modules.biometrics.recording.add": "Add",
   "modules.biometrics.recording.remove": "Remove {measure}",

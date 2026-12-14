@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, catalogueOfAll, recordFromDetail } from "./biometrics.ts";
 
-// A derived value is unavailable while an input is missing, appears with its inputs' dates once
+// A derived value is unavailable while an input is missing, appears with its inputs' values once
 // they exist, and can be a goal. Sam Sparse has weights and waists but no height, and no other spec
 // records one for Sam.
 test.describe("derived measure", () => {
@@ -24,7 +24,7 @@ test.describe("derived measure", () => {
     const bmi = page.getByRole("region", { name: "BMI" });
     await expect(bmi.getByText("Unavailable")).toBeVisible();
     await expect(bmi.getByText("Height: no readings yet")).toBeVisible();
-    await expect(bmi.getByText(/^Weight: /)).toBeVisible();
+    await expect(bmi.getByText(/^Weight \d+\.\d kg$/)).toBeVisible();
     // Calculated, never recorded: no Record action.
     await expect(bmi.getByRole("link", { name: "Record BMI" })).toHaveCount(0);
     await expectNoAxeViolations(page);
@@ -37,10 +37,19 @@ test.describe("derived measure", () => {
     await measures.getByRole("link", { name: /^BMI/ }).click();
     // BMI is shown bare, with no unit. The first match is the value; the chart axis labels follow.
     await expect(bmi.getByText(/^\d+\.\d$/).first()).toBeVisible();
-    await expect(bmi.getByText(/^Height: /)).toBeVisible();
+    await expect(bmi.getByText("Height 175.0 cm")).toBeVisible();
     await expect(bmi.getByText("Unavailable")).toHaveCount(0);
     await expect(bmi.getByRole("region", { name: "Over time" })).toBeVisible();
     await expect(measures.getByRole("link", { name: /^BMI/ })).toHaveText(/^BMI\s*\d+\.\d$/);
+    await expectNoAxeViolations(page);
+
+    // Its Overview card lists the values it was calculated from.
+    await biometricsTab(page, "Overview").click();
+    const card = page
+      .getByRole("region", { name: "Your measures" })
+      .getByRole("link", { name: /^BMI/ });
+    await expect(card).toContainText("Height 175.0 cm");
+    await expect(card).toContainText(/Weight \d+\.\d kg/);
     await expectNoAxeViolations(page);
 
     await page.getByRole("link", { name: "Goals" }).click();

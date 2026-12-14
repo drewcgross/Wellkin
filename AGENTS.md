@@ -19,5 +19,6 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 Run `pnpm check`. A change is complete only when it passes; the pre-commit hook runs the same gates on staged files.
 
 - `CODING_STANDARDS.md`: rules every change follows. Read before writing or reviewing code.
+- `COPY_VOICE.md`: how on-screen text reads. Read before writing or reviewing UI text.
 - `GLOSSARY.md`: domain vocabulary. Use its terms in code, docs and tickets.
 - `docs/adr/`: hard-to-reverse decisions and why. Read before changing architecture, boundaries or tooling.

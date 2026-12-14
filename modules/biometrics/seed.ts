@@ -21,6 +21,7 @@ import {
   type DerivedMeasureId,
   derivedMeasureOf,
   derivedSeries,
+  derivedInputsAt,
   derivedValueAt,
   describeDerivedMeasure,
   RECORDED,
@@ -281,14 +282,9 @@ export function derivedValueOf(measure: DerivedMeasureId, ...readings: Reading[]
     measure,
     value: value ? { value: value.value, unit: entry.canonicalUnit } : null,
     takenAt: value?.takenAt.toISOString() ?? null,
-    inputs: entry.inputs.map((input) => ({
-      measure: input,
-      takenAt:
-        readings
-          .filter((reading) => reading.measure === input)
-          .map(({ takenAt }) => takenAt)
-          .toSorted()
-          .at(-1) ?? null,
+    inputs: derivedInputsAt(entry, byInput).map((input) => ({
+      ...input,
+      takenAt: input.takenAt?.toISOString() ?? null,
     })),
   };
 }

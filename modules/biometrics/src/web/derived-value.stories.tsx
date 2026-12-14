@@ -9,6 +9,7 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { derivedPointsOf, derivedValueOf, measureList, readingOf } from "../../seed.ts";
 import { DerivedDetail } from "./derived-value.tsx";
+import type { Prefs } from "./biometrics-text.ts";
 import { isDerived } from "./display.ts";
 
 const API = "/api/capabilities";
@@ -21,7 +22,7 @@ const bmi = (() => {
   return found;
 })();
 const TIME_ZONE = StoryTimeZone.London;
-const prefs = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
+const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
 
 const NOW = new Date("2026-03-01T09:30:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -42,7 +43,7 @@ function api(readings: Reading[]): HttpHandler[] {
   ];
 }
 
-function Detail() {
+function Detail({ prefs = metric }: { prefs?: Prefs }) {
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -63,7 +64,7 @@ const meta = preview.meta({ title: "Biometrics/Derived value", component: Detail
 const height = readingOf("height", 180, daysAgo(400));
 const weights = [readingOf("weight", 84, daysAgo(40)), readingOf("weight", 81, daysAgo(3))];
 
-// Every input has a reading: the value, the date of each input it came from, then the change, chart
+// Every input has a reading: the value, the value of each input it came from, then the change, chart
 // and facts of the range, as for a recorded measure.
 export const Available = meta.story({
   beforeEach: ({ msw }) => {
@@ -74,8 +75,8 @@ export const Available = meta.story({
     // BMI is shown bare, with no unit.
     await expect(value?.textContent).toBe("25.0");
     await expect(value).toBeVisible();
-    await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
-    await expect(canvas.getByText(`Height: ${dateOf(height.takenAt)}`)).toBeVisible();
+    await expect(canvas.getByText("Weight 81.0 kg")).toBeVisible();
+    await expect(canvas.getByText("Height 180.0 cm")).toBeVisible();
     await expect(await canvas.findByRole("region", { name: "Over time" })).toBeVisible();
     await expect(
       await canvas.findByText(`\u22120.9 since ${dateOf(weights[0]?.takenAt ?? "")}`),
@@ -94,9 +95,21 @@ export const Unavailable = meta.story({
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Unavailable")).toBeVisible();
     await expect(canvas.getByText("Height: no readings yet")).toBeVisible();
-    await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
+    await expect(canvas.getByText("Weight 81.0 kg")).toBeVisible();
     await expect(canvas.queryByText(/^\d/)).toBeNull();
     await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
     await expect(canvas.queryByText(/ since /)).toBeNull();
+  },
+});
+
+// Imperial: each input in the user's units, as they'd enter it, though BMI stays kg/m².
+export const Imperial = meta.story({
+  args: { prefs: { unitSystem: "imperial", timeZone: TIME_ZONE } },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([height, ...weights]));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Weight 178.6 lb")).toBeVisible();
+    await expect(canvas.getByText("Height 70.75 in")).toBeVisible();
   },
 });
