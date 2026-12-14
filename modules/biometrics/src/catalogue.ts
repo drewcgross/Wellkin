@@ -352,6 +352,10 @@ export interface MeasureDescription {
   descriptionKey: string;
   /** Whether the caller has a live reading of it, under any definition. */
   hasReadings: boolean;
+  /** Whether the caller has a live reading of it under a definition other than the current one. */
+  hasEarlierReadings: boolean;
+  /** The id of its current measure definition. */
+  definition: string;
   dimension: Dimension | null;
   canonicalUnit: string;
   precision: Readonly<Record<string, number>>;
@@ -362,7 +366,8 @@ export interface MeasureDescription {
 
 export function describeMeasure(
   entry: ConfiguredMeasure,
-  hasReadings: boolean,
+  presence: { hasReadings: boolean; hasEarlierReadings: boolean },
+  definition: string,
 ): MeasureDescription {
   const unit = catalogueUnit(entry);
   const inUnit = (value: number): Quantity => ({ value, unit });
@@ -372,7 +377,8 @@ export function describeMeasure(
     category: entry.category,
     nameKey: entry.nameKey,
     descriptionKey: entry.descriptionKey,
-    hasReadings,
+    ...presence,
+    definition,
   };
   if (isScale(entry)) {
     const { min, max } = entry.scale;

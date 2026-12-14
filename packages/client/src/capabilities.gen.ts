@@ -68,6 +68,55 @@ export interface Capabilities {
       displayName: string;
     };
   };
+  /** Change how one of the user's custom measures is assessed (ADR 0007). For a scale, send its bounds and end labels as they should be: new bounds make a new current definition, and readings already recorded keep the definition they were rated under, never rescaled; from then on the measure's metric values, charts and goals use only readings under the new one, and a goal set on the old bounds becomes unavailable. New end labels alone reword the current definition in place. A quantity's dimension cannot change, nor can a quantity become a scale or a scale a quantity: make a new measure instead. Sending a quantity's own dimension changes nothing. Every change bumps the measure's version. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be changed), with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `scale` or `dimension` (`value_type_fixed`), `dimension` (`dimension_fixed`), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed). */
+  "modules.biometrics.changeMeasureDefinition": {
+    input: {
+      id: string;
+      dimension?: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+      scale?: {
+        min: number;
+        max: number;
+        lowLabel?: string | null;
+        highLabel?: string | null;
+      };
+      expectedVersion: number;
+    };
+    output: {
+      origin: "custom";
+      name: string;
+      description: string;
+      version: number;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
+      scale: {
+        min: number;
+        max: number;
+        lowLabel: string | null;
+        highLabel: string | null;
+      } | null;
+      id: string;
+      hasReadings: boolean;
+      hasEarlierReadings: boolean;
+      definition: string;
+      canonicalUnit: string;
+      precision: {
+        [key: string]: number;
+      };
+      limits: {
+        min: {
+          value: number;
+          unit: string;
+        };
+        max: {
+          value: number;
+          unit: string;
+        };
+      };
+      minChartSpan: {
+        value: number;
+        unit: string;
+      };
+    };
+  };
   /** Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on the caller-made id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record, and `too_many` on `id` when the user already has 50 check-ins. */
   "modules.biometrics.createCheckIn": {
     input: {
@@ -83,23 +132,36 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Create a custom quantity measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and the dimension of its values. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. Its readings must be finite and within broad sanity bounds for the dimension; a count is never negative. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed). */
+  /** Create a custom measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is never negative); a scale's must be whole numbers within its bounds. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `name` (blank, or over 80 characters trimmed), `description` (over 500 characters trimmed), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed). */
   "modules.biometrics.createMeasure": {
     input: {
       id: string;
       name: string;
       description: string;
-      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+      dimension?: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+      scale?: {
+        min: number;
+        max: number;
+        lowLabel?: string | null;
+        highLabel?: string | null;
+      };
     };
     output: {
       origin: "custom";
       name: string;
       description: string;
       version: number;
-      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
-      scale: null;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
+      scale: {
+        min: number;
+        max: number;
+        lowLabel: string | null;
+        highLabel: string | null;
+      } | null;
       id: string;
       hasReadings: boolean;
+      hasEarlierReadings: boolean;
+      definition: string;
       canonicalUnit: string;
       precision: {
         [key: string]: number;
@@ -170,7 +232,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: what a measure assesses never changes here (a different dimension is a different measure). Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed). */
+  /** Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: how a measure is assessed changes only through `changeMeasureDefinition`. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed). */
   "modules.biometrics.editMeasure": {
     input: {
       id: string;
@@ -183,10 +245,17 @@ export interface Capabilities {
       name: string;
       description: string;
       version: number;
-      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
-      scale: null;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
+      scale: {
+        min: number;
+        max: number;
+        lowLabel: string | null;
+        highLabel: string | null;
+      } | null;
       id: string;
       hasReadings: boolean;
+      hasEarlierReadings: boolean;
+      definition: string;
       canonicalUnit: string;
       precision: {
         [key: string]: number;
@@ -340,7 +409,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended. */
+  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it and any under an earlier definition, its current definition's id, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
     output: {
@@ -358,6 +427,8 @@ export interface Capabilities {
         } | null;
         id: string;
         hasReadings: boolean;
+        hasEarlierReadings: boolean;
+        definition: string;
         canonicalUnit: string;
         precision: {
           [key: string]: number;
@@ -381,10 +452,17 @@ export interface Capabilities {
         name: string;
         description: string;
         version: number;
-        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
-        scale: null;
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
+        scale: {
+          min: number;
+          max: number;
+          lowLabel: string | null;
+          highLabel: string | null;
+        } | null;
         id: string;
         hasReadings: boolean;
+        hasEarlierReadings: boolean;
+        definition: string;
         canonicalUnit: string;
         precision: {
           [key: string]: number;
@@ -475,7 +553,7 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
-  /** List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text. Values come from `modules.biometrics.metricValues`. */
+  /** List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text; a scale metric on its current bounds for a custom scale. Values come from `modules.biometrics.metricValues`. */
   "modules.biometrics.listUserMetrics": {
     input: Record<string, never>;
     output: {
@@ -895,6 +973,10 @@ export const capabilityRoutes = {
   "core.user.get": {
     path: "/api/capabilities/core/user/get",
     kind: "query",
+  },
+  "modules.biometrics.changeMeasureDefinition": {
+    path: "/api/capabilities/modules/biometrics/changeMeasureDefinition",
+    kind: "command",
   },
   "modules.biometrics.createCheckIn": {
     path: "/api/capabilities/modules/biometrics/createCheckIn",

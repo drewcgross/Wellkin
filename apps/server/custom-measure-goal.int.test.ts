@@ -66,3 +66,51 @@ describe("a goal on a custom measure", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "unavailable" } });
   });
 });
+
+describe("a goal on a custom scale", () => {
+  test("becomes unavailable once the scale's bounds change, and stays listed", async () => {
+    const user = await ctx.createUser();
+    const as = ctx.as.user(user.id);
+    const id = ctx.ids.next();
+    await ctx.dispatcher.invoke(
+      "modules.biometrics.createMeasure",
+      { id, name: "Shoulder discomfort", description: "", scale: { min: 0, max: 5 } },
+      as,
+    );
+    await ctx.dispatcher.invoke(
+      "modules.biometrics.recordReadings",
+      {
+        id: ctx.ids.next(),
+        takenAt: "2026-03-01T07:15:00.000Z",
+        readings: [{ id: ctx.ids.next(), measure: id, value: { value: 3, unit: "scale:0-5" } }],
+      },
+      as,
+    );
+    const goal = await ctx.dispatcher.invoke(
+      "modules.goals.createGoal",
+      {
+        id: ctx.ids.next(),
+        metricId: `modules.biometrics.${id}`,
+        kind: "reach",
+        direction: "at_most",
+        target: { value: 1, unit: "scale:0-5" },
+      },
+      as,
+    );
+
+    await ctx.dispatcher.invoke(
+      "modules.biometrics.changeMeasureDefinition",
+      { id, expectedVersion: 1, scale: { min: 0, max: 10 } },
+      as,
+    );
+    const listed = await ctx.dispatcher.invoke("modules.goals.listGoals", { state: "active" }, as);
+
+    expect(goal).toMatchObject({ ok: true, value: { progress: { available: true } } });
+    expect(listed).toMatchObject({
+      ok: true,
+      value: {
+        items: [{ metricId: `modules.biometrics.${id}`, progress: { available: false } }],
+      },
+    });
+  });
+});

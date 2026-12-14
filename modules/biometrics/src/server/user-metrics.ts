@@ -1,6 +1,6 @@
 import {
+  type DeclaredMetric,
   defineCapability,
-  type MetricDeclaration,
   MetricKind,
   userMetricsInput,
   userMetricsOutput,
@@ -11,30 +11,39 @@ import { METRIC_VALUES } from "./metric-values.ts";
 
 /**
  * `modules.biometrics.listUserMetrics` (`ServerModule.userMetrics`): each of the caller's custom
- * measures as a `level` metric, named with the user's own text. Core lists them after the
+ * measures as a `level` metric, or a scale metric on its current bounds, named with the user's
+ * own text. A scale's new bounds are a new unit, so a goal set on the old ones becomes unavailable. Core lists them after the
  * standard measures' metrics.
  */
 export const listUserMetrics = defineCapability({
   id: "modules.biometrics.listUserMetrics",
   kind: "query",
   description:
-    "List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text. Values come from `modules.biometrics.metricValues`.",
+    "List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text; a scale metric on its current bounds for a custom scale. Values come from `modules.biometrics.metricValues`.",
   input: userMetricsInput,
   output: userMetricsOutput,
   async handler(ctx) {
     const own = await ownMeasures(ctx);
     return {
       items: own.map(
-        ({ id, name, quantity }): MetricDeclaration => ({
-          id: metricIdOf(id),
-          name: { text: name },
-          dimension: quantity.dimension,
-          canonicalUnit: quantity.canonicalUnit,
-          precision: quantity.precision,
-          limits: quantity.limits,
-          kind: MetricKind.Level,
-          values: METRIC_VALUES,
-        }),
+        ({ id, name, quantity, scale }): DeclaredMetric =>
+          scale
+            ? {
+                id: metricIdOf(id),
+                name: { text: name },
+                scale: { min: scale.min, max: scale.max },
+                values: METRIC_VALUES,
+              }
+            : {
+                id: metricIdOf(id),
+                name: { text: name },
+                dimension: quantity.dimension,
+                canonicalUnit: quantity.canonicalUnit,
+                precision: quantity.precision,
+                limits: quantity.limits,
+                kind: MetricKind.Level,
+                values: METRIC_VALUES,
+              },
       ),
     };
   },

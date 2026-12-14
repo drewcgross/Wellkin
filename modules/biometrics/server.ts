@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { biometricsMessages } from "./messages.ts";
 import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
+import { changeMeasureDefinition } from "./src/server/change-measure-definition.ts";
 import { createMeasure } from "./src/server/create-measure.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
@@ -40,6 +41,7 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       listMeasures(measures),
       createMeasure,
       editMeasure,
+      changeMeasureDefinition,
       recordReadings(measures),
       listReadings(measures),
       getReading(measures),
