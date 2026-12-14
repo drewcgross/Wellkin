@@ -7,21 +7,24 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
   label: TextDescriptor;
   /** The unit symbol shown after the value, from the units library (`kg`, `lb`, `%`). */
   unit?: string | undefined;
-  /** Shown under the label and read first in the description: what to know before entering. */
+  /** Shown beside the label and read first in the description: what to know before entering. */
   context?: ReactNode;
+  /** A control for the field itself (e.g. removing it from the form), level with the input. */
+  action?: ReactNode;
   hint?: TextDescriptor | undefined;
   /** Shown inline and linked to the input; see `fieldErrorsFromFailure`. */
   error?: TextDescriptor | undefined;
 };
 
 /**
- * A labelled text input with an optional unit suffix, hint and inline error. The hint and error
+ * A labelled text input with an optional unit inside its end, hint and inline error. The hint and error
  * are the input's accessible description, and an error marks it invalid.
  */
 export function FormField({
   label,
   unit,
   context,
+  action,
   hint,
   error,
   className,
@@ -37,28 +40,39 @@ export function FormField({
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <label htmlFor={id} className="font-semibold">
-        {text(label)}
-      </label>
-      {context && (
-        <p id={contextId} className="text-text-muted text-sm">
-          {context}
-        </p>
-      )}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <label htmlFor={id} className="font-semibold">
+          {text(label)}
+        </label>
+        {context && (
+          <p id={contextId} className="text-text-muted ms-auto text-sm">
+            {context}
+          </p>
+        )}
+      </div>
+      {/* The unit overlays the input's end; the input keeps room for it, so text never runs under. */}
+      <div className={cn("grid", action && "grid-cols-[minmax(0,1fr)_auto] gap-x-2")}>
         <input
           id={id}
           type="text"
           aria-describedby={describedBy}
           aria-invalid={error ? true : undefined}
+          style={
+            unit === undefined ? undefined : { paddingInlineEnd: `calc(${unit.length}ch + 1.5rem)` }
+          }
           className={cn(
-            "border-border-strong bg-surface text-text min-h-11 w-full min-w-0 rounded-lg border px-3",
+            "border-border-strong bg-surface text-text col-start-1 row-start-1 min-h-11 w-full min-w-0 rounded-lg border px-3",
             "disabled:bg-bg disabled:text-text-muted disabled:cursor-not-allowed",
             error && "border-error border-2",
           )}
           {...input}
         />
-        {unit !== undefined && <span className="text-text-muted shrink-0">{unit}</span>}
+        {unit !== undefined && (
+          <span className="text-text-muted pointer-events-none col-start-1 row-start-1 me-3 self-center justify-self-end">
+            {unit}
+          </span>
+        )}
+        {action}
       </div>
       {hint && (
         <p id={hintId} className="text-text-muted text-sm">

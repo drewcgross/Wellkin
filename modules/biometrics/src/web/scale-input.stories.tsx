@@ -219,6 +219,11 @@ export const ClearChoice = meta.story({
     const sheet = await screen.findByRole("dialog", { name: "Record Energy" });
     const row = await within(sheet).findByRole("radiogroup", { name: "Energy" });
     await expect(within(sheet).queryByRole("button", { name: "Clear Energy" })).toBeNull();
+    // On a wide screen the values share one row.
+    const tops = within(row)
+      .getAllByRole("radio")
+      .map((value) => Math.round(value.getBoundingClientRect().top));
+    await expect(new Set(tops).size).toBe(1);
 
     await userEvent.click(within(row).getByRole("radio", { name: "4" }));
     await expect(within(sheet).getByRole("button", { name: "Save 1 reading" })).toBeVisible();
