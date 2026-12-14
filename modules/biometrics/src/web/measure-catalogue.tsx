@@ -1,10 +1,7 @@
-import type { Capabilities } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { Button, ButtonLink, FormField, useText } from "@wellkin/core/web";
 import { Plus, X } from "lucide-react";
 import { useId, useState } from "react";
 import { NavLink } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import {
   ANY,
   byCategory,
@@ -19,9 +16,7 @@ import { isDerived, isRecorded, type Measure, measureDescription, measureName } 
 import { LatestSummary } from "./latest-reading.tsx";
 import type { TrackingGroup } from "./tracking-groups-query.ts";
 import { measurePath, NEW_MEASURE_PATH } from "./paths.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 export interface MeasureCatalogueProps {
   measures: readonly Measure[];
@@ -40,7 +35,7 @@ export interface MeasureCatalogueProps {
  */
 export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: MeasureCatalogueProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useId();
   // UI state only: which part of the catalogue is on screen. Kept while switching measure.
   // Recorded by default; All for a user with no readings, so the list never starts empty, and
@@ -185,8 +180,7 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
 
 /** Nothing to list. Searching recorded measures alone, it offers to search them all. */
 function NoMatch({ recordedOnly, onShowAll }: { recordedOnly: boolean; onShowAll: () => void }) {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   if (!recordedOnly) return <p>{say({ key: "modules.biometrics.catalogue.noMatch" })}</p>;
   return (
     <div className="flex flex-col gap-2">

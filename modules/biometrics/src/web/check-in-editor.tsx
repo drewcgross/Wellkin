@@ -1,14 +1,13 @@
-import { type DescriptorOf, newEntityId } from "@wellkin/core";
+import { newEntityId } from "@wellkin/core";
 import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { MeasureMembers } from "./measure-members.tsx";
 import { type CheckIn, checkInName, useCheckInCommand } from "./check-ins-query.ts";
 import { knownMembers } from "./set-command.ts";
 import type { Measure } from "./display.ts";
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type CreateInput = { id: string; name: string; members: string[] };
 
 export interface CheckInEditorProps {
@@ -25,7 +24,7 @@ export interface CheckInEditorProps {
  */
 export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const clock = useClock();
   const id = useId();
   const shownName = checkIn ? checkInName(checkIn, text) : "";

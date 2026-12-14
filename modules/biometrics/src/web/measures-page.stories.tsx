@@ -67,7 +67,7 @@ function RoutedPage({ path }: { path: string }) {
 }
 
 type Reading = ReturnType<typeof readingOf>;
-type LogAnswer = (body: { id: string }) => Response | Promise<Response>;
+type RecordAnswer = (body: { id: string }) => Response | Promise<Response>;
 
 /** What the stories' API received, reset by `api` before each story. */
 const sent: { recordReadings: unknown[] } = { recordReadings: [] };
@@ -78,13 +78,13 @@ const failure = (code: string, status: number, details?: unknown) =>
   HttpResponse.json({ ok: false, error: { code, message: "Failed", details } }, { status });
 
 /**
- * A stateful fake of the Biometrics API: a logged reading becomes the measure's latest.
- * `answerLog` overrides the answer to each `recordReadings`; by default it is stored and created.
+ * A stateful fake of the Biometrics API: a recorded reading becomes the measure's latest.
+ * `answerRecord` overrides the answer to each `recordReadings`; by default it is stored and created.
  */
 function api(
   prefs: typeof metric | typeof imperial,
   readings: Reading[] = [],
-  answerLog?: LogAnswer,
+  answerRecord?: RecordAnswer,
 ): HttpHandler[] {
   sent.recordReadings = [];
   const stored = [...readings];
@@ -119,7 +119,7 @@ function api(
       const sentBody = await request.json();
       sent.recordReadings.push(sentBody);
       const body = recordBody.parse(sentBody);
-      if (answerLog) return answerLog(body);
+      if (answerRecord) return answerRecord(body);
       await delay(400);
       // The fakes only record pounds or kilograms; the server stores kilograms.
       const [{ id, measure, value }] = body.readings;

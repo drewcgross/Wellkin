@@ -1,7 +1,8 @@
 import type { TextDescriptor } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
+import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
-import { type Ref, useId } from "react";
+import { type Ref, useId, useRef } from "react";
+import { useBiometricsText } from "./biometrics-text.ts";
 
 export interface ScaleRowProps {
   label: TextDescriptor;
@@ -22,7 +23,8 @@ export interface ScaleRowProps {
 
 /**
  * A scale's values as a row of choices, a radio group: arrow keys move along it, choosing as they
- * go. Each end's meaning sits under it and describes it.
+ * go. Each end's meaning sits under it and describes it. Clear takes a chosen value back, leaving
+ * the scale blank, as radios alone can't be unchosen.
  */
 export function ScaleRow({
   label,
@@ -36,8 +38,11 @@ export function ScaleRow({
   ref,
 }: ScaleRowProps) {
   const text = useText();
+  const say = useBiometricsText();
   const id = useId();
-  const focusable = choices.some((choice) => String(choice) === value) ? value : String(choices[0]);
+  const row = useRef<HTMLDivElement>(null);
+  const chosen = choices.some((choice) => String(choice) === value);
+  const focusable = chosen ? value : String(choices[0]);
   const endId = (index: number) => {
     if (index === 0 && low) return `${id}-low`;
     if (index === choices.length - 1 && high) return `${id}-high`;
@@ -59,7 +64,7 @@ export function ScaleRow({
           {context}
         </p>
       )}
-      <div className="flex flex-wrap gap-1">
+      <div ref={row} className="flex flex-wrap gap-1">
         {choices.map((choice, index) => (
           <label key={choice} className="relative flex size-11 items-center justify-center">
             {/* The radio is the visible box, so the global focus ring outlines the whole value. */}
@@ -82,6 +87,23 @@ export function ScaleRow({
             </span>
           </label>
         ))}
+        {chosen && (
+          <Button
+            variant="link"
+            className="ml-2"
+            aria-label={say({
+              key: "modules.biometrics.sheet.clearNamed",
+              values: { measure: text(label) },
+            })}
+            onClick={() => {
+              onChange("");
+              // The button goes with the choice, so focus moves to the row, at its low end.
+              row.current?.querySelector("input")?.focus();
+            }}
+          >
+            {say({ key: "modules.biometrics.sheet.clear" })}
+          </Button>
+        )}
       </div>
       {(low || high) && (
         <div className="text-text-muted flex justify-between gap-4 text-sm">

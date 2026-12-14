@@ -1,17 +1,14 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, formatTime, quantityDisplay } from "@wellkin/core";
+import { useClient } from "@wellkin/client";
+import { formatDate, formatTime, quantityDisplay } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, Pencil } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type Measure, measureName } from "./display.ts";
 import { RecordingEditor } from "./recording-editor.tsx";
 import { type Recording, recordingsQuery } from "./recordings-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface RecordingHistoryProps {
   measures: readonly Measure[];
@@ -20,17 +17,18 @@ interface RecordingHistoryProps {
 
 /**
  * The user's recordings, newest collected first, each with its time, note and readings, with "Show
- * earlier recordings" paging older ones in. Edit opens a recording's form in place, one at a time.
+ * earlier recordings" paging older ones in. Correct opens a recording's form in place, one at a time.
  */
 export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
+  const titleId = useId();
   const recordings = useInfiniteQuery(recordingsQuery(useClient()));
   const byId = useMemo(() => new Map(measures.map((measure) => [measure.id, measure])), [measures]);
   const items = recordings.data?.pages.flatMap((page) => page.items) ?? [];
   const failed = recordings.isError && !recordings.isFetching;
-  // Closing an editor returns focus to its recording's Edit; a removed recording, to the heading.
-  const [editing, setEditing] = useState<string | null>(null);
+  // Closing an editor returns focus to its recording's Correct; a removed recording, to the heading.
+  const [correcting, setCorrecting] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusOnMount = (element: HTMLButtonElement | null) => {
@@ -40,8 +38,8 @@ export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
   };
 
   return (
-    <section aria-labelledby="recordings" className="flex flex-col gap-4">
-      <h2 id="recordings" ref={headingRef} tabIndex={-1} className="sr-only">
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+      <h2 id={titleId} ref={headingRef} tabIndex={-1} className="sr-only">
         {say({ key: "modules.biometrics.recordings.title" })}
       </h2>
       {recordings.isSuccess && items.length === 0 && (
@@ -52,17 +50,17 @@ export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
       <ul className="flex flex-col gap-3">
         {items.map((recording) => (
           <li key={recording.id}>
-            {editing === recording.id ? (
+            {correcting === recording.id ? (
               <RecordingEditor
                 recording={recording}
                 measures={byId}
                 prefs={prefs}
                 onClose={() => {
-                  setEditing(null);
+                  setCorrecting(null);
                   setFocusOn(recording.id);
                 }}
                 onDeleted={() => {
-                  setEditing(null);
+                  setCorrecting(null);
                   headingRef.current?.focus();
                 }}
               />
@@ -71,8 +69,8 @@ export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
                 recording={recording}
                 measures={byId}
                 prefs={prefs}
-                editRef={focusOn === recording.id ? focusOnMount : undefined}
-                onEdit={() => setEditing(recording.id)}
+                correctRef={focusOn === recording.id ? focusOnMount : undefined}
+                onCorrect={() => setCorrecting(recording.id)}
               />
             )}
           </li>
@@ -115,12 +113,18 @@ interface RecordingSummaryProps {
   recording: Recording;
   measures: ReadonlyMap<string, Measure>;
   prefs: Prefs;
-  editRef: ((element: HTMLButtonElement | null) => void) | undefined;
-  onEdit: () => void;
+  correctRef: ((element: HTMLButtonElement | null) => void) | undefined;
+  onCorrect: () => void;
 }
 
-/** One recording as listed: when, its note and its readings, with Edit. */
-function RecordingSummary({ recording, measures, prefs, editRef, onEdit }: RecordingSummaryProps) {
+/** One recording as listed: when, its note and its readings, with Correct. */
+function RecordingSummary({
+  recording,
+  measures,
+  prefs,
+  correctRef,
+  onCorrect,
+}: RecordingSummaryProps) {
   const text = useText();
   const id = useId();
   const takenAt = new Date(recording.takenAt);
@@ -140,9 +144,14 @@ function RecordingSummary({ recording, measures, prefs, editRef, onEdit }: Recor
             },
           } satisfies BiometricsText)}
         </h3>
-        <Button variant="secondary" ref={editRef} aria-describedby={`${id}-when`} onClick={onEdit}>
+        <Button
+          variant="secondary"
+          ref={correctRef}
+          aria-describedby={`${id}-when`}
+          onClick={onCorrect}
+        >
           <Pencil aria-hidden className="size-4" />
-          {text({ key: "modules.biometrics.recordings.editAction" } satisfies BiometricsText)}
+          {text({ key: "modules.biometrics.recordings.correctAction" } satisfies BiometricsText)}
         </Button>
       </div>
       <ul className="flex flex-wrap gap-x-8 gap-y-3">

@@ -85,23 +85,23 @@ export const Default = meta.story({
     await expect(fasted).toHaveTextContent(/Waist90\.0 cm/);
     await expect(fasted).toHaveTextContent(/Fasted/);
     await expect(single).toHaveTextContent(/Body fat22\.4%/);
-    await expect(within(single!).getByRole("button", { name: "Edit" })).toHaveAccessibleDescription(
-      "Feb 20, 2026, 8:00 PM",
-    );
+    await expect(
+      within(single!).getByRole("button", { name: "Correct" }),
+    ).toHaveAccessibleDescription("Feb 20, 2026, 8:00 PM");
   },
 });
 
-// Edit swaps one recording for its editor in place; the others stay listed, and Cancel puts the
+// Correct swaps one recording for its editor in place; the others stay listed, and Cancel puts the
 // recording back.
-export const Editing = meta.story({
+export const Correcting = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(listRecordings(twoRecordings));
   },
   play: async ({ canvas }) => {
     const [fasted] = await canvas.findAllByRole("article");
-    await userEvent.click(within(fasted!).getByRole("button", { name: "Edit" }));
+    await userEvent.click(within(fasted!).getByRole("button", { name: "Correct" }));
 
-    const editor = await canvas.findByRole("form", { name: "Edit recording" });
+    const editor = await canvas.findByRole("form", { name: "Correct recording" });
     await expect(within(editor).getByRole("textbox", { name: "Weight" })).toHaveValue("81.6");
     await expect(within(editor).getByRole("textbox", { name: "Note (optional)" })).toHaveValue(
       "Fasted",
@@ -110,7 +110,7 @@ export const Editing = meta.story({
     await expect(canvas.getByRole("article")).toHaveTextContent(/Body fat22\.4%/);
 
     await userEvent.click(within(editor).getByRole("button", { name: "Cancel" }));
-    await expect(canvas.queryByRole("form", { name: "Edit recording" })).toBeNull();
+    await expect(canvas.queryByRole("form", { name: "Correct recording" })).toBeNull();
     await expect(canvas.getAllByRole("article")).toHaveLength(2);
   },
 });
@@ -139,8 +139,8 @@ export const Narrow = meta.story({
     const [fasted] = await canvas.findAllByRole("article");
     await fitsWidth();
 
-    await userEvent.click(within(fasted!).getByRole("button", { name: "Edit" }));
-    await canvas.findByRole("form", { name: "Edit recording" });
+    await userEvent.click(within(fasted!).getByRole("button", { name: "Correct" }));
+    await canvas.findByRole("form", { name: "Correct recording" });
     await fitsWidth();
   },
 });

@@ -6,6 +6,8 @@ export const sheetMessages = {
   "modules.biometrics.sheet.now": "Now",
   "modules.biometrics.sheet.change": "Change",
   "modules.biometrics.sheet.useNow": "Use now",
+  "modules.biometrics.sheet.clear": "Clear",
+  "modules.biometrics.sheet.clearNamed": "Clear {measure}",
   "modules.biometrics.sheet.addNote": "Add a note",
   "modules.biometrics.sheet.save":
     "{count, plural, =0 {Save readings} one {Save # reading} other {Save # readings}}",

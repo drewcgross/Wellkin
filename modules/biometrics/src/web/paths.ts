@@ -1,5 +1,5 @@
-// Where Biometrics' pages live, for links between them. Routes themselves are declared in the web
-// manifest (`web.ts`).
+// Where Biometrics' pages live: the web manifest (`web.ts`) declares its routes from these, passing
+// a route parameter (":measure") where a page takes one, and pages link to each other by them.
 
 export const OVERVIEW_PATH = "/biometrics";
 export const MEASURES_PATH = "/biometrics/measures";
@@ -14,6 +14,8 @@ export const NEW_TRACKING_GROUP_PATH = "/biometrics/tracking-groups/new";
 export const measurePath = (measure: string) => `${MEASURES_PATH}/${measure}`;
 /** The editor of one of the user's custom measures. */
 export const editMeasurePath = (measure: string) => `${MEASURES_PATH}/${measure}/edit`;
+/** A check-in, performed in the recording sheet over the check-ins. */
+export const checkInPath = (checkIn: string) => `${CHECK_INS_PATH}/${checkIn}`;
 /** The editor of one of the user's check-ins. */
 export const editCheckInPath = (checkIn: string) => `${CHECK_INS_PATH}/${checkIn}/edit`;
 /** The editor of one of the user's tracking groups. */

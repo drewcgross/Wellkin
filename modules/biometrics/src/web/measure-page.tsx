@@ -1,15 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Link, useNavigate, useParams } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import type { CustomMeasure } from "./display.ts";
 import { MeasureForm } from "./measure-form.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import { MEASURES_PATH, measurePath } from "./paths.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import type { BiometricsText } from "./biometrics-text.ts";
 
 /** New custom measure at `/biometrics/measures/new`; once created it opens the measure. */
 export function NewMeasurePage() {

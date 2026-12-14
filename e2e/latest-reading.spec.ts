@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, openMeasure, readingRows, recordingSheet } from "./biometrics.ts";
 
-test.describe("log a reading", () => {
+test.describe("record a reading", () => {
   test("a reading recorded from the measure's detail becomes its latest", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();

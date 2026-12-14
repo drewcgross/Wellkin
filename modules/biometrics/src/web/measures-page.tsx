@@ -1,10 +1,8 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import { ChevronLeft } from "lucide-react";
 import { Link, Navigate, useLocation, useParams } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
 import { MeasureDetail } from "./measure-detail.tsx";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
@@ -12,8 +10,7 @@ import { measuresQuery } from "./measures-query.ts";
 import { MEASURES_PATH, measurePath, TRACKING_GROUP_PARAM } from "./paths.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { useBiometricsText } from "./biometrics-text.ts";
 
 /**
  * The Measures tab at `/biometrics/measures/:measure`: the measure catalogue, with the selected
@@ -24,8 +21,7 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
  * the first of its measures; otherwise no measure is chosen for the user.
  */
 export function MeasuresPage() {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const selected = useParams().measure;
   const { search } = useLocation();
   const openedGroup = new URLSearchParams(search).get(TRACKING_GROUP_PARAM) ?? undefined;

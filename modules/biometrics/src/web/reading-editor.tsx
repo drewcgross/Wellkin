@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import {
-  type DescriptorOf,
   ErrorCode,
   instantAt,
   plainDateIn,
@@ -21,7 +20,6 @@ import {
 } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { asAssessed, type Measure, measureName, type Reading } from "./display.ts";
 import {
   checkNote,
@@ -31,8 +29,8 @@ import {
   valueInput,
 } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type ReadingChanges = Omit<
   Capabilities["modules.biometrics.editReading"]["input"],
   "id" | "expectedVersion"
@@ -47,7 +45,6 @@ interface Changes {
   reading?: ReadingChanges;
   recording?: RecordingChanges;
 }
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 interface Draft {
   value: string;
@@ -80,7 +77,7 @@ export function ReadingEditor({
   // A reading under an earlier definition is corrected on the scale it was rated on.
   const measure = asAssessed(currentMeasure, reading);
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const client = useClient();
   const queryClient = useQueryClient();
   const id = useId();
@@ -258,7 +255,7 @@ function checkEdit(
     if ("error" in value) errors.value = value.error;
     else changes.reading = { value: { value: value.value, unit: display.unit } };
   }
-  if (draft.date === "") errors.date = { key: "modules.biometrics.quickLog.enterDate" };
+  if (draft.date === "") errors.date = { key: "modules.biometrics.fields.enterDate" };
   if (draft.time === "") errors.time = { key: "modules.biometrics.edit.enterTime" };
   if (draft.date !== "" && draft.time !== "") {
     if (draft.date !== initial.date || draft.time !== initial.time) {

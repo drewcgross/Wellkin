@@ -1,13 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
-import { type DescriptorOf, ErrorCode, quantityDisplay } from "@wellkin/core";
+import { ErrorCode, quantityDisplay } from "@wellkin/core";
 import { Button, ConfirmDialog, errorToastText, toast, useText } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
 import { asAssessed, type Measure, measureName, type Reading } from "./display.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
+import type { BiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem">;
 
 export interface RemoveReadingProps {

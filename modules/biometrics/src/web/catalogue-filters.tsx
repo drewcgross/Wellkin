@@ -1,15 +1,11 @@
-import type { DescriptorOf } from "@wellkin/core";
-import { Button, useText } from "@wellkin/core/web";
+import { Button, Select, useText } from "@wellkin/core/web";
 import { ChevronDown, ListFilter } from "lucide-react";
 import { type ChangeEvent, useId, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { ANY, type CatalogueFilter, type CatalogueSection } from "./catalogue-filter.ts";
 import type { TrackingGroup } from "./tracking-groups-query.ts";
+import { useBiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Category = Exclude<CatalogueSection, "custom">;
-
-const SELECT = "border-border-strong bg-surface text-text min-h-11 w-full rounded-lg border px-3";
 
 export const sectionKey = (section: CatalogueSection) =>
   section === "custom"
@@ -30,7 +26,7 @@ export interface CatalogueFiltersProps {
  */
 export function CatalogueFilters({ filter, onChange, categories, groups }: CatalogueFiltersProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useId();
   // A tracking group deleted elsewhere stops filtering.
   const group = groups.find(({ id: groupId }) => groupId === filter.group);
@@ -58,9 +54,8 @@ export function CatalogueFilters({ filter, onChange, categories, groups }: Catal
           <label htmlFor={`${id}-category`} className="font-semibold">
             {say({ key: "modules.biometrics.catalogue.category" })}
           </label>
-          <select
+          <Select
             id={`${id}-category`}
-            className={SELECT}
             value={filter.category}
             onChange={(event: ChangeEvent<HTMLSelectElement>) =>
               onChange({ category: categories.find((c) => c === event.target.value) ?? ANY })
@@ -74,15 +69,14 @@ export function CatalogueFilters({ filter, onChange, categories, groups }: Catal
                 {text({ key: sectionKey(category) })}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-origin`} className="font-semibold">
             {say({ key: "modules.biometrics.catalogue.origin" })}
           </label>
-          <select
+          <Select
             id={`${id}-origin`}
-            className={SELECT}
             value={filter.origin}
             onChange={(event: ChangeEvent<HTMLSelectElement>) => {
               const { value } = event.target;
@@ -94,16 +88,15 @@ export function CatalogueFilters({ filter, onChange, categories, groups }: Catal
               {say({ key: "modules.biometrics.catalogue.standard" })}
             </option>
             <option value="custom">{say({ key: "modules.biometrics.catalogue.custom" })}</option>
-          </select>
+          </Select>
         </div>
         {groups.length > 0 && (
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-group`} className="font-semibold">
               {say({ key: "modules.biometrics.catalogue.trackingGroup" })}
             </label>
-            <select
+            <Select
               id={`${id}-group`}
-              className={SELECT}
               value={group?.id ?? ANY}
               onChange={(event: ChangeEvent<HTMLSelectElement>) =>
                 onChange({ group: event.target.value })
@@ -117,7 +110,7 @@ export function CatalogueFilters({ filter, onChange, categories, groups }: Catal
                   {name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
       </div>

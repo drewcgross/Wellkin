@@ -1,19 +1,16 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, formatTime, quantityDisplay } from "@wellkin/core";
+import { useClient } from "@wellkin/client";
+import { formatDate, formatTime, quantityDisplay } from "@wellkin/core";
 import { ActionMenu, Button, ConfirmDialog, toast, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle } from "lucide-react";
-import { useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
+import { useId, useRef, useState } from "react";
 import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type Reading, type RecordedMeasure } from "./display.ts";
 import { type ReadingRow, readingRows } from "./reading-days.ts";
 import { ReadingEditor } from "./reading-editor.tsx";
 import { readingDaysQuery } from "./readings-query.ts";
 import { useRemoveReading } from "./remove-reading.tsx";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 /** Rows shown before View all: enough to see the recent trend at a glance. */
 const RECENT_READINGS = 5;
@@ -30,22 +27,29 @@ interface ReadingsTableProps {
  */
 export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
+  const titleId = useId();
   const { timeZone } = prefs;
   const readings = useInfiniteQuery(readingDaysQuery(useClient(), measure.id, timeZone));
-  const all = readingRows(readings.data?.pages.flatMap((page) => page.readings) ?? [], timeZone);
+  const allRows = readingRows(
+    readings.data?.pages.flatMap((page) => page.readings) ?? [],
+    timeZone,
+  );
   const failed = readings.isError && !readings.isFetching;
   const [expanded, setExpanded] = useState(false);
-  const rows = expanded ? all : all.slice(0, RECENT_READINGS);
+  const shownRows = expanded ? allRows : allRows.slice(0, RECENT_READINGS);
 
   // One reading is corrected at a time. Closing its editor, or a remove confirm, returns focus to
   // its ⋯ button; removing it, to the section heading, as the reading is gone.
   const [correcting, setCorrecting] = useState<string | null>(null);
   const [removing, setRemoving] = useState<ReadingRow | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [focusOn, setFocusOn] = useState<string | null>(null);
+  // The reading whose ⋯ button takes focus once it renders: after its editor closes, or the
+  // first row View all reveals.
+  const [menuToFocus, setMenuToFocus] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const menuButton = useRef<HTMLButtonElement | null>(null);
+  // The ⋯ button of the reading being removed, for the confirm to return focus to.
+  const removeReturnsFocusTo = useRef<HTMLButtonElement | null>(null);
   const remove = useRemoveReading(() => {
     toast.success({ key: "modules.biometrics.recordings.removed" } satisfies BiometricsText);
     headingRef.current?.focus();
@@ -62,30 +66,30 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
       values: { date, time: formatTime(takenAt, timeZone) },
     });
   };
-  // Each row's ⋯ button, to return focus to; focused on mount when it is the one to focus.
-  const menuButtons = useRef(new Map<string, HTMLButtonElement>());
-  const menuButtonRef = (id: string) => (element: HTMLButtonElement | null) => {
+  // Each row's ⋯ button by reading id; focused as it mounts when it is `menuToFocus`.
+  const menuButtonsById = useRef(new Map<string, HTMLButtonElement>());
+  const registerMenuButton = (id: string) => (element: HTMLButtonElement | null) => {
     if (!element) {
-      menuButtons.current.delete(id);
+      menuButtonsById.current.delete(id);
       return;
     }
-    menuButtons.current.set(id, element);
-    if (focusOn === id) {
+    menuButtonsById.current.set(id, element);
+    if (menuToFocus === id) {
       element.focus();
-      setFocusOn(null);
+      setMenuToFocus(null);
     }
   };
 
   return (
-    <section aria-labelledby="readings-table" className="flex flex-col gap-4">
-      <h3 id="readings-table" ref={headingRef} tabIndex={-1} className="text-text-strong text-xl">
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+      <h3 id={titleId} ref={headingRef} tabIndex={-1} className="text-text-strong text-xl">
         {say({ key: "modules.biometrics.readings.title" })}
       </h3>
-      {readings.isSuccess && all.length === 0 && (
+      {readings.isSuccess && allRows.length === 0 && (
         <p className="text-text-muted">{say({ key: "modules.biometrics.readings.empty" })}</p>
       )}
-      {all.length > 0 && (
-        <table aria-labelledby="readings-table" className="w-full border-collapse text-left">
+      {allRows.length > 0 && (
+        <table aria-labelledby={titleId} className="w-full border-collapse text-left">
           <thead className="text-text-muted text-sm">
             <tr className="border-border border-b">
               <th scope="col" className="px-2 py-2 font-semibold">
@@ -105,7 +109,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {shownRows.map((row) => {
               const { reading } = row;
               if (correcting === reading.id) {
                 return (
@@ -117,7 +121,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                         prefs={prefs}
                         onClose={() => {
                           setCorrecting(null);
-                          setFocusOn(reading.id);
+                          setMenuToFocus(reading.id);
                         }}
                       />
                     </td>
@@ -138,7 +142,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                   <td className="text-text-muted px-2 py-3 break-words">{reading.note}</td>
                   <td className="w-11 py-0.5 text-right">
                     <ActionMenu
-                      ref={menuButtonRef(reading.id)}
+                      ref={registerMenuButton(reading.id)}
                       label={
                         {
                           key: "modules.biometrics.readingsTable.actions",
@@ -153,7 +157,8 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                         {
                           label: { key: "modules.biometrics.readingsTable.remove" },
                           onSelect: () => {
-                            menuButton.current = menuButtons.current.get(reading.id) ?? null;
+                            removeReturnsFocusTo.current =
+                              menuButtonsById.current.get(reading.id) ?? null;
                             setRemoving(row);
                             setConfirmOpen(true);
                           },
@@ -171,7 +176,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          returnFocusTo={menuButton}
+          returnFocusTo={removeReturnsFocusTo}
           title={{ key: "modules.biometrics.recordings.removeTitle" } satisfies BiometricsText}
           description={
             {
@@ -202,13 +207,13 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
           </Button>
         </div>
       )}
-      {!expanded && all.length > RECENT_READINGS && (
+      {!expanded && allRows.length > RECENT_READINGS && (
         <Button
           variant="secondary"
           className="self-start"
           onClick={() => {
             setExpanded(true);
-            setFocusOn(all[RECENT_READINGS]?.reading.id ?? null);
+            setMenuToFocus(allRows[RECENT_READINGS]?.reading.id ?? null);
           }}
         >
           {say({ key: "modules.biometrics.readingsTable.viewAll" })}

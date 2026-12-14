@@ -45,8 +45,3 @@ export function useSheetLinks(): (request: SheetRequest) => To {
   const { pathname, search } = useLocation();
   return (request) => ({ pathname, search: withSheet(search, request) });
 }
-
-/** A link that opens the sheet for `request` over the current page. */
-export function useSheetLink(request: SheetRequest): To {
-  return useSheetLinks()(request);
-}

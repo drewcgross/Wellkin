@@ -25,6 +25,16 @@ export const Secondary = meta.story({
   },
 });
 
+export const Link = meta.story({
+  args: { variant: "link", children: "Change" },
+  play: async ({ args, canvas }) => {
+    const button = canvas.getByRole("button", { name: "Change" });
+    await expect(button).toHaveStyle({ textDecorationLine: "underline" });
+    await userEvent.click(button);
+    await expect(args.onClick).toHaveBeenCalledOnce();
+  },
+});
+
 export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ args, canvas }) => {

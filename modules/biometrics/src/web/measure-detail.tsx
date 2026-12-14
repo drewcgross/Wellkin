@@ -1,17 +1,13 @@
-import type { Capabilities } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { ButtonLink, useText } from "@wellkin/core/web";
+import { useId } from "react";
 import { Pencil, Plus } from "lucide-react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { DerivedDetail } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
 import { RecordedSummary } from "./measure-summary.tsx";
 import { editMeasurePath } from "./paths.ts";
 import { ReadingsTable } from "./readings-table.tsx";
-import { useSheetLink } from "./sheet-request.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { useSheetLinks } from "./sheet-request.ts";
+import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface MeasureDetailProps {
   measure: Measure;
@@ -27,15 +23,16 @@ interface MeasureDetailProps {
  */
 export function MeasureDetail({ measure, measures, prefs }: MeasureDetailProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
+  const titleId = useId();
   const name = text(measureName(measure));
   // Record opens the recording sheet for this measure over the detail.
-  const record = useSheetLink({ mode: "measure", measure: measure.id });
+  const record = useSheetLinks()({ mode: "measure", measure: measure.id });
   return (
-    <section aria-labelledby="measure-detail" className="flex min-w-0 flex-1 flex-col gap-6">
+    <section aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col gap-6">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 id="measure-detail" className="text-text-strong text-2xl">
+          <h2 id={titleId} className="text-text-strong text-2xl">
             {name}
           </h2>
           <div className="flex flex-wrap items-center gap-2">

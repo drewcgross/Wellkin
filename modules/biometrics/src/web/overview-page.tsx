@@ -1,8 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { type Capabilities, useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import type { Measure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
@@ -11,8 +9,7 @@ import { OverviewMeasureCards } from "./overview-measure-cards.tsx";
 import { prefsQuery } from "./readings-query.ts";
 import { type Recording, recentRecordingsQuery } from "./recordings-query.ts";
 import { FirstReadingInvitation, RecentRecordings } from "./recent-recordings.tsx";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import type { BiometricsText } from "./biometrics-text.ts";
 
 interface Overview {
   checkIns: CheckIn[];
@@ -68,6 +65,8 @@ export function OverviewPage() {
             {first && <CheckInInvitation checkIn={first} />}
             <CheckInCards checkIns={checkIns} measures={measures} />
             <OverviewMeasureCards measures={measures} prefs={prefs} />
+            {/* No recordings is no readings: every reading belongs to one, and a recording goes
+                with its last reading. */}
             {recordings.length === 0 ? (
               <FirstReadingInvitation />
             ) : (

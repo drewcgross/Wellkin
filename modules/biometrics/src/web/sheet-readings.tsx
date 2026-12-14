@@ -1,18 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, quantityDisplay } from "@wellkin/core";
-import { Button, type FieldErrors, useText } from "@wellkin/core/web";
+import { useClient } from "@wellkin/client";
+import { quantityDisplay } from "@wellkin/core";
+import { Button, type FieldErrors, Select, useText } from "@wellkin/core/web";
 import { CircleAlert, Plus, X } from "lucide-react";
 import { type Ref, useId, useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { asAssessed, measureName, type RecordedMeasure } from "./display.ts";
 import { MeasureInput } from "./measure-input.tsx";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
+import { type BiometricsText, type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type DraftReadings = Draft["readings"];
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 export interface SheetReadingsProps {
   measures: readonly RecordedMeasure[];
@@ -41,7 +39,7 @@ export function SheetReadings({
   onChange,
 }: SheetReadingsProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useId();
   const available = measures.filter(({ id: measureId }) =>
     readings.every((reading) => reading.measure !== measureId),
@@ -113,10 +111,10 @@ export function SheetReadings({
             <label htmlFor={`${id}-add`} className="font-semibold">
               {say({ key: "modules.biometrics.recording.addMeasure" })}
             </label>
-            <select
+            <Select
               id={`${id}-add`}
               ref={pickerRef}
-              className="border-border-strong bg-surface text-text min-h-11 w-48 rounded-lg border px-3"
+              className="w-48"
               value={choice?.id ?? ""}
               onChange={(event) => setPicked(event.target.value)}
             >
@@ -125,7 +123,7 @@ export function SheetReadings({
                   {text(measureName(measure))}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <Button variant="secondary" onClick={add}>
             <Plus aria-hidden className="size-5" />
@@ -207,7 +205,7 @@ function useLatestText(measure: RecordedMeasure, prefs: Prefs): string {
   const value = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem).format(
     latest.data.value,
   );
-  const date = formatDate(new Date(latest.data.takenAt), prefs.timeZone);
+  const date = takenOn(latest.data.takenAt, prefs.timeZone);
   return text({
     key: "modules.biometrics.sheet.latest",
     values: { value, date },

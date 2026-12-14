@@ -1,14 +1,11 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { type Capabilities, useClient, valueOf, type WellkinClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, quantityDisplay } from "@wellkin/core";
+import { useClient, valueOf, type WellkinClient } from "@wellkin/client";
+import { quantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { CircleDashed } from "lucide-react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { type DerivedMeasure, type Measure, measureName } from "./display.ts";
 import { MeasureSummary } from "./measure-summary.tsx";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
 
 /**
  * A derived measure's latest value and its inputs' times. Keyed by its capability id, so
@@ -38,7 +35,7 @@ export function DerivedDetail({
   measures,
 }: DerivedProps & { measures: Measure[] }) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const derived = useQuery(derivedValueQuery(useClient(), measure.id));
   // Loading and failure show nothing, as for a recorded measure's latest reading.
   if (derived.data === undefined) return null;
@@ -82,7 +79,7 @@ export function DerivedDetail({
                   key: "modules.biometrics.derived.input",
                   values: {
                     measure: nameOf(input.measure),
-                    date: formatDate(new Date(input.takenAt), prefs.timeZone),
+                    date: takenOn(input.takenAt, prefs.timeZone),
                   },
                 })}
           </li>
@@ -109,7 +106,7 @@ export function DerivedSummary({ measure, prefs }: DerivedProps) {
     <span className="text-text text-sm tabular-nums">
       {quantityDisplay(measure, prefs.unitSystem).format(value)}
       {" · "}
-      {formatDate(new Date(takenAt), prefs.timeZone)}
+      {takenOn(takenAt, prefs.timeZone)}
     </span>
   );
 }

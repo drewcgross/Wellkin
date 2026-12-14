@@ -1,14 +1,12 @@
-import { type DescriptorOf, Dimension } from "@wellkin/core";
+import { Dimension } from "@wellkin/core";
 import type { FieldErrors } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
 import { type CustomScale, normalizeScale, ScaleRule, scaleViolations } from "../custom-scale.ts";
 import { descriptionViolation, MeasureRule, nameViolation } from "../measure-text.ts";
 import { CUSTOM_DIMENSIONS, type CustomDimension, isCustomDimension } from "../custom-quantity.ts";
 import type { CustomMeasure } from "./display.ts";
+import type { BiometricsText } from "./biometrics-text.ts";
 
 // What the custom measure form holds and checks before a round trip, with the server's rules.
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /** How a new measure is assessed: a quantity of one dimension, or a scale. */
 export const SCALE = "scale";

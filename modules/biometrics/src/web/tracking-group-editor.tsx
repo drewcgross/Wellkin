@@ -1,14 +1,13 @@
-import { type DescriptorOf, newEntityId } from "@wellkin/core";
+import { newEntityId } from "@wellkin/core";
 import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
 import { MeasureMembers } from "./measure-members.tsx";
 import { knownMembers } from "./set-command.ts";
 import { type TrackingGroup, useTrackingGroupCommand } from "./tracking-groups-query.ts";
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type CreateInput = { id: string; name: string; members: string[] };
 
 export interface TrackingGroupEditorProps {
@@ -22,7 +21,7 @@ export interface TrackingGroupEditorProps {
 /** Creates a tracking group or changes one's name and members. */
 export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupEditorProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const clock = useClock();
   const id = useId();
   const [name, setName] = useState(group?.name ?? "");

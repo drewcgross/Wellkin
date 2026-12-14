@@ -207,3 +207,26 @@ export const LargeSpanNumberField = meta.story({
     );
   },
 });
+
+// A chosen value can be cleared, leaving the scale blank so it isn't recorded; focus returns to
+// the row's low end.
+export const ClearChoice = meta.story({
+  args: { path: "/biometrics/measures/energy?record=energy" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async () => {
+    const sheet = await screen.findByRole("dialog", { name: "Record Energy" });
+    const row = await within(sheet).findByRole("radiogroup", { name: "Energy" });
+    await expect(within(sheet).queryByRole("button", { name: "Clear Energy" })).toBeNull();
+
+    await userEvent.click(within(row).getByRole("radio", { name: "4" }));
+    await expect(within(sheet).getByRole("button", { name: "Save 1 reading" })).toBeVisible();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Clear Energy" }));
+
+    for (const radio of within(row).getAllByRole("radio")) await expect(radio).not.toBeChecked();
+    await expect(within(row).getByRole("radio", { name: "0" })).toHaveFocus();
+    await expect(within(sheet).queryByRole("button", { name: "Clear Energy" })).toBeNull();
+    await expect(within(sheet).getByRole("button", { name: "Save readings" })).toBeVisible();
+  },
+});

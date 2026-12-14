@@ -1,6 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import {
   Button,
   ButtonLink,
@@ -12,7 +11,6 @@ import {
 } from "@wellkin/core/web";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { useId } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import {
@@ -25,16 +23,14 @@ import {
   trackingGroupsQuery,
   useTrackingGroupCommand,
 } from "./tracking-groups-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 /**
  * The user's tracking groups, what they review together: view one's measures, or create, edit,
  * reorder and delete them. Tracking groups organise review only; they never ask for readings.
  */
 export function TrackingGroupsSection() {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useId();
   const client = useClient();
   const page = useQueries({
@@ -87,7 +83,7 @@ export function TrackingGroupsSection() {
 
 function GroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Measure[] }) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const reorder = useTrackingGroupCommand("modules.biometrics.reorderTrackingGroups");
   const remove = useTrackingGroupCommand("modules.biometrics.deleteTrackingGroup", () =>
     toast.success({ key: "modules.biometrics.trackingGroups.deleted" } satisfies BiometricsText),

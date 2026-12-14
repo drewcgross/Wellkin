@@ -1,17 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import {
-  type DescriptorOf,
-  formatDate,
-  quantityDisplay,
-  sparklineWindow,
-  type TextDescriptor,
-} from "@wellkin/core";
+import { useClient } from "@wellkin/client";
+import { quantityDisplay, sparklineWindow, type TextDescriptor } from "@wellkin/core";
 import { Sparkline, useClock, useText } from "@wellkin/core/web";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import {
   asAssessed,
   type DerivedValue,
@@ -24,9 +17,7 @@ import {
 import { cardPresentation } from "./measure-cards.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { measurePath } from "./paths.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type BiometricsText, type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
 
 /** What a card shows of its measure: its latest reading, or a derived measure's value. */
 export type CardLatest = { reading: Reading } | { derived: DerivedValue };
@@ -112,7 +103,7 @@ function Collected({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
     <p className="text-text-muted text-sm">
       {text({
         key: "modules.biometrics.latest",
-        values: { date: formatDate(new Date(takenAt), prefs.timeZone) },
+        values: { date: takenOn(takenAt, prefs.timeZone) },
       } satisfies BiometricsText)}
     </p>
   );
@@ -169,7 +160,7 @@ function DerivedBody({
   prefs: Prefs;
 }) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   if (!derived.value) return null;
   const nameOf = (id: string) => {
     const input = measures.find((entry) => entry.id === id);
@@ -187,7 +178,7 @@ function DerivedBody({
                 key: "modules.biometrics.derived.input",
                 values: {
                   measure: nameOf(input),
-                  date: formatDate(new Date(takenAt), prefs.timeZone),
+                  date: takenOn(takenAt, prefs.timeZone),
                 },
               })}
             </li>

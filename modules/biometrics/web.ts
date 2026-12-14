@@ -4,89 +4,103 @@ import type { WebModule } from "@wellkin/core/web";
 import { Activity } from "lucide-react";
 import { lazy } from "react";
 import { biometricsMessages } from "./messages.ts";
+import {
+  CHECK_INS_PATH,
+  checkInPath,
+  editCheckInPath,
+  editMeasurePath,
+  editTrackingGroupPath,
+  measurePath,
+  NEW_CHECK_IN_PATH,
+  NEW_MEASURE_PATH,
+  NEW_TRACKING_GROUP_PATH,
+  OVERVIEW_PATH,
+  RECORDINGS_PATH,
+  TRACKING_GROUPS_PATH,
+} from "./src/web/paths.ts";
 
 export const biometricsWeb: WebModule = {
   id: "biometrics",
-  nav: { path: "/biometrics", icon: Activity, label: "modules.biometrics.name" },
+  nav: { path: OVERVIEW_PATH, icon: Activity, label: "modules.biometrics.name" },
   routes: [
     {
       // Every Biometrics page renders inside the module's tabs.
-      path: "/biometrics",
+      path: OVERVIEW_PATH,
       lazy: async () => ({
         Component: (await import("./src/web/biometrics-layout.tsx")).BiometricsLayout,
       }),
       children: [
         {
-          path: "/biometrics",
+          path: OVERVIEW_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/overview-page.tsx")).OverviewPage,
           }),
         },
         {
-          path: "/biometrics/measures/new",
+          path: NEW_MEASURE_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/measure-page.tsx")).NewMeasurePage,
           }),
         },
         {
-          path: "/biometrics/measures/:measure/edit",
+          path: editMeasurePath(":measure"),
           lazy: async () => ({
             Component: (await import("./src/web/measure-page.tsx")).EditMeasurePage,
           }),
         },
         {
           // Ranks below `measures/new`, so no measure may have the id `new`.
-          path: "/biometrics/measures/:measure?",
+          path: measurePath(":measure?"),
           lazy: async () => ({
             Component: (await import("./src/web/measures-page.tsx")).MeasuresPage,
           }),
         },
         {
-          path: "/biometrics/recordings",
+          path: RECORDINGS_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/recordings-page.tsx")).RecordingsPage,
           }),
         },
         {
-          path: "/biometrics/check-ins",
+          path: CHECK_INS_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/check-ins-and-tracking-groups-page.tsx"))
               .CheckInsAndTrackingGroupsPage,
           }),
         },
         {
-          path: "/biometrics/check-ins/new",
+          path: NEW_CHECK_IN_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/check-in-page.tsx")).NewCheckInPage,
           }),
         },
         {
-          path: "/biometrics/check-ins/:checkIn",
+          path: checkInPath(":checkIn"),
           lazy: async () => ({
             Component: (await import("./src/web/check-in-page.tsx")).OpenCheckIn,
           }),
         },
         {
-          path: "/biometrics/check-ins/:checkIn/edit",
+          path: editCheckInPath(":checkIn"),
           lazy: async () => ({
             Component: (await import("./src/web/check-in-page.tsx")).EditCheckInPage,
           }),
         },
         {
-          path: "/biometrics/tracking-groups",
+          path: TRACKING_GROUPS_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/check-ins-and-tracking-groups-page.tsx"))
               .CheckInsAndTrackingGroupsPage,
           }),
         },
         {
-          path: "/biometrics/tracking-groups/new",
+          path: NEW_TRACKING_GROUP_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/tracking-group-page.tsx")).TrackingGroupPage,
           }),
         },
         {
-          path: "/biometrics/tracking-groups/:group/edit",
+          path: editTrackingGroupPath(":group"),
           lazy: async () => ({
             Component: (await import("./src/web/tracking-group-page.tsx")).TrackingGroupPage,
           }),
