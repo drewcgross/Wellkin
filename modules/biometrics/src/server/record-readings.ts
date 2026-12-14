@@ -9,23 +9,22 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
 import { currentDefinitions } from "./definitions.ts";
+import { noSuchMeasure, usableMeasures } from "./measures.ts";
 import type { RecordingRow } from "./reading.ts";
 import { recordingFrom, recordingOutput } from "./recording.ts";
 import { type CheckedReading, checkReadings, type ReadingInput } from "./reading-candidates.ts";
 import { reading, recording } from "./schema.ts";
 
-/** At most this many readings in one recording: more than the catalogue's measures. */
+/** At most this many readings in one recording. */
 const MAX_READINGS = 100;
 
 /** `modules.biometrics.recordReadings`, over the catalogue as configured for this deployment. */
 export function recordReadings(measures: readonly ConfiguredMeasure[]) {
-  const byId = new Map(measures.map((entry) => [entry.id, entry]));
-
   const readingInput = z.strictObject({
     id: z.uuidv7().meta({ description: "A UUIDv7 the caller makes for the new reading." }),
-    measure: z
-      .enum(measures.map(({ id }) => id))
-      .meta({ description: "The measure id, e.g. `weight`." }),
+    measure: z.string().meta({
+      description: "The measure id: a standard one (e.g. `weight`) or one of the user's own.",
+    }),
     value: z.strictObject({ value: z.number(), unit: z.string() }).meta({
       description:
         "In any unit of the measure's dimension; stored converted to its canonical unit.",
@@ -74,7 +73,7 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.recordReadings",
     kind: "command",
     description:
-      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
+      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
     input,
     output: recordingOutput,
     async handler(ctx, { id, takenAt, note, readings }) {
@@ -86,12 +85,18 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
       const existing = await findRecording(ctx, id);
       if (existing) return replayOrConflict(ctx, existing, candidate, readings);
 
-      const definitions = await currentDefinitions(
+      const usable = await usableMeasures(
         ctx,
+        measures,
         readings.map(({ measure }) => measure),
       );
+      const unknown = readings.flatMap(({ measure }, index) =>
+        usable.has(measure) ? [] : [["readings", index, "measure"]],
+      );
+      if (unknown.length > 0) throw noSuchMeasure(unknown);
+      const definitions = await currentDefinitions(ctx, [...usable.keys()]);
       const checked = checkReadings(readings, {
-        byId,
+        byId: new Map([...usable].map(([measureId, { quantity }]) => [measureId, quantity])),
         definitions,
         recording: candidate,
         now: ctx.clock.now(),

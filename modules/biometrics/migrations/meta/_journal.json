@@ -29,6 +29,13 @@
       "when": 1797227678770,
       "tag": "0003_drop_moved_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797230383679,
+      "tag": "0004_custom_measure",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ import {
 import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
+import { usableMeasure } from "./measures.ts";
 import { readingFrom, readingOutput, selectReadings } from "./reading.ts";
 import { reading, recording } from "./schema.ts";
 
@@ -18,15 +19,16 @@ export function listReadings(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.listReadings",
     kind: "query",
     description:
-      "List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading.",
+      "List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. Fails with invalid_input on `measure` for a measure that does not exist or is another user's.",
     input: z.strictObject({
-      measure: z
-        .enum(measures.map(({ id }) => id))
-        .meta({ description: "The measure id, e.g. `weight`." }),
+      measure: z.string().meta({
+        description: "The measure id: a standard one (e.g. `weight`) or one of the user's own.",
+      }),
       ...listInputFields,
     }),
     output: listOutput(readingOutput),
     async handler(ctx, { measure, from, to, cursor, limit }) {
+      await usableMeasure(ctx, measures, measure, ["measure"]);
       const after = cursor === undefined ? undefined : decodeCursor(cursor);
       const size = pageSize(limit);
       const rows = await selectReadings(

@@ -6,8 +6,6 @@ import { findOwnReading, readingId } from "./reading-store.ts";
 
 /** `modules.biometrics.getReading`, over the catalogue as configured for this deployment. */
 export function getReading(measures: readonly ConfiguredMeasure[]) {
-  const byId = new Map(measures.map((entry) => [entry.id, entry]));
-
   return defineCapability({
     id: "modules.biometrics.getReading",
     kind: "query",
@@ -16,7 +14,7 @@ export function getReading(measures: readonly ConfiguredMeasure[]) {
     input: z.strictObject({ id: readingId }),
     output: readingOutput,
     async handler(ctx, { id }) {
-      return readingFrom(await findOwnReading(ctx, id, byId));
+      return readingFrom(await findOwnReading(ctx, id, measures));
     },
   });
 }

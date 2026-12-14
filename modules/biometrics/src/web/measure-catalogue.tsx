@@ -9,11 +9,12 @@ import {
   ANY,
   byCategory,
   type CatalogueFilter,
+  type CatalogueGroup,
   filterMeasures,
   isFiltered,
   NO_FILTER,
 } from "./catalogue-filter.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, measureName, measureDescription } from "./display.ts";
 import { LatestSummary } from "./latest-reading.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -21,7 +22,10 @@ type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "time
 
 const SELECT = "border-border-strong bg-surface text-text min-h-11 w-full rounded-lg border px-3";
 
-const categoryKey = (category: Measure["category"]) => `modules.biometrics.category.${category}`;
+const groupKey = (group: CatalogueGroup) =>
+  group === "custom"
+    ? "modules.biometrics.catalogue.custom"
+    : `modules.biometrics.category.${group}`;
 
 export interface MeasureCatalogueProps {
   measures: readonly Measure[];
@@ -41,10 +45,12 @@ export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
   const [filter, setFilter] = useState<CatalogueFilter>(NO_FILTER);
   const change = (patch: Partial<CatalogueFilter>) => setFilter((was) => ({ ...was, ...patch }));
   const shown = filterMeasures(measures, filter, (measure) => ({
-    name: text({ key: measure.nameKey }),
-    description: text({ key: measure.descriptionKey }),
+    name: text(measureName(measure)),
+    description: text(measureDescription(measure)),
   }));
-  const categories = byCategory(measures).map(({ category }) => category);
+  const categories = byCategory(measures).flatMap(({ category }) =>
+    category === "custom" ? [] : [category],
+  );
   const clear = isFiltered(filter) && (
     <Button variant="secondary" onClick={() => setFilter(NO_FILTER)}>
       <X aria-hidden className="size-5" />
@@ -81,7 +87,7 @@ export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
             </option>
             {categories.map((category) => (
               <option key={category} value={category}>
-                {text({ key: categoryKey(category) })}
+                {text({ key: groupKey(category) })}
               </option>
             ))}
           </select>
@@ -130,7 +136,7 @@ export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
             className="flex flex-col gap-1"
           >
             <h2 id={`${id}-${category}`} className="text-text-muted text-sm font-semibold">
-              {text({ key: categoryKey(category) })}
+              {text({ key: groupKey(category) })}
             </h2>
             <ul className="flex flex-col gap-1">
               {items.map((measure) => (
@@ -145,7 +151,7 @@ export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
                     {({ isActive }) => (
                       <>
                         <span className={isActive ? "font-bold" : undefined}>
-                          {text({ key: measure.nameKey })}
+                          {text(measureName(measure))}
                         </span>
                         {/* Unread measures skip the request: they have no latest value. */}
                         {measure.hasReadings && <LatestSummary measure={measure} prefs={prefs} />}

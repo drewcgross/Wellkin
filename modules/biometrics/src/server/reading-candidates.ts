@@ -6,7 +6,7 @@ import {
   isUnit,
   type Quantity,
 } from "@wellkin/core";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { Limits } from "../catalogue.ts";
 import type { DefinitionRow } from "./definitions.ts";
 import {
   type RecordingCandidate,
@@ -34,7 +34,8 @@ export interface CheckedReading {
 }
 
 interface CheckContext {
-  byId: ReadonlyMap<string, ConfiguredMeasure>;
+  /** What each measure's values are checked against, by measure id. */
+  byId: ReadonlyMap<string, { limits: Limits }>;
   /** Each measure's current definition, by measure id. */
   definitions: ReadonlyMap<string, DefinitionRow>;
   recording: RecordingCandidate;

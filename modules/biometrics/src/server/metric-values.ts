@@ -8,13 +8,14 @@ import {
   metricValuesOutput,
 } from "@wellkin/core/server";
 import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
-import { z } from "zod";
 import { type ConfiguredMeasure, metricIdOf } from "../catalogue.ts";
+import { noSuchMeasure, usableMeasures } from "./measures.ts";
 import { measureDefinition, reading, recording } from "./schema.ts";
 
-const METRIC_VALUES = "modules.biometrics.metricValues";
+export const METRIC_VALUES = "modules.biometrics.metricValues";
+const METRIC_PREFIX = metricIdOf("");
 
-/** The metrics Biometrics offers: one `level` metric per configured measure. */
+/** The metrics Biometrics offers every user: one `level` metric per configured measure. */
 export function biometricsMetrics(measures: readonly ConfiguredMeasure[]): MetricDeclaration[] {
   return measures.map((measure) => ({
     id: metricIdOf(measure.id),
@@ -30,21 +31,22 @@ export function biometricsMetrics(measures: readonly ConfiguredMeasure[]): Metri
 
 /** `modules.biometrics.metricValues`: a measure's readings in core's metric shape. */
 export function metricValues(measures: readonly ConfiguredMeasure[]) {
-  const byMetricId = new Map(measures.map((measure) => [metricIdOf(measure.id), measure]));
-
   return defineCapability({
     id: METRIC_VALUES,
     kind: "query",
-    description: `Return the user's readings of a Biometrics metric (one per measure, e.g. \`modules.biometrics.weight\`) collected from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded.`,
-    input: metricValuesInput.extend({
-      metricId: z
-        .enum([...byMetricId.keys()])
-        .meta({ description: "The metric id, e.g. `modules.biometrics.weight`." }),
-    }),
+    description: `Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. \`modules.biometrics.weight\`) collected from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded. Fails with invalid_input on \`metricId\` for a metric that is not Biometrics' or is of another user's measure.`,
+    input: metricValuesInput,
     output: metricValuesOutput,
     async handler(ctx, { metricId, from, to, last }) {
-      const measure = byMetricId.get(metricId);
-      if (!measure) throw new Error(`Metric ${metricId} passed validation but is not configured`);
+      const measureId = metricId.startsWith(METRIC_PREFIX)
+        ? metricId.slice(METRIC_PREFIX.length)
+        : undefined;
+      const found =
+        measureId === undefined
+          ? undefined
+          : (await usableMeasures(ctx, measures, [measureId])).get(measureId);
+      if (!found) throw noSuchMeasure([["metricId"]]);
+      const measure = { id: found.id, canonicalUnit: found.quantity.canonicalUnit };
       const rows = await ctx.db
         .select({ takenAt: recording.takenAt, value: reading.value })
         .from(reading)

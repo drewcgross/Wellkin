@@ -1,41 +1,10 @@
-import { Dimension } from "@wellkin/core";
 import { defineCapability } from "@wellkin/core/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import {
-  describeMeasure,
-  MeasureCategory,
-  MeasureOrigin,
-  type ConfiguredMeasure,
-} from "../catalogue.ts";
+import type { ConfiguredMeasure } from "../catalogue.ts";
+import { measureFrom, measureOutput } from "./measure-output.ts";
+import { usableMeasures } from "./measures.ts";
 import { reading } from "./schema.ts";
-
-const quantity = z.object({ value: z.number(), unit: z.string() });
-
-const measureDescription = (ids: readonly string[]) =>
-  z.object({
-    id: z.enum(ids).meta({ description: "Stable measure id, e.g. `body-fat`." }),
-    origin: z.enum(MeasureOrigin).meta({
-      description: "`standard` for a catalogue measure, `custom` for one the user made.",
-    }),
-    category: z.enum(MeasureCategory),
-    nameKey: z.string().meta({ description: "UI text catalogue key of the measure's name." }),
-    descriptionKey: z
-      .string()
-      .meta({ description: "UI text catalogue key of what the measure is." }),
-    hasReadings: z
-      .boolean()
-      .meta({ description: "Whether the user has a reading of the measure (deleted ones aside)." }),
-    dimension: z.enum(Dimension),
-    canonicalUnit: z
-      .string()
-      .meta({ description: "The unit readings are stored and returned in." }),
-    precision: z
-      .record(z.string(), z.number())
-      .meta({ description: "Display step per unit the measure can be shown in." }),
-    limits: z.object({ min: quantity, max: quantity }),
-    minChartSpan: quantity,
-  });
 
 /** `modules.biometrics.listMeasures`, over the catalogue as configured for this deployment. */
 export function listMeasures(measures: readonly ConfiguredMeasure[]) {
@@ -43,17 +12,22 @@ export function listMeasures(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.listMeasures",
     kind: "query",
     description:
-      "List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category. For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. Listing a measure never means it is recommended.",
+      "List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
     input: z.strictObject({}),
-    output: z.object({ items: z.array(measureDescription(measures.map(({ id }) => id))) }),
+    output: z.object({ items: z.array(measureOutput) }),
     async handler(ctx) {
-      // At most one row per measure, so bounded by the catalogue's size.
+      // At most one row per measure the user can see.
       const recorded = await ctx.db
         .selectDistinct({ measureId: reading.measureId })
         .from(reading)
         .where(and(eq(reading.userId, ctx.userId), isNull(reading.deletedAt)));
       const withReadings = new Set(recorded.map(({ measureId }) => measureId));
-      return { items: measures.map((entry) => describeMeasure(entry, withReadings.has(entry.id))) };
+      const usable = await usableMeasures(ctx, measures);
+      return {
+        items: [...usable.values()].map((measure) =>
+          measureFrom(measure, withReadings.has(measure.id)),
+        ),
+      };
     },
   });
 }

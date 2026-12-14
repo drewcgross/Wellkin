@@ -274,10 +274,10 @@ export const metricIdOf = (measureId: string) => `modules.biometrics.${measureId
 export const MeasureOrigin = { Standard: "standard", Custom: "custom" } as const;
 export type MeasureOrigin = (typeof MeasureOrigin)[keyof typeof MeasureOrigin];
 
-/** How `listMeasures` describes a measure: dimensioned values as canonical-unit quantities. */
+/** How `listMeasures` describes a standard measure: dimensioned values as canonical-unit quantities. */
 export interface MeasureDescription {
   id: MeasureId;
-  origin: MeasureOrigin;
+  origin: typeof MeasureOrigin.Standard;
   category: MeasureCategory;
   nameKey: string;
   descriptionKey: string;

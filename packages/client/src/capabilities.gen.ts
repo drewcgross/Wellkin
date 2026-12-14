@@ -68,6 +68,42 @@ export interface Capabilities {
       displayName: string;
     };
   };
+  /** Create a custom quantity measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and the dimension of its values. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. Its readings must be finite and within broad sanity bounds for the dimension; a count is never negative. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed). */
+  "modules.biometrics.createMeasure": {
+    input: {
+      id: string;
+      name: string;
+      description: string;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+    };
+    output: {
+      origin: "custom";
+      name: string;
+      description: string;
+      version: number;
+      id: string;
+      hasReadings: boolean;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+      canonicalUnit: string;
+      precision: {
+        [key: string]: number;
+      };
+      limits: {
+        min: {
+          value: number;
+          unit: string;
+        };
+        max: {
+          value: number;
+          unit: string;
+        };
+      };
+      minChartSpan: {
+        value: number;
+        unit: string;
+      };
+    };
+  };
   /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Deleting the last reading of a recording deletes the recording too (`recordingDeleted`). Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
   "modules.biometrics.deleteReading": {
     input: {
@@ -89,6 +125,42 @@ export interface Capabilities {
     output: {
       id: string;
       version: number;
+    };
+  };
+  /** Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: what a measure assesses never changes here (a different dimension is a different measure). Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed). */
+  "modules.biometrics.editMeasure": {
+    input: {
+      id: string;
+      name?: string;
+      description?: string;
+      expectedVersion: number;
+    };
+    output: {
+      origin: "custom";
+      name: string;
+      description: string;
+      version: number;
+      id: string;
+      hasReadings: boolean;
+      dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+      canonicalUnit: string;
+      precision: {
+        [key: string]: number;
+      };
+      limits: {
+        min: {
+          value: number;
+          unit: string;
+        };
+        max: {
+          value: number;
+          unit: string;
+        };
+      };
+      minChartSpan: {
+        value: number;
+        unit: string;
+      };
     };
   };
   /** Correct the value of one of the user's readings, in any unit of its definition's dimension. Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range. Re-entering the stored value, even in another unit, changes nothing. */
@@ -211,16 +283,16 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category. For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. Listing a measure never means it is recommended. */
+  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
     output: {
-      items: {
-        id: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
-        origin: "standard" | "custom";
+      items: ({
+        origin: "standard";
         category: "general" | "body-circumference" | "body-composition" | "cardiovascular" | "respiratory" | "general-physiological";
         nameKey: string;
         descriptionKey: string;
+        id: string;
         hasReadings: boolean;
         dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
         canonicalUnit: string;
@@ -241,13 +313,39 @@ export interface Capabilities {
           value: number;
           unit: string;
         };
-      }[];
+      } | {
+        origin: "custom";
+        name: string;
+        description: string;
+        version: number;
+        id: string;
+        hasReadings: boolean;
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+        canonicalUnit: string;
+        precision: {
+          [key: string]: number;
+        };
+        limits: {
+          min: {
+            value: number;
+            unit: string;
+          };
+          max: {
+            value: number;
+            unit: string;
+          };
+        };
+        minChartSpan: {
+          value: number;
+          unit: string;
+        };
+      })[];
     };
   };
-  /** List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. */
+  /** List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. Fails with invalid_input on `measure` for a measure that does not exist or is another user's. */
   "modules.biometrics.listReadings": {
     input: {
-      measure: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
+      measure: string;
       from?: string;
       to?: string;
       cursor?: string;
@@ -313,10 +411,54 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
-  /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
+  /** List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text. Values come from `modules.biometrics.metricValues`. */
+  "modules.biometrics.listUserMetrics": {
+    input: Record<string, never>;
+    output: {
+      items: ({
+        id: string;
+        name: string | {
+          text: string;
+        };
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+        canonicalUnit: "kg" | "lb" | "cm" | "in" | "percent" | "bpm" | "mmHg" | "ms" | "breaths-per-min" | "celsius" | "fahrenheit" | "count";
+        precision: {
+          kg?: number;
+          lb?: number;
+          cm?: number;
+          in?: number;
+          percent?: number;
+          bpm?: number;
+          mmHg?: number;
+          ms?: number;
+          "breaths-per-min"?: number;
+          celsius?: number;
+          fahrenheit?: number;
+          count?: number;
+        };
+        limits?: {
+          min: number;
+          max: number;
+        };
+        kind: "level" | "quantity";
+        values: string;
+      } | {
+        id: string;
+        name: string | {
+          text: string;
+        };
+        scale: {
+          min: number;
+          max: number;
+        };
+        values: string;
+      })[];
+    };
+  };
+  /** Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure. */
   "modules.biometrics.metricValues": {
     input: {
-      metricId: "modules.biometrics.weight" | "modules.biometrics.height" | "modules.biometrics.neck" | "modules.biometrics.chest" | "modules.biometrics.waist" | "modules.biometrics.hips" | "modules.biometrics.upper-arm" | "modules.biometrics.forearm" | "modules.biometrics.thigh" | "modules.biometrics.calf" | "modules.biometrics.body-fat" | "modules.biometrics.muscle-mass" | "modules.biometrics.lean-body-mass" | "modules.biometrics.body-water" | "modules.biometrics.resting-heart-rate" | "modules.biometrics.systolic-blood-pressure" | "modules.biometrics.diastolic-blood-pressure" | "modules.biometrics.heart-rate-variability" | "modules.biometrics.resting-respiratory-rate" | "modules.biometrics.blood-oxygen-saturation" | "modules.biometrics.body-temperature";
+      metricId: string;
       from?: string;
       to?: string;
       last?: number;
@@ -329,7 +471,7 @@ export interface Capabilities {
       };
     }[];
   };
-  /** Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. */
+  /** Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's. */
   "modules.biometrics.recordReadings": {
     input: {
       id: string;
@@ -337,7 +479,7 @@ export interface Capabilities {
       note?: string | null;
       readings: {
         id: string;
-        measure: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
+        measure: string;
         value: {
           value: number;
           unit: string;
@@ -675,12 +817,20 @@ export const capabilityRoutes = {
     path: "/api/capabilities/core/user/get",
     kind: "query",
   },
+  "modules.biometrics.createMeasure": {
+    path: "/api/capabilities/modules/biometrics/createMeasure",
+    kind: "command",
+  },
   "modules.biometrics.deleteReading": {
     path: "/api/capabilities/modules/biometrics/deleteReading",
     kind: "command",
   },
   "modules.biometrics.deleteRecording": {
     path: "/api/capabilities/modules/biometrics/deleteRecording",
+    kind: "command",
+  },
+  "modules.biometrics.editMeasure": {
+    path: "/api/capabilities/modules/biometrics/editMeasure",
     kind: "command",
   },
   "modules.biometrics.editReading": {
@@ -709,6 +859,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.listRecordings": {
     path: "/api/capabilities/modules/biometrics/listRecordings",
+    kind: "query",
+  },
+  "modules.biometrics.listUserMetrics": {
+    path: "/api/capabilities/modules/biometrics/listUserMetrics",
     kind: "query",
   },
   "modules.biometrics.metricValues": {

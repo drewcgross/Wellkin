@@ -18,13 +18,33 @@ import {
 export const biometricsSchema = pgSchema("mod_biometrics");
 
 /**
- * The measure table (ADR 0007). A standard measure has a kebab-case id and is synced from the code
- * catalogue on every migrate. Rows are never deleted, so readings of a retired measure keep their
- * reference. How a measure is assessed lives in its definitions, not here.
+ * The measure table (ADR 0007). A standard measure has no owner and a kebab-case id, and is synced
+ * from the code catalogue on every migrate; its name and description are UI text in code. A custom
+ * measure has the user as its owner, a UUID id, and the user's own name and description. Rows are
+ * never deleted, so readings of a retired measure keep their reference. How a measure is assessed
+ * lives in its definitions, not here. Custom measures' history is kept by core's trigger.
  */
-export const measure = biometricsSchema.table("measure", {
-  id: text("id").primaryKey(),
-});
+export const measure = biometricsSchema.table(
+  "measure",
+  {
+    id: text("id").primaryKey(),
+    // A FK to core's user, for integrity only, is added in the migration.
+    ownerId: uuid("owner_id"),
+    name: text("name"),
+    description: text("description"),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }),
+  },
+  (table) => [
+    // Serves "the caller's custom measures".
+    index("measure_owner_idx").on(table.ownerId).where(sql`${table.ownerId} IS NOT NULL`),
+    check(
+      "measure_origin_check",
+      sql`(${table.ownerId} IS NULL AND ${table.name} IS NULL AND ${table.description} IS NULL AND ${table.createdAt} IS NULL AND ${table.updatedAt} IS NULL) OR (${table.ownerId} IS NOT NULL AND ${table.name} IS NOT NULL AND ${table.description} IS NOT NULL AND ${table.createdAt} IS NOT NULL AND ${table.updatedAt} IS NOT NULL)`,
+    ),
+  ],
+);
 
 /** A definition's value type: what its readings' values mean. */
 export const ValueType = { Quantity: "quantity", Scale: "scale" } as const;

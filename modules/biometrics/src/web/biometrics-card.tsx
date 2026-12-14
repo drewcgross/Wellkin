@@ -4,6 +4,7 @@ import { type DescriptorOf, formatDate, quantityDisplay, sparklineWindow } from 
 import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
+import { measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
@@ -61,7 +62,7 @@ export function BiometricsCard(_props: { userId: string }) {
               className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
             >
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-bold">{text({ key: measure.nameKey })}</span>
+                <span className="font-bold">{text(measureName(measure))}</span>
                 {latest && (
                   <span className="text-sm tabular-nums">
                     {display.format(latest.value)}

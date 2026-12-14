@@ -14,8 +14,6 @@ import { reading } from "./schema.ts";
 
 /** `modules.biometrics.deleteReading`, over the catalogue as configured for this deployment. */
 export function deleteReading(measures: readonly ConfiguredMeasure[]) {
-  const byId = new Map(measures.map((entry) => [entry.id, entry]));
-
   return defineCapability({
     id: "modules.biometrics.deleteReading",
     kind: "command",
@@ -30,7 +28,7 @@ export function deleteReading(measures: readonly ConfiguredMeasure[]) {
         .meta({ description: "Whether its recording was deleted with it, as its last reading." }),
     }),
     async handler(ctx, { id, expectedVersion: expected }) {
-      const { reading: row } = await findOwnReading(ctx, id, byId);
+      const { reading: row } = await findOwnReading(ctx, id, measures);
       assertVersion(row, expected);
       const deleted = await writeNextVersion(ctx, row, { deletedAt: ctx.clock.now() });
       const [remaining] = await ctx.db

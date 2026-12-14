@@ -5,7 +5,7 @@ import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { History, Plus } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, measureName, measureDescription } from "./display.ts";
 import { LatestReading } from "./latest-reading.tsx";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 import { measuresQuery } from "./measures-query.ts";
@@ -82,9 +82,9 @@ export function BiometricsPage() {
                 >
                   <div className="flex flex-col gap-1">
                     <h2 id="measure-detail" className="text-2xl">
-                      {text({ key: active.nameKey })}
+                      {text(measureName(active))}
                     </h2>
-                    <p className="text-text-muted">{text({ key: active.descriptionKey })}</p>
+                    <p className="text-text-muted">{text(measureDescription(active))}</p>
                   </div>
                   <LatestReading measure={active} prefs={prefs} />
                   {/* Keyed so switching measure starts a fresh draft. */}

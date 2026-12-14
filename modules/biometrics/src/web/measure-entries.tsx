@@ -3,7 +3,7 @@ import { Button, type FieldErrors, FormField, useText } from "@wellkin/core/web"
 import { CircleAlert, Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, measureName } from "./display.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -35,7 +35,7 @@ export function MeasureEntries({
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const id = useId();
-  const nameOf = (measure: Measure) => text({ key: measure.nameKey });
+  const nameOf = (measure: Measure) => text(measureName(measure));
   const available = measures.filter(({ id: measureId }) =>
     entries.every((entry) => entry.measure !== measureId),
   );
@@ -89,7 +89,7 @@ export function MeasureEntries({
                     }
                   }}
                   className="w-48"
-                  label={{ key: measure.nameKey }}
+                  label={measureName(measure)}
                   unit={display.symbol}
                   inputMode="decimal"
                   autoComplete="off"
