@@ -26,7 +26,7 @@ import {
   type RecordInput,
   recordingRuleMessages,
 } from "./recording-draft.ts";
-import { MeasureEntries } from "./measure-entries.tsx";
+import { ReadingInputs } from "./reading-inputs.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Capabilities["core.prefs.get"]["output"];
@@ -143,13 +143,13 @@ export function RecordingForm({
         {title}
       </h1>
       <fieldset disabled={saving} className="flex flex-col gap-6">
-        <MeasureEntries
+        <ReadingInputs
           measures={measures}
           unitSystem={prefs.unitSystem}
-          entries={draft.entries}
+          readings={draft.readings}
           errors={errors}
           error={errors[READINGS_FIELD]}
-          onChange={(entries) => edit({ entries })}
+          onChange={(readings) => edit({ readings })}
         />
         <div className="flex flex-col gap-4">
           <CollectedAtFields value={draft} error={errors.date} onChange={edit} />

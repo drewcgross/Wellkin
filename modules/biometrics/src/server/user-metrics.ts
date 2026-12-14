@@ -10,7 +10,7 @@ import { ownMeasures } from "./measures.ts";
 import { METRIC_VALUES } from "./metric-values.ts";
 
 /**
- * `modules.biometrics.listUserMetrics` (`ServerModule.userMetrics`): each of the caller's custom
+ * `modules.biometrics.listUserMetrics` (`ServerModule.userMetrics`): each of the user's custom
  * measures as a `level` metric, or a scale metric on its current bounds, named with the user's
  * own text. A scale's new bounds are a new unit, so a goal set on the old ones becomes unavailable. Core lists them after the
  * standard measures' metrics.

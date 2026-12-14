@@ -79,7 +79,7 @@ export async function findOwnRecording(
   return row;
 }
 
-/** Fails with `conflict` unless `row` is still at the version the caller last read. */
+/** Fails with `conflict` unless `row` is still at the version it was last read at. */
 export function assertRecordingVersion(row: RecordingRow, expected: number): void {
   assertRecordVersion("recording", row, expected);
 }

@@ -30,7 +30,7 @@ describe("core.metrics.list", () => {
     });
   });
 
-  test("lists a module's metrics for the caller only, after its static ones", async () => {
+  test("lists a module's metrics for the user only, after its static ones", async () => {
     const owner = await ctx.createUser();
     const other = await ctx.createUser();
     await ctx.dispatcher.invoke(

@@ -352,9 +352,9 @@ export interface MeasureDescription {
   category: MeasureCategory;
   nameKey: string;
   descriptionKey: string;
-  /** Whether the caller has a live reading of it, under any definition. */
+  /** Whether the user has a live reading of it, under any definition. */
   hasReadings: boolean;
-  /** Whether the caller has a live reading of it under a definition other than the current one. */
+  /** Whether the user has a live reading of it under a definition other than the current one. */
   hasEarlierReadings: boolean;
   /** The id of its current measure definition. */
   definition: string;

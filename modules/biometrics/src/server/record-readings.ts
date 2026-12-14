@@ -23,7 +23,7 @@ const MAX_READINGS = 100;
 /** `modules.biometrics.recordReadings`, over the catalogue as configured for this deployment. */
 export function recordReadings(measures: readonly ConfiguredMeasure[]) {
   const readingInput = z.strictObject({
-    id: z.uuidv7().meta({ description: "A UUIDv7 the caller makes for the new reading." }),
+    id: z.uuidv7().meta({ description: "A UUIDv7 the client makes for the new reading." }),
     measure: z.string().meta({
       description: "The measure id: a standard one (e.g. `weight`) or one of the user's own.",
     }),
@@ -37,7 +37,7 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
     .strictObject({
       id: z.uuidv7().meta({
         description:
-          "A UUIDv7 the caller makes for the new recording. Retrying with the same id and input is safe: it stores the recording once.",
+          "A UUIDv7 the client makes for the new recording. Retrying with the same id and input is safe: it stores the recording once.",
       }),
       takenAt: z.iso
         .datetime()
@@ -75,7 +75,7 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.recordReadings",
     kind: "command",
     description:
-      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale or count value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
+      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale or count value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
     input,
     output: recordingOutput,
     async handler(ctx, { id, takenAt, note, readings }) {

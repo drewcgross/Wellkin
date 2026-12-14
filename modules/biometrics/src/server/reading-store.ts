@@ -40,7 +40,7 @@ export async function findOwnReading(
   return { ...found, measure };
 }
 
-/** Fails with `conflict` unless `row` is still at the version the caller last read. */
+/** Fails with `conflict` unless `row` is still at the version it was last read at. */
 export function assertVersion(row: ReadingRow, expected: number): void {
   assertRecordVersion("reading", row, expected);
 }

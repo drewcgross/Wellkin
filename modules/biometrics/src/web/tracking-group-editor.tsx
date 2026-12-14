@@ -5,13 +5,14 @@ import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
 import { MeasureMembers } from "./measure-members.tsx";
+import { knownMembers } from "./set-command.ts";
 import { type TrackingGroup, useTrackingGroupCommand } from "./tracking-groups-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type CreateInput = { id: string; name: string; members: string[] };
 
 export interface TrackingGroupEditorProps {
-  /** The group to edit; a new one is created without it. */
+  /** The tracking group to edit; a new one is created without it. */
   group?: TrackingGroup | undefined;
   /** The measures the user can make members: every measure they can see. */
   measures: readonly Measure[];
@@ -27,9 +28,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
   const [name, setName] = useState(group?.name ?? "");
   // Members the user can no longer see are left out: saving keeps only those listed.
   const [members, setMembers] = useState<Measure["id"][]>(() =>
-    (group?.members ?? []).flatMap((member) =>
-      measures.filter(({ id: known }) => known === member).map(({ id: known }) => known),
-    ),
+    group ? knownMembers(group.members, measures) : [],
   );
   const [nameError, setNameError] = useState<BiometricsText | undefined>();
   // The create sent without a confirmed outcome: sending again resends it, id included, until
@@ -37,7 +36,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
   const [pending, setPending] = useState<CreateInput | null>(null);
 
   const saved = (stored: TrackingGroup) => {
-    toast.success({ key: "modules.biometrics.groups.saved" } satisfies BiometricsText);
+    toast.success({ key: "modules.biometrics.trackingGroups.saved" } satisfies BiometricsText);
     onSaved(stored);
   };
   const create = useTrackingGroupCommand("modules.biometrics.createTrackingGroup", saved);
@@ -51,7 +50,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
 
   const submit = () => {
     if (name.trim() === "") {
-      setNameError({ key: "modules.biometrics.groups.enterName" });
+      setNameError({ key: "modules.biometrics.trackingGroups.enterName" });
       return;
     }
     setNameError(undefined);
@@ -89,13 +88,15 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
     >
       <h1 id={`${id}-title`} className="text-3xl">
         {say({
-          key: group ? "modules.biometrics.groups.editTitle" : "modules.biometrics.groups.new",
+          key: group
+            ? "modules.biometrics.trackingGroups.editTitle"
+            : "modules.biometrics.trackingGroups.new",
         })}
       </h1>
       <fieldset disabled={saving} className="flex flex-col gap-6">
         <FormField
           className="w-72"
-          label={{ key: "modules.biometrics.groups.name" } satisfies BiometricsText}
+          label={{ key: "modules.biometrics.trackingGroups.name" } satisfies BiometricsText}
           maxLength={100}
           autoComplete="off"
           value={name}
@@ -113,7 +114,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
             {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
             {saving
               ? text({ key: "core.actions.saving" })
-              : say({ key: "modules.biometrics.groups.save" })}
+              : say({ key: "modules.biometrics.trackingGroups.save" })}
           </Button>
         </div>
       </fieldset>

@@ -8,37 +8,37 @@ import { valueInput } from "./reading-fields.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Entries = Draft["entries"];
+type DraftReadings = Draft["readings"];
 
-export interface MeasureEntriesProps {
+export interface ReadingInputsProps {
   measures: readonly Measure[];
   unitSystem: UnitSystem;
-  entries: Entries;
+  readings: DraftReadings;
   /** Each value's error, keyed by `valueField(measure)`. */
   errors: FieldErrors;
   /** An error about the measures as a whole, e.g. that no value is filled in. */
   error: FieldErrors[string];
-  onChange: (entries: Entries) => void;
+  onChange: (readings: DraftReadings) => void;
 }
 
 /**
  * The recording form's measures: a value field for each measure added, in the user's unit, each
  * removable, and a picker to add any measure not yet in the form.
  */
-export function MeasureEntries({
+export function ReadingInputs({
   measures,
   unitSystem,
-  entries,
+  readings,
   errors,
   error,
   onChange,
-}: MeasureEntriesProps) {
+}: ReadingInputsProps) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const id = useId();
   const nameOf = (measure: Measure) => text(measureName(measure));
   const available = measures.filter(({ id: measureId }) =>
-    entries.every((entry) => entry.measure !== measureId),
+    readings.every((reading) => reading.measure !== measureId),
   );
   const [picked, setPicked] = useState<string>("");
   const choice = available.find(({ id: measureId }) => measureId === picked) ?? available[0];
@@ -50,11 +50,11 @@ export function MeasureEntries({
     if (!choice) return;
     focusNext.current = choice.id;
     setPicked("");
-    onChange([...entries, { measure: choice.id, value: "" }]);
+    onChange([...readings, { measure: choice.id, value: "" }]);
   };
 
   const remove = (measureId: Measure["id"]) => {
-    onChange(entries.filter((entry) => entry.measure !== measureId));
+    onChange(readings.filter((reading) => reading.measure !== measureId));
     pickerRef.current?.focus();
   };
 
@@ -69,15 +69,15 @@ export function MeasureEntries({
       <p id={`${id}-hint`} className="text-text-muted text-sm">
         {say({
           key:
-            entries.length === 0
+            readings.length === 0
               ? "modules.biometrics.recording.empty"
               : "modules.biometrics.recording.hint",
         })}
       </p>
-      {entries.length > 0 && (
+      {readings.length > 0 && (
         <ul className="flex flex-col gap-3">
-          {entries.map((entry) => {
-            const measure = measures.find(({ id: measureId }) => measureId === entry.measure);
+          {readings.map((reading) => {
+            const measure = measures.find(({ id: measureId }) => measureId === reading.measure);
             if (!measure) return null;
             const display = quantityDisplay(measure, unitSystem);
             return (
@@ -93,11 +93,11 @@ export function MeasureEntries({
                   label={measureName(measure)}
                   {...valueInput(measure, display, text)}
                   autoComplete="off"
-                  value={entry.value}
+                  value={reading.value}
                   error={errors[valueField(measure.id)]}
                   onChange={(event) =>
                     onChange(
-                      entries.map((other) =>
+                      readings.map((other) =>
                         other.measure === measure.id
                           ? { ...other, value: event.target.value }
                           : other,

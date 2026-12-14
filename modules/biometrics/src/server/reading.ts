@@ -55,7 +55,7 @@ export function readingFrom({ reading: row, recording: of, definition }: Reading
 }
 
 /**
- * The user's live readings matching `where`, each with its recording and definition. Callers
+ * The user's live readings matching `where`, each with its recording and definition. Its users
  * order and bound it; a live reading's recording is always live.
  */
 export function selectReadings(ctx: CapabilityContext<"user">, where?: SQL) {

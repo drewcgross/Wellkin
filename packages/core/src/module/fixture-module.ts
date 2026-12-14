@@ -47,7 +47,7 @@ const scalesByUser = new Map<string, Map<string, ScaleMetricDeclaration>>();
 const trackScale = defineCapability({
   id: "modules.fixture.trackScale",
   kind: "command",
-  description: "Offer the caller a scale metric of their own, or change its name and bounds.",
+  description: "Offer the user a scale metric of their own, or change its name and bounds.",
   input: z.strictObject({
     measure: z.string(),
     name: z.string(),
@@ -71,7 +71,7 @@ const trackScale = defineCapability({
 const userMetrics = defineCapability({
   id: "modules.fixture.userMetrics",
   kind: "query",
-  description: "Return the caller's own scale metrics.",
+  description: "Return the user's own scale metrics.",
   input: userMetricsInput,
   output: userMetricsOutput,
   handler: async (ctx) => ({ items: [...(scalesByUser.get(ctx.userId)?.values() ?? [])] }),

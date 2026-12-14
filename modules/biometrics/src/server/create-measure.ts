@@ -38,7 +38,7 @@ const input = z
   .strictObject({
     id: z.uuidv7().meta({
       description:
-        "A UUIDv7 the caller makes for the new measure. Retrying with the same id and input is safe: it creates the measure once.",
+        "A UUIDv7 the client makes for the new measure. Retrying with the same id and input is safe: it creates the measure once.",
     }),
     name: z
       .string()

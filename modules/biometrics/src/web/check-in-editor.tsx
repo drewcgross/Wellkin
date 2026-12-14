@@ -4,7 +4,8 @@ import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { MeasureMembers } from "./measure-members.tsx";
-import { type CheckIn, checkInName, knownMembers, useCheckInCommand } from "./check-ins-query.ts";
+import { type CheckIn, checkInName, useCheckInCommand } from "./check-ins-query.ts";
+import { knownMembers } from "./set-command.ts";
 import type { Measure } from "./display.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -30,7 +31,7 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
   const shownName = checkIn ? checkInName(checkIn, text) : "";
   const [name, setName] = useState(shownName);
   const [members, setMembers] = useState<Measure["id"][]>(() =>
-    checkIn ? knownMembers(checkIn, measures) : [],
+    checkIn ? knownMembers(checkIn.members, measures) : [],
   );
   const [nameError, setNameError] = useState<BiometricsText | undefined>();
   // The create sent without a confirmed outcome: sending again resends it, id included, until

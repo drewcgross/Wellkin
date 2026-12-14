@@ -58,7 +58,7 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
     }),
     groups,
   );
-  // A group deleted elsewhere stops filtering.
+  // A tracking group deleted elsewhere stops filtering.
   const group = groups.find(({ id: groupId }) => groupId === filter.group);
   const sections = group
     ? [{ key: `group-${group.id}`, heading: group.name, items: shown }]
@@ -143,7 +143,7 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
         {groups.length > 0 && (
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-group`} className="font-semibold">
-              {say({ key: "modules.biometrics.catalogue.group" })}
+              {say({ key: "modules.biometrics.catalogue.trackingGroup" })}
             </label>
             <select
               id={`${id}-group`}
@@ -153,7 +153,9 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
                 change({ group: event.target.value })
               }
             >
-              <option value={ANY}>{say({ key: "modules.biometrics.catalogue.anyGroup" })}</option>
+              <option value={ANY}>
+                {say({ key: "modules.biometrics.catalogue.anyTrackingGroup" })}
+              </option>
               {groups.map(({ id: groupId, name }) => (
                 <option key={groupId} value={groupId}>
                   {name}

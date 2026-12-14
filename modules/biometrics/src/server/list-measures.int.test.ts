@@ -143,7 +143,7 @@ describe("modules.biometrics.listMeasures", () => {
     });
   });
 
-  test("flags the measures the caller has a live reading of", async () => {
+  test("flags the measures the user has a live reading of", async () => {
     const user = await ctx.createUser();
 
     await record(user.id, ["waist", 84, "cm"], ["resting-heart-rate", 58, "bpm"]);

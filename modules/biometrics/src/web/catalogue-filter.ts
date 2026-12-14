@@ -54,7 +54,7 @@ export interface GroupMembers {
 }
 
 /**
- * The measures `filter` keeps, in catalogue order, or in the group's order when it picks one of
+ * The measures `filter` keeps, in catalogue order, or in the tracking group's order when it picks one of
  * `groups`. Search matches the name or the description.
  */
 export function filterMeasures(
@@ -80,7 +80,7 @@ export function filterMeasures(
 }
 
 /**
- * Measures grouped by category, custom measures together, groups in order of each one's first
+ * Measures grouped by category, custom measures together, tracking groups in order of each one's first
  * measure (custom measures are listed last).
  */
 export function byCategory(measures: readonly Measure[]) {

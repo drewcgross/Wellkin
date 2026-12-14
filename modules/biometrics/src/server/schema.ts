@@ -38,7 +38,7 @@ export const measure = biometricsSchema.table(
     updatedAt: timestamp("updated_at", { withTimezone: true }),
   },
   (table) => [
-    // Serves "the caller's custom measures".
+    // Serves "the user's custom measures".
     index("measure_owner_idx").on(table.ownerId).where(sql`${table.ownerId} IS NOT NULL`),
     check(
       "measure_origin_check",
@@ -209,7 +209,7 @@ export const trackingGroup = biometricsSchema.table(
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (table) => [
-    // Serves "the user's groups in their order".
+    // Serves "the user's tracking groups in their order".
     index("tracking_group_user_position_idx")
       .on(table.userId, table.position)
       .where(sql`${table.deletedAt} IS NULL`),

@@ -24,7 +24,7 @@ export type CustomMeasure = {
   definition: string;
 } & CustomAssessment;
 
-/** Whether the caller has live readings of a measure: any, and any under an earlier definition. */
+/** Whether the user has live readings of a measure: any, and any under an earlier definition. */
 export interface ReadingPresence {
   hasReadings: boolean;
   hasEarlierReadings: boolean;

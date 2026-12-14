@@ -97,7 +97,7 @@ export function createScaleModule(): ScaleModule {
   const userMetrics = defineCapability({
     id: "modules.scale.userMetrics",
     kind: "query",
-    description: "Return the metrics declared for the caller alone.",
+    description: "Return the metrics declared for the user alone.",
     input: userMetricsInput,
     output: userMetricsOutput,
     handler: async (ctx) => ({ items: [...(declared.get(ctx.userId)?.values() ?? [])] }),

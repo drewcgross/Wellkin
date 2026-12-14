@@ -17,18 +17,18 @@ const COPY = {
     moveDown: "modules.biometrics.checkIns.moveMemberDown",
   },
   group: {
-    legend: "modules.biometrics.groups.members",
-    none: "modules.biometrics.groups.noMembers",
-    hint: "modules.biometrics.groups.membersHint",
-    moveUp: "modules.biometrics.groups.moveMemberUp",
-    moveDown: "modules.biometrics.groups.moveMemberDown",
+    legend: "modules.biometrics.trackingGroups.members",
+    none: "modules.biometrics.trackingGroups.noMembers",
+    hint: "modules.biometrics.trackingGroups.membersHint",
+    moveUp: "modules.biometrics.trackingGroups.moveMemberUp",
+    moveDown: "modules.biometrics.trackingGroups.moveMemberDown",
   },
 } as const;
 
 export interface MeasureMembersProps {
   /** Whose members these are: a check-in's or a tracking group's. */
   of: keyof typeof COPY;
-  /** The measures the user can add: for a check-in the ones they can record, for a group all. */
+  /** The measures the user can add: for a check-in the ones they can record, for a tracking group all. */
   measures: readonly Measure[];
   /** The member measure ids, in order. */
   members: readonly Measure["id"][];

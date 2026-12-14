@@ -188,7 +188,7 @@ describe("modules.biometrics.getDerivedValue", () => {
     });
   });
 
-  test("uses only the caller's readings, and not deleted ones", async () => {
+  test("uses only the user's readings, and not deleted ones", async () => {
     const user = await ctx.createUser();
     const other = await ctx.createUser();
     await record(other.id, "2026-02-01T08:00:00.000Z", ["weight", 80, "kg"], ["height", 180, "cm"]);

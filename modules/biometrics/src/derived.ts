@@ -124,7 +124,7 @@ export const RECORDED: Readonly<Derivation> = { recordable: true, inputs: [] };
 
 /**
  * How `listMeasures` describes a derived measure: as a standard one, plus its inputs.
- * `hasReadings` says the caller has a reading of every input, so the measure has a value. It has
+ * `hasReadings` says the user has a reading of every input, so the measure has a value. It has
  * no definition of its own: it is calculated, never recorded under one.
  */
 export function describeDerivedMeasure(

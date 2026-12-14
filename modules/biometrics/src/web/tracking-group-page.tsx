@@ -14,7 +14,7 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
  * A new tracking group at `/biometrics/tracking-groups/new`, or one to edit at
- * `/biometrics/tracking-groups/:group/edit`. Saving returns to the groups.
+ * `/biometrics/tracking-groups/:group/edit`. Saving returns to the tracking groups.
  */
 export function TrackingGroupPage() {
   const text = useText();
@@ -44,17 +44,17 @@ export function TrackingGroupPage() {
     <div className="flex flex-col gap-6">
       <Link to="/biometrics/tracking-groups" className="inline-flex min-h-11 items-center gap-1">
         <ArrowLeft aria-hidden className="size-5" />
-        {say({ key: "modules.biometrics.groups.title" })}
+        {say({ key: "modules.biometrics.trackingGroups.title" })}
       </Link>
       <PageLoad query={page}>
         {({ groups, measures }) => {
           const group = groups.find(({ id }) => id === groupId);
           if (groupId !== undefined && !group) {
-            return <p>{say({ key: "modules.biometrics.groups.notFound" })}</p>;
+            return <p>{say({ key: "modules.biometrics.trackingGroups.notFound" })}</p>;
           }
           return (
             <TrackingGroupEditor
-              // Keyed so a different group starts a fresh draft.
+              // Keyed so a different tracking group starts a fresh draft.
               key={group?.id ?? "new"}
               group={group}
               measures={measures}

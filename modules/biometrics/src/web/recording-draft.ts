@@ -19,7 +19,7 @@ export type CheckedRecording = Omit<RecordInput, "id" | "readings"> & {
 
 export interface Draft {
   /** The measures in the form, in the order added, each with the value typed in the user's unit. */
-  entries: { measure: Measure["id"]; value: string }[];
+  readings: { measure: Measure["id"]; value: string }[];
   /** Off: the recording is collected now. On: at `date` and the optional `time`. */
   setWhen: boolean;
   date: string;
@@ -29,7 +29,7 @@ export interface Draft {
 
 export function emptyDraft(measures: readonly Measure["id"][], date: string): Draft {
   return {
-    entries: measures.map((measure) => ({ measure, value: "" })),
+    readings: measures.map((measure) => ({ measure, value: "" })),
     setWhen: false,
     date,
     time: "",
@@ -61,11 +61,11 @@ export function checkDraft(
 ): { recording: CheckedRecording } | { errors: Record<string, BiometricsText> } {
   const errors: Record<string, BiometricsText> = {};
   const readings: CheckedRecording["readings"] = [];
-  for (const entry of draft.entries) {
-    const measure = measures.find(({ id }) => id === entry.measure);
-    if (!measure || entry.value.trim() === "") continue;
+  for (const reading of draft.readings) {
+    const measure = measures.find(({ id }) => id === reading.measure);
+    if (!measure || reading.value.trim() === "") continue;
     const display = quantityDisplay(measure, unitSystem);
-    const checked = checkValue(entry.value, measure, display);
+    const checked = checkValue(reading.value, measure, display);
     if ("error" in checked) errors[valueField(measure.id)] = checked.error;
     else
       readings.push({ measure: measure.id, value: { value: checked.value, unit: display.unit } });

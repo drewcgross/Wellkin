@@ -70,7 +70,7 @@ export function BiometricsPage() {
                   className="inline-flex min-h-11 items-center gap-1"
                 >
                   <Layers aria-hidden className="size-5" />
-                  {say({ key: "modules.biometrics.groups.title" })}
+                  {say({ key: "modules.biometrics.trackingGroups.title" })}
                 </Link>
                 <Link
                   to="/biometrics/recordings"

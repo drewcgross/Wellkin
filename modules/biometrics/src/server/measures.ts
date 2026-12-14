@@ -14,11 +14,11 @@ import type { DefinitionRow } from "./definitions.ts";
 import { customValueRule, type ValueLimits, valueRuleOf } from "./rules.ts";
 import { measure, measureDefinition, reading, ValueType } from "./schema.ts";
 
-// Which measures a caller can use (ADR 0007): the standard catalogue plus their own custom
+// Which measures a user can use (ADR 0007): the standard catalogue plus their own custom
 // measures. Every capability that takes a measure resolves it here, so another user's custom
 // measure is never found: it is answered exactly like a measure that does not exist.
 
-/** A measure the caller can record, read or chart, with what its values are checked against. */
+/** A measure the user can record, read or chart, with what its values are checked against. */
 export type UsableMeasure =
   | {
       origin: typeof MeasureOrigin.Standard;
@@ -39,7 +39,7 @@ export type UsableMeasure =
 
 export type MeasureRow = typeof measure.$inferSelect;
 
-/** The caller's usable measures among `ids` (all of them when omitted), catalogue order first. */
+/** The user's usable measures among `ids` (all of them when omitted), catalogue order first. */
 export async function usableMeasures(
   ctx: CapabilityContext<"user">,
   catalogue: readonly ConfiguredMeasure[],
@@ -69,7 +69,7 @@ export async function usableMeasures(
   return new Map([...standard, ...custom].map((usable) => [usable.id, usable]));
 }
 
-/** The caller's usable measure `id`, or invalid_input on the input field `path` names. */
+/** The user's usable measure `id`, or invalid_input on the input field `path` names. */
 export async function usableMeasure(
   ctx: CapabilityContext<"user">,
   catalogue: readonly ConfiguredMeasure[],
@@ -81,7 +81,7 @@ export async function usableMeasure(
   return found;
 }
 
-/** The invalid_input for input fields naming measures the caller has no access to. */
+/** The invalid_input for input fields naming measures the user has no access to. */
 export function noSuchMeasure(paths: readonly (readonly (string | number)[])[]): CapabilityError {
   return new CapabilityError(ErrorCode.InvalidInput, "Input failed validation", {
     issues: paths.map((path) => ({ code: "custom", path, message: "No such measure" })),
@@ -156,7 +156,7 @@ export function customMeasureFrom(row: MeasureRow, definition: DefinitionRow): C
 }
 
 /**
- * Whether the caller has live readings of each of `measureIds` (every measure when omitted):
+ * Whether the user has live readings of each of `measureIds` (every measure when omitted):
  * any at all, and any under a definition that is no longer current. Measures without are absent.
  */
 export async function readingPresence(
@@ -188,7 +188,7 @@ export async function readingPresence(
   );
 }
 
-/** Whether the caller has live readings of `measureId`, any and under an earlier definition. */
+/** Whether the user has live readings of `measureId`, any and under an earlier definition. */
 export async function presenceOf(
   ctx: CapabilityContext<"user">,
   measureId: string,

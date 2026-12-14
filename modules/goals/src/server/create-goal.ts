@@ -32,7 +32,7 @@ import { inCanonicalUnit } from "./target-unit.ts";
 const input = z.strictObject({
   id: z.uuidv7().meta({
     description:
-      "A UUIDv7 the caller makes for the new goal. Retrying with the same id and input is safe: it stores the goal once.",
+      "A UUIDv7 the client makes for the new goal. Retrying with the same id and input is safe: it stores the goal once.",
   }),
   metricId: z.string().min(1).meta({
     description: "A metric id from `core.metrics.list`, e.g. `modules.biometrics.weight`.",
@@ -60,7 +60,7 @@ export const createGoal = defineCapability({
   id: "modules.goals.createGoal",
   kind: "command",
   description:
-    "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale or count metric (`not_whole_number`), or the deadline is before today in the user's timezone.",
+    "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on its id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale or count metric (`not_whole_number`), or the deadline is before today in the user's timezone.",
   input,
   output: goalOutput,
   async handler(ctx, request) {

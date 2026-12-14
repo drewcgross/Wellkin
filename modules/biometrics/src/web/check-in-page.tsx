@@ -6,7 +6,8 @@ import type { ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { CheckInEditor } from "./check-in-editor.tsx";
-import { type CheckIn, checkInName, checkInsQuery, knownMembers } from "./check-ins-query.ts";
+import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
+import { knownMembers } from "./set-command.ts";
 import { isRecorded, type RecordedMeasure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
@@ -83,7 +84,7 @@ export function CheckInPage() {
             <RecordingForm
               title={checkInName(checkIn, text)}
               measures={data.measures}
-              initial={knownMembers(checkIn, data.measures)}
+              initial={knownMembers(checkIn.members, data.measures)}
               prefs={data.prefs}
               onRecorded={(_recording, { readings: [first] }) => {
                 void navigate(first ? `/biometrics/${first.measure}` : "/biometrics");
