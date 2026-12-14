@@ -8,7 +8,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
-import { OverTime } from "./over-time.tsx";
+import { RecordedSummary } from "./measure-summary.tsx";
 import { ReadingsByDay } from "./readings-by-day.tsx";
 
 // A custom scale whose bounds changed from 0–5 to 0–10 (spec #51, ADR 0007): the chart shows only
@@ -41,7 +41,7 @@ function Detail() {
         <ClockProvider clock={clock}>
           <TextProvider render={renderText}>
             <div className="flex flex-col gap-6">
-              <OverTime measure={SHOULDER} prefs={prefs} />
+              <RecordedSummary measure={SHOULDER} prefs={prefs} />
               <ReadingsByDay measure={SHOULDER} prefs={prefs} />
             </div>
           </TextProvider>

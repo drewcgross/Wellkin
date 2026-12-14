@@ -1,9 +1,11 @@
 // Public entrypoint (@wellkin/biometrics/messages): the module's UI text, shared by its server
 // and web manifests. English is the source of truth and, through `as const`, the key type.
+import { measureDetailMessages } from "./src/measure-detail-messages.ts";
 import { measureMessages } from "./src/measure-messages.ts";
 
 export const biometricsMessages = {
   ...measureMessages,
+  ...measureDetailMessages,
   "modules.biometrics.name": "Biometrics",
   "modules.biometrics.measures": "Measures",
   "modules.biometrics.tabs.overview": "Overview",
