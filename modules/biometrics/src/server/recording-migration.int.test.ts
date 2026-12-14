@@ -1,8 +1,7 @@
 import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runSeed } from "@wellkin/core/seed";
-import { migrateModules } from "@wellkin/core/server";
+import { migrateModules, type Transaction } from "@wellkin/core/server";
 import { createTestContext } from "@wellkin/core/testing";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -28,6 +27,21 @@ async function releasedMigrations(lastTag: string): Promise<string> {
   return folder;
 }
 
+/** Runs `work` attributed to a system principal, as a write outside any capability must be. */
+async function asSystem(work: (tx: Transaction) => Promise<void>) {
+  await ctx.db.transaction(async (tx) => {
+    await tx.execute(sql`
+      SELECT
+        set_config('wellkin.principal_kind', 'system', true),
+        set_config('wellkin.principal_id', 'test', true),
+        set_config('wellkin.invocation_id', ${ctx.ids.next()}, true),
+        set_config('wellkin.correlation_id', ${ctx.ids.next()}, true),
+        set_config('wellkin.now', ${ctx.clock.now().toISOString()}, true)
+    `);
+    await work(tx);
+  });
+}
+
 await migrate(ctx.db, {
   migrationsFolder: await releasedMigrations("0001_reading"),
   migrationsSchema: "drizzle",
@@ -35,7 +49,7 @@ await migrate(ctx.db, {
 });
 const user = await ctx.createUser();
 const ids = { live: ctx.ids.next(), corrected: ctx.ids.next(), deleted: ctx.ids.next() };
-await runSeed(ctx.db, ctx.ids, ctx.clock, async (tx) => {
+await asSystem(async (tx) => {
   await tx.execute(sql`
     INSERT INTO mod_biometrics.measure (id, canonical_unit) VALUES ('weight', 'kg'), ('waist', 'cm')
   `);

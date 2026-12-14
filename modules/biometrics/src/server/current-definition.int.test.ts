@@ -1,4 +1,4 @@
-import { runSeed } from "@wellkin/core/seed";
+import type { Transaction } from "@wellkin/core/server";
 import { createTestContext } from "@wellkin/core/testing";
 import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
@@ -22,13 +22,28 @@ async function recordWaist(userId: string, value: number, takenAt: string) {
   return z.object({ readings: z.array(z.object({ definition: z.string() })) }).parse(result.value);
 }
 
+/** Runs `work` attributed to a system principal, as a write outside any capability must be. */
+async function asSystem(work: (tx: Transaction) => Promise<void>) {
+  await ctx.db.transaction(async (tx) => {
+    await tx.execute(sql`
+      SELECT
+        set_config('wellkin.principal_kind', 'system', true),
+        set_config('wellkin.principal_id', 'test', true),
+        set_config('wellkin.invocation_id', ${ctx.ids.next()}, true),
+        set_config('wellkin.correlation_id', ${ctx.ids.next()}, true),
+        set_config('wellkin.now', ${ctx.clock.now().toISOString()}, true)
+    `);
+    await work(tx);
+  });
+}
+
 /**
  * Gives waist a new current definition. No capability changes a standard measure's definition
- * (custom measures come later), so this writes the tables directly, attributed like a seed.
+ * (custom measures come later), so this writes the tables directly.
  */
 async function redefineWaist() {
   const id = ctx.ids.next();
-  await runSeed(ctx.db, ctx.ids, ctx.clock, async (tx) => {
+  await asSystem(async (tx) => {
     await tx.execute(sql`
       UPDATE mod_biometrics.measure_definition SET current = false, version = version + 1
       WHERE measure_id = 'waist' AND current
