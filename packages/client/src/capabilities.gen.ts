@@ -386,7 +386,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Calculate one of the user's derived measures (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measure's canonical unit, never rounded, with when each input reading was collected; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's time is null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`. */
+  /** Calculate one of the user's derived measures (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measure's canonical unit, never rounded, with each input reading's value (in the input's canonical unit) and when it was collected; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's value and time are null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`. */
   "modules.biometrics.getDerivedValue": {
     input: {
       measure: "bmi" | "waist-to-height" | "waist-to-hip";
@@ -401,6 +401,10 @@ export interface Capabilities {
       takenAt: string | null;
       inputs: {
         measure: string;
+        value: {
+          value: number;
+          unit: string;
+        } | null;
         takenAt: string | null;
       }[];
     };
