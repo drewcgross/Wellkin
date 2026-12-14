@@ -1,0 +1,28 @@
+import { describe, expect, test } from "vitest";
+import { sheetRequestOf, withoutSheet, withSheet } from "./sheet-request.ts";
+
+describe("the recording sheet's address", () => {
+  test("a bare `record` opens it empty, and `record=<measure>` with that measure", () => {
+    expect(sheetRequestOf(new URLSearchParams("record"))).toEqual({ mode: "empty" });
+    expect(sheetRequestOf(new URLSearchParams("?record="))).toEqual({ mode: "empty" });
+    expect(sheetRequestOf(new URLSearchParams("record=body-fat"))).toEqual({
+      mode: "measure",
+      measure: "body-fat",
+    });
+  });
+
+  test("without `record` the page shows no sheet", () => {
+    expect(sheetRequestOf(new URLSearchParams(""))).toBeNull();
+    expect(sheetRequestOf(new URLSearchParams("range=1Y"))).toBeNull();
+  });
+
+  test("opening it keeps the page's own parameters, and closing it gives them back", () => {
+    expect(withSheet("", { mode: "empty" })).toBe("?record=");
+    expect(withSheet("?range=1Y", { mode: "measure", measure: "waist" })).toBe(
+      "?range=1Y&record=waist",
+    );
+    expect(withSheet("?record=waist", { mode: "empty" })).toBe("?record=");
+    expect(withoutSheet("?range=1Y&record=waist")).toBe("?range=1Y");
+    expect(withoutSheet("?record=")).toBe("");
+  });
+});

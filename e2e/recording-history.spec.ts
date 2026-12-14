@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordFromDetail } from "./biometrics.ts";
 
 // A recording is reviewed later in recording history and corrected there, and the correction shows
 // wherever the reading does. Other specs share Nova's data, so this one finds its recording by its
@@ -12,11 +12,7 @@ test.describe("recording history", () => {
     await page.goto("/biometrics/measures/waist");
     const detail = page.getByRole("region", { name: "Waist" });
     const readings = detail.getByRole("region", { name: "Readings" });
-    const quickLog = detail.getByRole("form", { name: "Quick log" });
-    await quickLog.getByRole("textbox", { name: "Waist" }).fill("88");
-    await quickLog.getByRole("textbox", { name: "Note (optional)" }).fill("Before review");
-    await quickLog.getByRole("button", { name: "Log reading" }).click();
-    await expect(quickLog.getByRole("button", { name: "Saved" })).toBeVisible();
+    await recordFromDetail(page, "Waist", "88", { note: "Before review" });
 
     await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("heading", { level: 1, name: "Recording history" })).toBeVisible();

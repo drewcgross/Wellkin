@@ -84,3 +84,16 @@ export const TargetAndTextSize = meta.story({
     await expect(input).toHaveStyle({ outlineStyle: "solid", outlineWidth: "2px" });
   },
 });
+
+// Context for the value, such as the last one recorded, is shown under the label and read with
+// the field before its hint.
+export const WithContext = meta.story({
+  args: { context: "Latest: 81.6 kg · Feb 27, 2026" },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    await expect(input).toHaveAccessibleDescription(
+      "Latest: 81.6 kg · Feb 27, 2026 Your weight this morning.",
+    );
+    await expect(input).toHaveValue("");
+  },
+});

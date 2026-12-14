@@ -168,14 +168,14 @@ export const SinglePoint = meta.story({
   },
 });
 
-// Never logged: no chart card, a pointer to Quick log instead.
+// Never recorded: no chart card, a pointer to recording instead.
 export const NeverLogged = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([]));
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Log a reading with Quick log to start seeing it over time."),
+      await canvas.findByText("Record a reading to start seeing it over time."),
     ).toBeVisible();
     await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
     await expect(canvas.queryByRole("group", { name: "Range" })).toBeNull();

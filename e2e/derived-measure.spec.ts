@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordFromDetail } from "./biometrics.ts";
 
 // A derived value is unavailable while an input is missing, appears with its inputs' dates once
 // they exist, and can be a goal. Sam Sparse has weights and waists but no height, and no other spec
@@ -25,16 +25,14 @@ test.describe("derived measure", () => {
     await expect(bmi.getByText("Unavailable")).toBeVisible();
     await expect(bmi.getByText("Height: no readings yet")).toBeVisible();
     await expect(bmi.getByText(/^Weight: /)).toBeVisible();
-    // Calculated, never recorded: no Quick log.
-    await expect(bmi.getByRole("form", { name: "Quick log" })).toHaveCount(0);
+    // Calculated, never recorded: no Record action.
+    await expect(bmi.getByRole("link", { name: "Record BMI" })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
     await measures.getByRole("link", { name: /^Height/ }).click();
     const height = page.getByRole("region", { name: "Height" });
-    const form = height.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Height" }).fill("175");
-    await form.getByRole("button", { name: "Log reading" }).click();
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
+    await expect(height.getByRole("heading", { level: 2, name: "Height" })).toBeVisible();
+    await recordFromDetail(page, "Height", "175");
 
     await measures.getByRole("link", { name: /^BMI/ }).click();
     // The first match is the value; the chart axis labels follow.

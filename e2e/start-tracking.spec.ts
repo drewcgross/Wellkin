@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordFromDetail } from "./biometrics.ts";
 
 // With no readings of a measure, a user finds it in the catalogue, records it once and sees its
 // value and date, with no onboarding first. Specs share one seeded database, so Nova New starts
@@ -32,11 +32,8 @@ test.describe("start tracking", () => {
     await expect(detail.getByText("The circumference of your forearm.")).toBeVisible();
     await expect(detail.getByText("No readings yet")).toBeVisible();
 
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Forearm" }).fill("28.5");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await recordFromDetail(page, "Forearm", "28.5");
 
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
     await expect(detail.getByText("28.5 cm", { exact: true }).first()).toBeVisible();
     await expect(detail.getByText(/^Latest, \w{3} \d{1,2}, \d{4}$/)).toBeVisible();
     // The catalogue now lists it as recorded, with the same value and date.

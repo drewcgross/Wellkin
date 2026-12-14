@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordingSheet } from "./biometrics.ts";
 
 test.describe("log a reading", () => {
-  test("a reading logged from Quick log becomes the measure's latest", async ({ page }) => {
+  test("a reading recorded from the measure's detail becomes its latest", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
 
@@ -13,14 +13,19 @@ test.describe("log a reading", () => {
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await expectNoAxeViolations(page);
 
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Weight" }).fill("81.6");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await detail.getByRole("link", { name: "Record Weight" }).click();
+    const sheet = recordingSheet(page, "Record Weight");
+    await expect(sheet.getByRole("textbox", { name: "Weight" })).toHaveValue("");
+    await expectNoAxeViolations(page);
+    await sheet.getByRole("textbox", { name: "Weight" }).fill("81.6");
+    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
 
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
+    // The sheet closes on the detail it was opened from.
+    await expect(sheet).toBeHidden();
+    await expect(page).toHaveURL(/\/biometrics\/measures\/weight$/);
     // The success toast fades in; check contrast once it has settled.
     const toast = page.getByRole("region", { name: /Notifications/ }).getByRole("listitem");
-    await expect(toast).toContainText("Reading logged");
+    await expect(toast).toContainText("1 reading saved");
     await expect(toast).toHaveCSS("opacity", "1");
     // The latest value heads the detail and leads today's readings.
     await expect(detail.getByText("81.6 kg", { exact: true })).toHaveCount(2);

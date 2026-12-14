@@ -24,6 +24,8 @@ export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";
 export type { ModuleTab, ModuleTabsProps } from "./src/web/module-tabs/module-tabs.tsx";
 export { PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
+export { Sheet } from "./src/web/sheet/sheet.tsx";
+export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { TextProvider, useText } from "./src/web/text/text.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";

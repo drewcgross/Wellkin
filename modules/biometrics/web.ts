@@ -48,12 +48,6 @@ export const biometricsWeb: WebModule = {
           }),
         },
         {
-          path: "/biometrics/record",
-          lazy: async () => ({
-            Component: (await import("./src/web/record-page.tsx")).RecordPage,
-          }),
-        },
-        {
           path: "/biometrics/check-ins",
           lazy: async () => ({
             Component: (await import("./src/web/check-ins-page.tsx")).CheckInsPage,
