@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { convertQuantity } from "../../index.ts";
+import { convertQuantity, dimensionOf } from "../../index.ts";
 
 describe("convertQuantity", () => {
   test("converts pounds to kilograms using the exact definition", () => {
@@ -30,5 +30,51 @@ describe("convertQuantity", () => {
 
   test("returns the same value when units already match", () => {
     expect(convertQuantity({ value: 70, unit: "kg" }, "kg")).toEqual({ value: 70, unit: "kg" });
+  });
+
+  test("converts Celsius to Fahrenheit with the offset", () => {
+    expect(convertQuantity({ value: 100, unit: "celsius" }, "fahrenheit")).toEqual({
+      value: 212,
+      unit: "fahrenheit",
+    });
+    expect(convertQuantity({ value: -40, unit: "celsius" }, "fahrenheit").value).toBe(-40);
+  });
+
+  test("converts Fahrenheit to Celsius with the offset", () => {
+    expect(convertQuantity({ value: 32, unit: "fahrenheit" }, "celsius")).toEqual({
+      value: 0,
+      unit: "celsius",
+    });
+    expect(convertQuantity({ value: 98.6, unit: "fahrenheit" }, "celsius").value).toBeCloseTo(
+      37,
+      12,
+    );
+  });
+
+  test.each([36.6, 37, 38.25, -12.3])(
+    "round-trips %d °C through °F without rounding",
+    (celsius) => {
+      const fahrenheit = convertQuantity({ value: celsius, unit: "celsius" }, "fahrenheit");
+      expect(convertQuantity(fahrenheit, "celsius").value).toBeCloseTo(celsius, 12);
+    },
+  );
+
+  test.each([
+    ["bpm", "heart-rate"],
+    ["mmHg", "pressure"],
+    ["ms", "time"],
+    ["breaths-per-min", "respiratory-rate"],
+    ["celsius", "temperature"],
+    ["fahrenheit", "temperature"],
+    ["count", "count"],
+  ] as const)("knows %s measures %s", (unit, dimension) => {
+    expect(dimensionOf(unit)).toBe(dimension);
+    expect(convertQuantity({ value: 61.5, unit }, unit).value).toBe(61.5);
+  });
+
+  test("refuses to convert between the new dimensions", () => {
+    expect(() => convertQuantity({ value: 60, unit: "bpm" }, "breaths-per-min")).toThrow(
+      "Cannot convert bpm to breaths-per-min",
+    );
   });
 });
