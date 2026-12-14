@@ -40,7 +40,7 @@ test.describe("tracking group", () => {
       "aria-current",
       "page",
     );
-    await expect(catalogue.getByRole("status")).toHaveText("3 measures");
+    await expect(catalogue.getByRole("status")).toHaveText("3 measurements");
     await expect(catalogue.getByRole("heading", { level: 2 })).toHaveText([name]);
     const listed = catalogue.getByRole("listitem").getByRole("link");
     await expect(listed).toHaveText([/^Waist/, /^Hips/, /^Resting heart rate/]);

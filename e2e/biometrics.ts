@@ -18,7 +18,7 @@ export async function openMeasure(page: Page, name: string) {
 
 /** Opens the catalogue's Filters, behind which sit category, origin and tracking group. */
 export const openFilters = (catalogue: Locator) =>
-  catalogue.getByRole("button", { name: "Filters" }).click();
+  catalogue.getByRole("button", { name: "Filters", exact: true }).click();
 
 /** A measure detail's headline row: "Latest reading", with the day it was taken across from it. */
 const latestRow = (detail: Locator) =>
@@ -44,7 +44,7 @@ export const biometricsTab = (
 export const recordingSheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 
 /**
- * Records one value of the measure whose detail is showing, through its "Record <measure>" action
+ * Records one value of the measurement whose page is showing, through its "Record reading" action
  * and the recording sheet, and waits for the sheet to close.
  */
 export async function recordFromDetail(
@@ -53,7 +53,7 @@ export async function recordFromDetail(
   value: string,
   options: { note?: string; date?: string } = {},
 ) {
-  await page.getByRole("link", { name: `Record ${measure}`, exact: true }).click();
+  await page.getByRole("link", { name: "Record reading", exact: true }).click();
   const sheet = recordingSheet(page, `Record ${measure}`);
   await sheet.getByRole("textbox", { name: measure, exact: true }).fill(value);
   if (options.note !== undefined) {

@@ -28,7 +28,7 @@ test.describe("start tracking", () => {
     await search.fill("circumference");
     await openFilters(catalogue);
     await catalogue.getByRole("combobox", { name: "Category" }).selectOption("Body circumference");
-    await expect(catalogue.getByRole("status")).toHaveText("8 measures");
+    await expect(catalogue.getByRole("status")).toHaveText("8 measurements");
     await recorded.click();
     await expect(forearm).toHaveCount(0);
     await expectNoAxeViolations(page);
