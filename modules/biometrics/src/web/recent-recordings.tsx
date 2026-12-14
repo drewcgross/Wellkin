@@ -41,7 +41,7 @@ export function RecentRecordings({ recordings, measures, prefs }: RecentRecordin
             <li key={recording.id}>
               <Link
                 to={RECORDINGS_PATH}
-                className="text-text hover:bg-selected/50 block min-h-11 px-4 py-3 no-underline"
+                className="text-text hover:bg-selected/50 group block min-h-11 px-4 py-3 no-underline"
               >
                 <RecordingRow
                   recording={recording}

@@ -27,10 +27,7 @@ import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
-
-/** Between a First, Lowest or Highest value and its date, which only assistive technology reads. */
-const WORD_SPACE = " ";
+import { type Prefs, useBiometricsText, takenOn, WORD_SPACE } from "./biometrics-text.ts";
 
 interface RecordedSummaryProps {
   measure: RecordedMeasure;

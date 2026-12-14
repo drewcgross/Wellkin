@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { quantityDisplay } from "@wellkin/core";
+import { BigValue } from "./big-value.tsx";
 import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type RecordedMeasure } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
@@ -12,8 +13,8 @@ interface LatestProps {
 }
 
 /**
- * The detail's headline: when the latest reading was taken ("Latest, <date>"), then its value
- * large, the unit set smaller beside the number.
+ * The detail's headline: "Latest reading" with the day it was taken across from it, then its value
+ * large below, the unit set smaller beside the number.
  */
 export function LatestReading({ measure, prefs }: LatestProps) {
   const say = useBiometricsText();
@@ -27,30 +28,15 @@ export function LatestReading({ measure, prefs }: LatestProps) {
   const display = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem);
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-text-muted text-sm">
-        {say({
-          key: "modules.biometrics.latest",
-          values: { date: takenOn(latest.data.takenAt, prefs.timeZone) },
-        })}
-      </p>
+      <div className="text-text-muted flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
+        <p>{say({ key: "modules.biometrics.detail.latestReading" })}</p>
+        <p>
+          <time dateTime={latest.data.takenAt}>{takenOn(latest.data.takenAt, prefs.timeZone)}</time>
+        </p>
+      </div>
       <BigValue {...display.parts(latest.data.value)} />
       <DefinitionLabel label={definitionLabel(measure, latest.data)} />
     </div>
-  );
-}
-
-const WORD_SPACE = " ";
-
-/** A key value as the detail shows it: the number large, its unit smaller beside it. */
-export function BigValue({ number, unit }: { number: string; unit: string }) {
-  return (
-    <p className="flex items-baseline gap-2 tabular-nums">
-      <span className="text-text-strong text-5xl font-bold">{number}</span>
-      {/* The space keeps the value whole for assistive technology and copying; the flex layout
-          drops it. */}
-      {unit && WORD_SPACE}
-      {unit && <span className="text-text-muted text-xl font-semibold">{unit}</span>}
-    </p>
   );
 }
 

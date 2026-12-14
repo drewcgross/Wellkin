@@ -6,6 +6,7 @@ import {
   openMeasure,
   readingRows,
   recordingSheet,
+  latestDate,
 } from "./biometrics.ts";
 
 test.describe("record a reading", () => {
@@ -36,7 +37,7 @@ test.describe("record a reading", () => {
     await expect(toast).toHaveCSS("opacity", "1");
     // The latest value heads the detail and leads today's readings.
     await expect(latestValue(detail)).toHaveText("81.6 kg");
-    await expect(detail.getByText(/^Latest, /)).toBeVisible();
+    await expect(latestDate(detail)).toBeVisible();
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(readingRows(readings)).toHaveText([/\d{4}81\.6 kg$/]);
     await expect(

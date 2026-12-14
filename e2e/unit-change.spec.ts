@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, latestValue, openMeasure, recordFromDetail } from "./biometrics.ts";
+import {
+  biometricsTab,
+  latestValue,
+  openMeasure,
+  recordFromDetail,
+  latestDate,
+} from "./biometrics.ts";
 
 test.describe("unit system change", () => {
   test("switching to imperial re-renders the latest value and the chart summary", async ({
@@ -20,7 +26,7 @@ test.describe("unit system change", () => {
     const detail = page.getByRole("region", { name: "Weight" });
     // Sparse's seeded readings sit long before today (the E2E anchor is fixed), so the reading
     // logged here is the only one in the last 3 months.
-    await expect(detail.getByText(/^Latest, /)).toBeVisible();
+    await expect(latestDate(detail)).toBeVisible();
     await recordFromDetail(page, "Weight", "81.6");
 
     const chart = detail.getByRole("region", { name: "Over time" });

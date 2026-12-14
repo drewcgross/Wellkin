@@ -11,4 +11,5 @@ export const readingsTableMessages = {
   "modules.biometrics.readingsTable.removeDescription":
     "{value} on {when} is removed. This can't be undone.",
   "modules.biometrics.readingsTable.viewAll": "View all",
+  "modules.biometrics.readingsTable.showEarlier": "Show earlier readings",
 } as const;

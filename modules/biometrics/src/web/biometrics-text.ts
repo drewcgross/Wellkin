@@ -18,3 +18,10 @@ export function useBiometricsText(): (descriptor: BiometricsText) => string {
 /** The day a reading was taken, on the user's calendar ("Mar 1, 2026"). */
 export const takenOn = (takenAt: string, timeZone: string): string =>
   formatDate(new Date(takenAt), timeZone);
+
+/**
+ * A space between two pieces of text set as separate elements, which keeps them apart for
+ * assistive technology and copying where the layout (flex, sr-only) would run them together.
+ * jsx-no-literals rejects a bare `{" "}`.
+ */
+export const WORD_SPACE = " ";

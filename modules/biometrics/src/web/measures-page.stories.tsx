@@ -193,7 +193,7 @@ export const MeasureSelected = meta.story({
       expect(within(detail).getByText("22.5").closest("p")).toHaveTextContent("22.5 %"),
     );
     await expect(within(detail).getAllByText("22.5%")).toHaveLength(1);
-    await expect(within(detail).getByText("Latest, Mar 1, 2026")).toBeVisible();
+    await expect(within(detail).getByText("Mar 1, 2026", { selector: "time" })).toBeVisible();
     await expect(within(detail).getByRole("link", { name: "Record Body fat" })).toHaveAttribute(
       "href",
       "/biometrics/measures/body-fat?record=body-fat",

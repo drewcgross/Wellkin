@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, catalogueOfAll, latestValue, recordFromDetail } from "./biometrics.ts";
+import {
+  biometricsTab,
+  catalogueOfAll,
+  latestValue,
+  recordFromDetail,
+  latestDate,
+} from "./biometrics.ts";
 
 // The measures the expanded catalogue adds are recorded, charted, shown in the user's unit system
 // and offered in Goals like the original three.
@@ -47,7 +53,7 @@ test.describe("expanded standard catalogue", () => {
       .click();
     const detail = page.getByRole("region", { name: "Body temperature" });
     // Seeded: the fever's last reading, entered as 98.7 °F.
-    await expect(detail.getByText(/^Latest, /)).toBeVisible();
+    await expect(latestDate(detail)).toBeVisible();
     await recordFromDetail(page, "Body temperature", "99.1");
 
     await expect(latestValue(detail)).toHaveText("99.1 °F");

@@ -88,9 +88,10 @@ export function MeasureCard({ measure, latest, measures, prefs }: MeasureCardPro
 
   return (
     <li>
+      {/* On hover its muted text turns full strength: the tint leaves it short of 4.5:1. */}
       <Link
         to={measurePath(measure.id)}
-        className="card text-text hover:bg-selected/50 flex h-full flex-col gap-2 p-4 no-underline"
+        className="card text-text hover:bg-selected/50 group flex h-full flex-col gap-2 p-4 no-underline"
       >
         <h3 className="text-text-strong text-xl">{text(measureName(measure))}</h3>
         {body}
@@ -106,7 +107,7 @@ function Headline({ value }: { value: string }) {
 function Collected({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
   const text = useText();
   return (
-    <p className="text-text-muted text-sm">
+    <p className="text-text-muted group-hover:text-text text-sm">
       {text({
         key: "modules.biometrics.latest",
         values: { date: takenOn(takenAt, prefs.timeZone) },
@@ -144,7 +145,7 @@ function ScaleBody({
       <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">
         <div className="bg-chart-series h-full rounded-full" style={{ width: `${share}%` }} />
       </div>
-      <p className="text-text-muted flex justify-between gap-4 text-sm">
+      <p className="text-text-muted group-hover:text-text flex justify-between gap-4 text-sm">
         <span>{end(scale.low, scale.min)}</span>
         <span className="text-right">{end(scale.high, scale.max)}</span>
       </p>
@@ -175,7 +176,9 @@ function DerivedBody({
   return (
     <>
       <Headline value={quantityDisplay(measure, prefs.unitSystem).format(derived.value)} />
-      <p className="text-text-muted text-sm">{say({ key: "modules.biometrics.derived.inputs" })}</p>
+      <p className="text-text-muted group-hover:text-text text-sm">
+        {say({ key: "modules.biometrics.derived.inputs" })}
+      </p>
       <ul className="text-sm">
         {derived.inputs.map(({ measure: input, takenAt }) =>
           takenAt === null ? null : (

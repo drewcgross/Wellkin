@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, openMeasure, readingRows } from "./biometrics.ts";
+import { biometricsTab, openMeasure, readingRows, latestDate } from "./biometrics.ts";
 
 // Each seeded persona's data loads: Home greets them and Biometrics shows their latest weight.
 const personas = [
@@ -32,7 +32,7 @@ test.describe("the dashboard loads for each persona", () => {
       await expect(detail.getByRole("link", { name: "Record Weight" })).toBeVisible();
       // Other journeys log readings as New, so its seeded emptiness is not asserted here.
       if (weight !== null) {
-        await expect(detail.getByText(/^Latest, /)).toBeVisible();
+        await expect(latestDate(detail)).toBeVisible();
         await expect(detail.getByText(weight).first()).toBeVisible();
         await expect(
           readingRows(detail.getByRole("region", { name: "Readings" })).first(),
@@ -69,7 +69,7 @@ test("Long history's goals show as active and past, met and past their deadline"
   await expectNoAxeViolations(page);
 });
 
-test("Long history's weight shows its recent readings and leads on to Recordings for the rest", async ({
+test("Long history's weight shows its recent readings, then pages through the rest in place", async ({
   page,
 }) => {
   await page.goto("/");
@@ -94,6 +94,9 @@ test("Long history's weight shows its recent readings and leads on to Recordings
   await expect(readingRows(readings)).toHaveCount(5);
   await expectNoAxeViolations(page);
 
-  await readings.getByRole("link", { name: "View all" }).click();
-  await expect(biometricsTab(page, "Recordings")).toHaveAttribute("aria-current", "page");
+  await readings.getByRole("button", { name: "View all" }).click();
+  await expect(readingRows(readings).nth(5)).toBeVisible();
+  const shown = await readingRows(readings).count();
+  await readings.getByRole("button", { name: "Show earlier readings" }).click();
+  await expect.poll(() => readingRows(readings).count()).toBeGreaterThan(shown);
 });

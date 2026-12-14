@@ -4,8 +4,13 @@ import { ButtonLink, PageLoad, type PageQuery, toast, useText } from "@wellkin/c
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
 import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
-import { type Measure, measureName } from "./display.ts";
-import { GroupEmpty, GroupList, GroupPanel, GroupRow } from "./group-panel.tsx";
+import { type Measure, namedMembers } from "./display.ts";
+import {
+  MeasureSetEmpty,
+  MeasureSetList,
+  MeasureSetPanel,
+  MeasureSetRow,
+} from "./measure-set-panel.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import { editCheckInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
 import { useSheetLinks } from "./sheet-request.ts";
@@ -34,7 +39,7 @@ export function CheckInsSection() {
   });
 
   return (
-    <GroupPanel
+    <MeasureSetPanel
       tone="record"
       icon={<Plus className="size-5" />}
       title={say({ key: "modules.biometrics.checkIns.title" })}
@@ -50,13 +55,13 @@ export function CheckInsSection() {
       <PageLoad query={page}>
         {({ checkIns, measures }) =>
           checkIns.length === 0 ? (
-            <GroupEmpty>{say({ key: "modules.biometrics.checkIns.empty" })}</GroupEmpty>
+            <MeasureSetEmpty>{say({ key: "modules.biometrics.checkIns.empty" })}</MeasureSetEmpty>
           ) : (
             <CheckInList checkIns={checkIns} measures={measures} />
           )
         }
       </PageLoad>
-    </GroupPanel>
+    </MeasureSetPanel>
   );
 }
 
@@ -79,21 +84,16 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
   };
 
   return (
-    <GroupList>
+    <MeasureSetList>
       {checkIns.map((checkIn, index) => {
         const name = checkInName(checkIn, text);
-        const members = checkIn.members.flatMap((id) => {
-          const measure = measures.find((known) => known.id === id);
-          return measure ? [{ key: id, name: text(measureName(measure)) }] : [];
-        });
         return (
-          <GroupRow
+          <MeasureSetRow
             key={checkIn.id}
+            kind="checkIn"
             name={name}
-            members={members}
-            membersLabel={say({ key: "modules.biometrics.checkIns.membersOf", values: { name } })}
-            noMembers={say({ key: "modules.biometrics.checkIns.noMembers" })}
-            action={
+            members={namedMembers(checkIn.members, measures, text)}
+            primaryAction={
               <ButtonLink
                 to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
                 aria-label={say({
@@ -104,50 +104,12 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
                 {say({ key: "modules.biometrics.checkIns.start" })}
               </ButtonLink>
             }
-            menuLabel={
-              {
-                key: "modules.biometrics.checkIns.actions",
-                values: { name },
-              } satisfies BiometricsText
-            }
-            items={[
-              {
-                label: { key: "modules.biometrics.checkIns.edit" } satisfies BiometricsText,
-                onSelect: () => void navigate(editCheckInPath(checkIn.id)),
-              },
-              ...(busy || index === 0
-                ? []
-                : [
-                    {
-                      label: { key: "modules.biometrics.actions.moveUp" } satisfies BiometricsText,
-                      onSelect: () => move(index, -1),
-                    },
-                  ]),
-              ...(busy || index === checkIns.length - 1
-                ? []
-                : [
-                    {
-                      label: {
-                        key: "modules.biometrics.actions.moveDown",
-                      } satisfies BiometricsText,
-                      onSelect: () => move(index, 1),
-                    },
-                  ]),
-            ]}
-            remove={{
-              label: { key: "modules.biometrics.checkIns.delete" } satisfies BiometricsText,
-              title: {
-                key: "modules.biometrics.checkIns.deleteTitle",
-                values: { name },
-              } satisfies BiometricsText,
-              description: {
-                key: "modules.biometrics.checkIns.deleteDescription",
-              } satisfies BiometricsText,
-              onConfirm: () => remove.mutate({ id: checkIn.id, expectedVersion: checkIn.version }),
-            }}
+            order={{ index, count: checkIns.length, onMove: move, busy }}
+            onEdit={() => void navigate(editCheckInPath(checkIn.id))}
+            onDelete={() => remove.mutate({ id: checkIn.id, expectedVersion: checkIn.version })}
           />
         );
       })}
-    </GroupList>
+    </MeasureSetList>
   );
 }

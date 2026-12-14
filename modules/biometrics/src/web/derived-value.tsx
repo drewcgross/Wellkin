@@ -4,7 +4,7 @@ import { quantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { CircleDashed } from "lucide-react";
 import { type DerivedMeasure, type Measure, measureName } from "./display.ts";
-import { BigValue } from "./latest-reading.tsx";
+import { BigValue } from "./big-value.tsx";
 import { MeasureSummary } from "./measure-summary.tsx";
 import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
 

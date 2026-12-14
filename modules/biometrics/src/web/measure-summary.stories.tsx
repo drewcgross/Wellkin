@@ -104,7 +104,8 @@ async function headline(canvas: ReturnType<typeof within>, number: string, unit:
   return value;
 }
 
-// A quantity, opening on 3M: when the latest reading was taken, then its value large, the change
+// A quantity, opening on 3M: "Latest reading" with its date across from it, then its value large
+// below them, the change
 // since the range's first reading in neutral words, the chart, and the range's First, Lowest and
 // Highest.
 export const Default = meta.story({
@@ -113,11 +114,15 @@ export const Default = meta.story({
   },
   play: async ({ canvas }) => {
     const value = await headline(canvas, "81.6", "kg");
-    const taken = canvas.getByText(`Latest, ${dateOf(recent[3]?.takenAt ?? "")}`);
+    const label = canvas.getByText("Latest reading", { exact: true });
+    const taken = canvas.getByText(dateOf(recent[3]?.takenAt ?? ""), { selector: "time" });
     await expect(taken).toBeVisible();
-    await expect(
-      value && taken.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    // Label on the left, date on the right, in one row above the value.
+    const labelBox = label.getBoundingClientRect();
+    const takenBox = taken.getBoundingClientRect();
+    await expect(takenBox.left).toBeGreaterThan(labelBox.right);
+    await expect(Math.abs(takenBox.top - labelBox.top)).toBeLessThan(8);
+    await expect(value?.getBoundingClientRect().top).toBeGreaterThanOrEqual(labelBox.bottom);
     const card = await canvas.findByRole("region", { name: "Over time" });
     await expect(within(card).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
     await expect(

@@ -204,7 +204,7 @@ export const DerivedUnavailable = meta.story({
   },
 });
 
-// Eight measures recorded, a day apart: the six newest, newest first, and View all.
+// Eight measures recorded, a day apart: the six newest, newest first, and View all under them.
 const eight = (
   ["weight", "waist", "hips", "chest", "neck", "thigh", "calf", "energy"] as const
 ).map((measure, index) => readingOf(measure, measure === "energy" ? 5 : 80, daysAgo(index + 1)));
@@ -221,9 +221,15 @@ export const NewestFirstAndCapped = meta.story({
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
-    await expect(within(cards).getByRole("link", { name: "View all measures" })).toHaveAttribute(
-      "href",
-      "/biometrics/measures",
+    const viewAll = within(cards).getByRole("link", { name: "View all measures" });
+    await expect(viewAll).toHaveAttribute("href", "/biometrics/measures");
+    // Under the cards, as the list's last word rather than beside its title.
+    const list = within(cards).getByRole("list");
+    await expect(
+      list.compareDocumentPosition(viewAll) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await expect(viewAll.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      list.getBoundingClientRect().bottom,
     );
   },
 });

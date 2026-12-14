@@ -4,9 +4,9 @@ import { useBiometricsText } from "./biometrics-text.ts";
 
 /**
  * The Check-ins & tracking groups tab, at both `/biometrics/check-ins` and
- * `/biometrics/tracking-groups`. Its two panels stay apart, side by side on desktop and stacked on a
- * phone, because the two are independent: a check-in is what the user records together, a tracking
- * group what they review together.
+ * `/biometrics/tracking-groups`: a panel of check-ins and one of tracking groups, side by side on
+ * desktop and stacked on a phone. They stay apart because the two are independent: a check-in is
+ * what the user records together, a tracking group what they review together.
  */
 export function CheckInsAndTrackingGroupsPage() {
   const say = useBiometricsText();

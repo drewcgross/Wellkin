@@ -147,11 +147,12 @@ export const Default = meta.story({
     await expect(
       within(region).getByRole("button", { name: "Actions for 81.6 kg on Mar 1, 2026" }),
     ).toBeVisible();
-    await expect(within(region).queryByRole("link", { name: "View all" })).toBeNull();
+    await expect(within(region).queryByRole("button", { name: "View all" })).toBeNull();
   },
 });
 
-// The recent readings only; View all leads on to Recordings, where every reading is.
+// The recent readings first; View all shows the rest in place, then pages in earlier ones, and
+// an older reading's ⋯ menu works as a recent one's does.
 export const ViewAll = meta.story({
   beforeEach: ({ msw }) => {
     const readings = [];
@@ -165,11 +166,69 @@ export const ViewAll = meta.story({
   },
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
-    const viewAll = await within(region).findByRole("link", { name: "View all" });
-    await expect(viewAll).toHaveAttribute("href", "/biometrics/recordings");
+    const viewAll = await within(region).findByRole("button", { name: "View all" });
+    await expect(within(region).queryByRole("link", { name: "View all" })).toBeNull();
     await expect(rowsOf(region)).toHaveLength(5);
     await expect(rowsOf(region)[0]?.[0]).toMatch(/^Jan 30, 2026, /);
-    await expect(within(region).queryByRole("button", { name: /^Show earlier/ })).toBeNull();
+
+    await userEvent.click(viewAll);
+
+    // The first reading shown takes focus, so a keyboard user carries on where the list grew.
+    await waitFor(() => expect(rowsOf(region).length).toBeGreaterThan(5));
+    await expect(within(region).getAllByRole("button", { name: /^Actions for / })[5]).toHaveFocus();
+    await expect(within(region).queryByRole("button", { name: "View all" })).toBeNull();
+    await expect(rowsOf(region).flat()).not.toContain("Jan 1, 2026, 7:45 AM");
+    await userEvent.click(within(region).getByRole("button", { name: "Show earlier readings" }));
+
+    await waitFor(() => expect(rowsOf(region)).toHaveLength(60));
+    await expect(rowsOf(region).at(-1)?.[0]).toMatch(/^Jan 1, 2026, 7:45\sAM$/);
+    await expect(
+      within(region).queryByRole("button", { name: "Show earlier readings" }),
+    ).toBeNull();
+
+    // The oldest reading corrects in place, as a recent one does.
+    await userEvent.click(
+      within(region).getByRole("button", { name: /^Actions for 80\.0 kg on Jan 1, 2026, 7:45/ }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Correct" }));
+    const form = await within(region).findByRole("form", { name: "Correct reading" });
+    await expect(within(form).getByRole("textbox", { name: "Weight" })).toHaveValue("80");
+  },
+});
+
+// On a phone, a time and a note wrap so every value and ⋯ button stays inside the card.
+export const Narrow = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={{ width: 300 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(
+      listReadings([
+        readingOf("weight", 81.64, "2026-02-28T08:00:00.000Z", { note: "Before breakfast" }),
+        readingOf("weight", 82.1, "2026-02-28T02:15:00.000Z"),
+      ]),
+    );
+  },
+  play: async ({ canvas }) => {
+    const region = await canvas.findByRole("region", { name: "Readings" });
+    const table = await within(region).findByRole("table");
+    const card = table.parentElement;
+    if (!card) throw new Error("The table has no card");
+    const { right } = card.getBoundingClientRect();
+    for (const actions of within(region).getAllByRole("button", { name: /^Actions for / })) {
+      await expect(actions.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+    }
+    // The note is drawn under its date, and read once, in its own cell.
+    const [first] = rowsOf(region);
+    await expect(first?.[1]).toBe("Before breakfast");
+    const date = within(table).getAllByRole("cell")[0];
+    if (!date) throw new Error("The table has no cells");
+    await expect(getComputedStyle(date, "::after").content).toContain("Before breakfast");
+    await expect(date.textContent).toMatch(/^Feb 28, 2026, 1:45\sPM$/);
   },
 });
 

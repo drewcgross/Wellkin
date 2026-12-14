@@ -98,10 +98,10 @@ function CheckInPill({ checkIn, measures }: { checkIn: CheckIn; measures: readon
     <li>
       <Link
         to={start}
-        className="card text-text hover:bg-selected/50 flex h-full flex-col gap-1 px-4 py-3 no-underline"
+        className="card text-text hover:bg-selected/50 group flex h-full flex-col gap-1 px-4 py-3 no-underline"
       >
         <h3 className="text-text-strong text-lg">{name}</h3>
-        <p className="text-text-muted text-sm">
+        <p className="text-text-muted group-hover:text-text text-sm">
           {members.length === 0
             ? say({ key: "modules.biometrics.checkIns.noMembers" })
             : members.join(", ")}

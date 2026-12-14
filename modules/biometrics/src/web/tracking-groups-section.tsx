@@ -3,8 +3,13 @@ import { useClient } from "@wellkin/client";
 import { ButtonLink, PageLoad, type PageQuery, toast, useText } from "@wellkin/core/web";
 import { Equal, Plus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { type Measure, measureName } from "./display.ts";
-import { GroupEmpty, GroupList, GroupPanel, GroupRow } from "./group-panel.tsx";
+import { type Measure, namedMembers } from "./display.ts";
+import {
+  MeasureSetEmpty,
+  MeasureSetList,
+  MeasureSetPanel,
+  MeasureSetRow,
+} from "./measure-set-panel.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import {
   editTrackingGroupPath,
@@ -44,7 +49,7 @@ export function TrackingGroupsSection() {
   });
 
   return (
-    <GroupPanel
+    <MeasureSetPanel
       tone="review"
       icon={<Equal className="size-5" />}
       title={say({ key: "modules.biometrics.trackingGroups.title" })}
@@ -60,13 +65,15 @@ export function TrackingGroupsSection() {
       <PageLoad query={page}>
         {({ groups, measures }) =>
           groups.length === 0 ? (
-            <GroupEmpty>{say({ key: "modules.biometrics.trackingGroups.empty" })}</GroupEmpty>
+            <MeasureSetEmpty>
+              {say({ key: "modules.biometrics.trackingGroups.empty" })}
+            </MeasureSetEmpty>
           ) : (
             <TrackingGroupList groups={groups} measures={measures} />
           )
         }
       </PageLoad>
-    </GroupPanel>
+    </MeasureSetPanel>
   );
 }
 
@@ -88,24 +95,16 @@ function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; meas
   };
 
   return (
-    <GroupList>
+    <MeasureSetList>
       {groups.map((group, index) => {
         const { name } = group;
-        const members = group.members.flatMap((id) => {
-          const measure = measures.find((known) => known.id === id);
-          return measure ? [{ key: id, name: text(measureName(measure)) }] : [];
-        });
         return (
-          <GroupRow
+          <MeasureSetRow
             key={group.id}
+            kind="trackingGroup"
             name={name}
-            members={members}
-            membersLabel={say({
-              key: "modules.biometrics.trackingGroups.membersOf",
-              values: { name },
-            })}
-            noMembers={say({ key: "modules.biometrics.trackingGroups.noMembers" })}
-            action={
+            members={namedMembers(group.members, measures, text)}
+            primaryAction={
               <ButtonLink
                 to={trackingGroupMeasuresPath(group.id)}
                 variant="secondary"
@@ -117,50 +116,12 @@ function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; meas
                 {say({ key: "modules.biometrics.trackingGroups.viewMeasures" })}
               </ButtonLink>
             }
-            menuLabel={
-              {
-                key: "modules.biometrics.trackingGroups.actions",
-                values: { name },
-              } satisfies BiometricsText
-            }
-            items={[
-              {
-                label: { key: "modules.biometrics.trackingGroups.edit" } satisfies BiometricsText,
-                onSelect: () => void navigate(editTrackingGroupPath(group.id)),
-              },
-              ...(busy || index === 0
-                ? []
-                : [
-                    {
-                      label: { key: "modules.biometrics.actions.moveUp" } satisfies BiometricsText,
-                      onSelect: () => move(index, -1),
-                    },
-                  ]),
-              ...(busy || index === groups.length - 1
-                ? []
-                : [
-                    {
-                      label: {
-                        key: "modules.biometrics.actions.moveDown",
-                      } satisfies BiometricsText,
-                      onSelect: () => move(index, 1),
-                    },
-                  ]),
-            ]}
-            remove={{
-              label: { key: "modules.biometrics.trackingGroups.delete" } satisfies BiometricsText,
-              title: {
-                key: "modules.biometrics.trackingGroups.deleteTitle",
-                values: { name },
-              } satisfies BiometricsText,
-              description: {
-                key: "modules.biometrics.trackingGroups.deleteDescription",
-              } satisfies BiometricsText,
-              onConfirm: () => remove.mutate({ id: group.id, expectedVersion: group.version }),
-            }}
+            order={{ index, count: groups.length, onMove: move, busy }}
+            onEdit={() => void navigate(editTrackingGroupPath(group.id))}
+            onDelete={() => remove.mutate({ id: group.id, expectedVersion: group.version })}
           />
         );
       })}
-    </GroupList>
+    </MeasureSetList>
   );
 }

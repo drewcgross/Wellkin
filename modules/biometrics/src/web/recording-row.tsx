@@ -36,7 +36,11 @@ export function RecordingRow({ recording, measures, prefs, when, action }: Recor
               <span className="text-text-strong font-bold break-words @lg:w-52 @lg:shrink-0">
                 {text(measureName(measure))}
               </span>
-              {index === 0 && <span className="text-text-muted text-sm tabular-nums">{when}</span>}
+              {index === 0 && (
+                <span className="text-text-muted group-hover:text-text text-sm tabular-nums">
+                  {when}
+                </span>
+              )}
             </span>
             <span className="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
               <DefinitionLabel label={definitionLabel(measure, reading)} />
