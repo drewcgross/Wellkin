@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { readingAction, readingRows, recordFromDetail } from "./biometrics.ts";
+import { latestValue, readingAction, readingRows, recordFromDetail } from "./biometrics.ts";
 
 test.describe("correct and remove a reading", () => {
   test("a reading corrected in place keeps the change; a removed one is gone", async ({ page }) => {
@@ -24,7 +24,7 @@ test.describe("correct and remove a reading", () => {
     );
     await expect(readingRows(readings)).toHaveText([/\d{4}89\.5 cm\s*After the run$/]);
     // The latest value in the headline follows the correction.
-    await expect(detail.getByRole("paragraph").filter({ hasText: /^89\.5 cm$/ })).toBeVisible();
+    await expect(latestValue(detail)).toHaveText("89.5 cm");
     await page.reload();
     await expect(readingRows(readings)).toHaveText([/\d{4}89\.5 cm\s*After the run$/]);
 

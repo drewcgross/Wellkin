@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, catalogueOfAll, openFilters, recordFromDetail } from "./biometrics.ts";
+import {
+  biometricsTab,
+  catalogueOfAll,
+  latestValue,
+  openFilters,
+  recordFromDetail,
+} from "./biometrics.ts";
 
 // With no readings of a measure, a user finds it in the catalogue, records it once and sees its
 // value and date, with no onboarding first. Specs share one seeded database, so Nova New starts
@@ -38,11 +44,11 @@ test.describe("start tracking", () => {
 
     await recordFromDetail(page, "Forearm", "28.5");
 
-    await expect(detail.getByText("28.5 cm", { exact: true }).first()).toBeVisible();
+    await expect(latestValue(detail)).toHaveText("28.5 cm");
     await expect(detail.getByText(/^Latest, \w{3} \d{1,2}, \d{4}$/)).toBeVisible();
-    // The catalogue now lists it as recorded, with the same value and date.
+    // The catalogue now lists it as recorded, with the same value.
     await recorded.click();
-    await expect(forearm).toContainText(/28\.5 cm · \w{3} \d{1,2}, \d{4}/);
+    await expect(forearm).toHaveText("Forearm28.5 cm");
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
     ).toHaveCSS("opacity", "1");

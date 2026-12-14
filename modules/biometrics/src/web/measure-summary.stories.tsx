@@ -92,15 +92,32 @@ const meta = preview.meta({
 const rangeFacts = (canvas: ReturnType<typeof within>) =>
   canvas.getAllByRole("definition").map((item: HTMLElement) => item.textContent);
 
-// A quantity, opening on 3M: the latest reading large with its date, the change since the range's
-// first reading in neutral words, the chart, and the range's First, Lowest and Highest.
+/** The headline's value, its number set large with the unit smaller beside it. */
+async function headline(canvas: ReturnType<typeof within>, number: string, unit: string) {
+  const big = await canvas.findByText(number);
+  const value = big.closest("p");
+  await expect(value).toHaveTextContent(`${number} ${unit}`);
+  const symbol = within(value ?? big).getByText(unit);
+  await expect(parseFloat(getComputedStyle(symbol).fontSize)).toBeLessThan(
+    parseFloat(getComputedStyle(big).fontSize),
+  );
+  return value;
+}
+
+// A quantity, opening on 3M: when the latest reading was taken, then its value large, the change
+// since the range's first reading in neutral words, the chart, and the range's First, Lowest and
+// Highest.
 export const Default = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([old, ...recent]));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("81.6 kg")).toBeVisible();
-    await expect(canvas.getByText(`Latest, ${dateOf(recent[3]?.takenAt ?? "")}`)).toBeVisible();
+    const value = await headline(canvas, "81.6", "kg");
+    const taken = canvas.getByText(`Latest, ${dateOf(recent[3]?.takenAt ?? "")}`);
+    await expect(taken).toBeVisible();
+    await expect(
+      value && taken.compareDocumentPosition(value) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     const card = await canvas.findByRole("region", { name: "Over time" });
     await expect(within(card).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
     await expect(
@@ -178,7 +195,7 @@ export const NoneInRange = meta.story({
         `No readings in the last 3 months. Latest: 85.1 kg on ${dateOf(old.takenAt)}`,
       ),
     ).toBeVisible();
-    await expect(canvas.getByText("85.1 kg")).toBeVisible();
+    await headline(canvas, "85.1", "kg");
     await expect(canvas.queryByText(/ since /)).toBeNull();
     await expect(canvas.queryByRole("definition")).toBeNull();
     await expect(canvasElement.querySelector("svg.recharts-surface")).toBeNull();

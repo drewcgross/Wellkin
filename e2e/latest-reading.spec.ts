@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, openMeasure, readingRows, recordingSheet } from "./biometrics.ts";
+import {
+  biometricsTab,
+  latestValue,
+  openMeasure,
+  readingRows,
+  recordingSheet,
+} from "./biometrics.ts";
 
 test.describe("record a reading", () => {
   test("a reading recorded from the measure's detail becomes its latest", async ({ page }) => {
@@ -29,8 +35,7 @@ test.describe("record a reading", () => {
     await expect(toast).toContainText("1 reading saved");
     await expect(toast).toHaveCSS("opacity", "1");
     // The latest value heads the detail and leads today's readings.
-    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
-    await expect(detail.getByText("81.6 kg", { exact: true }).first()).toBeVisible();
+    await expect(latestValue(detail)).toHaveText("81.6 kg");
     await expect(detail.getByText(/^Latest, /)).toBeVisible();
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(readingRows(readings)).toHaveText([/\d{4}81\.6 kg$/]);

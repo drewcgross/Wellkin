@@ -1,5 +1,5 @@
 import { Button, Select, useText } from "@wellkin/core/web";
-import { ChevronDown, ListFilter } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { type ChangeEvent, useId, useState } from "react";
 import { ANY, type CatalogueFilter, type CatalogueSection } from "./catalogue-filter.ts";
 import type { TrackingGroup } from "./tracking-groups-query.ts";
@@ -39,17 +39,16 @@ export function CatalogueFilters({ filter, onChange, categories, groups }: Catal
   return (
     <div className="flex flex-col gap-3">
       <Button
-        variant="secondary"
+        variant="link"
         aria-expanded={open}
         aria-controls={`${id}-filters`}
         onClick={() => setOpen((was) => !was)}
-        className="self-start"
+        className="gap-1 self-start"
       >
-        <ListFilter aria-hidden className="size-5" />
         {say({ key: "modules.biometrics.catalogue.filters", values: { count: on } })}
-        <ChevronDown aria-hidden className={`size-4 ${open ? "rotate-180" : ""}`} />
+        <ChevronRight aria-hidden className={`size-4 ${open ? "rotate-90" : ""}`} />
       </Button>
-      <div id={`${id}-filters`} hidden={!open} className="flex flex-col gap-3">
+      <div id={`${id}-filters`} hidden={!open} className="flex flex-col gap-3 pb-2">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-category`} className="font-semibold">
             {say({ key: "modules.biometrics.catalogue.category" })}

@@ -87,6 +87,21 @@ export function formatQuantity(quantity: Quantity<ValueUnit>, step: number): str
 }
 
 /**
+ * A displayed quantity split into its number and its unit ("82.0" and "kg", "22.5" and "%"), so
+ * they can be set apart; the unit is empty for a unitless value. Rounded as `formatQuantity`.
+ */
+export function quantityParts(
+  quantity: Quantity<ValueUnit>,
+  step: number,
+): { number: string; unit: string } {
+  const number = numberFormat(quantity.unit, step)
+    .formatToParts(roundToStep(quantity.value, step))
+    .flatMap(({ type, value }) => (type === "unit" || type === "literal" ? [] : [value]))
+    .join("");
+  return { number, unit: unitSymbol(quantity.unit) };
+}
+
+/**
  * The symbol a unit is written with: the suffix of a value field ("kg", "in", "%", "bpm"); none
  * for a scale.
  */

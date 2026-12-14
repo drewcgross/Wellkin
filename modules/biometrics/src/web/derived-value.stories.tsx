@@ -70,7 +70,9 @@ export const Available = meta.story({
     msw.use(...api([height, ...weights]));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("25.0 kg/m²")).toBeVisible();
+    const value = (await canvas.findByText("25.0")).closest("p");
+    await expect(value).toHaveTextContent("25.0 kg/m²");
+    await expect(value).toBeVisible();
     await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
     await expect(canvas.getByText(`Height: ${dateOf(height.takenAt)}`)).toBeVisible();
     await expect(await canvas.findByRole("region", { name: "Over time" })).toBeVisible();

@@ -97,3 +97,14 @@ export const WithContext = meta.story({
     await expect(input).toHaveValue("");
   },
 });
+
+// Where the space is tight, the label is shown inside the empty box as its placeholder instead of
+// above it; it still names the field.
+export const LabelInside = meta.story({
+  args: { labelInside: true, unit: undefined, hint: undefined },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    await expect(input).toHaveAttribute("placeholder", "Weight");
+    await expect(canvas.getByText("Weight").getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  },
+});

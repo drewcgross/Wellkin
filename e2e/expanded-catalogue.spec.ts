@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, catalogueOfAll, recordFromDetail } from "./biometrics.ts";
+import { biometricsTab, catalogueOfAll, latestValue, recordFromDetail } from "./biometrics.ts";
 
 // The measures the expanded catalogue adds are recorded, charted, shown in the user's unit system
 // and offered in Goals like the original three.
@@ -14,8 +14,7 @@ test.describe("expanded standard catalogue", () => {
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await recordFromDetail(page, "Systolic blood pressure", "118");
 
-    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
-    await expect(detail.getByText("118 mmHg", { exact: true }).first()).toBeVisible();
+    await expect(latestValue(detail)).toHaveText("118 mmHg");
     const chart = detail.getByRole("region", { name: "Over time" });
     await expect(chart.getByRole("definition").first()).toHaveText(/^118 mmHg on /);
     await expect(
@@ -51,8 +50,7 @@ test.describe("expanded standard catalogue", () => {
     await expect(detail.getByText(/^Latest, /)).toBeVisible();
     await recordFromDetail(page, "Body temperature", "99.1");
 
-    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
-    await expect(detail.getByText("99.1°F", { exact: true }).first()).toBeVisible();
+    await expect(latestValue(detail)).toHaveText("99.1 °F");
     await expectNoAxeViolations(page);
   });
 
