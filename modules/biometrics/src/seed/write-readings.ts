@@ -2,7 +2,8 @@ import type { Transaction } from "@wellkin/core/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { type BiometricsConfig, configuredMeasures } from "../catalogue.ts";
 import { readingFrom, type ReadingOutput } from "../server/reading.ts";
-import { measureDefinition, reading, recording, ValueType } from "../server/schema.ts";
+import { catalogueDefinition } from "../server/definitions.ts";
+import { measureDefinition, reading, recording } from "../server/schema.ts";
 import { type SeedReading, type SeedVersions, versionsOf } from "./seed-reading.ts";
 
 // Postgres caps a statement at 65,535 parameters; a reading row takes 12.
@@ -142,10 +143,7 @@ export function seedReadingOutputs(
           definition: {
             id: definitionId,
             measureId: seeded.measure,
-            valueType: ValueType.Quantity,
-            canonicalUnit: entry.canonicalUnit,
-            scaleMin: null,
-            scaleMax: null,
+            ...catalogueDefinition(entry),
             lowLabel: null,
             highLabel: null,
             current: true,

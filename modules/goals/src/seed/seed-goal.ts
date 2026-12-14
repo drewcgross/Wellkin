@@ -1,13 +1,27 @@
-import { dimensionOf, normalizeNote, noteFits, plainDateIn, type Quantity } from "@wellkin/core";
-import type { MetricDeclaration } from "@wellkin/core/server";
+import {
+  convertible,
+  type Dimension,
+  normalizeNote,
+  noteFits,
+  plainDateIn,
+  type Quantity,
+} from "@wellkin/core";
 import { type Direction, GoalKind, GoalState } from "../goal-terms.ts";
 import type { GoalRow } from "../server/goal.ts";
 import type { Metric } from "../server/metric-reads.ts";
-import { deadlineNotPast, GoalRule, targetWithinLimits } from "../server/rules.ts";
+import { deadlineNotPast, GoalRule, targetViolation } from "../server/rules.ts";
 import { inCanonicalUnit } from "../server/target-unit.ts";
 
-/** A metric as its module declares it: what the seed checks goals on it against. */
-export type SeedMetric = Pick<MetricDeclaration, "id" | "dimension" | "canonicalUnit" | "limits">;
+/**
+ * A metric as its module declares it: what the seed checks goals on it against. A scale metric
+ * has no dimension, its unit `scale:<min>-<max>` and its bounds as limits.
+ */
+export interface SeedMetric {
+  id: string;
+  dimension: Dimension | null;
+  canonicalUnit: string;
+  limits?: { min: number; max: number } | undefined;
+}
 
 /** The metric as `core.metrics.list` describes it, which the module's rules take. */
 function listed({ id, dimension, canonicalUnit, limits }: SeedMetric) {
@@ -64,11 +78,12 @@ export function goalVersionsOf(
   const metric = listed(declared);
   const fail = (why: string) => brokenSeed(goal, why);
   const canonical = (target: Quantity) => {
-    if (dimensionOf(target.unit) !== metric.dimension) {
+    if (!convertible(target.unit, metric.canonicalUnit)) {
       throw fail(`targets ${target.unit}, not a unit of its metric`);
     }
     const value = inCanonicalUnit(target, metric).value;
-    if (!targetWithinLimits(metric, value)) throw fail(`breaks a rule: ${GoalRule.OutsideLimits}`);
+    const rule = targetViolation(metric, value);
+    if (rule) throw fail(`breaks a rule: ${rule}`);
     return value;
   };
   const checkDeadline = (deadline: string | null, at: Date) => {

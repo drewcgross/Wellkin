@@ -1,7 +1,7 @@
 import { type DescriptorOf, roundToStep, type QuantityDisplay } from "@wellkin/core";
 import type { GoalsMessages } from "../../messages.ts";
 import type { Goal, GoalMetric } from "./display.ts";
-import { limitsText, typedNumber } from "./goal-draft.ts";
+import { targetError, typedNumber } from "./goal-draft.ts";
 import type { EditGoalInput } from "./goal-change.ts";
 
 // The Edit goal form's rules, mirroring the server's so the common mistakes are caught before a
@@ -41,13 +41,12 @@ export function checkEdit(
   const changes: GoalChanges = {};
   if (draft.target !== initial.target) {
     const target = typedNumber(draft.target);
-    if (target === null) errors.target = { key: "modules.goals.new.enterNumber" };
-    else if (
-      metric.limits &&
-      (target < display.convert(metric.limits.min) || target > display.convert(metric.limits.max))
-    ) {
-      errors.target = limitsText(metric.limits, display);
-    } else changes.target = { value: target, unit: display.unit };
+    const error =
+      target === null
+        ? ({ key: "modules.goals.new.enterNumber" } satisfies GoalsText)
+        : targetError(target, metric, display);
+    if (error) errors.target = error;
+    else if (target !== null) changes.target = { value: target, unit: display.unit };
   }
   if (draft.deadline !== initial.deadline) {
     if (draft.deadline !== "" && draft.deadline < today) {

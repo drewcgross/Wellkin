@@ -1,4 +1,5 @@
-import { MEASURES } from "../catalogue.ts";
+import { catalogueUnit, MEASURES } from "../catalogue.ts";
+import { valueRuleOf } from "../server/rules.ts";
 import { type tellStory, typed } from "./story.ts";
 
 // The measures spec #51 adds to the catalogue, told after a persona's spec #21 readings so those
@@ -12,8 +13,8 @@ const around = (story: Story, centre: number, spread: number, step: number) =>
 
 /**
  * Long history's last six months: weekly morning vitals (blood pressure as two readings taken
- * together), weekly body composition, monthly circumferences, a cold's temperatures, and height
- * once, long ago.
+ * together), weekly body composition, monthly circumferences, a cold's temperatures, height once,
+ * long ago, and weekly subjective ratings.
  */
 export function logLongHistoryVitals(story: Story, days: number): void {
   story.log("height", { value: 178.4, unit: "cm" }, story.at(story.dayAgo(days - 2), "09:00"));
@@ -74,6 +75,29 @@ export function logLongHistoryVitals(story: Story, days: number): void {
       }
     }
   }
+  logLongHistoryRatings(story);
+}
+
+/**
+ * Long history's subjective ratings: a weekly evening check of each on its 0–10 scale, pain and
+ * soreness flaring for a fortnight. Told after the rest so their values stay as they were.
+ */
+function logLongHistoryRatings(story: Story): void {
+  const unit = "scale:0-10";
+  for (let daysAgo = 26 * 7 + 3; daysAgo >= 0; daysAgo -= 7) {
+    const evening = story.at(story.dayAgo(daysAgo), story.time(20, story.between(0, 45)));
+    const flare = daysAgo >= 60 && daysAgo < 75 ? 4 : 0;
+    for (const [measure, centre] of [
+      ["energy", 6],
+      ["fatigue", 4],
+      ["soreness", 2 + flare],
+      ["pain", 1 + flare],
+      ["perceived-stress", 4],
+    ] as const) {
+      const value = Math.min(10, Math.max(0, around(story, centre, 2, 1)));
+      story.log(measure, { value, unit }, evening);
+    }
+  }
 }
 
 /** Imperial far-TZ: height, chest and hips in inches, and a feverish week in °F. */
@@ -101,12 +125,14 @@ export function logImperialVitals(story: Story): void {
 
 const SPEC_21_MEASURES: ReadonlySet<string> = new Set(["weight", "body-fat", "waist"]);
 
-/** Edge: every measure spec #51 adds, at both of its default limits. */
+/** Edge: every measure spec #51 adds, at both of its default limits (a scale's bounds). */
 export function logEdgeVitals(story: Story): void {
   const added = MEASURES.filter(({ id }) => !SPEC_21_MEASURES.has(id));
-  for (const [index, { id, canonicalUnit, limits }] of added.entries()) {
+  for (const [index, entry] of added.entries()) {
     const day = story.dayAgo(20 + index);
-    story.log(id, { value: limits.min, unit: canonicalUnit }, story.at(day, "10:00"));
-    story.log(id, { value: limits.max, unit: canonicalUnit }, story.at(day, "14:00"));
+    const unit = catalogueUnit(entry);
+    const { limits } = valueRuleOf(entry);
+    story.log(entry.id, { value: limits.min, unit }, story.at(day, "10:00"));
+    story.log(entry.id, { value: limits.max, unit }, story.at(day, "14:00"));
   }
 }

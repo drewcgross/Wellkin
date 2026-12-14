@@ -1,4 +1,5 @@
 import type { Dimension, Unit, UnitOf } from "./dimension.ts";
+import { isScaleUnit, type ValueUnit } from "./scale.ts";
 
 export type MassUnit = UnitOf<"mass">;
 
@@ -56,16 +57,23 @@ export function dimensionOf(unit: string): Dimension | undefined {
 }
 
 /**
- * Converts a quantity to another unit of the same dimension without rounding: display
- * precision is applied only when formatting, never to stored or converted values. Throws when
- * the quantity's unit is unsupported or measures another dimension.
+ * Whether a quantity in `from` converts to `to`: both are units of one dimension, or both are the
+ * same scale. A scale's values never convert to another scale's.
  */
-export function convertQuantity<U extends Unit>(quantity: Quantity, to: U): Quantity<U> {
+export function convertible(from: string, to: string): boolean {
+  if (isScaleUnit(from) || isScaleUnit(to)) return from === to;
+  return isUnit(from) && isUnit(to) && UNITS[from].dimension === UNITS[to].dimension;
+}
+
+/**
+ * Converts a quantity to another unit of the same dimension without rounding: display
+ * precision is applied only when formatting, never to stored or converted values. A scale's
+ * value converts only to its own scale, unchanged. Throws when the units are not `convertible`.
+ */
+export function convertQuantity<U extends ValueUnit>(quantity: Quantity, to: U): Quantity<U> {
   const from = quantity.unit;
-  if (!isUnit(from) || UNITS[from].dimension !== UNITS[to].dimension) {
-    throw new Error(`Cannot convert ${from} to ${to}`);
-  }
-  if (from === to) return { value: quantity.value, unit: to };
+  if (!convertible(from, to)) throw new Error(`Cannot convert ${from} to ${to}`);
+  if (from === to || !isUnit(from) || !isUnit(to)) return { value: quantity.value, unit: to };
   return { value: fromBase(toBase(quantity.value, UNITS[from]), UNITS[to]), unit: to };
 }
 
@@ -73,11 +81,10 @@ export function convertQuantity<U extends Unit>(quantity: Quantity, to: U): Quan
  * Converts a difference between two values, such as a chart's minimum span, to another unit of
  * the same dimension: a span has no zero point, so 1 °C of difference is 1.8 °F, not 33.8 °F.
  */
-export function convertDifference<U extends Unit>(difference: Quantity, to: U): Quantity<U> {
+export function convertDifference<U extends ValueUnit>(difference: Quantity, to: U): Quantity<U> {
   const from = difference.unit;
-  if (!isUnit(from) || UNITS[from].dimension !== UNITS[to].dimension) {
-    throw new Error(`Cannot convert ${from} to ${to}`);
-  }
+  if (!convertible(from, to)) throw new Error(`Cannot convert ${from} to ${to}`);
+  if (from === to || !isUnit(from) || !isUnit(to)) return { value: difference.value, unit: to };
   const base = toBase(difference.value, UNITS[from]) - toBase(0, UNITS[from]);
   return { value: fromBase(base, UNITS[to]) - fromBase(0, UNITS[to]), unit: to };
 }

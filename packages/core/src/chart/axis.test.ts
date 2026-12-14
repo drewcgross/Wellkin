@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { timeDomain, valueAxis } from "./axis.ts";
+import { scaleAxis, timeDomain, valueAxis } from "./axis.ts";
 
 describe("valueAxis", () => {
   test("pads the data's min and max by about 10% and is never zero-based", () => {
@@ -32,6 +32,18 @@ describe("valueAxis", () => {
 
   test("throws without values: an empty chart has no axes", () => {
     expect(() => valueAxis([], { minSpan: 2 })).toThrow("No values to scale");
+  });
+});
+
+describe("scaleAxis", () => {
+  test("is fixed to the scale's bounds, with whole-number ticks", () => {
+    expect(scaleAxis(0, 10)).toEqual({ domain: [0, 10], ticks: [0, 2, 4, 6, 8, 10] });
+    expect(scaleAxis(1, 5)).toEqual({ domain: [1, 5], ticks: [1, 2, 3, 4, 5] });
+  });
+
+  test("always ticks both bounds, even off the step", () => {
+    expect(scaleAxis(1, 10).ticks).toEqual([1, 2, 4, 6, 8, 10]);
+    expect(scaleAxis(-3, 3).ticks).toEqual([-3, -2, 0, 2, 3]);
   });
 });
 
