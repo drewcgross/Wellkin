@@ -68,6 +68,32 @@ export interface Capabilities {
       displayName: string;
     };
   };
+  /** Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on the caller-made id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record, and `too_many` on `id` when the user already has 50 check-ins. */
+  "modules.biometrics.createCheckIn": {
+    input: {
+      id: string;
+      name: string;
+      members: string[];
+    };
+    output: {
+      id: string;
+      name: string | null;
+      nameKey: string | null;
+      members: string[];
+      version: number;
+    };
+  };
+  /** Delete one of the user's check-ins. Recordings made with it are unchanged. A deleted provided check-in is never provided again. Fails with conflict if expectedVersion is not the check-in's current version, and with not_found if there is no such check-in or it was already deleted. */
+  "modules.biometrics.deleteCheckIn": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      version: number;
+    };
+  };
   /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Deleting the last reading of a recording deletes the recording too (`recordingDeleted`). Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
   "modules.biometrics.deleteReading": {
     input: {
@@ -88,6 +114,22 @@ export interface Capabilities {
     };
     output: {
       id: string;
+      version: number;
+    };
+  };
+  /** Rename one of the user's check-ins and/or set its members: the measures it records, in order, replacing the ones it had. Fields left out keep their value. Recordings made with it are unchanged. Fails with conflict if expectedVersion is not the check-in's current version, with not_found if there is no such check-in, and with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record. */
+  "modules.biometrics.editCheckIn": {
+    input: {
+      id: string;
+      name?: string;
+      members?: string[];
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string | null;
+      nameKey: string | null;
+      members: string[];
       version: number;
     };
   };
@@ -177,6 +219,19 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+    };
+  };
+  /** List the user's check-ins in their order: named sets of measures the user records together, each with its measure ids in order. A check-in has no schedule; nothing is ever due or missed. A user starts with daily, weekly and recovery check-ins (named by `nameKey` until renamed); each is provided once, and one the user deletes is never provided again. */
+  "modules.biometrics.listCheckIns": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string | null;
+        nameKey: string | null;
+        members: string[];
+        version: number;
+      }[];
     };
   };
   /** List the body measures Wellkin tracks (weight, body fat, waist), in catalogue order: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. */
@@ -294,6 +349,21 @@ export interface Capabilities {
         version: number;
         createdAt: string;
         updatedAt: string;
+      }[];
+    };
+  };
+  /** Put the user's check-ins in a new order. `ids` lists every one of the user's check-ins, each once, in the order wanted; each check-in that moves gets a new version. Returns the check-ins in their new order. Fails with conflict when `ids` is not exactly the user's check-ins, e.g. one was created or deleted since they were listed. */
+  "modules.biometrics.reorderCheckIns": {
+    input: {
+      ids: string[];
+    };
+    output: {
+      items: {
+        id: string;
+        name: string | null;
+        nameKey: string | null;
+        members: string[];
+        version: number;
       }[];
     };
   };
@@ -601,12 +671,24 @@ export const capabilityRoutes = {
     path: "/api/capabilities/core/user/get",
     kind: "query",
   },
+  "modules.biometrics.createCheckIn": {
+    path: "/api/capabilities/modules/biometrics/createCheckIn",
+    kind: "command",
+  },
+  "modules.biometrics.deleteCheckIn": {
+    path: "/api/capabilities/modules/biometrics/deleteCheckIn",
+    kind: "command",
+  },
   "modules.biometrics.deleteReading": {
     path: "/api/capabilities/modules/biometrics/deleteReading",
     kind: "command",
   },
   "modules.biometrics.deleteRecording": {
     path: "/api/capabilities/modules/biometrics/deleteRecording",
+    kind: "command",
+  },
+  "modules.biometrics.editCheckIn": {
+    path: "/api/capabilities/modules/biometrics/editCheckIn",
     kind: "command",
   },
   "modules.biometrics.editReading": {
@@ -619,6 +701,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.getReading": {
     path: "/api/capabilities/modules/biometrics/getReading",
+    kind: "query",
+  },
+  "modules.biometrics.listCheckIns": {
+    path: "/api/capabilities/modules/biometrics/listCheckIns",
     kind: "query",
   },
   "modules.biometrics.listMeasures": {
@@ -635,6 +721,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.recordReadings": {
     path: "/api/capabilities/modules/biometrics/recordReadings",
+    kind: "command",
+  },
+  "modules.biometrics.reorderCheckIns": {
+    path: "/api/capabilities/modules/biometrics/reorderCheckIns",
     kind: "command",
   },
   "modules.goals.closeGoal": {

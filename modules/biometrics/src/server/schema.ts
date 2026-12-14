@@ -137,3 +137,37 @@ export const reading = biometricsSchema.table(
     index("reading_recording_idx").on(table.recordingId),
   ],
 );
+
+/** The check-ins Wellkin provides every user (spec #51), until the user deletes them. */
+export const ProvidedCheckIn = { Daily: "daily", Weekly: "weekly", Recovery: "recovery" } as const;
+export type ProvidedCheckIn = (typeof ProvidedCheckIn)[keyof typeof ProvidedCheckIn];
+
+/**
+ * A check-in (glossary): a named, ordered set of measures a user records together. A provided
+ * check-in is named by `provided` until the user renames it; its row is kept when deleted, so it
+ * is never provided again. Members are measure ids in the user's order: a check-in only names
+ * what to record, and recordings never reference it. History is kept by core's trigger.
+ */
+export const checkIn = biometricsSchema.table(
+  "check_in",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id").notNull(),
+    provided: text("provided").$type<ProvidedCheckIn>(),
+    name: text("name"),
+    members: text("members").array().notNull(),
+    position: integer("position").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (table) => [
+    // Deleted rows included: a provided check-in is created at most once per user.
+    unique("check_in_user_provided_unique").on(table.userId, table.provided),
+    check("check_in_named_check", sql`${table.name} IS NOT NULL OR ${table.provided} IS NOT NULL`),
+    index("check_in_user_position_idx")
+      .on(table.userId, table.position)
+      .where(sql`${table.deletedAt} IS NULL`),
+  ],
+);

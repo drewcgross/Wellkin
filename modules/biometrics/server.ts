@@ -4,15 +4,20 @@ import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { biometricsMessages } from "./messages.ts";
 import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
+import { createCheckIn } from "./src/server/create-check-in.ts";
+import { deleteCheckIn } from "./src/server/delete-check-in.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
+import { editCheckIn } from "./src/server/edit-check-in.ts";
 import { editReading } from "./src/server/edit-reading.ts";
 import { editRecording } from "./src/server/edit-recording.ts";
 import { getReading } from "./src/server/get-reading.ts";
+import { listCheckIns } from "./src/server/list-check-ins.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
 import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { recordReadings } from "./src/server/record-readings.ts";
+import { reorderCheckIns } from "./src/server/reorder-check-ins.ts";
 import { syncMeasures } from "./src/server/sync-measures.ts";
 
 export type { BiometricsConfig } from "./src/catalogue.ts";
@@ -36,6 +41,11 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       deleteReading(measures),
       deleteRecording,
       metricValues(measures),
+      listCheckIns,
+      createCheckIn(measures),
+      editCheckIn(measures),
+      reorderCheckIns,
+      deleteCheckIn,
     ],
     metrics: biometricsMetrics(measures),
     messages: biometricsMessages,

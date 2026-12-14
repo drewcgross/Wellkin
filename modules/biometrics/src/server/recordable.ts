@@ -1,0 +1,30 @@
+import type { CapabilityContext } from "@wellkin/core/server";
+import type { ConfiguredMeasure } from "../catalogue.ts";
+import { currentDefinitions } from "./definitions.ts";
+
+/**
+ * Which of `measureIds` the user can record: measures they can see that have a current definition.
+ * The one place that answers it for anything that only names what to record (check-ins), so it
+ * grows with what a measure can be: the user's own custom measures, and never a derived measure.
+ */
+export async function recordableMeasures(
+  ctx: CapabilityContext<"user">,
+  byId: ReadonlyMap<string, ConfiguredMeasure>,
+  measureIds: readonly string[],
+): Promise<Set<string>> {
+  const known = measureIds.filter((id) => byId.has(id));
+  const definitions = await currentDefinitions(ctx, known);
+  return new Set(known.filter((id) => definitions.has(id)));
+}
+
+/** The `members.<index>` violations for members the user cannot record, in member order. */
+export async function unrecordableMembers(
+  ctx: CapabilityContext<"user">,
+  byId: ReadonlyMap<string, ConfiguredMeasure>,
+  members: readonly string[],
+): Promise<{ field: string; rule: "not_recordable" }[]> {
+  const recordable = await recordableMeasures(ctx, byId, members);
+  return members.flatMap((member, index) =>
+    recordable.has(member) ? [] : [{ field: `members.${index}`, rule: "not_recordable" as const }],
+  );
+}

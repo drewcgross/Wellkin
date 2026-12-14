@@ -51,6 +51,9 @@ export const biometricsMessages = {
   "modules.biometrics.recording.enterValue": "Enter at least one value.",
   "modules.biometrics.recording.submit": "Save recording",
   "modules.biometrics.recording.saved": "Recording saved",
+  "modules.biometrics.checkIn.daily": "Daily check-in",
+  "modules.biometrics.checkIn.weekly": "Weekly check-in",
+  "modules.biometrics.checkIn.recovery": "Recovery check-in",
 } as const;
 
 export type BiometricsMessages = typeof biometricsMessages;
