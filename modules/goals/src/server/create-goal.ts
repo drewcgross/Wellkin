@@ -60,7 +60,7 @@ export const createGoal = defineCapability({
   id: "modules.goals.createGoal",
   kind: "command",
   description:
-    "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on its id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale or count metric (`not_whole_number`), or the deadline is before today in the user's timezone.",
+    "Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on its id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict, and an id another user's goal has fails with not_found. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale or count metric (`not_whole_number`), or the deadline is before today in the user's timezone.",
   input,
   output: goalOutput,
   async handler(ctx, request) {
@@ -128,8 +128,12 @@ async function hasActiveGoal(ctx: CapabilityContext<"user">, metricId: string) {
   return row !== undefined;
 }
 
-/** A retry of the same create replays it; anything else under that id is a conflict. */
+/**
+ * A retry of the same create replays it. Another user's id is not_found, as anything of theirs
+ * is; anything else under that id is a conflict.
+ */
 async function replayOrConflict(ctx: CapabilityContext<"user">, row: GoalRow, request: Input) {
+  if (row.userId !== ctx.userId) throw new CapabilityError(ErrorCode.NotFound, "No such goal");
   const storedUnit = row.targetUnit;
   const sameTarget =
     (isUnit(storedUnit) || isScaleUnit(storedUnit)) &&
@@ -137,7 +141,6 @@ async function replayOrConflict(ctx: CapabilityContext<"user">, row: GoalRow, re
     convertQuantity(request.target, storedUnit).value === row.target;
   const same =
     sameTarget &&
-    row.userId === ctx.userId &&
     row.metricId === request.metricId &&
     row.kind === request.kind &&
     row.direction === request.direction &&

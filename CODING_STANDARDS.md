@@ -230,7 +230,7 @@ const readings = await db.query.reading.findMany({ where: eq(reading.userId, ctx
 // not: a userId taken from capability input
 ```
 
-Take the principal from `resolvePrincipal` and the subject user from context, never from client-supplied input: capability input never contains a user id (ADR 0003). Scope data access to authorized records; filtering in the UI protects nothing.
+Take the principal from `resolvePrincipal` and the subject user from context, never from client-supplied input: capability input never contains a user id (ADR 0003). Scope data access to authorized records; filtering in the UI protects nothing. An idempotent create whose id belongs to another user fails with `not_found`, never `conflict`: a user can't learn what ids other users have.
 
 ### Keep secrets on the server
 

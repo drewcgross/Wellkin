@@ -236,7 +236,7 @@ describe("modules.goals.createGoal", () => {
     expect(await activeGoalsOf(user.id)).toMatchObject([{ target: { value: 80 } }]);
   });
 
-  test("returns conflict for an id another user's goal already has", async () => {
+  test("returns not_found for an id another user's goal already has", async () => {
     const owner = await ctx.createUser();
     const other = await ctx.createUser();
     const input = weightGoal();
@@ -244,7 +244,7 @@ describe("modules.goals.createGoal", () => {
 
     const result = await ctx.dispatcher.invoke(CREATE_GOAL, input, ctx.as.user(other.id));
 
-    expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(result).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await activeGoalsOf(other.id)).toEqual([]);
   });
 
