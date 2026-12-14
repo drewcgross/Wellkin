@@ -12,7 +12,16 @@ export interface QuantitySpec<D extends Dimension> {
   minChartSpan: number;
 }
 
-type CustomQuantities = { [D in Dimension]: QuantitySpec<D> };
+/**
+ * The dimensions a custom quantity measure can have: all but those only derived measures have
+ * (body mass index and ratios), which Wellkin calculates and a user cannot record directly.
+ */
+export type CustomDimension = Exclude<
+  Dimension,
+  typeof Dimension.BodyMassIndex | typeof Dimension.Ratio
+>;
+
+type CustomQuantities = { [D in CustomDimension]: QuantitySpec<D> };
 
 /**
  * Every dimension a custom quantity measure can have, a unitless count among them. Precision and
@@ -89,9 +98,20 @@ export const CUSTOM_QUANTITIES: CustomQuantities = {
   },
 };
 
-/** A quantity spec of any dimension, its precision keyed by that dimension's units. */
-export type AnyQuantitySpec = CustomQuantities[Dimension];
+/** Every custom dimension, in the order the measure form offers them. */
+export const isCustomDimension = (dimension: string): dimension is CustomDimension =>
+  Object.hasOwn(CUSTOM_QUANTITIES, dimension);
+
+export const CUSTOM_DIMENSIONS: readonly CustomDimension[] =
+  Object.keys(CUSTOM_QUANTITIES).filter(isCustomDimension);
+
+/** A quantity spec of any custom dimension, its precision keyed by that dimension's units. */
+export type AnyQuantitySpec = CustomQuantities[CustomDimension];
 
 /** How a custom quantity measure of `dimension` is stored, shown and checked. */
-export const customQuantity = (dimension: Dimension): AnyQuantitySpec =>
-  CUSTOM_QUANTITIES[dimension];
+export function customQuantity(dimension: Dimension): AnyQuantitySpec {
+  if (!isCustomDimension(dimension)) {
+    throw new Error(`No custom measure has the ${dimension} dimension`);
+  }
+  return CUSTOM_QUANTITIES[dimension];
+}

@@ -1,4 +1,5 @@
-import { CapabilityError, type Dimension, ErrorCode } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import type { CustomDimension } from "../custom-quantity.ts";
 import {
   type CapabilityContext,
   CreateOutcome,
@@ -44,7 +45,7 @@ const input = z
 
 /** What a create stores, normalized: either a quantity's dimension or a scale. */
 type Sent = { id: string; name: string; description: string } & (
-  | { dimension: Dimension; scale?: undefined }
+  | { dimension: CustomDimension; scale?: undefined }
   | { dimension?: undefined; scale: CustomScale }
 );
 
@@ -124,7 +125,7 @@ async function replayOrConflict(ctx: CapabilityContext<"user">, row: MeasureRow,
   return outcome(CreateOutcome.Replayed, describeCustomMeasure(own, await presenceOf(ctx, row.id)));
 }
 
-function definedDimension(dimension: Dimension | undefined): Dimension {
+function definedDimension(dimension: CustomDimension | undefined): CustomDimension {
   if (dimension === undefined) throw new Error("createMeasure input has no definition");
   return dimension;
 }

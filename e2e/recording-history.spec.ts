@@ -43,7 +43,7 @@ test.describe("recording history", () => {
     await page.getByRole("link", { name: "Biometrics", exact: true }).first().click();
     await page
       .getByRole("navigation", { name: "Measures" })
-      .getByRole("link", { name: /^Waist/ })
+      .getByRole("link", { name: /^Waist(?!-)/ })
       .click();
     await expect(readings.getByRole("listitem")).toHaveText([/^87\.5 cm\s*Reviewed$/]);
 

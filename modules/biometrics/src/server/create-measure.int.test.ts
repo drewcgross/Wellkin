@@ -44,6 +44,8 @@ describe("modules.biometrics.createMeasure", () => {
       version: 1,
       hasReadings: false,
       hasEarlierReadings: false,
+      recordable: true,
+      inputs: [],
       definition: expect.any(String),
       dimension: "length",
       canonicalUnit: "cm",
@@ -140,6 +142,9 @@ describe("modules.biometrics.createMeasure", () => {
 
   test.each([
     ["an unsupported dimension", { dimension: "volume" }, ["dimension"]],
+    // Only derived measures, which Wellkin calculates, have these.
+    ["a body mass index", { dimension: "body-mass-index" }, ["dimension"]],
+    ["a ratio", { dimension: "ratio" }, ["dimension"]],
     ["an id that is not a UUIDv7", { id: "shoulder" }, ["id"]],
   ])("rejects %s as invalid_input on that field", async (_, overrides, path) => {
     const user = await ctx.createUser();

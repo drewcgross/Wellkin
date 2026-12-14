@@ -4,14 +4,14 @@ import { type DescriptorOf, formatDate, quantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
 import { DefinitionLabel } from "./definition-label.tsx";
-import { asAssessed, definitionLabel, type Measure } from "./display.ts";
+import { asAssessed, definitionLabel, type RecordedMeasure } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 interface LatestProps {
-  measure: Measure;
+  measure: RecordedMeasure;
   prefs: Prefs;
 }
 

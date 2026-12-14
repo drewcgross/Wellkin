@@ -1,0 +1,122 @@
+import { type DescriptorOf, newEntityId } from "@wellkin/core";
+import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
+import { LoaderCircle } from "lucide-react";
+import { useId, useState } from "react";
+import type { BiometricsMessages } from "../../messages.ts";
+import type { Measure } from "./display.ts";
+import { MeasureMembers } from "./measure-members.tsx";
+import { type TrackingGroup, useTrackingGroupCommand } from "./tracking-groups-query.ts";
+
+type BiometricsText = DescriptorOf<BiometricsMessages>;
+type CreateInput = { id: string; name: string; members: string[] };
+
+export interface TrackingGroupEditorProps {
+  /** The group to edit; a new one is created without it. */
+  group?: TrackingGroup | undefined;
+  /** The measures the user can make members: every measure they can see. */
+  measures: readonly Measure[];
+  onSaved: (group: TrackingGroup) => void;
+}
+
+/** Creates a tracking group or changes one's name and members (spec #51 "Tracking groups"). */
+export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupEditorProps) {
+  const text = useText();
+  const say = (descriptor: BiometricsText) => text(descriptor);
+  const clock = useClock();
+  const id = useId();
+  const [name, setName] = useState(group?.name ?? "");
+  // Members the user can no longer see are left out: saving keeps only those listed.
+  const [members, setMembers] = useState<Measure["id"][]>(() =>
+    (group?.members ?? []).flatMap((member) =>
+      measures.filter(({ id: known }) => known === member).map(({ id: known }) => known),
+    ),
+  );
+  const [nameError, setNameError] = useState<BiometricsText | undefined>();
+  // The create sent without a confirmed outcome: sending again resends it, id included, until
+  // the draft changes, so the server stores it at most once.
+  const [pending, setPending] = useState<CreateInput | null>(null);
+
+  const saved = (stored: TrackingGroup) => {
+    toast.success({ key: "modules.biometrics.groups.saved" } satisfies BiometricsText);
+    onSaved(stored);
+  };
+  const create = useTrackingGroupCommand("modules.biometrics.createTrackingGroup", saved);
+  const edit = useTrackingGroupCommand("modules.biometrics.editTrackingGroup", saved);
+  const saving = create.isPending || edit.isPending;
+
+  const change = (apply: () => void) => {
+    apply();
+    setPending(null);
+  };
+
+  const submit = () => {
+    if (name.trim() === "") {
+      setNameError({ key: "modules.biometrics.groups.enterName" });
+      return;
+    }
+    setNameError(undefined);
+    if (!group) {
+      const input = pending ?? { id: newEntityId(clock), name, members };
+      setPending(input);
+      create.mutate(input);
+      return;
+    }
+    const renamed = name.trim() !== group.name;
+    const reordered =
+      members.length !== group.members.length ||
+      members.some((member, index) => member !== group.members[index]);
+    if (!renamed && !reordered) {
+      onSaved(group);
+      return;
+    }
+    edit.mutate({
+      id: group.id,
+      expectedVersion: group.version,
+      ...(renamed ? { name } : {}),
+      ...(reordered ? { members } : {}),
+    });
+  };
+
+  return (
+    <form
+      noValidate
+      aria-labelledby={`${id}-title`}
+      className="flex max-w-xl flex-col gap-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <h1 id={`${id}-title`} className="text-3xl">
+        {say({
+          key: group ? "modules.biometrics.groups.editTitle" : "modules.biometrics.groups.new",
+        })}
+      </h1>
+      <fieldset disabled={saving} className="flex flex-col gap-6">
+        <FormField
+          className="w-72"
+          label={{ key: "modules.biometrics.groups.name" } satisfies BiometricsText}
+          maxLength={100}
+          autoComplete="off"
+          value={name}
+          error={nameError}
+          onChange={(event) => change(() => setName(event.target.value))}
+        />
+        <MeasureMembers
+          of="group"
+          measures={measures}
+          members={members}
+          onChange={(next) => change(() => setMembers(next))}
+        />
+        <div>
+          <Button type="submit" disabled={saving}>
+            {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+            {saving
+              ? text({ key: "core.actions.saving" })
+              : say({ key: "modules.biometrics.groups.save" })}
+          </Button>
+        </div>
+      </fieldset>
+    </form>
+  );
+}

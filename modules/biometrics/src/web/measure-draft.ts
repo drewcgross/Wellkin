@@ -3,6 +3,7 @@ import type { FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type CustomScale, normalizeScale, ScaleRule, scaleViolations } from "../custom-scale.ts";
 import { descriptionViolation, MeasureRule, nameViolation } from "../measure-text.ts";
+import { CUSTOM_DIMENSIONS, type CustomDimension, isCustomDimension } from "../custom-quantity.ts";
 import type { CustomMeasure } from "./display.ts";
 
 // What the custom measure form holds and checks before a round trip, with the server's rules.
@@ -11,8 +12,8 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /** How a new measure is assessed: a quantity of one dimension, or a scale. */
 export const SCALE = "scale";
-export type MeasureKind = Dimension | typeof SCALE;
-export const MEASURE_KINDS: readonly MeasureKind[] = [...Object.values(Dimension), SCALE];
+export type MeasureKind = CustomDimension | typeof SCALE;
+export const MEASURE_KINDS: readonly MeasureKind[] = [...CUSTOM_DIMENSIONS, SCALE];
 
 export interface MeasureDraft {
   name: string;
@@ -51,12 +52,16 @@ const SCALE_RULE_TEXT: Record<ScaleRule, BiometricsText> = {
 };
 
 /** The form as it opens: blank for a new measure, else `measure` as it is. */
+/** A custom measure's dimension as a kind; mass, the form's first, for a new one. */
+const kindOf = (dimension: Dimension | null | undefined): MeasureKind =>
+  dimension && isCustomDimension(dimension) ? dimension : Dimension.Mass;
+
 export function draftOf(measure: CustomMeasure | undefined): MeasureDraft {
   const scale = measure?.scale;
   return {
     name: measure?.name ?? "",
     description: measure?.description ?? "",
-    kind: scale ? SCALE : (measure?.dimension ?? Dimension.Mass),
+    kind: scale ? SCALE : kindOf(measure?.dimension),
     min: scale ? String(scale.min) : "0",
     max: scale ? String(scale.max) : "10",
     lowLabel: scale?.lowLabel ?? "",
@@ -84,7 +89,7 @@ function checkScale(draft: MeasureDraft): { scale: CustomScale } | { errors: Fie
 
 /** What the form sends: the measure's text and how it is assessed. */
 export type MeasureSent = { name: string; description: string } & (
-  | { dimension: Dimension; scale?: undefined }
+  | { dimension: CustomDimension; scale?: undefined }
   | { dimension?: undefined; scale: CustomScale }
 );
 

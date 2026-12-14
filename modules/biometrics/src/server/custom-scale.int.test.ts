@@ -44,6 +44,8 @@ describe("modules.biometrics.createMeasure, for a scale", () => {
       version: 1,
       hasReadings: false,
       hasEarlierReadings: false,
+      recordable: true,
+      inputs: [],
       definition: expect.any(String),
       dimension: null,
       canonicalUnit: unit,

@@ -14,6 +14,9 @@ const DISPLAY_UNITS: { [D in Dimension]: Record<UnitSystem, UnitOf<D>> } = {
   "respiratory-rate": { metric: "breaths-per-min", imperial: "breaths-per-min" },
   temperature: { metric: "celsius", imperial: "fahrenheit" },
   count: { metric: "count", imperial: "count" },
+  // BMI is kg/m² in either unit system.
+  "body-mass-index": { metric: "kg-per-m2", imperial: "kg-per-m2" },
+  ratio: { metric: "ratio", imperial: "ratio" },
 };
 
 /** The unit a user with `unitSystem` sees and enters a `dimension` in. */
@@ -23,8 +26,8 @@ export function displayUnit<D extends Dimension>(dimension: D, unitSystem: UnitS
 
 /**
  * How each unit is written: Intl's sanctioned unit identifier where one exists (ECMA-402
- * IsSanctionedSingleUnitIdentifier), otherwise a fixed symbol after the number. Count and a
- * scale's values are unitless and written as bare numbers.
+ * IsSanctionedSingleUnitIdentifier), otherwise a fixed symbol after the number. Count, a ratio
+ * and a scale's values are unitless and written as bare numbers.
  */
 const WRITTEN_AS: Record<Unit, { intl: string } | { symbol: string }> = {
   kg: { intl: "kilogram" },
@@ -39,6 +42,8 @@ const WRITTEN_AS: Record<Unit, { intl: string } | { symbol: string }> = {
   celsius: { intl: "celsius" },
   fahrenheit: { intl: "fahrenheit" },
   count: { symbol: "" },
+  "kg-per-m2": { symbol: "kg/m²" },
+  ratio: { symbol: "" },
 };
 
 const BARE = { symbol: "" } as const;

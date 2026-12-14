@@ -432,6 +432,8 @@
                                   "respiratory-rate",
                                   "temperature",
                                   "count",
+                                  "body-mass-index",
+                                  "ratio",
                                   null
                                 ],
                                 "description": "What the values measure; null for a scale metric, whose values are whole numbers within its limits."
@@ -563,7 +565,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it and any under an earlier definition, its current definition's id, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
+        "description": "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios), then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value) and any under an earlier definition, its current definition's id, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measures a derived measure is calculated from. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -606,7 +608,7 @@
                                     "enum": [
                                       "standard"
                                     ],
-                                    "description": "A catalogue measure."
+                                    "description": "A catalogue measure, recorded or derived."
                                   },
                                   "category": {
                                     "type": "string",
@@ -617,7 +619,8 @@
                                       "cardiovascular",
                                       "respiratory",
                                       "general-physiological",
-                                      "subjective"
+                                      "subjective",
+                                      "derived"
                                     ]
                                   },
                                   "nameKey": {
@@ -643,6 +646,8 @@
                                       "respiratory-rate",
                                       "temperature",
                                       "count",
+                                      "body-mass-index",
+                                      "ratio",
                                       null
                                     ],
                                     "description": "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits."
@@ -693,8 +698,11 @@
                                     "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
                                   },
                                   "definition": {
-                                    "type": "string",
-                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one."
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                                   },
                                   "canonicalUnit": {
                                     "type": "string",
@@ -760,6 +768,17 @@
                                       "value",
                                       "unit"
                                     ]
+                                  },
+                                  "recordable": {
+                                    "type": "boolean",
+                                    "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                                  },
+                                  "inputs": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                                   }
                                 },
                                 "required": [
@@ -776,7 +795,9 @@
                                   "canonicalUnit",
                                   "precision",
                                   "limits",
-                                  "minChartSpan"
+                                  "minChartSpan",
+                                  "recordable",
+                                  "inputs"
                                 ]
                               },
                               {
@@ -816,6 +837,8 @@
                                       "respiratory-rate",
                                       "temperature",
                                       "count",
+                                      "body-mass-index",
+                                      "ratio",
                                       null
                                     ],
                                     "description": "What the values measure; null for a measure rated on a scale."
@@ -866,8 +889,11 @@
                                     "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
                                   },
                                   "definition": {
-                                    "type": "string",
-                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one."
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                                   },
                                   "canonicalUnit": {
                                     "type": "string",
@@ -933,6 +959,17 @@
                                       "value",
                                       "unit"
                                     ]
+                                  },
+                                  "recordable": {
+                                    "type": "boolean",
+                                    "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                                  },
+                                  "inputs": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                                   }
                                 },
                                 "required": [
@@ -949,7 +986,9 @@
                                   "canonicalUnit",
                                   "precision",
                                   "limits",
-                                  "minChartSpan"
+                                  "minChartSpan",
+                                  "recordable",
+                                  "inputs"
                                 ]
                               }
                             ]
@@ -1038,7 +1077,7 @@
                       "temperature",
                       "count"
                     ],
-                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Send this or `scale`."
+                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`."
                   },
                   "scale": {
                     "type": "object",
@@ -1139,6 +1178,8 @@
                             "respiratory-rate",
                             "temperature",
                             "count",
+                            "body-mass-index",
+                            "ratio",
                             null
                           ],
                           "description": "What the values measure; null for a measure rated on a scale."
@@ -1189,8 +1230,11 @@
                           "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
                         },
                         "definition": {
-                          "type": "string",
-                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one."
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1256,6 +1300,17 @@
                             "value",
                             "unit"
                           ]
+                        },
+                        "recordable": {
+                          "type": "boolean",
+                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                         }
                       },
                       "required": [
@@ -1272,7 +1327,9 @@
                         "canonicalUnit",
                         "precision",
                         "limits",
-                        "minChartSpan"
+                        "minChartSpan",
+                        "recordable",
+                        "inputs"
                       ]
                     },
                     "meta": {
@@ -1405,6 +1462,8 @@
                             "respiratory-rate",
                             "temperature",
                             "count",
+                            "body-mass-index",
+                            "ratio",
                             null
                           ],
                           "description": "What the values measure; null for a measure rated on a scale."
@@ -1455,8 +1514,11 @@
                           "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
                         },
                         "definition": {
-                          "type": "string",
-                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one."
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1522,6 +1584,17 @@
                             "value",
                             "unit"
                           ]
+                        },
+                        "recordable": {
+                          "type": "boolean",
+                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                         }
                       },
                       "required": [
@@ -1538,7 +1611,9 @@
                         "canonicalUnit",
                         "precision",
                         "limits",
-                        "minChartSpan"
+                        "minChartSpan",
+                        "recordable",
+                        "inputs"
                       ]
                     },
                     "meta": {
@@ -1610,7 +1685,7 @@
                       "temperature",
                       "count"
                     ],
-                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Send this or `scale`."
+                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`."
                   },
                   "scale": {
                     "type": "object",
@@ -1715,6 +1790,8 @@
                             "respiratory-rate",
                             "temperature",
                             "count",
+                            "body-mass-index",
+                            "ratio",
                             null
                           ],
                           "description": "What the values measure; null for a measure rated on a scale."
@@ -1765,8 +1842,11 @@
                           "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
                         },
                         "definition": {
-                          "type": "string",
-                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one."
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1832,6 +1912,17 @@
                             "value",
                             "unit"
                           ]
+                        },
+                        "recordable": {
+                          "type": "boolean",
+                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                         }
                       },
                       "required": [
@@ -1848,7 +1939,9 @@
                         "canonicalUnit",
                         "precision",
                         "limits",
-                        "minChartSpan"
+                        "minChartSpan",
+                        "recordable",
+                        "inputs"
                       ]
                     },
                     "meta": {
@@ -1894,7 +1987,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
+        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a measure is derived (`not_recordable`: Wellkin calculates it), a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -3559,7 +3652,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure.",
+        "description": "Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. A derived measure's metric (e.g. `modules.biometrics.bmi`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -3758,7 +3851,9 @@
                                       "time",
                                       "respiratory-rate",
                                       "temperature",
-                                      "count"
+                                      "count",
+                                      "body-mass-index",
+                                      "ratio"
                                     ]
                                   },
                                   "canonicalUnit": {
@@ -3775,7 +3870,9 @@
                                       "breaths-per-min",
                                       "celsius",
                                       "fahrenheit",
-                                      "count"
+                                      "count",
+                                      "kg-per-m2",
+                                      "ratio"
                                     ]
                                   },
                                   "precision": {
@@ -3815,6 +3912,12 @@
                                         "type": "number"
                                       },
                                       "count": {
+                                        "type": "number"
+                                      },
+                                      "kg-per-m2": {
+                                        "type": "number"
+                                      },
+                                      "ratio": {
                                         "type": "number"
                                       }
                                     }
@@ -4552,6 +4655,750 @@
                         "version": {
                           "type": "integer",
                           "description": "The deleted check-in's final version."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/getDerivedValue": {
+      "post": {
+        "operationId": "modules.biometrics.getDerivedValue",
+        "summary": "modules.biometrics.getDerivedValue",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Calculate one of the user's derived measures (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measure's canonical unit, never rounded, with when each input reading was collected; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's time is null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "measure": {
+                    "type": "string",
+                    "enum": [
+                      "bmi",
+                      "waist-to-height",
+                      "waist-to-hip"
+                    ],
+                    "description": "The derived measure id, e.g. `bmi`."
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO UTC instant to calculate the value at; omit for the latest."
+                  }
+                },
+                "required": [
+                  "measure"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "measure": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "description": "Null while an input has no reading."
+                        },
+                        "takenAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "When the value came to be: its newest input reading's collection time."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "measure": {
+                                "type": "string"
+                              },
+                              "takenAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The input reading's collection time; null if it has none."
+                              }
+                            },
+                            "required": [
+                              "measure",
+                              "takenAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "measure",
+                        "value",
+                        "takenAt",
+                        "inputs"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/listTrackingGroups": {
+      "post": {
+        "operationId": "modules.biometrics.listTrackingGroups",
+        "summary": "modules.biometrics.listTrackingGroups",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "List the user's tracking groups in their order: named sets of measures the user organises for review, each with its measure ids in order. A tracking group is independent of check-ins: being in one never means a measure is collected, and it implies no schedule.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "The user's name for the group."
+                              },
+                              "members": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "The ids of the measures in the group, in the user's order."
+                              },
+                              "version": {
+                                "type": "integer",
+                                "description": "Pass back as `expectedVersion` to change it."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "members",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/createTrackingGroup": {
+      "post": {
+        "operationId": "modules.biometrics.createTrackingGroup",
+        "summary": "modules.biometrics.createTrackingGroup",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Create a tracking group for the user: a name and the measures in it, in order. It is listed after the user's other groups. Idempotent on the caller-made id: a retry with the same input returns the stored group (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see, and `too_many` on `id` when the user already has 50 groups.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the caller makes for the new group."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "1 to 100 characters; trimmed."
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "maxItems": 100,
+                    "description": "Measure ids in the user's order. Each must be a measure the user can see, derived ones included."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "members"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The user's name for the group."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The ids of the measures in the group, in the user's order."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to change it."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "members",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/editTrackingGroup": {
+      "post": {
+        "operationId": "modules.biometrics.editTrackingGroup",
+        "summary": "modules.biometrics.editTrackingGroup",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Rename one of the user's tracking groups and/or set its members: the measures in it, in order, replacing the ones it had. Fields left out keep their value. Check-ins are unchanged. Fails with conflict if expectedVersion is not the group's current version, with not_found if there is no such group, and with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The tracking group's id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "1 to 100 characters; trimmed."
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "maxItems": 100,
+                    "description": "Measure ids in the user's order. Each must be a measure the user can see, derived ones included."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The tracking group's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The user's name for the group."
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The ids of the measures in the group, in the user's order."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "Pass back as `expectedVersion` to change it."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "members",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/reorderTrackingGroups": {
+      "post": {
+        "operationId": "modules.biometrics.reorderTrackingGroups",
+        "summary": "modules.biometrics.reorderTrackingGroups",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Put the user's tracking groups in a new order. `ids` lists every one of the user's groups, each once, in the order wanted; each group that moves gets a new version. Returns the groups in their new order. Fails with conflict when `ids` is not exactly the user's groups, e.g. one was created or deleted since they were listed.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 50,
+                    "description": "Every one of the user's tracking group ids, in the order wanted."
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "The user's name for the group."
+                              },
+                              "members": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "The ids of the measures in the group, in the user's order."
+                              },
+                              "version": {
+                                "type": "integer",
+                                "description": "Pass back as `expectedVersion` to change it."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "members",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/deleteTrackingGroup": {
+      "post": {
+        "operationId": "modules.biometrics.deleteTrackingGroup",
+        "summary": "modules.biometrics.deleteTrackingGroup",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Delete one of the user's tracking groups. Its measures, their readings and check-ins are unchanged. Fails with conflict if expectedVersion is not the group's current version, and with not_found if there is no such group or it was already deleted.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The tracking group's id."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The tracking group's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "description": "The deleted group's final version."
                         }
                       },
                       "required": [

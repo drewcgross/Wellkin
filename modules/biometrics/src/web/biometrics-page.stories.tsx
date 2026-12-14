@@ -16,6 +16,7 @@ const LIST_MEASURES = `${API}/modules/biometrics/listMeasures`;
 const LIST_READINGS = `${API}/modules/biometrics/listReadings`;
 const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
 const PREFS_GET = `${API}/core/prefs/get`;
+const LIST_TRACKING_GROUPS = `${API}/modules/biometrics/listTrackingGroups`;
 const METRIC_VALUES = `${API}/modules/biometrics/metricValues`;
 
 const listBody = z.object({ measure: z.string(), to: z.string().optional(), limit: z.number() });
@@ -91,6 +92,7 @@ function api(
       ),
     ),
     http.post(PREFS_GET, () => ok(prefs)),
+    http.post(LIST_TRACKING_GROUPS, () => ok({ items: [] })),
     http.post(LIST_READINGS, async ({ request }) => {
       const { measure, to, limit } = listBody.parse(await request.json());
       // Never more than one page: the stories hold fewer readings than a page.

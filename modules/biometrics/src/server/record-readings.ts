@@ -13,6 +13,7 @@ import { noSuchMeasure, usableMeasures } from "./measures.ts";
 import type { RecordingRow } from "./reading.ts";
 import { recordingFrom, recordingOutput } from "./recording.ts";
 import { type CheckedReading, checkReadings, type ReadingInput } from "./reading-candidates.ts";
+import { recordableViolations } from "./rules.ts";
 import { reading, recording } from "./schema.ts";
 
 /** At most this many readings in one recording. */
@@ -73,10 +74,19 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.recordReadings",
     kind: "command",
     description:
-      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
+      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a measure is derived (`not_recordable`: Wellkin calculates it), a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
     input,
     output: recordingOutput,
     async handler(ctx, { id, takenAt, note, readings }) {
+      const notRecordable = recordableViolations(
+        readings.map(({ measure }) => measure),
+        (index) => `readings.${index}.measure`,
+      );
+      if (notRecordable.length > 0) {
+        throw new CapabilityError(ErrorCode.RuleViolation, "A derived measure can't be recorded", {
+          violations: notRecordable,
+        });
+      }
       const candidate = {
         userId: ctx.userId,
         takenAt: new Date(takenAt),

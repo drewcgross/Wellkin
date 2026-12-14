@@ -8,7 +8,13 @@ import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { customMeasureOf, measureList, readingOf, readingPage } from "../../seed.ts";
+import {
+  customMeasureOf,
+  measureList,
+  readingOf,
+  readingPage,
+  trackingGroupOf,
+} from "../../seed.ts";
 import type { Measure } from "./display.ts";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 
@@ -25,11 +31,18 @@ const LATEST = [
 const RECORDED = LATEST.map(({ measure }) => measure);
 const EVERY = `${measureList().items.length} measures`;
 
+const GROUPS = [
+  trackingGroupOf("Morning", ["resting-heart-rate", "weight", "neck"]),
+  trackingGroupOf("Shape", ["waist", "hips"]),
+];
+
 function Catalogue({
   recorded,
+  groups,
   custom = [],
 }: {
   recorded: typeof RECORDED;
+  groups: ReturnType<typeof trackingGroupOf>[];
   /** The user's own measures, listed after the catalogue's. */
   custom?: Measure[];
 }) {
@@ -40,6 +53,7 @@ function Catalogue({
         element: (
           <MeasureCatalogue
             measures={[...measureList({}, recorded).items, ...custom]}
+            groups={groups}
             prefs={prefs}
           />
         ),
@@ -65,7 +79,7 @@ const listBody = z.object({ measure: z.string() });
 const meta = preview.meta({
   title: "Biometrics/Measure catalogue",
   component: Catalogue,
-  args: { recorded: RECORDED },
+  args: { recorded: RECORDED, groups: GROUPS },
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(LIST_READINGS, async ({ request }) => {
@@ -105,7 +119,7 @@ export const Filtered = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
     await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "circumference");
-    await expect(nav.getByRole("status")).toHaveTextContent("8 measures");
+    await expect(nav.getByRole("status")).toHaveTextContent("10 measures");
 
     await userEvent.click(nav.getByRole("checkbox", { name: "Only measures with readings" }));
     await expect(linkNames(nav)).toEqual(["Waist"]);
@@ -193,5 +207,36 @@ export const WithCustomMeasures = meta.story({
 
     await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "glass");
     await expect(linkNames(nav)).toEqual(["Glasses of water"]);
+  },
+});
+
+// A tracking group lists its members in the group's order, under its name, and combines with
+// the other filters; without groups there is nothing to pick.
+export const ByTrackingGroup = meta.story({
+  play: async ({ canvasElement }) => {
+    const nav = catalogue(canvasElement);
+    await userEvent.selectOptions(nav.getByRole("combobox", { name: "Tracking group" }), "Morning");
+
+    await expect(linkNames(nav)).toEqual(["Resting heart rate", "Weight", "Neck"]);
+    await expect(nav.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Morning",
+    ]);
+    await expect(nav.getByRole("status")).toHaveTextContent("3 measures");
+
+    await userEvent.click(nav.getByRole("checkbox", { name: "Only measures with readings" }));
+    await expect(linkNames(nav)).toEqual(["Resting heart rate", "Weight"]);
+
+    await userEvent.click(nav.getByRole("button", { name: "Clear search and filters" }));
+    await expect(nav.getByRole("combobox", { name: "Tracking group" })).toHaveValue("any");
+    await expect(nav.getByRole("status")).toHaveTextContent(EVERY);
+  },
+});
+
+export const NoTrackingGroups = meta.story({
+  args: { groups: [] },
+  play: async ({ canvasElement }) => {
+    const nav = catalogue(canvasElement);
+    await expect(nav.getByRole("status")).toHaveTextContent(EVERY);
+    await expect(nav.queryByRole("combobox", { name: "Tracking group" })).toBeNull();
   },
 });

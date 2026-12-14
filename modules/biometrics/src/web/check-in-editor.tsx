@@ -3,7 +3,7 @@ import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { CheckInMembers } from "./check-in-members.tsx";
+import { MeasureMembers } from "./measure-members.tsx";
 import { type CheckIn, checkInName, knownMembers, useCheckInCommand } from "./check-ins-query.ts";
 import type { Measure } from "./display.ts";
 
@@ -105,7 +105,8 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
           error={nameError}
           onChange={(event) => change(() => setName(event.target.value))}
         />
-        <CheckInMembers
+        <MeasureMembers
+          of="checkIn"
           measures={measures}
           members={members}
           onChange={(next) => change(() => setMembers(next))}

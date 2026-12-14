@@ -74,12 +74,12 @@ describe("modules.biometrics.createCheckIn", () => {
     expect(await listedNames(user.id)).toHaveLength(4);
   });
 
-  test("rejects a member the user cannot record", async () => {
+  test("rejects a derived member: Wellkin calculates it, so it can't be recorded", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke(
       CREATE,
-      input({ members: ["bmi", "weight"] }),
+      input({ members: ["bmi", "weight", "waist-to-hip"] }),
       ctx.as.user(user.id),
     );
 
@@ -87,7 +87,12 @@ describe("modules.biometrics.createCheckIn", () => {
       ok: false,
       error: {
         code: "rule_violation",
-        details: { violations: [{ field: "members.0", rule: "not_recordable" }] },
+        details: {
+          violations: [
+            { field: "members.0", rule: "not_recordable" },
+            { field: "members.2", rule: "not_recordable" },
+          ],
+        },
       },
     });
     expect(await listedNames(user.id)).toHaveLength(3);

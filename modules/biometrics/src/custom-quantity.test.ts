@@ -1,17 +1,24 @@
 import { Dimension, UNITS_BY_DIMENSION } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
 import { biometricsMessages } from "../messages.ts";
-import { CUSTOM_QUANTITIES } from "./custom-quantity.ts";
+import { CUSTOM_DIMENSIONS, CUSTOM_QUANTITIES } from "./custom-quantity.ts";
 import { MeasureRule, measureTextViolations } from "./measure-text.ts";
 
 describe("custom quantity measures", () => {
-  test("can be made in every dimension, each one named for the form", () => {
-    for (const dimension of Object.values(Dimension)) {
+  test("can be made in every dimension but derived measures' ones, each named for the form", () => {
+    for (const dimension of CUSTOM_DIMENSIONS) {
       expect(CUSTOM_QUANTITIES[dimension].dimension).toBe(dimension);
       expect(biometricsMessages).toHaveProperty([
         `modules.biometrics.customMeasure.dimension.${dimension}`,
       ]);
     }
+    expect(CUSTOM_DIMENSIONS.toSorted()).toEqual(
+      Object.values(Dimension)
+        .filter(
+          (dimension) => dimension !== Dimension.BodyMassIndex && dimension !== Dimension.Ratio,
+        )
+        .toSorted(),
+    );
   });
 
   test("store a canonical unit with a positive precision for every unit of the dimension", () => {

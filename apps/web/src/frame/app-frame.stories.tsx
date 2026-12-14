@@ -13,6 +13,7 @@ import { routes } from "../routes.tsx";
 const USER_GET = "/api/capabilities/core/user/get";
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 const LIST_MEASURES = "/api/capabilities/modules/biometrics/listMeasures";
+const LIST_TRACKING_GROUPS = "/api/capabilities/modules/biometrics/listTrackingGroups";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
 
@@ -45,6 +46,7 @@ const meta = preview.meta({
         }),
       ),
       http.post(LIST_MEASURES, () => HttpResponse.json({ ok: true, value: measureList() })),
+      http.post(LIST_TRACKING_GROUPS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
     );
   },
 });

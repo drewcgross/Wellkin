@@ -97,6 +97,10 @@ describe("the expanded standard catalogue", () => {
       "modules.biometrics.soreness scale:0-10",
       "modules.biometrics.pain scale:0-10",
       "modules.biometrics.perceived-stress scale:0-10",
+      // Then the derived measures' (derived-measures.int.test.ts).
+      "modules.biometrics.bmi kg-per-m2",
+      "modules.biometrics.waist-to-height ratio",
+      "modules.biometrics.waist-to-hip ratio",
     ]);
   });
 

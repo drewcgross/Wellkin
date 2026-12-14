@@ -1,6 +1,6 @@
-import { CapabilityError, Dimension, ErrorCode } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { z } from "zod";
-import { customQuantity } from "../custom-quantity.ts";
+import { CUSTOM_DIMENSIONS, type CustomDimension, customQuantity } from "../custom-quantity.ts";
 import {
   type CustomScale,
   SCALE_BOUND_LIMIT,
@@ -24,9 +24,9 @@ const endLabel = (end: string) =>
     });
 
 export const definitionFields = {
-  dimension: z.enum(Dimension).optional().meta({
+  dimension: z.enum(CUSTOM_DIMENSIONS).optional().meta({
     description:
-      "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Send this or `scale`.",
+      "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`.",
   }),
   scale: z
     .strictObject({
@@ -73,7 +73,9 @@ export function assertNoViolations(violations: readonly { field: string; rule: s
 
 /** The value type fields of a definition row for a quantity of `dimension` or for `scale`. */
 export function definitionValues(
-  sent: { dimension: Dimension; scale?: undefined } | { dimension?: undefined; scale: CustomScale },
+  sent:
+    | { dimension: CustomDimension; scale?: undefined }
+    | { dimension?: undefined; scale: CustomScale },
 ) {
   return sent.scale
     ? {

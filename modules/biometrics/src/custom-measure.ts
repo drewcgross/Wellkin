@@ -1,6 +1,7 @@
 import { type Dimension, type Quantity, scaleUnit, type ValueUnit } from "@wellkin/core";
 import { MeasureOrigin } from "./catalogue.ts";
 import type { AnyQuantitySpec } from "./custom-quantity.ts";
+import { type Derivation, RECORDED } from "./derived.ts";
 import type { CustomScale } from "./custom-scale.ts";
 
 /** How a custom measure is assessed now: a quantity of one dimension, or a bounded scale. */
@@ -31,8 +32,11 @@ export interface ReadingPresence {
 
 export const NO_READINGS: ReadingPresence = { hasReadings: false, hasEarlierReadings: false };
 
-/** How `listMeasures` describes a custom measure: values as canonical-unit quantities. */
-export interface CustomMeasureDescription extends ReadingPresence {
+/**
+ * How `listMeasures` describes a custom measure: values as canonical-unit quantities. Always
+ * recorded, never derived.
+ */
+export interface CustomMeasureDescription extends ReadingPresence, Derivation {
   id: string;
   origin: typeof MeasureOrigin.Custom;
   name: string;
@@ -65,6 +69,7 @@ export function describeCustomMeasure(
     version: measure.version,
     definition: measure.definition,
     ...presence,
+    ...RECORDED,
     canonicalUnit: unit,
   };
   if (measure.scale) {

@@ -1,0 +1,91 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
+import { HttpResponse, http, type HttpHandler } from "msw";
+import { expect } from "storybook/test";
+import preview from "../../../../.storybook/preview.tsx";
+import { biometricsMessages } from "../../messages.ts";
+import { derivedPointsOf, derivedValueOf, measureList, readingOf } from "../../seed.ts";
+import { DerivedDetail } from "./derived-value.tsx";
+import { isDerived } from "./display.ts";
+
+const API = "/api/capabilities";
+
+const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
+const measures = measureList().items;
+const bmi = (() => {
+  const found = measures.filter(isDerived).find(({ id }) => id === "bmi");
+  if (!found) throw new Error("The catalogue has no BMI");
+  return found;
+})();
+const TIME_ZONE = "Europe/London";
+const prefs = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
+
+const NOW = new Date("2026-03-01T09:30:00Z");
+const DAY = 24 * 60 * 60 * 1000;
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
+const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+
+type Reading = ReturnType<typeof readingOf>;
+
+/** The Biometrics read API over the user's input `readings`, calculating BMI as the server does. */
+function api(readings: Reading[]): HttpHandler[] {
+  return [
+    http.post(`${API}/modules/biometrics/getDerivedValue`, () =>
+      HttpResponse.json({ ok: true, value: derivedValueOf("bmi", ...readings) }),
+    ),
+    http.post(`${API}/modules/biometrics/metricValues`, () =>
+      HttpResponse.json({ ok: true, value: derivedPointsOf("bmi", ...readings) }),
+    ),
+  ];
+}
+
+function Detail() {
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <ClockProvider clock={fixedClock(NOW)}>
+          <TextProvider render={renderText}>
+            <DerivedDetail measure={bmi} prefs={prefs} measures={measures} />
+          </TextProvider>
+        </ClockProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+const meta = preview.meta({ title: "Biometrics/Derived value", component: Detail });
+
+const height = readingOf("height", 180, daysAgo(400));
+const weights = [readingOf("weight", 84, daysAgo(40)), readingOf("weight", 81, daysAgo(3))];
+
+// Every input has a reading: the value, the date of each input it came from, and its chart.
+export const Available = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api([height, ...weights]));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("25.0 kg/m²")).toBeVisible();
+    await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
+    await expect(canvas.getByText(`Height: ${dateOf(height.takenAt)}`)).toBeVisible();
+    await expect(await canvas.findByRole("region", { name: "Over time" })).toBeVisible();
+    await expect(await canvas.findByText(/^2 readings in the last 3 months, /)).toBeVisible();
+  },
+});
+
+// Height has no reading: Unavailable, never zero, naming what's missing, and no chart.
+export const Unavailable = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(weights));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Unavailable")).toBeVisible();
+    await expect(canvas.getByText("Height: no readings yet")).toBeVisible();
+    await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
+    await expect(canvas.queryByText(/kg\/m²/)).toBeNull();
+    await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+  },
+});

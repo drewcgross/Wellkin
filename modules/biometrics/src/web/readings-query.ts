@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { valueOf, type WellkinClient } from "@wellkin/client";
-import type { Measure } from "./display.ts";
+import type { RecordedMeasure } from "./display.ts";
 import { fetchDays, type ReadingsRequest } from "./reading-days.ts";
 
 /** Every cached `listReadings` page starts with this key. */
@@ -17,7 +17,7 @@ export const invalidateReadings = (queryClient: QueryClient) =>
   });
 
 /** The measure's latest reading (`limit: 1`), or `null` before the first one is logged. */
-export const latestReadingQuery = (client: WellkinClient, measure: Measure["id"]) =>
+export const latestReadingQuery = (client: WellkinClient, measure: RecordedMeasure["id"]) =>
   queryOptions({
     queryKey: [READINGS_KEY, { measure, limit: 1 }],
     queryFn: async ({ signal }) => {
@@ -39,7 +39,11 @@ export const prefsQuery = (client: WellkinClient) =>
 const DAYS_PAGE_LIMIT = 50;
 
 /** The measure's readings a page of whole days (in `timeZone`) at a time, newest first. */
-export const readingDaysQuery = (client: WellkinClient, measure: Measure["id"], timeZone: string) =>
+export const readingDaysQuery = (
+  client: WellkinClient,
+  measure: RecordedMeasure["id"],
+  timeZone: string,
+) =>
   infiniteQueryOptions({
     queryKey: [READINGS_KEY, { measure, byDay: true, timeZone }],
     initialPageParam: null as string | null,

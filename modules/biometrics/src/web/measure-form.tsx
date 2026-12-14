@@ -231,11 +231,11 @@ export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
         </div>
         {measure ? (
           <p>
-            {measure.dimension === null
+            {draft.kind === SCALE
               ? say({ key: "modules.biometrics.customMeasure.scaleFixed" })
               : say({
                   key: "modules.biometrics.customMeasure.dimensionFixed",
-                  values: { dimension: say(dimensionText(measure.dimension)) },
+                  values: { dimension: say(dimensionText(draft.kind)) },
                 })}
           </p>
         ) : (

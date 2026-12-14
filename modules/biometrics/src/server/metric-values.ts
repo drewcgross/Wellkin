@@ -9,6 +9,8 @@ import {
 } from "@wellkin/core/server";
 import { and, asc, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { type ConfiguredMeasure, isScale, metricIdOf } from "../catalogue.ts";
+import { DERIVED_MEASURES } from "../derived.ts";
+import { derivedMetricValues } from "./derived-inputs.ts";
 import { noSuchMeasure, usableMeasures } from "./measures.ts";
 import { measureDefinition, reading, recording } from "./schema.ts";
 
@@ -16,40 +18,61 @@ export const METRIC_VALUES = "modules.biometrics.metricValues";
 const METRIC_PREFIX = metricIdOf("");
 
 /**
- * The metrics Biometrics offers: one `level` metric per configured measure, a scale metric for a
- * measure rated on a scale.
+ * The metrics Biometrics offers: one metric per configured and per derived measure, a scale metric
+ * for a measure rated on a scale and a `level` metric otherwise.
  */
 export function biometricsMetrics(measures: readonly ConfiguredMeasure[]): DeclaredMetric[] {
-  return measures.map((measure) =>
-    isScale(measure)
-      ? {
-          id: metricIdOf(measure.id),
-          name: measure.nameKey,
-          scale: measure.scale,
-          values: METRIC_VALUES,
-        }
-      : {
-          id: metricIdOf(measure.id),
-          name: measure.nameKey,
-          dimension: measure.dimension,
-          canonicalUnit: measure.canonicalUnit,
-          precision: measure.precision,
-          limits: measure.limits,
-          kind: MetricKind.Level,
-          values: METRIC_VALUES,
-        },
-  );
+  return [
+    ...measures.map(
+      (measure): DeclaredMetric =>
+        isScale(measure)
+          ? {
+              id: metricIdOf(measure.id),
+              name: measure.nameKey,
+              scale: measure.scale,
+              values: METRIC_VALUES,
+            }
+          : {
+              id: metricIdOf(measure.id),
+              name: measure.nameKey,
+              dimension: measure.dimension,
+              canonicalUnit: measure.canonicalUnit,
+              precision: measure.precision,
+              limits: measure.limits,
+              kind: MetricKind.Level,
+              values: METRIC_VALUES,
+            },
+    ),
+    ...DERIVED_MEASURES.map(
+      (measure): DeclaredMetric => ({
+        id: metricIdOf(measure.id),
+        name: measure.nameKey,
+        dimension: measure.dimension,
+        canonicalUnit: measure.canonicalUnit,
+        precision: measure.precision,
+        limits: measure.limits,
+        kind: MetricKind.Level,
+        values: METRIC_VALUES,
+      }),
+    ),
+  ];
 }
 
 /** `modules.biometrics.metricValues`: a measure's readings in core's metric shape. */
 export function metricValues(measures: readonly ConfiguredMeasure[]) {
+  const derivedByMetricId = new Map(
+    DERIVED_MEASURES.map((measure) => [metricIdOf(measure.id), measure]),
+  );
+
   return defineCapability({
     id: METRIC_VALUES,
     kind: "query",
-    description: `Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. \`modules.biometrics.weight\`) collected from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit (a scale's unit, \`scale:<min>-<max>\`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded. Fails with invalid_input on \`metricId\` for a metric that is not Biometrics' or is of another user's measure.`,
+    description: `Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. \`modules.biometrics.weight\`) collected from \`from\` (inclusive) to \`to\` (exclusive), oldest first (only the newest \`last\` if given), as raw points in the measure's canonical unit (a scale's unit, \`scale:<min>-<max>\`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. A derived measure's metric (e.g. \`modules.biometrics.bmi\`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than ${METRIC_VALUES_CAP} points fails with \`rule_violation\` (\`too_many_points\`); narrow it. Deleted readings are excluded. Fails with invalid_input on \`metricId\` for a metric that is not Biometrics' or is of another user's measure.`,
     input: metricValuesInput,
     output: metricValuesOutput,
     async handler(ctx, { metricId, from, to, last }) {
+      const derived = derivedByMetricId.get(metricId);
+      if (derived) return derivedMetricValues(ctx, derived, { from, to, last });
       const measureId = metricId.startsWith(METRIC_PREFIX)
         ? metricId.slice(METRIC_PREFIX.length)
         : undefined;
