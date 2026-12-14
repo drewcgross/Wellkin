@@ -24,8 +24,8 @@ Name and extract until a comment is unnecessary. Comments carry constraints, dec
 ### Introduce abstractions deliberately
 
 ```ts
-export function logReading(ctx: CapabilityContext, input: LogReadingInput) {
-  /* one capability owns logging a reading */
+export function recordReadings(ctx: CapabilityContext, input: RecordReadingsInput) {
+  /* one capability owns recording readings */
 }
 // not: class GenericEntityService<TReadingStrategy> { … }
 ```
@@ -99,7 +99,7 @@ An operation that cannot continue fails through `throw` with a typed error. An e
 ### Parse untrusted input with a schema at the boundary
 
 ```ts
-const input = logReadingInput.parse(body); // typed from here on
+const input = recordReadingsInput.parse(body); // typed from here on
 ```
 
 Parse with Zod once per trust boundary (the dispatcher validates every capability input), then trust the typed value. Coerce through the schema, covering missing, empty, malformed, and out-of-range values. Client-side validation does not replace server-side validation.
@@ -175,8 +175,8 @@ Derive values from authoritative data. Persist a derived value only for an expli
 ### Arrange tests through the module under test
 
 ```ts
-const logged = await ctx.invoke("modules.biometrics.logReading", { measure: "weight", value: kg(82) });
-await ctx.invoke("modules.biometrics.deleteReading", { id: logged.id, expectedVersion: 1 });
+const recorded = await ctx.invoke("modules.biometrics.recordReadings", recordingOf("weight", 82, "kg"));
+await ctx.invoke("modules.biometrics.deleteReading", { id: recorded.readings[0].id, expectedVersion: 1 });
 ```
 
 Arrange and assert through capabilities and public entrypoints. When state must be built directly, use module-owned seed builders. Never widen a production interface just for tests.
@@ -344,9 +344,9 @@ Applies to the SPA (React, React Router in data mode, TanStack Query).
 ### Do not put a side effect in the render path
 
 ```tsx
-function QuickLog() {
-  const log = useLogReading();
-  return <form onSubmit={(event) => log.mutate(formValues(event))}>{/* … */}</form>;
+function QuickRecord() {
+  const record = useRecordReadings();
+  return <form onSubmit={(event) => record.mutate(formValues(event))}>{/* … */}</form>;
 }
 // not: calling a capability or writing localStorage while rendering
 ```
