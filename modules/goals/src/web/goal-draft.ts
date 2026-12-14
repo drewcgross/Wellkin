@@ -1,5 +1,10 @@
 import type { Capabilities } from "@wellkin/client";
-import { type DescriptorOf, type QuantityDisplay } from "@wellkin/core";
+import {
+  type DescriptorOf,
+  isWholeUnit,
+  type QuantityDisplay,
+  valueViolation,
+} from "@wellkin/core";
 import type { FieldErrorMessages } from "@wellkin/core/web";
 import type { GoalsMessages } from "../../messages.ts";
 import { Direction } from "../goal-terms.ts";
@@ -45,22 +50,22 @@ export function inferredDirection(
 }
 
 /**
- * "Enter a target from 20 kg to 400 kg.", in the user's unit; on a scale metric, "Enter a whole
- * number from 0 to 10."
+ * "Enter a target from 20 kg to 400 kg.", in the user's unit; on a scale or count metric, "Enter a
+ * whole number from 0 to 10."
  */
 export function limitsText(
   limits: NonNullable<GoalMetric["limits"]>,
   display: QuantityDisplay,
 ): GoalsText {
   const values = { min: display.format(limits.min), max: display.format(limits.max) };
-  return display.bounds
+  return isWholeUnit(display.unit)
     ? { key: "modules.goals.new.outsideScale", values }
     : { key: "modules.goals.new.outsideLimits", values };
 }
 
 /**
  * Why a target typed in the user's unit cannot be set, if it cannot: past the metric's limits or,
- * on a scale, not a whole number; the server's rules, checked before a round trip.
+ * on a scale or count, not a whole number; the server's rules, checked before a round trip.
  */
 export function targetError(
   target: number,
@@ -69,9 +74,9 @@ export function targetError(
 ): GoalsText | undefined {
   const { limits } = metric;
   if (!limits) return undefined;
-  const whole = display.bounds === null || Number.isInteger(target);
-  const within = target >= display.convert(limits.min) && target <= display.convert(limits.max);
-  return whole && within ? undefined : limitsText(limits, display);
+  const inUnit = { min: display.convert(limits.min), max: display.convert(limits.max) };
+  const broken = valueViolation(target, inUnit, isWholeUnit(display.unit));
+  return broken ? limitsText(limits, display) : undefined;
 }
 
 /** The inline copy for each rule the server reports on a goal's target. */

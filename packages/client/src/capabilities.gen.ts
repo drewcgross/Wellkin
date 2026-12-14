@@ -134,7 +134,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Create a custom measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is never negative); a scale's must be whole numbers within its bounds. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `name` (blank, or over 80 characters trimmed), `description` (over 500 characters trimmed), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed). */
+  /** Create a custom measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is a whole number, never negative); a scale's must be whole numbers within its bounds. Idempotent on the caller-made id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict. Fails with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `name` (blank, or over 80 characters trimmed), `description` (over 500 characters trimmed), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed). */
   "modules.biometrics.createMeasure": {
     input: {
       id: string;
@@ -307,7 +307,7 @@ export interface Capabilities {
       inputs: string[];
     };
   };
-  /** Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing. */
+  /** Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale or a count (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing. */
   "modules.biometrics.editReading": {
     input: {
       id: string;
@@ -696,7 +696,7 @@ export interface Capabilities {
       };
     }[];
   };
-  /** Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's. */
+  /** Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale or count value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's. */
   "modules.biometrics.recordReadings": {
     input: {
       id: string;
@@ -811,7 +811,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or the deadline is before today in the user's timezone. */
+  /** Set a goal to reach a target value of a metric (from `core.metrics.list`), at or below (`at_most`) or at or above (`at_least`) it, optionally by a deadline. The goal starts active. Idempotent on the caller-made id: a retry with the same input returns the stored goal (outcome `replayed`); different input under the same id fails with conflict. Fails with unavailable if no registered module offers the metric, and with rule_violation, naming each field, when the metric already has an active goal, the target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale or count metric (`not_whole_number`), or the deadline is before today in the user's timezone. */
   "modules.goals.createGoal": {
     input: {
       id: string;
@@ -861,7 +861,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or a changed deadline is before today in the user's timezone. */
+  /** Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale or count metric (`not_whole_number`), or a changed deadline is before today in the user's timezone. */
   "modules.goals.editGoal": {
     input: {
       id: string;

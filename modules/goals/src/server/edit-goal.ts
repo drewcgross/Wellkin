@@ -39,7 +39,7 @@ export const editGoal = defineCapability({
   id: "modules.goals.editGoal",
   kind: "command",
   description:
-    "Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale metric (`not_whole_number`), or a changed deadline is before today in the user's timezone.",
+    "Change an active goal's target (in any unit of the metric's dimension) and deadline. Fields left out keep their value; the metric and direction cannot change. Returns the goal with fresh progress; an edit that changes nothing stores nothing. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming each field, when the goal is closed (`state`), a changed target is outside the metric's plausible range (`outside_limits`) or not a whole number on a scale or count metric (`not_whole_number`), or a changed deadline is before today in the user's timezone.",
   input,
   output: goalOutput,
   async handler(ctx, { id, target, deadline, expectedVersion: expected }) {

@@ -28,7 +28,7 @@ export function editReading(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.editReading",
     kind: "command",
     description:
-      "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
+      "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale or a count (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
     input,
     output: readingOutput,
     async handler(ctx, { id, value, expectedVersion: expected }) {

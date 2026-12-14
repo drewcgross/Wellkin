@@ -2,7 +2,7 @@ import { CapabilityError, ErrorCode, type Quantity } from "@wellkin/core";
 import { type DefinitionRow, definitionRule, storedValue } from "./definitions.ts";
 import {
   type RecordingCandidate,
-  type ValueRule,
+  type ValueLimits,
   recordingViolations,
   valueViolation,
   type Violation,
@@ -28,7 +28,7 @@ export interface CheckedReading {
 
 interface CheckContext {
   /** What each measure's values are checked against, by measure id. */
-  byId: ReadonlyMap<string, ValueRule>;
+  byId: ReadonlyMap<string, ValueLimits>;
   /** Each measure's current definition, by measure id. */
   definitions: ReadonlyMap<string, DefinitionRow>;
   recording: RecordingCandidate;

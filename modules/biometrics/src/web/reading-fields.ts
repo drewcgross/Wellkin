@@ -1,9 +1,11 @@
 import {
   type DescriptorOf,
+  isWholeUnit,
   noteFits,
   type QuantityDisplay,
   type RenderText,
   type TextDescriptor,
+  valueViolation,
 } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
@@ -16,21 +18,16 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Display = QuantityDisplay;
 
 /**
- * "Enter a value from 20 kg to 400 kg.", in the user's unit; on a scale, "Enter a whole number
- * from 0 to 10."
+ * "Enter a value from 20 kg to 400 kg.", in the user's unit; on a scale or a count, "Enter a whole
+ * number from 0 to 10."
  */
 export function limitsText(measure: Measure, display: Display): BiometricsText {
-  if (display.bounds) {
-    const { min, max } = display.bounds;
-    return {
-      key: "modules.biometrics.quickLog.outsideScale",
-      values: { min: String(min), max: String(max) },
-    };
-  }
-  return {
-    key: "modules.biometrics.quickLog.outsideLimits",
-    values: { min: display.format(measure.limits.min), max: display.format(measure.limits.max) },
-  };
+  const values = display.bounds
+    ? { min: String(display.bounds.min), max: String(display.bounds.max) }
+    : { min: display.format(measure.limits.min), max: display.format(measure.limits.max) };
+  return isWholeUnit(display.unit)
+    ? { key: "modules.biometrics.quickLog.outsideScale", values }
+    : { key: "modules.biometrics.quickLog.outsideLimits", values };
 }
 
 /** The inline copy for each rule the server reports on a reading's value. */
@@ -79,10 +76,13 @@ export function checkValue(
 ): { value: number } | { error: BiometricsText } {
   const value = typed.trim() === "" ? Number.NaN : Number(typed.trim());
   if (!Number.isFinite(value)) return { error: { key: "modules.biometrics.quickLog.enterNumber" } };
-  const min = display.convert(measure.limits.min);
-  const max = display.convert(measure.limits.max);
-  const whole = display.bounds === null || Number.isInteger(value);
-  if (!whole || value < min || value > max) return { error: limitsText(measure, display) };
+  const limits = {
+    min: display.convert(measure.limits.min),
+    max: display.convert(measure.limits.max),
+  };
+  if (valueViolation(value, limits, isWholeUnit(display.unit))) {
+    return { error: limitsText(measure, display) };
+  }
   return { value };
 }
 

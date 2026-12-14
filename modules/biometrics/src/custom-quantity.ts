@@ -101,7 +101,7 @@ export const CUSTOM_QUANTITIES: CustomQuantities = {
   count: {
     dimension: Dimension.Count,
     canonicalUnit: "count",
-    // A count is of whole things; a fractional value is stored as entered and shown rounded.
+    // A count is of whole things, so its values are whole numbers (core's `isWholeUnit`).
     precision: { count: 1 },
     // Never negative (spec #51); the upper bound only rejects the absurd.
     limits: { min: 0, max: 1_000_000_000 },

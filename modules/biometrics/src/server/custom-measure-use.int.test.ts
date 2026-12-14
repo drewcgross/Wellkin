@@ -93,6 +93,36 @@ describe("custom measures in use", () => {
     });
   });
 
+  test("a count is of whole things: a fraction is not_whole_number, recorded or corrected", async () => {
+    const user = await ctx.createUser();
+    const as = ctx.as.user(user.id);
+    const measure = await createMeasure(user.id, "count");
+    const input = recordingOf(measure, 6, "count");
+    await ctx.dispatcher.invoke(RECORD, input, as);
+
+    const recorded = await ctx.dispatcher.invoke(RECORD, recordingOf(measure, 2.5, "count"), as);
+    const corrected = await ctx.dispatcher.invoke(
+      "modules.biometrics.editReading",
+      { id: input.readings[0]!.id, value: { value: 6.5, unit: "count" }, expectedVersion: 1 },
+      as,
+    );
+
+    expect(recorded).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "readings.0.value", rule: "not_whole_number" }] },
+      },
+    });
+    expect(corrected).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "value", rule: "not_whole_number" }] },
+      },
+    });
+  });
+
   test("corrects a custom reading's value within the dimension's bounds", async () => {
     const user = await ctx.createUser();
     const as = ctx.as.user(user.id);

@@ -11,7 +11,7 @@ import {
 } from "../custom-measure.ts";
 import { customQuantity, isCustomDimension } from "../custom-quantity.ts";
 import type { DefinitionRow } from "./definitions.ts";
-import { type ValueRule, valueRuleOf } from "./rules.ts";
+import { customValueRule, type ValueLimits, valueRuleOf } from "./rules.ts";
 import { measure, measureDefinition, reading, ValueType } from "./schema.ts";
 
 // Which measures a caller can use (ADR 0007): the standard catalogue plus their own custom
@@ -26,14 +26,14 @@ export type UsableMeasure =
       /** What its values are stored and reported in. */
       unit: ValueUnit;
       /** What its values are checked against, unless their definition says otherwise. */
-      rule: ValueRule;
+      rule: ValueLimits;
       entry: ConfiguredMeasure;
     }
   | {
       origin: typeof MeasureOrigin.Custom;
       id: string;
       unit: ValueUnit;
-      rule: ValueRule;
+      rule: ValueLimits;
       custom: CustomMeasure;
     };
 
@@ -62,9 +62,7 @@ export async function usableMeasures(
       origin: MeasureOrigin.Custom,
       id: own.id,
       unit: customUnit(own),
-      rule: own.scale
-        ? { limits: own.scale, whole: true }
-        : { limits: own.quantity.limits, whole: false },
+      rule: customValueRule(own),
       custom: own,
     }),
   );

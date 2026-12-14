@@ -10,7 +10,7 @@ import {
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { type AnyCatalogueQuantity, type CatalogueScale, isScale } from "../catalogue.ts";
-import type { ValueRule } from "./rules.ts";
+import type { ValueLimits } from "./rules.ts";
 import { measureDefinition, ValueType } from "./schema.ts";
 
 export type DefinitionRow = typeof measureDefinition.$inferSelect;
@@ -61,7 +61,7 @@ export function unitOf(definition: DefinitionRow): ValueUnit {
  * reading is always checked against the scale it was assessed on; a quantity's measure's limits,
  * `measureRule`.
  */
-export function definitionRule(definition: DefinitionRow, measureRule: ValueRule): ValueRule {
+export function definitionRule(definition: DefinitionRow, measureRule: ValueLimits): ValueLimits {
   if (definition.valueType === ValueType.Scale && definition.scaleMin !== null) {
     if (definition.scaleMax === null) throw new Error(`Definition ${definition.id} has no maximum`);
     return { limits: { min: definition.scaleMin, max: definition.scaleMax }, whole: true };

@@ -1,14 +1,15 @@
-import { noteFits } from "@wellkin/core";
-import { type ConfiguredMeasure, isScale, type Limits } from "../catalogue.ts";
+import { isWholeUnit, noteFits, ValueRule, valueViolation as limitsViolation } from "@wellkin/core";
+import { catalogueUnit, type ConfiguredMeasure, isScale, type Limits } from "../catalogue.ts";
+import { type CustomAssessment, customUnit } from "../custom-measure.ts";
 import { isRecordable } from "../derived.ts";
 
 // The Biometrics rules a recording and its readings must keep (spec #21 "Rules", spec #51). Each
 // broken rule is reported on the input field it concerns, as a `rule_violation` the UI shows inline.
 
 export const ReadingRule = {
-  OutsideLimits: "outside_limits",
-  /** A value on a scale that is not a whole number. */
-  NotWholeNumber: "not_whole_number",
+  OutsideLimits: ValueRule.OutsideLimits,
+  /** A value on a scale, or of a count, that is not a whole number. */
+  NotWholeNumber: ValueRule.NotWholeNumber,
   InFuture: "in_future",
   TooLong: "too_long",
   /** The measure is derived: Wellkin calculates it, so it can't be recorded or checked in. */
@@ -27,27 +28,35 @@ const FUTURE_TOLERANCE_MS = 5 * 60_000;
 
 /**
  * What a reading's value must keep, in its definition's unit: a quantity's plausible limits, or a
- * scale's bounds (inclusive), its values whole numbers.
+ * scale's bounds (inclusive); whole numbers on a scale or a count (core's `isWholeUnit`).
  */
-export interface ValueRule {
+export interface ValueLimits {
   limits: Limits;
   whole: boolean;
 }
 
-/** A catalogue measure's value rule, as configured. */
-export function valueRuleOf(entry: ConfiguredMeasure): ValueRule {
-  return isScale(entry)
-    ? { limits: entry.scale, whole: true }
-    : { limits: entry.limits, whole: false };
+/** What a catalogue measure's values must keep, as configured. */
+export function valueRuleOf(entry: ConfiguredMeasure): ValueLimits {
+  return {
+    limits: isScale(entry) ? entry.scale : entry.limits,
+    whole: isWholeUnit(catalogueUnit(entry)),
+  };
+}
+
+/** What a custom measure's values must keep under its current definition. */
+export function customValueRule(custom: CustomAssessment): ValueLimits {
+  return {
+    limits: custom.scale ?? custom.quantity.limits,
+    whole: isWholeUnit(customUnit(custom)),
+  };
 }
 
 /** The rule a reading's value breaks, if any. `value` is in the definition's canonical unit. */
 export function valueViolation(
   value: number,
-  { limits, whole }: ValueRule,
-): ReadingRule | undefined {
-  if (whole && !Number.isInteger(value)) return ReadingRule.NotWholeNumber;
-  return value < limits.min || value > limits.max ? ReadingRule.OutsideLimits : undefined;
+  { limits, whole }: ValueLimits,
+): ValueRule | undefined {
+  return limitsViolation(value, limits, whole);
 }
 
 /** A `NotRecordable` violation for each of `measureIds` that is derived, on `fieldOf(index)`. */
