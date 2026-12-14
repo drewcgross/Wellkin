@@ -1,6 +1,7 @@
 // Public entrypoint (@wellkin/biometrics/seed): dev-only builders for the dev seed, stories and
 // tests, so fixtures match what the module really returns.
 import type { Capabilities } from "@wellkin/client";
+import type { Dimension } from "@wellkin/core";
 import {
   type BiometricsConfig,
   configuredMeasures,
@@ -9,6 +10,8 @@ import {
   type MeasureId,
   metricIdOf,
 } from "./src/catalogue.ts";
+import { describeCustomMeasure } from "./src/custom-measure.ts";
+import { customQuantity } from "./src/custom-quantity.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
 type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
@@ -29,6 +32,27 @@ export function measureList(
       describeMeasure(entry, withReadings.includes(entry.id)),
     ),
   };
+}
+
+/**
+ * A custom measure as `listMeasures` returns it: the user's own `name` measured in `dimension`,
+ * at version 1 unless `overrides` say otherwise.
+ */
+export function customMeasureOf(
+  name: string,
+  dimension: Dimension,
+  overrides: { id?: string; description?: string; version?: number; hasReadings?: boolean } = {},
+): MeasureList["items"][number] {
+  return describeCustomMeasure(
+    {
+      id: overrides.id ?? "019ca8bb-b5c0-7000-8000-00000000c057",
+      name,
+      description: overrides.description ?? "",
+      version: overrides.version ?? 1,
+      quantity: customQuantity(dimension),
+    },
+    overrides.hasReadings ?? false,
+  );
 }
 
 /** The metrics Biometrics declares for a deployment with `config`, for checking seeded goals. */

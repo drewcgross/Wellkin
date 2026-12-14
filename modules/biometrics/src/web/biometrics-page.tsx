@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { History, Plus } from "lucide-react";
+import { History, Pencil, Plus } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure, measureName, measureDescription } from "./display.ts";
@@ -57,6 +57,9 @@ export function BiometricsPage() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h1 className="text-3xl">{say({ key: "modules.biometrics.name" })}</h1>
               <div className="flex flex-wrap items-center gap-4">
+                <Link to="/biometrics/measures/new" className="inline-flex min-h-11 items-center">
+                  {say({ key: "modules.biometrics.customMeasure.new" })}
+                </Link>
                 <Link
                   to="/biometrics/recordings"
                   className="inline-flex min-h-11 items-center gap-1"
@@ -81,10 +84,23 @@ export function BiometricsPage() {
                   className="flex min-w-0 flex-1 flex-col gap-6"
                 >
                   <div className="flex flex-col gap-1">
-                    <h2 id="measure-detail" className="text-2xl">
-                      {text(measureName(active))}
-                    </h2>
-                    <p className="text-text-muted">{text(measureDescription(active))}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <h2 id="measure-detail" className="text-2xl">
+                        {text(measureName(active))}
+                      </h2>
+                      {active.origin === "custom" && (
+                        <Link
+                          to={`/biometrics/measures/${active.id}`}
+                          className="inline-flex min-h-11 items-center gap-1"
+                        >
+                          <Pencil aria-hidden className="size-4" />
+                          {say({ key: "modules.biometrics.customMeasure.edit" })}
+                        </Link>
+                      )}
+                    </div>
+                    {(active.origin === "standard" || active.description !== "") && (
+                      <p className="text-text-muted">{text(measureDescription(active))}</p>
+                    )}
                   </div>
                   <LatestReading measure={active} prefs={prefs} />
                   {/* Keyed so switching measure starts a fresh draft. */}

@@ -8,7 +8,8 @@ import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf, readingPage } from "../../seed.ts";
+import { customMeasureOf, measureList, readingOf, readingPage } from "../../seed.ts";
+import type { Measure } from "./display.ts";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 
 const LIST_READINGS = "/api/capabilities/modules/biometrics/listReadings";
@@ -24,12 +25,24 @@ const LATEST = [
 const RECORDED = LATEST.map(({ measure }) => measure);
 const EVERY = `${measureList().items.length} measures`;
 
-function Catalogue({ recorded }: { recorded: typeof RECORDED }) {
+function Catalogue({
+  recorded,
+  custom = [],
+}: {
+  recorded: typeof RECORDED;
+  /** The user's own measures, listed after the catalogue's. */
+  custom?: Measure[];
+}) {
   const router = createMemoryRouter(
     [
       {
         path: "/biometrics/:measure?",
-        element: <MeasureCatalogue measures={measureList({}, recorded).items} prefs={prefs} />,
+        element: (
+          <MeasureCatalogue
+            measures={[...measureList({}, recorded).items, ...custom]}
+            prefs={prefs}
+          />
+        ),
       },
     ],
     { initialEntries: ["/biometrics/weight"] },
@@ -148,5 +161,37 @@ export const NoReadings = meta.story({
 
     await userEvent.click(nav.getByRole("checkbox", { name: "Only measures with readings" }));
     await expect(nav.getByText("No measures match your search and filters.")).toBeVisible();
+  },
+});
+
+// The user's own measures follow the catalogue's under "Custom", with their names as typed; the
+// origin filter keeps them alone, and search matches their own descriptions.
+export const WithCustomMeasures = meta.story({
+  args: {
+    custom: [
+      customMeasureOf("Glasses of water", "count", { description: "Each full glass." }),
+      customMeasureOf("Grip strength", "mass", { id: "019ca8bb-b5c0-7000-8000-00000000c058" }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const nav = catalogue(canvasElement);
+    const headings = nav.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    await expect(headings.at(-1)).toBe("Custom");
+    await expect(linkNames(nav).slice(-2)).toEqual(["Glasses of water", "Grip strength"]);
+
+    await userEvent.selectOptions(
+      nav.getByRole("combobox", { name: "Standard or custom" }),
+      "Custom",
+    );
+    await expect(nav.getByRole("status")).toHaveTextContent("2 measures");
+    // Custom measures have no category to filter by.
+    await expect(
+      within(nav.getByRole("combobox", { name: "Category" })).queryByRole("option", {
+        name: "Custom",
+      }),
+    ).toBeNull();
+
+    await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "glass");
+    await expect(linkNames(nav)).toEqual(["Glasses of water"]);
   },
 });
