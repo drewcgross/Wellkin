@@ -3,6 +3,7 @@ export type { Database, DatabaseConnection } from "./src/db/database.ts";
 export { connectDatabase, migrateCore } from "./src/db/database.ts";
 export type { IdGenerator } from "./src/ids/ids.ts";
 export { randomIds } from "./src/ids/ids.ts";
+export { uuidV5 } from "./src/ids/uuid-v5.ts";
 export type { Clock } from "./src/time/clock.ts";
 export { systemClock } from "./src/time/clock.ts";
 export type { Transaction } from "./src/db/database.ts";
