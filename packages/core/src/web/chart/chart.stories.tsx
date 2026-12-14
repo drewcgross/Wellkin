@@ -118,6 +118,29 @@ export const SinglePoint = meta.story({
   },
 });
 
+// A bounded scale: the y-axis is fixed to its bounds, not fitted to the values, and each end
+// carries its label.
+export const Scale = meta.story({
+  args: {
+    points: [3, 5, 4, 6].map((value, index) => ({
+      takenAt: `2026-02-${String(10 + index * 4)}T08:00:00.000Z`,
+      value: { value, unit: "scale:0-10" },
+    })),
+    scale: {
+      unit: "scale:0-10",
+      step: 1,
+      minSpan: { value: 10, unit: "scale:0-10" },
+      bounds: { min: 0, max: 10, lowLabel: "None", highLabel: "Worst imaginable" },
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await chartSvg(canvasElement);
+    await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["0", "2", "4", "6", "8", "10"]));
+    await expect(canvas.getByText("None")).toBeInTheDocument();
+    await expect(canvas.getByText("Worst imaginable")).toBeInTheDocument();
+  },
+});
+
 // A goal line: dashed in the goal colour, labelled, and inside the y-domain even when the data
 // never reaches it.
 export const GoalLine = meta.story({

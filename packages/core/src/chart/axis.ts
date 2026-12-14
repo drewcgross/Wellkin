@@ -33,6 +33,22 @@ export function valueAxis(values: readonly number[], options: { minSpan: number 
   return { domain: [low, high], ticks: niceTicks(low, high) };
 }
 
+/** At most this many tick intervals on a scale's axis, so a 0–10 scale ticks every 2. */
+const SCALE_TICK_INTERVALS = 5;
+
+/**
+ * The y-axis of a bounded scale: fixed to its bounds whatever the values, so a value always sits
+ * where it does on the scale. Ticks are whole numbers, the bounds always among them.
+ */
+export function scaleAxis(min: number, max: number): ValueAxis {
+  const step =
+    [1, 2, 5, 10, 20, 50, 100].find((size) => (max - min) / size <= SCALE_TICK_INTERVALS) ??
+    Math.ceil((max - min) / SCALE_TICK_INTERVALS);
+  const ticks = new Set([min, max]);
+  for (let tick = Math.ceil(min / step) * step; tick < max; tick += step) ticks.add(tick);
+  return { domain: [min, max], ticks: [...ticks].toSorted((a, b) => a - b) };
+}
+
 function niceTicks(low: number, high: number): number[] {
   const step = niceStep((high - low) / TICK_INTERVALS);
   const decimals = Math.max(0, -Math.floor(Math.log10(step)) + 1);

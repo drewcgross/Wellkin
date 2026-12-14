@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { CapabilityError, ErrorCode } from "../capability/result.ts";
 import { Dimension, UNITS_BY_DIMENSION, type Unit } from "../units/dimension.ts";
+import type { ScaleBounds } from "../units/scale.ts";
+
+export { type ScaleBounds, scaleUnit } from "../units/scale.ts";
 
 // Metrics (spec #21 "Wellness module contract"): the generic projection through which one
 // module's numeric series is readable by others (Goals, charts, a future agent). Consumers find
@@ -54,22 +57,8 @@ export interface ScaleMetricDeclaration {
   values: string;
 }
 
-export interface ScaleBounds {
-  min: number;
-  max: number;
-}
-
 /** Any metric a module declares, statically in its manifest or per user. */
 export type DeclaredMetric = MetricDeclaration | ScaleMetricDeclaration;
-
-/**
- * The unit of a scale metric's values. It names the bounds, so a scale whose bounds change is a
- * different unit, and a consumer holding a value in the old one (a goal's target) sees it no
- * longer matches.
- */
-export function scaleUnit({ min, max }: ScaleBounds): string {
-  return `scale:${min}-${max}`;
-}
 
 const units = Object.values(UNITS_BY_DIMENSION).flat();
 const metricName = z.union([z.string(), z.strictObject({ text: z.string() })]);

@@ -32,7 +32,15 @@ export {
   SPARKLINE_DAYS,
   sparklineWindow,
 } from "./src/chart/range.ts";
-export { convertDifference, convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
+export {
+  convertDifference,
+  convertible,
+  convertQuantity,
+  dimensionOf,
+  isUnit,
+} from "./src/units/convert.ts";
+export { isScaleUnit, scaleBoundsOf, scaleUnit } from "./src/units/scale.ts";
+export type { ScaleBounds, ScaleUnit, ValueUnit } from "./src/units/scale.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
 export { quantityDisplay } from "./src/units/display.ts";
 export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
@@ -40,7 +48,7 @@ export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
 // stories can parse nested reads without the server entrypoint.
 export { metricOutput } from "./src/metric/list-metrics.ts";
 export type { MetricOutput } from "./src/metric/list-metrics.ts";
-export { metricValuesOutput, scaleUnit } from "./src/metric/metric.ts";
+export { metricValuesOutput } from "./src/metric/metric.ts";
 export type { MetricValuesInput, MetricValuesOutput } from "./src/metric/metric.ts";
 export type { DisplaySpec, QuantityDisplay } from "./src/units/display.ts";
 export { UnitSystem } from "./src/user/user.ts";
