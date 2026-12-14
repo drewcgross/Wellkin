@@ -43,6 +43,17 @@ const METRICS: readonly Metric[] = [
     kind: "level",
     values: "modules.biometrics.metricValues",
   },
+  {
+    // A scale: whole numbers from 0 to 10, with no dimension.
+    id: "modules.biometrics.pain",
+    name: "Pain",
+    dimension: null,
+    canonicalUnit: "scale:0-10",
+    precision: { "scale:0-10": 1 },
+    limits: { min: { value: 0, unit: "scale:0-10" }, max: { value: 10, unit: "scale:0-10" } },
+    kind: "level",
+    values: "modules.biometrics.metricValues",
+  },
 ];
 
 /** A point of a metric as metric values return it, in the metric's canonical unit. */

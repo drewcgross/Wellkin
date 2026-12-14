@@ -1,5 +1,10 @@
 import type { Capabilities } from "@wellkin/client";
-import { type DescriptorOf, type QuantityDisplay } from "@wellkin/core";
+import {
+  type DescriptorOf,
+  isWholeUnit,
+  type QuantityDisplay,
+  valueViolation,
+} from "@wellkin/core";
 import type { FieldErrorMessages } from "@wellkin/core/web";
 import type { GoalsMessages } from "../../messages.ts";
 import { Direction } from "../goal-terms.ts";
@@ -44,15 +49,43 @@ export function inferredDirection(
   return null;
 }
 
-/** "Enter a target from 20 kg to 400 kg.", in the user's unit. */
+/**
+ * "Enter a target from 20 kg to 400 kg.", in the user's unit; on a scale or count metric, "Enter a
+ * whole number from 0 to 10."
+ */
 export function limitsText(
   limits: NonNullable<GoalMetric["limits"]>,
   display: QuantityDisplay,
 ): GoalsText {
-  return {
-    key: "modules.goals.new.outsideLimits",
-    values: { min: display.format(limits.min), max: display.format(limits.max) },
-  };
+  const values = { min: display.format(limits.min), max: display.format(limits.max) };
+  return isWholeUnit(display.unit)
+    ? { key: "modules.goals.new.outsideScale", values }
+    : { key: "modules.goals.new.outsideLimits", values };
+}
+
+/**
+ * Why a target typed in the user's unit cannot be set, if it cannot: past the metric's limits or,
+ * on a scale or count, not a whole number; the server's rules, checked before a round trip.
+ */
+export function targetError(
+  target: number,
+  metric: Pick<GoalMetric, "limits">,
+  display: QuantityDisplay,
+): GoalsText | undefined {
+  const { limits } = metric;
+  if (!limits) return undefined;
+  const inUnit = { min: display.convert(limits.min), max: display.convert(limits.max) };
+  const broken = valueViolation(target, inUnit, isWholeUnit(display.unit));
+  return broken ? limitsText(limits, display) : undefined;
+}
+
+/** The inline copy for each rule the server reports on a goal's target. */
+export function targetRuleMessages(
+  limits: NonNullable<GoalMetric["limits"]>,
+  display: QuantityDisplay,
+) {
+  const text = limitsText(limits, display);
+  return { outside_limits: text, not_whole_number: text };
 }
 
 /** The inline copy for each rule the server reports on a goal's fields. */
@@ -62,7 +95,7 @@ export function goalRuleMessages(
 ): FieldErrorMessages {
   return {
     metricId: { already_active: { key: "modules.goals.new.alreadyActive" } satisfies GoalsText },
-    target: metric?.limits && display ? { outside_limits: limitsText(metric.limits, display) } : {},
+    target: metric?.limits && display ? targetRuleMessages(metric.limits, display) : {},
     deadline: { in_past: { key: "modules.goals.new.inPast" } satisfies GoalsText },
   };
 }
@@ -85,10 +118,9 @@ export function checkDraft(
     errors.metricId = { key: "modules.goals.new.alreadyActive" };
   const target = typedNumber(draft.target);
   if (target === null) errors.target = { key: "modules.goals.new.enterNumber" };
-  else if (metric?.limits && display) {
-    const min = display.convert(metric.limits.min);
-    const max = display.convert(metric.limits.max);
-    if (target < min || target > max) errors.target = limitsText(metric.limits, display);
+  else if (metric && display) {
+    const error = targetError(target, metric, display);
+    if (error) errors.target = error;
   }
   if (direction === null) errors.direction = { key: "modules.goals.new.chooseDirection" };
   if (draft.deadline !== "" && draft.deadline < today) {

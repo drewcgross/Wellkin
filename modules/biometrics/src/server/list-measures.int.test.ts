@@ -1,51 +1,177 @@
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import { biometricsServer, createBiometricsServer } from "../../server.ts";
 
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
 const LIST_MEASURES = "modules.biometrics.listMeasures";
+const RECORD = "modules.biometrics.recordReadings";
+const DELETE_READING = "modules.biometrics.deleteReading";
+
+const listed = z.object({
+  items: z.array(z.object({ id: z.string(), hasReadings: z.boolean() })),
+});
+
+async function measuresOf(userId: string) {
+  const result = await ctx.dispatcher.invoke(LIST_MEASURES, {}, ctx.as.user(userId));
+  if (!result.ok) throw new Error(`listMeasures failed: ${result.error.code}`);
+  return listed.parse(result.value).items;
+}
+
+const withReadings = async (userId: string) =>
+  (await measuresOf(userId)).filter(({ hasReadings }) => hasReadings).map(({ id }) => id);
+
+async function record(userId: string, ...measures: [string, number, string][]) {
+  const readings = measures.map(([measure, value, unit]) => ({
+    id: ctx.ids.next(),
+    measure,
+    value: { value, unit },
+  }));
+  const result = await ctx.dispatcher.invoke(
+    RECORD,
+    { id: ctx.ids.next(), takenAt: "2026-03-01T07:15:00.000Z", readings },
+    ctx.as.user(userId),
+  );
+  if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
+  return readings;
+}
 
 describe("modules.biometrics.listMeasures", () => {
-  test("lists the catalogue's measures in catalogue order, values in canonical units", async () => {
+  test("lists the catalogue's measures in catalogue order, then the derived ones, values in canonical units", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke(LIST_MEASURES, {}, ctx.as.user(user.id));
 
-    expect(result).toEqual({
-      ok: true,
-      value: {
-        items: [
-          {
-            id: "weight",
-            nameKey: "modules.biometrics.measure.weight",
-            dimension: "mass",
-            canonicalUnit: "kg",
-            precision: { kg: 0.1, lb: 0.1 },
-            limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
-            minChartSpan: { value: 2, unit: "kg" },
+    if (!result.ok) throw new Error(`listMeasures failed: ${result.error.code}`);
+    const { items } = z
+      .object({ items: z.array(z.object({ id: z.string() })) })
+      .parse(result.value);
+    expect(items.map(({ id }) => id)).toEqual([
+      "weight",
+      "height",
+      "neck",
+      "chest",
+      "waist",
+      "hips",
+      "upper-arm",
+      "forearm",
+      "thigh",
+      "calf",
+      "body-fat",
+      "muscle-mass",
+      "lean-body-mass",
+      "body-water",
+      "resting-heart-rate",
+      "systolic-blood-pressure",
+      "diastolic-blood-pressure",
+      "heart-rate-variability",
+      "resting-respiratory-rate",
+      "blood-oxygen-saturation",
+      "body-temperature",
+      "energy",
+      "fatigue",
+      "soreness",
+      "pain",
+      "perceived-stress",
+      "bmi",
+      "waist-to-height",
+      "waist-to-hip",
+    ]);
+    expect(result.value).toMatchObject({
+      items: expect.arrayContaining([
+        {
+          id: "weight",
+          origin: "standard",
+          category: "general",
+          nameKey: "modules.biometrics.measure.weight",
+          descriptionKey: "modules.biometrics.measure.weight.description",
+          hasReadings: false,
+          hasEarlierReadings: false,
+          definition: expect.any(String),
+          dimension: "mass",
+          canonicalUnit: "kg",
+          precision: { kg: 0.1, lb: 0.1 },
+          limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
+          minChartSpan: { value: 2, unit: "kg" },
+          scale: null,
+          recordable: true,
+          inputs: [],
+        },
+        {
+          id: "body-temperature",
+          origin: "standard",
+          category: "general-physiological",
+          nameKey: "modules.biometrics.measure.body-temperature",
+          descriptionKey: "modules.biometrics.measure.body-temperature.description",
+          hasReadings: false,
+          hasEarlierReadings: false,
+          definition: expect.any(String),
+          dimension: "temperature",
+          canonicalUnit: "celsius",
+          precision: { celsius: 0.1, fahrenheit: 0.1 },
+          limits: { min: { value: 30, unit: "celsius" }, max: { value: 45, unit: "celsius" } },
+          minChartSpan: { value: 1, unit: "celsius" },
+          scale: null,
+          recordable: true,
+          inputs: [],
+        },
+        {
+          id: "energy",
+          origin: "standard",
+          category: "subjective",
+          nameKey: "modules.biometrics.measure.energy",
+          descriptionKey: "modules.biometrics.measure.energy.description",
+          hasReadings: false,
+          hasEarlierReadings: false,
+          definition: expect.any(String),
+          dimension: null,
+          canonicalUnit: "scale:0-10",
+          precision: { "scale:0-10": 1 },
+          limits: { min: { value: 0, unit: "scale:0-10" }, max: { value: 10, unit: "scale:0-10" } },
+          minChartSpan: { value: 10, unit: "scale:0-10" },
+          scale: {
+            min: 0,
+            max: 10,
+            lowLabelKey: "modules.biometrics.scale.none",
+            highLabelKey: "modules.biometrics.scale.veryHigh",
           },
-          {
-            id: "body-fat",
-            nameKey: "modules.biometrics.measure.body-fat",
-            dimension: "percent",
-            canonicalUnit: "percent",
-            precision: { percent: 0.1 },
-            limits: { min: { value: 0, unit: "percent" }, max: { value: 100, unit: "percent" } },
-            minChartSpan: { value: 1, unit: "percent" },
-          },
-          {
-            id: "waist",
-            nameKey: "modules.biometrics.measure.waist",
-            dimension: "length",
-            canonicalUnit: "cm",
-            precision: { cm: 0.1, in: 0.25 },
-            limits: { min: { value: 40, unit: "cm" }, max: { value: 250, unit: "cm" } },
-            minChartSpan: { value: 2, unit: "cm" },
-          },
-        ],
-      },
+          recordable: true,
+          inputs: [],
+        },
+      ]),
     });
+  });
+
+  test("flags the measures the user has a live reading of", async () => {
+    const user = await ctx.createUser();
+
+    await record(user.id, ["waist", 84, "cm"], ["resting-heart-rate", 58, "bpm"]);
+
+    expect(await withReadings(user.id)).toEqual(["waist", "resting-heart-rate"]);
+  });
+
+  test("never counts another user's readings", async () => {
+    const owner = await ctx.createUser();
+    const other = await ctx.createUser();
+
+    await record(owner.id, ["weight", 82.4, "kg"]);
+
+    expect(await withReadings(other.id)).toEqual([]);
+  });
+
+  test("clears the flag once the measure's last reading is deleted", async () => {
+    const user = await ctx.createUser();
+    const [neck] = await record(user.id, ["neck", 38, "cm"], ["chest", 100, "cm"]);
+
+    const deleted = await ctx.dispatcher.invoke(
+      DELETE_READING,
+      { id: neck?.id, expectedVersion: 1 },
+      ctx.as.user(user.id),
+    );
+
+    expect(deleted).toMatchObject({ ok: true });
+    expect(await withReadings(user.id)).toEqual(["chest"]);
   });
 
   test("rejects input it does not declare as invalid_input", async () => {
@@ -93,7 +219,7 @@ describe("modules.biometrics.listMeasures", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
       ok: true,
-      value: { items: [{ id: "weight" }, { id: "body-fat" }, { id: "waist" }] },
+      value: { items: expect.arrayContaining([expect.objectContaining({ id: "weight" })]) },
     });
   });
 });
@@ -114,14 +240,20 @@ describe("limits overridden by config", () => {
     expect(result).toMatchObject({
       ok: true,
       value: {
-        items: [
-          {
+        items: expect.arrayContaining([
+          expect.objectContaining({
             id: "weight",
             limits: { min: { value: 30, unit: "kg" }, max: { value: 250, unit: "kg" } },
-          },
-          { id: "body-fat", limits: { min: { value: 0 }, max: { value: 100 } } },
-          { id: "waist", limits: { min: { value: 40 }, max: { value: 250 } } },
-        ],
+          }),
+          expect.objectContaining({
+            id: "body-fat",
+            limits: { min: { value: 0, unit: "percent" }, max: { value: 100, unit: "percent" } },
+          }),
+          expect.objectContaining({
+            id: "waist",
+            limits: { min: { value: 40, unit: "cm" }, max: { value: 250, unit: "cm" } },
+          }),
+        ]),
       },
     });
   });

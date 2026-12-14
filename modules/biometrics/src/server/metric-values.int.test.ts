@@ -10,24 +10,25 @@ const METRIC_VALUES = "modules.biometrics.metricValues";
 async function log(userId: string, measure: string, value: number, unit: string, takenAt: string) {
   const id = ctx.ids.next();
   const result = await ctx.dispatcher.invoke(
-    "modules.biometrics.logReading",
-    { id, measure, value: { value, unit }, takenAt },
+    "modules.biometrics.recordReadings",
+    { id: ctx.ids.next(), takenAt, readings: [{ id, measure, value: { value, unit } }] },
     ctx.as.user(userId),
   );
-  if (!result.ok) throw new Error(`logReading failed: ${result.error.code}`);
+  if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
   return id;
 }
 
 describe("core.metrics.list with Biometrics registered", () => {
-  test("offers each measure as a level metric read through metricValues", async () => {
+  test("offers a measure as a level metric read through metricValues", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
 
-    expect(result).toEqual({
+    // The full catalogue is in standard-catalogue.int.test.ts.
+    expect(result).toMatchObject({
       ok: true,
       value: {
-        items: [
+        items: expect.arrayContaining([
           {
             id: "modules.biometrics.weight",
             name: "Weight",
@@ -58,7 +59,7 @@ describe("core.metrics.list with Biometrics registered", () => {
             kind: "level",
             values: METRIC_VALUES,
           },
-        ],
+        ]),
       },
     });
   });
@@ -227,7 +228,7 @@ describe("modules.biometrics.metricValues", () => {
     const start = Date.parse("2020-01-01T00:00:00.000Z");
     const hour = 60 * 60 * 1000;
     const takenAt = (index: number) => new Date(start + index * hour).toISOString();
-    // In batches: each logReading is its own transaction.
+    // In batches: each recordReadings is its own transaction.
     for (let batch = 0; batch < 5_000; batch += 100) {
       await Promise.all(
         Array.from({ length: 100 }, (_, offset) =>

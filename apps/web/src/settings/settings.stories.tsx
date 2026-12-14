@@ -3,13 +3,13 @@ import { toast, Toaster } from "@wellkin/core/web";
 import { delay, HttpResponse, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { Settings } from "./settings.tsx";
 
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 const PREFS_UPDATE = "/api/capabilities/core/prefs/update";
 
-// Kathmandu has no DST, so its offset label is fixed, and no test machine is likely to be in it.
-const saved = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 3 } as const;
+const saved = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 3 } as const;
 const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
@@ -48,7 +48,7 @@ export const Default = meta.story({
     await expect(units).toHaveTextContent("Stored readings are never converted");
 
     const zone = canvas.getByRole("combobox", { name: "Time zone" });
-    await expect(zone).toHaveValue("Asia/Kathmandu");
+    await expect(zone).toHaveValue(StoryTimeZone.Kathmandu);
     await expect(within(zone).getByRole("option", { selected: true })).toHaveTextContent(
       "Asia/Kathmandu (UTC+5:45)",
     );
@@ -68,14 +68,16 @@ export const Dirty = meta.story({
     await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
     await userEvent.selectOptions(
       canvas.getByRole("combobox", { name: "Time zone" }),
-      "Pacific/Auckland",
+      StoryTimeZone.Auckland,
     );
     await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
 
     await userEvent.click(canvas.getByRole("button", { name: "Discard" }));
     await expect(canvas.getByRole("radio", { name: /Metric/ })).toBeChecked();
-    await expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue("Asia/Kathmandu");
+    await expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(
+      StoryTimeZone.Kathmandu,
+    );
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
   },
 });
@@ -148,7 +150,7 @@ export const Saved = meta.story({
     // Visible once mounted (toast motion is off in stories).
     await waitFor(() => expect(within(toastRegion()).getByText("Settings saved")).toBeVisible());
     await expect(calls.update).toEqual([
-      { unitSystem: "imperial", timeZone: "Asia/Kathmandu", expectedVersion: 3 },
+      { unitSystem: "imperial", timeZone: StoryTimeZone.Kathmandu, expectedVersion: 3 },
     ]);
     await waitFor(() => expect(calls.prefsGet).toBe(2));
     await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
@@ -194,7 +196,7 @@ export const Conflict = meta.story({
       http.post(PREFS_GET, () =>
         ++gets === 1
           ? ok(saved)
-          : ok({ unitSystem: "metric", timeZone: "Europe/London", version: 4 }),
+          : ok({ unitSystem: "metric", timeZone: StoryTimeZone.London, version: 4 }),
       ),
       http.post(PREFS_UPDATE, () => failure("conflict", 409)),
     );
@@ -210,7 +212,7 @@ export const Conflict = meta.story({
     await userEvent.click(within(region).getByRole("button", { name: "Reload" }));
 
     await waitFor(() =>
-      expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue("Europe/London"),
+      expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(StoryTimeZone.London),
     );
     await expect(canvas.getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();

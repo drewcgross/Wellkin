@@ -1,5 +1,5 @@
 import { type Quantity, convertQuantity } from "../../units/convert.ts";
-import type { Unit } from "../../units/dimension.ts";
+import type { ValueUnit } from "../../units/scale.ts";
 import { plainDateIn } from "../../time/zoned.ts";
 
 /** A raw observed point as a metric-values capability returns it: canonical unit. */
@@ -10,10 +10,20 @@ export interface ChartPoint {
 
 /** How a chart shows values: the user's unit, its display step and the measure's minimum span. */
 export interface ChartScale {
-  unit: Unit;
+  unit: ValueUnit;
   step: number;
-  /** The smallest y-axis span; any unit of the same dimension. */
+  /** The smallest y-axis span, a difference (no zero point); any unit of the same dimension. */
   minSpan: Quantity;
+  /** A bounded scale's: the y-axis is fixed to them instead of fitted to the values. */
+  bounds?: ChartBounds | undefined;
+}
+
+/** A bounded scale's ends, each with the label that says what it means ("None"), if any. */
+export interface ChartBounds {
+  min: number;
+  max: number;
+  lowLabel?: string | undefined;
+  highLabel?: string | undefined;
 }
 
 /** A point ready to plot: epoch milliseconds and the value in the unit shown. */
@@ -28,7 +38,7 @@ export interface PlotPoint {
 /** Points oldest first, in the unit shown, each knowing whether its day has other readings. */
 export function plotPoints(
   points: readonly ChartPoint[],
-  unit: Unit,
+  unit: ValueUnit,
   timeZone: string,
 ): PlotPoint[] {
   const days = points.map(({ takenAt }) => plainDateIn(new Date(takenAt), timeZone));

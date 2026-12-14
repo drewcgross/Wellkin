@@ -2,11 +2,21 @@ import { LOCALE } from "../text/locale.ts";
 import type { UnitSystem } from "../user/user.ts";
 import type { Quantity } from "./convert.ts";
 import type { Dimension, Unit, UnitOf } from "./dimension.ts";
+import { isScaleUnit, type ValueUnit } from "./scale.ts";
 
 const DISPLAY_UNITS: { [D in Dimension]: Record<UnitSystem, UnitOf<D>> } = {
   mass: { metric: "kg", imperial: "lb" },
   length: { metric: "cm", imperial: "in" },
   percent: { metric: "percent", imperial: "percent" },
+  "heart-rate": { metric: "bpm", imperial: "bpm" },
+  pressure: { metric: "mmHg", imperial: "mmHg" },
+  time: { metric: "ms", imperial: "ms" },
+  "respiratory-rate": { metric: "breaths-per-min", imperial: "breaths-per-min" },
+  temperature: { metric: "celsius", imperial: "fahrenheit" },
+  count: { metric: "count", imperial: "count" },
+  // BMI is kg/m² in either unit system.
+  "body-mass-index": { metric: "kg-per-m2", imperial: "kg-per-m2" },
+  ratio: { metric: "ratio", imperial: "ratio" },
 };
 
 /** The unit a user with `unitSystem` sees and enters a `dimension` in. */
@@ -14,14 +24,33 @@ export function displayUnit<D extends Dimension>(dimension: D, unitSystem: UnitS
   return DISPLAY_UNITS[dimension][unitSystem];
 }
 
-// Intl's sanctioned unit identifiers (ECMA-402 IsSanctionedSingleUnitIdentifier).
-const INTL_UNIT: Record<Unit, string> = {
-  kg: "kilogram",
-  lb: "pound",
-  cm: "centimeter",
-  in: "inch",
-  percent: "percent",
+/**
+ * How each unit is written: Intl's sanctioned unit identifier where one exists (ECMA-402
+ * IsSanctionedSingleUnitIdentifier), otherwise a fixed symbol after the number. Count, a ratio
+ * and a scale's values are unitless and written as bare numbers.
+ */
+const WRITTEN_AS: Record<Unit, { intl: string } | { symbol: string }> = {
+  kg: { intl: "kilogram" },
+  lb: { intl: "pound" },
+  cm: { intl: "centimeter" },
+  in: { intl: "inch" },
+  percent: { intl: "percent" },
+  bpm: { symbol: "bpm" },
+  mmHg: { symbol: "mmHg" },
+  ms: { intl: "millisecond" },
+  "breaths-per-min": { symbol: "breaths/min" },
+  celsius: { intl: "celsius" },
+  fahrenheit: { intl: "fahrenheit" },
+  count: { symbol: "" },
+  "kg-per-m2": { symbol: "kg/m²" },
+  ratio: { symbol: "" },
 };
+
+const BARE = { symbol: "" } as const;
+
+function writtenAs(unit: ValueUnit): { intl: string } | { symbol: string } {
+  return isScaleUnit(unit) ? BARE : WRITTEN_AS[unit];
+}
 
 /** Decimal places of a display step: 0.1 → 1, 0.25 → 2, 1 → 0. */
 function decimalsOf(step: number): number {
@@ -31,12 +60,11 @@ function decimalsOf(step: number): number {
 // A power-of-ten step shows its decimals even when zero ("82.0 kg"); a quarter step does not.
 const isPowerOfTen = (step: number) => Number.isInteger(Math.log10(step));
 
-function numberFormat(unit: Unit, step: number): Intl.NumberFormat {
+function numberFormat(unit: ValueUnit, step: number): Intl.NumberFormat {
   const decimals = decimalsOf(step);
+  const written = writtenAs(unit);
   return new Intl.NumberFormat(LOCALE, {
-    style: "unit",
-    unit: INTL_UNIT[unit],
-    unitDisplay: "short",
+    ...("intl" in written ? { style: "unit", unit: written.intl, unitDisplay: "short" } : {}),
     maximumFractionDigits: decimals,
     minimumFractionDigits: isPowerOfTen(step) ? decimals : 0,
   });
@@ -48,15 +76,23 @@ export function roundToStep(value: number, step: number): number {
 }
 
 /**
- * A quantity for display ("82.4 kg", "32.5 in", "22.5%"), rounded to the measure's display
- * step for its unit. Never apply to a value that is stored.
+ * A quantity for display ("82.4 kg", "22.5%", "36.8°C", "61 bpm", "7" on a scale), rounded to the
+ * measure's display step for its unit. Never apply to a value that is stored.
  */
-export function formatQuantity(quantity: Quantity<Unit>, step: number): string {
-  return numberFormat(quantity.unit, step).format(roundToStep(quantity.value, step));
+export function formatQuantity(quantity: Quantity<ValueUnit>, step: number): string {
+  const number = numberFormat(quantity.unit, step).format(roundToStep(quantity.value, step));
+  const written = writtenAs(quantity.unit);
+  if ("intl" in written || written.symbol === "") return number;
+  return `${number} ${written.symbol}`;
 }
 
-/** The symbol a unit is written with: the suffix of a value field ("kg", "in", "%"). */
-export function unitSymbol(unit: Unit): string {
+/**
+ * The symbol a unit is written with: the suffix of a value field ("kg", "in", "%", "bpm"); none
+ * for a scale.
+ */
+export function unitSymbol(unit: ValueUnit): string {
+  const written = writtenAs(unit);
+  if (!("intl" in written)) return written.symbol;
   return (
     numberFormat(unit, 1)
       .formatToParts(1)

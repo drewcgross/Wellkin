@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../../.storybook/time-zones.ts";
 import { type ChartRange, DEFAULT_CHART_RANGE } from "../../chart/range.ts";
 import { ChartNoneInRange, ChartSummary } from "./chart-summary.tsx";
 import { RangePicker } from "./range-picker.tsx";
@@ -71,7 +72,7 @@ async function pointAt(canvasElement: HTMLElement, index: number) {
 const meta = preview.meta({
   title: "Core/Charts/TimeSeriesChart",
   component: TimeSeriesChart,
-  args: { points: weights, scale: kg, from, to, timeZone: "Europe/London" },
+  args: { points: weights, scale: kg, from, to, timeZone: StoryTimeZone.London },
 });
 
 // Raw points joined by one line, each with a dot. The SVG is hidden from assistive technology.
@@ -115,6 +116,29 @@ export const SinglePoint = meta.story({
     await waitFor(() =>
       expect(yTicksIn(canvasElement)).toEqual(["81.5 kg", "82.0 kg", "82.5 kg", "83.0 kg"]),
     );
+  },
+});
+
+// A bounded scale: the y-axis is fixed to its bounds, not fitted to the values, and each end
+// carries its label.
+export const Scale = meta.story({
+  args: {
+    points: [3, 5, 4, 6].map((value, index) => ({
+      takenAt: `2026-02-${String(10 + index * 4)}T08:00:00.000Z`,
+      value: { value, unit: "scale:0-10" },
+    })),
+    scale: {
+      unit: "scale:0-10",
+      step: 1,
+      minSpan: { value: 10, unit: "scale:0-10" },
+      bounds: { min: 0, max: 10, lowLabel: "None", highLabel: "Worst imaginable" },
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await chartSvg(canvasElement);
+    await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["0", "2", "4", "6", "8", "10"]));
+    await expect(canvas.getByText("None")).toBeInTheDocument();
+    await expect(canvas.getByText("Worst imaginable")).toBeInTheDocument();
   },
 });
 

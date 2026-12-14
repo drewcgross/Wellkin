@@ -2,7 +2,13 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { defineCapability } from "../capability/capability.ts";
-import { metricValuesInput, metricValuesOutput } from "../metric/metric.ts";
+import {
+  type ScaleMetricDeclaration,
+  metricValuesInput,
+  metricValuesOutput,
+  userMetricsInput,
+  userMetricsOutput,
+} from "../metric/metric.ts";
 import type { ServerModule } from "./server-module.ts";
 
 // A minimal wellness module for core's own tests of the module contract.
@@ -34,6 +40,43 @@ const metricValues = defineCapability({
   ],
 });
 
+// Each user's own scale metrics, by measure, standing in for custom measures. In memory: users
+// are unique per test, so tests never see each other's.
+const scalesByUser = new Map<string, Map<string, ScaleMetricDeclaration>>();
+
+const trackScale = defineCapability({
+  id: "modules.fixture.trackScale",
+  kind: "command",
+  description: "Offer the user a scale metric of their own, or change its name and bounds.",
+  input: z.strictObject({
+    measure: z.string(),
+    name: z.string(),
+    min: z.number().int(),
+    max: z.number().int(),
+  }),
+  output: z.object({}),
+  async handler(ctx, { measure, name, min, max }) {
+    const scales = scalesByUser.get(ctx.userId) ?? new Map<string, ScaleMetricDeclaration>();
+    scales.set(measure, {
+      id: `modules.fixture.${measure}`,
+      name: { text: name },
+      scale: { min, max },
+      values: "modules.fixture.metricValues",
+    });
+    scalesByUser.set(ctx.userId, scales);
+    return {};
+  },
+});
+
+const userMetrics = defineCapability({
+  id: "modules.fixture.userMetrics",
+  kind: "query",
+  description: "Return the user's own scale metrics.",
+  input: userMetricsInput,
+  output: userMetricsOutput,
+  handler: async (ctx) => ({ items: [...(scalesByUser.get(ctx.userId)?.values() ?? [])] }),
+});
+
 // Stands in for a consumer module (Goals) reading another module's capability.
 const probe = defineCapability({
   id: "modules.fixture.probe",
@@ -58,7 +101,8 @@ export const fixtureModule: ServerModule = {
   async afterMigrate(db) {
     await db.execute(sql`INSERT INTO mod_fixture.marker VALUES ('synced') ON CONFLICT DO NOTHING`);
   },
-  capabilities: [inspect, metricValues, probe],
+  capabilities: [inspect, metricValues, probe, trackScale, userMetrics],
+  userMetrics: "modules.fixture.userMetrics",
   metrics: [
     {
       id: "modules.fixture.weight",

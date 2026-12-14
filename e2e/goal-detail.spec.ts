@@ -13,7 +13,7 @@ test.describe("goal detail", () => {
 
     await page.getByRole("link", { name: "Goals" }).click();
     await page.getByRole("link", { name: "New goal" }).click();
-    await page.getByRole("radio", { name: "Waist" }).click();
+    await page.getByRole("radio", { name: "Waist", exact: true }).click();
     await page.getByRole("textbox", { name: "Target" }).fill("79");
     await page.getByRole("button", { name: "Set goal" }).click();
 

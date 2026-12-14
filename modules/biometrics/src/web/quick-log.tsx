@@ -22,12 +22,19 @@ import {
 import { Check, LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure } from "./display.ts";
-import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
+import { CollectedAtFields } from "./collected-at-fields.tsx";
+import { type Measure, measureName } from "./display.ts";
+import {
+  checkNote,
+  checkValue,
+  onFormFields,
+  readingRuleMessages,
+  valueInput,
+} from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
-type LogReadingInput = Capabilities["modules.biometrics.logReading"]["input"];
+type RecordInput = Capabilities["modules.biometrics.recordReadings"]["input"];
 type Prefs = Capabilities["core.prefs.get"]["output"];
 
 interface Draft {
@@ -48,8 +55,8 @@ export interface QuickLogProps {
 
 /**
  * The inline Quick log (spec #21 "Biometrics: logging readings"): one value field in the user's
- * unit, taken now unless a date (and optional time) is set. Saved only once the server confirms;
- * a retry of the same reading reuses its id, so it is stored once.
+ * unit, recorded as a recording of one reading, taken now unless a date (and optional time) is
+ * set. Saved only once the server confirms; a retry reuses its ids, so it is stored once.
  */
 export function QuickLog({ measure, prefs }: QuickLogProps) {
   const text = useText();
@@ -63,13 +70,13 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
   const [draft, setDraft] = useState<Draft>(() => emptyDraft(today()));
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>("idle");
-  // The last reading sent without a confirmed outcome. Until the draft changes, sending again
-  // resends it as it was, id and time included, so the server stores it at most once.
-  const [pending, setPending] = useState<LogReadingInput | null>(null);
+  // The last recording sent without a confirmed outcome. Until the draft changes, sending again
+  // resends it as it was, ids and time included, so the server stores it at most once.
+  const [pending, setPending] = useState<RecordInput | null>(null);
 
   const log = useMutation({
-    mutationFn: async (input: LogReadingInput) => {
-      const result = await client.invoke("modules.biometrics.logReading", input);
+    mutationFn: async (input: RecordInput) => {
+      const result = await client.invoke("modules.biometrics.recordReadings", input);
       if (!result.ok) throw new FailedResult(result.error);
       return result.value;
     },
@@ -88,7 +95,7 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
         ? fieldErrorsFromFailure(failure, readingRuleMessages(measure, display))
         : {};
       if (Object.keys(fieldErrors).length > 0) {
-        // The server refused this reading, so a corrected one is a new reading with a new id.
+        // The server refused this recording, so a corrected one is a new recording with new ids.
         setPending(null);
         setErrors(onFormFields(fieldErrors));
         return;
@@ -121,7 +128,12 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
       return;
     }
     setErrors({});
-    const input = { id: newEntityId(clock), measure: measure.id, ...checked.reading };
+    const { value, ...recording } = checked.reading;
+    const input = {
+      id: newEntityId(clock),
+      ...recording,
+      readings: [{ id: newEntityId(clock), measure: measure.id, value }],
+    };
     setPending(input);
     log.mutate(input);
   };
@@ -143,9 +155,8 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
         <div className="flex flex-wrap items-start gap-3">
           <FormField
             className="w-48"
-            label={{ key: measure.nameKey }}
-            unit={display.symbol}
-            inputMode="decimal"
+            label={measureName(measure)}
+            {...valueInput(measure, display, text)}
             autoComplete="off"
             value={draft.value}
             error={errors.value}
@@ -164,38 +175,7 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
                 })}
           </Button>
         </div>
-        <label className="flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            className="accent-primary size-4"
-            checked={draft.setWhen}
-            onChange={(event) => edit({ setWhen: event.target.checked })}
-          />
-          {say({
-            key: draft.setWhen
-              ? "modules.biometrics.quickLog.setTime"
-              : "modules.biometrics.quickLog.now",
-          })}
-        </label>
-        {draft.setWhen && (
-          <div className="flex flex-wrap gap-3">
-            <FormField
-              type="date"
-              className="w-48"
-              label={{ key: "modules.biometrics.quickLog.date" } satisfies BiometricsText}
-              value={draft.date}
-              error={errors.date}
-              onChange={(event) => edit({ date: event.target.value })}
-            />
-            <FormField
-              type="time"
-              className="w-40"
-              label={{ key: "modules.biometrics.quickLog.time" } satisfies BiometricsText}
-              value={draft.time}
-              onChange={(event) => edit({ time: event.target.value })}
-            />
-          </div>
-        )}
+        <CollectedAtFields value={draft} error={errors.date} onChange={edit} />
         <FormField
           label={{ key: "modules.biometrics.quickLog.note" } satisfies BiometricsText}
           value={draft.note}
@@ -212,7 +192,10 @@ function emptyDraft(date: string): Draft {
 }
 
 type Checked =
-  | { reading: Omit<LogReadingInput, "id" | "measure"> }
+  | {
+      reading: Omit<RecordInput, "id" | "readings"> &
+        Pick<RecordInput["readings"][number], "value">;
+    }
   | { errors: Record<string, BiometricsText> };
 
 interface CheckOptions {

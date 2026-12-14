@@ -10,6 +10,7 @@ import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import { goalOf, goalPage, pointOf } from "../../seed.ts";
 import { GoalsCard } from "./goals-card.tsx";
@@ -20,7 +21,7 @@ const WEIGHT = "modules.biometrics.weight";
 const WAIST = "modules.biometrics.waist";
 const BODY_FAT = "modules.biometrics.body-fat";
 
-const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 // Body fat is missing: its module offers no metric for it right now.

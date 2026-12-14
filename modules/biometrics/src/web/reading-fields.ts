@@ -1,7 +1,15 @@
-import { type DescriptorOf, noteFits, type QuantityDisplay } from "@wellkin/core";
+import {
+  type DescriptorOf,
+  isWholeUnit,
+  noteFits,
+  type QuantityDisplay,
+  type RenderText,
+  type TextDescriptor,
+  valueViolation,
+} from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { type Measure, scaleOf } from "./display.ts";
 
 // What the Quick log and the inline edit share about a reading's fields: the client-side checks
 // that mirror the server's rules, and the inline copy for each rule the server enforces.
@@ -9,18 +17,50 @@ import type { Measure } from "./display.ts";
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Display = QuantityDisplay;
 
-/** "Enter a value from 20 kg to 400 kg.", in the user's unit. */
+/**
+ * "Enter a value from 20 kg to 400 kg.", in the user's unit; on a scale or a count, "Enter a whole
+ * number from 0 to 10."
+ */
 export function limitsText(measure: Measure, display: Display): BiometricsText {
-  return {
-    key: "modules.biometrics.quickLog.outsideLimits",
-    values: { min: display.format(measure.limits.min), max: display.format(measure.limits.max) },
+  const values = display.bounds
+    ? { min: String(display.bounds.min), max: String(display.bounds.max) }
+    : { min: display.format(measure.limits.min), max: display.format(measure.limits.max) };
+  return isWholeUnit(display.unit)
+    ? { key: "modules.biometrics.quickLog.outsideScale", values }
+    : { key: "modules.biometrics.quickLog.outsideLimits", values };
+}
+
+/** The inline copy for each rule the server reports on a reading's value. */
+export function valueRuleMessages(measure: Measure, display: Display) {
+  const text = limitsText(measure, display);
+  return { outside_limits: text, not_whole_number: text };
+}
+
+/**
+ * How a measure's value field reads: a quantity's decimal in the user's unit; a scale's whole
+ * number with its ends' meanings as the hint, "0 = None, 10 = Very high".
+ */
+export function valueInput(measure: Measure, display: Display, text: RenderText) {
+  const scale = scaleOf(measure);
+  if (!scale) return { unit: display.symbol, inputMode: "decimal" as const };
+  const label = (end: TextDescriptor | null) => (end === null ? "" : text(end));
+  const hint: BiometricsText = {
+    key: "modules.biometrics.scale.ends",
+    values: {
+      min: String(scale.min),
+      low: label(scale.low),
+      max: String(scale.max),
+      high: label(scale.high),
+    },
   };
+  return { inputMode: "numeric" as const, hint };
 }
 
 /** The inline copy for each rule the server reports on a reading's fields. */
 export function readingRuleMessages(measure: Measure, display: Display): FieldErrorMessages {
   return {
-    value: { outside_limits: limitsText(measure, display) },
+    value: valueRuleMessages(measure, display),
+    "readings.0.value": valueRuleMessages(measure, display),
     takenAt: {
       in_future: { key: "modules.biometrics.quickLog.inFuture" } satisfies BiometricsText,
     },
@@ -36,9 +76,13 @@ export function checkValue(
 ): { value: number } | { error: BiometricsText } {
   const value = typed.trim() === "" ? Number.NaN : Number(typed.trim());
   if (!Number.isFinite(value)) return { error: { key: "modules.biometrics.quickLog.enterNumber" } };
-  const min = display.convert(measure.limits.min);
-  const max = display.convert(measure.limits.max);
-  if (value < min || value > max) return { error: limitsText(measure, display) };
+  const limits = {
+    min: display.convert(measure.limits.min),
+    max: display.convert(measure.limits.max),
+  };
+  if (valueViolation(value, limits, isWholeUnit(display.unit))) {
+    return { error: limitsText(measure, display) };
+  }
   return { value };
 }
 
@@ -47,8 +91,15 @@ export function checkNote(typed: string): BiometricsText | undefined {
   return !noteFits(typed) ? { key: "modules.biometrics.quickLog.noteTooLong" } : undefined;
 }
 
-/** The server reports the time as `takenAt`; the forms show it on the date field. */
+/**
+ * The server reports the time as `takenAt`, and a recording's only reading's value as
+ * `readings.0.value`; the forms show them on the date and value fields.
+ */
 export function onFormFields(errors: FieldErrors): FieldErrors {
-  const { takenAt, ...rest } = errors;
-  return takenAt ? { ...rest, date: takenAt } : rest;
+  const { takenAt, "readings.0.value": readingValue, ...rest } = errors;
+  return {
+    ...rest,
+    ...(takenAt ? { date: takenAt } : {}),
+    ...(readingValue ? { value: readingValue } : {}),
+  };
 }

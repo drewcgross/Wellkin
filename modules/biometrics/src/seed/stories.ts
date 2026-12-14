@@ -1,6 +1,7 @@
 import { NOTE_MAX_LENGTH } from "@wellkin/core";
 import type { SeedReading } from "./seed-reading.ts";
 import { type StoryContext, tellStory, typed } from "./story.ts";
+import { logEdgeVitals, logImperialVitals } from "./vitals.ts";
 
 // The Biometrics side of each persona (spec #21 "Personas"). Long history has its own file.
 
@@ -22,7 +23,9 @@ export function sparseReadings(context: StoryContext): SeedReading[] {
   return story.readings;
 }
 
-/** Imperial far-TZ: two months entered in pounds and inches, early mornings in Auckland. */
+/**
+ * Imperial far-TZ: two months entered in pounds, inches and °F, early mornings in Auckland.
+ */
 export function imperialReadings(context: StoryContext): SeedReading[] {
   const story = tellStory(context);
   for (let daysAgo = 60; daysAgo >= 0; daysAgo -= story.between(1, 3)) {
@@ -48,6 +51,7 @@ export function imperialReadings(context: StoryContext): SeedReading[] {
       story.at(story.dayAgo(daysAgo), "07:30"),
     );
   }
+  logImperialVitals(story);
   return story.readings;
 }
 
@@ -91,5 +95,6 @@ export function edgeReadings(context: StoryContext): SeedReading[] {
     story.at(story.dayAgo(2), "23:59"),
     longestNote(),
   );
+  logEdgeVitals(story);
   return story.readings;
 }

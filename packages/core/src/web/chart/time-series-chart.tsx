@@ -8,10 +8,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { timeDomain, valueAxis } from "../../chart/axis.ts";
+import { scaleAxis, timeDomain, valueAxis } from "../../chart/axis.ts";
 import { LOCALE } from "../../text/locale.ts";
 import { formatDate, formatTime } from "../../time/zoned.ts";
-import { type Quantity, convertQuantity } from "../../units/convert.ts";
+import { type Quantity, convertDifference, convertQuantity } from "../../units/convert.ts";
 import { formatQuantity } from "../../units/format.ts";
 import { type ChartPoint, type ChartScale, type PlotPoint, plotPoints } from "./series.ts";
 
@@ -41,7 +41,8 @@ export interface ChartGoal {
 
 /**
  * Core's time-series chart: raw points on a time-proportional x-axis joined by one continuous
- * line, a y-axis that is never zero-based, and a tooltip. The SVG is hidden from assistive
+ * line, a y-axis that is never zero-based (a bounded scale's is fixed to its bounds, each end
+ * labelled with what it means), and a tooltip. The SVG is hidden from assistive
  * technology: `ChartSummary` is its text alternative and points are not focusable.
  */
 export function TimeSeriesChart({
@@ -55,10 +56,12 @@ export function TimeSeriesChart({
 }: TimeSeriesChartProps) {
   const data = plotPoints(points, scale.unit, timeZone);
   const goalValue = goal && convertQuantity(goal.value, scale.unit).value;
-  const y = valueAxis(
-    [...data.map(({ value }) => value), ...(goalValue === undefined ? [] : [goalValue])],
-    { minSpan: convertQuantity(scale.minSpan, scale.unit).value },
-  );
+  const y = scale.bounds
+    ? scaleAxis(scale.bounds.min, scale.bounds.max)
+    : valueAxis(
+        [...data.map(({ value }) => value), ...(goalValue === undefined ? [] : [goalValue])],
+        { minSpan: convertDifference(scale.minSpan, scale.unit).value },
+      );
   const x = timeDomain(
     data.map(({ time }) => time),
     from?.getTime() ?? null,
@@ -114,6 +117,32 @@ export function TimeSeriesChart({
                 value: goal.label,
                 position: "insideTopRight",
                 fill: "var(--wk-chart-goal)",
+                fontSize: 12,
+              }}
+            />
+          )}
+          {scale.bounds?.highLabel && (
+            <ReferenceLine
+              className="wk-chart-scale-end"
+              y={scale.bounds.max}
+              stroke="none"
+              label={{
+                value: scale.bounds.highLabel,
+                position: "insideBottomLeft",
+                fill: "var(--wk-text-muted)",
+                fontSize: 12,
+              }}
+            />
+          )}
+          {scale.bounds?.lowLabel && (
+            <ReferenceLine
+              className="wk-chart-scale-end"
+              y={scale.bounds.min}
+              stroke="none"
+              label={{
+                value: scale.bounds.lowLabel,
+                position: "insideTopLeft",
+                fill: "var(--wk-text-muted)",
                 fontSize: 12,
               }}
             />

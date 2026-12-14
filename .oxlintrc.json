@@ -69,6 +69,12 @@
   "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
   "overrides": [
     {
+      "files": ["**/*.stories.tsx"],
+      "rules": {
+        "wellkin/story-time-zone": "error"
+      }
+    },
+    {
       // Composition roots: where the system clock is defined, provided to the SPA, and read
       // once by the seed script's CLI. Everything else receives a Clock.
       "files": [

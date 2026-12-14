@@ -3,6 +3,7 @@ export type { Database, DatabaseConnection } from "./src/db/database.ts";
 export { connectDatabase, migrateCore } from "./src/db/database.ts";
 export type { IdGenerator } from "./src/ids/ids.ts";
 export { randomIds } from "./src/ids/ids.ts";
+export { uuidV5 } from "./src/ids/uuid-v5.ts";
 export type { Clock } from "./src/time/clock.ts";
 export { systemClock } from "./src/time/clock.ts";
 export type { Transaction } from "./src/db/database.ts";
@@ -74,9 +75,13 @@ export {
 } from "./src/module/server-module.ts";
 export { migrateModules } from "./src/module/migrate-modules.ts";
 export type {
+  DeclaredMetric,
   MetricDeclaration,
+  MetricName,
   MetricValuesInput,
   MetricValuesOutput,
+  ScaleBounds,
+  ScaleMetricDeclaration,
 } from "./src/metric/metric.ts";
 export {
   assertWithinMetricCap,
@@ -84,5 +89,8 @@ export {
   MetricKind,
   metricValuesInput,
   metricValuesOutput,
+  scaleUnit,
   TOO_MANY_POINTS,
+  userMetricsInput,
+  userMetricsOutput,
 } from "./src/metric/metric.ts";

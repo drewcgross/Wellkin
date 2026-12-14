@@ -1,0 +1,89 @@
+import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations } from "./axe.ts";
+
+// A user makes a bounded scale of their own, records it, sets a goal on it, then changes its
+// bounds. Readings keep the scale they were rated on, the chart says earlier readings exist, and
+// the goal becomes unavailable after a warning. Custom measures cannot be deleted and specs share
+// Nova's data, so no other spec uses this one.
+test.describe("custom scale", () => {
+  test("create a bounded scale, record it, set a goal and change its bounds", async ({ page }) => {
+    await page.goto("/biometrics/measures/new");
+    const form = page.getByRole("form", { name: "New measure" });
+    await form.getByRole("textbox", { name: "Name" }).fill("Shoulder discomfort");
+    await form
+      .getByRole("textbox", { name: "Description (optional)" })
+      .fill("Left shoulder, after lifting.");
+    await form
+      .getByRole("combobox", { name: "Measured as" })
+      .selectOption("Scale (a whole-number rating)");
+    const scale = form.getByRole("group", { name: "Scale" });
+    await scale.getByRole("textbox", { name: "Highest value" }).fill("5");
+    await scale.getByRole("textbox", { name: /Lowest means/ }).fill("None");
+    await scale.getByRole("textbox", { name: /Highest means/ }).fill("Worst");
+    await expectNoAxeViolations(page);
+    await form.getByRole("button", { name: "Create measure" }).click();
+
+    const detail = page.getByRole("region", { name: "Shoulder discomfort" });
+    await expect(detail.getByText("Left shoulder, after lifting.")).toBeVisible();
+    const quickLog = detail.getByRole("form", { name: "Quick log" });
+    const value = quickLog.getByRole("textbox", { name: "Shoulder discomfort" });
+    await value.fill("7");
+    await quickLog.getByRole("button", { name: "Log reading" }).click();
+    await expect(value).toHaveAccessibleDescription(/whole number from 0 to 5/);
+    await value.fill("4");
+    await quickLog.getByRole("button", { name: "Log reading" }).click();
+    await expect(quickLog.getByRole("button", { name: "Saved" })).toBeVisible();
+    const readings = detail.getByRole("region", { name: "Readings" });
+    await expect(readings.getByRole("listitem")).toHaveText([/^4\b/]);
+
+    // A goal on the scale, in the scale's unit.
+    await page.goto("/goals/new");
+    await page.getByRole("radio", { name: "Shoulder discomfort" }).click();
+    await page.getByRole("textbox", { name: "Target" }).fill("2");
+    await page.getByRole("radio", { name: "At or below the target" }).click();
+    await page.getByRole("button", { name: "Set goal" }).click();
+    await expect(page.getByRole("link", { name: "Shoulder discomfort" })).toBeVisible();
+
+    // New bounds: the user is warned of the goal before the change.
+    await page.goto("/biometrics");
+    await page
+      .getByRole("navigation", { name: "Measures" })
+      .getByRole("link", { name: /^Shoulder discomfort/ })
+      .click();
+    await detail.getByRole("link", { name: "Edit measure" }).click();
+    const edit = page.getByRole("form", { name: "Edit measure" });
+    await edit.getByRole("textbox", { name: "Highest value" }).fill("10");
+    await expect(edit.getByText(/A goal uses this measure\./)).toBeVisible();
+    await expectNoAxeViolations(page);
+    await edit.getByRole("button", { name: "Save changes" }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Change the range?" });
+    await dialog.getByRole("button", { name: "Change range" }).click();
+
+    // The earlier reading keeps its own scale and is labelled with it; the chart says so.
+    await expect(readings.getByRole("listitem")).toHaveText([/^4\s*Earlier scale, 0 to 5$/]);
+    await expect(
+      detail
+        .getByRole("region", { name: "Over time" })
+        .getByText(/Readings from before this measure's definition changed/),
+    ).toBeVisible();
+    await value.fill("8");
+    await quickLog.getByRole("button", { name: "Log reading" }).click();
+    // Two readings today, so each shows its time.
+    await expect(readings.getByRole("listitem")).toHaveText([
+      /^8\s*\d/,
+      /^4\s*Earlier scale, 0 to 5\s*\d/,
+    ]);
+    // Checked once the toast has faded in, so its contrast is measured at full opacity.
+    await expect(
+      page
+        .getByRole("region", { name: /Notifications/ })
+        .getByRole("listitem")
+        .last(),
+    ).toHaveCSS("opacity", "1");
+    await expectNoAxeViolations(page);
+
+    await page.goto("/goals");
+    await page.getByRole("link", { name: "Shoulder discomfort" }).click();
+    await expect(page.getByText(/Unavailable/).first()).toBeVisible();
+  });
+});

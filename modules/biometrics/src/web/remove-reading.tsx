@@ -1,0 +1,95 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
+import { type DescriptorOf, ErrorCode, quantityDisplay } from "@wellkin/core";
+import { Button, ConfirmDialog, errorToastText, toast, useText } from "@wellkin/core/web";
+import type { BiometricsMessages } from "../../messages.ts";
+import { asAssessed, type Measure, measureName } from "./display.ts";
+import { invalidateReadings } from "./readings-query.ts";
+import type { Recording } from "./recordings-query.ts";
+
+type BiometricsText = DescriptorOf<BiometricsMessages>;
+type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem">;
+
+export interface RemoveReadingProps {
+  reading: Recording["readings"][number];
+  measure: Measure;
+  prefs: Prefs;
+  /** It is the recording's only reading, so removing it removes the recording. */
+  last: boolean;
+  onRecordingDeleted: () => void;
+}
+
+/**
+ * Removes one reading from its recording, after a confirm; there is no undo. The confirm says when
+ * the recording goes with it.
+ */
+export function RemoveReading({
+  reading,
+  measure,
+  prefs,
+  last,
+  onRecordingDeleted,
+}: RemoveReadingProps) {
+  const text = useText();
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const name = text(measureName(measure));
+  const value = quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
+    reading.value,
+  );
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const result = await client.invoke("modules.biometrics.deleteReading", {
+        id: reading.id,
+        expectedVersion: reading.version,
+      });
+      if (!result.ok) throw new FailedResult(result.error);
+      return result.value;
+    },
+    onSuccess: async ({ recordingDeleted }) => {
+      toast.success(
+        (recordingDeleted
+          ? { key: "modules.biometrics.recordings.recordingRemoved" }
+          : { key: "modules.biometrics.recordings.removed" }) satisfies BiometricsText,
+      );
+      if (recordingDeleted) onRecordingDeleted();
+      await invalidateReadings(queryClient);
+    },
+    onError: (error) => {
+      const code: ErrorCode =
+        error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
+      if (code === ErrorCode.Conflict) {
+        toast.error(errorToastText(code), {
+          onReload: () => void invalidateReadings(queryClient),
+        });
+      } else {
+        toast.error(errorToastText(code), { onRetry: () => remove.mutate() });
+      }
+    },
+  });
+
+  return (
+    <ConfirmDialog
+      trigger={
+        <Button variant="secondary" disabled={remove.isPending}>
+          {text({
+            key: "modules.biometrics.recordings.remove",
+            values: { measure: name },
+          } satisfies BiometricsText)}
+        </Button>
+      }
+      title={{ key: "modules.biometrics.recordings.removeTitle" } satisfies BiometricsText}
+      description={
+        {
+          key: last
+            ? "modules.biometrics.recordings.removeLastDescription"
+            : "modules.biometrics.recordings.removeDescription",
+          values: { measure: name, value },
+        } satisfies BiometricsText
+      }
+      confirmLabel={{ key: "modules.biometrics.recordings.removeConfirm" } satisfies BiometricsText}
+      onConfirm={() => remove.mutate()}
+    />
+  );
+}

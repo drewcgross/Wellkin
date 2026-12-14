@@ -7,6 +7,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import {
   edgeGoals,
@@ -23,7 +24,7 @@ const WEIGHT = "modules.biometrics.weight";
 const WAIST = "modules.biometrics.waist";
 const BODY_FAT = "modules.biometrics.body-fat";
 
-const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const METRICS = {
@@ -333,7 +334,7 @@ export const EdgePersona = meta.story({
   args: { path: "/goals" },
   beforeEach: ({ msw }) => {
     const anchor = new Date("2026-03-01T09:30:00Z");
-    const timeZone = "America/St_Johns";
+    const timeZone = StoryTimeZone.StJohns;
     const metrics: SeedMetric[] = [
       { id: WEIGHT, dimension: "mass", canonicalUnit: "kg", limits: { min: 20, max: 400 } },
       { id: WAIST, dimension: "length", canonicalUnit: "cm", limits: { min: 40, max: 250 } },

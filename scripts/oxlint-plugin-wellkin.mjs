@@ -50,7 +50,35 @@ const noDirectClock = {
   },
 };
 
+// An IANA zone name ("Asia/Kathmandu"), by its region prefix.
+const IANA_ZONE =
+  /^(?:Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)\/[A-Za-z_+-]+(?:\/[A-Za-z_]+)?$/;
+
+/** A story's timezone comes from StoryTimeZone, whose definition says why it was chosen. */
+const storyTimeZone = {
+  meta: {
+    type: "suggestion",
+    messages: {
+      literal:
+        "Use StoryTimeZone from .storybook/time-zones.ts, not {{zone}}. Add the zone there, saying which edge it exposes, if none fits.",
+    },
+  },
+  create(context) {
+    return {
+      Literal(node) {
+        if (typeof node.value === "string" && IANA_ZONE.test(node.value)) {
+          context.report({
+            node,
+            messageId: "literal",
+            data: { zone: JSON.stringify(node.value) },
+          });
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "wellkin" },
-  rules: { "no-direct-clock": noDirectClock },
+  rules: { "no-direct-clock": noDirectClock, "story-time-zone": storyTimeZone },
 };

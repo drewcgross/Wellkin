@@ -7,30 +7,36 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
+import { measureList, metricPointsOf, readingOf, readingPage, recordingOf } from "../../seed.ts";
 import { BiometricsPage } from "./biometrics-page.tsx";
 
 const API = "/api/capabilities";
 const LIST_MEASURES = `${API}/modules/biometrics/listMeasures`;
 const LIST_READINGS = `${API}/modules/biometrics/listReadings`;
-const LOG_READING = `${API}/modules/biometrics/logReading`;
+const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
 const PREFS_GET = `${API}/core/prefs/get`;
+const LIST_TRACKING_GROUPS = `${API}/modules/biometrics/listTrackingGroups`;
 const METRIC_VALUES = `${API}/modules/biometrics/metricValues`;
 
 const listBody = z.object({ measure: z.string(), to: z.string().optional(), limit: z.number() });
 const metricValuesBody = z.object({ metricId: z.string() });
-const logBody = z.object({
+const recordBody = z.object({
   id: z.string(),
-  measure: z.literal("weight"),
-  value: z.object({ value: z.number(), unit: z.string() }),
   takenAt: z.string(),
+  readings: z.tuple([
+    z.object({
+      id: z.string(),
+      measure: z.literal("weight"),
+      value: z.object({ value: z.number(), unit: z.string() }),
+    }),
+  ]),
 });
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-// Kathmandu (UTC+5:45, no DST) puts 20:00 UTC on the next calendar day.
-const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
@@ -58,7 +64,7 @@ type Reading = ReturnType<typeof readingOf>;
 type LogAnswer = (body: { id: string }) => Response | Promise<Response>;
 
 /** What the stories' API received, reset by `api` before each story. */
-const sent: { logReading: unknown[] } = { logReading: [] };
+const sent: { recordReadings: unknown[] } = { recordReadings: [] };
 
 const ok = (value: unknown, meta?: unknown) =>
   HttpResponse.json({ ok: true, value, ...(meta ? { meta } : {}) }, { status: meta ? 201 : 200 });
@@ -67,18 +73,26 @@ const failure = (code: string, status: number, details?: unknown) =>
 
 /**
  * A stateful fake of the Biometrics API: a logged reading becomes the measure's latest.
- * `answerLog` overrides the answer to each `logReading`; by default it is stored and created.
+ * `answerLog` overrides the answer to each `recordReadings`; by default it is stored and created.
  */
 function api(
   prefs: typeof metric | typeof imperial,
   readings: Reading[] = [],
   answerLog?: LogAnswer,
 ): HttpHandler[] {
-  sent.logReading = [];
+  sent.recordReadings = [];
   const stored = [...readings];
   return [
-    http.post(LIST_MEASURES, () => ok(measureList())),
+    http.post(LIST_MEASURES, () =>
+      ok(
+        measureList(
+          {},
+          stored.map(({ measure }) => measure),
+        ),
+      ),
+    ),
     http.post(PREFS_GET, () => ok(prefs)),
+    http.post(LIST_TRACKING_GROUPS, () => ok({ items: [] })),
     http.post(LIST_READINGS, async ({ request }) => {
       const { measure, to, limit } = listBody.parse(await request.json());
       // Never more than one page: the stories hold fewer readings than a page.
@@ -95,17 +109,21 @@ function api(
       const measure = metricId.replace("modules.biometrics.", "");
       return ok(metricPointsOf(...stored.filter((reading) => reading.measure === measure)));
     }),
-    http.post(LOG_READING, async ({ request }) => {
+    http.post(RECORD_READINGS, async ({ request }) => {
       const sentBody = await request.json();
-      sent.logReading.push(sentBody);
-      const body = logBody.parse(sentBody);
+      sent.recordReadings.push(sentBody);
+      const body = recordBody.parse(sentBody);
       if (answerLog) return answerLog(body);
       await delay(400);
-      // The fakes only log pounds or kilograms; the server stores kilograms.
-      const kg = body.value.unit === "lb" ? body.value.value * 0.45359237 : body.value.value;
-      const reading = readingOf(body.measure, kg, body.takenAt, { id: body.id });
+      // The fakes only record pounds or kilograms; the server stores kilograms.
+      const [{ id, measure, value }] = body.readings;
+      const kg = value.unit === "lb" ? value.value * 0.45359237 : value.value;
+      const reading = readingOf(measure, kg, body.takenAt, {
+        id,
+        recording: { id: body.id, version: 1 },
+      });
       stored.push(reading);
-      return ok(reading, { outcome: "created" });
+      return ok(recordingOf([reading]), { outcome: "created" });
     }),
   ];
 }
@@ -133,7 +151,7 @@ export const MeasureSelected = meta.story({
     await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
     const list = canvas.getByRole("navigation", { name: "Measures" });
     const links = within(list).getAllByRole("link");
-    await expect(links).toHaveLength(3);
+    await expect(links).toHaveLength(measureList().items.length);
 
     const active = within(list).getByRole("link", { name: /^Body fat/ });
     await expect(active).toHaveAttribute("aria-current", "page");
@@ -200,13 +218,18 @@ export const LogAReading = meta.story({
 
     await expect(await within(form).findByRole("button", { name: "Saving…" })).toBeDisabled();
     await expect(await within(form).findByRole("button", { name: "Saved" })).toBeEnabled();
-    await expect(sent.logReading).toEqual([
+    await expect(sent.recordReadings).toEqual([
       {
         id: expect.stringMatching(UUID_V7),
-        measure: "weight",
-        value: { value: 180.4, unit: "lb" },
         takenAt: expect.any(String),
         note: "Fasted",
+        readings: [
+          {
+            id: expect.stringMatching(UUID_V7),
+            measure: "weight",
+            value: { value: 180.4, unit: "lb" },
+          },
+        ],
       },
     ]);
     const logged = await within(toastRegion()).findByText("Reading logged");
@@ -242,7 +265,7 @@ export const BackdatedDateOnly = meta.story({
     await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
 
     await within(form).findByRole("button", { name: "Saved" });
-    await expect(sent.logReading).toMatchObject([{ takenAt: "2026-02-14T06:15:00.000Z" }]);
+    await expect(sent.recordReadings).toMatchObject([{ takenAt: "2026-02-14T06:15:00.000Z" }]);
   },
 });
 
@@ -266,7 +289,7 @@ export const BackdatedWithTime = meta.story({
     await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
 
     await within(form).findByRole("button", { name: "Saved" });
-    await expect(sent.logReading).toMatchObject([{ takenAt: "2026-02-14T01:45:00.000Z" }]);
+    await expect(sent.recordReadings).toMatchObject([{ takenAt: "2026-02-14T01:45:00.000Z" }]);
   },
 });
 
@@ -285,7 +308,7 @@ export const OutsideLimits = meta.story({
 
     await expect(value).toHaveAccessibleDescription("Enter a value from 44.1 lb to 881.8 lb.");
     await expect(value).toHaveAttribute("aria-invalid", "true");
-    await expect(sent.logReading).toEqual([]);
+    await expect(sent.recordReadings).toEqual([]);
   },
 });
 
@@ -320,23 +343,26 @@ export const ServerRuleViolation = meta.story({
   },
 });
 
-// A failed save raises a sticky toast; Retry resends the same reading, id included.
+// A failed save raises a sticky toast; Retry resends the same recording, ids included.
 export const ErrorThenRetry = meta.story({
   name: "Error + retry",
   args: { path: "/biometrics/weight" },
   beforeEach: ({ msw }) => {
     let attempts = 0;
-    // Handlers listed first win, so this answer to logReading replaces the fake's.
+    // Handlers listed first win, so this answer to recordReadings replaces the fake's.
     msw.use(
-      http.post(LOG_READING, async ({ request }) => {
+      http.post(RECORD_READINGS, async ({ request }) => {
         attempts += 1;
         const sentBody = await request.json();
-        sent.logReading.push(sentBody);
-        const body = logBody.parse(sentBody);
+        sent.recordReadings.push(sentBody);
+        const body = recordBody.parse(sentBody);
         if (attempts === 1) return failure("internal", 500);
-        return ok(readingOf("weight", 81.6, body.takenAt, { id: body.id }), {
-          outcome: "created",
+        const [{ id }] = body.readings;
+        const reading = readingOf("weight", 81.6, body.takenAt, {
+          id,
+          recording: { id: body.id, version: 1 },
         });
+        return ok(recordingOf([reading]), { outcome: "created" });
       }),
       ...api(metric),
     );
@@ -353,8 +379,8 @@ export const ErrorThenRetry = meta.story({
 
     await userEvent.click(within(region).getByRole("button", { name: "Retry" }));
     await within(form).findByRole("button", { name: "Saved" });
-    const [first, retried] = sent.logReading;
-    await expect(sent.logReading).toHaveLength(2);
+    const [first, retried] = sent.recordReadings;
+    await expect(sent.recordReadings).toHaveLength(2);
     await expect(retried).toEqual(first);
   },
 });

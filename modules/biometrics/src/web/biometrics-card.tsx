@@ -4,14 +4,19 @@ import { type DescriptorOf, formatDate, quantityDisplay, sparklineWindow } from 
 import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
+import { isRecorded, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
+// These measures, in this order, however the catalogue grows: which measures a user sees on
+// Home is for a configurable dashboard to decide.
+const CARD_MEASURES = ["weight", "body-fat", "waist"];
+
 /**
- * Biometrics on Home (spec #21 "Dashboard cards"): a row per measure with its latest value and
+ * Biometrics on Home (spec #21 "Dashboard cards"): a row per card measure with its latest value and
  * date and a 90-day sparkline, linking to the measure's page. Core's sparkline reads "Not logged
  * yet" with no points, which is only true of a measure never logged (spec story 8); one logged
  * only before the window says so instead. It suspends while loading and throws a failed read,
@@ -22,9 +27,14 @@ export function BiometricsCard(_props: { userId: string }) {
   const text = useText();
   const client = useClient();
   const clock = useClock();
-  const [{ data: measures }, { data: prefs }] = useSuspenseQueries({
+  const [{ data: catalogue }, { data: prefs }] = useSuspenseQueries({
     queries: [measuresQuery(client), prefsQuery(client)],
   });
+  const measures = {
+    items: CARD_MEASURES.flatMap((id) =>
+      catalogue.items.filter(isRecorded).filter((measure) => measure.id === id),
+    ),
+  };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);
   const latests = useSuspenseQueries({
@@ -32,7 +42,7 @@ export function BiometricsCard(_props: { userId: string }) {
   });
   const series = useSuspenseQueries({
     queries: measures.items.map((measure) =>
-      metricValuesQuery(client, measure.id, window.from.toISOString()),
+      metricValuesQuery(client, measure, window.from.toISOString()),
     ),
   });
 
@@ -54,7 +64,7 @@ export function BiometricsCard(_props: { userId: string }) {
               className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
             >
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-bold">{text({ key: measure.nameKey })}</span>
+                <span className="font-bold">{text(measureName(measure))}</span>
                 {latest && (
                   <span className="text-sm tabular-nums">
                     {display.format(latest.value)}

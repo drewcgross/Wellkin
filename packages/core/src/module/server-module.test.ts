@@ -26,6 +26,15 @@ function serverModule(overrides: Partial<ServerModule> = {}): ServerModule {
   };
 }
 
+function scale(min: number, max: number) {
+  return {
+    id: "modules.sleep.restfulness",
+    name: "modules.sleep.name",
+    scale: { min, max },
+    values: "modules.sleep.listNights",
+  };
+}
+
 describe("serverModuleProblems", () => {
   test("a manifest following the contract has none", () => {
     expect(serverModuleProblems(serverModule())).toEqual([]);
@@ -79,6 +88,39 @@ describe("serverModuleProblems", () => {
       "metric modules.mood.duration is not under modules.sleep.",
       "metric modules.mood.duration: name modules.sleep.duration is not a key of its messages",
       "metric modules.mood.duration: values capability modules.sleep.metricValues is not the module's",
+    ]);
+  });
+
+  test("a metric named in the user's own text needs no message", () => {
+    expect(
+      serverModuleProblems(
+        serverModule({
+          metrics: [
+            {
+              id: "modules.sleep.restfulness",
+              name: { text: "Restfulness" },
+              scale: { min: 0, max: 5 },
+              values: "modules.sleep.listNights",
+            },
+          ],
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("a scale metric's bounds are whole numbers, low to high", () => {
+    expect(serverModuleProblems(serverModule({ metrics: [scale(5, 5), scale(0, 2.5)] }))).toEqual([
+      "metric modules.sleep.restfulness: scale 5 to 5 is not whole numbers, low to high",
+      "metric modules.sleep.restfulness: scale 0 to 2.5 is not whole numbers, low to high",
+    ]);
+  });
+
+  test("its user-metrics capability must be its own", () => {
+    expect(serverModuleProblems(serverModule({ userMetrics: "modules.sleep.listNights" }))).toEqual(
+      [],
+    );
+    expect(serverModuleProblems(serverModule({ userMetrics: "modules.sleep.metrics" }))).toEqual([
+      "user metrics capability modules.sleep.metrics is not the module's",
     ]);
   });
 

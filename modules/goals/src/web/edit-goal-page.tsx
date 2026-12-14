@@ -1,16 +1,15 @@
 import { useQueries } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import { type DescriptorOf, quantityDisplay } from "@wellkin/core";
+import { useClient } from "@wellkin/client";
+import { convertible, type DescriptorOf, quantityDisplay } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Link, useParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { GoalState } from "../goal-terms.ts";
-import { type Goal, type Prefs } from "./display.ts";
+import { type Goal, type Metric, type Prefs } from "./display.ts";
 import { EditGoalForm } from "./edit-goal-form.tsx";
 import { goalQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
-type Metric = Capabilities["core.metrics.list"]["output"]["items"][number];
 
 interface EditGoalData {
   goal: Goal;
@@ -31,8 +30,11 @@ export function EditGoalPage() {
       const all = [goal, metrics, prefs];
       const refetch = () => Promise.all(all.map((query) => query.refetch()));
       if (goal.isSuccess && metrics.isSuccess && prefs.isSuccess) {
+        // A metric whose values the target cannot be compared with (say, now a scale) is not the
+        // goal's: its progress is unavailable, and the goal read-only.
         const metric = metrics.data.items.find(
-          ({ id: metricId }) => metricId === goal.data.metricId,
+          ({ id: metricId, canonicalUnit }) =>
+            metricId === goal.data.metricId && convertible(goal.data.target.unit, canonicalUnit),
         );
         return {
           status: "success",

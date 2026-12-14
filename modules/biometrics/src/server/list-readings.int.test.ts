@@ -6,17 +6,16 @@ import { biometricsServer } from "../../server.ts";
 // Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
-const LOG_READING = "modules.biometrics.logReading";
 const LIST_READINGS = "modules.biometrics.listReadings";
 
 async function log(userId: string, measure: string, value: number, unit: string, takenAt: string) {
   const id = ctx.ids.next();
   const result = await ctx.dispatcher.invoke(
-    LOG_READING,
-    { id, measure, value: { value, unit }, takenAt },
+    "modules.biometrics.recordReadings",
+    { id: ctx.ids.next(), takenAt, readings: [{ id, measure, value: { value, unit } }] },
     ctx.as.user(userId),
   );
-  if (!result.ok) throw new Error(`logReading failed: ${result.error.code}`);
+  if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
   return id;
 }
 
@@ -147,10 +146,12 @@ describe("modules.biometrics.listReadings", () => {
 
   test("silently clamps a limit over the cap of 100", async () => {
     const user = await ctx.createUser();
-    for (let minute = 0; minute < 101; minute += 1) {
-      const takenAt = new Date(Date.UTC(2026, 1, 28, 8, minute)).toISOString();
-      await log(user.id, "weight", 80, "kg", takenAt);
-    }
+    // Concurrently: 101 recordings one after another outlast the test timeout in the full run.
+    await Promise.all(
+      Array.from({ length: 101 }, (_, minute) =>
+        log(user.id, "weight", 80, "kg", new Date(Date.UTC(2026, 1, 28, 8, minute)).toISOString()),
+      ),
+    );
 
     const firstPage = await pageOf(user.id, { measure: "weight", limit: 100_000 });
     const rest = await list(user.id, { measure: "weight", cursor: firstPage.nextCursor });
@@ -164,7 +165,7 @@ describe("modules.biometrics.listReadings", () => {
 
   test.each([
     ["a malformed cursor", { measure: "weight", cursor: "not-a-cursor" }, ["cursor"]],
-    ["an unknown measure", { measure: "height" }, ["measure"]],
+    ["an unknown measure", { measure: "shoe-size" }, ["measure"]],
     ["a zero limit", { measure: "weight", limit: 0 }, ["limit"]],
   ])("rejects %s as invalid_input on that field", async (_, input, path) => {
     const user = await ctx.createUser();

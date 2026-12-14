@@ -17,12 +17,36 @@ The person whose wellness data is being viewed and recorded.
 _Avoid_: Account, profile, member
 
 **Measure**:
-A kind of thing Wellkin can track for a user, such as weight or body fat percentage. Wellkin defines the measures; users cannot invent their own.
-_Avoid_: Metric, biometric, stat
+A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measures; a user can also create their own custom measures, which belong only to them.
+_Avoid_: Metric, biometric, stat, concept
+
+**Measure definition**:
+How a measure is assessed: its value type and what gives a value meaning, such as its unit or a scale's bounds. A measure has one or more definitions over time; changing how it is assessed adds a new definition instead of changing the meaning of earlier readings.
+_Avoid_: Version, methodology
+
+**Derived measure**:
+A measure Wellkin calculates from other measures' readings, such as BMI. It has no readings of its own and cannot be entered.
+_Avoid_: Calculated metric, computed field
 
 **Reading**:
-One recorded value of a measure for a user at a point in time, optionally with a note.
+One recorded value of a measure for a user, assessed under one of its measure definitions. Every reading belongs to a recording.
 _Avoid_: Entry, log, data point, observation
+
+**Recording**:
+One occasion on which a user records one or more readings together. It carries when they were collected and an optional note describing the circumstances.
+_Avoid_: Session, entry, submission
+
+**Correction**:
+Changing a reading or recording that was recorded inaccurately. It is not a new reading; earlier versions are kept as history.
+_Avoid_: Update, overwrite
+
+**Check-in**:
+A named, reusable set of measures a user records together, such as a daily check-in. Performing a check-in produces a recording. It never implies a schedule or an obligation.
+_Avoid_: Routine, template, check-in group
+
+**Tracking group**:
+A named set of measures a user organizes for review and presentation. Independent of check-ins; membership implies nothing about collection.
+_Avoid_: Collection, watchlist, group (alone)
 
 **Goal**:
 An aim a user sets for something Wellkin tracks: a target value to reach, optionally by a deadline.

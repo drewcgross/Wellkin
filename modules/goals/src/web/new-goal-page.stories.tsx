@@ -7,6 +7,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import { goalOf, goalPage, metricList, pointOf } from "../../seed.ts";
 import { NewGoalPage } from "./new-goal-page.tsx";
@@ -17,7 +18,7 @@ const WEIGHT = "modules.biometrics.weight";
 const BODY_FAT = "modules.biometrics.body-fat";
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const metric = { unitSystem: "metric", timeZone: "Asia/Kathmandu", version: 1 } as const;
+const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMessages } });
@@ -249,5 +250,32 @@ export const RetryAfterFailure = meta.story({
     await expect(await canvas.findByRole("heading", { name: "Goals list" })).toBeVisible();
     await expect(sent.createGoal).toHaveLength(2);
     await expect(sent.createGoal[1]).toEqual(sent.createGoal[0]);
+  },
+});
+
+// A scale metric takes a whole-number target on its scale, with no unit shown: a fraction is
+// caught inline, and the target is sent in the scale's unit.
+export const ScaleTarget = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("radio", { name: "Pain" }));
+    const target = canvas.getByRole("textbox", { name: "Target" });
+    await expect(target).toHaveAttribute("inputmode", "numeric");
+    await userEvent.type(target, "2.5");
+    await userEvent.click(canvas.getByRole("radio", { name: "At or below the target" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Set goal" }));
+    await expect(target).toHaveAccessibleDescription(/Enter a whole number from 0 to 10\./);
+    await expect(sent.createGoal).toEqual([]);
+
+    await userEvent.clear(target);
+    await userEvent.type(target, "3");
+    await userEvent.click(canvas.getByRole("button", { name: "Set goal" }));
+
+    await expect(await canvas.findByRole("heading", { name: "Goals list" })).toBeVisible();
+    await expect(sent.createGoal).toMatchObject([
+      { metricId: "modules.biometrics.pain", target: { value: 3, unit: "scale:0-10" } },
+    ]);
   },
 });
