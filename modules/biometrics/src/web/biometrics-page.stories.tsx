@@ -82,7 +82,14 @@ function api(
   sent.recordReadings = [];
   const stored = [...readings];
   return [
-    http.post(LIST_MEASURES, () => ok(measureList())),
+    http.post(LIST_MEASURES, () =>
+      ok(
+        measureList(
+          {},
+          stored.map(({ measure }) => measure),
+        ),
+      ),
+    ),
     http.post(PREFS_GET, () => ok(prefs)),
     http.post(LIST_READINGS, async ({ request }) => {
       const { measure, to, limit } = listBody.parse(await request.json());
@@ -142,7 +149,7 @@ export const MeasureSelected = meta.story({
     await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
     const list = canvas.getByRole("navigation", { name: "Measures" });
     const links = within(list).getAllByRole("link");
-    await expect(links).toHaveLength(3);
+    await expect(links).toHaveLength(measureList().items.length);
 
     const active = within(list).getByRole("link", { name: /^Body fat/ });
     await expect(active).toHaveAttribute("aria-current", "page");

@@ -221,6 +221,38 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Get one of the user's recordings by id, with its time, note and live readings (values in their definitions' canonical units), and the versions to pass back as `expectedVersion` when correcting it or its readings. Fails with not_found if there is no such recording or it was deleted. */
+  "modules.biometrics.getRecording": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      readings: {
+        id: string;
+        measure: string;
+        definition: string;
+        recording: {
+          id: string;
+          version: number;
+        };
+        value: {
+          value: number;
+          unit: string;
+        };
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+    };
+  };
   /** List the user's check-ins in their order: named sets of measures the user records together, each with its measure ids in order. A check-in has no schedule; nothing is ever due or missed. A user starts with daily, weekly and recovery check-ins (named by `nameKey` until renamed); each is provided once, and one the user deletes is never provided again. */
   "modules.biometrics.listCheckIns": {
     input: Record<string, never>;
@@ -234,13 +266,17 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the body measures Wellkin tracks (weight, body fat, waist), in catalogue order: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. */
+  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category. For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit. Listing a measure never means it is recommended. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
     output: {
       items: {
-        id: "weight" | "body-fat" | "waist";
+        id: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
+        origin: "standard" | "custom";
+        category: "general" | "body-circumference" | "body-composition" | "cardiovascular" | "respiratory" | "general-physiological";
         nameKey: string;
+        descriptionKey: string;
+        hasReadings: boolean;
         dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
         canonicalUnit: string;
         precision: {
@@ -266,7 +302,7 @@ export interface Capabilities {
   /** List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. */
   "modules.biometrics.listReadings": {
     input: {
-      measure: "weight" | "body-fat" | "waist";
+      measure: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
       from?: string;
       to?: string;
       cursor?: string;
@@ -294,10 +330,48 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** List the user's recordings, newest first (by when they were collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries its time, note and live readings, with values in their definitions' canonical units. Deleted recordings, and so those whose readings were all deleted, are excluded. Paged: pass `nextCursor` back as `cursor`. */
+  "modules.biometrics.listRecordings": {
+    input: {
+      from?: string;
+      to?: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+        readings: {
+          id: string;
+          measure: string;
+          definition: string;
+          recording: {
+            id: string;
+            version: number;
+          };
+          value: {
+            value: number;
+            unit: string;
+          };
+          takenAt: string;
+          note: string | null;
+          version: number;
+          createdAt: string;
+          updatedAt: string;
+        }[];
+      }[];
+      nextCursor: string | null;
+    };
+  };
   /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
   "modules.biometrics.metricValues": {
     input: {
-      metricId: "modules.biometrics.weight" | "modules.biometrics.body-fat" | "modules.biometrics.waist";
+      metricId: "modules.biometrics.weight" | "modules.biometrics.height" | "modules.biometrics.neck" | "modules.biometrics.chest" | "modules.biometrics.waist" | "modules.biometrics.hips" | "modules.biometrics.upper-arm" | "modules.biometrics.forearm" | "modules.biometrics.thigh" | "modules.biometrics.calf" | "modules.biometrics.body-fat" | "modules.biometrics.muscle-mass" | "modules.biometrics.lean-body-mass" | "modules.biometrics.body-water" | "modules.biometrics.resting-heart-rate" | "modules.biometrics.systolic-blood-pressure" | "modules.biometrics.diastolic-blood-pressure" | "modules.biometrics.heart-rate-variability" | "modules.biometrics.resting-respiratory-rate" | "modules.biometrics.blood-oxygen-saturation" | "modules.biometrics.body-temperature";
       from?: string;
       to?: string;
       last?: number;
@@ -318,7 +392,7 @@ export interface Capabilities {
       note?: string | null;
       readings: {
         id: string;
-        measure: "weight" | "body-fat" | "waist";
+        measure: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
         value: {
           value: number;
           unit: string;
@@ -703,6 +777,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/getReading",
     kind: "query",
   },
+  "modules.biometrics.getRecording": {
+    path: "/api/capabilities/modules/biometrics/getRecording",
+    kind: "query",
+  },
   "modules.biometrics.listCheckIns": {
     path: "/api/capabilities/modules/biometrics/listCheckIns",
     kind: "query",
@@ -713,6 +791,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.listReadings": {
     path: "/api/capabilities/modules/biometrics/listReadings",
+    kind: "query",
+  },
+  "modules.biometrics.listRecordings": {
+    path: "/api/capabilities/modules/biometrics/listRecordings",
     kind: "query",
   },
   "modules.biometrics.metricValues": {

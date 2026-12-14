@@ -1,5 +1,6 @@
 import type { SeedReading } from "./seed-reading.ts";
 import { type StoryContext, tellStory, typed } from "./story.ts";
+import { logLongHistoryVitals } from "./vitals.ts";
 
 const DAYS = 3 * 365;
 const HOUR_MS = 3_600_000;
@@ -13,7 +14,8 @@ function trend(daysAgo: number, start: number, end: number, swing: number): numb
 
 /**
  * Long history: about three years of weight, weekly body fat and fortnightly waist, with a few
- * multi-week gaps, days with several readings, and some readings later edited or deleted.
+ * multi-week gaps, days with several readings, and some readings later edited or deleted; then
+ * six months of vitals, body composition and circumferences.
  */
 export function longHistoryReadings(context: StoryContext): SeedReading[] {
   const story = tellStory(context);
@@ -47,6 +49,7 @@ export function longHistoryReadings(context: StoryContext): SeedReading[] {
     }
   }
   reviseSome(story, story.readings);
+  logLongHistoryVitals(story, DAYS);
   return story.readings;
 }
 

@@ -13,9 +13,12 @@ export const PROVIDED_CHECK_INS: readonly {
   provided: ProvidedCheckIn;
   members: readonly MeasureId[];
 }[] = [
-  { provided: ProvidedCheckIn.Daily, members: ["weight"] },
-  { provided: ProvidedCheckIn.Weekly, members: ["weight", "body-fat", "waist"] },
-  { provided: ProvidedCheckIn.Recovery, members: [] },
+  { provided: ProvidedCheckIn.Daily, members: ["weight", "resting-heart-rate"] },
+  { provided: ProvidedCheckIn.Weekly, members: ["weight", "body-fat", "waist", "hips"] },
+  {
+    provided: ProvidedCheckIn.Recovery,
+    members: ["resting-heart-rate", "heart-rate-variability", "resting-respiratory-rate"],
+  },
 ];
 
 /** The UI text key of a provided check-in's name. */

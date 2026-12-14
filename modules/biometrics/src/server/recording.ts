@@ -5,7 +5,7 @@ import {
   expectedVersionField,
   staleVersion,
 } from "@wellkin/core/server";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { readingFrom, readingOutput, type RecordingRow, selectReadings } from "./reading.ts";
 import { reading, recording } from "./schema.ts";
@@ -32,18 +32,33 @@ export async function recordingFrom(
   ctx: CapabilityContext<"user">,
   row: RecordingRow,
 ): Promise<RecordingOutput> {
-  const readings = await selectReadings(ctx, eq(reading.recordingId, row.id)).orderBy(
-    asc(reading.id),
-  );
-  return {
+  const [output] = await recordingsFrom(ctx, [row]);
+  return output!;
+}
+
+/** `rows` as capabilities return them, in the same order, each with its live readings. */
+export async function recordingsFrom(
+  ctx: CapabilityContext<"user">,
+  rows: readonly RecordingRow[],
+): Promise<RecordingOutput[]> {
+  if (rows.length === 0) return [];
+  // One query for every row's readings, not one per row.
+  const readings = await selectReadings(
+    ctx,
+    inArray(
+      reading.recordingId,
+      rows.map(({ id }) => id),
+    ),
+  ).orderBy(asc(reading.id));
+  return rows.map((row) => ({
     id: row.id,
     takenAt: row.takenAt.toISOString(),
     note: row.note,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    readings: readings.map(readingFrom),
-  };
+    readings: readings.filter(({ recording: of }) => of.id === row.id).map(readingFrom),
+  }));
 }
 
 /**

@@ -2,11 +2,12 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { ListChecks, Plus } from "lucide-react";
-import { Link, Navigate, NavLink, useParams } from "react-router";
+import { History, ListChecks, Plus } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
-import { LatestReading, LatestSummary } from "./latest-reading.tsx";
+import { LatestReading } from "./latest-reading.tsx";
+import { MeasureCatalogue } from "./measure-catalogue.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
@@ -17,7 +18,7 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
  * Biometrics master-detail at `/biometrics/:measure` (spec #21 "UI shell and screens"): the
- * measure list, with the selected measure's detail beside it, and the Record action (spec #51).
+ * measure catalogue, with the selected measure's detail beside it, and the Record action (spec #51).
  * `/biometrics` opens the first measure.
  */
 export function BiometricsPage() {
@@ -55,7 +56,14 @@ export function BiometricsPage() {
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h1 className="text-3xl">{say({ key: "modules.biometrics.name" })}</h1>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  to="/biometrics/recordings"
+                  className="inline-flex min-h-11 items-center gap-1"
+                >
+                  <History aria-hidden className="size-5" />
+                  {say({ key: "modules.biometrics.recordings.title" })}
+                </Link>
                 <Link
                   to="/biometrics/check-ins"
                   className="border-border-strong text-text hover:bg-selected/50 inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 font-semibold no-underline"
@@ -73,38 +81,18 @@ export function BiometricsPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-start gap-8">
-              <nav aria-label={say({ key: "modules.biometrics.measures" })} className="w-64">
-                <ul className="flex flex-col gap-1">
-                  {measures.map((measure) => (
-                    <li key={measure.id}>
-                      {/* Active is tint plus a bar, never colour alone (aria-current too). */}
-                      <NavLink
-                        to={`/biometrics/${measure.id}`}
-                        className={({ isActive }) =>
-                          `relative flex flex-col rounded-md py-3 pr-3 pl-4 text-text no-underline hover:bg-selected/50 ${isActive ? "bg-selected/50 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-primary" : ""}`
-                        }
-                      >
-                        {({ isActive }) => (
-                          <>
-                            <span className={isActive ? "font-bold" : undefined}>
-                              {text({ key: measure.nameKey })}
-                            </span>
-                            <LatestSummary measure={measure} prefs={prefs} />
-                          </>
-                        )}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
+              <MeasureCatalogue measures={measures} prefs={prefs} />
               {active && (
                 <section
                   aria-labelledby="measure-detail"
                   className="flex min-w-0 flex-1 flex-col gap-6"
                 >
-                  <h2 id="measure-detail" className="text-2xl">
-                    {text({ key: active.nameKey })}
-                  </h2>
+                  <div className="flex flex-col gap-1">
+                    <h2 id="measure-detail" className="text-2xl">
+                      {text({ key: active.nameKey })}
+                    </h2>
+                    <p className="text-text-muted">{text({ key: active.descriptionKey })}</p>
+                  </div>
                   <LatestReading measure={active} prefs={prefs} />
                   {/* Keyed so switching measure starts a fresh draft. */}
                   <QuickLog key={active.id} measure={active} prefs={prefs} />

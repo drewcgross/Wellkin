@@ -11,7 +11,7 @@ import {
 import { timeDomain, valueAxis } from "../../chart/axis.ts";
 import { LOCALE } from "../../text/locale.ts";
 import { formatDate, formatTime } from "../../time/zoned.ts";
-import { type Quantity, convertQuantity } from "../../units/convert.ts";
+import { type Quantity, convertDifference, convertQuantity } from "../../units/convert.ts";
 import { formatQuantity } from "../../units/format.ts";
 import { type ChartPoint, type ChartScale, type PlotPoint, plotPoints } from "./series.ts";
 
@@ -57,7 +57,7 @@ export function TimeSeriesChart({
   const goalValue = goal && convertQuantity(goal.value, scale.unit).value;
   const y = valueAxis(
     [...data.map(({ value }) => value), ...(goalValue === undefined ? [] : [goalValue])],
-    { minSpan: convertQuantity(scale.minSpan, scale.unit).value },
+    { minSpan: convertDifference(scale.minSpan, scale.unit).value },
   );
   const x = timeDomain(
     data.map(({ time }) => time),

@@ -88,8 +88,7 @@ export const Provided = meta.story({
       within(weeklyMeasures)
         .getAllByRole("listitem")
         .map((item) => item.textContent),
-    ).toEqual(["Weight", "Body fat", "Waist"]);
-    await expect(canvas.getByText("No measures yet")).toBeVisible();
+    ).toEqual(["Weight", "Body fat", "Waist", "Hips"]);
     await expect(canvas.getByRole("button", { name: "Move Daily check-in up" })).toBeDisabled();
 
     await userEvent.click(canvas.getByRole("link", { name: "Start Weekly check-in" }));
@@ -147,9 +146,10 @@ export const Empty = meta.story({
 
 export const Renamed = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(...api([checkInOf("After a run", ["weight", "waist"])]));
+    msw.use(...api([checkInOf("After a run", ["weight", "waist"]), checkInOf("Evenings", [])]));
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "After a run" })).toBeVisible();
+    await expect(canvas.getByText("No measures yet")).toBeVisible();
   },
 });

@@ -1,0 +1,112 @@
+import { MEASURES } from "../catalogue.ts";
+import { type tellStory, typed } from "./story.ts";
+
+// The measures spec #51 adds to the catalogue, told after a persona's spec #21 readings so those
+// stay exactly as they were.
+
+type Story = ReturnType<typeof tellStory>;
+
+/** A value around `centre`, up to `spread` either side, typed at `step`. */
+const around = (story: Story, centre: number, spread: number, step: number) =>
+  typed(centre + (story.random() * 2 - 1) * spread, step);
+
+/**
+ * Long history's last six months: weekly morning vitals (blood pressure as two readings taken
+ * together), weekly body composition, monthly circumferences, a cold's temperatures, and height
+ * once, long ago.
+ */
+export function logLongHistoryVitals(story: Story, days: number): void {
+  story.log("height", { value: 178.4, unit: "cm" }, story.at(story.dayAgo(days - 2), "09:00"));
+  for (const [daysAgo, celsius] of [
+    [93, 36.7],
+    [92, 37.9],
+    [91, 38.4],
+    [90, 37.6],
+    [89, 36.9],
+  ] as const) {
+    story.log(
+      "body-temperature",
+      { value: celsius, unit: "celsius" },
+      story.at(story.dayAgo(daysAgo), story.time(story.between(7, 21), 0)),
+    );
+  }
+  for (let daysAgo = 26 * 7; daysAgo >= 0; daysAgo -= 7) {
+    const day = story.dayAgo(daysAgo);
+    const morning = story.at(day, story.time(7, story.between(0, 30)));
+    story.log("resting-heart-rate", { value: around(story, 60, 4, 1), unit: "bpm" }, morning);
+    story.log("heart-rate-variability", { value: around(story, 55, 12, 1), unit: "ms" }, morning);
+    story.log(
+      "systolic-blood-pressure",
+      { value: around(story, 120, 8, 1), unit: "mmHg" },
+      morning,
+    );
+    story.log(
+      "diastolic-blood-pressure",
+      { value: around(story, 78, 5, 1), unit: "mmHg" },
+      morning,
+    );
+    story.log(
+      "resting-respiratory-rate",
+      { value: around(story, 14, 1.5, 0.1), unit: "breaths-per-min" },
+      morning,
+    );
+    story.log(
+      "blood-oxygen-saturation",
+      { value: around(story, 97, 1, 1), unit: "percent" },
+      morning,
+    );
+    const scale = story.at(day, "08:45");
+    story.log("muscle-mass", { value: around(story, 36, 0.6, 0.1), unit: "kg" }, scale);
+    story.log("lean-body-mass", { value: around(story, 64, 0.8, 0.1), unit: "kg" }, scale);
+    story.log("body-water", { value: around(story, 55, 1, 0.1), unit: "percent" }, scale);
+    if (daysAgo % 28 === 0) {
+      const evening = story.at(day, "21:15");
+      for (const [measure, centre] of [
+        ["neck", 39],
+        ["chest", 102],
+        ["hips", 100],
+        ["upper-arm", 33],
+        ["forearm", 28],
+        ["thigh", 57],
+        ["calf", 38],
+      ] as const) {
+        story.log(measure, { value: around(story, centre, 0.8, 0.5), unit: "cm" }, evening);
+      }
+    }
+  }
+}
+
+/** Imperial far-TZ: height, chest and hips in inches, and a feverish week in °F. */
+export function logImperialVitals(story: Story): void {
+  story.log("height", { value: 69.5, unit: "in" }, story.at(story.dayAgo(58), "07:00"));
+  for (const daysAgo of [56, 28, 0]) {
+    const morning = story.at(story.dayAgo(daysAgo), "07:10");
+    story.log("chest", { value: around(story, 41, 0.4, 0.25), unit: "in" }, morning);
+    story.log("hips", { value: around(story, 40, 0.4, 0.25), unit: "in" }, morning);
+  }
+  for (const [daysAgo, fahrenheit] of [
+    [20, 98.4],
+    [19, 100.9],
+    [18, 101.6],
+    [17, 99.8],
+    [16, 98.7],
+  ] as const) {
+    story.log(
+      "body-temperature",
+      { value: fahrenheit, unit: "fahrenheit" },
+      story.at(story.dayAgo(daysAgo), story.time(8, story.between(0, 59))),
+    );
+  }
+}
+
+const SPEC_21_MEASURES: ReadonlySet<string> = new Set(["weight", "body-fat", "waist"]);
+
+/** Edge: every measure spec #51 adds, at both of its default limits. */
+export function logEdgeVitals(story: Story): void {
+  const added = MEASURES.filter(({ id }) => !SPEC_21_MEASURES.has(id));
+  for (const [index, { id, canonicalUnit, limits }] of added.entries()) {
+    const day = story.dayAgo(20 + index);
+    story.log(id, { value: limits.min, unit: canonicalUnit }, story.at(day, "10:00"));
+    story.log(id, { value: limits.max, unit: canonicalUnit }, story.at(day, "14:00"));
+  }
+}

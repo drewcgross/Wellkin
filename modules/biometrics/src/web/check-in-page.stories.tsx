@@ -135,7 +135,7 @@ export const Edit = meta.story({
 
     await expect(await canvas.findByText("Opened /biometrics/check-ins")).toBeVisible();
     await expect(sent.edit).toEqual([
-      { id: weekly?.id, expectedVersion: 1, members: ["waist", "body-fat"] },
+      { id: weekly?.id, expectedVersion: 1, members: ["waist", "body-fat", "hips"] },
     ]);
   },
 });

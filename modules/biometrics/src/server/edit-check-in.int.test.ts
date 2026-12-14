@@ -59,7 +59,12 @@ describe("modules.biometrics.editCheckIn", () => {
 
     expect(result).toMatchObject({
       ok: true,
-      value: { name: "Mornings", nameKey: null, members: ["weight"], version: 2 },
+      value: {
+        name: "Mornings",
+        nameKey: null,
+        members: ["weight", "resting-heart-rate"],
+        version: 2,
+      },
     });
   });
 
@@ -189,7 +194,7 @@ describe("modules.biometrics.editCheckIn", () => {
     `);
 
     expect(history.rows).toEqual([
-      { op: "insert", principal_id: user.id, members: ["weight"] },
+      { op: "insert", principal_id: user.id, members: ["weight", "resting-heart-rate"] },
       { op: "update", principal_id: user.id, members: ["waist"] },
     ]);
   });

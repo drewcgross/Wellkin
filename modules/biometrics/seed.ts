@@ -18,9 +18,19 @@ type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
 type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
 type CheckIn = Capabilities["modules.biometrics.listCheckIns"]["output"]["items"][number];
 
-/** What `listMeasures` returns for a deployment with `config`. */
-export function measureList(config: BiometricsConfig = {}): MeasureList {
-  return { items: configuredMeasures(config).map(describeMeasure) };
+/**
+ * What `listMeasures` returns for a deployment with `config`, to a user who has readings of
+ * `withReadings` only.
+ */
+export function measureList(
+  config: BiometricsConfig = {},
+  withReadings: readonly string[] = [],
+): MeasureList {
+  return {
+    items: configuredMeasures(config).map((entry) =>
+      describeMeasure(entry, withReadings.includes(entry.id)),
+    ),
+  };
 }
 
 /** The metrics Biometrics declares for a deployment with `config`, for checking seeded goals. */

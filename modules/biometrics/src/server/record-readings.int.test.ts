@@ -304,7 +304,7 @@ describe("modules.biometrics.recordReadings", () => {
     ],
     [
       "an unknown measure",
-      { readings: [weight({ measure: "height" })] },
+      { readings: [weight({ measure: "shoe-size" })] },
       ["readings", 0, "measure"],
     ],
     ["no readings", { readings: [] }, ["readings"]],
