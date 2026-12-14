@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FailedResult, useClient, valueOf } from "@wellkin/client";
-import { type DescriptorOf, ErrorCode, newEntityId } from "@wellkin/core";
+import { ErrorCode, newEntityId } from "@wellkin/core";
 import {
   Button,
   ConfirmDialog,
@@ -8,6 +8,7 @@ import {
   type FieldErrors,
   fieldErrorsFromFailure,
   FormField,
+  Select,
   toast,
   useClock,
   useText,
@@ -15,7 +16,6 @@ import {
 import { CircleAlert, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import { scaleChanges } from "../custom-scale.ts";
 import { MAX_CUSTOM_MEASURES } from "../limits.ts";
 import type { CustomMeasure } from "./display.ts";
@@ -34,10 +34,7 @@ import {
 import { MEASURES_KEY } from "./measures-query.ts";
 import { ScaleFields } from "./scale-fields.tsx";
 import { MEASURES_PATH, measurePath } from "./paths.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-
-const SELECT = "border-border-strong bg-surface text-text min-h-11 w-full rounded-lg border px-3";
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 export const dimensionText = (kind: MeasureKind): BiometricsText => ({
   key: `modules.biometrics.customMeasure.dimension.${kind}`,
@@ -59,7 +56,7 @@ export interface MeasureFormProps {
  */
 export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const client = useClient();
   const clock = useClock();
   const queryClient = useQueryClient();
@@ -253,10 +250,9 @@ export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
             <label htmlFor={`${id}-dimension`} className="font-semibold">
               {say({ key: "modules.biometrics.customMeasure.dimension" })}
             </label>
-            <select
+            <Select
               id={`${id}-dimension`}
               aria-describedby={`${id}-dimension-hint`}
-              className={SELECT}
               value={draft.kind}
               onChange={(event) =>
                 edit({
@@ -269,7 +265,7 @@ export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
                   {say(dimensionText(kind))}
                 </option>
               ))}
-            </select>
+            </Select>
             <p id={`${id}-dimension-hint`} className="text-text-muted text-sm">
               {say({ key: "modules.biometrics.customMeasure.dimensionHint" })}
             </p>

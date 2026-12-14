@@ -1,14 +1,13 @@
 import type { Capabilities } from "@wellkin/client";
-import { type DescriptorOf, instantAt, quantityDisplay, type UnitSystem } from "@wellkin/core";
+import { instantAt, quantityDisplay, type UnitSystem } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
 import { checkNote, checkValue, valueRuleMessages } from "./reading-fields.ts";
+import type { BiometricsText } from "./biometrics-text.ts";
 
 // The recording form's draft: what the user has typed, how it is checked before it is sent, and
 // how the server's verdict on what was sent maps back onto the form's fields.
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 export type RecordInput = Capabilities["modules.biometrics.recordReadings"]["input"];
 type ReadingInput = RecordInput["readings"][number];
 
@@ -74,7 +73,7 @@ export function checkDraft(
     errors[READINGS_FIELD] = { key: "modules.biometrics.recording.enterValue" };
   }
   if (draft.setWhen && draft.date === "") {
-    errors.date = { key: "modules.biometrics.quickLog.enterDate" };
+    errors.date = { key: "modules.biometrics.fields.enterDate" };
   }
   const noteError = checkNote(draft.note);
   if (noteError) errors.note = noteError;
@@ -99,9 +98,9 @@ export function recordingRuleMessages(
 ): FieldErrorMessages {
   const messages: Record<string, FieldErrorMessages[string]> = {
     takenAt: {
-      in_future: { key: "modules.biometrics.quickLog.inFuture" } satisfies BiometricsText,
+      in_future: { key: "modules.biometrics.fields.inFuture" } satisfies BiometricsText,
     },
-    note: { too_long: { key: "modules.biometrics.quickLog.noteTooLong" } satisfies BiometricsText },
+    note: { too_long: { key: "modules.biometrics.fields.noteTooLong" } satisfies BiometricsText },
   };
   sent.readings.forEach((reading, index) => {
     const measure = measures.find(({ id }) => id === reading.measure);

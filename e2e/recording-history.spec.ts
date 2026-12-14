@@ -20,15 +20,15 @@ test.describe("recording history", () => {
     await expect(recorded).toContainText(/Waist\s*88\.0 cm/);
     await expectNoAxeViolations(page);
 
-    await recorded.getByRole("button", { name: "Edit" }).click();
-    const editor = page.getByRole("form", { name: "Edit recording" });
+    await recorded.getByRole("button", { name: "Correct" }).click();
+    const editor = page.getByRole("form", { name: "Correct recording" });
     await editor.getByRole("textbox", { name: "Waist" }).fill("87.5");
     await editor.getByRole("textbox", { name: "Note (optional)" }).fill("Reviewed");
     await expectNoAxeViolations(page);
     await editor.getByRole("button", { name: "Save" }).click();
 
     await expect(page.getByRole("region", { name: /Notifications/ })).toContainText(
-      "Recording updated",
+      "Recording corrected",
     );
     const reviewed = page.getByRole("article").filter({ hasText: "Reviewed" });
     await expect(reviewed).toContainText(/Waist\s*87\.5 cm/);
@@ -46,7 +46,7 @@ test.describe("recording history", () => {
 
     // Removing its only reading removes the recording.
     await biometricsTab(page, "Recordings").click();
-    await reviewed.getByRole("button", { name: "Edit" }).click();
+    await reviewed.getByRole("button", { name: "Correct" }).click();
     await editor.getByRole("button", { name: "Remove Waist" }).click();
     const confirm = page.getByRole("alertdialog", { name: "Remove this reading?" });
     await expectNoAxeViolations(page);

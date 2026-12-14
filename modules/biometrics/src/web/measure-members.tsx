@@ -1,11 +1,8 @@
-import type { DescriptorOf } from "@wellkin/core";
-import { Button, useText } from "@wellkin/core/web";
+import { Button, Select, useText } from "@wellkin/core/web";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure, measureName } from "./display.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { useBiometricsText } from "./biometrics-text.ts";
 
 /** The UI text each kind of measure set uses for its members. */
 const COPY = {
@@ -42,7 +39,7 @@ export interface MeasureMembersProps {
 export function MeasureMembers({ of, measures, members, onChange }: MeasureMembersProps) {
   const copy = COPY[of];
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useId();
   const listed = members.flatMap((member) => measures.filter(({ id: known }) => known === member));
   const available = measures.filter(({ id: measureId }) => !members.includes(measureId));
@@ -113,10 +110,10 @@ export function MeasureMembers({ of, measures, members, onChange }: MeasureMembe
             <label htmlFor={`${id}-add`} className="font-semibold">
               {say({ key: "modules.biometrics.recording.addMeasure" })}
             </label>
-            <select
+            <Select
               id={`${id}-add`}
               ref={pickerRef}
-              className="border-border-strong bg-surface text-text min-h-11 w-56 rounded-lg border px-3"
+              className="w-56"
               value={choice.id}
               onChange={(event) => setPicked(event.target.value)}
             >
@@ -125,7 +122,7 @@ export function MeasureMembers({ of, measures, members, onChange }: MeasureMembe
                   {text(measureName(measure))}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <Button
             variant="secondary"
