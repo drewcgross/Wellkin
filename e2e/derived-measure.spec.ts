@@ -35,7 +35,8 @@ test.describe("derived measure", () => {
     await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
 
     await measures.getByRole("link", { name: /^BMI/ }).click();
-    await expect(bmi.getByText(/^\d+\.\d kg\/m²$/)).toBeVisible();
+    // The first match is the value; the chart axis labels follow.
+    await expect(bmi.getByText(/^\d+\.\d kg\/m²$/).first()).toBeVisible();
     await expect(bmi.getByText(/^Height: /)).toBeVisible();
     await expect(bmi.getByText("Unavailable")).toHaveCount(0);
     await expect(bmi.getByRole("region", { name: "Over time" })).toBeVisible();
