@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, openMeasure } from "./biometrics.ts";
 
 test.describe("unit system change", () => {
   test("switching to imperial re-renders the latest value and the chart summary", async ({
@@ -16,6 +16,7 @@ test.describe("unit system change", () => {
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measures").click();
+    await openMeasure(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });
     // Sparse's seeded readings sit long before today (the E2E anchor is fixed), so the reading
     // logged here is the only one in the last 3 months.
@@ -42,6 +43,7 @@ test.describe("unit system change", () => {
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measures").click();
+    await openMeasure(page, "Weight");
     // The latest value and the readings list.
     await expect(detail.getByText("179.9 lb", { exact: true })).toHaveCount(2);
     await expect(chart.getByRole("definition").first()).toHaveText(/^179\.9 lb on /);

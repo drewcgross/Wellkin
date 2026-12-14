@@ -1,9 +1,9 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
-import { ButtonLink, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { Pencil, Plus } from "lucide-react";
-import { Link, Navigate, useParams } from "react-router";
+import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { ChevronLeft, Pencil } from "lucide-react";
+import { Link, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { DerivedDetail } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
@@ -13,16 +13,17 @@ import { measuresQuery } from "./measures-query.ts";
 import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
 import { ReadingsByDay } from "./readings-by-day.tsx";
-import { editMeasurePath, measurePath, NEW_MEASURE_PATH } from "./paths.ts";
+import { editMeasurePath, MEASURES_PATH } from "./paths.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
- * The Measures tab at `/biometrics/measures/:measure` (spec #21 "UI shell and screens"): the
- * measure catalogue, with the selected measure's detail beside it. A derived measure's detail is its
- * calculated value instead of readings. `/biometrics/measures` opens the first measure.
+ * The Measures tab at `/biometrics/measures/:measure`: the measure catalogue, with the selected
+ * measure's detail beside it. A derived measure's detail is its calculated value instead of
+ * readings. On a narrow page the catalogue and the detail take turns: the list, then a measure's
+ * detail with a link back.
  */
 export function MeasuresPage() {
   const text = useText();
@@ -52,29 +53,34 @@ export function MeasuresPage() {
   return (
     <PageLoad query={page}>
       {({ measures, prefs, groups }) => {
-        const [first] = measures;
-        if (selected === undefined && first) {
-          return <Navigate to={measurePath(first.id)} replace />;
-        }
         const active = measures.find(({ id }) => id === selected);
         return (
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <h1 className="text-text-strong text-3xl">
-                {say({ key: "modules.biometrics.measures" })}
-              </h1>
-              <ButtonLink to={NEW_MEASURE_PATH} variant="secondary">
-                <Plus aria-hidden className="size-5" />
-                {say({ key: "modules.biometrics.customMeasure.new" })}
-              </ButtonLink>
-            </div>
-            <div className="flex flex-wrap items-start gap-8">
-              <MeasureCatalogue measures={measures} groups={groups} prefs={prefs} />
+          // Sized by its own width, so a narrow page shows the list, then a measure's detail.
+          <div className="@container flex flex-col gap-6">
+            <h1 className="text-text-strong text-3xl">
+              {say({ key: "modules.biometrics.measures" })}
+            </h1>
+            <div className="flex flex-col gap-8 @3xl:flex-row @3xl:items-start">
+              <div className={`@3xl:w-72 @3xl:shrink-0 ${active ? "@max-3xl:hidden" : ""}`}>
+                <MeasureCatalogue measures={measures} groups={groups} prefs={prefs} />
+              </div>
+              {!active && (
+                <p className="text-text-muted @max-3xl:hidden">
+                  {say({ key: "modules.biometrics.measures.choose" })}
+                </p>
+              )}
               {active && (
                 <section
                   aria-labelledby="measure-detail"
                   className="flex min-w-0 flex-1 flex-col gap-6"
                 >
+                  <Link
+                    to={MEASURES_PATH}
+                    className="inline-flex min-h-11 items-center gap-1 self-start @3xl:hidden"
+                  >
+                    <ChevronLeft aria-hidden className="size-4" />
+                    {say({ key: "modules.biometrics.measures.backToList" })}
+                  </Link>
                   <div className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <h2 id="measure-detail" className="text-text-strong text-2xl">

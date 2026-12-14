@@ -1,9 +1,11 @@
 // Public entrypoint (@wellkin/biometrics/messages): the module's UI text, shared by its server
 // and web manifests. English is the source of truth and, through `as const`, the key type.
+import { catalogueMessages } from "./src/catalogue-messages.ts";
 import { measureMessages } from "./src/measure-messages.ts";
 
 export const biometricsMessages = {
   ...measureMessages,
+  ...catalogueMessages,
   "modules.biometrics.name": "Biometrics",
   "modules.biometrics.measures": "Measures",
   "modules.biometrics.tabs.overview": "Overview",
@@ -62,7 +64,6 @@ export const biometricsMessages = {
   "modules.biometrics.catalogue.anyOrigin": "Standard and custom",
   "modules.biometrics.catalogue.standard": "Standard",
   "modules.biometrics.catalogue.custom": "Custom",
-  "modules.biometrics.catalogue.withReadings": "Only measures with readings",
   "modules.biometrics.catalogue.clear": "Clear search and filters",
   "modules.biometrics.catalogue.count": "{count, plural, one {# measure} other {# measures}}",
   "modules.biometrics.catalogue.noMatch": "No measures match your search and filters.",

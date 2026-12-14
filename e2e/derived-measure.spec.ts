@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, catalogueOfAll } from "./biometrics.ts";
 
 // A derived value is unavailable while an input is missing, appears with its inputs' dates once
 // they exist, and can be a goal. Sam Sparse has weights and waists but no height, and no other spec
@@ -19,7 +19,7 @@ test.describe("derived measure", () => {
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measures").click();
-    const measures = page.getByRole("navigation", { name: "Measures" });
+    const measures = await catalogueOfAll(page);
     await measures.getByRole("link", { name: /^BMI/ }).click();
     const bmi = page.getByRole("region", { name: "BMI" });
     await expect(bmi.getByText("Unavailable")).toBeVisible();

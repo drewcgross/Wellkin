@@ -153,8 +153,13 @@ export const MeasureSelected = meta.story({
     // Headings are Evergreen, the strong-text token.
     await expect(title).toHaveStyle({ color: tokenTextColour("text-text-strong") });
     const list = canvas.getByRole("navigation", { name: "Measures" });
+    // The catalogue opens on the measures with readings.
     const links = within(list).getAllByRole("link");
-    await expect(links).toHaveLength(measureList().items.length);
+    await expect(links.map((link) => link.querySelector("span")?.textContent)).toEqual([
+      "Weight",
+      "Body fat",
+      undefined,
+    ]);
 
     const active = within(list).getByRole("link", { name: /^Body fat/ });
     await expect(active).toHaveAttribute("aria-current", "page");
@@ -164,7 +169,6 @@ export const MeasureSelected = meta.story({
     const weight = within(list).getByRole("link", { name: /^Weight/ });
     await waitFor(() => expect(weight).toHaveTextContent("Weight81.6 kg · Feb 27, 2026"));
     await expect(weight).not.toHaveAttribute("aria-current");
-    await expect(within(list).getByRole("link", { name: "Waist" })).toBeVisible();
 
     const detail = canvas.getByRole("region", { name: "Body fat" });
     const detailHeading = within(detail).getByRole("heading", { level: 2 });
@@ -174,18 +178,22 @@ export const MeasureSelected = meta.story({
     await waitFor(() => expect(within(detail).getAllByText("22.5%")).toHaveLength(2));
     await expect(within(detail).getByText("Latest, Mar 1, 2026")).toBeVisible();
     await expect(within(detail).getByRole("form", { name: "Quick log" })).toBeVisible();
+    // All lists the measures without readings too.
+    await userEvent.click(within(list).getByRole("button", { name: /^All/ }));
+    await expect(within(list).getByRole("link", { name: "Waist" })).toBeVisible();
   },
 });
 
-// /biometrics/measures opens the catalogue's first measure.
-export const OpensFirstMeasure = meta.story({
+// /biometrics/measures opens the catalogue with no measure chosen; nothing is picked for the user.
+export const NoneChosen = meta.story({
   args: { path: "/biometrics/measures" },
   beforeEach: ({ msw }) => {
     msw.use(...api(metric));
   },
   play: async ({ canvas }) => {
     const weight = await canvas.findByRole("link", { name: "Weight" });
-    await expect(weight).toHaveAttribute("aria-current", "page");
+    await expect(weight).not.toHaveAttribute("aria-current");
+    await expect(canvas.getByText("Choose a measure to see its readings.")).toBeVisible();
   },
 });
 

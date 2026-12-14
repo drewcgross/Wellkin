@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, catalogueOfAll, openFilters } from "./biometrics.ts";
 
 // A user makes a measure of their own, records it and reviews its history like any other, and adds
 // it to a check-in and a tracking group. Custom measures cannot be deleted and specs share Nova's
@@ -27,7 +27,8 @@ test.describe("custom measure", () => {
     const detail = page.getByRole("region", { name: "Glasses of water" });
     await expect(detail.getByText("Full glasses drunk in the day.")).toBeVisible();
     await expect(detail.getByText("No readings yet")).toBeVisible();
-    const catalogue = page.getByRole("navigation", { name: "Measures" });
+    const catalogue = await catalogueOfAll(page);
+    await openFilters(catalogue);
     await catalogue.getByRole("combobox", { name: "Standard or custom" }).selectOption("Custom");
     await expect(catalogue.getByRole("link", { name: /^Glasses of water/ })).toBeVisible();
 
@@ -111,7 +112,10 @@ test.describe("custom measure", () => {
       page.getByRole("list", { name: `Measures in ${own}` }).getByRole("listitem"),
     ).toHaveText(["Water (glasses)"]);
     await biometricsTab(page, "Measures").click();
+    await openFilters(catalogue);
     await catalogue.getByRole("combobox", { name: "Tracking group" }).selectOption(own);
-    await expect(catalogue.getByRole("link")).toHaveText([/^Water \(glasses\)/]);
+    await expect(catalogue.getByRole("listitem").getByRole("link")).toHaveText([
+      /^Water \(glasses\)/,
+    ]);
   });
 });

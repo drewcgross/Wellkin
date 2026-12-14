@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, catalogueOfAll, openFilters } from "./biometrics.ts";
 
 // A user configures a tracking group and filters the measure list by it. Specs share one seeded
 // database, so the group's name is this run's own.
@@ -35,19 +35,17 @@ test.describe("tracking group", () => {
     await expectNoAxeViolations(page);
 
     await biometricsTab(page, "Measures").click();
-    const catalogue = page.getByRole("navigation", { name: "Measures" });
+    const catalogue = await catalogueOfAll(page);
+    await openFilters(catalogue);
     await catalogue.getByRole("combobox", { name: "Tracking group" }).selectOption(name);
     await expect(catalogue.getByRole("status")).toHaveText("3 measures");
     await expect(catalogue.getByRole("heading", { level: 2 })).toHaveText([name]);
-    await expect(catalogue.getByRole("link")).toHaveText([
-      /^Waist/,
-      /^Hips/,
-      /^Resting heart rate/,
-    ]);
+    const listed = catalogue.getByRole("listitem").getByRole("link");
+    await expect(listed).toHaveText([/^Waist/, /^Hips/, /^Resting heart rate/]);
 
     // Combines with the catalogue filters.
     await catalogue.getByRole("searchbox", { name: "Search measures" }).fill("hips");
-    await expect(catalogue.getByRole("link")).toHaveText([/^Hips/]);
+    await expect(listed).toHaveText([/^Hips/]);
     await expectNoAxeViolations(page);
   });
 });
