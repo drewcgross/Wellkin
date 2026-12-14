@@ -59,6 +59,11 @@ function weightAndWaist(id: string, takenAt: string, note: string | null) {
   ]);
 }
 
+const twoRecordings = [
+  weightAndWaist("019ca8bb-b5c0-7000-8000-0000000000a1", "2026-02-28T02:15:00.000Z", "Fasted"),
+  recordingOf([readingOf("body-fat", 22.4, "2026-02-20T14:15:00.000Z")]),
+];
+
 const meta = preview.meta({ title: "Biometrics/Recording history", component: History });
 
 const recordingHeadings = (canvas: ReturnType<typeof within>) =>
@@ -68,16 +73,7 @@ const recordingHeadings = (canvas: ReturnType<typeof within>) =>
 // unit and its note.
 export const Default = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(
-      listRecordings([
-        weightAndWaist(
-          "019ca8bb-b5c0-7000-8000-0000000000a1",
-          "2026-02-28T02:15:00.000Z",
-          "Fasted",
-        ),
-        recordingOf([readingOf("body-fat", 22.4, "2026-02-20T14:15:00.000Z")]),
-      ]),
-    );
+    msw.use(listRecordings(twoRecordings));
   },
   play: async ({ canvas }) => {
     const [fasted, single] = await canvas.findAllByRole("article");
@@ -92,6 +88,60 @@ export const Default = meta.story({
     await expect(within(single!).getByRole("button", { name: "Edit" })).toHaveAccessibleDescription(
       "Feb 20, 2026, 8:00 PM",
     );
+  },
+});
+
+// Edit swaps one recording for its editor in place; the others stay listed, and Cancel puts the
+// recording back.
+export const Editing = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const [fasted] = await canvas.findAllByRole("article");
+    await userEvent.click(within(fasted!).getByRole("button", { name: "Edit" }));
+
+    const editor = await canvas.findByRole("form", { name: "Edit recording" });
+    await expect(within(editor).getByRole("textbox", { name: "Weight" })).toHaveValue("81.6");
+    await expect(within(editor).getByRole("textbox", { name: "Note (optional)" })).toHaveValue(
+      "Fasted",
+    );
+    await expect(canvas.getAllByRole("article")).toHaveLength(1);
+    await expect(canvas.getByRole("article")).toHaveTextContent(/Body fat22\.4%/);
+
+    await userEvent.click(within(editor).getByRole("button", { name: "Cancel" }));
+    await expect(canvas.queryByRole("form", { name: "Edit recording" })).toBeNull();
+    await expect(canvas.getAllByRole("article")).toHaveLength(2);
+  },
+});
+
+// On a phone the list and an open editor fit the width: nothing scrolls sideways.
+export const Narrow = meta.story({
+  decorators: [
+    (Story) => (
+      <div data-testid="phone" style={{ width: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const phone = await canvas.findByTestId("phone");
+    const fitsWidth = () => {
+      const { right } = phone.getBoundingClientRect();
+      const overflowing = [...phone.querySelectorAll("*")].filter(
+        (element) => element.getBoundingClientRect().right > right,
+      );
+      return expect(overflowing).toEqual([]);
+    };
+    const [fasted] = await canvas.findAllByRole("article");
+    await fitsWidth();
+
+    await userEvent.click(within(fasted!).getByRole("button", { name: "Edit" }));
+    await canvas.findByRole("form", { name: "Edit recording" });
+    await fitsWidth();
   },
 });
 
@@ -120,15 +170,16 @@ export const Paged = meta.story({
   },
 });
 
-// Before the first recording.
+// Before the first recording: says where recordings will appear.
 export const Empty = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(listRecordings([]));
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Readings you log appear here, grouped as you recorded them."),
+      await canvas.findByText("Readings you record appear here, grouped as you recorded them."),
     ).toBeVisible();
+    await expect(canvas.queryByRole("article")).toBeNull();
   },
 });
 
