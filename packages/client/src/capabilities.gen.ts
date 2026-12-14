@@ -68,6 +68,20 @@ export interface Capabilities {
       displayName: string;
     };
   };
+  /** Create a tracking group for the user: a name and the measures in it, in order. It is listed after the user's other groups. Idempotent on the caller-made id: a retry with the same input returns the stored group (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see, and `too_many` on `id` when the user already has 50 groups. */
+  "modules.biometrics.createTrackingGroup": {
+    input: {
+      id: string;
+      name: string;
+      members: string[];
+    };
+    output: {
+      id: string;
+      name: string;
+      members: string[];
+      version: number;
+    };
+  };
   /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Deleting the last reading of a recording deletes the recording too (`recordingDeleted`). Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
   "modules.biometrics.deleteReading": {
     input: {
@@ -82,6 +96,17 @@ export interface Capabilities {
   };
   /** Delete one of the user's recordings with all its readings. They disappear from every list, chart and metric; there is no undo. Fails with conflict if expectedVersion is not the recording's current version, and with not_found if there is no such recording or it was already deleted. */
   "modules.biometrics.deleteRecording": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      version: number;
+    };
+  };
+  /** Delete one of the user's tracking groups. Its measures, their readings and check-ins are unchanged. Fails with conflict if expectedVersion is not the group's current version, and with not_found if there is no such group or it was already deleted. */
+  "modules.biometrics.deleteTrackingGroup": {
     input: {
       id: string;
       expectedVersion: number;
@@ -153,6 +178,21 @@ export interface Capabilities {
         createdAt: string;
         updatedAt: string;
       }[];
+    };
+  };
+  /** Rename one of the user's tracking groups and/or set its members: the measures in it, in order, replacing the ones it had. Fields left out keep their value. Check-ins are unchanged. Fails with conflict if expectedVersion is not the group's current version, with not_found if there is no such group, and with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see. */
+  "modules.biometrics.editTrackingGroup": {
+    input: {
+      id: string;
+      name?: string;
+      members?: string[];
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      members: string[];
+      version: number;
     };
   };
   /** Get one of the user's readings by id, with its value in its definition's canonical unit, its recording's time and note, and the versions to pass back as `expectedVersion` when correcting or deleting it or its recording. Fails with not_found if there is no such reading or it was deleted. */
@@ -313,6 +353,18 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** List the user's tracking groups in their order: named sets of measures the user organises for review, each with its measure ids in order. A tracking group is independent of check-ins: being in one never means a measure is collected, and it implies no schedule. */
+  "modules.biometrics.listTrackingGroups": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        members: string[];
+        version: number;
+      }[];
+    };
+  };
   /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
   "modules.biometrics.metricValues": {
     input: {
@@ -368,6 +420,20 @@ export interface Capabilities {
         version: number;
         createdAt: string;
         updatedAt: string;
+      }[];
+    };
+  };
+  /** Put the user's tracking groups in a new order. `ids` lists every one of the user's groups, each once, in the order wanted; each group that moves gets a new version. Returns the groups in their new order. Fails with conflict when `ids` is not exactly the user's groups, e.g. one was created or deleted since they were listed. */
+  "modules.biometrics.reorderTrackingGroups": {
+    input: {
+      ids: string[];
+    };
+    output: {
+      items: {
+        id: string;
+        name: string;
+        members: string[];
+        version: number;
       }[];
     };
   };
@@ -675,6 +741,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/core/user/get",
     kind: "query",
   },
+  "modules.biometrics.createTrackingGroup": {
+    path: "/api/capabilities/modules/biometrics/createTrackingGroup",
+    kind: "command",
+  },
   "modules.biometrics.deleteReading": {
     path: "/api/capabilities/modules/biometrics/deleteReading",
     kind: "command",
@@ -683,12 +753,20 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/deleteRecording",
     kind: "command",
   },
+  "modules.biometrics.deleteTrackingGroup": {
+    path: "/api/capabilities/modules/biometrics/deleteTrackingGroup",
+    kind: "command",
+  },
   "modules.biometrics.editReading": {
     path: "/api/capabilities/modules/biometrics/editReading",
     kind: "command",
   },
   "modules.biometrics.editRecording": {
     path: "/api/capabilities/modules/biometrics/editRecording",
+    kind: "command",
+  },
+  "modules.biometrics.editTrackingGroup": {
+    path: "/api/capabilities/modules/biometrics/editTrackingGroup",
     kind: "command",
   },
   "modules.biometrics.getReading": {
@@ -711,12 +789,20 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/listRecordings",
     kind: "query",
   },
+  "modules.biometrics.listTrackingGroups": {
+    path: "/api/capabilities/modules/biometrics/listTrackingGroups",
+    kind: "query",
+  },
   "modules.biometrics.metricValues": {
     path: "/api/capabilities/modules/biometrics/metricValues",
     kind: "query",
   },
   "modules.biometrics.recordReadings": {
     path: "/api/capabilities/modules/biometrics/recordReadings",
+    kind: "command",
+  },
+  "modules.biometrics.reorderTrackingGroups": {
+    path: "/api/capabilities/modules/biometrics/reorderTrackingGroups",
     kind: "command",
   },
   "modules.goals.closeGoal": {

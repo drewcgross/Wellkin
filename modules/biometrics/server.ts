@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { biometricsMessages } from "./messages.ts";
 import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
+import { createTrackingGroup } from "./src/server/create-tracking-group.ts";
+import { deleteTrackingGroup } from "./src/server/delete-tracking-group.ts";
+import { editTrackingGroup } from "./src/server/edit-tracking-group.ts";
+import { reorderTrackingGroups } from "./src/server/reorder-tracking-groups.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
 import { editReading } from "./src/server/edit-reading.ts";
@@ -13,6 +17,7 @@ import { getRecording } from "./src/server/get-recording.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
 import { listRecordings } from "./src/server/list-recordings.ts";
+import { listTrackingGroups } from "./src/server/list-tracking-groups.ts";
 import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { recordReadings } from "./src/server/record-readings.ts";
 import { syncMeasures } from "./src/server/sync-measures.ts";
@@ -40,6 +45,11 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       deleteReading(measures),
       deleteRecording,
       metricValues(measures),
+      listTrackingGroups,
+      createTrackingGroup(measures),
+      editTrackingGroup(measures),
+      reorderTrackingGroups,
+      deleteTrackingGroup,
     ],
     metrics: biometricsMetrics(measures),
     messages: biometricsMessages,
