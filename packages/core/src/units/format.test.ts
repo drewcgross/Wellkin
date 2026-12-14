@@ -20,6 +20,10 @@ describe("displayUnit", () => {
     ["temperature", "imperial", "fahrenheit"],
     ["count", "metric", "count"],
     ["count", "imperial", "count"],
+    ["body-mass-index", "metric", "kg-per-m2"],
+    ["body-mass-index", "imperial", "kg-per-m2"],
+    ["ratio", "metric", "ratio"],
+    ["ratio", "imperial", "ratio"],
   ] as const)("shows %s in %s as %s", (dimension, unitSystem, unit) => {
     expect(displayUnit(dimension, unitSystem)).toBe(unit);
   });
@@ -48,6 +52,8 @@ describe("formatQuantity", () => {
     [{ value: 98.24, unit: "fahrenheit" }, 0.1, "98.2°F"],
     [{ value: 3, unit: "count" }, 1, "3"],
     [{ value: 1200, unit: "count" }, 1, "1,200"],
+    [{ value: 24.218, unit: "kg-per-m2" }, 0.1, "24.2 kg/m²"],
+    [{ value: 0.4867, unit: "ratio" }, 0.01, "0.49"],
   ] as const)("writes %o at step %d as %s", (quantity, step, text) => {
     expect(formatQuantity(quantity, step)).toBe(text);
   });
@@ -67,6 +73,8 @@ describe("unitSymbol", () => {
     ["celsius", "°C"],
     ["fahrenheit", "°F"],
     ["count", ""],
+    ["kg-per-m2", "kg/m²"],
+    ["ratio", ""],
   ] as const)("writes %s as %s", (unit, symbol) => {
     expect(unitSymbol(unit)).toBe(symbol);
   });

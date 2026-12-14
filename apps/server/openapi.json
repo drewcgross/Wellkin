@@ -432,6 +432,8 @@
                                   "respiratory-rate",
                                   "temperature",
                                   "count",
+                                  "body-mass-index",
+                                  "ratio",
                                   null
                                 ],
                                 "description": "What the values measure; null for a scale metric, whose values are whole numbers within its limits."
@@ -641,7 +643,9 @@
                                   "time",
                                   "respiratory-rate",
                                   "temperature",
-                                  "count"
+                                  "count",
+                                  "body-mass-index",
+                                  "ratio"
                                 ]
                               },
                               "canonicalUnit": {

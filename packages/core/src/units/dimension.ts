@@ -10,6 +10,10 @@ export const Dimension = {
   Temperature: "temperature",
   /** A unitless number of things; never negative. */
   Count: "count",
+  /** Mass per height squared: body mass index, a derived measure. */
+  BodyMassIndex: "body-mass-index",
+  /** One length over another, such as waist-to-height: a unitless derived measure. */
+  Ratio: "ratio",
 } as const;
 export type Dimension = (typeof Dimension)[keyof typeof Dimension];
 
@@ -24,6 +28,8 @@ export const UNITS_BY_DIMENSION = {
   "respiratory-rate": ["breaths-per-min"],
   temperature: ["celsius", "fahrenheit"],
   count: ["count"],
+  "body-mass-index": ["kg-per-m2"],
+  ratio: ["ratio"],
 } as const satisfies Record<Dimension, readonly string[]>;
 
 export type UnitOf<D extends Dimension> = (typeof UNITS_BY_DIMENSION)[D][number];

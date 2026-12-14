@@ -18,7 +18,7 @@ export interface Capabilities {
       items: {
         id: string;
         name: string;
-        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | "body-mass-index" | "ratio" | null;
         canonicalUnit: string;
         precision: {
           [key: string]: number;
@@ -186,7 +186,7 @@ export interface Capabilities {
       items: {
         id: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature";
         nameKey: string;
-        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count";
+        dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | "body-mass-index" | "ratio";
         canonicalUnit: string;
         precision: {
           [key: string]: number;
