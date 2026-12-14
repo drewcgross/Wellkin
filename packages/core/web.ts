@@ -20,6 +20,8 @@ export { DashboardCardEmpty, DashboardCardFrame } from "./src/web/dashboard/dash
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
 export { FormField } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
+export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";
+export type { ModuleTab, ModuleTabsProps } from "./src/web/module-tabs/module-tabs.tsx";
 export { PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
 export { TextProvider, useText } from "./src/web/text/text.tsx";

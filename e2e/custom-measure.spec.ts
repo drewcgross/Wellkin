@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab } from "./biometrics.ts";
 
 // A user makes a measure of their own, records it and reviews its history like any other, and adds
 // it to a check-in and a tracking group. Custom measures cannot be deleted and specs share Nova's
@@ -10,6 +11,7 @@ test.describe("custom measure", () => {
     page,
   }) => {
     await page.goto("/biometrics");
+    await biometricsTab(page, "Measures").click();
     await page.getByRole("link", { name: "New measure" }).click();
     const form = page.getByRole("form", { name: "New measure" });
     await form.getByRole("textbox", { name: "Name" }).fill("Glasses of water");
@@ -45,12 +47,12 @@ test.describe("custom measure", () => {
     ).toHaveCSS("opacity", "1");
     await expectNoAxeViolations(page);
 
-    await page.getByRole("link", { name: "Recording history" }).click();
+    await biometricsTab(page, "Recordings").click();
     const recorded = page.getByRole("article").filter({ hasText: "Hot day" });
     await expect(recorded).toContainText(/Glasses of water\s*6/);
 
     // Renamed, it keeps its readings and shows the new name wherever it appears.
-    await page.goto("/biometrics");
+    await biometricsTab(page, "Measures").click();
     await catalogue.getByRole("link", { name: /^Glasses of water/ }).click();
     await detail.getByRole("link", { name: "Edit measure" }).click();
     const edit = page.getByRole("form", { name: "Edit measure" });
@@ -63,7 +65,7 @@ test.describe("custom measure", () => {
     await expect(
       renamed.getByRole("region", { name: "Readings" }).getByRole("listitem"),
     ).toHaveText([/^6\s*Hot day$/]);
-    await page.getByRole("link", { name: "Recording history" }).click();
+    await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("article").filter({ hasText: "Hot day" })).toContainText(
       /Water \(glasses\)\s*6/,
     );
@@ -89,7 +91,7 @@ test.describe("custom measure", () => {
     await checkIn.getByRole("textbox", { name: "Note (optional)" }).fill("Checked in water");
     await checkIn.getByRole("button", { name: "Save recording" }).click();
     await expect(page.getByRole("region", { name: "Water (glasses)" })).toBeVisible();
-    await page.getByRole("link", { name: "Recording history" }).click();
+    await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("article").filter({ hasText: "Checked in water" })).toContainText(
       /Water \(glasses\)\s*3/,
     );
@@ -108,7 +110,7 @@ test.describe("custom measure", () => {
     await expect(
       page.getByRole("list", { name: `Measures in ${own}` }).getByRole("listitem"),
     ).toHaveText(["Water (glasses)"]);
-    await page.goto("/biometrics");
+    await biometricsTab(page, "Measures").click();
     await catalogue.getByRole("combobox", { name: "Tracking group" }).selectOption(own);
     await expect(catalogue.getByRole("link")).toHaveText([/^Water \(glasses\)/]);
   });

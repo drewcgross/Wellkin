@@ -6,7 +6,7 @@ test.describe("backdated entry and correction", () => {
   test("an earlier reading, a corrected value and a removed duplicate keep the latest accurate", async ({
     page,
   }) => {
-    await page.goto("/biometrics/body-fat");
+    await page.goto("/biometrics/measures/body-fat");
     const detail = page.getByRole("region", { name: "Body fat" });
     const readings = detail.getByRole("region", { name: "Readings" });
     const quickLog = detail.getByRole("form", { name: "Quick log" });

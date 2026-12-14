@@ -3,7 +3,7 @@ import { expectNoAxeViolations } from "./axe.ts";
 
 test.describe("edit and delete a reading", () => {
   test("a reading edited in place keeps the change; a deleted one is gone", async ({ page }) => {
-    await page.goto("/biometrics/waist");
+    await page.goto("/biometrics/measures/waist");
     const detail = page.getByRole("region", { name: "Waist" });
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(detail.getByText("No readings yet")).toBeVisible();

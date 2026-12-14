@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab } from "./biometrics.ts";
 
 // The measures the expanded catalogue adds are recorded, charted, shown in the user's unit system
 // and offered in Goals like the original three.
 test.describe("expanded standard catalogue", () => {
   test("blood pressure is two measures, each recorded and charted on its own", async ({ page }) => {
-    await page.goto("/biometrics/systolic-blood-pressure");
+    await page.goto("/biometrics/measures/systolic-blood-pressure");
     const measures = page.getByRole("navigation", { name: "Measures" });
     await expect(measures.getByRole("link", { name: /^Diastolic blood pressure/ })).toBeVisible();
 
@@ -42,6 +43,7 @@ test.describe("expanded standard catalogue", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
+    await biometricsTab(page, "Measures").click();
     await page
       .getByRole("navigation", { name: "Measures" })
       .getByRole("link", { name: /^Body temperature/ })

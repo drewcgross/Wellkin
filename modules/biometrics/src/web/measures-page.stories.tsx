@@ -11,7 +11,7 @@ import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, metricPointsOf, readingOf, readingPage, recordingOf } from "../../seed.ts";
-import { BiometricsPage } from "./biometrics-page.tsx";
+import { MeasuresPage } from "./measures-page.tsx";
 
 const API = "/api/capabilities";
 const LIST_MEASURES = `${API}/modules/biometrics/listMeasures`;
@@ -44,7 +44,7 @@ const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometri
 
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [{ path: "/biometrics/:measure?", Component: BiometricsPage }],
+    [{ path: "/biometrics/measures/:measure?", Component: MeasuresPage }],
     { initialEntries: [path] },
   );
   return (
@@ -138,7 +138,7 @@ const meta = preview.meta({
 });
 
 export const MeasureSelected = meta.story({
-  args: { path: "/biometrics/body-fat" },
+  args: { path: "/biometrics/measures/body-fat" },
   beforeEach: ({ msw }) => {
     msw.use(
       ...api(metric, [
@@ -149,7 +149,7 @@ export const MeasureSelected = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const title = await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
+    const title = await canvas.findByRole("heading", { level: 1, name: "Measures" });
     // Headings are Evergreen, the strong-text token.
     await expect(title).toHaveStyle({ color: tokenTextColour("text-text-strong") });
     const list = canvas.getByRole("navigation", { name: "Measures" });
@@ -177,9 +177,9 @@ export const MeasureSelected = meta.story({
   },
 });
 
-// The rail links to /biometrics, which opens the catalogue's first measure.
+// /biometrics/measures opens the catalogue's first measure.
 export const OpensFirstMeasure = meta.story({
-  args: { path: "/biometrics" },
+  args: { path: "/biometrics/measures" },
   beforeEach: ({ msw }) => {
     msw.use(...api(metric));
   },
@@ -191,7 +191,7 @@ export const OpensFirstMeasure = meta.story({
 
 // Before the first reading: no latest value, and the Quick log is ready in the user's unit.
 export const NoReadings = meta.story({
-  args: { path: "/biometrics/waist" },
+  args: { path: "/biometrics/measures/waist" },
   beforeEach: ({ msw }) => {
     msw.use(...api(imperial));
   },
@@ -210,7 +210,7 @@ export const NoReadings = meta.story({
 // Logging sends the value in the user's unit with a fresh id, and shows Saved only once the
 // server confirms; the new reading becomes the latest, in the detail and the list.
 export const LogAReading = meta.story({
-  args: { path: "/biometrics/weight" },
+  args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api(imperial, [readingOf("weight", 82, "2026-02-01T08:00:00.000Z")]));
   },
@@ -252,7 +252,7 @@ export const LogAReading = meta.story({
 // A date with no time is taken at 12:00 in the user's timezone (UTC+5:45 here).
 export const BackdatedDateOnly = meta.story({
   name: "Backdated, date only",
-  args: { path: "/biometrics/weight" },
+  args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api(metric));
   },
@@ -277,7 +277,7 @@ export const BackdatedDateOnly = meta.story({
 // A date and a time are read on the user's clock.
 export const BackdatedWithTime = meta.story({
   name: "Backdated, date and time",
-  args: { path: "/biometrics/weight" },
+  args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api(metric));
   },
@@ -301,7 +301,7 @@ export const BackdatedWithTime = meta.story({
 // A value outside the limits is caught inline, with the limits in the user's units; nothing is
 // sent.
 export const OutsideLimits = meta.story({
-  args: { path: "/biometrics/weight" },
+  args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api(imperial));
   },
@@ -319,7 +319,7 @@ export const OutsideLimits = meta.story({
 
 // A rule the server enforces is shown inline on the field it concerns, never as a toast.
 export const ServerRuleViolation = meta.story({
-  args: { path: "/biometrics/weight" },
+  args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     msw.use(
       ...api(metric, [], () =>
@@ -351,7 +351,7 @@ export const ServerRuleViolation = meta.story({
 // A failed save raises a sticky toast; Retry resends the same recording, ids included.
 export const ErrorThenRetry = meta.story({
   name: "Error + retry",
-  args: { path: "/biometrics/weight" },
+  args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     let attempts = 0;
     // Handlers listed first win, so this answer to recordReadings replaces the fake's.
@@ -391,7 +391,7 @@ export const ErrorThenRetry = meta.story({
 });
 
 export const LoadFailed = meta.story({
-  args: { path: "/biometrics/weight" },
+  args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(LIST_MEASURES, () => failure("internal", 500)),

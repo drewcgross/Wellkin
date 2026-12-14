@@ -29,7 +29,7 @@ test.describe("dashboard", () => {
     await expectNoAxeViolations(page);
 
     await rows.nth(1).click();
-    await expect(page).toHaveURL("/biometrics/body-fat");
+    await expect(page).toHaveURL("/biometrics/measures/body-fat");
   });
 
   test("a dark module shows unavailable and the rest of Home still works", async ({ page }) => {

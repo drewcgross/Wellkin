@@ -91,7 +91,7 @@ function Home() {
   const router = createMemoryRouter(
     [
       { path: "/", Component: FramedCard },
-      { path: "/biometrics/:measure", Component: MeasurePage },
+      { path: "/biometrics/measures/:measure", Component: MeasurePage },
     ],
     { initialEntries: ["/"] },
   );
@@ -121,7 +121,7 @@ export const Default = meta.story({
   play: async ({ canvas, canvasElement }) => {
     const [weight, bodyFat, waist] = await rowsIn(canvas);
     await expect(weight).toHaveTextContent(`Weight81.6 kg · ${dateOf(daysAgo(2))}`);
-    await expect(weight).toHaveAttribute("href", "/biometrics/weight");
+    await expect(weight).toHaveAttribute("href", "/biometrics/measures/weight");
     await expect(
       weight?.querySelector("svg polyline")?.getAttribute("points")?.split(" "),
     ).toHaveLength(4);

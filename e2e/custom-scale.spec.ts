@@ -45,7 +45,7 @@ test.describe("custom scale", () => {
     await expect(page.getByRole("link", { name: "Shoulder discomfort" })).toBeVisible();
 
     // New bounds: the user is warned of the goal before the change.
-    await page.goto("/biometrics");
+    await page.goto("/biometrics/measures");
     await page
       .getByRole("navigation", { name: "Measures" })
       .getByRole("link", { name: /^Shoulder discomfort/ })

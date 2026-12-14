@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab } from "./biometrics.ts";
 
 // A recording is reviewed later in recording history and corrected there, and the correction shows
 // wherever the reading does. Other specs share Nova's data, so this one finds its recording by its
@@ -8,7 +9,7 @@ test.describe("recording history", () => {
   test("a recording is reviewed, corrected and removed from recording history", async ({
     page,
   }) => {
-    await page.goto("/biometrics/waist");
+    await page.goto("/biometrics/measures/waist");
     const detail = page.getByRole("region", { name: "Waist" });
     const readings = detail.getByRole("region", { name: "Readings" });
     const quickLog = detail.getByRole("form", { name: "Quick log" });
@@ -17,7 +18,7 @@ test.describe("recording history", () => {
     await quickLog.getByRole("button", { name: "Log reading" }).click();
     await expect(quickLog.getByRole("button", { name: "Saved" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Recording history" }).click();
+    await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("heading", { level: 1, name: "Recording history" })).toBeVisible();
     const recorded = page.getByRole("article").filter({ hasText: "Before review" });
     await expect(recorded).toContainText(/Waist\s*88\.0 cm/);
@@ -40,7 +41,7 @@ test.describe("recording history", () => {
     await expect(reviewed).toContainText(/Waist\s*87\.5 cm/);
 
     // The measure's own view shows the correction.
-    await page.getByRole("link", { name: "Biometrics", exact: true }).first().click();
+    await biometricsTab(page, "Measures").click();
     await page
       .getByRole("navigation", { name: "Measures" })
       .getByRole("link", { name: /^Waist(?!-)/ })
@@ -48,7 +49,7 @@ test.describe("recording history", () => {
     await expect(readings.getByRole("listitem")).toHaveText([/^87\.5 cm\s*Reviewed$/]);
 
     // Removing its only reading removes the recording.
-    await page.getByRole("link", { name: "Recording history" }).click();
+    await biometricsTab(page, "Recordings").click();
     await reviewed.getByRole("button", { name: "Edit" }).click();
     await editor.getByRole("button", { name: "Remove Waist" }).click();
     const confirm = page.getByRole("alertdialog", { name: "Remove this reading?" });
@@ -59,7 +60,7 @@ test.describe("recording history", () => {
       "Recording removed",
     );
     await expect(page.getByRole("article").filter({ hasText: "Reviewed" })).toHaveCount(0);
-    await page.goto("/biometrics/waist");
+    await page.goto("/biometrics/measures/waist");
     await expect(detail.getByText("No readings yet")).toBeVisible();
   });
 });

@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
 
 export type Recording =
@@ -24,4 +24,21 @@ export const recordingsQuery = (client: WellkinClient) =>
         ),
       ),
     getNextPageParam: (page) => page.nextCursor,
+  });
+
+// Enough to find something just recorded, without crowding Overview.
+const RECENT_RECORDINGS_LIMIT = 5;
+
+/** The user's few newest recordings, for Overview; refreshed by `invalidateReadings` too. */
+export const recentRecordingsQuery = (client: WellkinClient) =>
+  queryOptions({
+    queryKey: ["modules.biometrics.listRecordings", { limit: RECENT_RECORDINGS_LIMIT }],
+    queryFn: ({ signal }) =>
+      valueOf(
+        client.invoke(
+          "modules.biometrics.listRecordings",
+          { limit: RECENT_RECORDINGS_LIMIT },
+          { signal },
+        ),
+      ),
   });

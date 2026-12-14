@@ -8,6 +8,7 @@ import type { Measure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingForm } from "./recording-form.tsx";
+import { OVERVIEW_PATH, measurePath } from "./paths.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -45,7 +46,7 @@ export function RecordPage() {
           measures={measures}
           prefs={prefs}
           onRecorded={(_recording, { readings: [first] }) => {
-            void navigate(first ? `/biometrics/${first.measure}` : "/biometrics");
+            void navigate(first ? measurePath(first.measure) : OVERVIEW_PATH);
           }}
         />
       )}

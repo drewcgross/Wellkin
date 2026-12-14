@@ -50,7 +50,7 @@ function Catalogue({
   const router = createMemoryRouter(
     [
       {
-        path: "/biometrics/:measure?",
+        path: "/biometrics/measures/:measure?",
         element: (
           <MeasureCatalogue
             measures={[...measureList({}, recorded).items, ...custom]}
@@ -60,7 +60,7 @@ function Catalogue({
         ),
       },
     ],
-    { initialEntries: ["/biometrics/weight"] },
+    { initialEntries: ["/biometrics/measures/weight"] },
   );
   return (
     <QueryClientProvider

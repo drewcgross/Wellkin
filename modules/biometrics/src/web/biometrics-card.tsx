@@ -8,6 +8,7 @@ import { isRecorded, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
+import { measurePath } from "./paths.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -60,7 +61,7 @@ export function BiometricsCard(_props: { userId: string }) {
         return (
           <li key={measure.id}>
             <Link
-              to={`/biometrics/${measure.id}`}
+              to={measurePath(measure.id)}
               className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
             >
               <span className="flex min-w-0 flex-1 flex-col">

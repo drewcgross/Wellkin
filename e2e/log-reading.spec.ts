@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab } from "./biometrics.ts";
 
 test.describe("log a reading", () => {
   test("a reading logged from Quick log becomes the measure's latest", async ({ page }) => {
@@ -7,6 +8,7 @@ test.describe("log a reading", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
+    await biometricsTab(page, "Measures").click();
     const detail = page.getByRole("region", { name: "Weight" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await expectNoAxeViolations(page);
