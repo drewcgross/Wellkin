@@ -1,0 +1,13 @@
+{
+  "name": "@wellkin/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@wellkin/core": "workspace:*",
+    "react": "19.3.1"
+  }
+}

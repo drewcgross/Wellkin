@@ -13,8 +13,9 @@ BYTES_PER_TOKEN=4
 set -f
 
 # Shell glob patterns for files a tool writes and nobody edits by hand:
-# lockfiles, migration snapshots, build output, vendored code.
-IGNORED='*pnpm-lock.yaml *package-lock.json *yarn.lock *Cargo.lock *poetry.lock *uv.lock *go.sum'
+# lockfiles, migration snapshots, build output, vendored code (MSW's generated worker), generated sources (*.gen.ts,
+# the OpenAPI document `pnpm api:update` writes).
+IGNORED='*mockServiceWorker.js *.gen.ts */openapi.json *pnpm-lock.yaml *package-lock.json *yarn.lock *Cargo.lock *poetry.lock *uv.lock *go.sum'
 
 is_ignored() {
   for pattern in $IGNORED; do

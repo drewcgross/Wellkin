@@ -1,0 +1,8 @@
+# Lints the generated OpenAPI document (apps/server/openapi.json) in `pnpm check`.
+extends:
+  - recommended
+rules:
+  # Wellkin is private and unlicensed; there is no licence to declare.
+  info-license: off
+# Lint runs on every check; it has no reason to phone home.
+telemetry: off

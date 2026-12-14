@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest", "react"],
+  "jsPlugins": ["./scripts/oxlint-plugin-wellkin.mjs"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -13,7 +14,87 @@
     "typescript/no-misused-promises": "error",
     "typescript/await-thenable": "error",
     "typescript/switch-exhaustiveness-check": "error",
-    "import/no-cycle": "error"
+    "import/no-cycle": "error",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css"]
+      }
+    ],
+    "wellkin/no-direct-clock": "error",
+    "react/jsx-no-literals": [
+      "error",
+      {
+        "noStrings": true,
+        "restrictedAttributes": [
+          "aria-label",
+          "aria-description",
+          "aria-roledescription",
+          "aria-valuetext",
+          "aria-placeholder",
+          "title",
+          "alt",
+          "placeholder"
+        ],
+        "allowedStrings": [
+          ".",
+          ",",
+          ":",
+          ";",
+          "!",
+          "?",
+          "/",
+          "(",
+          ")",
+          "[",
+          "]",
+          "-",
+          "–",
+          "—",
+          "…",
+          "·",
+          "%",
+          "+",
+          "×",
+          "|",
+          "&"
+        ],
+        "ignoreProps": true
+      }
+    ],
+    // React 17+'s automatic JSX runtime (Vite's react plugin, tsconfig "jsx": "react-jsx")
+    // imports the factory itself, so JSX never needs React in scope.
+    "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**"]
+  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
+  "overrides": [
+    {
+      // Composition roots: where the system clock is defined, provided to the SPA, and read
+      // once by the seed script's CLI. Everything else receives a Clock.
+      "files": [
+        "packages/core/src/time/clock.ts",
+        "packages/core/src/web/clock/clock.tsx",
+        "scripts/db-seed.ts"
+      ],
+      "rules": {
+        "wellkin/no-direct-clock": "off"
+      }
+    },
+    {
+      // Not user-visible product text, so outside the UI-text catalogues (spec #21 "UI text":
+      // dev toolbar, stories and tests are exempt). Stories and tests assert or stage literal
+      // fixtures; the dev toolbar is English-only developer tooling that never ships to
+      // production (`pnpm bundle:check`).
+      "files": [
+        "**/*.stories.tsx",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        ".storybook/**",
+        "packages/dev-tools/**"
+      ],
+      "rules": {
+        "react/jsx-no-literals": "off"
+      }
+    }
+  ]
 }

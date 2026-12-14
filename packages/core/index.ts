@@ -1,3 +1,61 @@
 // Public entrypoint of @wellkin/core. Everything under src/ is internal.
-export { convertQuantity } from "./src/units/convert.ts";
+export { ruleViolationDetails } from "./src/capability/rule-violation.ts";
+export type { RuleViolationDetails } from "./src/capability/rule-violation.ts";
+export { checkCatalogues } from "./src/text/conformance.ts";
+export type { CatalogueProblem, OwnedCatalogue } from "./src/text/conformance.ts";
+export { coreCatalogue } from "./src/text/core-catalogue.ts";
+export type { CoreCatalogue } from "./src/text/core-catalogue.ts";
+export { createTextRenderer, createTranslator } from "./src/text/translator.ts";
+export type {
+  Catalogue,
+  DescriptorOf,
+  MessageKey,
+  MessageValues,
+  RenderText,
+  TextDescriptor,
+  TextFallback,
+  TextSource,
+  Translate,
+  TranslatorOptions,
+} from "./src/text/translator.ts";
+export { LOCALE } from "./src/text/locale.ts";
+export { fixedClock, systemClock } from "./src/time/clock.ts";
+export { newEntityId } from "./src/ids/entity-id.ts";
+export { seededRandom, seededUuidV7 } from "./src/ids/seeded.ts";
+export type { Clock } from "./src/time/clock.ts";
+export { formatDate, formatTime, instantAt, plainDateIn, plainTimeIn } from "./src/time/zoned.ts";
+export {
+  CHART_RANGES,
+  ChartRange,
+  DEFAULT_CHART_RANGE,
+  rangeWindow,
+  SPARKLINE_DAYS,
+  sparklineWindow,
+} from "./src/chart/range.ts";
+export { convertQuantity, dimensionOf, isUnit } from "./src/units/convert.ts";
+export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
+export { quantityDisplay } from "./src/units/display.ts";
+export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
+// Pure schemas of the metric projection, so a consumer's code that also runs in seeds and
+// stories can parse nested reads without the server entrypoint.
+export { metricOutput } from "./src/metric/list-metrics.ts";
+export type { MetricOutput } from "./src/metric/list-metrics.ts";
+export { metricValuesOutput } from "./src/metric/metric.ts";
+export type { MetricValuesInput, MetricValuesOutput } from "./src/metric/metric.ts";
+export type { DisplaySpec, QuantityDisplay } from "./src/units/display.ts";
+export { UnitSystem } from "./src/user/user.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";
+export type { CapabilityFailure, Result } from "./src/capability/result.ts";
+export { CapabilityError, ErrorCode } from "./src/capability/result.ts";
+export { DEV_USER_HEADER, TracingHeader } from "./src/http/headers.ts";
+export type {
+  CapabilityClient,
+  CapabilityClientOptions,
+  CapabilityRoutes,
+  CapabilityTypes,
+  InvokeOptions,
+} from "./src/client/capability-client.ts";
+export { createCapabilityClient, DEV_USER_STORAGE_KEY } from "./src/client/capability-client.ts";
+export { assertModuleIds, moduleSchema } from "./src/module/module-ids.ts";
+export { Dimension, UNITS_BY_DIMENSION } from "./src/units/dimension.ts";
+export type { Unit, UnitOf } from "./src/units/dimension.ts";

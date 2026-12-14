@@ -1,0 +1,159 @@
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
+import { DEV_USERS_PATH, type DevUser, devUsersSchema } from "@wellkin/core/dev";
+import { type ReactNode, useId, useState } from "react";
+import { DEV_TOOLS_MARKER } from "../marker.ts";
+
+export interface DevToolsProps {
+  /** The app's cache: switching users clears it, so no data crosses from one persona to another. */
+  queryClient: QueryClient;
+  /** The app's navigation; switching users returns Home. */
+  navigate: (to: string) => unknown;
+  /** The app, rendered once a user is selected and remounted on every switch. */
+  children: ReactNode;
+}
+
+/**
+ * The dev user-switcher (issue #21, "Toolbar"): a dashed-amber DEV pill, bottom-right, listing
+ * every seeded persona. Dev only; the SPA wraps itself in it behind `import.meta.env.DEV`.
+ */
+export function DevTools(props: DevToolsProps) {
+  // Its own cache, so clearing the app's never drops the persona list.
+  const [toolbarQueries] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } }),
+  );
+  return (
+    <QueryClientProvider client={toolbarQueries}>
+      <Switcher {...props} />
+    </QueryClientProvider>
+  );
+}
+
+async function fetchDevUsers(signal: AbortSignal): Promise<DevUser[]> {
+  const response = await fetch(DEV_USERS_PATH, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5_000)]),
+  });
+  if (!response.ok) throw new Error(`${DEV_USERS_PATH} answered ${response.status}`);
+  return devUsersSchema.parse(await response.json());
+}
+
+/**
+ * The persona list, selecting the first persona when this browser has none (or one the
+ * database no longer has). Selected here, before the app renders, so it never calls as nobody.
+ */
+async function loadDevUsers(signal: AbortSignal): Promise<DevUser[]> {
+  const users = await fetchDevUsers(signal);
+  const stored = localStorage.getItem(DEV_USER_STORAGE_KEY);
+  const [first] = users;
+  if (first && !users.some((user) => user.id === stored)) {
+    localStorage.setItem(DEV_USER_STORAGE_KEY, first.id);
+  }
+  return users;
+}
+
+function Switcher({ queryClient, navigate, children }: DevToolsProps) {
+  const users = useQuery({
+    queryKey: ["dev", "users"],
+    queryFn: ({ signal }) => loadDevUsers(signal),
+  });
+  // localStorage, not a query: it is this browser's choice, read by the client on every call.
+  const [switchedTo, setSwitchedTo] = useState<string | null>(null);
+  const currentId =
+    switchedTo ?? (users.isSuccess ? localStorage.getItem(DEV_USER_STORAGE_KEY) : null);
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  async function switchTo(user: DevUser) {
+    setOpen(false);
+    // Stop in-flight queries first, so none lands the previous user's data after the clear.
+    await queryClient.cancelQueries();
+    localStorage.setItem(DEV_USER_STORAGE_KEY, user.id);
+    queryClient.clear();
+    // Remounts the app (keyed below): clear() leaves mounted queries orphaned, not refetching.
+    setSwitchedTo(user.id);
+    await navigate("/");
+  }
+
+  const current = users.data?.find((user) => user.id === currentId);
+  // Held back until the list settles and a user is selected. If it can't load, the app renders
+  // anyway and shows its own unauthenticated failure.
+  const appReady = users.isError || users.isSuccess;
+
+  return (
+    <>
+      {appReady && (
+        // Back on the app's cache: the toolbar's own provider must not leak into the app.
+        <QueryClientProvider key={currentId} client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      )}
+      <div
+        {...{ [DEV_TOOLS_MARKER]: "" }}
+        className="fixed right-4 bottom-4 z-50 font-mono text-sm"
+      >
+        {open && (
+          <section
+            id={panelId}
+            aria-label="Dev user switcher"
+            className="border-warning bg-surface absolute right-0 bottom-full mb-2 w-96 rounded-md border-2 border-dashed p-2 shadow-lg"
+          >
+            <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
+          </section>
+        )}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((isOpen) => !isOpen)}
+          className="border-warning bg-warning-subtle text-warning rounded-full border-2 border-dashed px-3 py-1 font-bold"
+        >
+          DEV{current ? ` · ${current.displayName}` : ""}
+        </button>
+      </div>
+    </>
+  );
+}
+
+interface PanelProps {
+  users: ReturnType<typeof useQuery<DevUser[]>>;
+  currentId: string | null;
+  onSwitch: (user: DevUser) => void;
+}
+
+function Panel({ users, currentId, onSwitch }: PanelProps) {
+  if (users.isPending) return <p className="text-text p-2">Loading personas…</p>;
+  if (users.isError) {
+    return (
+      <p className="text-error p-2">
+        Couldn't load {DEV_USERS_PATH}. Is the server running with WELLKIN_AUTH=dev?
+      </p>
+    );
+  }
+  if (users.data.length === 0) {
+    return <p className="text-text p-2">No personas yet. Run pnpm db:seed.</p>;
+  }
+  return (
+    <ul className="flex flex-col gap-1">
+      {users.data.map((user) => {
+        const selected = user.id === currentId;
+        return (
+          <li key={user.id}>
+            <button
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onSwitch(user)}
+              className={`text-text hover:bg-selected/50 w-full rounded-md p-2 text-left ${selected ? "bg-selected/50" : ""}`}
+            >
+              <span className="block font-bold">
+                {selected ? "▸ " : ""}
+                {user.displayName}
+              </span>
+              <span className="block">{user.purpose}</span>
+              <span className="block text-xs">{[user.unitSystem, ...user.tags].join(" · ")}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

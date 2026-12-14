@@ -1,0 +1,271 @@
+import { plainDateIn, plainTimeIn } from "@wellkin/core";
+import { migrateModules } from "@wellkin/core/server";
+import { createTestContext, createTestDatabase, sequentialIds } from "@wellkin/core/testing";
+import { PersonaKey, personas, personaUserId, seedPersonas } from "@wellkin/dev-seed";
+import { describe, expect, test } from "vitest";
+import { z } from "zod";
+import { serverModules } from "./modules.ts";
+
+// Seeding personas writes every module's data, so it is tested where the modules are composed.
+const ANCHOR = new Date("2026-03-01T09:30:00Z");
+const ctx = await createTestContext({ now: ANCHOR, modules: serverModules });
+
+const ALL_KEYS = personas.map((persona) => persona.key);
+const MEASURES = ["weight", "body-fat", "waist"] as const;
+const LIMITS = {
+  weight: { min: 20, max: 400 },
+  "body-fat": { min: 0, max: 100 },
+  waist: { min: 40, max: 250 },
+};
+const DAY_MS = 86_400_000;
+
+const reading = z.object({
+  id: z.uuidv7(),
+  measure: z.enum(MEASURES),
+  value: z.object({ value: z.number(), unit: z.enum(["kg", "percent", "cm"]) }),
+  takenAt: z.iso.datetime(),
+  note: z.string().min(1).max(500).nullable(),
+  version: z.number().int().positive(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+const page = z.object({ items: z.array(reading), nextCursor: z.string().nullable() });
+type Reading = z.infer<typeof reading>;
+
+/** Every reading of `measure` the persona's user sees, newest first, through `listReadings`. */
+async function readingsOf(key: PersonaKey, measure: string): Promise<Reading[]> {
+  const items: Reading[] = [];
+  let cursor: string | undefined;
+  do {
+    const result = await ctx.dispatcher.invoke(
+      "modules.biometrics.listReadings",
+      { measure, limit: 100, ...(cursor ? { cursor } : {}) },
+      ctx.as.user(personaUserId(key)),
+    );
+    if (!result.ok) throw new Error(`listReadings failed: ${result.error.code}`);
+    const parsed = page.parse(result.value);
+    items.push(...parsed.items);
+    cursor = parsed.nextCursor ?? undefined;
+  } while (cursor);
+  return items;
+}
+
+async function allReadingsOf(key: PersonaKey): Promise<Reading[]> {
+  return (await Promise.all(MEASURES.map((measure) => readingsOf(key, measure)))).flat();
+}
+
+const timeZoneOf = (key: PersonaKey) => personas.find((persona) => persona.key === key)?.timeZone;
+
+describe("seedPersonas", () => {
+  test("seeds the five scenarios in order", () => {
+    expect(ALL_KEYS).toEqual(["new", "sparse", "long-history", "imperial-far-tz", "edge"]);
+  });
+
+  test("creates each persona's user, readable through core capabilities as that user", async () => {
+    const report = await seedPersonas(ctx.db, { anchor: ANCHOR });
+
+    expect(report.created).toEqual(ALL_KEYS);
+    for (const persona of personas) {
+      const as = ctx.as.user(personaUserId(persona.key));
+      expect(await ctx.dispatcher.invoke("core.user.get", {}, as)).toEqual({
+        ok: true,
+        value: { id: personaUserId(persona.key), displayName: persona.displayName },
+      });
+    }
+    expect(
+      await ctx.dispatcher.invoke(
+        "core.prefs.get",
+        {},
+        ctx.as.user(personaUserId(PersonaKey.ImperialFarTz)),
+      ),
+    ).toMatchObject({ ok: true, value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" } });
+  });
+
+  test("every seeded reading reads back valid: within limits, not after the anchor", async () => {
+    for (const key of ALL_KEYS) {
+      for (const item of await allReadingsOf(key)) {
+        expect(item.value.value).toBeGreaterThanOrEqual(LIMITS[item.measure].min);
+        expect(item.value.value).toBeLessThanOrEqual(LIMITS[item.measure].max);
+        expect(Date.parse(item.takenAt)).toBeLessThanOrEqual(ANCHOR.getTime());
+        expect(Date.parse(item.updatedAt)).toBeLessThanOrEqual(ANCHOR.getTime());
+      }
+    }
+  });
+
+  test("New has no readings", async () => {
+    expect(await allReadingsOf(PersonaKey.New)).toEqual([]);
+  });
+
+  test("Sparse has a few readings, all within the last two weeks", async () => {
+    const items = await allReadingsOf(PersonaKey.Sparse);
+
+    expect(items.length).toBeGreaterThanOrEqual(3);
+    expect(items.length).toBeLessThanOrEqual(10);
+    for (const item of items) {
+      expect(ANCHOR.getTime() - Date.parse(item.takenAt)).toBeLessThanOrEqual(14 * DAY_MS);
+    }
+  });
+
+  test("Long history spans about three years with gaps, busy days and edits", async () => {
+    const weights = await readingsOf(PersonaKey.LongHistory, "weight");
+    const takenAt = weights.map((item) => Date.parse(item.takenAt));
+    const oldest = Math.min(...takenAt);
+    const timeZone = timeZoneOf(PersonaKey.LongHistory) ?? "";
+    const perDay = Map.groupBy(weights, (item) => plainDateIn(new Date(item.takenAt), timeZone));
+    const longestGap = Math.max(...takenAt.slice(1).map((time, index) => takenAt[index]! - time));
+
+    expect(ANCHOR.getTime() - oldest).toBeGreaterThan(2.8 * 365 * DAY_MS);
+    expect(ANCHOR.getTime() - oldest).toBeLessThan(3.2 * 365 * DAY_MS);
+    expect(Math.max(...[...perDay.values()].map((day) => day.length))).toBeGreaterThanOrEqual(2);
+    expect(longestGap).toBeGreaterThan(14 * DAY_MS);
+    expect(weights.some((item) => item.version > 1)).toBe(true);
+    expect((await readingsOf(PersonaKey.LongHistory, "body-fat")).length).toBeGreaterThan(50);
+    expect((await readingsOf(PersonaKey.LongHistory, "waist")).length).toBeGreaterThan(20);
+  });
+
+  test("Long history's edits and deletions are in history, stamped by the seed", async () => {
+    const { rows } = await ctx.db.execute(
+      `SELECT h.op, h.principal_kind, count(*)::int AS n
+         FROM mod_biometrics.reading_history h JOIN mod_biometrics.reading r ON r.id = h.entity_id
+        WHERE r.user_id = '${personaUserId(PersonaKey.LongHistory)}'
+        GROUP BY h.op, h.principal_kind ORDER BY h.op`,
+    );
+    const listed = (await allReadingsOf(PersonaKey.LongHistory)).length;
+    const deleted = await ctx.db.execute(
+      `SELECT count(*)::int AS n FROM mod_biometrics.reading
+        WHERE user_id = '${personaUserId(PersonaKey.LongHistory)}' AND deleted_at IS NOT NULL`,
+    );
+    const deletedCount = z.object({ n: z.number() }).parse(deleted.rows[0]).n;
+
+    expect(deletedCount).toBeGreaterThan(0);
+    expect(rows).toEqual([
+      { op: "insert", principal_kind: "seed", n: listed + deletedCount },
+      { op: "update", principal_kind: "seed", n: expect.any(Number) },
+    ]);
+    expect(z.object({ n: z.number() }).parse(rows[1]).n).toBeGreaterThan(deletedCount);
+  });
+
+  test("Imperial far-TZ entered its readings in pounds and inches", async () => {
+    const { rows } = await ctx.db.execute(
+      `SELECT DISTINCT measure_id, entered_unit FROM mod_biometrics.reading
+        WHERE user_id = '${personaUserId(PersonaKey.ImperialFarTz)}' ORDER BY measure_id`,
+    );
+
+    expect(rows).toEqual([
+      { measure_id: "body-fat", entered_unit: "percent" },
+      { measure_id: "waist", entered_unit: "in" },
+      { measure_id: "weight", entered_unit: "lb" },
+    ]);
+  });
+
+  test("Edge has values at every limit, day-boundary readings and full-length notes", async () => {
+    const items = await allReadingsOf(PersonaKey.Edge);
+    const timeZone = timeZoneOf(PersonaKey.Edge) ?? "";
+    const valuesOf = (measure: string) =>
+      items.filter((item) => item.measure === measure).map((item) => item.value.value);
+
+    for (const measure of MEASURES) {
+      expect(valuesOf(measure)).toContain(LIMITS[measure].min);
+      expect(valuesOf(measure)).toContain(LIMITS[measure].max);
+    }
+    const local = items.map((item) => {
+      const instant = new Date(item.takenAt);
+      return { time: plainTimeIn(instant, timeZone), ms: instant.getTime() };
+    });
+    // Exactly local midnight, and the last millisecond of a local day.
+    expect(local.some(({ time, ms }) => time === "00:00" && ms % 60_000 === 0)).toBe(true);
+    expect(local.some(({ time, ms }) => time === "23:59" && ms % 60_000 === 59_999)).toBe(true);
+    expect(items.some((item) => item.note !== null && Array.from(item.note).length === 500)).toBe(
+      true,
+    );
+  });
+
+  test("skips personas whose users already exist, leaving their data as it was", async () => {
+    const before = await allReadingsOf(PersonaKey.LongHistory);
+
+    const report = await seedPersonas(ctx.db, { anchor: ANCHOR });
+
+    expect(report).toMatchObject({ created: [], skipped: ALL_KEYS });
+    expect(await allReadingsOf(PersonaKey.LongHistory)).toEqual(before);
+  });
+
+  test("writes as the seed principal with fresh invocation and correlation ids", async () => {
+    const { db } = await createTestDatabase();
+    await migrateModules(db, serverModules);
+    const ids = sequentialIds(ctx.clock);
+
+    const report = await seedPersonas(db, { anchor: ANCHOR, ids, personas: [PersonaKey.New] });
+
+    expect(report.tracing).toEqual({
+      principal: { kind: "seed", id: "dev-seed" },
+      invocationId: "019ca8bb-b5c0-7000-8000-000000000001",
+      correlationId: "019ca8bb-b5c0-7000-8000-000000000002",
+    });
+  });
+
+  test("seeds only the personas asked for", async () => {
+    const { db } = await createTestDatabase();
+    await migrateModules(db, serverModules);
+
+    const report = await seedPersonas(db, { anchor: ANCHOR, personas: [PersonaKey.Edge] });
+
+    expect(report).toMatchObject({ created: ["edge"], skipped: [] });
+  });
+
+  test("is deterministic for an anchor: two fresh databases get identical rows", async () => {
+    const [first, second] = [await createTestDatabase(), await createTestDatabase()];
+    for (const { db } of [first, second]) {
+      await migrateModules(db, serverModules);
+      await seedPersonas(db, { anchor: ANCHOR });
+    }
+
+    // Read raw: the rows themselves, timestamps and history included, are what must match.
+    // History ids are a sequence, so only the order they give is compared.
+    const rows = async (db: typeof first.db) => ({
+      users: (await db.execute("SELECT * FROM core.user ORDER BY id")).rows,
+      readings: (await db.execute("SELECT * FROM mod_biometrics.reading ORDER BY id")).rows,
+      history: (
+        await db.execute(
+          `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
+             FROM mod_biometrics.reading_history ORDER BY history_id`,
+        )
+      ).rows,
+      goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
+      goalHistory: (
+        await db.execute(
+          `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
+             FROM mod_goals.goal_history ORDER BY history_id`,
+        )
+      ).rows,
+    });
+
+    const firstRows = await rows(first.db);
+    expect(firstRows.users).toHaveLength(5);
+    expect(firstRows.readings.length).toBeGreaterThan(500);
+    expect(firstRows.goals.length).toBeGreaterThan(0);
+    expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
+    expect(await rows(second.db)).toEqual(firstRows);
+  });
+
+  test("a different anchor moves every reading with it", async () => {
+    const { db } = await createTestDatabase();
+    await migrateModules(db, serverModules);
+    const later = new Date(ANCHOR.getTime() + 30 * DAY_MS);
+    await seedPersonas(db, { anchor: later, personas: [PersonaKey.Sparse] });
+
+    const { rows } = await db.execute("SELECT max(taken_at) AS latest FROM mod_biometrics.reading");
+    const latest = z.object({ latest: z.coerce.date() }).parse(rows[0]).latest;
+
+    expect(latest.getTime()).toBeGreaterThan(ANCHOR.getTime());
+    expect(latest.getTime()).toBeLessThanOrEqual(later.getTime());
+  });
+});
+
+describe("personaUserId", () => {
+  test("is the UUIDv5 of the persona key, stable across runs", () => {
+    expect(personaUserId(PersonaKey.New)).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(new Set(ALL_KEYS.map(personaUserId)).size).toBe(5);
+  });
+});

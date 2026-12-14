@@ -28,6 +28,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The storybook Vitest project runs every story in real Chromium.
+      - run: pnpm exec playwright install --with-deps chromium
+
       - run: pnpm check
 
       - name: File-size check on changed files

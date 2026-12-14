@@ -1,0 +1,20 @@
+# Local development Postgres. Integration tests read the image from here (Testcontainers).
+services:
+  postgres:
+    image: postgres:18.1-alpine
+    environment:
+      POSTGRES_USER: wellkin
+      POSTGRES_PASSWORD: wellkin
+      POSTGRES_DB: wellkin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wellkin -d wellkin"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres-data:

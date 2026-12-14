@@ -1,0 +1,20 @@
+{
+  "name": "@wellkin/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@wellkin/biometrics": "workspace:*",
+    "@wellkin/core": "workspace:*",
+    "@wellkin/dev-seed": "workspace:*",
+    "@wellkin/goals": "workspace:*",
+    "hono": "5.0.1"
+  },
+  "devDependencies": {
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,86 @@
+import { expect, userEvent } from "storybook/test";
+import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
+import preview from "../../../../../.storybook/preview.tsx";
+import { FormField } from "./form-field.tsx";
+
+const meta = preview.meta({
+  title: "Core/FormField",
+  component: FormField,
+  decorators: [withDemoText],
+  args: {
+    name: "value",
+    label: demo({ key: "demo.weight" }),
+    unit: "kg",
+    hint: demo({ key: "demo.weightHint" }),
+    inputMode: "decimal",
+  },
+});
+
+export const Default = meta.story({
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    await expect(input).toHaveAccessibleDescription("Your weight this morning.");
+    await expect(input).not.toBeInvalid();
+    await expect(canvas.getByText("kg")).toBeVisible();
+
+    await userEvent.click(canvas.getByText("Weight"));
+    await expect(input).toHaveFocus();
+    await userEvent.keyboard("82.4");
+    await expect(input).toHaveValue("82.4");
+  },
+});
+
+export const WithError = meta.story({
+  args: {
+    error: demo({ key: "demo.weightRange", values: { min: "20 kg", max: "400 kg" } }),
+    defaultValue: "4",
+  },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    await expect(input).toBeInvalid();
+    // The error is linked to the field, so a screen reader announces it with the hint.
+    await expect(input).toHaveAccessibleDescription(
+      "Your weight this morning. Enter a weight between 20 kg and 400 kg.",
+    );
+    // Never colour alone: the message is text, beside an icon.
+    const message = canvas.getByText("Enter a weight between 20 kg and 400 kg.");
+    await expect(message).toBeVisible();
+    await expect(message.closest("p")?.querySelector("svg")).not.toBeNull();
+  },
+});
+
+export const Disabled = meta.story({
+  args: { disabled: true, defaultValue: "82.4" },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    await expect(input).toBeDisabled();
+    await userEvent.type(input, "9", { pointerEventsCheck: 0 });
+    await expect(input).toHaveValue("82.4");
+  },
+});
+
+export const WithoutUnitOrHint = meta.story({
+  args: { unit: undefined, hint: undefined },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    await expect(input).not.toHaveAttribute("aria-describedby");
+    await expect(canvas.queryByText("kg")).toBeNull();
+  },
+});
+
+// 44px targets and the 12px text floor (spec #21), on every part of the field.
+export const TargetAndTextSize = meta.story({
+  args: { error: demo({ key: "demo.weightRange", values: { min: "20 kg", max: "400 kg" } }) },
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    await expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    for (const element of canvasElement.querySelectorAll("label, input, p, span")) {
+      await expect(Number.parseFloat(getComputedStyle(element).fontSize)).toBeGreaterThanOrEqual(
+        12,
+      );
+    }
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveStyle({ outlineStyle: "solid", outlineWidth: "2px" });
+  },
+});

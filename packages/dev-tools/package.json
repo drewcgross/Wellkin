@@ -1,0 +1,15 @@
+{
+  "name": "@wellkin/dev-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./marker": "./marker.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.7",
+    "@wellkin/core": "workspace:*",
+    "react": "19.3.1"
+  }
+}
