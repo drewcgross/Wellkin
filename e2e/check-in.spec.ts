@@ -9,7 +9,9 @@ test.describe("check-in", () => {
   test("a partly filled daily check-in records only what was filled in", async ({ page }) => {
     await page.goto("/biometrics");
     await biometricsTab(page, "Groups").click();
-    await expect(page.getByRole("heading", { level: 2, name: "Groups" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2, name: "Groups", exact: true }),
+    ).toBeVisible();
     const checkIns = page.getByRole("region", { name: "Check-ins" });
     await expect(checkIns.getByText("What I record together")).toBeVisible();
     await expect(checkIns.getByRole("heading", { level: 3 })).toHaveText([
