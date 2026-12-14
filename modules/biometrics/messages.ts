@@ -69,6 +69,14 @@ export const biometricsMessages = {
   "modules.biometrics.category.general-physiological": "General physiological",
   "modules.biometrics.category.derived": "Derived",
   "modules.biometrics.latest": "Latest, {date}",
+  "modules.biometrics.derived.unavailable": "Unavailable",
+  "modules.biometrics.derived.calculated":
+    "Calculated from the latest reading of each of these. It can't be recorded.",
+  "modules.biometrics.derived.inputs": "Calculated from",
+  "modules.biometrics.derived.input": "{measure}: {date}",
+  "modules.biometrics.derived.inputMissing": "{measure}: no readings yet",
+  "modules.biometrics.derived.needsInputs":
+    "Record a reading of each measure below to see this value.",
   "modules.biometrics.noReadings": "No readings yet",
   "modules.biometrics.card.noRecent": "No readings in the last 90 days",
   "modules.biometrics.overTime.title": "Over time",

@@ -4,6 +4,7 @@ import { type DescriptorOf, formatDate, quantityDisplay, sparklineWindow } from 
 import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
+import { isRecorded } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
@@ -30,7 +31,9 @@ export function BiometricsCard(_props: { userId: string }) {
     queries: [measuresQuery(client), prefsQuery(client)],
   });
   const measures = {
-    items: CARD_MEASURES.flatMap((id) => catalogue.items.filter((measure) => measure.id === id)),
+    items: CARD_MEASURES.flatMap((id) =>
+      catalogue.items.filter(isRecorded).filter((measure) => measure.id === id),
+    ),
   };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);

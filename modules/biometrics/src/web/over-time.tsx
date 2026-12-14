@@ -10,6 +10,7 @@ import {
 import {
   Button,
   ChartNoneInRange,
+  type ChartPoint,
   type ChartScale,
   ChartSummary,
   RangePicker,
@@ -19,7 +20,7 @@ import {
 } from "@wellkin/core/web";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure } from "./display.ts";
+import type { Measure, RecordedMeasure } from "./display.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 
@@ -27,7 +28,7 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 interface OverTimeProps {
-  measure: Measure;
+  measure: RecordedMeasure;
   prefs: Prefs;
 }
 
@@ -37,6 +38,20 @@ interface OverTimeProps {
  * there is no chart card, only a pointer to Quick log.
  */
 export function OverTime({ measure, prefs }: OverTimeProps) {
+  const latest = useQuery(latestReadingQuery(useClient(), measure.id));
+  return <OverTimeChart measure={measure} prefs={prefs} latest={latest.data} />;
+}
+
+interface OverTimeChartProps {
+  /** Recorded or derived: a derived measure's points come from its metric just the same. */
+  measure: Measure;
+  prefs: Prefs;
+  /** The latest point, `null` before there is one, `undefined` while it loads. */
+  latest: ChartPoint | null | undefined;
+}
+
+/** The "Over time" card of any measure, given its latest point. */
+export function OverTimeChart({ measure, prefs, latest }: OverTimeChartProps) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const titleId = useId();
@@ -44,15 +59,14 @@ export function OverTime({ measure, prefs }: OverTimeProps) {
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
   const now = useClock().now();
   const span = rangeWindow(range, now, prefs.timeZone);
-  const latest = useQuery(latestReadingQuery(client, measure.id));
   const points = useQuery({
     ...metricValuesQuery(client, measure.id, span.from?.toISOString()),
-    enabled: Boolean(latest.data),
+    enabled: Boolean(latest),
   });
 
   // The latest reading decides whether there is a chart at all; until it loads, show nothing.
-  if (latest.data === undefined) return null;
-  if (latest.data === null) {
+  if (latest === undefined) return null;
+  if (latest === null) {
     return <p className="text-text-muted">{say({ key: "modules.biometrics.overTime.empty" })}</p>;
   }
 
@@ -87,12 +101,7 @@ export function OverTime({ measure, prefs }: OverTimeProps) {
         </div>
       ) : points.data === undefined ? null : points.data.length === 0 ? (
         range !== "All" && (
-          <ChartNoneInRange
-            range={range}
-            latest={latest.data}
-            scale={scale}
-            timeZone={prefs.timeZone}
-          />
+          <ChartNoneInRange range={range} latest={latest} scale={scale} timeZone={prefs.timeZone} />
         )
       ) : (
         <>

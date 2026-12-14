@@ -7,6 +7,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
+import { isRecorded } from "./display.ts";
 import { edgeReadings, measureList, readingOf, seedReadingOutputs } from "../../seed.ts";
 import { ReadingsByDay } from "./readings-by-day.tsx";
 
@@ -21,7 +22,9 @@ const listBody = z.object({
 // Kathmandu (UTC+5:45, no DST) puts 20:00 UTC on the next calendar day.
 const prefs = { unitSystem: "metric", timeZone: "Asia/Kathmandu" } as const;
 const weight = (() => {
-  const measure = measureList().items.find(({ id }) => id === "weight");
+  const measure = measureList()
+    .items.filter(isRecorded)
+    .find(({ id }) => id === "weight");
   if (!measure) throw new Error("The catalogue has no weight measure");
   return measure;
 })();

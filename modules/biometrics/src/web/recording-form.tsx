@@ -15,7 +15,7 @@ import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { CollectedAtFields } from "./collected-at-fields.tsx";
-import type { Measure } from "./display.ts";
+import { isRecorded, type Measure } from "./display.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import {
   checkDraft,
@@ -35,7 +35,7 @@ export type Recording = Capabilities["modules.biometrics.recordReadings"]["outpu
 export interface RecordingFormProps {
   /** The form's heading: "New recording", or later a check-in's name. */
   title: string;
-  /** The measures the user can add. */
+  /** The measures the user can add; derived ones among them are left out, as they can't be. */
   measures: readonly Measure[];
   /** The measures the form starts with (a check-in's); the user can still add and remove. */
   initial?: readonly Measure["id"][];
@@ -52,11 +52,12 @@ export interface RecordingFormProps {
  */
 export function RecordingForm({
   title,
-  measures,
+  measures: catalogue,
   initial = [],
   prefs,
   onRecorded,
 }: RecordingFormProps) {
+  const measures = catalogue.filter(isRecorded);
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const client = useClient();

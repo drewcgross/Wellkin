@@ -5,7 +5,8 @@ import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { Link, Navigate, NavLink, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { DerivedDetail, DerivedSummary } from "./derived-value.tsx";
+import { isDerived, isRecorded, type Measure } from "./display.ts";
 import { LatestReading, LatestSummary } from "./latest-reading.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import { OverTime } from "./over-time.tsx";
@@ -18,6 +19,7 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 /**
  * Biometrics master-detail at `/biometrics/:measure` (spec #21 "UI shell and screens"): the
  * measure list, with the selected measure's detail beside it, and the Record action (spec #51).
+ * A derived measure's detail is its calculated value instead of readings.
  * `/biometrics` opens the first measure.
  */
 export function BiometricsPage() {
@@ -80,7 +82,13 @@ export function BiometricsPage() {
                             <span className={isActive ? "font-bold" : undefined}>
                               {text({ key: measure.nameKey })}
                             </span>
-                            <LatestSummary measure={measure} prefs={prefs} />
+                            {isRecorded(measure) ? (
+                              <LatestSummary measure={measure} prefs={prefs} />
+                            ) : (
+                              isDerived(measure) && (
+                                <DerivedSummary measure={measure} prefs={prefs} />
+                              )
+                            )}
                           </>
                         )}
                       </NavLink>
@@ -96,12 +104,25 @@ export function BiometricsPage() {
                   <h2 id="measure-detail" className="text-2xl">
                     {text({ key: active.nameKey })}
                   </h2>
-                  <LatestReading measure={active} prefs={prefs} />
-                  {/* Keyed so switching measure starts a fresh draft. */}
-                  <QuickLog key={active.id} measure={active} prefs={prefs} />
-                  {/* Keyed so switching measure resets the range to 3M. */}
-                  <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
-                  <ReadingsByDay measure={active} prefs={prefs} />
+                  {isRecorded(active) ? (
+                    <>
+                      <LatestReading measure={active} prefs={prefs} />
+                      {/* Keyed so switching measure starts a fresh draft. */}
+                      <QuickLog key={active.id} measure={active} prefs={prefs} />
+                      {/* Keyed so switching measure resets the range to 3M. */}
+                      <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
+                      <ReadingsByDay measure={active} prefs={prefs} />
+                    </>
+                  ) : (
+                    isDerived(active) && (
+                      <DerivedDetail
+                        key={active.id}
+                        measure={active}
+                        prefs={prefs}
+                        measures={measures}
+                      />
+                    )
+                  )}
                 </section>
               )}
             </div>

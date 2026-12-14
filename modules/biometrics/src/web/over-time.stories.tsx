@@ -7,6 +7,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
+import { isRecorded } from "./display.ts";
 import { measureList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
 import { OverTime } from "./over-time.tsx";
 
@@ -15,7 +16,9 @@ const metricBody = z.object({ metricId: z.string(), from: z.string().optional() 
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 const weight = (() => {
-  const found = measureList().items.find(({ id }) => id === "weight");
+  const found = measureList()
+    .items.filter(isRecorded)
+    .find(({ id }) => id === "weight");
   if (!found) throw new Error("The catalogue has no weight measure");
   return found;
 })();
