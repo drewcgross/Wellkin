@@ -4,9 +4,9 @@ import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client"
 type GoalPage = Capabilities["modules.goals.listGoals"]["output"];
 
 /**
- * How many of the user's active goals use a measure's metric and are available now, so would
- * become unavailable if its definition changed (spec #51 story 21). Read through Goals' own
- * capability, matched on the metric id: Biometrics knows nothing of Goals beyond that.
+ * How many of the user's active goals use a measure's metric and are available now, so would become
+ * unavailable if its definition changed. Read through Goals' own capability, matched on the metric
+ * id: Biometrics knows nothing of Goals beyond that.
  */
 export const goalsUsingQuery = (client: WellkinClient, measure: string) =>
   queryOptions({

@@ -3,8 +3,8 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { biometricsServer } from "../../server.ts";
 
-// The standard subjective measures (spec #51): whole numbers on a 0–10 scale, entered and stored
-// in the unit `scale:0-10`. Now is 2026-03-01T09:30:00Z.
+// The standard subjective measures: whole numbers on a 0–10 scale, entered and stored in the unit
+// `scale:0-10`. Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
 const RECORD = "modules.biometrics.recordReadings";

@@ -69,9 +69,9 @@ function WithCheckIn({
 }
 
 /**
- * Performs a check-in at `/biometrics/check-ins/:checkIn` (spec #51): the shared recording form,
- * pre-filled with the check-in's measures. Blank values are not recorded, so a partly filled
- * check-in is one recording of what was filled in; the check-in itself is not part of it.
+ * Performs a check-in at `/biometrics/check-ins/:checkIn`: the shared recording form, pre-filled
+ * with the check-in's measures. Blank values are not recorded, so a partly filled check-in is one
+ * recording of what was filled in; the check-in itself is not part of it.
  */
 export function CheckInPage() {
   const text = useText();

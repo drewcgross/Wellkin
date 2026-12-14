@@ -36,9 +36,9 @@ type CustomQuantities = { [D in CustomDimension]: QuantitySpec<D> };
 
 /**
  * Every dimension a custom quantity measure can have, a unitless count among them. Precision and
- * chart spans follow the standard measures of the same dimension. Limits are broad sanity bounds
- * (spec #51 "Value types, units and validation"): they reject only values no measure of the
- * dimension could take, never unusual ones. Users cannot set limits.
+ * chart spans follow the standard measures of the same dimension. Limits are broad sanity bounds:
+ * they reject only values no measure of the dimension could take, never unusual ones. Users
+ * cannot set limits.
  */
 export const CUSTOM_QUANTITIES: CustomQuantities = {
   mass: {
@@ -103,7 +103,7 @@ export const CUSTOM_QUANTITIES: CustomQuantities = {
     canonicalUnit: "count",
     // A count is of whole things, so its values are whole numbers (core's `isWholeUnit`).
     precision: { count: 1 },
-    // Never negative (spec #51); the upper bound only rejects the absurd.
+    // Never negative; the upper bound only rejects the absurd.
     limits: { min: 0, max: 1_000_000_000 },
     minChartSpan: 5,
   },

@@ -14,7 +14,7 @@ export type ValueRule = (typeof ValueRule)[keyof typeof ValueRule];
 
 /**
  * Whether values in `unit` are whole numbers: a bounded scale has no points between its own, and
- * a count is of whole things (spec #51 is silent; a unitless count of fractions means nothing).
+ * a count is of whole things (a unitless count of fractions means nothing).
  */
 export const isWholeUnit = (unit: string): boolean => isScaleUnit(unit) || unit === "count";
 

@@ -11,7 +11,7 @@ import { type AnyDerivedMeasure, derivedSeries, type InputReading } from "../der
 import { measureDefinition, reading, recording } from "./schema.ts";
 
 // Reads a derived measure's inputs: the user's live readings under each input's current
-// definition, by when their recordings were collected (spec #51 "Derived measures").
+// definition, by when their recordings were collected.
 
 interface Window {
   /** Collected at or after. */

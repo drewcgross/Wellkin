@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Requirements §4 scenario 6 (spec #51 "Derived measures"): a derived value is unavailable while
-// an input is missing, appears with its inputs' dates once they exist, and can be a goal. Sam
-// Sparse has weights and waists but no height, and no other spec records one for Sam.
+// A derived value is unavailable while an input is missing, appears with its inputs' dates once
+// they exist, and can be a goal. Sam Sparse has weights and waists but no height, and no other spec
+// records one for Sam.
 test.describe("derived measure", () => {
   test("BMI is unavailable without a height, then calculated, and usable in a goal", async ({
     page,

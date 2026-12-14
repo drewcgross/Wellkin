@@ -1,5 +1,5 @@
-// How many of each thing a user may keep (spec #51), shared by the server that enforces the
-// limits and the web that names them when a create reaches one.
+// How many of each thing a user may keep, shared by the server that enforces the limits and the web
+// that names them when a create reaches one.
 
 /** A user makes at most this many custom measures, so reading all of theirs needs no paging. */
 export const MAX_CUSTOM_MEASURES = 100;

@@ -20,8 +20,7 @@ interface RecordingHistoryProps {
 
 /**
  * The user's recordings, newest collected first, each with its time, note and readings, with "Show
- * earlier recordings" paging older ones in (spec #51 "Recording history"). Edit opens a
- * recording's form in place, one at a time.
+ * earlier recordings" paging older ones in. Edit opens a recording's form in place, one at a time.
  */
 export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
   const text = useText();

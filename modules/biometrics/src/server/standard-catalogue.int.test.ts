@@ -10,7 +10,7 @@ const RECORD = "modules.biometrics.recordReadings";
 const METRIC_VALUES = "modules.biometrics.metricValues";
 const TAKEN_AT = "2026-03-01T07:15:00.000Z";
 
-// The quantities spec #51 adds to the catalogue (requirements BIO-002), with a typical value each.
+// The quantities beyond weight, body fat and waist, with a typical value each.
 const ADDED: [measure: string, value: number, unit: string][] = [
   ["height", 178, "cm"],
   ["neck", 38, "cm"],

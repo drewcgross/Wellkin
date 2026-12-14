@@ -11,8 +11,8 @@ import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
-// The card stays as spec #21 made it (spec #51 "UI"): these measures, in this order. Which
-// measures a user sees on Home is the configurable dashboard's to decide (BIO-015).
+// These measures, in this order, however the catalogue grows: which measures a user sees on
+// Home is for a configurable dashboard to decide.
 const CARD_MEASURES = ["weight", "body-fat", "waist"];
 
 /**

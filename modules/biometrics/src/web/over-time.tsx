@@ -36,10 +36,10 @@ interface OverTimeProps {
 }
 
 /**
- * The measure detail's "Over time" chart (spec #21 "Charting"): a range picker that opens on 3M
- * and is never persisted, core's chart and its visible text summary. It charts only readings under
- * the measure's current definition, and says so when there are earlier ones (spec #51). Before the
- * first reading there is no chart card, only a pointer to Quick log.
+ * The measure detail's "Over time" chart (spec #21 "Charting"): a range picker that opens on 3M and
+ * is never persisted, core's chart and its visible text summary. It charts only readings under the
+ * measure's current definition, and says so when there are earlier ones. Before the first reading
+ * there is no chart card, only a pointer to Quick log.
  */
 export function OverTime({ measure, prefs }: OverTimeProps) {
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));

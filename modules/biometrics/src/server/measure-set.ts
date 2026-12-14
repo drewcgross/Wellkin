@@ -9,7 +9,7 @@ import type { checkIn, trackingGroup } from "./schema.ts";
 
 // What check-ins and tracking groups share: each is a user's named, ordered set of measures, kept
 // in the user's order, versioned, soft-deleted and capped per user. They stay separate tables and
-// capabilities, and neither reads the other: they are independent (spec #51, BIO-014).
+// capabilities, and neither reads the other: they are independent.
 
 type SetTable = typeof checkIn | typeof trackingGroup;
 type SetRow<T extends SetTable> = T["$inferSelect"];

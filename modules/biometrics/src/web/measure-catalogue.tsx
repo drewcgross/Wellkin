@@ -37,10 +37,10 @@ export interface MeasureCatalogueProps {
 }
 
 /**
- * The measure list as a catalogue browser (spec #51, BIO-001): search by name and description, and
- * filters by category, origin, whether the user has readings and tracking group, all combinable
- * and clearable. A tracking group lists its members in the group's order.
- * Every measure is listed alike: nothing suggests one is recommended or expected.
+ * The measure list as a catalogue browser: search by name and description, and filters by category,
+ * origin, whether the user has readings and tracking group, all combinable and clearable. A
+ * tracking group lists its members in the group's order. Every measure is listed alike: nothing
+ * suggests one is recommended or expected.
  */
 export function MeasureCatalogue({ measures, groups, prefs }: MeasureCatalogueProps) {
   const text = useText();

@@ -52,7 +52,6 @@ describe("the measure catalogue", () => {
     }
   });
 
-  // The agreed starting catalogue (requirements BIO-002), in its order.
   test("holds the standard quantities by category, in their canonical units", () => {
     expect(byCategory(MeasureCategory.General)).toEqual(["weight kg", "height cm"]);
     expect(byCategory(MeasureCategory.BodyCircumference)).toEqual([

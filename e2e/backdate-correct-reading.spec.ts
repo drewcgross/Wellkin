@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// Requirements §4 scenario 4: a backdated entry, a corrected value and a removed duplicate leave
-// the latest value accurate. (Each change's history is covered by the capabilities' tests.)
+// A backdated entry, a corrected value and a removed duplicate leave the latest value accurate.
+// (Each change's history is covered by the capabilities' tests.)
 test.describe("backdated entry and correction", () => {
   test("an earlier reading, a corrected value and a removed duplicate keep the latest accurate", async ({
     page,

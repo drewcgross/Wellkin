@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Requirements §4 scenario 3, review part: a recording is reviewed later in recording history and
-// corrected there, and the correction shows wherever the reading does. Other specs share Nova's
-// data, so this one finds its recording by its note and removes it at the end.
+// A recording is reviewed later in recording history and corrected there, and the correction shows
+// wherever the reading does. Other specs share Nova's data, so this one finds its recording by its
+// note and removes it at the end.
 test.describe("recording history", () => {
   test("a recording is reviewed, corrected and removed from recording history", async ({
     page,

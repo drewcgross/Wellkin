@@ -12,7 +12,7 @@ import { RecordingHistory } from "./recording-history.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
-/** Recording history at `/biometrics/recordings` (spec #51 "UI"). */
+/** Recording history at `/biometrics/recordings`. */
 export function RecordingsPage() {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);

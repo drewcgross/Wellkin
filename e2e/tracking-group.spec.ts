@@ -2,8 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Requirements §4 scenario 5, without the dashboard card (out of scope, BIO-015): a user
-// configures a tracking group and filters the measure list by it. Specs share one seeded
+// A user configures a tracking group and filters the measure list by it. Specs share one seeded
 // database, so the group's name is this run's own.
 test.describe("tracking group", () => {
   test("create a group, then filter the measure list by it in the group's order", async ({

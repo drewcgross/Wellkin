@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Spec #51 #57: the measures the expanded catalogue adds are recorded, charted, shown in the
-// user's unit system and offered in Goals like the original three.
+// The measures the expanded catalogue adds are recorded, charted, shown in the user's unit system
+// and offered in Goals like the original three.
 test.describe("expanded standard catalogue", () => {
   test("blood pressure is two measures, each recorded and charted on its own", async ({ page }) => {
     await page.goto("/biometrics/systolic-blood-pressure");

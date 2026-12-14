@@ -20,8 +20,8 @@ const linkClass =
 const secondaryLink = `border-border-strong text-text hover:bg-selected/50 border ${linkClass}`;
 
 /**
- * The user's tracking groups at `/biometrics/tracking-groups` (spec #51 "Tracking groups"):
- * create, edit, reorder and delete them. Tracking groups organise review only; they never ask for readings.
+ * The user's tracking groups at `/biometrics/tracking-groups`: create, edit, reorder and delete
+ * them. Tracking groups organise review only; they never ask for readings.
  */
 export function TrackingGroupsPage() {
   const text = useText();

@@ -1,6 +1,6 @@
-// The rules a custom measure's name and description keep (spec #51 "Custom measures"), shared by
-// the capabilities that enforce them and the form that checks them before a round trip. Lengths
-// are in characters (code points), not UTF-16 units.
+// The rules a custom measure's name and description keep, shared by the capabilities that enforce
+// them and the form that checks them before a round trip. Lengths are in characters (code points),
+// not UTF-16 units.
 
 export const MEASURE_NAME_MAX_LENGTH = 80;
 export const MEASURE_DESCRIPTION_MAX_LENGTH = 500;

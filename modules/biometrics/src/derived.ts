@@ -8,8 +8,8 @@ import {
   MeasureOrigin,
 } from "./catalogue.ts";
 
-// Derived measures (glossary; spec #51 "Derived measures"): calculated on demand from other
-// measures' readings, never stored and never recorded. There is no health classification.
+// Derived measures (glossary): calculated on demand from other measures' readings, never stored and
+// never recorded. There is no health classification.
 
 export type DerivedMeasureId = "bmi" | "waist-to-height" | "waist-to-hip";
 
@@ -49,8 +49,8 @@ const at = (values: readonly number[], index: number): number => {
 };
 
 /**
- * The derived measures (requirements BIO-002, BIO-017). Inputs' limits keep every divisor
- * positive, so a value always exists once every input has a reading.
+ * The derived measures. Inputs' limits keep every divisor positive, so a value always exists once
+ * every input has a reading.
  */
 export const DERIVED_MEASURES: readonly AnyDerivedMeasure[] = [
   derivedMeasure({
@@ -183,7 +183,7 @@ function valueOf(
   const used: { measure: MeasureId; reading: InputReading }[] = [];
   for (const [index, input] of measure.inputs.entries()) {
     const reading = latest[index];
-    // Missing input information is never assumed: no value, rather than zero (BIO-017).
+    // Missing input information is never assumed: no value, rather than zero.
     if (!reading) return undefined;
     used.push({ measure: input, reading });
   }

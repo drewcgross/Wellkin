@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Requirements §4 scenario 2, scale part: a user makes a bounded scale of their own, records it,
-// sets a goal on it, then changes its bounds. Readings keep the scale they were rated on, the
-// chart says earlier readings exist, and the goal becomes unavailable after a warning. Custom
-// measures cannot be deleted and specs share Nova's data, so no other spec uses this one.
+// A user makes a bounded scale of their own, records it, sets a goal on it, then changes its
+// bounds. Readings keep the scale they were rated on, the chart says earlier readings exist, and
+// the goal becomes unavailable after a warning. Custom measures cannot be deleted and specs share
+// Nova's data, so no other spec uses this one.
 test.describe("custom scale", () => {
   test("create a bounded scale, record it, set a goal and change its bounds", async ({ page }) => {
     await page.goto("/biometrics/measures/new");

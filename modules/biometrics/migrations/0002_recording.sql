@@ -37,7 +37,7 @@ ALTER TABLE "mod_biometrics"."reading" ADD COLUMN "definition_id" uuid;--> state
 ALTER TABLE "mod_biometrics"."recording" ADD CONSTRAINT "recording_user_id_core_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "core"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 SELECT core.enable_history('mod_biometrics', 'measure_definition');--> statement-breakpoint
 SELECT core.enable_history('mod_biometrics', 'recording');--> statement-breakpoint
--- Hand-written data migration (spec #51, ADR 0007), attributed in history to this migration.
+-- Hand-written data migration (ADR 0007), attributed in history to this migration.
 SELECT
 	set_config('wellkin.principal_kind', 'system', true),
 	set_config('wellkin.principal_id', 'migration:mod_biometrics/0002_recording', true),

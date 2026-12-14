@@ -20,8 +20,8 @@ export interface CheckInEditorProps {
 }
 
 /**
- * Creates a check-in or changes one's name and members (spec #51 "Check-ins"). A provided
- * check-in keeps its translated name unless the user types a different one.
+ * Creates a check-in or changes one's name and members. A provided check-in keeps its translated
+ * name unless the user types a different one.
  */
 export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps) {
   const text = useText();

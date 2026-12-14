@@ -62,10 +62,9 @@ export interface RecordingEditorProps {
 }
 
 /**
- * A recording's inline edit form (spec #51 "Recording history"): its date, time and note, and each
- * reading's value in the user's unit. Each part is saved against the version shown, and only
- * changed parts are sent. A reading is removed on its own, after a confirm; removing the last one
- * removes the recording. Esc cancels.
+ * A recording's inline edit form: its date, time and note, and each reading's value in the user's
+ * unit. Each part is saved against the version shown, and only changed parts are sent. A reading is
+ * removed on its own, after a confirm; removing the last one removes the recording. Esc cancels.
  */
 export function RecordingEditor({
   recording,

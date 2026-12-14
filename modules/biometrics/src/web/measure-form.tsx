@@ -50,12 +50,11 @@ export interface MeasureFormProps {
 }
 
 /**
- * Create or edit a custom measure (spec #51 "Custom measures"): a name, one description and how
- * it is assessed, a quantity of one dimension or a scale. A quantity's dimension never changes,
- * so editing shows it fixed; a scale's bounds and end labels can change. New bounds start a new
- * definition, so the form says what that means and, when a goal uses the measure, warns before
- * saving. Saved only once the server confirms; a retry of a create reuses its id, so it is
- * stored once.
+ * Create or edit a custom measure: a name, one description and how it is assessed, a quantity of
+ * one dimension or a scale. A quantity's dimension never changes, so editing shows it fixed; a
+ * scale's bounds and end labels can change. New bounds start a new definition, so the form says
+ * what that means and, when a goal uses the measure, warns before saving. Saved only once the
+ * server confirms; a retry of a create reuses its id, so it is stored once.
  */
 export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
   const text = useText();

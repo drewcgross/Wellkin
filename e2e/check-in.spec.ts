@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Requirements §4 scenarios 3 and 7: a user configures the daily check-in, records only some of
-// its measures with one note, and reviews the recording later; nothing is ever due or missed.
-// Other specs share Nova's measures, so this one finds its readings by their note.
+// A user configures the daily check-in, records only some of its measures with one note, and
+// reviews the recording later; nothing is ever due or missed. Other specs share Nova's measures, so
+// this one finds its readings by their note.
 test.describe("check-in", () => {
   test("a partly filled daily check-in records only what was filled in", async ({ page }) => {
     await page.goto("/biometrics");

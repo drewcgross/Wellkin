@@ -1,8 +1,8 @@
 import type { Unit } from "./dimension.ts";
 
-// Bounded scales (spec #51): whole numbers from `min` to `max` inclusive (pain, 0–10). A scale's
-// values have no dimension; their unit names the bounds, so values on different scales never
-// compare or convert.
+// Bounded scales: whole numbers from `min` to `max` inclusive (pain, 0–10). A scale's values have
+// no dimension; their unit names the bounds, so values on different scales never compare or
+// convert.
 
 export interface ScaleBounds {
   min: number;

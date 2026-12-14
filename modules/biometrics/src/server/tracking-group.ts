@@ -6,7 +6,7 @@ import { trackingGroup } from "./schema.ts";
 
 // What the tracking-group capabilities share: their output. How a user's tracking groups are
 // found and changed is shared with check-ins (`measure-set.ts`), but nothing here touches
-// check-ins: the two are independent (spec #51, BIO-014).
+// check-ins: the two are independent.
 
 export type TrackingGroupRow = typeof trackingGroup.$inferSelect;
 

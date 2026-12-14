@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { createGoalsTestKit, valueOf } from "./testing/goals-test-kit.ts";
 
-// Goals on a scale metric (spec #51): values are whole numbers from min to max, in the unit
+// Goals on a scale metric: values are whole numbers from min to max, in the unit
 // `scale:<min>-<max>`. Now is 2026-03-01T09:30:00Z.
 const { ctx, scale } = await createGoalsTestKit();
 

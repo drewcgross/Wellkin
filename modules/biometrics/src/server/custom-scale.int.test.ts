@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { biometricsServer } from "../../server.ts";
 
-// Custom scale measures (spec #51 "Custom measures", BIO-005). Now is 2026-03-01T09:30:00Z.
+// Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
 const CREATE = "modules.biometrics.createMeasure";

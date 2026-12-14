@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Spec #51 "Recording": several measures recorded together as one recording, with one note;
-// a blank value is not recorded. (Other specs share Nova's measures, so this one asserts only
-// on the values it records.)
+// Several measures recorded together as one recording, with one note; a blank value is not
+// recorded. (Other specs share Nova's measures, so this one asserts only on the values it records.)
 test.describe("record several measures", () => {
   test("filled-in values are recorded together and each becomes its measure's latest", async ({
     page,

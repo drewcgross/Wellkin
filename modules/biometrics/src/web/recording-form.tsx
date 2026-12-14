@@ -45,10 +45,9 @@ export interface RecordingFormProps {
 }
 
 /**
- * The shared recording form (spec #51 "Recording form"): any measures, a value for each in the
- * user's unit, one collection time (now unless set) and one optional note, recorded together as
- * one recording. Blank values are not recorded. Saved only once the server confirms; a retry
- * reuses its ids, so it is stored once.
+ * The shared recording form: any measures, a value for each in the user's unit, one collection time
+ * (now unless set) and one optional note, recorded together as one recording. Blank values are not
+ * recorded. Saved only once the server confirms; a retry reuses its ids, so it is stored once.
  */
 export function RecordingForm({
   title,

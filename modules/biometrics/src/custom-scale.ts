@@ -1,7 +1,7 @@
 import type { ScaleBounds } from "@wellkin/core";
 
-// The rules a custom scale's definition keeps (spec #51 "Custom measures"), shared by the
-// capabilities that enforce them and the form that checks them before a round trip.
+// The rules a custom scale's definition keeps, shared by the capabilities that enforce them and the
+// form that checks them before a round trip.
 
 export const SCALE_LABEL_MAX_LENGTH = 40;
 

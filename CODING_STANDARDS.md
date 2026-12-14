@@ -21,6 +21,8 @@ const KILOGRAMS_PER_POUND = 0.45359237;
 
 Name and extract until a comment is unnecessary. Comments carry constraints, decisions, or behaviour the code cannot express; document public contracts, preconditions, units, and side effects. Comments that restate the code go stale.
 
+When a comment is needed, it stands on its own. It cites a source only when the source adds lasting value, and only one a reader can open: an issue, an ADR, a glossary term. Names, test titles and comments describe behaviour, not the ticket or spec that asked for it. `pnpm refs` rejects citations of documents outside the repo.
+
 ### Introduce abstractions deliberately
 
 ```ts
@@ -180,6 +182,24 @@ await ctx.invoke("modules.biometrics.deleteReading", { id: recorded.readings[0].
 ```
 
 Arrange and assert through capabilities and public entrypoints. When state must be built directly, use module-owned seed builders. Never widen a production interface just for tests.
+
+### Test a path across all the data it handles
+
+```ts
+test("Long history has readings of every recordable measure", async () => { /* … */ });
+// not: test("Long history has readings of every measure spec #51 adds", …)
+```
+
+Derive the inputs from the authoritative source (the catalogue, the registry), not the subset one change added. One test then covers what later changes add, and its title stays true.
+
+### A fixture value says why it was chosen
+
+```ts
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
+const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
+```
+
+A value picked to expose an edge (a timezone, an instant, a PRNG seed) is a shared, named fixture whose definition states the edge. Lint enforces it for story timezones.
 
 ### A defect fix preserves the knowledge gained
 

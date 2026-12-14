@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, type Locator, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Requirements §4 scenario 2, quantity part: a user makes a measure of their own, records it and
-// reviews its history like any other, and adds it to a check-in and a tracking group. Custom
-// measures cannot be deleted and specs share Nova's data, so no other spec makes or looks for one.
+// A user makes a measure of their own, records it and reviews its history like any other, and adds
+// it to a check-in and a tracking group. Custom measures cannot be deleted and specs share Nova's
+// data, so no other spec makes or looks for one.
 test.describe("custom measure", () => {
   test("create a custom measure, record it, rename it, then check in and group with it", async ({
     page,

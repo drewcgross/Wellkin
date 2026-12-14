@@ -2,8 +2,8 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { biometricsServer } from "../../server.ts";
 
-// Custom measures work like standard ones everywhere (spec #51, BIO-005), and only for their owner.
-// Now is 2026-03-01T09:30:00Z.
+// Custom measures work like standard ones everywhere, and only for their owner. Now is
+// 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
 const RECORD = "modules.biometrics.recordReadings";

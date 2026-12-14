@@ -11,8 +11,8 @@ import { type CustomAssessment, customUnit } from "../custom-measure.ts";
 import { isRecordable } from "../derived.ts";
 import { TOO_MANY } from "../limits.ts";
 
-// The Biometrics rules a recording and its readings must keep (spec #21 "Rules", spec #51). Each
-// broken rule is reported on the input field it concerns, as a `rule_violation` the UI shows inline.
+// The Biometrics rules a recording and its readings must keep (spec #21 "Rules"). Each broken rule
+// is reported on the input field it concerns, as a `rule_violation` the UI shows inline.
 
 export const ReadingRule = {
   OutsideLimits: ValueRule.OutsideLimits,

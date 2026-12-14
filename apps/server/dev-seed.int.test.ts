@@ -123,21 +123,24 @@ describe("seedPersonas", () => {
     expect(Math.max(...[...perDay.values()].map((day) => day.length))).toBeGreaterThanOrEqual(2);
     expect(longestGap).toBeGreaterThan(14 * DAY_MS);
     expect(weights.some((item) => item.version > 1)).toBe(true);
-    expect((await readingsOf(PersonaKey.LongHistory, "body-fat")).length).toBeGreaterThan(50);
-    expect((await readingsOf(PersonaKey.LongHistory, "waist")).length).toBeGreaterThan(20);
   });
 
-  test("Long history has readings of every measure spec #51 adds, height once", async () => {
-    const added = MEASURES.filter((id) => !["weight", "body-fat", "waist"].includes(id));
+  test("Long history has readings of every recordable measure, height once", async () => {
+    // Height is taken once, body fat and waist for three years, the rest for the last six months.
+    const fewest = new Map([
+      ["height", 1],
+      ["body-fat", 51],
+      ["waist", 21],
+    ]);
     const counts = await Promise.all(
-      added.map(async (measure) => ({
+      MEASURES.map(async (measure) => ({
         measure,
         count: (await readingsOf(PersonaKey.LongHistory, measure)).length,
       })),
     );
 
     for (const { measure, count } of counts) {
-      expect({ measure, enough: count >= (measure === "height" ? 1 : 5) }).toEqual({
+      expect({ measure, enough: count >= (fewest.get(measure) ?? 5) }).toEqual({
         measure,
         enough: true,
       });

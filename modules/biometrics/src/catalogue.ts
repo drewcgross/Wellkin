@@ -16,8 +16,8 @@ export interface Limits {
 }
 
 /**
- * A standard measure's fixed category (spec #51 "Measures and definitions"), in catalogue order.
- * Each has a name message `modules.biometrics.category.<category>`.
+ * A standard measure's fixed category, in catalogue order. Each has a name message
+ * `modules.biometrics.category.<category>`.
  */
 export const MeasureCategory = {
   General: "general",
@@ -141,10 +141,10 @@ function subjective<const Id extends SubjectiveId>(
 }
 
 /**
- * The measure catalogue (requirements BIO-002): code-defined and fixed, grouped by category in
- * category order. Weight leads, so the biometrics page still opens on it. Adding a measure is one
- * entry here plus its name and description messages; no schema migration and no UI code. Limits
- * reject only impossible values, never unusual ones.
+ * The measure catalogue: code-defined and fixed, grouped by category in category order. Weight
+ * leads, so the biometrics page still opens on it. Adding a measure is one entry here plus its name
+ * and description messages; no schema migration and no UI code. Limits reject only impossible
+ * values, never unusual ones.
  */
 export const MEASURES = [
   measure({

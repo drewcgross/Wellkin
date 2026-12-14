@@ -70,10 +70,10 @@ export interface ReadingEditorProps {
 
 /**
  * A reading's inline edit form (spec #21 stories 36-39): value in the user's unit, date, time and
- * note. The value corrects the reading; the date, time and note correct its recording (spec #51).
- * Each is saved against the version shown, so a stale edit never overwrites newer data. Only
- * changed fields are sent, so the note or time of a reading now outside the limits can still be
- * edited. Esc cancels. Delete asks first; there is no undo.
+ * note. The value corrects the reading; the date, time and note correct its recording. Each is
+ * saved against the version shown, so a stale edit never overwrites newer data. Only changed fields
+ * are sent, so the note or time of a reading now outside the limits can still be edited. Esc
+ * cancels. Delete asks first; there is no undo.
  */
 export function ReadingEditor({
   reading,

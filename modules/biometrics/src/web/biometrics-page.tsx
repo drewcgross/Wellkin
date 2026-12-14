@@ -19,10 +19,10 @@ import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
- * Biometrics master-detail at `/biometrics/:measure` (spec #21 "UI shell and screens"): the
- * measure catalogue, with the selected measure's detail beside it, and the Record action (spec #51).
- * A derived measure's detail is its calculated value instead of readings.
- * `/biometrics` opens the first measure.
+ * Biometrics master-detail at `/biometrics/:measure` (spec #21 "UI shell and screens"): the measure
+ * catalogue, with the selected measure's detail beside it, and the Record action. A derived
+ * measure's detail is its calculated value instead of readings. `/biometrics` opens the first
+ * measure.
  */
 export function BiometricsPage() {
   const text = useText();

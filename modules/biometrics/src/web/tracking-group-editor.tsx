@@ -19,7 +19,7 @@ export interface TrackingGroupEditorProps {
   onSaved: (group: TrackingGroup) => void;
 }
 
-/** Creates a tracking group or changes one's name and members (spec #51 "Tracking groups"). */
+/** Creates a tracking group or changes one's name and members. */
 export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupEditorProps) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);

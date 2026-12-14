@@ -10,8 +10,8 @@ export type CustomAssessment =
   | { quantity: null; scale: CustomScale };
 
 /**
- * A measure a user made (ADR 0007, spec #51 "Custom measures"). Its name and description are the
- * user's own text, shown as typed and never translated.
+ * A measure a user made (ADR 0007). Its name and description are the user's own text, shown as
+ * typed and never translated.
  */
 export type CustomMeasure = {
   /** A UUID. */

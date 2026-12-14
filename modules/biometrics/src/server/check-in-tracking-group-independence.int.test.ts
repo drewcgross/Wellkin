@@ -4,7 +4,7 @@ import { z } from "zod";
 import { biometricsServer } from "../../server.ts";
 
 // Check-ins and tracking groups both name measures, but neither's members constrain or change the
-// other's (spec #51, BIO-014).
+// other's.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
 const membersOf = z.object({

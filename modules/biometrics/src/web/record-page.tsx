@@ -12,8 +12,8 @@ import { RecordingForm } from "./recording-form.tsx";
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
- * New recording at `/biometrics/record` (spec #51 "Recording"): the recording form, starting
- * with no measures. Once saved it opens the first measure the user filled in.
+ * New recording at `/biometrics/record`: the recording form, starting with no measures. Once saved
+ * it opens the first measure the user filled in.
  */
 export function RecordPage() {
   const text = useText();

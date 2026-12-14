@@ -17,8 +17,8 @@ const primaryLink = `bg-primary text-on-primary hover:bg-primary-hover ${linkCla
 const secondaryLink = `border-border-strong text-text hover:bg-selected/50 border ${linkClass}`;
 
 /**
- * The user's check-ins at `/biometrics/check-ins` (spec #51 "Check-ins"): start one, or create,
- * edit, reorder and delete them. Nothing here is ever due, missed or scored.
+ * The user's check-ins at `/biometrics/check-ins`: start one, or create, edit, reorder and delete
+ * them. Nothing here is ever due, missed or scored.
  */
 export function CheckInsPage() {
   const text = useText();

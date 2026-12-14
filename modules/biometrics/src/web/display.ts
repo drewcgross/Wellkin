@@ -81,8 +81,8 @@ export function asAssessed(
 }
 
 /**
- * How history labels a reading under an earlier definition (spec #51 "UI"): the scale it was
- * rated on; null for a reading under the current definition.
+ * How history labels a reading under an earlier definition: the scale it was rated on; null for a
+ * reading under the current definition.
  */
 export function definitionLabel(
   measure: Measure,

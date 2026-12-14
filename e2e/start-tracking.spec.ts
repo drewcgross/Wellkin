@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
-// Requirements §4 scenario 1: with no readings of a measure, a user finds it in the catalogue,
-// records it once and sees its value and date, with no onboarding first. Specs share one seeded
-// database, so Nova New starts from forearm, which no other spec records.
+// With no readings of a measure, a user finds it in the catalogue, records it once and sees its
+// value and date, with no onboarding first. Specs share one seeded database, so Nova New starts
+// from forearm, which no other spec records.
 test.describe("start tracking", () => {
   test("find a measure in the catalogue, record it once, see its value and date", async ({
     page,

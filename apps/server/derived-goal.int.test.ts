@@ -2,8 +2,8 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { serverModules } from "./modules.ts";
 
-// A goal on a derived measure (spec #51 "Derived measures", requirements §4 scenario 6): Goals
-// reads BMI through core's metrics like any measure, knowing nothing of Biometrics.
+// A goal on a derived measure: Goals reads BMI through core's metrics like any measure, knowing
+// nothing of Biometrics.
 const ctx = await createTestContext({
   now: new Date("2026-03-01T09:30:00Z"),
   modules: serverModules,

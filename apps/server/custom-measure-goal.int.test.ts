@@ -2,8 +2,8 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { serverModules } from "./modules.ts";
 
-// A custom measure is usable in goals like a standard one (spec #51, BIO-005), through core's
-// per-user metrics: Goals knows nothing of Biometrics. Now is 2026-03-01T09:30:00Z.
+// A custom measure is usable in goals like a standard one, through core's per-user metrics: Goals
+// knows nothing of Biometrics. Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: serverModules });
 
 async function customMeasureWithReading(userId: string) {
