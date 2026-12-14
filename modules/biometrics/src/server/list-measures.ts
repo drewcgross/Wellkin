@@ -26,7 +26,7 @@ export function listMeasures(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.listMeasures",
     kind: "query",
     description:
-      "List the body measures Wellkin tracks (weight, body fat, waist), in catalogue order: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit.",
+      "List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit.",
     input: z.strictObject({}),
     output: z.object({ items: z.array(measureDescription(measures.map(({ id }) => id))) }),
     async handler() {

@@ -19,15 +19,16 @@ async function log(userId: string, measure: string, value: number, unit: string,
 }
 
 describe("core.metrics.list with Biometrics registered", () => {
-  test("offers each measure as a level metric read through metricValues", async () => {
+  test("offers a measure as a level metric read through metricValues", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
 
-    expect(result).toEqual({
+    // The full catalogue is in standard-catalogue.int.test.ts.
+    expect(result).toMatchObject({
       ok: true,
       value: {
-        items: [
+        items: expect.arrayContaining([
           {
             id: "modules.biometrics.weight",
             name: "Weight",
@@ -58,7 +59,7 @@ describe("core.metrics.list with Biometrics registered", () => {
             kind: "level",
             values: METRIC_VALUES,
           },
-        ],
+        ]),
       },
     });
   });

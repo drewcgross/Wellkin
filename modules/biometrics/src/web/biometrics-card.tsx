@@ -10,8 +10,12 @@ import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
+// The card stays as spec #21 made it (spec #51 "UI"): which measures a user sees on Home is the
+// configurable dashboard's to decide (BIO-015), not every measure in the catalogue.
+const CARD_MEASURES: ReadonlySet<string> = new Set(["weight", "body-fat", "waist"]);
+
 /**
- * Biometrics on Home (spec #21 "Dashboard cards"): a row per measure with its latest value and
+ * Biometrics on Home (spec #21 "Dashboard cards"): a row per card measure with its latest value and
  * date and a 90-day sparkline, linking to the measure's page. Core's sparkline reads "Not logged
  * yet" with no points, which is only true of a measure never logged (spec story 8); one logged
  * only before the window says so instead. It suspends while loading and throws a failed read,
@@ -22,9 +26,10 @@ export function BiometricsCard(_props: { userId: string }) {
   const text = useText();
   const client = useClient();
   const clock = useClock();
-  const [{ data: measures }, { data: prefs }] = useSuspenseQueries({
+  const [{ data: catalogue }, { data: prefs }] = useSuspenseQueries({
     queries: [measuresQuery(client), prefsQuery(client)],
   });
+  const measures = { items: catalogue.items.filter(({ id }) => CARD_MEASURES.has(id)) };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);
   const latests = useSuspenseQueries({

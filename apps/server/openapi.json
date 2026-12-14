@@ -563,7 +563,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the body measures Wellkin tracks (weight, body fat, waist), in catalogue order: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit.",
+        "description": "List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory and body temperature), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, and the smallest y-axis span a chart of it shows. Values are in the canonical unit.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -603,8 +603,26 @@
                                 "type": "string",
                                 "enum": [
                                   "weight",
+                                  "height",
+                                  "neck",
+                                  "chest",
+                                  "waist",
+                                  "hips",
+                                  "upper-arm",
+                                  "forearm",
+                                  "thigh",
+                                  "calf",
                                   "body-fat",
-                                  "waist"
+                                  "muscle-mass",
+                                  "lean-body-mass",
+                                  "body-water",
+                                  "resting-heart-rate",
+                                  "systolic-blood-pressure",
+                                  "diastolic-blood-pressure",
+                                  "heart-rate-variability",
+                                  "resting-respiratory-rate",
+                                  "blood-oxygen-saturation",
+                                  "body-temperature"
                                 ],
                                 "description": "Stable measure id, e.g. `body-fat`."
                               },
@@ -791,8 +809,26 @@
                           "type": "string",
                           "enum": [
                             "weight",
+                            "height",
+                            "neck",
+                            "chest",
+                            "waist",
+                            "hips",
+                            "upper-arm",
+                            "forearm",
+                            "thigh",
+                            "calf",
                             "body-fat",
-                            "waist"
+                            "muscle-mass",
+                            "lean-body-mass",
+                            "body-water",
+                            "resting-heart-rate",
+                            "systolic-blood-pressure",
+                            "diastolic-blood-pressure",
+                            "heart-rate-variability",
+                            "resting-respiratory-rate",
+                            "blood-oxygen-saturation",
+                            "body-temperature"
                           ],
                           "description": "The measure id, e.g. `weight`."
                         },
@@ -1027,8 +1063,26 @@
                     "type": "string",
                     "enum": [
                       "weight",
+                      "height",
+                      "neck",
+                      "chest",
+                      "waist",
+                      "hips",
+                      "upper-arm",
+                      "forearm",
+                      "thigh",
+                      "calf",
                       "body-fat",
-                      "waist"
+                      "muscle-mass",
+                      "lean-body-mass",
+                      "body-water",
+                      "resting-heart-rate",
+                      "systolic-blood-pressure",
+                      "diastolic-blood-pressure",
+                      "heart-rate-variability",
+                      "resting-respiratory-rate",
+                      "blood-oxygen-saturation",
+                      "body-temperature"
                     ],
                     "description": "The measure id, e.g. `weight`."
                   },
@@ -2005,8 +2059,26 @@
                     "type": "string",
                     "enum": [
                       "modules.biometrics.weight",
+                      "modules.biometrics.height",
+                      "modules.biometrics.neck",
+                      "modules.biometrics.chest",
+                      "modules.biometrics.waist",
+                      "modules.biometrics.hips",
+                      "modules.biometrics.upper-arm",
+                      "modules.biometrics.forearm",
+                      "modules.biometrics.thigh",
+                      "modules.biometrics.calf",
                       "modules.biometrics.body-fat",
-                      "modules.biometrics.waist"
+                      "modules.biometrics.muscle-mass",
+                      "modules.biometrics.lean-body-mass",
+                      "modules.biometrics.body-water",
+                      "modules.biometrics.resting-heart-rate",
+                      "modules.biometrics.systolic-blood-pressure",
+                      "modules.biometrics.diastolic-blood-pressure",
+                      "modules.biometrics.heart-rate-variability",
+                      "modules.biometrics.resting-respiratory-rate",
+                      "modules.biometrics.blood-oxygen-saturation",
+                      "modules.biometrics.body-temperature"
                     ],
                     "description": "The metric id, e.g. `modules.biometrics.weight`."
                   },

@@ -163,7 +163,7 @@ describe("modules.biometrics.listReadings", () => {
 
   test.each([
     ["a malformed cursor", { measure: "weight", cursor: "not-a-cursor" }, ["cursor"]],
-    ["an unknown measure", { measure: "height" }, ["measure"]],
+    ["an unknown measure", { measure: "shoe-size" }, ["measure"]],
     ["a zero limit", { measure: "weight", limit: 0 }, ["limit"]],
   ])("rejects %s as invalid_input on that field", async (_, input, path) => {
     const user = await ctx.createUser();
