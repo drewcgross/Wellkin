@@ -7,6 +7,7 @@ import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import type { Measure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { CheckInCards, CheckInInvitation } from "./overview-check-ins.tsx";
+import { OverviewMeasureCards } from "./overview-measure-cards.tsx";
 import { prefsQuery } from "./readings-query.ts";
 import { type Recording, recentRecordingsQuery } from "./recordings-query.ts";
 import { FirstReadingInvitation, RecentRecordings } from "./recent-recordings.tsx";
@@ -22,8 +23,9 @@ interface Overview {
 
 /**
  * The Overview tab at `/biometrics`: an invitation to the user's first check-in, a card for each
- * check-in, and their recent recordings. Before the first reading, an invitation to record one
- * takes the recordings' place. Each section is its own component, so Overview grows by section.
+ * check-in, cards for the measures they record, and their recent recordings. Before the first
+ * reading, an invitation to record one takes the recordings' place. Each section is its own
+ * component, so Overview grows by section.
  */
 export function OverviewPage() {
   const text = useText();
@@ -65,6 +67,7 @@ export function OverviewPage() {
             </h1>
             {first && <CheckInInvitation checkIn={first} />}
             <CheckInCards checkIns={checkIns} measures={measures} />
+            <OverviewMeasureCards measures={measures} prefs={prefs} />
             {recordings.length === 0 ? (
               <FirstReadingInvitation />
             ) : (
