@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
 import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
 import { assertMembers } from "./members.ts";
+import { sameMembers } from "./replay.ts";
 import { type MemberRule, tooMany } from "./rules.ts";
 import type { checkIn, trackingGroup } from "./schema.ts";
 
@@ -40,6 +41,24 @@ export const setDescription = z
 /** A stored description as output: null when it has none. */
 export const descriptionOf = (stored: string | null): string | null =>
   stored === null || stored === "" ? null : stored;
+
+/** What a create sends for a set: its description is left out when the user gave none. */
+export interface CreatedSet {
+  name: string;
+  description: string | undefined;
+  members: readonly string[];
+}
+
+/**
+ * Whether `row` still holds what a create sent: unchanged since, with the same name, description
+ * and members. A description left out and one sent empty both mean none, so either replays.
+ */
+export const holdsCreated = (row: AnyRow, sent: CreatedSet) =>
+  row.deletedAt === null &&
+  row.version === 1 &&
+  row.name === sent.name &&
+  descriptionOf(row.description) === descriptionOf(sent.description ?? null) &&
+  sameMembers(row.members, sent.members);
 
 /** A set's members: measure ids in the user's order, each once. */
 export const setMembers = (description: string) =>

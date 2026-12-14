@@ -107,9 +107,9 @@ const CHECK_IN_HINT: BiometricsText = { key: "modules.biometrics.sheet.checkInHi
 
 /**
  * What each mode puts in the sheet. Empty: no measures, any addable. One measure: just that one,
- * fixed, under its name, with no count. A check-in: its recordable measures in order, which can be
- * added to or removed for this recording without changing the check-in. A measure or check-in that can't be found (or a derived
- * measure) opens the empty sheet instead.
+ * fixed, under its name, with no count. A check-in: its recordable measurements in order, which can be
+ * added to or removed for this recording without changing the check-in. A measurement or check-in that can't be found (or a derived
+ * measurement) opens the empty sheet instead.
  */
 function sheetSetup(
   request: SheetRequest,

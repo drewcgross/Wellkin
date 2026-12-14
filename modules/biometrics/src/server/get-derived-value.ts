@@ -10,7 +10,7 @@ export const getDerivedValue = defineCapability({
   id: "modules.biometrics.getDerivedValue",
   kind: "query",
   description:
-    "Calculate one of the user's derived measures (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measure's canonical unit, never rounded, with each input reading's value (in the input's canonical unit) and when it was collected; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's value and time are null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`.",
+    "Calculate one of the user's derived measurements (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measurement's canonical unit, never rounded, with each input reading's value (in the input's canonical unit) and when it was taken; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's value and time are null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`.",
   input: z.strictObject({
     measure: z
       .enum(DERIVED_MEASURES.map(({ id }) => id))

@@ -253,7 +253,7 @@ const latestAt = (
 
 function inputUnit(input: MeasureId): ValueUnit {
   const entry = MEASURES.find(({ id }) => id === input);
-  if (!entry) throw new Error(`A derived measure's input ${input} is not in the catalogue`);
+  if (!entry) throw new Error(`A derived measurement's input ${input} is not in the catalogue`);
   return catalogueUnit(entry);
 }
 

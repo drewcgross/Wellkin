@@ -209,7 +209,7 @@ export const LargeSpanNumberField = meta.story({
 });
 
 // A chosen value can be cleared, leaving the scale blank so it isn't recorded; focus returns to
-// the row's low end.
+// the row's low end. Clear's label stays bare; a screen reader hears which scale it clears.
 export const ClearChoice = meta.story({
   args: { path: "/biometrics/measures/energy?record=energy" },
   beforeEach: ({ msw }) => {
@@ -227,7 +227,9 @@ export const ClearChoice = meta.story({
 
     await userEvent.click(within(row).getByRole("radio", { name: "4" }));
     await expect(within(sheet).getByRole("button", { name: "Save" })).toBeVisible();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Clear" }));
+    const clear = within(sheet).getByRole("button", { name: "Clear" });
+    await expect(clear).toHaveAccessibleDescription("Energy");
+    await userEvent.click(clear);
 
     for (const radio of within(row).getAllByRole("radio")) await expect(radio).not.toBeChecked();
     await expect(within(row).getByRole("radio", { name: "0" })).toHaveFocus();

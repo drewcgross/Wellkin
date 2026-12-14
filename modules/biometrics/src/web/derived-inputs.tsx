@@ -5,7 +5,7 @@ import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface DerivedInputsProps {
   inputs: DerivedValue["inputs"];
-  /** Every measure, to name and format the inputs. */
+  /** Every measurement, to name and format the inputs. */
   measures: readonly Measure[];
   prefs: Prefs;
   /** On one line, "Weight 75.4 kg · Height 178.0 cm", wrapping where narrow; else one per line. */
@@ -19,7 +19,7 @@ interface DerivedInputsProps {
 export function DerivedInputs({ inputs, measures, prefs, inline = false }: DerivedInputsProps) {
   const text = useText();
   const say = useBiometricsText();
-  // Every input is a standard measure, so listMeasures always has it; one it lacks is left out
+  // Every input is a standard measurement, so listMeasures always has it; one it lacks is left out
   // rather than shown without its name or unit.
   const known = inputs.flatMap((input) => {
     const measure = measures.find(({ id }) => id === input.measure);

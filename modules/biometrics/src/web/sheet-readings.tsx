@@ -114,7 +114,7 @@ export function SheetReadings({
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-add`} className="font-semibold">
-              {say({ key: "modules.biometrics.sheet.addMeasurement" })}
+              {say({ key: "modules.biometrics.addMeasurement" })}
             </label>
             <Select
               id={`${id}-add`}
@@ -200,7 +200,7 @@ function ReadingRow({
 }
 
 /**
- * The measure's latest reading as context, "Last: 81.6 kg · Feb 27", or "No readings
+ * The measurement's latest reading as context, "Last: 81.6 kg · Feb 27", or "No readings
  * yet"; blank while it loads or if it can't be read, as the sheet works without it.
  */
 function useLatestText(measure: RecordedMeasure, prefs: Prefs): string {

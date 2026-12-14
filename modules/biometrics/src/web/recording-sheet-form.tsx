@@ -2,7 +2,7 @@ import { plainDateIn } from "@wellkin/core";
 import { Button, FormField, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle, Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import { CollectionTime } from "./collection-time.tsx";
+import { WhenField } from "./when-field.tsx";
 import type { Measure, RecordedMeasure } from "./display.ts";
 import { type Recording, useRecordReadings } from "./record-mutation.ts";
 import { type Draft, emptyDraft, READINGS_FIELD } from "./recording-draft.ts";
@@ -21,7 +21,7 @@ export interface SheetSetup {
   changeable: boolean;
   /**
    * Whether the foot counts the readings entered and says blank ones aren't recorded; with one
-   * fixed measure there is nothing to count.
+   * fixed measurement there is nothing to count.
    */
   counted: boolean;
 }
@@ -38,10 +38,10 @@ export interface RecordingSheetFormProps {
 }
 
 /**
- * The recording sheet's form: an input per measure, each starting blank, one collection time (now
+ * The recording sheet's form: an input per measurement, each starting blank, one When (now
  * unless changed) and one optional note, recorded together as one recording. A line beside
  * Cancel counts the values filled in; blank ones are not recorded. The actions stay pinned to the sheet's foot
- * while the measures scroll, so Save is in reach however many there are.
+ * while the measurements scroll, so Save is in reach however many there are.
  */
 export function RecordingSheetForm({
   setup,
@@ -89,7 +89,7 @@ export function RecordingSheetForm({
           error={errors[READINGS_FIELD]}
           onChange={(readings) => edit({ readings })}
         />
-        <CollectionTime value={draft} error={errors.date} onChange={edit} />
+        <WhenField value={draft} error={errors.date} onChange={edit} />
         {noteShown || errors.note ? (
           <FormField
             ref={(input) => {

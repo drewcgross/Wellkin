@@ -18,7 +18,7 @@ test.describe("recording history", () => {
     await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
     const recorded = page.getByRole("article").filter({ hasText: "Before review" });
     await expect(recorded).toContainText(/Waist.*88\.0 cm/);
-    // It is listed under the day it was collected: today, so no year.
+    // It is listed under the day it was taken: today, so no year.
     await expect(
       page.getByRole("region", { name: /^[A-Z][a-z]{2} \d{1,2}$/ }).filter({ has: recorded }),
     ).toHaveCount(1);

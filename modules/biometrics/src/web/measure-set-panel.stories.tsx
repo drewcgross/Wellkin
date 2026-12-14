@@ -156,7 +156,7 @@ export const NoMembers = meta.story({
   },
 });
 
-// A set's description stands in place of its list of measures.
+// A set's description stands in place of its list of measurements.
 export const Described = meta.story({
   args: {
     sets: [

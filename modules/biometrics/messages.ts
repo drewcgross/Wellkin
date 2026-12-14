@@ -81,6 +81,11 @@ export const biometricsMessages = {
   "modules.biometrics.catalogue.noMatch": "No measurements match your search and filters.",
   "modules.biometrics.catalogue.trackingGroup": "Tracking group",
   "modules.biometrics.catalogue.anyTrackingGroup": "Any tracking group",
+  // Under a check-in's or a tracking group's description, in their editors.
+  "modules.biometrics.groups.descriptionHint":
+    "A few words on what it's for, up to {limit} characters.",
+  // The picker of a measurement to add, on the recording sheet and in the group editors.
+  "modules.biometrics.addMeasurement": "Add a measurement",
   "modules.biometrics.trackingGroups.title": "Tracking groups",
   "modules.biometrics.trackingGroups.intro":
     "Measurements you like to review side by side. A tracking group never asks you to record anything.",
@@ -91,8 +96,6 @@ export const biometricsMessages = {
   "modules.biometrics.trackingGroups.name": "Name",
   "modules.biometrics.trackingGroups.enterName": "Enter a name.",
   "modules.biometrics.trackingGroups.description": "Description (optional)",
-  "modules.biometrics.trackingGroups.descriptionHint":
-    "A few words on what it's for, up to {limit} characters.",
   "modules.biometrics.trackingGroups.members": "Measurements",
   "modules.biometrics.trackingGroups.noMembers": "No measurements yet",
   "modules.biometrics.trackingGroups.membersHint": "In the order you want to review them.",
@@ -165,7 +168,6 @@ export const biometricsMessages = {
   "modules.biometrics.fields.noteTooLong": "Keep the note to 500 characters or fewer.",
   "modules.biometrics.record": "Record",
   "modules.biometrics.recording.title": "New recording",
-  "modules.biometrics.recording.addMeasure": "Add a measure",
   "modules.biometrics.recording.add": "Add",
   "modules.biometrics.recording.remove": "Remove {measure}",
   "modules.biometrics.recording.enterValue": "Enter at least one value.",
@@ -245,8 +247,6 @@ export const biometricsMessages = {
   "modules.biometrics.checkIns.name": "Name",
   "modules.biometrics.checkIns.enterName": "Enter a name.",
   "modules.biometrics.checkIns.description": "Description (optional)",
-  "modules.biometrics.checkIns.descriptionHint":
-    "A few words on what it's for, up to {limit} characters.",
   "modules.biometrics.checkIns.members": "Measurements",
   "modules.biometrics.checkIns.membersOf": "Measurements in {name}",
   "modules.biometrics.checkIns.membersHint": "Shown in this order when you check in.",

@@ -147,7 +147,7 @@ export const SingleMeasure = meta.story({
 
 // Recorded now unless changed: Change reveals a required date and an optional time, read on the
 // user's clock (UTC+5:45 here); a date alone is 12:00.
-export const CollectionTime = meta.story({
+export const When = meta.story({
   args: { path: "/biometrics/measures/weight?record=weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api());

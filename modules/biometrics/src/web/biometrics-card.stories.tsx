@@ -129,7 +129,7 @@ export const Default = meta.story({
     // Never logged: no value, and the sparkline says so.
     await expect(bodyFat).toHaveTextContent("Body fatNot recorded yet");
     // Logged, but not in the last 90 days: the latest value still shows, with no sparkline and
-    // never "Not recorded yet", which is only for a measure never recorded.
+    // never "Not recorded yet", which is only for a measurement never recorded.
     await expect(waist).toHaveTextContent(
       "Waist90.0 cm · Aug 13, 2025No readings in the last 90 days",
     );

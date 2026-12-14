@@ -15,12 +15,12 @@ import { type BiometricsText, useTakenOn } from "./biometrics-text.ts";
 const CARD_MEASURES = ["weight", "body-fat", "waist"];
 
 /**
- * Biometrics on Home (spec #21 "Dashboard cards"): a row per card measure with its latest value and
- * date and a 90-day sparkline, linking to the measure's page. Core's sparkline reads "Not recorded
- * yet" with no points, which is only true of a measure never recorded (spec story 8); one logged
- * only before the window says so instead. It suspends while loading and throws a failed read,
- * so core's frame shows the loading, error or unavailable state. Every query is keyed by its
- * capability id, so a changed reading refreshes the card too.
+ * Biometrics' dashboard card on Home: a row per card measurement with its latest value and date and
+ * a 90-day sparkline, linking to the measurement's page. Core's sparkline reads "Not recorded yet"
+ * with no points, which is only true of a measurement never recorded; one recorded only before the
+ * window says so instead. It suspends while loading and throws a failed read, so core's frame
+ * shows the loading, error or unavailable state. Every query is keyed by its capability id, so a
+ * changed reading refreshes the card too.
  */
 export function BiometricsCard(_props: { userId: string }) {
   const text = useText();

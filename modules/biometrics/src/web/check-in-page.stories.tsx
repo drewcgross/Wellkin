@@ -94,7 +94,7 @@ export const CheckInLink = meta.story({
   },
 });
 
-// Editing a provided check-in: reorder and remove its measures. Its translated name and default
+// Editing a provided check-in: reorder and remove its measurements. Its translated name and default
 // description are not sent unless the user changes them.
 export const Edit = meta.story({
   args: { path: `/biometrics/check-ins/${weekly?.id}/edit` },
@@ -130,7 +130,7 @@ export const ClearDescription = meta.story({
   },
 });
 
-// A new check-in needs a name; its description is optional; its measures are added in order.
+// A new check-in needs a name; its description is optional; its measurements are added in order.
 export const New = meta.story({
   args: { path: "/biometrics/check-ins/new" },
   play: async ({ canvas }) => {
