@@ -1,6 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import {
   Button,
   ButtonLink,
@@ -8,26 +7,23 @@ import {
   PageLoad,
   type PageQuery,
   toast,
-  useText,
 } from "@wellkin/core/web";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { useId } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
-import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
-import { type Measure, measureName } from "./display.ts";
+import { type CheckIn, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
+import type { Measure } from "./display.ts";
+import { CheckInCard } from "./check-in-card.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import { editCheckInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
 import { useSheetLinks } from "./sheet-request.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 /**
  * The user's check-ins, what they record together: start one, or create, edit, reorder and delete
  * them. Nothing here is ever due, missed or scored.
  */
 export function CheckInsSection() {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useId();
   const client = useClient();
   const page = useQueries({
@@ -74,9 +70,8 @@ export function CheckInsSection() {
 }
 
 function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Measure[] }) {
-  const text = useText();
   const sheetLink = useSheetLinks();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const reorder = useCheckInCommand("modules.biometrics.reorderCheckIns");
   const remove = useCheckInCommand("modules.biometrics.deleteCheckIn", () =>
     toast.success({ key: "modules.biometrics.checkIns.deleted" } satisfies BiometricsText),
@@ -92,34 +87,12 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
 
   return (
     <ul className="flex flex-col gap-4">
-      {checkIns.map((checkIn, index) => {
-        const name = checkInName(checkIn, text);
-        const members = checkIn.members.flatMap((id) => {
-          const measure = measures.find((known) => known.id === id);
-          return measure ? [text(measureName(measure))] : [];
-        });
-        return (
-          <li key={checkIn.id} className="border-border flex flex-col gap-3 rounded-xl border p-4">
-            <h3 className="text-text-strong text-xl">{name}</h3>
-            {members.length === 0 ? (
-              <p className="text-text-muted">
-                {say({ key: "modules.biometrics.checkIns.noMembers" })}
-              </p>
-            ) : (
-              <ul
-                aria-label={say({
-                  key: "modules.biometrics.checkIns.membersOf",
-                  values: { name },
-                })}
-                className="flex flex-wrap gap-2"
-              >
-                {members.map((member) => (
-                  <li key={member} className="bg-selected/50 rounded-full px-3 py-1 text-sm">
-                    {member}
-                  </li>
-                ))}
-              </ul>
-            )}
+      {checkIns.map((checkIn, index) => (
+        <CheckInCard
+          key={checkIn.id}
+          checkIn={checkIn}
+          measures={measures}
+          renderActions={(name) => (
             <div className="flex flex-wrap items-center gap-2">
               <ButtonLink
                 to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
@@ -186,9 +159,9 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
                 }
               />
             </div>
-          </li>
-        );
-      })}
+          )}
+        />
+      ))}
     </ul>
   );
 }

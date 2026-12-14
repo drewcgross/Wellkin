@@ -1,8 +1,6 @@
-import type { DescriptorOf } from "@wellkin/core";
-import { ButtonLink, type ModuleTab, ModuleTabs, useText } from "@wellkin/core/web";
+import { ButtonLink, type ModuleTab, ModuleTabs } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { Outlet } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import {
   CHECK_INS_PATH,
   MEASURES_PATH,
@@ -11,9 +9,8 @@ import {
   TRACKING_GROUPS_PATH,
 } from "./paths.ts";
 import { RecordingSheet } from "./recording-sheet.tsx";
-import { useSheetLink } from "./sheet-request.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { useSheetLinks } from "./sheet-request.ts";
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 const tab = (to: string, label: BiometricsText, options: Partial<ModuleTab> = {}): ModuleTab => ({
   to,
@@ -38,9 +35,8 @@ const TABS: readonly ModuleTab[] = [
  * h1.
  */
 export function BiometricsLayout() {
-  const text = useText();
-  const record = useSheetLink({ mode: "empty" });
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const record = useSheetLinks()({ mode: "empty" });
+  const say = useBiometricsText();
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-end gap-4">

@@ -1,20 +1,16 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import type { ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import { CheckInEditor } from "./check-in-editor.tsx";
 import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, type RecordedMeasure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { CHECK_INS_PATH } from "./paths.ts";
-import type { Prefs } from "./recording-sheet-form.tsx";
 import { withSheet } from "./sheet-request.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface CheckInData {
   checkIns: CheckIn[];
@@ -55,22 +51,21 @@ function WithCheckIn({
   data: CheckInData;
   children: (checkIn: CheckIn) => ReactNode;
 }) {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useParams().checkIn;
   const checkIn = data.checkIns.find((candidate) => candidate.id === id);
   if (checkIn) return children(checkIn);
   return (
     <div className="flex flex-col gap-4">
       <p>{say({ key: "modules.biometrics.checkIns.notFound" })}</p>
-      <Link to="/biometrics/check-ins">{say({ key: "modules.biometrics.checkIns.back" })}</Link>
+      <Link to={CHECK_INS_PATH}>{say({ key: "modules.biometrics.checkIns.back" })}</Link>
     </div>
   );
 }
 
 /**
- * `/biometrics/check-ins/:checkIn`, where a check-in was once performed on a page of its own:
- * opens the recording sheet for it over the check-ins, so old links and bookmarks keep working.
+ * `/biometrics/check-ins/:checkIn` performs the check-in: it shows the check-ins with the recording
+ * sheet open for it, so the check-in's own address is a link that starts it.
  */
 export function OpenCheckIn() {
   const checkIn = useParams().checkIn ?? "";
@@ -88,7 +83,7 @@ export function NewCheckInPage() {
   return (
     <PageLoad query={useCheckInData()}>
       {({ measures }) => (
-        <CheckInEditor measures={measures} onSaved={() => void navigate("/biometrics/check-ins")} />
+        <CheckInEditor measures={measures} onSaved={() => void navigate(CHECK_INS_PATH)} />
       )}
     </PageLoad>
   );
@@ -106,7 +101,7 @@ export function EditCheckInPage() {
               key={checkIn.id}
               checkIn={checkIn}
               measures={data.measures}
-              onSaved={() => void navigate("/biometrics/check-ins")}
+              onSaved={() => void navigate(CHECK_INS_PATH)}
             />
           )}
         </WithCheckIn>

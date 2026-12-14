@@ -44,6 +44,8 @@ const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
 type Reading = ReturnType<typeof readingOf>;
 
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+const failure = () =>
+  HttpResponse.json({ ok: false, error: { code: "internal", message: "Failed" } }, { status: 500 });
 
 /** The read API over the user's stored `readings`; `derived` overrides BMI's inputs. */
 function api(readings: Reading[], derived: Reading[] = readings): HttpHandler[] {
@@ -245,5 +247,37 @@ export const NothingRecorded = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("region", { name: "Your measures" })).toBeNull();
+  },
+});
+
+/** How often ReadsFail's cards asked for a trend. */
+let trendReads = 0;
+
+// Reads that fail: a measure whose latest reading can't be read gets no card, and a card whose
+// trend can't be read keeps its value and date but shows neither a trend nor a guess at one.
+export const ReadsFail = meta.story({
+  args: { readings: [...weights, ...waists] },
+  beforeEach: ({ msw }) => {
+    trendReads = 0;
+    msw.use(
+      http.post(`${API}/listReadings`, async ({ request }) => {
+        const { measure } = listBody.parse(await request.json());
+        return measure === "waist" ? failure() : ok(readingPage(...weights.slice(-1)));
+      }),
+      http.post(`${API}/metricValues`, () => {
+        trendReads += 1;
+        return failure();
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Weight");
+    await expect(card).toHaveTextContent("81.6 kg");
+    await expect(card).toHaveTextContent(`Latest, ${dateOf(daysAgo(2))}`);
+    const cards = canvas.getByRole("region", { name: "Your measures" });
+    await expect(within(cards).queryByRole("link", { name: /^Waist/ })).toBeNull();
+    await waitFor(() => expect(trendReads).toBeGreaterThan(0));
+    await expect(card.querySelector("svg polyline")).toBeNull();
+    await expect(card).not.toHaveTextContent("View history");
   },
 });

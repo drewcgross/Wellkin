@@ -86,7 +86,14 @@ function removableReadings(readings: Reading[], answer?: () => Response) {
       return ok({ id: body.id, version: body.expectedVersion + 1, recordingDeleted: true });
     }),
   ];
-  return { handlers, requests };
+  return {
+    handlers,
+    requests,
+    /** Stands in for a change made elsewhere. */
+    replace: (changed: Reading[]) => {
+      current = changed;
+    },
+  };
 }
 
 const meta = preview.meta({
@@ -305,6 +312,74 @@ export const RemoveFailed = meta.story({
 
     await waitFor(() => expect(removal.requests).toHaveLength(2));
     await expect(removal.requests[1]).toEqual(removal.requests[0]);
+    await expect(rowsOf(region)).toHaveLength(2);
+  },
+});
+
+// The ⋯ menu works from the keyboard: Enter opens it on Correct, the arrows move between its
+// items, Enter on Correct opens the reading's form in place, and Esc closes it, returning focus
+// to the ⋯ button.
+export const CorrectByKeyboard = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(listReadings(toRemove));
+  },
+  play: async ({ canvas }) => {
+    const region = await canvas.findByRole("region", { name: "Readings" });
+    const actions = await within(region).findByRole("button", {
+      name: "Actions for 81.6 kg on Feb 28, 2026",
+    });
+    actions.focus();
+    await userEvent.keyboard("{Enter}");
+    const correct = await screen.findByRole("menuitem", { name: "Correct" });
+    await waitFor(() => expect(correct).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(screen.getByRole("menuitem", { name: "Remove" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(correct).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+
+    const form = await within(region).findByRole("form", { name: "Correct reading" });
+    await expect(within(form).getByRole("textbox", { name: "Weight" })).toHaveValue("81.6");
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(within(region).queryByRole("form", { name: "Correct reading" })).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(
+        within(region).getByRole("button", { name: "Actions for 81.6 kg on Feb 28, 2026" }),
+      ).toHaveFocus(),
+    );
+  },
+});
+
+// Removing a reading that changed since it was shown fails with a reload prompt; Reload shows the
+// newer reading, still there.
+export const RemoveConflict = meta.story({
+  beforeEach: ({ msw }) => {
+    removal = removableReadings(toRemove, () => failure("conflict", 409));
+    msw.use(...removal.handlers);
+  },
+  play: async ({ canvas }) => {
+    const region = await canvas.findByRole("region", { name: "Readings" });
+    await userEvent.click(
+      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28, 2026" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
+
+    const toasts = toastRegion();
+    await within(toasts).findByText(
+      "This changed since you opened it. Reload to see the latest version.",
+    );
+    const [changed, other] = toRemove;
+    if (!changed || !other) throw new Error("toRemove has two readings");
+    removal.replace([{ ...changed, note: "Changed elsewhere", version: 4 }, other]);
+    await userEvent.click(within(toasts).getByRole("button", { name: "Reload" }));
+
+    await expect(
+      await within(region).findByRole("cell", { name: "Changed elsewhere" }),
+    ).toBeVisible();
     await expect(rowsOf(region)).toHaveLength(2);
   },
 });

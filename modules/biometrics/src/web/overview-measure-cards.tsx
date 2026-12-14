@@ -1,19 +1,15 @@
 import { useQueries } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
+import { useClient } from "@wellkin/client";
 import { ChevronRight } from "lucide-react";
+import { useId } from "react";
 import { Link } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure } from "./display.ts";
 import { type CardLatest, MeasureCard } from "./measure-card.tsx";
 import { measureCards } from "./measure-cards.ts";
 import { MEASURES_PATH } from "./paths.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface MeasureCardsProps {
   measures: readonly Measure[];
@@ -27,8 +23,8 @@ interface MeasureCardsProps {
  * its measure's card out; it is retried on the next refetch.
  */
 export function OverviewMeasureCards({ measures, prefs }: MeasureCardsProps) {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
+  const titleId = useId();
   const client = useClient();
   const withReadings = measures.filter(({ hasReadings }) => hasReadings);
   const recorded = withReadings.filter(isRecorded);
@@ -60,9 +56,9 @@ export function OverviewMeasureCards({ measures, prefs }: MeasureCardsProps) {
   if (cards.length === 0) return null;
 
   return (
-    <section aria-labelledby="overview-measures" className="flex flex-col gap-4">
+    <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="overview-measures" className="text-text-strong text-2xl">
+        <h2 id={titleId} className="text-text-strong text-2xl">
           {say({ key: "modules.biometrics.overview.measuresTitle" })}
         </h2>
         <Link to={MEASURES_PATH} className="inline-flex min-h-11 items-center gap-1">
