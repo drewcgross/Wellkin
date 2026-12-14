@@ -1,17 +1,10 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import {
-  Button,
-  ButtonLink,
-  ConfirmDialog,
-  PageLoad,
-  type PageQuery,
-  toast,
-  useText,
-} from "@wellkin/core/web";
-import { ArrowDown, ArrowUp, Plus } from "lucide-react";
-import { useId } from "react";
+import { ButtonLink, PageLoad, type PageQuery, toast, useText } from "@wellkin/core/web";
+import { Equal, Plus } from "lucide-react";
+import { useNavigate } from "react-router";
 import { type Measure, measureName } from "./display.ts";
+import { GroupEmpty, GroupList, GroupPanel, GroupRow } from "./group-panel.tsx";
 import { measuresQuery } from "./measures-query.ts";
 import {
   editTrackingGroupPath,
@@ -26,12 +19,11 @@ import {
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 /**
- * The user's tracking groups, what they review together: view one's measures, or create, edit,
- * reorder and delete them. Tracking groups organise review only; they never ask for readings.
+ * The user's tracking groups, what they review together: view one's measures, create one, or edit,
+ * reorder and delete one from its ⋯ menu. Tracking groups organise review only; they never ask for readings.
  */
 export function TrackingGroupsSection() {
   const say = useBiometricsText();
-  const id = useId();
   const client = useClient();
   const page = useQueries({
     queries: [trackingGroupsQuery(client), measuresQuery(client)],
@@ -52,37 +44,35 @@ export function TrackingGroupsSection() {
   });
 
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id={`${id}-title`} className="text-text-strong text-2xl">
-            {say({ key: "modules.biometrics.trackingGroups.title" })}
-          </h2>
-          <p className="font-semibold">
-            {say({ key: "modules.biometrics.trackingGroups.purpose" })}
-          </p>
-        </div>
+    <GroupPanel
+      tone="review"
+      icon={<Equal className="size-5" />}
+      title={say({ key: "modules.biometrics.trackingGroups.title" })}
+      purpose={say({ key: "modules.biometrics.trackingGroups.purpose" })}
+      create={
         <ButtonLink to={NEW_TRACKING_GROUP_PATH} variant="secondary">
           <Plus aria-hidden className="size-5" />
           {say({ key: "modules.biometrics.trackingGroups.new" })}
         </ButtonLink>
-      </div>
-      <p className="text-text-muted">{say({ key: "modules.biometrics.trackingGroups.intro" })}</p>
+      }
+      intro={say({ key: "modules.biometrics.trackingGroups.intro" })}
+    >
       <PageLoad query={page}>
         {({ groups, measures }) =>
           groups.length === 0 ? (
-            <p>{say({ key: "modules.biometrics.trackingGroups.empty" })}</p>
+            <GroupEmpty>{say({ key: "modules.biometrics.trackingGroups.empty" })}</GroupEmpty>
           ) : (
-            <GroupList groups={groups} measures={measures} />
+            <TrackingGroupList groups={groups} measures={measures} />
           )
         }
       </PageLoad>
-    </section>
+    </GroupPanel>
   );
 }
 
-function GroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Measure[] }) {
+function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Measure[] }) {
   const text = useText();
+  const navigate = useNavigate();
   const say = useBiometricsText();
   const reorder = useTrackingGroupCommand("modules.biometrics.reorderTrackingGroups");
   const remove = useTrackingGroupCommand("modules.biometrics.deleteTrackingGroup", () =>
@@ -98,38 +88,27 @@ function GroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Me
   };
 
   return (
-    <ul className="flex flex-col gap-4">
+    <GroupList>
       {groups.map((group, index) => {
         const { name } = group;
         const members = group.members.flatMap((id) => {
           const measure = measures.find((known) => known.id === id);
-          return measure ? [{ id, name: text(measureName(measure)) }] : [];
+          return measure ? [{ key: id, name: text(measureName(measure)) }] : [];
         });
         return (
-          <li key={group.id} className="card flex flex-col gap-3 p-4">
-            <h3 className="text-text-strong text-xl">{name}</h3>
-            {members.length === 0 ? (
-              <p className="text-text-muted">
-                {say({ key: "modules.biometrics.trackingGroups.noMembers" })}
-              </p>
-            ) : (
-              <ol
-                aria-label={say({
-                  key: "modules.biometrics.trackingGroups.membersOf",
-                  values: { name },
-                })}
-                className="flex flex-wrap gap-2"
-              >
-                {members.map((member) => (
-                  <li key={member.id} className="bg-selected/50 rounded-full px-3 py-1 text-sm">
-                    {member.name}
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
+          <GroupRow
+            key={group.id}
+            name={name}
+            members={members}
+            membersLabel={say({
+              key: "modules.biometrics.trackingGroups.membersOf",
+              values: { name },
+            })}
+            noMembers={say({ key: "modules.biometrics.trackingGroups.noMembers" })}
+            action={
               <ButtonLink
                 to={trackingGroupMeasuresPath(group.id)}
+                variant="secondary"
                 aria-label={say({
                   key: "modules.biometrics.trackingGroups.viewMeasuresNamed",
                   values: { name },
@@ -137,74 +116,51 @@ function GroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Me
               >
                 {say({ key: "modules.biometrics.trackingGroups.viewMeasures" })}
               </ButtonLink>
-              <ButtonLink
-                to={editTrackingGroupPath(group.id)}
-                aria-label={say({
-                  key: "modules.biometrics.trackingGroups.editNamed",
-                  values: { name },
-                })}
-                variant="secondary"
-              >
-                {say({ key: "modules.biometrics.trackingGroups.edit" })}
-              </ButtonLink>
-              <Button
-                variant="secondary"
-                className="px-3"
-                disabled={busy || index === 0}
-                aria-label={say({
-                  key: "modules.biometrics.trackingGroups.moveUp",
-                  values: { name },
-                })}
-                onClick={() => move(index, -1)}
-              >
-                <ArrowUp aria-hidden className="size-5" />
-              </Button>
-              <Button
-                variant="secondary"
-                className="px-3"
-                disabled={busy || index === groups.length - 1}
-                aria-label={say({
-                  key: "modules.biometrics.trackingGroups.moveDown",
-                  values: { name },
-                })}
-                onClick={() => move(index, 1)}
-              >
-                <ArrowDown aria-hidden className="size-5" />
-              </Button>
-              <ConfirmDialog
-                trigger={
-                  <Button
-                    variant="secondary"
-                    className="ml-auto"
-                    disabled={busy}
-                    aria-label={say({
-                      key: "modules.biometrics.trackingGroups.deleteNamed",
-                      values: { name },
-                    })}
-                  >
-                    {say({ key: "modules.biometrics.trackingGroups.delete" })}
-                  </Button>
-                }
-                title={
-                  {
-                    key: "modules.biometrics.trackingGroups.deleteTitle",
-                    values: { name },
-                  } satisfies BiometricsText
-                }
-                description={
-                  {
-                    key: "modules.biometrics.trackingGroups.deleteDescription",
-                  } satisfies BiometricsText
-                }
-                confirmLabel={
-                  { key: "modules.biometrics.trackingGroups.delete" } satisfies BiometricsText
-                }
-                onConfirm={() => remove.mutate({ id: group.id, expectedVersion: group.version })}
-              />
-            </div>
-          </li>
+            }
+            menuLabel={
+              {
+                key: "modules.biometrics.trackingGroups.actions",
+                values: { name },
+              } satisfies BiometricsText
+            }
+            items={[
+              {
+                label: { key: "modules.biometrics.trackingGroups.edit" } satisfies BiometricsText,
+                onSelect: () => void navigate(editTrackingGroupPath(group.id)),
+              },
+              ...(busy || index === 0
+                ? []
+                : [
+                    {
+                      label: { key: "modules.biometrics.actions.moveUp" } satisfies BiometricsText,
+                      onSelect: () => move(index, -1),
+                    },
+                  ]),
+              ...(busy || index === groups.length - 1
+                ? []
+                : [
+                    {
+                      label: {
+                        key: "modules.biometrics.actions.moveDown",
+                      } satisfies BiometricsText,
+                      onSelect: () => move(index, 1),
+                    },
+                  ]),
+            ]}
+            remove={{
+              label: { key: "modules.biometrics.trackingGroups.delete" } satisfies BiometricsText,
+              title: {
+                key: "modules.biometrics.trackingGroups.deleteTitle",
+                values: { name },
+              } satisfies BiometricsText,
+              description: {
+                key: "modules.biometrics.trackingGroups.deleteDescription",
+              } satisfies BiometricsText,
+              onConfirm: () => remove.mutate({ id: group.id, expectedVersion: group.version }),
+            }}
+          />
         );
       })}
-    </ul>
+    </GroupList>
   );
 }

@@ -13,7 +13,7 @@ export interface CollectionTimeProps {
 }
 
 /**
- * When a recording was collected: "Now · Change". Change reveals a required date and an optional
+ * When a recording was collected: "Now", with Change at the end. Change reveals a required date and an optional
  * time; Use now goes back, keeping what was typed should the user change it again.
  */
 export function CollectionTime({ value, error, onChange }: CollectionTimeProps) {
@@ -22,13 +22,17 @@ export function CollectionTime({ value, error, onChange }: CollectionTimeProps) 
   // Set by Change, so the date field takes focus once it renders.
   const focusDate = useRef(false);
 
+  const heading = (
+    <p id={`${id}-label`} className="text-text-muted text-sm">
+      {say({ key: "modules.biometrics.sheet.collected" })}
+    </p>
+  );
+
   return (
-    <div role="group" aria-labelledby={`${id}-label`} className="flex flex-col gap-2">
-      <p id={`${id}-label`} className="font-semibold">
-        {say({ key: "modules.biometrics.sheet.collected" })}
-      </p>
+    <div role="group" aria-labelledby={`${id}-label`} className="bg-bg rounded-lg px-4 py-2">
       {value.setWhen ? (
-        <>
+        <div className="flex flex-col gap-2">
+          {heading}
           <div className="flex flex-wrap gap-3">
             <FormField
               ref={(input) => {
@@ -58,11 +62,15 @@ export function CollectionTime({ value, error, onChange }: CollectionTimeProps) 
               {say({ key: "modules.biometrics.sheet.useNow" })}
             </Button>
           </div>
-        </>
+        </div>
       ) : (
-        <div className="flex items-center gap-2">
-          <span>{say({ key: "modules.biometrics.sheet.now" })}</span>
-          <span aria-hidden className="text-text-muted before:content-['·']" />
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            {heading}
+            <p className="text-text-strong font-semibold">
+              {say({ key: "modules.biometrics.sheet.now" })}
+            </p>
+          </div>
           <Button
             variant="link"
             aria-expanded={false}

@@ -75,7 +75,7 @@ export function SheetReadings({
         </p>
       )}
       {!empty && (
-        <ul className="flex flex-col gap-4">
+        <ul className="flex flex-col gap-6">
           {readings.map((reading) => {
             const measure = measures.find(({ id: measureId }) => measureId === reading.measure);
             if (!measure) return null;
@@ -165,7 +165,7 @@ function ReadingRow({
   const text = useText();
   const context = useLatestText(measure, prefs);
   return (
-    <li className="flex items-start gap-3">
+    <li>
       <MeasureInput
         ref={inputRef}
         measure={measure}
@@ -174,20 +174,22 @@ function ReadingRow({
         error={error}
         context={context}
         onChange={onChange}
+        action={
+          onRemove && (
+            <Button
+              variant="secondary"
+              className="shrink-0 px-0"
+              aria-label={text({
+                key: "modules.biometrics.recording.remove",
+                values: { measure: text(measureName(measure)) },
+              } satisfies BiometricsText)}
+              onClick={onRemove}
+            >
+              <X aria-hidden className="size-5" />
+            </Button>
+          )
+        }
       />
-      {onRemove && (
-        <Button
-          variant="secondary"
-          className="shrink-0 px-0"
-          aria-label={text({
-            key: "modules.biometrics.recording.remove",
-            values: { measure: text(measureName(measure)) },
-          } satisfies BiometricsText)}
-          onClick={onRemove}
-        >
-          <X aria-hidden className="size-5" />
-        </Button>
-      )}
     </li>
   );
 }

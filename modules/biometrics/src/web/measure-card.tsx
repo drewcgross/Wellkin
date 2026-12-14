@@ -61,16 +61,22 @@ export function MeasureCard({ measure, latest, measures, prefs }: MeasureCardPro
     const display = quantityDisplay(asAssessed(measure, latest.reading), prefs.unitSystem);
     body = (
       <>
-        <Headline value={display.format(latest.reading.value)} />
-        <Collected takenAt={latest.reading.takenAt} prefs={prefs} />
+        {/* The trend sits beside the value, wrapping below it where the card is narrow. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-col gap-2">
+            <Headline value={display.format(latest.reading.value)} />
+            <Collected takenAt={latest.reading.takenAt} prefs={prefs} />
+          </div>
+          {points.isSuccess && presentation === "trend" ? (
+            <Sparkline
+              points={points.data ?? []}
+              scale={{ unit: display.unit, step: display.step, minSpan: measure.minChartSpan }}
+              {...window}
+            />
+          ) : null}
+        </div>
         {/* Until its points load, neither: a trend could replace the way to its history. */}
-        {!points.isSuccess ? null : presentation === "trend" ? (
-          <Sparkline
-            points={points.data ?? []}
-            scale={{ unit: display.unit, step: display.step, minSpan: measure.minChartSpan }}
-            {...window}
-          />
-        ) : (
+        {!points.isSuccess || presentation === "trend" ? null : (
           <span className="text-primary mt-auto inline-flex items-center gap-1 text-sm">
             {text({ key: "modules.biometrics.overview.viewHistory" } satisfies BiometricsText)}
             <ChevronRight aria-hidden className="size-4" />

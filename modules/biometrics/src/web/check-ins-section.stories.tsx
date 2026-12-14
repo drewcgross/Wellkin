@@ -4,7 +4,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { biometricsMessages } from "../../messages.ts";
@@ -68,6 +68,17 @@ function api(checkIns = provided) {
   ];
 }
 
+const menuItems = (menu: HTMLElement) =>
+  within(menu)
+    .getAllByRole("menuitem")
+    .map((item) => item.textContent);
+
+/** Chooses `action` from the ⋯ menu of the check-in `name`. The menu is outside the canvas. */
+async function chooseAction(canvas: ReturnType<typeof within>, name: string, action: string) {
+  await userEvent.click(await canvas.findByRole("button", { name: `Actions for ${name}` }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: action }));
+}
+
 const meta = preview.meta({
   title: "Biometrics/Check-ins & tracking groups/Check-ins",
   component: RoutedCheckInsSection,
@@ -94,7 +105,17 @@ export const Provided = meta.story({
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Weight", "Body fat", "Waist", "Hips"]);
-    await expect(canvas.getByRole("button", { name: "Move Daily check-in up" })).toBeDisabled();
+    // Each check-in's actions sit in its ⋯ menu; the first can't move up, the last can't move down.
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for Daily check-in" }));
+    await expect(menuItems(await screen.findByRole("menu"))).toEqual([
+      "Edit",
+      "Move down",
+      "Delete",
+    ]);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for Recovery check-in" }));
+    await expect(menuItems(await screen.findByRole("menu"))).toEqual(["Edit", "Move up", "Delete"]);
+    await userEvent.keyboard("{Escape}");
 
     // Start opens the recording sheet for the check-in over this page.
     await expect(canvas.getByRole("link", { name: "Start Weekly check-in" })).toHaveAttribute(
@@ -110,7 +131,7 @@ export const Reorder = meta.story({
     msw.use(...api());
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Move Recovery check-in up" }));
+    await chooseAction(canvas, "Recovery check-in", "Move up");
 
     await waitFor(() =>
       expect(sent.reorder).toEqual([{ ids: [daily?.id, recovery?.id, weekly?.id] }]),
@@ -118,14 +139,37 @@ export const Reorder = meta.story({
   },
 });
 
-// Deleting asks first, then sends the check-in's version.
+// Editing opens the check-in's editor.
+export const Edit = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    await chooseAction(canvas, "Weekly check-in", "Edit");
+    await expect(
+      await canvas.findByText(`Opened /biometrics/check-ins/${weekly?.id}/edit`),
+    ).toBeVisible();
+  },
+});
+
+// Deleting asks first, then sends the check-in's version. Cancelling returns to the ⋯ button.
 export const Delete = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Delete Weekly check-in" }));
-    const dialog = within(document.body).getByRole("alertdialog", {
+    await chooseAction(canvas, "Weekly check-in", "Delete");
+    const cancelled = await within(document.body).findByRole("alertdialog", {
+      name: "Delete Weekly check-in?",
+    });
+    await userEvent.click(within(cancelled).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Actions for Weekly check-in" })).toHaveFocus(),
+    );
+    await expect(sent.delete).toEqual([]);
+
+    await chooseAction(canvas, "Weekly check-in", "Delete");
+    const dialog = await within(document.body).findByRole("alertdialog", {
       name: "Delete Weekly check-in?",
     });
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));

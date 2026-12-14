@@ -85,12 +85,30 @@ export const TargetAndTextSize = meta.story({
   },
 });
 
-// Context for the value, such as the last one recorded, is shown under the label and read with
-// the field before its hint.
+// The unit sits inside the field's box, at its end, clear of what is typed.
+export const UnitInside = meta.story({
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole("textbox", { name: "Weight" }).getBoundingClientRect();
+    const unit = canvas.getByText("kg").getBoundingClientRect();
+    await expect(unit.left).toBeGreaterThan(box.left);
+    await expect(unit.right).toBeLessThan(box.right);
+    await expect(unit.top).toBeGreaterThanOrEqual(box.top);
+    await expect(unit.bottom).toBeLessThanOrEqual(box.bottom);
+    await expect(box.right - unit.right).toBeLessThan(box.width / 4);
+  },
+});
+
+// Context for the value, such as the last one recorded, is shown beside the label, at the
+// field's end, and read with the field before its hint.
 export const WithContext = meta.story({
   args: { context: "Latest: 81.6 kg · Feb 27, 2026" },
   play: async ({ canvas }) => {
     const input = canvas.getByRole("textbox", { name: "Weight" });
+    const label = canvas.getByText("Weight").getBoundingClientRect();
+    const context = canvas.getByText("Latest: 81.6 kg · Feb 27, 2026").getBoundingClientRect();
+    await expect(context.bottom).toBeLessThanOrEqual(input.getBoundingClientRect().top);
+    await expect(context.top).toBeLessThan(label.bottom);
+    await expect(Math.round(context.right)).toBe(Math.round(input.getBoundingClientRect().right));
     await expect(input).toHaveAccessibleDescription(
       "Latest: 81.6 kg · Feb 27, 2026 Your weight this morning.",
     );
@@ -106,5 +124,24 @@ export const LabelInside = meta.story({
     const input = canvas.getByRole("textbox", { name: "Weight" });
     await expect(input).toHaveAttribute("placeholder", "Weight");
     await expect(canvas.getByText("Weight").getBoundingClientRect().width).toBeLessThanOrEqual(1);
+  },
+});
+
+// An action for the field, such as removing it from a form, sits level with the input at its end
+// and comes after it in tab order.
+export const WithAction = meta.story({
+  args: { action: <button type="button">Remove</button> },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox", { name: "Weight" });
+    const action = canvas.getByRole("button", { name: "Remove" });
+    const box = input.getBoundingClientRect();
+    const actionBox = action.getBoundingClientRect();
+    await expect(actionBox.left).toBeGreaterThanOrEqual(box.right);
+    await expect(actionBox.top).toBeGreaterThanOrEqual(box.top);
+    await expect(actionBox.bottom).toBeLessThanOrEqual(box.bottom);
+    await userEvent.tab();
+    await expect(input).toHaveFocus();
+    await userEvent.tab();
+    await expect(action).toHaveFocus();
   },
 });
