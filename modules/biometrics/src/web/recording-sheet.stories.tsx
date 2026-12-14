@@ -31,8 +31,8 @@ export const OpenedByRecord = meta.story({
     const sheet = await sheetNamed("New recording");
     await expect(canvas.getByText("Showing /biometrics/recordings?record=")).toBeInTheDocument();
     await expect(
-      within(sheet).getByRole("group", { name: "Measures" }),
-    ).toHaveAccessibleDescription("Add the measures you want to record.");
+      within(sheet).getByRole("group", { name: "Measurements" }),
+    ).toHaveAccessibleDescription("Add the measurements you want to record.");
     await expect(within(sheet).queryAllByRole("textbox")).toEqual([]);
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
@@ -43,7 +43,7 @@ export const OpenedByRecord = meta.story({
 });
 
 // Empty: any measure can be added and removed. Each input shows the latest reading as context
-// but starts blank; the save button counts the values filled in, and blank ones aren't sent.
+// but starts blank; a line beside Cancel counts the values filled in, and blank ones aren't sent.
 // Saved, the sheet closes on the same page and the toast gives the count.
 export const Empty = meta.story({
   beforeEach: ({ msw }) => {
@@ -51,9 +51,9 @@ export const Empty = meta.story({
   },
   play: async ({ canvas }) => {
     const sheet = await sheetNamed("New recording");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save readings" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await expect(
-      within(sheet).getByRole("group", { name: "Measures" }),
+      within(sheet).getByRole("group", { name: "Measurements" }),
     ).toHaveAccessibleDescription(/Enter at least one value\./);
     await expect(sent.recordReadings).toEqual([]);
 
@@ -62,9 +62,7 @@ export const Empty = meta.story({
     await expect(weight).toHaveFocus();
     await expect(weight).toHaveValue("");
     // The latest reading arrives after the input, which never waits for it.
-    await waitFor(() =>
-      expect(weight).toHaveAccessibleDescription("Latest: 81.6 kg · Feb 27, 2026"),
-    );
+    await waitFor(() => expect(weight).toHaveAccessibleDescription("Last: 81.6 kg · Feb 27, 2026"));
     await addMeasure(sheet, "Body fat");
     await addMeasure(sheet, "Waist");
     await waitFor(() =>
@@ -72,17 +70,17 @@ export const Empty = meta.story({
         "No readings yet",
       ),
     );
-    const picker = within(sheet).getByRole("combobox", { name: "Add a measure" });
+    const picker = within(sheet).getByRole("combobox", { name: "Add a measurement" });
     await expect(within(picker).queryByRole("option", { name: "Waist" })).toBeNull();
     await userEvent.click(within(sheet).getByRole("button", { name: "Remove Body fat" }));
     await expect(within(sheet).queryByRole("textbox", { name: "Body fat" })).toBeNull();
     await addMeasure(sheet, "Body fat");
 
     await userEvent.type(weight, "81.2");
-    await expect(within(sheet).getByRole("button", { name: "Save 1 reading" })).toBeVisible();
+    await expect(within(sheet).getByText("1 reading entered")).toBeVisible();
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Body fat" }), "22.5");
-    await expect(within(sheet).getByText("Measures left blank won't be recorded.")).toBeVisible();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 2 readings" }));
+    await expect(within(sheet).getByText("Blank measurements won't be recorded.")).toBeVisible();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByText("Showing /biometrics/recordings")).toBeVisible();
@@ -109,22 +107,24 @@ export const Empty = meta.story({
   },
 });
 
-// "Record <measure>" opens the sheet with just that measure: its latest reading as context, its
-// value blank. The note is one per recording, behind "Add a note".
+// Recording one measurement opens the sheet named for it, with just that measurement: its latest
+// reading as context, its value blank, and no count of readings entered or note on blank ones.
+// The note is one per recording, behind "Add a note".
 export const SingleMeasure = meta.story({
   args: { path: "/biometrics/measures/weight?record=weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
   play: async ({ canvas }) => {
-    const sheet = await sheetNamed("Record Weight");
+    const sheet = await sheetNamed("Weight");
     const weight = await within(sheet).findByRole("textbox", { name: "Weight" });
     await expect(weight).toHaveValue("");
-    await waitFor(() =>
-      expect(weight).toHaveAccessibleDescription("Latest: 81.6 kg · Feb 27, 2026"),
-    );
-    await expect(within(sheet).queryByRole("combobox", { name: "Add a measure" })).toBeNull();
+    await waitFor(() => expect(weight).toHaveAccessibleDescription("Last: 81.6 kg · Feb 27, 2026"));
+    await expect(within(sheet).queryByRole("combobox", { name: "Add a measurement" })).toBeNull();
     await expect(within(sheet).queryByRole("button", { name: "Remove Weight" })).toBeNull();
+    await expect(within(sheet).queryByText("No readings entered")).toBeNull();
+    await expect(within(sheet).queryByText("Blank measurements won't be recorded.")).toBeNull();
+    await expect(sheet).not.toHaveAccessibleDescription(/./);
 
     await expect(within(sheet).queryByRole("textbox", { name: "Note (optional)" })).toBeNull();
     await userEvent.click(within(sheet).getByRole("button", { name: "Add a note" }));
@@ -134,7 +134,7 @@ export const SingleMeasure = meta.story({
     await expect(within(sheet).queryByRole("button", { name: "Add a note" })).toBeNull();
 
     await userEvent.type(weight, "81.2");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByText("Showing /biometrics/measures/weight")).toBeVisible();
@@ -145,7 +145,7 @@ export const SingleMeasure = meta.story({
   },
 });
 
-// Collected now unless changed: Change reveals a required date and an optional time, read on the
+// Recorded now unless changed: Change reveals a required date and an optional time, read on the
 // user's clock (UTC+5:45 here); a date alone is 12:00.
 export const CollectionTime = meta.story({
   args: { path: "/biometrics/measures/weight?record=weight" },
@@ -153,8 +153,8 @@ export const CollectionTime = meta.story({
     msw.use(...api());
   },
   play: async () => {
-    const sheet = await sheetNamed("Record Weight");
-    const collected = within(sheet).getByRole("group", { name: "Collected" });
+    const sheet = await sheetNamed("Weight");
+    const collected = within(sheet).getByRole("group", { name: "When" });
     await expect(collected).toHaveTextContent(/Now/);
     await expect(within(sheet).queryByLabelText("Date")).toBeNull();
     const change = within(collected).getByRole("button", { name: "Change" });
@@ -167,12 +167,12 @@ export const CollectionTime = meta.story({
     await expect(within(collected).getByLabelText("Time (optional)")).toHaveValue("");
     await fireEvent.change(date, { target: { value: "" } });
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Weight" }), "81.2");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await expect(date).toHaveAccessibleDescription("Enter a date.");
     await expect(sent.recordReadings).toEqual([]);
 
     await fireEvent.change(date, { target: { value: "2026-02-14" } });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(sent.recordReadings).toMatchObject([{ takenAt: "2026-02-14T06:15:00.000Z" }]);
   },
@@ -184,7 +184,7 @@ export const CollectionDateAndTime = meta.story({
     msw.use(...api());
   },
   play: async () => {
-    const sheet = await sheetNamed("Record Weight");
+    const sheet = await sheetNamed("Weight");
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Weight" }), "81.2");
     await userEvent.click(within(sheet).getByRole("button", { name: "Change" }));
     await fireEvent.change(within(sheet).getByLabelText("Date"), {
@@ -198,7 +198,7 @@ export const CollectionDateAndTime = meta.story({
     await expect(within(sheet).queryByLabelText("Date")).toBeNull();
     await userEvent.click(within(sheet).getByRole("button", { name: "Change" }));
     await expect(within(sheet).getByLabelText("Time (optional)")).toHaveValue("07:30");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(sent.recordReadings).toMatchObject([{ takenAt: "2026-02-14T01:45:00.000Z" }]);
@@ -228,14 +228,14 @@ export const FieldErrors = meta.story({
     const waist = within(sheet).getByRole("textbox", { name: "Waist" });
     await userEvent.type(weight, "1000");
     await userEvent.type(waist, "80");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 2 readings" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await expect(weight).toHaveAccessibleDescription(/Enter a value from 20.0 kg to 400.0 kg\.$/);
     await expect(sent.recordReadings).toEqual([]);
 
     await userEvent.clear(weight);
     await userEvent.type(weight, "81.6");
     await userEvent.click(within(sheet).getByRole("button", { name: "Change" }));
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 2 readings" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
       expect(waist).toHaveAccessibleDescription(/Enter a value from 40.0 cm to 250.0 cm\.$/),
@@ -258,9 +258,9 @@ export const ErrorThenRetry = meta.story({
     msw.use(...api((attempt) => (attempt === 1 ? failure("internal", 500) : undefined)));
   },
   play: async ({ canvas }) => {
-    const sheet = await sheetNamed("Record Weight");
+    const sheet = await sheetNamed("Weight");
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Weight" }), "81.2");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     const region = toastRegion();
     await within(region).findByText("Something went wrong. Nothing was saved.");
@@ -306,11 +306,11 @@ export const Phone = meta.story({
     msw.use(...api());
   },
   play: async () => {
-    const sheet = await sheetNamed("Record Weight");
+    const sheet = await sheetNamed("Weight");
     await waitFor(() => expect(sheet.getBoundingClientRect().top).toBe(0));
     await expect(sheet.getBoundingClientRect().width).toBe(window.innerWidth);
     await expect(sheet.getBoundingClientRect().height).toBe(window.innerHeight);
-    await expect(within(sheet).getByRole("button", { name: "Save readings" })).toBeVisible();
+    await expect(within(sheet).getByRole("button", { name: "Save" })).toBeVisible();
   },
 });
 
@@ -325,7 +325,7 @@ export const PhoneActionsReachable = meta.story({
   play: async () => {
     const sheet = await sheetNamed("Weekly check-in");
     await waitFor(() => expect(sheet.getBoundingClientRect().top).toBe(0));
-    const save = within(sheet).getByRole("button", { name: "Save readings" });
+    const save = within(sheet).getByRole("button", { name: "Save" });
     await expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
     const cancel = within(sheet).getByRole("button", { name: "Cancel" });
     await expect(cancel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);

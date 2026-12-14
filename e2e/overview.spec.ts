@@ -27,7 +27,7 @@ test.describe("overview", () => {
     await sheet.getByRole("textbox", { name: "Weight", exact: true }).fill("72.4");
     await sheet.getByRole("button", { name: "Add a note" }).click();
     await sheet.getByRole("textbox", { name: "Note (optional)" }).fill(note);
-    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
     await expect(biometricsTab(page, "Overview")).toHaveAttribute("aria-current", "page");
 

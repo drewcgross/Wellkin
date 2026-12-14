@@ -51,7 +51,7 @@ test.describe("check-in", () => {
     await sheet.getByRole("button", { name: "Add a note" }).click();
     await sheet.getByRole("textbox", { name: "Note (optional)" }).fill("Daily, partly");
     await expectNoAxeViolations(page);
-    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
     await expect(page.getByText("1 reading saved")).toBeVisible();
 

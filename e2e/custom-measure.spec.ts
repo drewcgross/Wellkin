@@ -98,7 +98,7 @@ test.describe("custom measure", () => {
     await checkIn.getByRole("textbox", { name: "Water (glasses)" }).fill("3");
     await checkIn.getByRole("button", { name: "Add a note" }).click();
     await checkIn.getByRole("textbox", { name: "Note (optional)" }).fill("Checked in water");
-    await checkIn.getByRole("button", { name: "Save 1 reading" }).click();
+    await checkIn.getByRole("button", { name: "Save" }).click();
     await expect(checkIn).toBeHidden();
     await biometricsTab(page, "History").click();
     await expect(page.getByRole("article").filter({ hasText: "Checked in water" })).toContainText(

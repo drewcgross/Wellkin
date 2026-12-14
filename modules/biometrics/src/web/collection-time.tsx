@@ -13,8 +13,9 @@ export interface CollectionTimeProps {
 }
 
 /**
- * When a recording was collected: "Now", with Change at the end. Change reveals a required date and an optional
- * time; Use now goes back, keeping what was typed should the user change it again.
+ * When a recording was taken, under "When": "Now", with Change at the end. Change reveals a
+ * required date and an optional time; Use now goes back, keeping what was typed should the user
+ * change it again.
  */
 export function CollectionTime({ value, error, onChange }: CollectionTimeProps) {
   const say = useBiometricsText();
@@ -24,7 +25,7 @@ export function CollectionTime({ value, error, onChange }: CollectionTimeProps) 
 
   const heading = (
     <p id={`${id}-label`} className="text-text-muted text-sm">
-      {say({ key: "modules.biometrics.sheet.collected" })}
+      {say({ key: "modules.biometrics.sheet.when" })}
     </p>
   );
 

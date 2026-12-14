@@ -94,7 +94,7 @@ export const ZeroToTenRow = meta.story({
     const form = await screen.findByRole("dialog", { name: "New recording" });
     await within(form).findByRole("button", { name: /^Save/ });
     await userEvent.selectOptions(
-      within(form).getByRole("combobox", { name: "Add a measure" }),
+      within(form).getByRole("combobox", { name: "Add a measurement" }),
       "Energy",
     );
     await userEvent.click(within(form).getByRole("button", { name: "Add" }));
@@ -124,7 +124,7 @@ export const ZeroToTenRow = meta.story({
     }
 
     await userEvent.click(within(row).getByRole("radio", { name: "7" }));
-    await userEvent.click(within(form).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     await expect(await canvas.findByText("Showing /biometrics/measures/energy")).toBeVisible();
     await expect(sent.recordReadings).toMatchObject([
@@ -155,11 +155,11 @@ export const ForTheMeasure = meta.story({
     );
   },
   play: async () => {
-    const sheet = await screen.findByRole("dialog", { name: "Record Energy" });
+    const sheet = await screen.findByRole("dialog", { name: "Energy" });
     const row = await within(sheet).findByRole("radiogroup", { name: "Energy" });
 
     await userEvent.click(within(row).getByRole("radio", { name: "4" }));
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await expect(
       await within(sheet).findByText("Enter a whole number from 0 to 10."),
@@ -180,7 +180,7 @@ export const LargeSpanNumberField = meta.story({
     msw.use(...api());
   },
   play: async () => {
-    const sheet = await screen.findByRole("dialog", { name: "Record Alertness" });
+    const sheet = await screen.findByRole("dialog", { name: "Alertness" });
     const field = await within(sheet).findByRole("textbox", { name: "Alertness" });
     await expect(within(sheet).queryByRole("radiogroup")).toBeNull();
     await waitFor(() =>
@@ -191,14 +191,14 @@ export const LargeSpanNumberField = meta.story({
     for (const typed of ["6.5", "101"]) {
       await userEvent.clear(field);
       await userEvent.type(field, typed);
-      await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+      await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
       await expect(field).toHaveAccessibleDescription(/Enter a whole number from 1 to 100\./);
     }
     await expect(sent.recordReadings).toEqual([]);
 
     await userEvent.clear(field);
     await userEvent.type(field, "64");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
       expect(sent.recordReadings).toMatchObject([
@@ -216,9 +216,9 @@ export const ClearChoice = meta.story({
     msw.use(...api());
   },
   play: async () => {
-    const sheet = await screen.findByRole("dialog", { name: "Record Energy" });
+    const sheet = await screen.findByRole("dialog", { name: "Energy" });
     const row = await within(sheet).findByRole("radiogroup", { name: "Energy" });
-    await expect(within(sheet).queryByRole("button", { name: "Clear Energy" })).toBeNull();
+    await expect(within(sheet).queryByRole("button", { name: "Clear" })).toBeNull();
     // On a wide screen the values share one row.
     const tops = within(row)
       .getAllByRole("radio")
@@ -226,12 +226,12 @@ export const ClearChoice = meta.story({
     await expect(new Set(tops).size).toBe(1);
 
     await userEvent.click(within(row).getByRole("radio", { name: "4" }));
-    await expect(within(sheet).getByRole("button", { name: "Save 1 reading" })).toBeVisible();
-    await userEvent.click(within(sheet).getByRole("button", { name: "Clear Energy" }));
+    await expect(within(sheet).getByRole("button", { name: "Save" })).toBeVisible();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Clear" }));
 
     for (const radio of within(row).getAllByRole("radio")) await expect(radio).not.toBeChecked();
     await expect(within(row).getByRole("radio", { name: "0" })).toHaveFocus();
-    await expect(within(sheet).queryByRole("button", { name: "Clear Energy" })).toBeNull();
-    await expect(within(sheet).getByRole("button", { name: "Save readings" })).toBeVisible();
+    await expect(within(sheet).queryByRole("button", { name: "Clear" })).toBeNull();
+    await expect(within(sheet).getByRole("button", { name: "Save" })).toBeVisible();
   },
 });
