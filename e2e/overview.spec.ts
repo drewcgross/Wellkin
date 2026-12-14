@@ -31,6 +31,14 @@ test.describe("overview", () => {
     await expect(sheet).toBeHidden();
     await expect(biometricsTab(page, "Overview")).toHaveAttribute("aria-current", "page");
 
+    // With a reading, every section shows, in order.
+    await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
+      "Ready to check in?",
+      "Your measures",
+      "Your check-ins",
+      "Recent recordings",
+    ]);
+
     const recent = page.getByRole("region", { name: "Recent recordings" });
     const newest = recent.getByRole("listitem").first();
     await expect(newest).toContainText(/Weight\s*72\.4 kg/);

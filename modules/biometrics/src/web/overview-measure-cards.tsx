@@ -55,7 +55,7 @@ export function OverviewMeasureCards({ measures, prefs }: MeasureCardsProps) {
   if (cards.length === 0) return null;
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+    <section aria-labelledby={titleId} className="@container flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 id={titleId} className="text-text-strong text-2xl">
           {say({ key: "modules.biometrics.overview.measuresTitle" })}
@@ -64,7 +64,8 @@ export function OverviewMeasureCards({ measures, prefs }: MeasureCardsProps) {
           {say({ key: "modules.biometrics.overview.viewAllMeasures" })}
         </TextLink>
       </div>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-4">
+      {/* Two to a row where there is room, as on a desktop; one on a phone. */}
+      <ul className="grid gap-4 @xl:grid-cols-2">
         {cards.map((measure) => {
           const latest = latests.get(measure.id);
           return latest ? (

@@ -1,11 +1,11 @@
-import { ButtonLink, useText } from "@wellkin/core/web";
+import { ButtonLink, TextLink, useText } from "@wellkin/core/web";
 import { ChevronRight, Plus } from "lucide-react";
 import { useId } from "react";
+import { Link } from "react-router";
 import { useBiometricsText } from "./biometrics-text.ts";
-import { CheckInCard } from "./check-in-card.tsx";
 import { type CheckIn, checkInName } from "./check-ins-query.ts";
-import type { Measure } from "./display.ts";
-import { NEW_CHECK_IN_PATH } from "./paths.ts";
+import { type Measure, measureName } from "./display.ts";
+import { CHECK_INS_PATH, NEW_CHECK_IN_PATH } from "./paths.ts";
 import { useSheetLinks } from "./sheet-request.ts";
 
 /**
@@ -37,8 +37,11 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
   );
 }
 
-/** A card for each of the user's check-ins, in their order, each with its measures and Start. */
-export function CheckInCards({
+/**
+ * A pill for each of the user's check-ins, in their order: its name over its measures, the whole
+ * pill starting it. The check-ins themselves are managed on their own tab.
+ */
+export function CheckInPills({
   checkIns,
   measures,
 }: {
@@ -46,13 +49,17 @@ export function CheckInCards({
   measures: readonly Measure[];
 }) {
   const say = useBiometricsText();
-  const sheetLink = useSheetLinks();
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2 id={titleId} className="text-text-strong text-2xl">
-        {say({ key: "modules.biometrics.overview.checkInsTitle" })}
-      </h2>
+    <section aria-labelledby={titleId} className="@container flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 id={titleId} className="text-text-strong text-2xl">
+          {say({ key: "modules.biometrics.overview.checkInsTitle" })}
+        </h2>
+        <TextLink to={CHECK_INS_PATH}>
+          {say({ key: "modules.biometrics.tabs.checkInsAndTrackingGroups" })}
+        </TextLink>
+      </div>
       {checkIns.length === 0 ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-text-muted">
@@ -64,28 +71,42 @@ export function CheckInCards({
           </ButtonLink>
         </div>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4">
+        <ul className="grid gap-3 @xl:grid-cols-3">
           {checkIns.map((checkIn) => (
-            <CheckInCard
-              key={checkIn.id}
-              checkIn={checkIn}
-              measures={measures}
-              renderActions={(name) => (
-                <ButtonLink
-                  to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
-                  className="mt-auto self-start"
-                  aria-label={say({
-                    key: "modules.biometrics.checkIns.startNamed",
-                    values: { name },
-                  })}
-                >
-                  {say({ key: "modules.biometrics.checkIns.start" })}
-                </ButtonLink>
-              )}
-            />
+            <CheckInPill key={checkIn.id} checkIn={checkIn} measures={measures} />
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * A check-in's pill: its name, then its measures as its description; the whole pill starts it, so
+ * its accessible name is all it shows.
+ */
+function CheckInPill({ checkIn, measures }: { checkIn: CheckIn; measures: readonly Measure[] }) {
+  const text = useText();
+  const say = useBiometricsText();
+  const start = useSheetLinks()({ mode: "checkIn", checkIn: checkIn.id });
+  const name = checkInName(checkIn, text);
+  const members = checkIn.members.flatMap((id) => {
+    const measure = measures.find((known) => known.id === id);
+    return measure ? [text(measureName(measure))] : [];
+  });
+  return (
+    <li>
+      <Link
+        to={start}
+        className="card text-text hover:bg-selected/50 flex h-full flex-col gap-1 px-4 py-3 no-underline"
+      >
+        <h3 className="text-text-strong text-lg">{name}</h3>
+        <p className="text-text-muted text-sm">
+          {members.length === 0
+            ? say({ key: "modules.biometrics.checkIns.noMembers" })
+            : members.join(", ")}
+        </p>
+      </Link>
+    </li>
   );
 }
