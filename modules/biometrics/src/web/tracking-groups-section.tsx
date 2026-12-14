@@ -11,9 +11,15 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { useId } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
+import {
+  editTrackingGroupPath,
+  NEW_TRACKING_GROUP_PATH,
+  trackingGroupMeasuresPath,
+} from "./paths.ts";
 import {
   type TrackingGroup,
   trackingGroupsQuery,
@@ -23,12 +29,13 @@ import {
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
- * The user's tracking groups at `/biometrics/tracking-groups`: create, edit, reorder and delete
- * them. Tracking groups organise review only; they never ask for readings.
+ * The user's tracking groups, what they review together: view one's measures, or create, edit,
+ * reorder and delete them. Tracking groups organise review only; they never ask for readings.
  */
-export function TrackingGroupsPage() {
+export function TrackingGroupsSection() {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
+  const id = useId();
   const client = useClient();
   const page = useQueries({
     queries: [trackingGroupsQuery(client), measuresQuery(client)],
@@ -49,12 +56,17 @@ export function TrackingGroupsPage() {
   });
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-text-strong text-3xl">
-          {say({ key: "modules.biometrics.trackingGroups.title" })}
-        </h1>
-        <ButtonLink to="/biometrics/tracking-groups/new" variant="secondary">
+    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id={`${id}-title`} className="text-text-strong text-2xl">
+            {say({ key: "modules.biometrics.trackingGroups.title" })}
+          </h2>
+          <p className="font-semibold">
+            {say({ key: "modules.biometrics.trackingGroups.purpose" })}
+          </p>
+        </div>
+        <ButtonLink to={NEW_TRACKING_GROUP_PATH} variant="secondary">
           <Plus aria-hidden className="size-5" />
           {say({ key: "modules.biometrics.trackingGroups.new" })}
         </ButtonLink>
@@ -69,7 +81,7 @@ export function TrackingGroupsPage() {
           )
         }
       </PageLoad>
-    </div>
+    </section>
   );
 }
 
@@ -99,7 +111,7 @@ function GroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Me
         });
         return (
           <li key={group.id} className="border-border flex flex-col gap-3 rounded-xl border p-4">
-            <h2 className="text-text-strong text-xl">{name}</h2>
+            <h3 className="text-text-strong text-xl">{name}</h3>
             {members.length === 0 ? (
               <p className="text-text-muted">
                 {say({ key: "modules.biometrics.trackingGroups.noMembers" })}
@@ -121,7 +133,16 @@ function GroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Me
             )}
             <div className="flex flex-wrap items-center gap-2">
               <ButtonLink
-                to={`/biometrics/tracking-groups/${group.id}/edit`}
+                to={trackingGroupMeasuresPath(group.id)}
+                aria-label={say({
+                  key: "modules.biometrics.trackingGroups.viewMeasuresNamed",
+                  values: { name },
+                })}
+              >
+                {say({ key: "modules.biometrics.trackingGroups.viewMeasures" })}
+              </ButtonLink>
+              <ButtonLink
+                to={editTrackingGroupPath(group.id)}
                 aria-label={say({
                   key: "modules.biometrics.trackingGroups.editNamed",
                   values: { name },

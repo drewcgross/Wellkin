@@ -19,8 +19,8 @@ export interface CollectedAtFieldsProps {
 }
 
 /**
- * When a recording was collected: now, unless the user sets a date and an optional time. Shared
- * by the Quick log and the recording form.
+ * When a recording was collected: now, unless the user sets a date and an optional time, in
+ * the recording form.
  */
 export function CollectedAtFields({ value, error, onChange }: CollectedAtFieldsProps) {
   const text = useText();

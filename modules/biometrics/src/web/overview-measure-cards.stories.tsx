@@ -1,0 +1,249 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
+import { HttpResponse, http, type HttpHandler } from "msw";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { z } from "zod";
+import preview from "../../../../.storybook/preview.tsx";
+import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
+import { biometricsMessages } from "../../messages.ts";
+import {
+  derivedPointsOf,
+  derivedValueOf,
+  measureList,
+  metricPointsOf,
+  readingOf,
+  readingPage,
+} from "../../seed.ts";
+import { OverviewMeasureCards } from "./overview-measure-cards.tsx";
+
+const API = "/api/capabilities/modules/biometrics";
+
+const listBody = z.object({ measure: z.string() });
+const metricBody = z.object({
+  metricId: z.string(),
+  from: z.string().optional(),
+});
+
+// Kathmandu (UTC+5:45, no DST): dates are the user's, not UTC's.
+const TIME_ZONE = StoryTimeZone.Kathmandu;
+const prefs = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
+
+const renderText = createTextRenderer({
+  bundled: { ...coreCatalogue, ...biometricsMessages },
+});
+
+// The sparkline's window ends at the injected now, so the fixtures are dated relative to it.
+const NOW = new Date("2026-03-01T09:30:00Z");
+const DAY = 24 * 60 * 60 * 1000;
+const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
+const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+
+type Reading = ReturnType<typeof readingOf>;
+
+const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+
+/** The read API over the user's stored `readings`; `derived` overrides BMI's inputs. */
+function api(readings: Reading[], derived: Reading[] = readings): HttpHandler[] {
+  return [
+    http.post(`${API}/listReadings`, async ({ request }) => {
+      const { measure } = listBody.parse(await request.json());
+      const newest = readings
+        .filter((reading) => reading.measure === measure)
+        .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt));
+      return ok(readingPage(...newest.slice(0, 1)));
+    }),
+    http.post(`${API}/metricValues`, async ({ request }) => {
+      const { metricId, from } = metricBody.parse(await request.json());
+      if (metricId === "modules.biometrics.bmi") return ok(derivedPointsOf("bmi", ...derived));
+      const inWindow = readings.filter(
+        (reading) =>
+          `modules.biometrics.${reading.measure}` === metricId &&
+          (from === undefined || reading.takenAt >= from),
+      );
+      return ok(metricPointsOf(...inWindow));
+    }),
+    http.post(`${API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...derived))),
+  ];
+}
+
+/** Where a link leads, stood in for by its path. */
+function Elsewhere() {
+  return <p>{`Opened ${useLocation().pathname}`}</p>;
+}
+
+/** The cards over a user who has recorded the measures in `readings`. */
+function Cards({ readings }: { readings: readonly Reading[] }) {
+  const measures = measureList(
+    {},
+    readings.map(({ measure }) => measure),
+  ).items;
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/biometrics",
+        element: <OverviewMeasureCards measures={measures} prefs={prefs} />,
+      },
+      { path: "*", Component: Elsewhere },
+    ],
+    { initialEntries: ["/biometrics"] },
+  );
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <ClockProvider clock={fixedClock(NOW)}>
+          <TextProvider render={renderText}>
+            <RouterProvider router={router} />
+          </TextProvider>
+        </ClockProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+const meta = preview.meta({
+  title: "Biometrics/Overview measure cards",
+  component: Cards,
+});
+
+const cardOf = async (canvas: ReturnType<typeof within>, name: string) => {
+  const cards = await canvas.findByRole("region", { name: "Your measures" });
+  return within(cards).getByRole("link", { name: new RegExp(`^${name}`) });
+};
+
+// Weight trending down over the window: its latest value, when it was collected, and its trend.
+const weights = [
+  readingOf("weight", 84.2, daysAgo(80)),
+  readingOf("weight", 83.4, daysAgo(50)),
+  readingOf("weight", 81.6, daysAgo(2)),
+];
+
+export const QuantityWithTrend = meta.story({
+  args: { readings: weights },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(weights));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Weight");
+    await expect(card).toHaveTextContent("81.6 kg");
+    await expect(card).toHaveTextContent(`Latest, ${dateOf(daysAgo(2))}`);
+    await waitFor(() => expect(card.querySelector("svg polyline")).not.toBeNull());
+    await expect(card).not.toHaveTextContent("View history");
+  },
+});
+
+// Two waist readings show no trend yet: the value and date, and the way to its history.
+const waists = [readingOf("waist", 91, daysAgo(30)), readingOf("waist", 90, daysAgo(5))];
+
+export const QuantityWithFewReadings = meta.story({
+  args: { readings: waists },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(waists));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Waist");
+    await expect(card).toHaveTextContent("90.0 cm");
+    await expect(card).toHaveTextContent(`Latest, ${dateOf(daysAgo(5))}`);
+    await within(card).findByText("View history");
+    // No trend: neither a line nor a lone dot.
+    await expect(card.querySelector("polyline, circle")).toBeNull();
+  },
+});
+
+// Energy, rated 0 (None) to 10 (Very high): the value out of the range, on a bar between its ends.
+const energy = [readingOf("energy", 7, daysAgo(1))];
+
+export const Scale = meta.story({
+  args: { readings: energy },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(energy));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Energy");
+    await expect(card).toHaveTextContent("7 out of 10");
+    await expect(card).toHaveTextContent("0 None");
+    await expect(card).toHaveTextContent("10 Very high");
+    await expect(card).toHaveTextContent(`Latest, ${dateOf(daysAgo(1))}`);
+  },
+});
+
+// Weight and height recorded: BMI shows its value and the readings it was calculated from.
+const height = readingOf("height", 180, daysAgo(400));
+const bmiInputs = [height, ...weights];
+
+export const DerivedAvailable = meta.story({
+  args: { readings: bmiInputs },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(bmiInputs));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "BMI");
+    await expect(card).toHaveTextContent("25.2 kg/m²");
+    await expect(card).toHaveTextContent(`Weight: ${dateOf(daysAgo(2))}`);
+    await expect(card).toHaveTextContent(`Height: ${dateOf(height.takenAt)}`);
+  },
+});
+
+// BMI is listed with readings, but the server can't calculate it (its height reading is gone):
+// it gets no card, never a zero or a blank one.
+export const DerivedUnavailable = meta.story({
+  args: { readings: bmiInputs },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(bmiInputs, weights));
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measures" });
+    await within(cards).findByRole("link", { name: /^Weight/ });
+    await expect(within(cards).queryByRole("link", { name: /^BMI/ })).toBeNull();
+  },
+});
+
+// Eight measures recorded, a day apart: the six newest, newest first, and View all.
+const eight = (
+  ["weight", "waist", "hips", "chest", "neck", "thigh", "calf", "energy"] as const
+).map((measure, index) => readingOf(measure, measure === "energy" ? 5 : 80, daysAgo(index + 1)));
+
+export const NewestFirstAndCapped = meta.story({
+  args: { readings: eight },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(eight));
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measures" });
+    await expect(
+      within(cards)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
+    await expect(within(cards).getByRole("link", { name: "View all measures" })).toHaveAttribute(
+      "href",
+      "/biometrics/measures",
+    );
+  },
+});
+
+export const OpensMeasureDetail = meta.story({
+  args: { readings: weights },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(weights));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await cardOf(canvas, "Weight"));
+    await expect(await canvas.findByText("Opened /biometrics/measures/weight")).toBeVisible();
+  },
+});
+
+// Before the first reading: no section, rather than an empty one.
+export const NothingRecorded = meta.story({
+  args: { readings: [] },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([]));
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("region", { name: "Your measures" })).toBeNull();
+  },
+});

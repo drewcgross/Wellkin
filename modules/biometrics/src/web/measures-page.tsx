@@ -2,19 +2,15 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { ButtonLink, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { Pencil, Plus } from "lucide-react";
-import { Link, Navigate, useParams } from "react-router";
+import { Plus } from "lucide-react";
+import { Navigate, useLocation, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
-import { DerivedDetail } from "./derived-value.tsx";
-import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
-import { LatestReading } from "./latest-reading.tsx";
+import type { Measure } from "./display.ts";
+import { MeasureDetail } from "./measure-detail.tsx";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 import { measuresQuery } from "./measures-query.ts";
-import { OverTime } from "./over-time.tsx";
-import { ReadingsByDay } from "./readings-by-day.tsx";
-import { editMeasurePath, measurePath, NEW_MEASURE_PATH } from "./paths.ts";
+import { measurePath, NEW_MEASURE_PATH, TRACKING_GROUP_PARAM } from "./paths.ts";
 import { prefsQuery } from "./readings-query.ts";
-import { RecordMeasureLink } from "./record-measure-link.tsx";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -22,12 +18,16 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 /**
  * The Measures tab at `/biometrics/measures/:measure` (spec #21 "UI shell and screens"): the
  * measure catalogue, with the selected measure's detail beside it. A derived measure's detail is its
- * calculated value instead of readings. `/biometrics/measures` opens the first measure.
+ * calculated value instead of readings. `/biometrics/measures` opens the first measure; with a
+ * `trackingGroup` search parameter, the catalogue opens filtered to that tracking group and the
+ * first of its measures.
  */
 export function MeasuresPage() {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const selected = useParams().measure;
+  const { search } = useLocation();
+  const openedGroup = new URLSearchParams(search).get(TRACKING_GROUP_PARAM) ?? undefined;
   const client = useClient();
   const page = useQueries({
     queries: [measuresQuery(client), prefsQuery(client), trackingGroupsQuery(client)],
@@ -52,9 +52,13 @@ export function MeasuresPage() {
   return (
     <PageLoad query={page}>
       {({ measures, prefs, groups }) => {
-        const [first] = measures;
+        const groupMembers = groups.find(({ id }) => id === openedGroup)?.members ?? [];
+        const first =
+          groupMembers.map((member) => measures.find(({ id }) => id === member)).find(Boolean) ??
+          measures[0];
         if (selected === undefined && first) {
-          return <Navigate to={measurePath(first.id)} replace />;
+          // Keeps the search, so the catalogue still opens filtered.
+          return <Navigate to={{ pathname: measurePath(first.id), search }} replace />;
         }
         const active = measures.find(({ id }) => id === selected);
         return (
@@ -69,51 +73,13 @@ export function MeasuresPage() {
               </ButtonLink>
             </div>
             <div className="flex flex-wrap items-start gap-8">
-              <MeasureCatalogue measures={measures} groups={groups} prefs={prefs} />
-              {active && (
-                <section
-                  aria-labelledby="measure-detail"
-                  className="flex min-w-0 flex-1 flex-col gap-6"
-                >
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <h2 id="measure-detail" className="text-text-strong text-2xl">
-                        {text(measureName(active))}
-                      </h2>
-                      {active.origin === "custom" && (
-                        <Link
-                          to={editMeasurePath(active.id)}
-                          className="inline-flex min-h-11 items-center gap-1"
-                        >
-                          <Pencil aria-hidden className="size-4" />
-                          {say({ key: "modules.biometrics.customMeasure.edit" })}
-                        </Link>
-                      )}
-                    </div>
-                    {(active.origin === "standard" || active.description !== "") && (
-                      <p className="text-text-muted">{text(measureDescription(active))}</p>
-                    )}
-                  </div>
-                  {isDerived(active) ? (
-                    <DerivedDetail
-                      key={active.id}
-                      measure={active}
-                      prefs={prefs}
-                      measures={measures}
-                    />
-                  ) : (
-                    isRecorded(active) && (
-                      <>
-                        <LatestReading measure={active} prefs={prefs} />
-                        <RecordMeasureLink measure={active} />
-                        {/* Keyed so switching measure resets the range to 3M. */}
-                        <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
-                        <ReadingsByDay measure={active} prefs={prefs} />
-                      </>
-                    )
-                  )}
-                </section>
-              )}
+              <MeasureCatalogue
+                measures={measures}
+                groups={groups}
+                prefs={prefs}
+                initialGroup={openedGroup}
+              />
+              {active && <MeasureDetail measure={active} measures={measures} prefs={prefs} />}
             </div>
           </div>
         );

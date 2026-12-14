@@ -5,7 +5,7 @@ import { useText } from "@wellkin/core/web";
 import { CircleDashed } from "lucide-react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type DerivedMeasure, type Measure, measureName } from "./display.ts";
-import { OverTimeChart } from "./over-time.tsx";
+import { MeasureSummary } from "./measure-summary.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
@@ -27,9 +27,10 @@ interface DerivedProps {
 }
 
 /**
- * A derived measure's detail: its value with the date of each input reading it was calculated from,
- * or Unavailable, naming the inputs with no reading, and its chart. There is no Record action and no
- * readings list: a derived measure has no readings of its own.
+ * A derived measure's summary: its value with the date of each input reading it was calculated
+ * from, or Unavailable, naming the inputs with no reading; then, while it has a value, its change,
+ * chart and range facts. There is no Record action and no readings list: a derived measure has no
+ * readings of its own.
  */
 export function DerivedDetail({
   measure,
@@ -46,53 +47,56 @@ export function DerivedDetail({
     const input = measures.find((entry) => entry.id === id);
     return input ? text(measureName(input)) : id;
   };
-  return (
-    <>
-      <div className="flex flex-col gap-2">
-        {value ? (
-          <p className="text-4xl font-bold tabular-nums">
-            {quantityDisplay(measure, prefs.unitSystem).format(value)}
-          </p>
-        ) : (
-          // A status is an icon plus text, never colour alone.
-          <p className="flex items-center gap-2 text-2xl font-semibold">
-            <CircleDashed aria-hidden className="size-6" />
-            {say({ key: "modules.biometrics.derived.unavailable" })}
-          </p>
-        )}
-        <p className="text-text-muted">
-          {say({
-            key: value
-              ? "modules.biometrics.derived.calculated"
-              : "modules.biometrics.derived.needsInputs",
-          })}
+  const headline = (
+    <div className="flex flex-col gap-2">
+      {value ? (
+        <p className="text-4xl font-bold tabular-nums">
+          {quantityDisplay(measure, prefs.unitSystem).format(value)}
         </p>
-        <h3 className="text-text-strong font-semibold">
-          {say({ key: "modules.biometrics.derived.inputs" })}
-        </h3>
-        <ul className="flex flex-col gap-1">
-          {inputs.map((input) => (
-            <li key={input.measure}>
-              {input.takenAt === null
-                ? say({
-                    key: "modules.biometrics.derived.inputMissing",
-                    values: { measure: nameOf(input.measure) },
-                  })
-                : say({
-                    key: "modules.biometrics.derived.input",
-                    values: {
-                      measure: nameOf(input.measure),
-                      date: formatDate(new Date(input.takenAt), prefs.timeZone),
-                    },
-                  })}
-            </li>
-          ))}
-        </ul>
-      </div>
-      {value && takenAt && (
-        <OverTimeChart measure={measure} prefs={prefs} latest={{ takenAt, value }} />
+      ) : (
+        // A status is an icon plus text, never colour alone.
+        <p className="flex items-center gap-2 text-2xl font-semibold">
+          <CircleDashed aria-hidden className="size-6" />
+          {say({ key: "modules.biometrics.derived.unavailable" })}
+        </p>
       )}
-    </>
+      <p className="text-text-muted">
+        {say({
+          key: value
+            ? "modules.biometrics.derived.calculated"
+            : "modules.biometrics.derived.needsInputs",
+        })}
+      </p>
+      <h3 className="text-text-strong font-semibold">
+        {say({ key: "modules.biometrics.derived.inputs" })}
+      </h3>
+      <ul className="flex flex-col gap-1">
+        {inputs.map((input) => (
+          <li key={input.measure}>
+            {input.takenAt === null
+              ? say({
+                  key: "modules.biometrics.derived.inputMissing",
+                  values: { measure: nameOf(input.measure) },
+                })
+              : say({
+                  key: "modules.biometrics.derived.input",
+                  values: {
+                    measure: nameOf(input.measure),
+                    date: formatDate(new Date(input.takenAt), prefs.timeZone),
+                  },
+                })}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  return (
+    <MeasureSummary
+      measure={measure}
+      prefs={prefs}
+      headline={headline}
+      latest={value && takenAt ? { takenAt, value } : null}
+    />
   );
 }
 

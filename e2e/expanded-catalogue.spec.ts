@@ -14,7 +14,8 @@ test.describe("expanded standard catalogue", () => {
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await recordFromDetail(page, "Systolic blood pressure", "118");
 
-    await expect(detail.getByText("118 mmHg", { exact: true })).toHaveCount(2);
+    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
+    await expect(detail.getByText("118 mmHg", { exact: true }).first()).toBeVisible();
     const chart = detail.getByRole("region", { name: "Over time" });
     await expect(chart.getByRole("definition").first()).toHaveText(/^118 mmHg on /);
     await expect(
@@ -50,7 +51,8 @@ test.describe("expanded standard catalogue", () => {
     await expect(detail.getByText(/^Latest, /)).toBeVisible();
     await recordFromDetail(page, "Body temperature", "99.1");
 
-    await expect(detail.getByText("99.1°F", { exact: true })).toHaveCount(2);
+    // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
+    await expect(detail.getByText("99.1°F", { exact: true }).first()).toBeVisible();
     await expectNoAxeViolations(page);
   });
 

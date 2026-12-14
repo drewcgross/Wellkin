@@ -10,7 +10,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, trackingGroupOf } from "../../seed.ts";
 import { TrackingGroupPage } from "./tracking-group-page.tsx";
-import { TrackingGroupsPage } from "./tracking-groups-page.tsx";
+import { TrackingGroupsSection } from "./tracking-groups-section.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
 
@@ -21,7 +21,7 @@ type Group = ReturnType<typeof trackingGroupOf>;
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
-      { path: "/biometrics/tracking-groups", Component: TrackingGroupsPage },
+      { path: "/biometrics/tracking-groups", Component: TrackingGroupsSection },
       { path: "/biometrics/tracking-groups/new", Component: TrackingGroupPage },
       { path: "/biometrics/tracking-groups/:group/edit", Component: TrackingGroupPage },
     ],
@@ -90,13 +90,13 @@ const MORNING = trackingGroupOf("Morning", ["resting-heart-rate", "weight"]);
 const SHAPE = trackingGroupOf("Shape", ["waist", "hips"]);
 
 const meta = preview.meta({
-  title: "Biometrics/Tracking groups",
+  title: "Biometrics/Check-ins & tracking groups/Tracking groups",
   component: RoutedPage,
   beforeEach: () => () => toast.dismissAll(),
 });
 
 const groupNames = (canvas: ReturnType<typeof within>) =>
-  canvas.getAllByRole("heading", { level: 2 }).map((heading: HTMLElement) => heading.textContent);
+  canvas.getAllByRole("heading", { level: 3 }).map((heading: HTMLElement) => heading.textContent);
 
 // Groups in the user's order with their members; moving one reorders, deleting asks first.
 export const List = meta.story({
@@ -105,7 +105,7 @@ export const List = meta.story({
     msw.use(...api([MORNING, SHAPE]));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("heading", { level: 2, name: "Morning" })).toBeVisible();
+    await expect(await canvas.findByRole("heading", { level: 3, name: "Morning" })).toBeVisible();
     const members = canvas.getByRole("list", { name: "Measures in Morning" });
     await expect(
       within(members)
@@ -155,7 +155,7 @@ export const Create = meta.story({
     await userEvent.click(within(form).getByRole("button", { name: "Move Resting heart rate up" }));
     await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
 
-    await expect(await canvas.findByRole("heading", { level: 2, name: "Heart" })).toBeVisible();
+    await expect(await canvas.findByRole("heading", { level: 3, name: "Heart" })).toBeVisible();
     const members = canvas.getByRole("list", { name: "Measures in Heart" });
     await expect(
       within(members)

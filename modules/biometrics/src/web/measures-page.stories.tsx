@@ -214,6 +214,29 @@ export const NoReadings = meta.story({
   },
 });
 
+// The detail names the measure, describes it and offers to record it; a derived measure can't be
+// recorded, so it offers no Record.
+export const DetailActions = meta.story({
+  args: { path: "/biometrics/measures/weight" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, [readingOf("weight", 82, "2026-02-01T08:00:00.000Z")]));
+  },
+  play: async ({ canvas }) => {
+    const detail = await canvas.findByRole("region", { name: "Weight" });
+    await expect(within(detail).getByText("Your body weight.")).toBeVisible();
+    await expect(within(detail).getByRole("link", { name: "Record Weight" })).toHaveAttribute(
+      "href",
+      "/biometrics/measures/weight?record=weight",
+    );
+    await expect(within(detail).queryByRole("link", { name: "Edit" })).toBeNull();
+
+    const list = canvas.getByRole("navigation", { name: "Measures" });
+    await userEvent.click(within(list).getByRole("link", { name: /^BMI/ }));
+    const bmi = await canvas.findByRole("region", { name: "BMI" });
+    await expect(within(bmi).queryByRole("link", { name: /^Record / })).toBeNull();
+  },
+});
+
 // Recorded from the detail, in the user's unit: the sheet closes on the detail, and the new
 // reading becomes the latest, in the detail and the list.
 export const RecordAReading = meta.story({

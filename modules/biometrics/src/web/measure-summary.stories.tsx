@@ -10,7 +10,7 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
 import { measureList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
-import { OverTime } from "./over-time.tsx";
+import { RecordedSummary } from "./measure-summary.tsx";
 
 const API = "/api/capabilities";
 const metricBody = z.object({ metricId: z.string(), from: z.string().optional() });
@@ -66,7 +66,7 @@ function Detail({
       <ClientProvider client={createClient()}>
         <ClockProvider clock={clock}>
           <TextProvider render={renderText}>
-            <OverTime measure={measureOf(measure)} prefs={prefs} />
+            <RecordedSummary measure={measureOf(measure)} prefs={prefs} />
           </TextProvider>
         </ClockProvider>
       </ClientProvider>
@@ -83,28 +83,38 @@ const recent = [
 const old = readingOf("weight", 85.1, daysAgo(200));
 
 const meta = preview.meta({
-  title: "Biometrics/Over time",
+  title: "Biometrics/Measure summary",
   component: Detail,
   args: { prefs: metric },
 });
 
-// Opens on 3M: the chart and its visible summary of the readings in range.
+/** The range's First, Lowest and Highest, as the summary states them. */
+const rangeFacts = (canvas: ReturnType<typeof within>) =>
+  canvas.getAllByRole("definition").map((item: HTMLElement) => item.textContent);
+
+// A quantity, opening on 3M: the latest reading large with its date, the change since the range's
+// first reading in neutral words, the chart, and the range's First, Lowest and Highest.
 export const Default = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([old, ...recent]));
   },
   play: async ({ canvas }) => {
+    await expect(await canvas.findByText("81.6 kg")).toBeVisible();
+    await expect(canvas.getByText(`Latest, ${dateOf(recent[3]?.takenAt ?? "")}`)).toBeVisible();
     const card = await canvas.findByRole("region", { name: "Over time" });
     await expect(within(card).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
-    await expect(await within(card).findByText(/^4 readings in the last 3 months, /)).toBeVisible();
-    const facts = within(card)
-      .getAllByRole("definition")
-      .map((item) => item.textContent);
-    await expect(facts).toEqual([
+    await expect(
+      await canvas.findByText(`\u22121.8 kg since ${dateOf(recent[0]?.takenAt ?? "")}`),
+    ).toBeVisible();
+    await expect(
+      within(card)
+        .getAllByRole("term")
+        .map((item) => item.textContent),
+    ).toEqual(["First", "Lowest", "Highest"]);
+    await expect(rangeFacts(within(card))).toEqual([
       `83.4 kg on ${dateOf(recent[0]?.takenAt ?? "")}`,
       `81.6 kg on ${dateOf(recent[3]?.takenAt ?? "")}`,
       `83.4 kg on ${dateOf(recent[0]?.takenAt ?? "")}`,
-      `81.6 kg on ${dateOf(recent[3]?.takenAt ?? "")}`,
     ]);
   },
 });
@@ -119,26 +129,45 @@ export const Imperial = meta.story({
     await waitFor(() =>
       expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^183\.9 lb on /),
     );
+    await expect(canvas.getByText(/^\u22124\.0 lb since /)).toBeVisible();
   },
 });
 
-// Changing range refetches; All starts at the first reading.
+// Changing range refetches, and the change and facts follow it; All starts at the first reading.
 export const ChangeRange = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([old, ...recent]));
   },
   play: async ({ canvas }) => {
-    await canvas.findByText(/^4 readings in the last 3 months/);
+    await canvas.findByText(/^\u22121\.8 kg since /);
     await userEvent.click(canvas.getByRole("button", { name: "1M" }));
-    await expect(await canvas.findByText(/^2 readings in the last month, /)).toBeVisible();
+    await expect(
+      await canvas.findByText(`\u22120.6 kg since ${dateOf(recent[2]?.takenAt ?? "")}`),
+    ).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "All" }));
     await expect(
-      await canvas.findByText(new RegExp(`^5 readings in all, ${dateOf(old.takenAt)} to `)),
+      await canvas.findByText(`\u22123.5 kg since ${dateOf(old.takenAt)}`),
     ).toBeVisible();
+    await expect(canvas.getAllByRole("definition")[2]).toHaveTextContent(
+      `85.1 kg on ${dateOf(old.takenAt)}`,
+    );
   },
 });
 
-// Nothing in the range: no axes, the latest reading, and the picker still works.
+// Back where the range started: the change is stated as none, not as a signed zero.
+export const NoChange = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api([readingOf("weight", 82.4, daysAgo(30)), readingOf("weight", 82.4, daysAgo(1))]),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(`No change since ${dateOf(daysAgo(30))}`)).toBeVisible();
+  },
+});
+
+// Nothing in the range: the latest reading, but no change, no axes and no facts; the picker still
+// works.
 export const NoneInRange = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([old]));
@@ -149,31 +178,40 @@ export const NoneInRange = meta.story({
         `No readings in the last 3 months. Latest: 85.1 kg on ${dateOf(old.takenAt)}`,
       ),
     ).toBeVisible();
+    await expect(canvas.getByText("85.1 kg")).toBeVisible();
+    await expect(canvas.queryByText(/ since /)).toBeNull();
+    await expect(canvas.queryByRole("definition")).toBeNull();
     await expect(canvasElement.querySelector("svg.recharts-surface")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "1Y" }));
-    await expect(await canvas.findByText(/^1 reading in the last year, /)).toBeVisible();
+    await waitFor(() =>
+      expect(rangeFacts(canvas)).toEqual(Array(3).fill(`85.1 kg on ${dateOf(old.takenAt)}`)),
+    );
   },
 });
 
-// One reading in range: a single dot, and the summary reads "1 reading".
+// One reading in range: a single dot; it is the first, lowest and highest, and there is no change.
 export const SinglePoint = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([readingOf("weight", 82.4, daysAgo(10))]));
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText(/^1 reading in the last 3 months, /)).toBeVisible();
+    await waitFor(() =>
+      expect(rangeFacts(canvas)).toEqual(Array(3).fill(`82.4 kg on ${dateOf(daysAgo(10))}`)),
+    );
+    await expect(canvas.queryByText(/ since /)).toBeNull();
     await waitFor(() =>
       expect(canvasElement.querySelectorAll(".recharts-line-dots circle")).toHaveLength(1),
     );
   },
 });
 
-// Never recorded: no chart card, a pointer to recording instead.
+// Never recorded: no latest value and no chart, a pointer to recording one instead.
 export const NeverLogged = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([]));
   },
   play: async ({ canvas }) => {
+    await expect(await canvas.findByText("No readings yet")).toBeVisible();
     await expect(
       await canvas.findByText("Record a reading to start seeing it over time."),
     ).toBeVisible();
@@ -202,12 +240,12 @@ export const Failed = meta.story({
     const alert = await canvas.findByRole("alert");
     await expect(alert).toHaveTextContent("Couldn't load the chart.");
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    await expect(await canvas.findByText(/^4 readings in the last 3 months/)).toBeVisible();
+    await expect(await canvas.findByText(/^\u22121\.8 kg since /)).toBeVisible();
   },
 });
 
 // A scale: the y-axis is fixed to 0–10 however the ratings fall, each end labelled with what it
-// means, and the labels repeated as text below the chart.
+// means, and the labels repeated as text below the chart. The change is in the scale's own steps.
 export const Scale = meta.story({
   args: { measure: "pain" },
   beforeEach: ({ msw }) => {
@@ -220,7 +258,7 @@ export const Scale = meta.story({
     );
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText(/^3 readings in the last 3 months, /)).toBeVisible();
+    await expect(await canvas.findByText(`+1 since ${dateOf(daysAgo(40))}`)).toBeVisible();
     await expect(canvas.getByText("0 = None, 10 = Worst imaginable")).toBeVisible();
     const yTicks = () =>
       [...canvasElement.querySelectorAll(".recharts-yAxis-tick-labels text, .yAxis text")].map(
@@ -229,7 +267,7 @@ export const Scale = meta.story({
     await waitFor(() => expect(yTicks()).toEqual(["0", "2", "4", "6", "8", "10"]));
     await expect(canvas.getByText("None")).toBeInTheDocument();
     await expect(canvas.getByText("Worst imaginable")).toBeInTheDocument();
-    const facts = canvas.getAllByRole("definition").map((item) => item.textContent);
+    const facts = canvas.getAllByRole("definition").map((item: HTMLElement) => item.textContent);
     await expect(facts[0]).toBe(`3 on ${dateOf(daysAgo(40))}`);
   },
 });

@@ -63,7 +63,8 @@ const meta = preview.meta({ title: "Biometrics/Derived value", component: Detail
 const height = readingOf("height", 180, daysAgo(400));
 const weights = [readingOf("weight", 84, daysAgo(40)), readingOf("weight", 81, daysAgo(3))];
 
-// Every input has a reading: the value, the date of each input it came from, and its chart.
+// Every input has a reading: the value, the date of each input it came from, then the change, chart
+// and facts of the range, as for a recorded measure.
 export const Available = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([height, ...weights]));
@@ -73,11 +74,16 @@ export const Available = meta.story({
     await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
     await expect(canvas.getByText(`Height: ${dateOf(height.takenAt)}`)).toBeVisible();
     await expect(await canvas.findByRole("region", { name: "Over time" })).toBeVisible();
-    await expect(await canvas.findByText(/^2 readings in the last 3 months, /)).toBeVisible();
+    await expect(
+      await canvas.findByText(`\u22120.9 kg/m² since ${dateOf(weights[0]?.takenAt ?? "")}`),
+    ).toBeVisible();
+    await expect(canvas.getAllByRole("definition")[1]).toHaveTextContent(
+      `25.0 kg/m² on ${dateOf(weights[1]?.takenAt ?? "")}`,
+    );
   },
 });
 
-// Height has no reading: Unavailable, never zero, naming what's missing, and no chart.
+// Height has no reading: Unavailable, never zero, naming what's missing; no change and no chart.
 export const Unavailable = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(weights));
@@ -88,5 +94,6 @@ export const Unavailable = meta.story({
     await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
     await expect(canvas.queryByText(/kg\/m²/)).toBeNull();
     await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+    await expect(canvas.queryByText(/ since /)).toBeNull();
   },
 });

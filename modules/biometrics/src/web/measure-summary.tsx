@@ -1,0 +1,241 @@
+import { useQuery } from "@tanstack/react-query";
+import { type Capabilities, useClient } from "@wellkin/client";
+import {
+  type ChartRange,
+  DEFAULT_CHART_RANGE,
+  type DescriptorOf,
+  formatDate,
+  formatQuantity,
+  rangeWindow,
+  quantityDisplay,
+  type TextDescriptor,
+} from "@wellkin/core";
+import {
+  Button,
+  ChartNoneInRange,
+  type ChartPoint,
+  type ChartScale,
+  RangePicker,
+  TimeSeriesChart,
+  useClock,
+  useText,
+} from "@wellkin/core/web";
+import { Info } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
+import type { BiometricsMessages } from "../../messages.ts";
+import { isEarlierDefinition, type Measure, type RecordedMeasure, scaleOf } from "./display.ts";
+import { LatestReading } from "./latest-reading.tsx";
+import { metricValuesQuery } from "./metric-values-query.ts";
+import { rangeSummary } from "./range-summary.ts";
+import { valueInput } from "./reading-fields.ts";
+import { latestReadingQuery } from "./readings-query.ts";
+
+type BiometricsText = DescriptorOf<BiometricsMessages>;
+type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+
+interface RecordedSummaryProps {
+  measure: RecordedMeasure;
+  prefs: Prefs;
+}
+
+/**
+ * A recorded measure's summary: its latest reading, the change and facts of the chosen range, and
+ * its chart. Before the first reading there is no chart, only a pointer to recording one.
+ */
+export function RecordedSummary({ measure, prefs }: RecordedSummaryProps) {
+  const text = useText();
+  const latest = useQuery(latestReadingQuery(useClient(), measure.id));
+  return (
+    <MeasureSummary
+      measure={measure}
+      prefs={prefs}
+      headline={<LatestReading measure={measure} prefs={prefs} />}
+      empty={
+        <p className="text-text-muted">{text({ key: "modules.biometrics.overTime.empty" })}</p>
+      }
+      latest={latest.data}
+      latestIsEarlier={Boolean(latest.data && isEarlierDefinition(measure, latest.data))}
+    />
+  );
+}
+
+interface MeasureSummaryProps {
+  /** Recorded or derived: a derived measure's points come from its metric just the same. */
+  measure: Measure;
+  prefs: Prefs;
+  /** The latest value, large, with its date; or why there is none. */
+  headline: ReactNode;
+  /** Shown under the headline when there is no latest point, instead of the chart. */
+  empty?: ReactNode;
+  /** The latest point, `null` before there is one, `undefined` while it loads. */
+  latest: ChartPoint | null | undefined;
+  /**
+   * The latest reading is under an earlier definition, so it is not on the chart and there may be
+   * no reading to point to.
+   */
+  latestIsEarlier?: boolean;
+}
+
+/**
+ * Any measure's summary area (spec #66 "Measure detail"): the headline, the neutral change since
+ * the start of the chosen range, the chart with its range picker (3M first, never persisted) and the
+ * range's first, lowest and highest readings. Only readings under the measure's current definition
+ * are charted and summarised; it says so when there are earlier ones.
+ */
+export function MeasureSummary({
+  measure,
+  prefs,
+  headline,
+  empty,
+  latest,
+  latestIsEarlier = false,
+}: MeasureSummaryProps) {
+  const text = useText();
+  const say = (descriptor: BiometricsText) => text(descriptor);
+  const titleId = useId();
+  const client = useClient();
+  const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
+  const now = useClock().now();
+  const span = rangeWindow(range, now, prefs.timeZone);
+  const points = useQuery({
+    ...metricValuesQuery(client, measure, span.from?.toISOString()),
+    enabled: Boolean(latest),
+  });
+
+  // The latest point decides whether there is a chart at all; until it loads, show nothing.
+  if (latest === undefined) return null;
+
+  const display = quantityDisplay(measure, prefs.unitSystem);
+  const ends = scaleOf(measure);
+  const label = (end: TextDescriptor | null) => (end ? text(end) : undefined);
+  const scale: ChartScale = {
+    unit: display.unit,
+    step: display.step,
+    minSpan: measure.minChartSpan,
+    // A scale's y-axis is fixed to its bounds, each end labelled with what it means.
+    bounds: ends
+      ? {
+          min: ends.min,
+          max: ends.max,
+          lowLabel: label(ends.low),
+          highLabel: label(ends.high),
+        }
+      : undefined,
+  };
+  const { hint } = valueInput(measure, display, text);
+  // A reading may be up to five minutes ahead of this device's clock.
+  const lastTaken = points.data?.at(-1)?.takenAt;
+  const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
+  const chart = { scale, from: span.from, to, timeZone: prefs.timeZone };
+  const summary = points.data ? rangeSummary(points.data, scale, prefs.timeZone) : null;
+  const date = (iso: string) => formatDate(new Date(iso), prefs.timeZone);
+  const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
+
+  return (
+    <div className="border-border bg-surface flex flex-col gap-6 rounded-lg border p-6">
+      <div className="flex flex-col gap-1">
+        {headline}
+        {latest === null && empty}
+        {summary?.change && !latestIsEarlier && (
+          <ChangeLine {...summary.change} format={quantity} date={date} />
+        )}
+      </div>
+      {latest !== null && (
+        <section aria-labelledby={titleId} className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h3 id={titleId} className="text-text-strong text-lg font-semibold">
+              {say({ key: "modules.biometrics.overTime.title" })}
+            </h3>
+            <RangePicker value={range} onChange={setRange} />
+          </div>
+          {measure.hasEarlierReadings && (
+            <p className="flex items-start gap-2 text-sm">
+              <Info aria-hidden className="text-text-muted size-4 shrink-0 translate-y-0.5" />
+              {say({ key: "modules.biometrics.overTime.earlierDefinition" })}
+            </p>
+          )}
+          {points.isError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-4">
+              <p>{say({ key: "modules.biometrics.overTime.failed" })}</p>
+              <Button variant="secondary" onClick={() => void points.refetch()}>
+                {text({ key: "core.actions.tryAgain" })}
+              </Button>
+            </div>
+          ) : summary === null ? (
+            points.data &&
+            range !== "All" &&
+            !latestIsEarlier && (
+              <ChartNoneInRange
+                range={range}
+                latest={latest}
+                scale={scale}
+                timeZone={prefs.timeZone}
+              />
+            )
+          ) : (
+            <>
+              <TimeSeriesChart points={points.data ?? []} {...chart} />
+              {hint && <p className="text-text-muted text-sm">{text(hint)}</p>}
+              {/* The chart is hidden from assistive technology: these facts are its text. */}
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {(
+                  [
+                    ["core.chart.first", summary.first],
+                    ["core.chart.lowest", summary.lowest],
+                    ["core.chart.highest", summary.highest],
+                  ] as const
+                ).map(([key, point]) => (
+                  <div key={key} className="flex flex-col gap-1">
+                    <dt className="text-text-muted text-sm">{text({ key })}</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {text({
+                        key: "core.chart.valueOn",
+                        values: {
+                          value: quantity(point.value),
+                          date: date(point.takenAt),
+                        },
+                      })}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** The change since the range's first reading, in neutral words: no colour, no arrow. */
+function ChangeLine({
+  difference,
+  since,
+  format,
+  date,
+}: {
+  difference: number;
+  since: string;
+  format: (value: number) => string;
+  date: (iso: string) => string;
+}) {
+  const text = useText();
+  const say = (descriptor: BiometricsText) => text(descriptor);
+  const sign = difference > 0 ? "+" : "−";
+  return (
+    <p className="text-text tabular-nums">
+      {difference === 0
+        ? say({
+            key: "modules.biometrics.detail.noChange",
+            values: { date: date(since) },
+          })
+        : say({
+            key: "modules.biometrics.detail.change",
+            values: {
+              change: `${sign}${format(Math.abs(difference))}`,
+              date: date(since),
+            },
+          })}
+    </p>
+  );
+}
