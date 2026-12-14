@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { History, Plus } from "lucide-react";
+import { History, ListChecks, Plus } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
@@ -63,6 +63,13 @@ export function BiometricsPage() {
                 >
                   <History aria-hidden className="size-5" />
                   {say({ key: "modules.biometrics.recordings.title" })}
+                </Link>
+                <Link
+                  to="/biometrics/check-ins"
+                  className="border-border-strong text-text hover:bg-selected/50 inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 font-semibold no-underline"
+                >
+                  <ListChecks aria-hidden className="size-5" />
+                  {say({ key: "modules.biometrics.checkIns.action" })}
                 </Link>
                 <Link
                   to="/biometrics/record"

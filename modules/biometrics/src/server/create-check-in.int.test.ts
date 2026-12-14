@@ -1,0 +1,130 @@
+import { createTestContext } from "@wellkin/core/testing";
+import { describe, expect, test } from "vitest";
+import { z } from "zod";
+import { biometricsServer } from "../../server.ts";
+
+const ctx = await createTestContext({ modules: [biometricsServer] });
+
+const CREATE = "modules.biometrics.createCheckIn";
+const LIST = "modules.biometrics.listCheckIns";
+
+const names = z.object({
+  items: z.array(z.object({ name: z.string().nullable(), nameKey: z.string().nullable() })),
+});
+
+async function listedNames(userId: string) {
+  const result = await ctx.dispatcher.invoke(LIST, {}, ctx.as.user(userId));
+  if (!result.ok) throw new Error(`listCheckIns failed: ${result.error.code}`);
+  return names.parse(result.value).items.map(({ name, nameKey }) => name ?? nameKey);
+}
+
+const input = (overrides: Record<string, unknown> = {}) => ({
+  id: ctx.ids.next(),
+  name: "After a run",
+  members: ["weight", "waist"],
+  ...overrides,
+});
+
+describe("modules.biometrics.createCheckIn", () => {
+  test("creates a check-in, listed after the provided ones", async () => {
+    const user = await ctx.createUser();
+    const sent = input();
+
+    const result = await ctx.dispatcher.invoke(CREATE, sent, ctx.as.user(user.id));
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        id: sent.id,
+        name: "After a run",
+        nameKey: null,
+        members: ["weight", "waist"],
+        version: 1,
+      },
+      meta: { outcome: "created" },
+    });
+    expect(await listedNames(user.id)).toEqual([
+      "modules.biometrics.checkIn.daily",
+      "modules.biometrics.checkIn.weekly",
+      "modules.biometrics.checkIn.recovery",
+      "After a run",
+    ]);
+  });
+
+  test("stores a retried create once and refuses different input under its id", async () => {
+    const user = await ctx.createUser();
+    const sent = input();
+    await ctx.dispatcher.invoke(CREATE, sent, ctx.as.user(user.id));
+
+    const retried = await ctx.dispatcher.invoke(CREATE, sent, ctx.as.user(user.id));
+    const different = await ctx.dispatcher.invoke(
+      CREATE,
+      { ...sent, name: "Something else" },
+      ctx.as.user(user.id),
+    );
+    const otherUser = await ctx.dispatcher.invoke(
+      CREATE,
+      sent,
+      ctx.as.user((await ctx.createUser()).id),
+    );
+
+    expect(retried).toMatchObject({ ok: true, meta: { outcome: "replayed" } });
+    expect(different).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(otherUser).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(await listedNames(user.id)).toHaveLength(4);
+  });
+
+  test("rejects a member the user cannot record", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke(
+      CREATE,
+      input({ members: ["bmi", "weight"] }),
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "members.0", rule: "not_recordable" }] },
+      },
+    });
+    expect(await listedNames(user.id)).toHaveLength(3);
+  });
+
+  test("allows a check-in with no members yet", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke(
+      CREATE,
+      input({ members: [] }),
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toMatchObject({ ok: true, value: { members: [] } });
+  });
+
+  test("refuses a check-in beyond the most a user can have", async () => {
+    const user = await ctx.createUser();
+    // The user starts with three provided check-ins.
+    for (let created = 3; created < 50; created += 1) {
+      const result = await ctx.dispatcher.invoke(
+        CREATE,
+        input({ name: `Check-in ${created}` }),
+        ctx.as.user(user.id),
+      );
+      expect(result.ok).toBe(true);
+    }
+
+    const result = await ctx.dispatcher.invoke(CREATE, input(), ctx.as.user(user.id));
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "id", rule: "too_many" }] },
+      },
+    });
+  });
+});

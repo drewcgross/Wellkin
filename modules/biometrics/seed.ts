@@ -9,12 +9,14 @@ import {
   type MeasureId,
   metricIdOf,
 } from "./src/catalogue.ts";
+import { PROVIDED_CHECK_INS, providedNameKey } from "./src/provided-check-ins.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
 type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
 type Recording = Capabilities["modules.biometrics.recordReadings"]["output"];
 type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
 type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
+type CheckIn = Capabilities["modules.biometrics.listCheckIns"]["output"]["items"][number];
 
 /**
  * What `listMeasures` returns for a deployment with `config`, to a user who has readings of
@@ -100,6 +102,28 @@ export function metricPointsOf(...readings: Reading[]): MetricPoints {
   return readings
     .map(({ takenAt, value }) => ({ takenAt, value }))
     .toSorted((a, b) => a.takenAt.localeCompare(b.takenAt));
+}
+
+/** A check-in as `listCheckIns` returns it, named by the user, with a valid, distinct id. */
+export function checkInOf(name: string, members: readonly MeasureId[]): CheckIn {
+  fixtureCount += 1;
+  const id = `019ca8bb-b5c0-7000-9000-${fixtureCount.toString(16).padStart(12, "0")}`;
+  return { id, name, nameKey: null, members: [...members], version: 1 };
+}
+
+/** What `listCheckIns` returns to a user who has not changed their check-ins. */
+export function providedCheckIns(): CheckIn[] {
+  return PROVIDED_CHECK_INS.map(({ provided, members }) => {
+    fixtureCount += 1;
+    const id = `019ca8bb-b5c0-7000-a000-${fixtureCount.toString(16).padStart(12, "0")}`;
+    return {
+      id,
+      name: null,
+      nameKey: providedNameKey(provided),
+      members: [...members],
+      version: 1,
+    };
+  });
 }
 
 // Seed builders (spec #21 "Seed"): each persona's readings as a story told from a fixed PRNG seed
