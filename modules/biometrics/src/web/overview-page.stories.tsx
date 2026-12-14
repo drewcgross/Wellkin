@@ -160,10 +160,16 @@ export const MeasureCardsTwoWide = meta.story({
   },
 });
 
-// Each check-in is a compact pill, its name over its measures, and the whole pill starts it.
+// Each check-in is a compact pill, its name over its description, or over its measurements when it
+// has none; the whole pill starts it.
 export const CheckInPills = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(...api({ recordings: [morningWeighIn] }));
+    msw.use(
+      ...api({
+        checkIns: [...provided, checkInOf("Before a run", ["weight", "resting-heart-rate"])],
+        recordings: [morningWeighIn],
+      }),
+    );
   },
   play: async ({ canvas }) => {
     const checkIns = await canvas.findByRole("region", { name: "Check-ins" });
@@ -171,14 +177,18 @@ export const CheckInPills = meta.story({
       within(checkIns)
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
-    ).toEqual(["Daily check-in", "Weekly check-in", "Recovery check-in"]);
+    ).toEqual(["Daily check-in", "Weekly check-in", "Recovery check-in", "Before a run"]);
     const weeklyPill = within(checkIns).getByRole("link", { name: /^Weekly check-in/ });
     await expect(weeklyPill).toHaveAttribute("href", `/biometrics?checkIn=${weekly?.id ?? ""}`);
-    // The pill holds the check-in's name and, as its description, its measures; no Start button.
+    // The pill holds the check-in's name and its default description; no Start button.
     await expect(
       within(weeklyPill).getByRole("heading", { level: 3, name: "Weekly check-in" }),
     ).toBeVisible();
-    await expect(weeklyPill).toHaveTextContent("Weight, Body fat, Waist, Hips");
+    await expect(weeklyPill).toHaveTextContent("Longer-term tracking");
+    // Without a description, the pill lists its measurements.
+    await expect(within(checkIns).getByRole("link", { name: /^Before a run/ })).toHaveTextContent(
+      "Weight, Resting heart rate",
+    );
     await expect(within(checkIns).queryByText("Start", { exact: true })).toBeNull();
     // The check-ins are managed on their own tab.
     await expect(within(checkIns).getByRole("link", { name: "Manage groups" })).toHaveAttribute(

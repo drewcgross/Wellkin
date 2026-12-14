@@ -3,7 +3,7 @@ import { ChevronRight, Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
 import { useBiometricsText } from "./biometrics-text.ts";
-import { type CheckIn, checkInName } from "./check-ins-query.ts";
+import { type CheckIn, checkInDescription, checkInName } from "./check-ins-query.ts";
 import { type Measure, measureName } from "./display.ts";
 import { CHECK_INS_PATH, NEW_CHECK_IN_PATH } from "./paths.ts";
 import { useSheetLinks } from "./sheet-request.ts";
@@ -86,14 +86,15 @@ export function CheckInPills({
 }
 
 /**
- * A check-in's pill: its name, then its measures as its description; the whole pill starts it, so
- * its accessible name is all it shows.
+ * A check-in's pill: its name, then its description, or its measures when it has none; the whole
+ * pill starts it, so its accessible name is all it shows.
  */
 function CheckInPill({ checkIn, measures }: { checkIn: CheckIn; measures: readonly Measure[] }) {
   const text = useText();
   const say = useBiometricsText();
   const start = useSheetLinks()({ mode: "checkIn", checkIn: checkIn.id });
   const name = checkInName(checkIn, text);
+  const description = checkInDescription(checkIn, text);
   const members = checkIn.members.flatMap((id) => {
     const measure = measures.find((known) => known.id === id);
     return measure ? [text(measureName(measure))] : [];
@@ -106,9 +107,10 @@ function CheckInPill({ checkIn, measures }: { checkIn: CheckIn; measures: readon
       >
         <h3 className="text-text-strong text-lg">{name}</h3>
         <p className="text-text-muted group-hover:text-text text-sm">
-          {members.length === 0
-            ? say({ key: "modules.biometrics.checkIns.noMembers" })
-            : members.join(", ")}
+          {description ??
+            (members.length === 0
+              ? say({ key: "modules.biometrics.checkIns.noMembers" })
+              : members.join(", "))}
         </p>
       </Link>
     </li>

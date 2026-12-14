@@ -107,6 +107,8 @@ export interface MeasureSetOrder {
 interface MeasureSetRowProps {
   kind: MeasureSetKind;
   name: string;
+  /** What the set is for, in the user's words; without one, its measures are listed instead. */
+  description: string | null;
   /** The set's measures, in its order (`namedMembers`). */
   members: readonly { id: string; name: string }[];
   /**
@@ -121,12 +123,13 @@ interface MeasureSetRowProps {
 }
 
 /**
- * A measure set in a panel: its name and ⋯ menu (Edit, Move up, Move down, Delete), its measures
- * as a list, then its main action. Delete asks first; cancelling returns focus to the ⋯ button.
+ * A measure set in a panel: its name and ⋯ menu (Edit, Move up, Move down, Delete), its
+ * description or else its measures as a list, then its main action. Delete asks first; cancelling returns focus to the ⋯ button.
  */
 export function MeasureSetRow({
   kind,
   name,
+  description,
   members,
   renderPrimaryAction,
   order: { index, count, onMove, busy },
@@ -170,7 +173,9 @@ export function MeasureSetRow({
           items={items}
         />
       </div>
-      {members.length === 0 ? (
+      {description !== null ? (
+        <p className="text-text-muted">{description}</p>
+      ) : members.length === 0 ? (
         <p className="text-text-muted">{text({ key: keys.noMembers })}</p>
       ) : (
         <ul

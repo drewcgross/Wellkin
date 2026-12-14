@@ -2,8 +2,12 @@ import { type CapabilityContext, expectedVersionField, uuidV5 } from "@wellkin/c
 import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
-import { providedCheckIns, providedNameKey } from "../provided-check-ins.ts";
-import { type SetKind, setMembers, setName } from "./measure-set.ts";
+import {
+  providedCheckIns,
+  providedDescriptionKey,
+  providedNameKey,
+} from "../provided-check-ins.ts";
+import { descriptionOf, setDescription, type SetKind, setMembers, setName } from "./measure-set.ts";
 import { checkIn } from "./schema.ts";
 
 // What the check-in capabilities share: their output and the provided check-ins. How a user's
@@ -25,6 +29,14 @@ export const checkInOutput = z.object({
   nameKey: z.string().nullable().meta({
     description: "UI text catalogue key of a provided check-in's name, until the user renames it.",
   }),
+  description: z.string().nullable().meta({
+    description:
+      "The user's description of it; null for none, or for a provided check-in the user has not described.",
+  }),
+  descriptionKey: z.string().nullable().meta({
+    description:
+      "UI text catalogue key of a provided check-in's default description, until the user describes it.",
+  }),
   members: z
     .array(z.string())
     .meta({ description: "The ids of the measures it records, in the user's order." }),
@@ -35,6 +47,7 @@ export type CheckInOutput = z.infer<typeof checkInOutput>;
 export const checkInId = z.uuid().meta({ description: "The check-in's id." });
 export const expectedCheckInVersion = expectedVersionField("check-in");
 export const checkInName = setName;
+export const checkInDescription = setDescription;
 export const checkInMembers = setMembers(
   "Measure ids in the order the check-in records them. Each must be a measure the user can record.",
 );
@@ -44,6 +57,12 @@ export function checkInFrom(row: CheckInRow): CheckInOutput {
     id: row.id,
     name: row.name,
     nameKey: row.name === null && row.provided !== null ? providedNameKey(row.provided) : null,
+    description: descriptionOf(row.description),
+    // Null is never described; empty is the user's choice of none, so the default stays away.
+    descriptionKey:
+      row.description === null && row.provided !== null
+        ? providedDescriptionKey(row.provided)
+        : null,
     members: row.members,
     version: row.version,
   };
@@ -66,6 +85,7 @@ function unstoredProvided(
             userId,
             provided,
             name: null,
+            description: null,
             members: [...members],
             position,
             version: 1,

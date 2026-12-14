@@ -14,7 +14,11 @@ import {
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 
 interface PanelProps {
-  sets: readonly { name: string; members: readonly { id: string; name: string }[] }[];
+  sets: readonly {
+    name: string;
+    description?: string;
+    members: readonly { id: string; name: string }[];
+  }[];
   busy?: boolean;
   onMove: (index: number, by: -1 | 1) => void;
   onEdit: (name: string) => void;
@@ -43,6 +47,7 @@ function Panel({ sets, busy = false, onMove, onEdit, onDelete }: PanelProps) {
                   key={set.name}
                   kind="checkIn"
                   name={set.name}
+                  description={set.description ?? null}
                   members={set.members}
                   renderPrimaryAction={(nameId) => <Button aria-describedby={nameId}>Start</Button>}
                   order={{ index, count: sets.length, onMove, busy }}
@@ -148,6 +153,23 @@ export const NoMembers = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No measurements yet")).toBeVisible();
     await expect(canvas.queryByRole("list", { name: "Measurements in Recovery" })).toBeNull();
+  },
+});
+
+// A set's description stands in place of its list of measures.
+export const Described = meta.story({
+  args: {
+    sets: [
+      {
+        name: "Daily",
+        description: "Everyday measurements",
+        members: [{ id: "weight", name: "Weight" }],
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Everyday measurements")).toBeVisible();
+    await expect(canvas.queryByRole("list", { name: "Measurements in Daily" })).toBeNull();
   },
 });
 

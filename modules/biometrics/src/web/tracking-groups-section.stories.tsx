@@ -42,10 +42,16 @@ function RoutedPage({ path }: { path: string }) {
 }
 
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-const createBody = z.object({ id: z.string(), name: z.string(), members: z.array(z.string()) });
+const createBody = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  members: z.array(z.string()),
+});
 const editBody = z.object({
   id: z.string(),
   name: z.string().optional(),
+  description: z.string().optional(),
   members: z.array(z.string()).optional(),
 });
 const idsBody = z.object({ ids: z.array(z.string()) });
@@ -59,16 +65,25 @@ function api(initial: Group[]): HttpHandler[] {
     http.post(`${API}/listMeasures`, () => ok(measureList())),
     http.post(`${API}/listTrackingGroups`, () => ok({ items: groups })),
     http.post(`${API}/createTrackingGroup`, async ({ request }) => {
-      const { id, name, members } = createBody.parse(await request.json());
-      const created = trackingGroupOf(name.trim(), members, { id });
+      const { id, name, description, members } = createBody.parse(await request.json());
+      const created = trackingGroupOf(name.trim(), members, {
+        id,
+        description: description.trim() || null,
+      });
       groups = [...groups, created];
       return ok(created);
     }),
     http.post(`${API}/editTrackingGroup`, async ({ request }) => {
-      const { id, name, members } = editBody.parse(await request.json());
+      const { id, name, description, members } = editBody.parse(await request.json());
       groups = groups.map((group) =>
         group.id === id
-          ? bump({ ...group, name: name ?? group.name, members: members ?? group.members })
+          ? bump({
+              ...group,
+              name: name ?? group.name,
+              description:
+                description === undefined ? group.description : description.trim() || null,
+              members: members ?? group.members,
+            })
           : group,
       );
       return ok(groups.find((group) => group.id === id));
@@ -197,6 +212,35 @@ export const Edit = meta.story({
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Hips"]);
+  },
+});
+
+// A description, up to its limit, stands in for the group's measurements; clearing it brings them
+// back.
+export const Describe = meta.story({
+  args: { path: "/biometrics/tracking-groups" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([SHAPE]));
+  },
+  play: async ({ canvas }) => {
+    await chooseAction(canvas, "Shape", "Edit");
+    let form = await canvas.findByRole("form", { name: "Edit tracking group" });
+    const description = within(form).getByRole("textbox", { name: "Description (optional)" });
+    await expect(description).toHaveAttribute("maxlength", "120");
+    await expect(description).toHaveAccessibleDescription(
+      "A few words on what it's for, up to 120 characters.",
+    );
+    await userEvent.type(description, "How my shape changes");
+    await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
+
+    await expect(await canvas.findByText("How my shape changes")).toBeVisible();
+    await expect(canvas.queryByRole("list", { name: "Measurements in Shape" })).toBeNull();
+
+    await chooseAction(canvas, "Shape", "Edit");
+    form = await canvas.findByRole("form", { name: "Edit tracking group" });
+    await userEvent.clear(within(form).getByRole("textbox", { name: "Description (optional)" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
+    await expect(await canvas.findByRole("list", { name: "Measurements in Shape" })).toBeVisible();
   },
 });
 

@@ -103,6 +103,7 @@ function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; meas
             key={group.id}
             kind="trackingGroup"
             name={name}
+            description={group.description}
             members={namedMembers(group.members, measures, text)}
             renderPrimaryAction={(nameId) => (
               <ButtonLink

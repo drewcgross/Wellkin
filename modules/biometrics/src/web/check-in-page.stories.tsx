@@ -94,14 +94,17 @@ export const CheckInLink = meta.story({
   },
 });
 
-// Editing a provided check-in: reorder and remove its measures. Its translated name is not sent
-// unless the user changes it.
+// Editing a provided check-in: reorder and remove its measures. Its translated name and default
+// description are not sent unless the user changes them.
 export const Edit = meta.story({
   args: { path: `/biometrics/check-ins/${weekly?.id}/edit` },
   play: async ({ canvas }) => {
     const form = await canvas.findByRole("form", { name: "Edit check-in" });
     await expect(within(form).getByRole("textbox", { name: "Name" })).toHaveValue(
       "Weekly check-in",
+    );
+    await expect(within(form).getByRole("textbox", { name: "Description (optional)" })).toHaveValue(
+      "Longer-term tracking",
     );
     await userEvent.click(within(form).getByRole("button", { name: "Move Waist up" }));
     await userEvent.click(within(form).getByRole("button", { name: "Remove Weight" }));
@@ -114,7 +117,20 @@ export const Edit = meta.story({
   },
 });
 
-// A new check-in needs a name; its measures are added in order.
+// Clearing a provided check-in's default description sends an empty one: it then has none.
+export const ClearDescription = meta.story({
+  args: { path: `/biometrics/check-ins/${weekly?.id}/edit` },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "Edit check-in" });
+    await userEvent.clear(within(form).getByRole("textbox", { name: "Description (optional)" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save check-in" }));
+
+    await expect(await canvas.findByText("Opened /biometrics/check-ins")).toBeVisible();
+    await expect(sent.edit).toEqual([{ id: weekly?.id, expectedVersion: 1, description: "" }]);
+  },
+});
+
+// A new check-in needs a name; its description is optional; its measures are added in order.
 export const New = meta.story({
   args: { path: "/biometrics/check-ins/new" },
   play: async ({ canvas }) => {
@@ -126,6 +142,10 @@ export const New = meta.story({
     await expect(sent.create).toEqual([]);
 
     await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "After a run");
+    await userEvent.type(
+      within(form).getByRole("textbox", { name: "Description (optional)" }),
+      "Cooling down",
+    );
     await userEvent.selectOptions(
       within(form).getByRole("combobox", { name: "Add a measurement" }),
       "Waist",
@@ -135,7 +155,12 @@ export const New = meta.story({
 
     await within(toastRegion()).findByText("Check-in saved");
     await expect(sent.create).toEqual([
-      { id: expect.any(String), name: "After a run", members: ["waist"] },
+      {
+        id: expect.any(String),
+        name: "After a run",
+        description: "Cooling down",
+        members: ["waist"],
+      },
     ]);
   },
 });

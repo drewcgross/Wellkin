@@ -3,12 +3,18 @@ import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { MeasureMembers } from "./measure-members.tsx";
-import { type CheckIn, checkInName, useCheckInCommand } from "./check-ins-query.ts";
+import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
+import {
+  type CheckIn,
+  checkInDescription,
+  checkInName,
+  useCheckInCommand,
+} from "./check-ins-query.ts";
 import { knownMembers } from "./set-command.ts";
 import type { Measure } from "./display.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
-type CreateInput = { id: string; name: string; members: string[] };
+type CreateInput = { id: string; name: string; description: string; members: string[] };
 
 export interface CheckInEditorProps {
   /** The check-in to edit; a new one is created without it. */
@@ -19,8 +25,9 @@ export interface CheckInEditorProps {
 }
 
 /**
- * Creates a check-in or changes one's name and members. A provided check-in keeps its translated
- * name unless the user types a different one.
+ * Creates a check-in or changes one's name, description and members. A provided check-in keeps its
+ * translated name and default description unless the user types different ones; clearing the
+ * description leaves it with none.
  */
 export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps) {
   const text = useText();
@@ -29,6 +36,8 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
   const id = useId();
   const shownName = checkIn ? checkInName(checkIn, text) : "";
   const [name, setName] = useState(shownName);
+  const shownDescription = checkIn ? (checkInDescription(checkIn, text) ?? "") : "";
+  const [description, setDescription] = useState(shownDescription);
   const [members, setMembers] = useState<Measure["id"][]>(() =>
     checkIn ? knownMembers(checkIn.members, measures) : [],
   );
@@ -57,16 +66,17 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
     }
     setNameError(undefined);
     if (!checkIn) {
-      const input = pending ?? { id: newEntityId(clock), name, members };
+      const input = pending ?? { id: newEntityId(clock), name, description, members };
       setPending(input);
       create.mutate(input);
       return;
     }
     const renamed = name.trim() !== shownName.trim();
+    const described = description.trim() !== shownDescription.trim();
     const reordered =
       members.length !== checkIn.members.length ||
       members.some((member, index) => member !== checkIn.members[index]);
-    if (!renamed && !reordered) {
+    if (!renamed && !described && !reordered) {
       onSaved(checkIn);
       return;
     }
@@ -74,6 +84,7 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
       id: checkIn.id,
       expectedVersion: checkIn.version,
       ...(renamed ? { name } : {}),
+      ...(described ? { description } : {}),
       ...(reordered ? { members } : {}),
     });
   };
@@ -104,6 +115,19 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
           value={name}
           error={nameError}
           onChange={(event) => change(() => setName(event.target.value))}
+        />
+        <FormField
+          label={{ key: "modules.biometrics.checkIns.description" } satisfies BiometricsText}
+          maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
+          autoComplete="off"
+          value={description}
+          hint={
+            {
+              key: "modules.biometrics.checkIns.descriptionHint",
+              values: { limit: String(GROUP_DESCRIPTION_MAX_LENGTH) },
+            } satisfies BiometricsText
+          }
+          onChange={(event) => change(() => setDescription(event.target.value))}
         />
         <MeasureMembers
           of="checkIn"

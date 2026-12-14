@@ -89,6 +89,9 @@ export const biometricsMessages = {
   "modules.biometrics.trackingGroups.notFound": "This tracking group no longer exists.",
   "modules.biometrics.trackingGroups.name": "Name",
   "modules.biometrics.trackingGroups.enterName": "Enter a name.",
+  "modules.biometrics.trackingGroups.description": "Description (optional)",
+  "modules.biometrics.trackingGroups.descriptionHint":
+    "A few words on what it's for, up to {limit} characters.",
   "modules.biometrics.trackingGroups.members": "Measurements",
   "modules.biometrics.trackingGroups.noMembers": "No measurements yet",
   "modules.biometrics.trackingGroups.membersHint": "In the order you want to review them.",
@@ -220,6 +223,9 @@ export const biometricsMessages = {
   "modules.biometrics.checkIn.daily": "Daily check-in",
   "modules.biometrics.checkIn.weekly": "Weekly check-in",
   "modules.biometrics.checkIn.recovery": "Recovery check-in",
+  "modules.biometrics.checkIn.daily.description": "Everyday measurements",
+  "modules.biometrics.checkIn.weekly.description": "Longer-term tracking",
+  "modules.biometrics.checkIn.recovery.description": "How your body is recovering",
   "modules.biometrics.checkIns.action": "Check in",
   "modules.biometrics.checkIns.title": "Check-ins",
   "modules.biometrics.checkIns.intro":
@@ -237,6 +243,9 @@ export const biometricsMessages = {
   "modules.biometrics.checkIns.deleted": "Check-in deleted",
   "modules.biometrics.checkIns.name": "Name",
   "modules.biometrics.checkIns.enterName": "Enter a name.",
+  "modules.biometrics.checkIns.description": "Description (optional)",
+  "modules.biometrics.checkIns.descriptionHint":
+    "A few words on what it's for, up to {limit} characters.",
   "modules.biometrics.checkIns.members": "Measurements",
   "modules.biometrics.checkIns.membersOf": "Measurements in {name}",
   "modules.biometrics.checkIns.membersHint": "Shown in this order when you check in.",
