@@ -68,10 +68,10 @@ export function SheetReadings({
       aria-describedby={[empty && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ")}
       className="flex flex-col gap-4"
     >
-      <legend className="sr-only">{say({ key: "modules.biometrics.recording.measures" })}</legend>
+      <legend className="sr-only">{say({ key: "modules.biometrics.sheet.measurements" })}</legend>
       {empty && (
         <p id={`${id}-hint`} className="text-text-muted">
-          {say({ key: "modules.biometrics.recording.empty" })}
+          {say({ key: "modules.biometrics.sheet.empty" })}
         </p>
       )}
       {!empty && (
@@ -109,7 +109,7 @@ export function SheetReadings({
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-add`} className="font-semibold">
-              {say({ key: "modules.biometrics.recording.addMeasure" })}
+              {say({ key: "modules.biometrics.sheet.addMeasurement" })}
             </label>
             <Select
               id={`${id}-add`}
@@ -195,7 +195,7 @@ function ReadingRow({
 }
 
 /**
- * The measure's latest reading as context, "Latest: 81.6 kg · Feb 27, 2026", or "No readings
+ * The measure's latest reading as context, "Last: 81.6 kg · Feb 27, 2026", or "No readings
  * yet"; blank while it loads or if it can't be read, as the sheet works without it.
  */
 function useLatestText(measure: RecordedMeasure, prefs: Prefs): string {
