@@ -108,7 +108,7 @@ export function MeasureMembers({ of, measures, members, onChange }: MeasureMembe
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-add`} className="font-semibold">
-              {say({ key: "modules.biometrics.recording.addMeasure" })}
+              {say({ key: "modules.biometrics.members.add" })}
             </label>
             <Select
               id={`${id}-add`}

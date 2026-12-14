@@ -127,7 +127,7 @@ export const New = meta.story({
 
     await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "After a run");
     await userEvent.selectOptions(
-      within(form).getByRole("combobox", { name: "Add a measure" }),
+      within(form).getByRole("combobox", { name: "Add a measurement" }),
       "Waist",
     );
     await userEvent.click(within(form).getByRole("button", { name: "Add" }));

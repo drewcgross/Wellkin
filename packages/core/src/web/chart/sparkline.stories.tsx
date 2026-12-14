@@ -46,7 +46,7 @@ export const Empty = meta.story({
   name: "0 points",
   args: { points: [] },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText("Not logged yet")).toBeVisible();
+    await expect(canvas.getByText("Not recorded yet")).toBeVisible();
     await expect(canvasElement.querySelector("svg")).toBeNull();
   },
 });

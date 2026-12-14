@@ -5,6 +5,7 @@ import {
   biometricsTab,
   catalogueOfAll,
   groupAction,
+  groupMainAction,
   openFilters,
   readingRows,
   recordFromDetail,
@@ -19,7 +20,7 @@ test.describe("custom measure", () => {
     page,
   }) => {
     await page.goto("/biometrics");
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await page.getByRole("link", { name: "New measure" }).click();
     const form = page.getByRole("form", { name: "New measure" });
     await form.getByRole("textbox", { name: "Name" }).fill("Glasses of water");
@@ -52,12 +53,12 @@ test.describe("custom measure", () => {
     ).toHaveCSS("opacity", "1");
     await expectNoAxeViolations(page);
 
-    await biometricsTab(page, "Recordings").click();
+    await biometricsTab(page, "History").click();
     const recorded = page.getByRole("article").filter({ hasText: "Hot day" });
     await expect(recorded).toContainText(/Glasses of water.*6/);
 
     // Renamed, it keeps its readings and shows the new name wherever it appears.
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await catalogue.getByRole("link", { name: /^Glasses of water/ }).click();
     await detail.getByRole("link", { name: "Edit measure" }).click();
     const edit = page.getByRole("form", { name: "Edit measure" });
@@ -70,7 +71,7 @@ test.describe("custom measure", () => {
     await expect(readingRows(renamed.getByRole("region", { name: "Readings" }))).toHaveText([
       /\d{4}\s*Hot day6$/,
     ]);
-    await biometricsTab(page, "Recordings").click();
+    await biometricsTab(page, "History").click();
     await expect(page.getByRole("article").filter({ hasText: "Hot day" })).toContainText(
       /Water \(glasses\).*6/,
     );
@@ -80,7 +81,9 @@ test.describe("custom measure", () => {
     const own = `Water ${randomUUID().slice(0, 8)}`;
     const addWater = async (editor: Locator) => {
       await editor.getByRole("textbox", { name: "Name" }).fill(own);
-      await editor.getByRole("combobox", { name: "Add a measure" }).selectOption("Water (glasses)");
+      await editor
+        .getByRole("combobox", { name: "Add a measurement" })
+        .selectOption("Water (glasses)");
       await editor.getByRole("button", { name: "Add", exact: true }).click();
     };
     await page.goto("/biometrics/check-ins/new");
@@ -88,16 +91,16 @@ test.describe("custom measure", () => {
     await addWater(newCheckIn);
     await newCheckIn.getByRole("button", { name: "Save check-in" }).click();
     await expect(
-      page.getByRole("list", { name: `Measures in ${own}` }).getByRole("listitem"),
+      page.getByRole("list", { name: `Measurements in ${own}` }).getByRole("listitem"),
     ).toHaveText(["Water (glasses)"]);
-    await page.getByRole("link", { name: `Start ${own}` }).click();
+    await groupMainAction(page, own, "Start check-in").click();
     const checkIn = recordingSheet(page, own);
     await checkIn.getByRole("textbox", { name: "Water (glasses)" }).fill("3");
     await checkIn.getByRole("button", { name: "Add a note" }).click();
     await checkIn.getByRole("textbox", { name: "Note (optional)" }).fill("Checked in water");
     await checkIn.getByRole("button", { name: "Save" }).click();
     await expect(checkIn).toBeHidden();
-    await biometricsTab(page, "Recordings").click();
+    await biometricsTab(page, "History").click();
     await expect(page.getByRole("article").filter({ hasText: "Checked in water" })).toContainText(
       /Water \(glasses\).*3/,
     );
@@ -114,9 +117,9 @@ test.describe("custom measure", () => {
     await addWater(newGroup);
     await newGroup.getByRole("button", { name: "Save tracking group" }).click();
     await expect(
-      page.getByRole("list", { name: `Measures in ${own}` }).getByRole("listitem"),
+      page.getByRole("list", { name: `Measurements in ${own}` }).getByRole("listitem"),
     ).toHaveText(["Water (glasses)"]);
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await openFilters(catalogue);
     await catalogue.getByRole("combobox", { name: "Tracking group" }).selectOption(own);
     await expect(catalogue.getByRole("listitem").getByRole("link")).toHaveText([

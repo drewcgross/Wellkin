@@ -31,7 +31,7 @@ export function RecentRecordings({ recordings, measures, prefs }: RecentRecordin
           {say({ key: "modules.biometrics.overview.recentTitle" })}
         </h2>
         <TextLink to={RECORDINGS_PATH} chevron>
-          {say({ key: "modules.biometrics.overview.viewAllRecordings" })}
+          {say({ key: "modules.biometrics.overview.viewHistory" })}
         </TextLink>
       </div>
       <ul className="card divide-border flex flex-col divide-y">

@@ -26,7 +26,7 @@ test.describe("the dashboard loads for each persona", () => {
       await expectNoAxeViolations(page);
 
       await page.getByRole("link", { name: "Biometrics" }).click();
-      await biometricsTab(page, "Measures").click();
+      await biometricsTab(page, "Measurements").click();
       await openMeasure(page, "Weight");
       const detail = page.getByRole("region", { name: "Weight" });
       await expect(detail.getByRole("link", { name: "Record Weight" })).toBeVisible();
@@ -81,7 +81,7 @@ test("Long history's weight shows its recent readings, then pages through the re
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena Long" })).toBeVisible();
 
   await page.getByRole("link", { name: "Biometrics" }).click();
-  await biometricsTab(page, "Measures").click();
+  await biometricsTab(page, "Measurements").click();
   await openMeasure(page, "Weight");
   const detail = page.getByRole("region", { name: "Weight" });
   // The chart is captioned with the span it covers and how many readings that is.

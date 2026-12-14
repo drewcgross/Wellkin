@@ -24,7 +24,7 @@ export interface SparklineProps {
 
 /**
  * Core's sparkline (spec #21 "Charting"): a small trend line over a fixed 90 days, with the same
- * time-proportional x and never-zero-based y as the full chart. No points shows "Not logged yet";
+ * time-proportional x and never-zero-based y as the full chart. No points shows "Not recorded yet";
  * one point is a single dot. The SVG is hidden from assistive technology: the row it sits in
  * states the latest value.
  */
@@ -33,7 +33,7 @@ export function Sparkline({ points, scale, from, to }: SparklineProps) {
   if (points.length === 0) {
     return (
       <span className="text-text-muted text-sm">
-        {text({ key: "core.chart.notLoggedYet" } satisfies CoreText)}
+        {text({ key: "core.chart.notRecordedYet" } satisfies CoreText)}
       </span>
     );
   }

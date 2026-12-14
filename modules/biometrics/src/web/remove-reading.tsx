@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, quantityDisplay } from "@wellkin/core";
 import { Button, ConfirmDialog, errorToastText, toast, useText } from "@wellkin/core/web";
+import { useId } from "react";
 import { asAssessed, type Measure, measureName, type Reading } from "./display.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
@@ -30,6 +31,7 @@ export function RemoveReading({
   onRecordingDeleted,
 }: RemoveReadingProps) {
   const text = useText();
+  const nameId = useId();
   const name = text(measureName(measure));
   const value = quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
     reading.value,
@@ -47,11 +49,13 @@ export function RemoveReading({
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="secondary" disabled={remove.isPending}>
-          {text({
-            key: "modules.biometrics.recordings.remove",
-            values: { measure: name },
-          } satisfies BiometricsText)}
+        // The label stays fixed; the measurement it removes describes it, hidden as the field
+        // beside it already shows the name.
+        <Button variant="secondary" disabled={remove.isPending} aria-describedby={nameId}>
+          {text({ key: "modules.biometrics.recordings.remove" } satisfies BiometricsText)}
+          <span id={nameId} hidden>
+            {name}
+          </span>
         </Button>
       }
       title={{ key: "modules.biometrics.recordings.removeTitle" } satisfies BiometricsText}

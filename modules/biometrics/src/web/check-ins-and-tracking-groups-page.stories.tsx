@@ -69,9 +69,9 @@ export const Both = meta.story({
     msw.use(...api(providedCheckIns(), [SHAPE]));
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("heading", { level: 2, name: "Check-ins & tracking groups" }),
-    ).toHaveStyle({ color: tokenTextColour("text-text-strong") });
+    await expect(await canvas.findByRole("heading", { level: 2, name: "Groups" })).toHaveStyle({
+      color: tokenTextColour("text-text-strong"),
+    });
     await canvas.findByRole("heading", { level: 3, name: "Shape" });
 
     const checkIns = section(canvas, "Check-ins");
@@ -91,11 +91,13 @@ export const Both = meta.story({
         .map((heading) => heading.textContent),
     ).toEqual(["Shape"]);
     await expect(within(groups).getByRole("link", { name: "New tracking group" })).toBeVisible();
-    // Neither is ever just a "group".
-    await expect(canvas.queryByText(/(^|[^g] )groups?\b/i)).toBeNull();
+    // "Groups" names both together; neither one alone is ever just a "group".
+    await expect(canvas.queryByText(/(^|[^g] )group\b/i)).toBeNull();
 
-    // A tracking group's measures open in Measures, filtered to it.
-    await userEvent.click(within(groups).getByRole("link", { name: "View measures in Shape" }));
+    // A tracking group's measurements open in Measurements, filtered to it.
+    const view = within(groups).getByRole("link", { name: "View measurements" });
+    await expect(view).toHaveAccessibleDescription("Shape");
+    await userEvent.click(view);
     await expect(
       await canvas.findByText(`Opened /biometrics/measures?trackingGroup=${SHAPE.id}`),
     ).toBeVisible();
@@ -110,7 +112,7 @@ export const Empty = meta.story({
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByText(
-        "You have no check-ins. Create one to record several measures together.",
+        "You have no check-ins. Create one to record several measurements together.",
       ),
     ).toBeVisible();
     await expect(await canvas.findByText("You have no tracking groups yet.")).toBeVisible();
@@ -130,9 +132,7 @@ export const FromTrackingGroups = meta.story({
     msw.use(...api(providedCheckIns(), [SHAPE]));
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("heading", { level: 2, name: "Check-ins & tracking groups" }),
-    ).toBeVisible();
+    await expect(await canvas.findByRole("heading", { level: 2, name: "Groups" })).toBeVisible();
     await expect(await canvas.findByRole("heading", { level: 3, name: "Shape" })).toBeVisible();
   },
 });

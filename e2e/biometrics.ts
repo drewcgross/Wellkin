@@ -37,8 +37,18 @@ export const latestValue = (detail: Locator) =>
 /** One of Biometrics' module tabs, shown on every Biometrics page. */
 export const biometricsTab = (
   page: Page,
-  name: "Overview" | "Measures" | "Recordings" | "Check-ins & tracking groups",
+  name: "Overview" | "Measurements" | "History" | "Groups",
 ) => page.getByRole("navigation", { name: "Biometrics" }).getByRole("link", { name, exact: true });
+
+/**
+ * The main action ("Start check-in", "View measurements") of the check-in or tracking group named
+ * `group` on the Groups tab. Every group's action reads the same; its name sits beside it.
+ */
+export const groupMainAction = (page: Page, group: string, action: string) =>
+  page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { level: 3, name: group, exact: true }) })
+    .getByRole("link", { name: action, exact: true });
 
 /** The recording sheet, open over the current page. */
 export const recordingSheet = (page: Page, name: string) => page.getByRole("dialog", { name });
