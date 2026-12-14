@@ -154,9 +154,15 @@ export const MeasureSelected = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const title = await canvas.findByRole("heading", { level: 1, name: "Measures" });
-    // Headings are Evergreen, the strong-text token.
-    await expect(title).toHaveStyle({ color: tokenTextColour("text-text-strong") });
+    // The tab names the page visibly; its heading is for navigation only.
+    await expect(await canvas.findByRole("heading", { level: 2, name: "Measures" })).toHaveClass(
+      "sr-only",
+    );
+    // Headings are bold Evergreen, the strong-text token.
+    await expect(canvas.getByRole("heading", { level: 1, name: "Biometrics" })).toHaveStyle({
+      color: tokenTextColour("text-text-strong"),
+      fontWeight: "700",
+    });
     const list = canvas.getByRole("navigation", { name: "Measures" });
     // The catalogue opens on the measures with readings.
     const links = within(list).getAllByRole("link");

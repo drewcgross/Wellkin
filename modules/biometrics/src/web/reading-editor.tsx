@@ -160,7 +160,7 @@ export function ReadingEditor({
     <form
       noValidate
       aria-labelledby={`${id}-title`}
-      className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-4"
+      className="card flex flex-col gap-4 p-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();

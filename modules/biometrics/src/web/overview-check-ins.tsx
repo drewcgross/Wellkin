@@ -1,5 +1,5 @@
 import { ButtonLink, useText } from "@wellkin/core/web";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { useId } from "react";
 import { useBiometricsText } from "./biometrics-text.ts";
 import { CheckInCard } from "./check-in-card.tsx";
@@ -21,14 +21,17 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="surface-brand bg-brand-surface text-on-brand-surface flex flex-col items-start gap-3 rounded-xl p-6"
+      className="bg-accent-surface border-accent-border flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6"
     >
-      <h2 id={titleId} className="text-2xl">
-        {say({ key: "modules.biometrics.overview.checkInTitle" })}
-      </h2>
-      <p>{say({ key: "modules.biometrics.overview.checkInIntro", values: { name } })}</p>
-      <ButtonLink to={start} variant="secondary">
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+        <h2 id={titleId} className="text-2xl">
+          {say({ key: "modules.biometrics.overview.checkInTitle" })}
+        </h2>
+        <p>{say({ key: "modules.biometrics.overview.checkInIntro", values: { name } })}</p>
+      </div>
+      <ButtonLink to={start} className="shrink-0">
         {say({ key: "modules.biometrics.checkIns.startNamed", values: { name } })}
+        <ChevronRight aria-hidden className="size-5" />
       </ButtonLink>
     </section>
   );

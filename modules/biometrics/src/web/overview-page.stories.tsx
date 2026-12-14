@@ -89,9 +89,7 @@ export const WithCheckInsAndRecordings = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
-
-    const invitation = canvas.getByRole("region", { name: "Ready to check in?" });
+    const invitation = await canvas.findByRole("region", { name: "Ready to check in?" });
     // Time-neutral and free of obligation: nothing is due, missed or late.
     await expect(invitation).not.toHaveTextContent(/today|due|missed|overdue|streak/i);
     // Start opens the recording sheet for the check-in over Overview.
@@ -159,8 +157,7 @@ export const NoReadings = meta.story({
     msw.use(...api({}));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
-    await expect(canvas.getByRole("region", { name: "Ready to check in?" })).toBeVisible();
+    await expect(await canvas.findByRole("region", { name: "Ready to check in?" })).toBeVisible();
     await expect(canvas.getByRole("region", { name: "Your check-ins" })).toBeVisible();
     await expect(canvas.queryByRole("region", { name: "Recent recordings" })).toBeNull();
 

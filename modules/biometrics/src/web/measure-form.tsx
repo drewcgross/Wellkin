@@ -194,9 +194,9 @@ export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
       }}
     >
       <div className="flex flex-col gap-1">
-        <h1 id={`${id}-title`} className="text-text-strong text-3xl">
+        <h2 id={`${id}-title`} className="text-2xl">
           {title}
-        </h1>
+        </h2>
         {!measure && (
           <p className="text-text-muted">
             {say({ key: "modules.biometrics.customMeasure.intro" })}

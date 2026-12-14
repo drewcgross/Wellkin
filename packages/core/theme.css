@@ -28,6 +28,10 @@
   --wk-brand-surface: #163b38;
   --wk-on-brand-surface: #ffffff;
 
+  /* Soft Mint as a wash (invitations, callouts): a quiet panel with Evergreen text on it. */
+  --wk-accent-surface: #e4f2ea;
+  --wk-accent-border: #c5e3d2;
+
   /* Decorative only (cards, dividers, gridlines). Controls identified by their border use border-strong. */
   --wk-border: #dde5df;
   --wk-border-strong: #7e8f8a;
@@ -74,6 +78,8 @@
   --color-on-primary: var(--wk-on-primary);
   --color-brand-surface: var(--wk-brand-surface);
   --color-on-brand-surface: var(--wk-on-brand-surface);
+  --color-accent-surface: var(--wk-accent-surface);
+  --color-accent-border: var(--wk-accent-border);
   --color-border: var(--wk-border);
   --color-border-strong: var(--wk-border-strong);
   --color-focus: var(--wk-focus);
@@ -111,7 +117,9 @@
   h5,
   h6 {
     font-family: var(--wk-font-heading);
+    font-weight: 700;
     line-height: 1.25;
+    color: var(--wk-text-strong);
   }
 
   /* The only focus style: no component sets its own outline. */
@@ -132,4 +140,12 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* The one card shape: a white panel on the cream page with a subtle border and the brand's 16px
+   radius. Padding and layout stay with the caller. */
+@utility card {
+  border: 1px solid var(--wk-border);
+  border-radius: 1rem;
+  background-color: var(--wk-surface);
 }

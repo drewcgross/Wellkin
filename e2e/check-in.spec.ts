@@ -10,7 +10,7 @@ test.describe("check-in", () => {
     await page.goto("/biometrics");
     await biometricsTab(page, "Check-ins & tracking groups").click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Check-ins & tracking groups" }),
+      page.getByRole("heading", { level: 2, name: "Check-ins & tracking groups" }),
     ).toBeVisible();
     const checkIns = page.getByRole("region", { name: "Check-ins" });
     await expect(checkIns.getByText("What I record together")).toBeVisible();

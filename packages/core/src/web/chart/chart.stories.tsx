@@ -277,6 +277,8 @@ export const Ranges = meta.story({
     await expect(pressed()).toEqual(["3M"]);
     await userEvent.click(canvas.getByRole("button", { name: "1Y" }));
     await expect(pressed()).toEqual(["1Y"]);
-    await expect(canvas.getByRole("button", { name: "1Y" })).toHaveClass("font-bold", "underline");
+    await expect(canvas.getByRole("button", { name: "1Y" }).firstElementChild).toHaveClass(
+      "font-bold",
+    );
   },
 });

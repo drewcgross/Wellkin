@@ -1,4 +1,4 @@
-import { Button, ButtonLink, FormField, useText } from "@wellkin/core/web";
+import { Button, ButtonLink, FormField, PillToggle, useText } from "@wellkin/core/web";
 import { Plus, X } from "lucide-react";
 import { useId, useState } from "react";
 import { NavLink } from "react-router";
@@ -68,15 +68,18 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
     category === "custom" ? [] : [category],
   );
   const views = [
-    { recordedOnly: true, label: say({ key: "modules.biometrics.catalogue.recorded" }) },
     {
-      recordedOnly: false,
-      label: say({
+      value: "recorded",
+      label: { key: "modules.biometrics.catalogue.recorded" } satisfies BiometricsText,
+    },
+    {
+      value: "all",
+      label: {
         key: "modules.biometrics.catalogue.all",
         values: { count: measures.length },
-      }),
+      } satisfies BiometricsText,
     },
-  ];
+  ] as const;
   // Clearing keeps Recorded or All: that is which measures to browse, not a filter on them.
   const { withReadingsOnly } = filter;
   const clear = isFiltered({ ...filter, withReadingsOnly: false, group: group?.id ?? ANY }) && (
@@ -95,27 +98,12 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
           value={filter.search}
           onChange={(event) => change({ search: event.target.value })}
         />
-        <div
-          role="group"
-          aria-label={say({ key: "modules.biometrics.catalogue.show" })}
-          className="border-border-strong flex rounded-md border"
-        >
-          {views.map(({ recordedOnly, label }) => {
-            const selected = filter.withReadingsOnly === recordedOnly;
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => change({ withReadingsOnly: recordedOnly })}
-                // Selected is tint plus weight and an underline, never colour alone.
-                className={`min-h-11 flex-1 px-3 text-sm first:rounded-l-md last:rounded-r-md ${selected ? "bg-selected/50 font-bold underline underline-offset-4" : "hover:bg-bg"}`}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        <PillToggle
+          label={{ key: "modules.biometrics.catalogue.show" } satisfies BiometricsText}
+          options={views}
+          value={filter.withReadingsOnly ? "recorded" : "all"}
+          onChange={(view) => change({ withReadingsOnly: view === "recorded" })}
+        />
         <CatalogueFilters
           filter={filter}
           onChange={change}

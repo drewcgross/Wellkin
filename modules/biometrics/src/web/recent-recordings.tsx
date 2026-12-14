@@ -1,6 +1,6 @@
 import { formatDate, formatTime, quantityDisplay } from "@wellkin/core";
-import { ButtonLink, useText } from "@wellkin/core/web";
-import { ChevronRight, Plus } from "lucide-react";
+import { ButtonLink, TextLink, useText } from "@wellkin/core/web";
+import { Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
 import { asAssessed, type Measure, measureName } from "./display.ts";
@@ -30,12 +30,11 @@ export function RecentRecordings({ recordings, measures, prefs }: RecentRecordin
         <h2 id={titleId} className="text-text-strong text-2xl">
           {say({ key: "modules.biometrics.overview.recentTitle" })}
         </h2>
-        <Link to={RECORDINGS_PATH} className="inline-flex min-h-11 items-center gap-1">
+        <TextLink to={RECORDINGS_PATH} chevron>
           {say({ key: "modules.biometrics.overview.viewAllRecordings" })}
-          <ChevronRight aria-hidden className="size-5" />
-        </Link>
+        </TextLink>
       </div>
-      <ul className="border-border bg-surface divide-border flex flex-col divide-y rounded-xl border">
+      <ul className="card divide-border flex flex-col divide-y">
         {recordings.map((recording) => {
           const takenAt = new Date(recording.takenAt);
           return (
@@ -82,10 +81,7 @@ export function FirstReadingInvitation() {
   const say = useBiometricsText();
   const titleId = useId();
   return (
-    <section
-      aria-labelledby={titleId}
-      className="border-border bg-surface flex flex-col items-start gap-3 rounded-xl border p-6"
-    >
+    <section aria-labelledby={titleId} className="card flex flex-col items-start gap-3 p-6">
       <h2 id={titleId} className="text-text-strong text-2xl">
         {say({ key: "modules.biometrics.overview.firstReadingTitle" })}
       </h2>

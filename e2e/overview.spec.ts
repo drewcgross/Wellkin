@@ -37,7 +37,7 @@ test.describe("overview", () => {
     await expectNoAxeViolations(page);
 
     await newest.getByRole("link").click();
-    await expect(page.getByRole("heading", { level: 1, name: "Recording history" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
     await expect(biometricsTab(page, "Recordings")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("article").filter({ hasText: note })).toContainText(
       /Weight\s*72\.4 kg/,

@@ -1,4 +1,4 @@
-import { ButtonLink, type ModuleTab, ModuleTabs } from "@wellkin/core/web";
+import { ButtonLink, type ModuleTab, ModuleHeader } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { Outlet } from "react-router";
 import {
@@ -30,27 +30,25 @@ const TABS: readonly ModuleTab[] = [
 ];
 
 /**
- * The frame of every Biometrics page: the module's tabs and the Record action, with the routed
- * page below and the recording sheet over it when the URL asks for it. The page supplies its own
- * h1.
+ * The frame of every Biometrics page: the module's name as the h1 with the Record action beside
+ * it, the tabs below, the routed page under them, and the recording sheet over it when the URL asks
+ * for it. Pages start at h2.
  */
 export function BiometricsLayout() {
   const record = useSheetLinks()({ mode: "empty" });
   const say = useBiometricsText();
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-end gap-4">
-        <div className="min-w-0 flex-1">
-          <ModuleTabs
-            label={{ key: "modules.biometrics.name" } satisfies BiometricsText}
-            tabs={TABS}
-          />
-        </div>
-        <ButtonLink to={record} className="mb-1 shrink-0">
-          <Plus aria-hidden className="size-5" />
-          {say({ key: "modules.biometrics.record" })}
-        </ButtonLink>
-      </div>
+      <ModuleHeader
+        title={{ key: "modules.biometrics.name" } satisfies BiometricsText}
+        tabs={TABS}
+        action={
+          <ButtonLink to={record} className="shrink-0">
+            <Plus aria-hidden className="size-5" />
+            {say({ key: "modules.biometrics.record" })}
+          </ButtonLink>
+        }
+      />
       <Outlet />
       <RecordingSheet />
     </div>

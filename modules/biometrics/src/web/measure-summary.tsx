@@ -127,7 +127,7 @@ export function MeasureSummary({
   const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
 
   return (
-    <div className="border-border bg-surface flex flex-col gap-6 rounded-lg border p-6">
+    <div className="card flex flex-col gap-6 p-6">
       <div className="flex flex-col gap-1">
         {headline}
         {latest === null && empty}

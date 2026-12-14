@@ -29,7 +29,9 @@ export const Link = meta.story({
   args: { variant: "link", children: "Change" },
   play: async ({ args, canvas }) => {
     const button = canvas.getByRole("button", { name: "Change" });
-    await expect(button).toHaveStyle({ textDecorationLine: "underline" });
+    // Text, not a box: Wellkin Green and semibold, marked by weight as well as colour.
+    await expect(button).toHaveStyle({ color: "rgb(36, 122, 101)", fontWeight: "600" });
+    await expect(button).toHaveStyle({ borderTopWidth: "0px" });
     await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledOnce();
   },

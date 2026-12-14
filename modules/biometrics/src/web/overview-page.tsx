@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { type Capabilities, useClient } from "@wellkin/client";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import type { Measure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
@@ -9,7 +9,6 @@ import { OverviewMeasureCards } from "./overview-measure-cards.tsx";
 import { prefsQuery } from "./readings-query.ts";
 import { type Recording, recentRecordingsQuery } from "./recordings-query.ts";
 import { FirstReadingInvitation, RecentRecordings } from "./recent-recordings.tsx";
-import type { BiometricsText } from "./biometrics-text.ts";
 
 interface Overview {
   checkIns: CheckIn[];
@@ -25,7 +24,6 @@ interface Overview {
  * component, so Overview grows by section.
  */
 export function OverviewPage() {
-  const text = useText();
   const client = useClient();
   const page = useQueries({
     queries: [
@@ -59,9 +57,6 @@ export function OverviewPage() {
         const [first] = checkIns;
         return (
           <div className="flex max-w-5xl flex-col gap-8">
-            <h1 className="text-text-strong text-3xl">
-              {text({ key: "modules.biometrics.name" } satisfies BiometricsText)}
-            </h1>
             {first && <CheckInInvitation checkIn={first} />}
             <CheckInCards checkIns={checkIns} measures={measures} />
             <OverviewMeasureCards measures={measures} prefs={prefs} />

@@ -77,8 +77,10 @@ export const OnHome = meta.story({
 export const OnModulePage = meta.story({
   args: { path: "/biometrics/measures/waist" },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Measures" }, { timeout: 5000 });
-    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    await canvas.findByRole("heading", { level: 2, name: "Measures" }, { timeout: 5000 });
+    await expect(canvas.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Biometrics",
+    ]);
     const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
     await expect(within(tabs).getByRole("link", { name: "Measures" })).toHaveAttribute(
       "aria-current",

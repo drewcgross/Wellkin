@@ -85,13 +85,13 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
         submit();
       }}
     >
-      <h1 id={`${id}-title`} className="text-text-strong text-3xl">
+      <h2 id={`${id}-title`} className="text-2xl">
         {say({
           key: group
             ? "modules.biometrics.trackingGroups.editTitle"
             : "modules.biometrics.trackingGroups.new",
         })}
-      </h1>
+      </h2>
       <fieldset disabled={saving} className="flex flex-col gap-6">
         <FormField
           className="w-72"

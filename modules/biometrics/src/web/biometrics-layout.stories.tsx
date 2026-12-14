@@ -50,11 +50,15 @@ const currentTab = (tabs: ReturnType<typeof tabBar>) =>
     .filter((link) => link.hasAttribute("aria-current"))
     .map((link) => link.textContent);
 
-// The tabs, in order, with Overview current at /biometrics, and the Record action beside them,
-// which opens the recording sheet over the current page.
+// The module's name leads as the h1 with Record beside it, which opens the recording sheet over the
+// current page; the tabs follow below, in order, with Overview current at /biometrics.
 export const OnOverview = meta.story({
   play: async ({ canvas }) => {
+    const title = canvas.getByRole("heading", { level: 1, name: "Biometrics" });
     const tabs = tabBar(canvas);
+    await expect(title.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      canvas.getByRole("navigation", { name: "Biometrics" }).getBoundingClientRect().top,
+    );
     await expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Overview",
       "Measures",
@@ -111,7 +115,7 @@ export const SwitchingTabs = meta.story({
   },
 });
 
-// On a phone the tabs scroll sideways while Record stays in reach beside them.
+// On a phone Record stays in reach beside the title and the tabs get the full width below.
 export const Narrow = meta.story({
   decorators: [
     (Story) => (
@@ -125,7 +129,8 @@ export const Narrow = meta.story({
     const record = canvas.getByRole("link", { name: "Record" }).getBoundingClientRect();
     await expect(record.right).toBeLessThanOrEqual(phone.right);
     await expect(record.top).toBeLessThan(phone.top + 60);
-    const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
-    await expect(tabs.getBoundingClientRect().right).toBeLessThanOrEqual(record.left);
+    const tabs = canvas.getByRole("navigation", { name: "Biometrics" }).getBoundingClientRect();
+    await expect(tabs.top).toBeGreaterThanOrEqual(record.bottom);
+    await expect(tabs.width).toBeGreaterThanOrEqual(phone.width - 1);
   },
 });

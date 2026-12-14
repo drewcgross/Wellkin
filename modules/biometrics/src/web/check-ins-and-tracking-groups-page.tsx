@@ -11,9 +11,10 @@ export function CheckInsAndTrackingGroupsPage() {
   const say = useBiometricsText();
   return (
     <div className="flex max-w-2xl flex-col gap-10">
-      <h1 className="text-text-strong text-3xl">
+      {/* The current tab names the page visibly; the heading names it for navigation. */}
+      <h2 className="sr-only">
         {say({ key: "modules.biometrics.tabs.checkInsAndTrackingGroups" })}
-      </h1>
+      </h2>
       <CheckInsSection />
       <div className="border-border border-t pt-10">
         <TrackingGroupsSection />

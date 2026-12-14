@@ -106,7 +106,7 @@ function GroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Me
           return measure ? [{ id, name: text(measureName(measure)) }] : [];
         });
         return (
-          <li key={group.id} className="border-border flex flex-col gap-3 rounded-xl border p-4">
+          <li key={group.id} className="card flex flex-col gap-3 p-4">
             <h3 className="text-text-strong text-xl">{name}</h3>
             {members.length === 0 ? (
               <p className="text-text-muted">

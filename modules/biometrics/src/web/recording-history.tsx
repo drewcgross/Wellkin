@@ -43,7 +43,7 @@ export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
         {say({ key: "modules.biometrics.recordings.title" })}
       </h2>
       {recordings.isSuccess && items.length === 0 && (
-        <p className="border-border bg-surface text-text-muted rounded-xl border p-6">
+        <p className="card text-text-muted p-6">
           {say({ key: "modules.biometrics.recordings.empty" })}
         </p>
       )}
@@ -130,10 +130,7 @@ function RecordingSummary({
   const takenAt = new Date(recording.takenAt);
 
   return (
-    <article
-      aria-labelledby={`${id}-when`}
-      className="border-border bg-surface flex flex-col gap-3 rounded-xl border p-4 sm:p-5"
-    >
+    <article aria-labelledby={`${id}-when`} className="card flex flex-col gap-3 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h3 id={`${id}-when`} className="text-text-strong text-lg font-bold tabular-nums">
           {text({

@@ -28,7 +28,7 @@ test.describe("record several measures", () => {
 
     // Saved, the sheet closes on the page it was opened from.
     await expect(form).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "Recording history" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByText("2 readings saved"),
     ).toBeVisible();

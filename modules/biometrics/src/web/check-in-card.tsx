@@ -22,7 +22,7 @@ export function CheckInCard({ checkIn, measures, renderActions }: CheckInCardPro
     return measure ? [text(measureName(measure))] : [];
   });
   return (
-    <li className="border-border bg-surface flex flex-col gap-3 rounded-xl border p-4">
+    <li className="card flex flex-col gap-3 p-4">
       <h3 className="text-text-strong text-xl">{name}</h3>
       {members.length === 0 ? (
         <p className="text-text-muted">{say({ key: "modules.biometrics.checkIns.noMembers" })}</p>

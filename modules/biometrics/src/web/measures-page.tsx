@@ -61,9 +61,8 @@ export function MeasuresPage() {
         return (
           // Sized by its own width, so a narrow page shows the list, then a measure's detail.
           <div className="@container flex flex-col gap-6">
-            <h1 className="text-text-strong text-3xl">
-              {say({ key: "modules.biometrics.measures" })}
-            </h1>
+            {/* The current tab names the page visibly; the heading names it for navigation. */}
+            <h2 className="sr-only">{say({ key: "modules.biometrics.measures" })}</h2>
             <div className="flex flex-col gap-8 @3xl:flex-row @3xl:items-start">
               <div className={`@3xl:w-72 @3xl:shrink-0 ${active ? "@max-3xl:hidden" : ""}`}>
                 <MeasureCatalogue

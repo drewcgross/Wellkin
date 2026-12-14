@@ -15,7 +15,7 @@ test.describe("recording history", () => {
     await recordFromDetail(page, "Waist", "88", { note: "Before review" });
 
     await biometricsTab(page, "Recordings").click();
-    await expect(page.getByRole("heading", { level: 1, name: "Recording history" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
     const recorded = page.getByRole("article").filter({ hasText: "Before review" });
     await expect(recorded).toContainText(/Waist\s*88\.0 cm/);
     await expectNoAxeViolations(page);

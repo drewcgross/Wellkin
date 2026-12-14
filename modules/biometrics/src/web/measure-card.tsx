@@ -84,7 +84,7 @@ export function MeasureCard({ measure, latest, measures, prefs }: MeasureCardPro
     <li>
       <Link
         to={measurePath(measure.id)}
-        className="border-border bg-surface text-text hover:bg-selected/50 flex h-full flex-col gap-2 rounded-xl border p-4 no-underline"
+        className="card text-text hover:bg-selected/50 flex h-full flex-col gap-2 p-4 no-underline"
       >
         <h3 className="text-text-strong text-xl">{text(measureName(measure))}</h3>
         {body}

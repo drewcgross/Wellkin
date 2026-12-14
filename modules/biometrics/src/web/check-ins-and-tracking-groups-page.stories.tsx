@@ -70,7 +70,7 @@ export const Both = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("heading", { level: 1, name: "Check-ins & tracking groups" }),
+      await canvas.findByRole("heading", { level: 2, name: "Check-ins & tracking groups" }),
     ).toHaveStyle({ color: tokenTextColour("text-text-strong") });
     await canvas.findByRole("heading", { level: 3, name: "Shape" });
 
@@ -131,7 +131,7 @@ export const FromTrackingGroups = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("heading", { level: 1, name: "Check-ins & tracking groups" }),
+      await canvas.findByRole("heading", { level: 2, name: "Check-ins & tracking groups" }),
     ).toBeVisible();
     await expect(await canvas.findByRole("heading", { level: 3, name: "Shape" })).toBeVisible();
   },

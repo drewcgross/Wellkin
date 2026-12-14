@@ -1,8 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { ChevronRight } from "lucide-react";
+import { TextLink } from "@wellkin/core/web";
 import { useId } from "react";
-import { Link } from "react-router";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure } from "./display.ts";
 import { type CardLatest, MeasureCard } from "./measure-card.tsx";
@@ -61,10 +60,9 @@ export function OverviewMeasureCards({ measures, prefs }: MeasureCardsProps) {
         <h2 id={titleId} className="text-text-strong text-2xl">
           {say({ key: "modules.biometrics.overview.measuresTitle" })}
         </h2>
-        <Link to={MEASURES_PATH} className="inline-flex min-h-11 items-center gap-1">
+        <TextLink to={MEASURES_PATH} chevron>
           {say({ key: "modules.biometrics.overview.viewAllMeasures" })}
-          <ChevronRight aria-hidden className="size-5" />
-        </Link>
+        </TextLink>
       </div>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-4">
         {cards.map((measure) => {

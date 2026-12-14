@@ -47,9 +47,9 @@ export function ModuleTabs({ label, tabs }: ModuleTabsProps) {
                 to={tab.to}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-11 items-center border-b-4 px-4 whitespace-nowrap no-underline",
+                  "inline-flex min-h-11 items-center border-b-3 px-4 whitespace-nowrap no-underline",
                   active
-                    ? "border-primary text-text-strong font-bold"
+                    ? "border-primary text-primary font-bold"
                     : "text-text-muted hover:text-text border-transparent",
                 )}
               >
