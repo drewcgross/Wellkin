@@ -1,10 +1,6 @@
-import type { DescriptorOf } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
 import { CheckInsSection } from "./check-ins-section.tsx";
 import { TrackingGroupsSection } from "./tracking-groups-section.tsx";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { useBiometricsText } from "./biometrics-text.ts";
 
 /**
  * The Check-ins & tracking groups tab, at both `/biometrics/check-ins` and
@@ -12,8 +8,7 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
  * check-in is what the user records together, a tracking group what they review together.
  */
 export function CheckInsAndTrackingGroupsPage() {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   return (
     <div className="flex max-w-2xl flex-col gap-10">
       <h1 className="text-text-strong text-3xl">

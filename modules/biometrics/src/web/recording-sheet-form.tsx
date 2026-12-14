@@ -1,17 +1,13 @@
-import type { Capabilities } from "@wellkin/client";
-import { type DescriptorOf, plainDateIn } from "@wellkin/core";
+import { plainDateIn } from "@wellkin/core";
 import { Button, FormField, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle, Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { CollectionTime } from "./collection-time.tsx";
 import type { Measure, RecordedMeasure } from "./display.ts";
 import { type Recording, useRecordReadings } from "./record-mutation.ts";
 import { type Draft, emptyDraft, READINGS_FIELD } from "./recording-draft.ts";
 import { SheetReadings } from "./sheet-readings.tsx";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-export type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 /** What a sheet mode puts in the form. */
 export interface SheetSetup {
@@ -44,7 +40,7 @@ export function RecordingSheetForm({
   onRecorded,
 }: RecordingSheetFormProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const clock = useClock();
   const [draft, setDraft] = useState<Draft>(() =>
     emptyDraft(setup.initial, plainDateIn(clock.now(), prefs.timeZone)),
@@ -91,7 +87,7 @@ export function RecordingSheetForm({
                 input.focus();
               }
             }}
-            label={{ key: "modules.biometrics.quickLog.note" } satisfies BiometricsText}
+            label={{ key: "modules.biometrics.fields.note" } satisfies BiometricsText}
             value={draft.note}
             error={errors.note}
             onChange={(event) => edit({ note: event.target.value })}

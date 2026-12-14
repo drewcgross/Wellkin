@@ -1,16 +1,14 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, quantityDisplay, sparklineWindow } from "@wellkin/core";
+import { quantityDisplay, sparklineWindow } from "@wellkin/core";
 import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import { isRecorded, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 import { measurePath } from "./paths.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { type BiometricsText, takenOn } from "./biometrics-text.ts";
 
 // These measures, in this order, however the catalogue grows: which measures a user sees on
 // Home is for a configurable dashboard to decide.
@@ -70,7 +68,7 @@ export function BiometricsCard(_props: { userId: string }) {
                   <span className="text-sm tabular-nums">
                     {display.format(latest.value)}
                     {" · "}
-                    {formatDate(new Date(latest.takenAt), prefs.timeZone)}
+                    {takenOn(latest.takenAt, prefs.timeZone)}
                   </span>
                 )}
               </span>

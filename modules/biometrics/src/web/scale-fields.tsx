@@ -1,9 +1,7 @@
-import type { DescriptorOf } from "@wellkin/core";
 import { type FieldErrors, FormField, useText } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
 import type { MeasureDraft } from "./measure-draft.ts";
+import type { BiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type ScaleDraft = Pick<MeasureDraft, "min" | "max" | "lowLabel" | "highLabel">;
 
 interface ScaleFieldsProps {

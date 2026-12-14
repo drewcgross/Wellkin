@@ -1,19 +1,15 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
+import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import type { Measure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingHistory } from "./recording-history.tsx";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { useBiometricsText } from "./biometrics-text.ts";
 
 /** The Recordings tab at `/biometrics/recordings`: the recording history. */
 export function RecordingsPage() {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const client = useClient();
   const page = useQueries({
     queries: [measuresQuery(client), prefsQuery(client)],

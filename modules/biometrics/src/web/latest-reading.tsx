@@ -1,14 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, quantityDisplay } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
+import { useClient } from "@wellkin/client";
+import { quantityDisplay } from "@wellkin/core";
 import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type RecordedMeasure } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
 
 interface LatestProps {
   measure: RecordedMeasure;
@@ -17,8 +13,7 @@ interface LatestProps {
 
 /** The detail's headline: the latest value, large, with "Latest, <date>" under it. */
 export function LatestReading({ measure, prefs }: LatestProps) {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));
   // Loading and failure show nothing here: the page itself has loaded, and a failed read is
   // retried on the next refetch.
@@ -37,7 +32,7 @@ export function LatestReading({ measure, prefs }: LatestProps) {
       <p className="text-text-muted">
         {say({
           key: "modules.biometrics.latest",
-          values: { date: formatDate(new Date(latest.data.takenAt), prefs.timeZone) },
+          values: { date: takenOn(latest.data.takenAt, prefs.timeZone) },
         })}
       </p>
     </div>
@@ -55,7 +50,7 @@ export function LatestSummary({ measure, prefs }: LatestProps) {
         latest.data.value,
       )}
       {" · "}
-      {formatDate(new Date(latest.data.takenAt), prefs.timeZone)}
+      {takenOn(latest.data.takenAt, prefs.timeZone)}
     </span>
   );
 }

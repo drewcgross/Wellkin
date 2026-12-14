@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
+import { useClient } from "@wellkin/client";
 import {
   type ChartRange,
   DEFAULT_CHART_RANGE,
-  type DescriptorOf,
-  formatDate,
   formatQuantity,
   rangeWindow,
   quantityDisplay,
@@ -22,16 +20,13 @@ import {
 } from "@wellkin/core/web";
 import { Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { isEarlierDefinition, type Measure, type RecordedMeasure, scaleOf } from "./display.ts";
 import { LatestReading } from "./latest-reading.tsx";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+import { type Prefs, useBiometricsText, takenOn } from "./biometrics-text.ts";
 
 interface RecordedSummaryProps {
   measure: RecordedMeasure;
@@ -77,7 +72,7 @@ interface MeasureSummaryProps {
 }
 
 /**
- * Any measure's summary area (spec #66 "Measure detail"): the headline, the neutral change since
+ * Any measure's summary area in its detail: the headline, the neutral change since
  * the start of the chosen range, the chart with its range picker (3M first, never persisted) and the
  * range's first, lowest and highest readings. Only readings under the measure's current definition
  * are charted and summarised; it says so when there are earlier ones.
@@ -91,7 +86,7 @@ export function MeasureSummary({
   latestIsEarlier = false,
 }: MeasureSummaryProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const titleId = useId();
   const client = useClient();
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
@@ -128,7 +123,7 @@ export function MeasureSummary({
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
   const chart = { scale, from: span.from, to, timeZone: prefs.timeZone };
   const summary = points.data ? rangeSummary(points.data, scale, prefs.timeZone) : null;
-  const date = (iso: string) => formatDate(new Date(iso), prefs.timeZone);
+  const date = (iso: string) => takenOn(iso, prefs.timeZone);
   const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
 
   return (
@@ -219,8 +214,7 @@ function ChangeLine({
   format: (value: number) => string;
   date: (iso: string) => string;
 }) {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const sign = difference > 0 ? "+" : "−";
   return (
     <p className="text-text tabular-nums">

@@ -1,18 +1,16 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf, RenderText } from "@wellkin/core";
+import type { RenderText } from "@wellkin/core";
 import { PageLoad, type PageQuery, Sheet, toast, useText } from "@wellkin/core/web";
 import { useLocation, useNavigate } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, measureName, type RecordedMeasure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
-import { type Prefs, RecordingSheetForm, type SheetSetup } from "./recording-sheet-form.tsx";
+import { RecordingSheetForm, type SheetSetup } from "./recording-sheet-form.tsx";
 import { knownMembers } from "./set-command.ts";
 import { type SheetRequest, sheetRequestOf, withoutSheet } from "./sheet-request.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import type { BiometricsText, Prefs } from "./biometrics-text.ts";
 
 /**
  * The recording sheet, over whichever Biometrics page is showing, while the URL asks for it
