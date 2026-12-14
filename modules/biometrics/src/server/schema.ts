@@ -168,3 +168,30 @@ export const checkIn = biometricsSchema.table(
       .where(sql`${table.deletedAt} IS NULL`),
   ],
 );
+
+/**
+ * A tracking group (glossary): a named, ordered set of measures the user organises for review.
+ * Independent of check-ins: neither's members constrain or change the other's. `members` holds
+ * measure ids with no FK, since a member may be a derived measure, which has no row. Soft-deleted;
+ * history is kept by core's trigger (`tracking_group_history`).
+ */
+export const trackingGroup = biometricsSchema.table(
+  "tracking_group",
+  {
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id").notNull(),
+    name: text("name").notNull(),
+    members: text("members").array().notNull(),
+    position: integer("position").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (table) => [
+    // Serves "the user's groups in their order".
+    index("tracking_group_user_position_idx")
+      .on(table.userId, table.position)
+      .where(sql`${table.deletedAt} IS NULL`),
+  ],
+);

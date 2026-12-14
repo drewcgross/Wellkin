@@ -16,6 +16,7 @@ import {
 import { DerivedSummary } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure } from "./display.ts";
 import { LatestSummary } from "./latest-reading.tsx";
+import type { TrackingGroup } from "./tracking-groups-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
@@ -26,27 +27,44 @@ const categoryKey = (category: Measure["category"]) => `modules.biometrics.categ
 
 export interface MeasureCatalogueProps {
   measures: readonly Measure[];
+  /** The user's tracking groups, to filter by. */
+  groups: readonly TrackingGroup[];
   prefs: Prefs;
 }
 
 /**
  * The measure list as a catalogue browser (spec #51, BIO-001): search by name and description, and
- * filters by category, origin and whether the user has readings, all combinable and clearable.
+ * filters by category, origin, whether the user has readings and tracking group, all combinable
+ * and clearable. A tracking group lists its members in the group's order.
  * Every measure is listed alike: nothing suggests one is recommended or expected.
  */
-export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
+export function MeasureCatalogue({ measures, groups, prefs }: MeasureCatalogueProps) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const id = useId();
   // UI state only: which part of the catalogue is on screen. Kept while switching measure.
   const [filter, setFilter] = useState<CatalogueFilter>(NO_FILTER);
   const change = (patch: Partial<CatalogueFilter>) => setFilter((was) => ({ ...was, ...patch }));
-  const shown = filterMeasures(measures, filter, (measure) => ({
-    name: text({ key: measure.nameKey }),
-    description: text({ key: measure.descriptionKey }),
-  }));
+  const shown = filterMeasures(
+    measures,
+    filter,
+    (measure) => ({
+      name: text({ key: measure.nameKey }),
+      description: text({ key: measure.descriptionKey }),
+    }),
+    groups,
+  );
+  // A group deleted elsewhere stops filtering.
+  const group = groups.find(({ id: groupId }) => groupId === filter.group);
+  const sections = group
+    ? [{ key: `group-${group.id}`, heading: group.name, items: shown }]
+    : byCategory(shown).map(({ category, items }) => ({
+        key: category,
+        heading: text({ key: categoryKey(category) }),
+        items,
+      }));
   const categories = byCategory(measures).map(({ category }) => category);
-  const clear = isFiltered(filter) && (
+  const clear = isFiltered({ ...filter, group: group?.id ?? ANY }) && (
     <Button variant="secondary" onClick={() => setFilter(NO_FILTER)}>
       <X aria-hidden className="size-5" />
       {say({ key: "modules.biometrics.catalogue.clear" })}
@@ -116,6 +134,28 @@ export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
           />
           {say({ key: "modules.biometrics.catalogue.withReadings" })}
         </label>
+        {groups.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-group`} className="font-semibold">
+              {say({ key: "modules.biometrics.catalogue.group" })}
+            </label>
+            <select
+              id={`${id}-group`}
+              className={SELECT}
+              value={group?.id ?? ANY}
+              onChange={(event: ChangeEvent<HTMLSelectElement>) =>
+                change({ group: event.target.value })
+              }
+            >
+              <option value={ANY}>{say({ key: "modules.biometrics.catalogue.anyGroup" })}</option>
+              {groups.map(({ id: groupId, name }) => (
+                <option key={groupId} value={groupId}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {clear}
       </div>
       <p role="status" className="text-text-muted text-sm">
@@ -124,14 +164,10 @@ export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
       {shown.length === 0 ? (
         <p>{say({ key: "modules.biometrics.catalogue.noMatch" })}</p>
       ) : (
-        byCategory(shown).map(({ category, items }) => (
-          <section
-            key={category}
-            aria-labelledby={`${id}-${category}`}
-            className="flex flex-col gap-1"
-          >
-            <h2 id={`${id}-${category}`} className="text-text-muted text-sm font-semibold">
-              {text({ key: categoryKey(category) })}
+        sections.map(({ key, heading, items }) => (
+          <section key={key} aria-labelledby={`${id}-${key}`} className="flex flex-col gap-1">
+            <h2 id={`${id}-${key}`} className="text-text-muted text-sm font-semibold">
+              {heading}
             </h2>
             <ul className="flex flex-col gap-1">
               {items.map((measure) => (

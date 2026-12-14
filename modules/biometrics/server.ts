@@ -6,6 +6,10 @@ import { biometricsMessages } from "./messages.ts";
 import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
 import { createCheckIn } from "./src/server/create-check-in.ts";
 import { deleteCheckIn } from "./src/server/delete-check-in.ts";
+import { createTrackingGroup } from "./src/server/create-tracking-group.ts";
+import { deleteTrackingGroup } from "./src/server/delete-tracking-group.ts";
+import { editTrackingGroup } from "./src/server/edit-tracking-group.ts";
+import { reorderTrackingGroups } from "./src/server/reorder-tracking-groups.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
 import { deleteRecording } from "./src/server/delete-recording.ts";
 import { editCheckIn } from "./src/server/edit-check-in.ts";
@@ -18,6 +22,7 @@ import { getRecording } from "./src/server/get-recording.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
 import { listRecordings } from "./src/server/list-recordings.ts";
+import { listTrackingGroups } from "./src/server/list-tracking-groups.ts";
 import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { recordReadings } from "./src/server/record-readings.ts";
 import { reorderCheckIns } from "./src/server/reorder-check-ins.ts";
@@ -52,6 +57,11 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       reorderCheckIns,
       deleteCheckIn,
       getDerivedValue,
+      listTrackingGroups,
+      createTrackingGroup(measures),
+      editTrackingGroup(measures),
+      reorderTrackingGroups,
+      deleteTrackingGroup,
     ],
     metrics: biometricsMetrics(measures),
     messages: biometricsMessages,
