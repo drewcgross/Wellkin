@@ -14,11 +14,11 @@ const API = "/api/capabilities";
 const metricBody = z.object({ metricId: z.string(), from: z.string().optional() });
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
-const weight = (() => {
-  const found = measureList().items.find(({ id }) => id === "weight");
-  if (!found) throw new Error("The catalogue has no weight measure");
+const measureOf = (measureId: string) => {
+  const found = measureList().items.find(({ id }) => id === measureId);
+  if (!found) throw new Error(`The catalogue has no ${measureId} measure`);
   return found;
-})();
+};
 const TIME_ZONE = "Europe/London";
 const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
 const imperial = { unitSystem: "imperial", timeZone: TIME_ZONE } as const;
@@ -48,7 +48,13 @@ function api(readings: Reading[], answerValues?: () => Response): HttpHandler[] 
   ];
 }
 
-function Detail({ prefs }: { prefs: typeof metric | typeof imperial }) {
+function Detail({
+  prefs,
+  measure = "weight",
+}: {
+  prefs: typeof metric | typeof imperial;
+  measure?: string;
+}) {
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -56,7 +62,7 @@ function Detail({ prefs }: { prefs: typeof metric | typeof imperial }) {
       <ClientProvider client={createClient()}>
         <ClockProvider clock={clock}>
           <TextProvider render={renderText}>
-            <OverTime measure={weight} prefs={prefs} />
+            <OverTime measure={measureOf(measure)} prefs={prefs} />
           </TextProvider>
         </ClockProvider>
       </ClientProvider>
@@ -193,5 +199,33 @@ export const Failed = meta.story({
     await expect(alert).toHaveTextContent("Couldn't load the chart.");
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     await expect(await canvas.findByText(/^4 readings in the last 3 months/)).toBeVisible();
+  },
+});
+
+// A scale: the y-axis is fixed to 0–10 however the ratings fall, each end labelled with what it
+// means, and the labels repeated as text below the chart.
+export const Scale = meta.story({
+  args: { measure: "pain" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api([
+        readingOf("pain", 3, daysAgo(40)),
+        readingOf("pain", 5, daysAgo(20)),
+        readingOf("pain", 4, daysAgo(2)),
+      ]),
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText(/^3 readings in the last 3 months, /)).toBeVisible();
+    await expect(canvas.getByText("0 = None, 10 = Worst imaginable")).toBeVisible();
+    const yTicks = () =>
+      [...canvasElement.querySelectorAll(".recharts-yAxis-tick-labels text, .yAxis text")].map(
+        (tick) => tick.textContent,
+      );
+    await waitFor(() => expect(yTicks()).toEqual(["0", "2", "4", "6", "8", "10"]));
+    await expect(canvas.getByText("None")).toBeInTheDocument();
+    await expect(canvas.getByText("Worst imaginable")).toBeInTheDocument();
+    const facts = canvas.getAllByRole("definition").map((item) => item.textContent);
+    await expect(facts[0]).toBe(`3 on ${dateOf(daysAgo(40))}`);
   },
 });

@@ -4,6 +4,7 @@ import { CircleAlert, Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
+import { valueInput } from "./reading-fields.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -90,8 +91,7 @@ export function MeasureEntries({
                   }}
                   className="w-48"
                   label={{ key: measure.nameKey }}
-                  unit={display.symbol}
-                  inputMode="decimal"
+                  {...valueInput(measure, display, text)}
                   autoComplete="off"
                   value={entry.value}
                   error={errors[valueField(measure.id)]}

@@ -1,4 +1,4 @@
-import { type DescriptorOf, noteFits, type QuantityDisplay } from "@wellkin/core";
+import { type DescriptorOf, noteFits, type QuantityDisplay, type RenderText } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
@@ -9,19 +9,55 @@ import type { Measure } from "./display.ts";
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Display = QuantityDisplay;
 
-/** "Enter a value from 20 kg to 400 kg.", in the user's unit. */
+/**
+ * "Enter a value from 20 kg to 400 kg.", in the user's unit; on a scale, "Enter a whole number
+ * from 0 to 10."
+ */
 export function limitsText(measure: Measure, display: Display): BiometricsText {
+  if (display.bounds) {
+    const { min, max } = display.bounds;
+    return {
+      key: "modules.biometrics.quickLog.outsideScale",
+      values: { min: String(min), max: String(max) },
+    };
+  }
   return {
     key: "modules.biometrics.quickLog.outsideLimits",
     values: { min: display.format(measure.limits.min), max: display.format(measure.limits.max) },
   };
 }
 
+/** The inline copy for each rule the server reports on a reading's value. */
+export function valueRuleMessages(measure: Measure, display: Display) {
+  const text = limitsText(measure, display);
+  return { outside_limits: text, not_whole_number: text };
+}
+
+/**
+ * How a measure's value field reads: a quantity's decimal in the user's unit; a scale's whole
+ * number with its ends' meanings as the hint, "0 = None, 10 = Very high".
+ */
+export function valueInput(measure: Measure, display: Display, text: RenderText) {
+  const { scale } = measure;
+  if (!scale) return { unit: display.symbol, inputMode: "decimal" as const };
+  const label = (key: string | null) => (key === null ? "" : text({ key }));
+  const hint: BiometricsText = {
+    key: "modules.biometrics.scale.ends",
+    values: {
+      min: String(scale.min),
+      low: label(scale.lowLabelKey),
+      max: String(scale.max),
+      high: label(scale.highLabelKey),
+    },
+  };
+  return { inputMode: "numeric" as const, hint };
+}
+
 /** The inline copy for each rule the server reports on a reading's fields. */
 export function readingRuleMessages(measure: Measure, display: Display): FieldErrorMessages {
   return {
-    value: { outside_limits: limitsText(measure, display) },
-    "readings.0.value": { outside_limits: limitsText(measure, display) },
+    value: valueRuleMessages(measure, display),
+    "readings.0.value": valueRuleMessages(measure, display),
     takenAt: {
       in_future: { key: "modules.biometrics.quickLog.inFuture" } satisfies BiometricsText,
     },
@@ -39,7 +75,8 @@ export function checkValue(
   if (!Number.isFinite(value)) return { error: { key: "modules.biometrics.quickLog.enterNumber" } };
   const min = display.convert(measure.limits.min);
   const max = display.convert(measure.limits.max);
-  if (value < min || value > max) return { error: limitsText(measure, display) };
+  const whole = display.bounds === null || Number.isInteger(value);
+  if (!whole || value < min || value > max) return { error: limitsText(measure, display) };
   return { value };
 }
 
