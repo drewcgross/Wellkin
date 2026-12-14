@@ -4,7 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
-import { GroupMembers } from "./group-members.tsx";
+import { MeasureMembers } from "./measure-members.tsx";
 import { type TrackingGroup, useTrackingGroupCommand } from "./tracking-groups-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -102,7 +102,8 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
           error={nameError}
           onChange={(event) => change(() => setName(event.target.value))}
         />
-        <GroupMembers
+        <MeasureMembers
+          of="group"
           measures={measures}
           members={members}
           onChange={(next) => change(() => setMembers(next))}

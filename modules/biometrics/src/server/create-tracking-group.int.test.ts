@@ -84,6 +84,17 @@ describe("modules.biometrics.createTrackingGroup", () => {
     expect(await groupsOf(user.id)).toEqual([]);
   });
 
+  test("a derived measure may be a member: the user sees it, though it can't be recorded", async () => {
+    const user = await ctx.createUser();
+
+    const result = await create(user.id, { name: "Body", members: ["weight", "bmi"] });
+
+    expect(result).toMatchObject({ ok: true, value: { members: ["weight", "bmi"] } });
+    expect(await groupsOf(user.id)).toEqual([
+      expect.objectContaining({ members: ["weight", "bmi"] }),
+    ]);
+  });
+
   test("rejects a blank name or a repeated member", async () => {
     const user = await ctx.createUser();
 

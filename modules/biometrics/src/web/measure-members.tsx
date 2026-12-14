@@ -7,16 +7,40 @@ import type { Measure } from "./display.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
-export interface CheckInMembersProps {
-  /** The measures the user can add: the ones they can record. */
+/** The UI text each kind of measure set uses for its members. */
+const COPY = {
+  checkIn: {
+    legend: "modules.biometrics.checkIns.members",
+    none: "modules.biometrics.checkIns.noMembers",
+    hint: "modules.biometrics.checkIns.membersHint",
+    moveUp: "modules.biometrics.checkIns.moveMemberUp",
+    moveDown: "modules.biometrics.checkIns.moveMemberDown",
+  },
+  group: {
+    legend: "modules.biometrics.groups.members",
+    none: "modules.biometrics.groups.noMembers",
+    hint: "modules.biometrics.groups.membersHint",
+    moveUp: "modules.biometrics.groups.moveMemberUp",
+    moveDown: "modules.biometrics.groups.moveMemberDown",
+  },
+} as const;
+
+export interface MeasureMembersProps {
+  /** Whose members these are: a check-in's or a tracking group's. */
+  of: keyof typeof COPY;
+  /** The measures the user can add: for a check-in the ones they can record, for a group all. */
   measures: readonly Measure[];
   /** The member measure ids, in order. */
   members: readonly Measure["id"][];
   onChange: (members: Measure["id"][]) => void;
 }
 
-/** A check-in's members in order: each can move up or down or be removed, and any other added. */
-export function CheckInMembers({ measures, members, onChange }: CheckInMembersProps) {
+/**
+ * A check-in's or a tracking group's members in order: each can move up or down or be removed, and
+ * any other added.
+ */
+export function MeasureMembers({ of, measures, members, onChange }: MeasureMembersProps) {
+  const copy = COPY[of];
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const id = useId();
@@ -36,15 +60,10 @@ export function CheckInMembers({ measures, members, onChange }: CheckInMembersPr
 
   return (
     <fieldset aria-describedby={`${id}-hint`} className="flex flex-col gap-4">
-      <legend className="mb-1 text-lg font-semibold">
-        {say({ key: "modules.biometrics.checkIns.members" })}
-      </legend>
+      <legend className="mb-1 text-lg font-semibold">{say({ key: copy.legend })}</legend>
       <p id={`${id}-hint`} className="text-text-muted text-sm">
         {say({
-          key:
-            listed.length === 0
-              ? "modules.biometrics.checkIns.noMembers"
-              : "modules.biometrics.checkIns.membersHint",
+          key: listed.length === 0 ? copy.none : copy.hint,
         })}
       </p>
       {listed.length > 0 && (
@@ -58,7 +77,7 @@ export function CheckInMembers({ measures, members, onChange }: CheckInMembersPr
                   variant="secondary"
                   className="px-3"
                   disabled={index === 0}
-                  aria-label={say({ key: "modules.biometrics.checkIns.moveMemberUp", values })}
+                  aria-label={say({ key: copy.moveUp, values })}
                   onClick={() => move(index, -1)}
                 >
                   <ArrowUp aria-hidden className="size-5" />
@@ -67,7 +86,7 @@ export function CheckInMembers({ measures, members, onChange }: CheckInMembersPr
                   variant="secondary"
                   className="px-3"
                   disabled={index === listed.length - 1}
-                  aria-label={say({ key: "modules.biometrics.checkIns.moveMemberDown", values })}
+                  aria-label={say({ key: copy.moveDown, values })}
                   onClick={() => move(index, 1)}
                 >
                   <ArrowDown aria-hidden className="size-5" />
@@ -97,7 +116,7 @@ export function CheckInMembers({ measures, members, onChange }: CheckInMembersPr
             <select
               id={`${id}-add`}
               ref={pickerRef}
-              className="border-border-strong bg-surface text-text min-h-11 w-48 rounded-lg border px-3"
+              className="border-border-strong bg-surface text-text min-h-11 w-56 rounded-lg border px-3"
               value={choice.id}
               onChange={(event) => setPicked(event.target.value)}
             >
