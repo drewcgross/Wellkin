@@ -168,7 +168,7 @@ export function RecordingEditor({
     <form
       noValidate
       aria-labelledby={`${id}-title`}
-      className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-4"
+      className="border-border bg-surface flex flex-col gap-4 rounded-xl border p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
