@@ -14,6 +14,8 @@ const USER_GET = "/api/capabilities/core/user/get";
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 const LIST_MEASURES = "/api/capabilities/modules/biometrics/listMeasures";
 const LIST_TRACKING_GROUPS = "/api/capabilities/modules/biometrics/listTrackingGroups";
+const LIST_CHECK_INS = "/api/capabilities/modules/biometrics/listCheckIns";
+const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
 
@@ -47,6 +49,10 @@ const meta = preview.meta({
       ),
       http.post(LIST_MEASURES, () => HttpResponse.json({ ok: true, value: measureList() })),
       http.post(LIST_TRACKING_GROUPS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
+      http.post(LIST_CHECK_INS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
+      http.post(LIST_RECORDINGS, () =>
+        HttpResponse.json({ ok: true, value: { items: [], nextCursor: null } }),
+      ),
     );
   },
 });
@@ -66,17 +72,38 @@ export const OnHome = meta.story({
   },
 });
 
-// A wellness module's rail entry comes from its web manifest and stays active on its sub-pages.
+// A wellness module's rail entry comes from its web manifest and stays active on its sub-pages,
+// which render inside the module's own layout.
 export const OnModulePage = meta.story({
-  args: { path: "/biometrics/waist" },
+  args: { path: "/biometrics/measures/waist" },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
+    await canvas.findByRole("heading", { level: 1, name: "Measures" }, { timeout: 5000 });
+    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
+    await expect(within(tabs).getByRole("link", { name: "Measures" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     const rail = canvas.getByRole("navigation", { name: "Main" });
     const biometrics = within(rail).getByRole("link", { name: "Biometrics" });
     await expect(biometrics).toHaveAttribute("href", "/biometrics");
     await expect(biometrics).toHaveAttribute("aria-current", "page");
     await expect(within(rail).getByRole("link", { name: "Home" })).not.toHaveAttribute(
       "aria-current",
+    );
+  },
+});
+
+// A module's own path opens the page its layout lists first.
+export const OnModuleOverview = meta.story({
+  args: { path: "/biometrics" },
+  play: async ({ canvas }) => {
+    // The layout and the page load lazily, one after the other; the first visit compiles both.
+    await canvas.findByRole("heading", { level: 1, name: "Biometrics" }, { timeout: 5000 });
+    const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
+    await expect(within(tabs).getByRole("link", { name: "Overview" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
   },
 });

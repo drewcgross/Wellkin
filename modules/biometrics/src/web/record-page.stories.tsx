@@ -29,7 +29,7 @@ function RoutedRecordPage() {
   const router = createMemoryRouter(
     [
       { path: "/biometrics/record", Component: RecordPage },
-      { path: "/biometrics/:measure?", Component: MeasurePage },
+      { path: "/biometrics/measures/:measure?", Component: MeasurePage },
     ],
     { initialEntries: ["/biometrics/record"] },
   );

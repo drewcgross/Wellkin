@@ -3,6 +3,7 @@ import { assertWebModules, type WebModule, webModuleProblems } from "./web-modul
 
 const Icon = () => null;
 const Page = () => null;
+const lazy = async () => ({ Component: Page });
 
 function webModule(overrides: Partial<WebModule> = {}): WebModule {
   return {
@@ -33,6 +34,25 @@ describe("webModuleProblems", () => {
       "route /goals is not under /sleep",
       "nav label modules.sleep.title is not a key of its messages",
     ]);
+  });
+
+  test("checks the routes nested under a layout route too", () => {
+    expect(
+      webModuleProblems(
+        webModule({
+          routes: [
+            {
+              path: "/sleep",
+              lazy,
+              children: [
+                { path: "/sleep", lazy },
+                { path: "/sleep/nights", lazy, children: [{ path: "/goals", lazy }] },
+              ],
+            },
+          ],
+        }),
+      ),
+    ).toEqual(["route /goals is not under /sleep"]);
   });
 
   test("reports dashboard cards with a repeated or malformed id, or a title it does not own", () => {

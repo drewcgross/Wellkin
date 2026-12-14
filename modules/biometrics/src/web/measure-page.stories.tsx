@@ -29,8 +29,8 @@ function RoutedMeasurePage({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
       { path: "/biometrics/measures/new", Component: NewMeasurePage },
-      { path: "/biometrics/measures/:measureId", Component: EditMeasurePage },
-      { path: "/biometrics/:measure?", Component: MeasureDetail },
+      { path: "/biometrics/measures/:measure/edit", Component: EditMeasurePage },
+      { path: "/biometrics/measures/:measure?", Component: MeasureDetail },
     ],
     { initialEntries: [path] },
   );
@@ -198,7 +198,7 @@ export const TooMany = meta.story({
 // Editing renames and redescribes; how it is measured is shown but cannot change. Only changed
 // fields are sent, against the version shown.
 export const Edit = meta.story({
-  args: { path: `/biometrics/measures/${WATER.id}` },
+  args: { path: `/biometrics/measures/${WATER.id}/edit` },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
@@ -226,7 +226,7 @@ export const Edit = meta.story({
 // Someone changed the measure since it was opened: nothing is overwritten, and the toast offers
 // to reload it.
 export const EditConflict = meta.story({
-  args: { path: `/biometrics/measures/${WATER.id}` },
+  args: { path: `/biometrics/measures/${WATER.id}/edit` },
   beforeEach: ({ msw }) => {
     msw.use(...api(() => failure("conflict", 409, { currentVersion: 4 })));
   },
@@ -243,7 +243,7 @@ export const EditConflict = meta.story({
 
 // A standard measure, or a measure of someone else's, is not the user's to edit.
 export const NotEditable = meta.story({
-  args: { path: "/biometrics/measures/weight" },
+  args: { path: "/biometrics/measures/weight/edit" },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },

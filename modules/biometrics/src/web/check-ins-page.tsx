@@ -10,11 +10,13 @@ import {
   toast,
   useText,
 } from "@wellkin/core/web";
-import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Layers, Plus } from "lucide-react";
+import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
 import { type Measure, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
+import { NEW_CHECK_IN_PATH, TRACKING_GROUPS_PATH } from "./paths.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -47,10 +49,16 @@ export function CheckInsPage() {
         <h1 className="text-text-strong text-3xl">
           {say({ key: "modules.biometrics.checkIns.title" })}
         </h1>
-        <ButtonLink to="/biometrics/check-ins/new" variant="secondary">
-          <Plus aria-hidden className="size-5" />
-          {say({ key: "modules.biometrics.checkIns.new" })}
-        </ButtonLink>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link to={TRACKING_GROUPS_PATH} className="inline-flex min-h-11 items-center gap-1">
+            <Layers aria-hidden className="size-5" />
+            {say({ key: "modules.biometrics.trackingGroups.title" })}
+          </Link>
+          <ButtonLink to={NEW_CHECK_IN_PATH} variant="secondary">
+            <Plus aria-hidden className="size-5" />
+            {say({ key: "modules.biometrics.checkIns.new" })}
+          </ButtonLink>
+        </div>
       </div>
       <p className="text-text-muted">{say({ key: "modules.biometrics.checkIns.intro" })}</p>
       <PageLoad query={page}>

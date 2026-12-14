@@ -5,10 +5,19 @@ import { MODULE_ID, uniqueIds } from "./module-ids.ts";
 
 /** A route the module contributes; its page loads only when first visited. */
 export interface WebModuleRoute {
-  /** Under the module's URL prefix `/<id>`. */
+  /**
+   * Under the module's URL prefix `/<id>`. Always the full path, also for a child route, which
+   * starts with its parent's path; a child with exactly its parent's path is the parent's index.
+   */
   path: string;
-  /** The shape React Router's `lazy` accepts. */
+  /** The shape React Router's `lazy` accepts. A parent's component renders an `<Outlet />`. */
   lazy: () => Promise<{ Component: ComponentType }>;
+  /** Routes rendered inside this one, such as a module's pages inside its tabs. */
+  children?: readonly WebModuleRoute[];
+}
+
+function routePaths(routes: readonly WebModuleRoute[]): string[] {
+  return routes.flatMap(({ path, children = [] }) => [path, ...routePaths(children)]);
 }
 
 /** The module's entry in the app's icon rail. */
@@ -62,7 +71,7 @@ export function webModuleProblems(module: WebModule): string[] {
   if (!isUnder(module.nav.path, prefix)) {
     problems.push(`nav path ${module.nav.path} is not under ${prefix}`);
   }
-  for (const { path } of module.routes) {
+  for (const path of routePaths(module.routes)) {
     if (!isUnder(path, prefix)) problems.push(`route ${path} is not under ${prefix}`);
   }
   if (!(module.nav.label in module.messages)) {

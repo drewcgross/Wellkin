@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab } from "./biometrics.ts";
 
 // Each seeded persona's data loads: Home greets them and Biometrics shows their latest weight.
 const personas = [
@@ -25,6 +26,7 @@ test.describe("the dashboard loads for each persona", () => {
       await expectNoAxeViolations(page);
 
       await page.getByRole("link", { name: "Biometrics" }).click();
+      await biometricsTab(page, "Measures").click();
       const detail = page.getByRole("region", { name: "Weight" });
       await expect(detail.getByRole("form", { name: "Quick log" })).toBeVisible();
       // Other journeys log readings as New, so its seeded emptiness is not asserted here.

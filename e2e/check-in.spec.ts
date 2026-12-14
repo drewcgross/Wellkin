@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab } from "./biometrics.ts";
 
 // A user configures the daily check-in, records only some of its measures with one note, and
 // reviews the recording later; nothing is ever due or missed. Other specs share Nova's measures, so
@@ -7,7 +8,7 @@ import { expectNoAxeViolations } from "./axe.ts";
 test.describe("check-in", () => {
   test("a partly filled daily check-in records only what was filled in", async ({ page }) => {
     await page.goto("/biometrics");
-    await page.getByRole("link", { name: "Check in" }).click();
+    await biometricsTab(page, "Check-ins & tracking groups").click();
     await expect(page.getByRole("heading", { level: 1, name: "Check-ins" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([
       "Daily check-in",
@@ -43,8 +44,7 @@ test.describe("check-in", () => {
 
     // Review: the history shows one recording with only body fat, and the note.
     await expect(page.getByRole("region", { name: "Body fat" })).toBeVisible();
-    await page.goto("/biometrics");
-    await page.getByRole("link", { name: "Recording history" }).click();
+    await biometricsTab(page, "Recordings").click();
     const recorded = page.getByRole("article").filter({ hasText: "Daily, partly" });
     await expect(recorded).toHaveCount(1);
     await expect(recorded).toContainText(/Body fat\s*18\.5\s*%/);

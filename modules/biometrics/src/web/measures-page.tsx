@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { ButtonLink, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { History, Layers, ListChecks, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { DerivedDetail } from "./derived-value.tsx";
@@ -13,18 +13,18 @@ import { measuresQuery } from "./measures-query.ts";
 import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
 import { ReadingsByDay } from "./readings-by-day.tsx";
+import { editMeasurePath, measurePath, NEW_MEASURE_PATH } from "./paths.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /**
- * Biometrics master-detail at `/biometrics/:measure` (spec #21 "UI shell and screens"): the measure
- * catalogue, with the selected measure's detail beside it, and the Record action. A derived
- * measure's detail is its calculated value instead of readings. `/biometrics` opens the first
- * measure.
+ * The Measures tab at `/biometrics/measures/:measure` (spec #21 "UI shell and screens"): the
+ * measure catalogue, with the selected measure's detail beside it. A derived measure's detail is its
+ * calculated value instead of readings. `/biometrics/measures` opens the first measure.
  */
-export function BiometricsPage() {
+export function MeasuresPage() {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const selected = useParams().measure;
@@ -54,42 +54,19 @@ export function BiometricsPage() {
       {({ measures, prefs, groups }) => {
         const [first] = measures;
         if (selected === undefined && first) {
-          return <Navigate to={`/biometrics/${first.id}`} replace />;
+          return <Navigate to={measurePath(first.id)} replace />;
         }
         const active = measures.find(({ id }) => id === selected);
         return (
           <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h1 className="text-text-strong text-3xl">
-                {say({ key: "modules.biometrics.name" })}
+                {say({ key: "modules.biometrics.measures" })}
               </h1>
-              <div className="flex flex-wrap items-center gap-4">
-                <Link to="/biometrics/measures/new" className="inline-flex min-h-11 items-center">
-                  {say({ key: "modules.biometrics.customMeasure.new" })}
-                </Link>
-                <Link
-                  to="/biometrics/tracking-groups"
-                  className="inline-flex min-h-11 items-center gap-1"
-                >
-                  <Layers aria-hidden className="size-5" />
-                  {say({ key: "modules.biometrics.trackingGroups.title" })}
-                </Link>
-                <Link
-                  to="/biometrics/recordings"
-                  className="inline-flex min-h-11 items-center gap-1"
-                >
-                  <History aria-hidden className="size-5" />
-                  {say({ key: "modules.biometrics.recordings.title" })}
-                </Link>
-                <ButtonLink to="/biometrics/check-ins" variant="secondary">
-                  <ListChecks aria-hidden className="size-5" />
-                  {say({ key: "modules.biometrics.checkIns.action" })}
-                </ButtonLink>
-                <ButtonLink to="/biometrics/record">
-                  <Plus aria-hidden className="size-5" />
-                  {say({ key: "modules.biometrics.record" })}
-                </ButtonLink>
-              </div>
+              <ButtonLink to={NEW_MEASURE_PATH} variant="secondary">
+                <Plus aria-hidden className="size-5" />
+                {say({ key: "modules.biometrics.customMeasure.new" })}
+              </ButtonLink>
             </div>
             <div className="flex flex-wrap items-start gap-8">
               <MeasureCatalogue measures={measures} groups={groups} prefs={prefs} />
@@ -105,7 +82,7 @@ export function BiometricsPage() {
                       </h2>
                       {active.origin === "custom" && (
                         <Link
-                          to={`/biometrics/measures/${active.id}`}
+                          to={editMeasurePath(active.id)}
                           className="inline-flex min-h-11 items-center gap-1"
                         >
                           <Pencil aria-hidden className="size-4" />

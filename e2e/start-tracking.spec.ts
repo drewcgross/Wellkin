@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab } from "./biometrics.ts";
 
 // With no readings of a measure, a user finds it in the catalogue, records it once and sees its
 // value and date, with no onboarding first. Specs share one seeded database, so Nova New starts
@@ -10,6 +11,7 @@ test.describe("start tracking", () => {
   }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Biometrics" }).click();
+    await biometricsTab(page, "Measures").click();
     const catalogue = page.getByRole("navigation", { name: "Measures" });
     const search = catalogue.getByRole("searchbox", { name: "Search measures" });
     const withReadings = catalogue.getByRole("checkbox", { name: "Only measures with readings" });

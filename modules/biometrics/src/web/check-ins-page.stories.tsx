@@ -85,6 +85,11 @@ export const Provided = meta.story({
       canvas.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(["Daily check-in", "Weekly check-in", "Recovery check-in"]);
     // Headings are Evergreen, the strong-text token.
+    // Tracking groups share the check-ins' tab, so the way to them starts here.
+    await expect(canvas.getByRole("link", { name: "Tracking groups" })).toHaveAttribute(
+      "href",
+      "/biometrics/tracking-groups",
+    );
     await expect(canvas.getByRole("heading", { level: 1 })).toHaveStyle({
       color: tokenTextColour("text-text-strong"),
     });

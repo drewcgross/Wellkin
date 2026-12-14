@@ -18,6 +18,7 @@ import { DerivedSummary } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
 import { LatestSummary } from "./latest-reading.tsx";
 import type { TrackingGroup } from "./tracking-groups-query.ts";
+import { measurePath } from "./paths.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
@@ -182,7 +183,7 @@ export function MeasureCatalogue({ measures, groups, prefs }: MeasureCataloguePr
                 <li key={measure.id}>
                   {/* Active is tint plus a bar, never colour alone (aria-current too). */}
                   <NavLink
-                    to={`/biometrics/${measure.id}`}
+                    to={measurePath(measure.id)}
                     className={({ isActive }) =>
                       `relative flex flex-col rounded-md py-3 pr-3 pl-4 text-text no-underline hover:bg-selected/50 ${isActive ? "bg-selected/50 before:absolute before:inset-y-1 before:left-0 before:w-1 before:rounded-full before:bg-primary" : ""}`
                     }

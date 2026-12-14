@@ -13,6 +13,11 @@ const demoCatalogue = {
   "demo.deleteReading.body": "The reading from {day} is removed for good. This can't be undone.",
   "demo.deleteReading.confirm": "Delete reading",
   "demo.readingSaved": "Reading saved",
+  "demo.tabs": "Sleep",
+  "demo.tabs.overview": "Overview",
+  "demo.tabs.nights": "Nights",
+  "demo.tabs.napsAndDreams": "Naps & dreams",
+  "demo.tabs.bedtimes": "Bedtimes and wake-up times",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */

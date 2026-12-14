@@ -1,57 +1,27 @@
 // Public entrypoint (@wellkin/biometrics/messages): the module's UI text, shared by its server
 // and web manifests. English is the source of truth and, through `as const`, the key type.
+import { measureMessages } from "./src/measure-messages.ts";
+
 export const biometricsMessages = {
+  ...measureMessages,
   "modules.biometrics.name": "Biometrics",
   "modules.biometrics.measures": "Measures",
-  "modules.biometrics.measure.height": "Height",
-  "modules.biometrics.measure.height.description": "Your standing height.",
-  "modules.biometrics.measure.weight": "Weight",
-  "modules.biometrics.measure.weight.description": "Your body weight.",
-  "modules.biometrics.measure.neck": "Neck",
-  "modules.biometrics.measure.neck.description": "The circumference of your neck.",
-  "modules.biometrics.measure.chest": "Chest",
-  "modules.biometrics.measure.chest.description": "The circumference of your chest.",
-  "modules.biometrics.measure.waist": "Waist",
-  "modules.biometrics.measure.waist.description": "The circumference of your waist.",
-  "modules.biometrics.measure.hips": "Hips",
-  "modules.biometrics.measure.hips.description": "The circumference of your hips at their widest.",
-  "modules.biometrics.measure.upper-arm": "Upper arm",
-  "modules.biometrics.measure.upper-arm.description": "The circumference of your upper arm.",
-  "modules.biometrics.measure.forearm": "Forearm",
-  "modules.biometrics.measure.forearm.description": "The circumference of your forearm.",
-  "modules.biometrics.measure.thigh": "Thigh",
-  "modules.biometrics.measure.thigh.description": "The circumference of your thigh.",
-  "modules.biometrics.measure.calf": "Calf",
-  "modules.biometrics.measure.calf.description": "The circumference of your calf.",
-  "modules.biometrics.measure.body-fat": "Body fat",
-  "modules.biometrics.measure.body-fat.description": "The share of your body weight that is fat.",
-  "modules.biometrics.measure.muscle-mass": "Muscle mass",
-  "modules.biometrics.measure.muscle-mass.description": "The weight of the muscle in your body.",
-  "modules.biometrics.measure.lean-body-mass": "Lean body mass",
-  "modules.biometrics.measure.lean-body-mass.description": "Your body weight other than fat.",
-  "modules.biometrics.measure.body-water": "Body water",
-  "modules.biometrics.measure.body-water.description":
-    "The share of your body weight that is water.",
-  "modules.biometrics.measure.resting-heart-rate": "Resting heart rate",
-  "modules.biometrics.measure.resting-heart-rate.description":
-    "How many times your heart beats in a minute while you're at rest.",
-  "modules.biometrics.measure.systolic-blood-pressure": "Systolic blood pressure",
-  "modules.biometrics.measure.systolic-blood-pressure.description":
-    "The pressure in your arteries while your heart beats: the higher number of a blood pressure reading.",
-  "modules.biometrics.measure.diastolic-blood-pressure": "Diastolic blood pressure",
-  "modules.biometrics.measure.diastolic-blood-pressure.description":
-    "The pressure in your arteries between heartbeats: the lower number of a blood pressure reading.",
-  "modules.biometrics.measure.heart-rate-variability": "Heart rate variability",
-  "modules.biometrics.measure.heart-rate-variability.description":
-    "How much the time between your heartbeats varies.",
-  "modules.biometrics.measure.resting-respiratory-rate": "Resting respiratory rate",
-  "modules.biometrics.measure.resting-respiratory-rate.description":
-    "How many breaths you take in a minute while you're at rest.",
-  "modules.biometrics.measure.blood-oxygen-saturation": "Blood oxygen saturation",
-  "modules.biometrics.measure.blood-oxygen-saturation.description":
-    "How much of your blood's capacity to carry oxygen is in use.",
-  "modules.biometrics.measure.body-temperature": "Body temperature",
-  "modules.biometrics.measure.body-temperature.description": "The temperature of your body.",
+  "modules.biometrics.tabs.overview": "Overview",
+  "modules.biometrics.tabs.measures": "Measures",
+  "modules.biometrics.tabs.recordings": "Recordings",
+  "modules.biometrics.tabs.checkInsAndTrackingGroups": "Check-ins & tracking groups",
+  "modules.biometrics.overview.checkInTitle": "Ready to check in?",
+  "modules.biometrics.overview.checkInIntro":
+    "Start {name} to record its measures together. Leave any blank you don't have.",
+  "modules.biometrics.overview.checkInsTitle": "Your check-ins",
+  "modules.biometrics.overview.noCheckIns":
+    "A check-in is a set of measures you record together. Make one to start it from here.",
+  "modules.biometrics.overview.recentTitle": "Recent recordings",
+  "modules.biometrics.overview.viewAllRecordings": "View all recordings",
+  "modules.biometrics.overview.firstReadingTitle": "Your first reading",
+  "modules.biometrics.overview.firstReadingIntro":
+    "Record a reading of any measure, or start a check-in. What you record shows up here.",
+  "modules.biometrics.overview.recordFirst": "Record a reading",
   // A custom measure's name or description: the user's own text, shown as typed.
   "modules.biometrics.userText": "{text}",
   "modules.biometrics.measure.energy": "Energy",

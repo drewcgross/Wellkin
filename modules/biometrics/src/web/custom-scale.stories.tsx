@@ -32,8 +32,8 @@ function RoutedMeasurePage({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
       { path: "/biometrics/measures/new", Component: NewMeasurePage },
-      { path: "/biometrics/measures/:measureId", Component: EditMeasurePage },
-      { path: "/biometrics/:measure?", Component: MeasureDetail },
+      { path: "/biometrics/measures/:measure/edit", Component: EditMeasurePage },
+      { path: "/biometrics/measures/:measure?", Component: MeasureDetail },
     ],
     { initialEntries: [path] },
   );
@@ -156,7 +156,7 @@ export const BoundsErrors = meta.story({
 
 // New end labels reword the scale: nothing to warn of, even with a goal on it.
 export const Relabel = meta.story({
-  args: { path: `/biometrics/measures/${SHOULDER.id}` },
+  args: { path: `/biometrics/measures/${SHOULDER.id}/edit` },
   beforeEach: ({ msw }) => {
     msw.use(...api(1));
   },
@@ -184,7 +184,7 @@ export const Relabel = meta.story({
 // A goal uses the measure: changing its range says the goal will become unavailable, and asks
 // before saving.
 export const GoalWarning = meta.story({
-  args: { path: `/biometrics/measures/${SHOULDER.id}` },
+  args: { path: `/biometrics/measures/${SHOULDER.id}/edit` },
   beforeEach: ({ msw }) => {
     msw.use(...api(1));
   },

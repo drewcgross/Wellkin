@@ -33,6 +33,7 @@ import {
 } from "./measure-draft.ts";
 import { MEASURES_KEY } from "./measures-query.ts";
 import { ScaleFields } from "./scale-fields.tsx";
+import { MEASURES_PATH, measurePath } from "./paths.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -321,7 +322,7 @@ export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
             </Button>
           )}
           <Link
-            to={measure ? `/biometrics/${measure.id}` : "/biometrics"}
+            to={measure ? measurePath(measure.id) : MEASURES_PATH}
             className="inline-flex min-h-11 items-center"
           >
             {text({ key: "core.actions.cancel" })}
