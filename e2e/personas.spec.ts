@@ -29,7 +29,7 @@ test.describe("the dashboard loads for each persona", () => {
       await biometricsTab(page, "Measures").click();
       await openMeasure(page, "Weight");
       const detail = page.getByRole("region", { name: "Weight" });
-      await expect(detail.getByRole("form", { name: "Quick log" })).toBeVisible();
+      await expect(detail.getByRole("link", { name: "Record Weight" })).toBeVisible();
       // Other journeys log readings as New, so its seeded emptiness is not asserted here.
       if (weight !== null) {
         await expect(detail.getByText(/^Latest, /)).toBeVisible();

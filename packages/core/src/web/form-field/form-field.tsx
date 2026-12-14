@@ -1,4 +1,4 @@
-import { type ComponentProps, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { cn } from "../cn.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { useText } from "../text/text.tsx";
@@ -7,6 +7,8 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
   label: TextDescriptor;
   /** The unit symbol shown after the value, from the units library (`kg`, `lb`, `%`). */
   unit?: string | undefined;
+  /** Shown under the label and read first in the description: what to know before entering. */
+  context?: ReactNode;
   hint?: TextDescriptor | undefined;
   /** Shown inline and linked to the input; see `fieldErrorsFromFailure`. */
   error?: TextDescriptor | undefined;
@@ -16,18 +18,33 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
  * A labelled text input with an optional unit suffix, hint and inline error. The hint and error
  * are the input's accessible description, and an error marks it invalid.
  */
-export function FormField({ label, unit, hint, error, className, ...input }: FormFieldProps) {
+export function FormField({
+  label,
+  unit,
+  context,
+  hint,
+  error,
+  className,
+  ...input
+}: FormFieldProps) {
   const text = useText();
   const id = useId();
+  const contextId = `${id}-context`;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
-  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(" ") || undefined;
+  const describedBy =
+    [context && contextId, hint && hintId, error && errorId].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <label htmlFor={id} className="font-semibold">
         {text(label)}
       </label>
+      {context && (
+        <p id={contextId} className="text-text-muted text-sm">
+          {context}
+        </p>
+      )}
       <div className="flex items-center gap-2">
         <input
           id={id}

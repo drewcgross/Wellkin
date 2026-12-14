@@ -312,9 +312,7 @@ export const Delete = meta.story({
 
     await within(toastRegion()).findByText("Reading deleted");
     await expect(api.requests).toEqual([{ id: stored.id, expectedVersion: 3 }]);
-    await expect(
-      await canvas.findByText("Readings you log with Quick log appear here."),
-    ).toBeVisible();
+    await expect(await canvas.findByText("Readings you record appear here.")).toBeVisible();
     await expect(canvas.getByRole("heading", { name: "Readings" })).toHaveFocus();
   },
 });
