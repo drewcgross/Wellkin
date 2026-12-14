@@ -32,13 +32,13 @@ export function CatalogueFilters({ filter, onChange, categories, groups }: Catal
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const id = useId();
-  // UI state only: whether the filters are on show.
-  const [open, setOpen] = useState(false);
   // A tracking group deleted elsewhere stops filtering.
   const group = groups.find(({ id: groupId }) => groupId === filter.group);
   const on = [filter.category !== ANY, filter.origin !== ANY, group !== undefined].filter(
     Boolean,
   ).length;
+  // UI state only: whether the filters are on show. Open when the catalogue opens filtered.
+  const [open, setOpen] = useState(on > 0);
 
   return (
     <div className="flex flex-col gap-3">

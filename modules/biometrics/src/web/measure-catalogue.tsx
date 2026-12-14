@@ -28,6 +28,8 @@ export interface MeasureCatalogueProps {
   /** The user's tracking groups, to filter by. */
   groups: readonly TrackingGroup[];
   prefs: Prefs;
+  /** The tracking group the catalogue opens filtered to, if any. */
+  initialGroup?: string | undefined;
 }
 
 /**
@@ -36,15 +38,17 @@ export interface MeasureCatalogueProps {
  * and search and filters clear together. A tracking group lists its members in the group's order. Every measure is listed alike: nothing
  * suggests one is recommended or expected.
  */
-export function MeasureCatalogue({ measures, groups, prefs }: MeasureCatalogueProps) {
+export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: MeasureCatalogueProps) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const id = useId();
   // UI state only: which part of the catalogue is on screen. Kept while switching measure.
-  // Recorded by default; All for a user with no readings, so the list never starts empty.
+  // Recorded by default; All for a user with no readings, so the list never starts empty, and
+  // when opened to a tracking group, whose members may not be recorded yet.
   const [filter, setFilter] = useState<CatalogueFilter>(() => ({
     ...NO_FILTER,
-    withReadingsOnly: measures.some(({ hasReadings }) => hasReadings),
+    withReadingsOnly: initialGroup === undefined && measures.some(({ hasReadings }) => hasReadings),
+    group: initialGroup ?? ANY,
   }));
   const change = (patch: Partial<CatalogueFilter>) => setFilter((was) => ({ ...was, ...patch }));
   const shown = filterMeasures(

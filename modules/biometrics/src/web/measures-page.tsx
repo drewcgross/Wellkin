@@ -3,7 +3,7 @@ import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { ChevronLeft, Pencil } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { Link, Navigate, useLocation, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { DerivedDetail } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measure, measureDescription, measureName } from "./display.ts";
@@ -13,7 +13,7 @@ import { measuresQuery } from "./measures-query.ts";
 import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
 import { ReadingsByDay } from "./readings-by-day.tsx";
-import { editMeasurePath, MEASURES_PATH } from "./paths.ts";
+import { editMeasurePath, MEASURES_PATH, measurePath, TRACKING_GROUP_PARAM } from "./paths.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 
@@ -24,11 +24,15 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
  * measure's detail beside it. A derived measure's detail is its calculated value instead of
  * readings. On a narrow page the catalogue and the detail take turns: the list, then a measure's
  * detail with a link back.
+ * With a `trackingGroup` search parameter, the catalogue opens filtered to that tracking group, on
+ * the first of its measures; otherwise no measure is chosen for the user.
  */
 export function MeasuresPage() {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const selected = useParams().measure;
+  const { search } = useLocation();
+  const openedGroup = new URLSearchParams(search).get(TRACKING_GROUP_PARAM) ?? undefined;
   const client = useClient();
   const page = useQueries({
     queries: [measuresQuery(client), prefsQuery(client), trackingGroupsQuery(client)],
@@ -53,6 +57,14 @@ export function MeasuresPage() {
   return (
     <PageLoad query={page}>
       {({ measures, prefs, groups }) => {
+        const first = groups
+          .find(({ id }) => id === openedGroup)
+          ?.members.map((member) => measures.find(({ id }) => id === member))
+          .find(Boolean);
+        if (selected === undefined && first) {
+          // Keeps the search, so the catalogue still opens filtered.
+          return <Navigate to={{ pathname: measurePath(first.id), search }} replace />;
+        }
         const active = measures.find(({ id }) => id === selected);
         return (
           // Sized by its own width, so a narrow page shows the list, then a measure's detail.
@@ -62,7 +74,12 @@ export function MeasuresPage() {
             </h1>
             <div className="flex flex-col gap-8 @3xl:flex-row @3xl:items-start">
               <div className={`@3xl:w-72 @3xl:shrink-0 ${active ? "@max-3xl:hidden" : ""}`}>
-                <MeasureCatalogue measures={measures} groups={groups} prefs={prefs} />
+                <MeasureCatalogue
+                  measures={measures}
+                  groups={groups}
+                  prefs={prefs}
+                  initialGroup={openedGroup}
+                />
               </div>
               {!active && (
                 <p className="text-text-muted @max-3xl:hidden">

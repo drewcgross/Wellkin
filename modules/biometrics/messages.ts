@@ -1,11 +1,13 @@
 // Public entrypoint (@wellkin/biometrics/messages): the module's UI text, shared by its server
 // and web manifests. English is the source of truth and, through `as const`, the key type.
 import { catalogueMessages } from "./src/catalogue-messages.ts";
+import { checkInsTabMessages } from "./src/check-ins-tab-messages.ts";
 import { measureMessages } from "./src/measure-messages.ts";
 
 export const biometricsMessages = {
   ...measureMessages,
   ...catalogueMessages,
+  ...checkInsTabMessages,
   "modules.biometrics.name": "Biometrics",
   "modules.biometrics.measures": "Measures",
   "modules.biometrics.tabs.overview": "Overview",
@@ -71,7 +73,7 @@ export const biometricsMessages = {
   "modules.biometrics.catalogue.anyTrackingGroup": "Any tracking group",
   "modules.biometrics.trackingGroups.title": "Tracking groups",
   "modules.biometrics.trackingGroups.intro":
-    "Group the measures you like to review together. A tracking group never asks you to record anything.",
+    "Measures you like to review side by side. A tracking group never asks you to record anything.",
   "modules.biometrics.trackingGroups.empty": "You have no tracking groups yet.",
   "modules.biometrics.trackingGroups.new": "New tracking group",
   "modules.biometrics.trackingGroups.editTitle": "Edit tracking group",
@@ -132,7 +134,7 @@ export const biometricsMessages = {
   "modules.biometrics.edit.deleted": "Reading deleted",
   "modules.biometrics.recordings.title": "Recording history",
   "modules.biometrics.recordings.empty":
-    "Readings you log appear here, grouped as you recorded them.",
+    "Readings you record appear here, grouped as you recorded them.",
   "modules.biometrics.recordings.showEarlier": "Show earlier recordings",
   "modules.biometrics.recordings.loadFailed": "Couldn't load recordings. Your data is safe.",
   "modules.biometrics.recordings.when": "{date}, {time}",
