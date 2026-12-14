@@ -46,7 +46,8 @@ test.describe("start tracking", () => {
     await recordFromDetail(page, "Forearm", "28.5");
 
     await expect(latestValue(detail)).toHaveText("28.5 cm");
-    await expect(latestDate(detail)).toHaveText(/^\w{3} \d{1,2}, \d{4}$/);
+    // Taken today, so in the current year: its date is written without one.
+    await expect(latestDate(detail)).toHaveText(/^\w{3} \d{1,2}$/);
     // The catalogue now lists it as recorded, with the same value.
     await recorded.click();
     await expect(forearm).toHaveText("Forearm28.5 cm");

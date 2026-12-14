@@ -62,7 +62,7 @@ export const Empty = meta.story({
     await expect(weight).toHaveFocus();
     await expect(weight).toHaveValue("");
     // The latest reading arrives after the input, which never waits for it.
-    await waitFor(() => expect(weight).toHaveAccessibleDescription("Last: 81.6 kg · Feb 27, 2026"));
+    await waitFor(() => expect(weight).toHaveAccessibleDescription("Last: 81.6 kg · Feb 27"));
     await addMeasure(sheet, "Body fat");
     await addMeasure(sheet, "Waist");
     await waitFor(() =>
@@ -119,7 +119,7 @@ export const SingleMeasure = meta.story({
     const sheet = await sheetNamed("Weight");
     const weight = await within(sheet).findByRole("textbox", { name: "Weight" });
     await expect(weight).toHaveValue("");
-    await waitFor(() => expect(weight).toHaveAccessibleDescription("Last: 81.6 kg · Feb 27, 2026"));
+    await waitFor(() => expect(weight).toHaveAccessibleDescription("Last: 81.6 kg · Feb 27"));
     await expect(within(sheet).queryByRole("combobox", { name: "Add a measurement" })).toBeNull();
     await expect(within(sheet).queryByRole("button", { name: "Remove Weight" })).toBeNull();
     await expect(within(sheet).queryByText("No readings entered")).toBeNull();

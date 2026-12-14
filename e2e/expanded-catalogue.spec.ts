@@ -56,7 +56,7 @@ test.describe("expanded standard catalogue", () => {
     await expect(latestDate(detail)).toBeVisible();
     await recordFromDetail(page, "Body temperature", "99.1");
 
-    await expect(latestValue(detail)).toHaveText("99.1 °F");
+    await expect(latestValue(detail)).toHaveText("99.1°F");
     await expectNoAxeViolations(page);
   });
 

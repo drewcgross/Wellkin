@@ -8,7 +8,7 @@ import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
 import { measurePath } from "./paths.ts";
-import { type BiometricsText, takenOn } from "./biometrics-text.ts";
+import { type BiometricsText, useTakenOn } from "./biometrics-text.ts";
 
 // These measures, in this order, however the catalogue grows: which measures a user sees on
 // Home is for a configurable dashboard to decide.
@@ -36,6 +36,7 @@ export function BiometricsCard(_props: { userId: string }) {
   };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);
+  const takenOn = useTakenOn(prefs.timeZone);
   const latests = useSuspenseQueries({
     queries: measures.items.map((measure) => latestReadingQuery(client, measure.id)),
   });
@@ -68,7 +69,7 @@ export function BiometricsCard(_props: { userId: string }) {
                   <span className="text-sm tabular-nums">
                     {display.format(latest.value)}
                     {" · "}
-                    {takenOn(latest.takenAt, prefs.timeZone)}
+                    {takenOn(latest.takenAt)}
                   </span>
                 )}
               </span>

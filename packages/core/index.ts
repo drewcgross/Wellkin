@@ -25,7 +25,9 @@ export { seededRandom, seededUuidV7 } from "./src/ids/seeded.ts";
 export type { Clock } from "./src/time/clock.ts";
 export {
   formatDate,
+  formatDateAsOf,
   formatDateRange,
+  formatDateRangeAsOf,
   formatTime,
   instantAt,
   plainDateIn,

@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, readingOf, recordingOf } from "../../seed.ts";
@@ -25,9 +26,11 @@ function History() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RecordingHistory measures={measures} prefs={prefs} />
-        </TextProvider>
+        <ClockProvider clock={storyClock}>
+          <TextProvider render={renderText}>
+            <RecordingHistory measures={measures} prefs={prefs} />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );
@@ -77,13 +80,13 @@ export const Default = meta.story({
   },
   play: async ({ canvas }) => {
     const [fasted, single] = await canvas.findAllByRole("article");
-    await expect(dayHeadings(canvas)).toEqual(["Feb 28, 2026", "Feb 20, 2026"]);
-    await expect(fasted).toHaveAccessibleName("Feb 28, 2026, 8:00 AM");
+    await expect(dayHeadings(canvas)).toEqual(["Feb 28", "Feb 20"]);
+    await expect(fasted).toHaveAccessibleName("Feb 28, 8:00 AM");
     await expect(fasted).toHaveTextContent(/Weight8:00 AM81\.6 kgWaist90\.0 cmCorrectFasted$/);
     await expect(single).toHaveTextContent(/Body fat8:00 PM22\.4%Correct$/);
     await expect(
       within(single!).getByRole("button", { name: "Correct" }),
-    ).toHaveAccessibleDescription("Feb 20, 2026, 8:00 PM");
+    ).toHaveAccessibleDescription("Feb 20, 8:00 PM");
   },
 });
 
@@ -218,7 +221,7 @@ export const Paged = meta.story({
 
     await userEvent.click(canvas.getByRole("button", { name: "Show earlier recordings" }));
 
-    await expect(await canvas.findByRole("heading", { name: /^Jan 1, 2026/ })).toBeVisible();
+    await expect(await canvas.findByRole("heading", { name: "Jan 1" })).toBeVisible();
     await expect(canvas.getAllByRole("article")).toHaveLength(25);
     await expect(canvas.queryByRole("button", { name: "Show earlier recordings" })).toBeNull();
   },

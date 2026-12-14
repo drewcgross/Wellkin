@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider, Toaster, toast } from "@wellkin/core/web";
+import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { MemoryRouter } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
@@ -38,12 +39,14 @@ function Readings() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <MemoryRouter>
-            <ReadingsTable measure={weight} prefs={prefs} />
-          </MemoryRouter>
-          <Toaster />
-        </TextProvider>
+        <ClockProvider clock={storyClock}>
+          <TextProvider render={renderText}>
+            <MemoryRouter>
+              <ReadingsTable measure={weight} prefs={prefs} />
+            </MemoryRouter>
+            <Toaster />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );
@@ -139,13 +142,13 @@ export const Default = meta.story({
         .map((header) => header.textContent),
     ).toEqual(["Date", "Note", "Value", "Actions"]);
     await expect(rowsOf(region)).toEqual([
-      ["Mar 1, 2026", "After the holiday", "81.6 kg", ""],
-      [expect.stringMatching(/^Feb 28, 2026, 1:45\sPM$/), "", "82.4 kg", ""],
-      [expect.stringMatching(/^Feb 28, 2026, 8:00\sAM$/), "", "82.1 kg", ""],
-      ["Feb 20, 2026", "", "82.9 kg", ""],
+      ["Mar 1", "After the holiday", "81.6 kg", ""],
+      [expect.stringMatching(/^Feb 28, 1:45\sPM$/), "", "82.4 kg", ""],
+      [expect.stringMatching(/^Feb 28, 8:00\sAM$/), "", "82.1 kg", ""],
+      ["Feb 20", "", "82.9 kg", ""],
     ]);
     await expect(
-      within(region).getByRole("button", { name: "Actions for 81.6 kg on Mar 1, 2026" }),
+      within(region).getByRole("button", { name: "Actions for 81.6 kg on Mar 1" }),
     ).toBeVisible();
     await expect(within(region).queryByRole("button", { name: "View all" })).toBeNull();
   },
@@ -169,7 +172,7 @@ export const ViewAll = meta.story({
     const viewAll = await within(region).findByRole("button", { name: "View all" });
     await expect(within(region).queryByRole("link", { name: "View all" })).toBeNull();
     await expect(rowsOf(region)).toHaveLength(5);
-    await expect(rowsOf(region)[0]?.[0]).toMatch(/^Jan 30, 2026, /);
+    await expect(rowsOf(region)[0]?.[0]).toMatch(/^Jan 30, /);
 
     await userEvent.click(viewAll);
 
@@ -177,18 +180,18 @@ export const ViewAll = meta.story({
     await waitFor(() => expect(rowsOf(region).length).toBeGreaterThan(5));
     await expect(within(region).getAllByRole("button", { name: /^Actions for / })[5]).toHaveFocus();
     await expect(within(region).queryByRole("button", { name: "View all" })).toBeNull();
-    await expect(rowsOf(region).flat()).not.toContain("Jan 1, 2026, 7:45 AM");
+    await expect(rowsOf(region).flat()).not.toContain("Jan 1, 7:45 AM");
     await userEvent.click(within(region).getByRole("button", { name: "Show earlier readings" }));
 
     await waitFor(() => expect(rowsOf(region)).toHaveLength(60));
-    await expect(rowsOf(region).at(-1)?.[0]).toMatch(/^Jan 1, 2026, 7:45\sAM$/);
+    await expect(rowsOf(region).at(-1)?.[0]).toMatch(/^Jan 1, 7:45\sAM$/);
     await expect(
       within(region).queryByRole("button", { name: "Show earlier readings" }),
     ).toBeNull();
 
     // The oldest reading corrects in place, as a recent one does.
     await userEvent.click(
-      within(region).getByRole("button", { name: /^Actions for 80\.0 kg on Jan 1, 2026, 7:45/ }),
+      within(region).getByRole("button", { name: /^Actions for 80\.0 kg on Jan 1, 7:45/ }),
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Correct" }));
     const form = await within(region).findByRole("form", { name: "Correct reading" });
@@ -228,7 +231,7 @@ export const Narrow = meta.story({
     const date = within(table).getAllByRole("cell")[0];
     if (!date) throw new Error("The table has no cells");
     await expect(getComputedStyle(date, "::after").content).toContain("Before breakfast");
-    await expect(date.textContent).toMatch(/^Feb 28, 2026, 1:45\sPM$/);
+    await expect(date.textContent).toMatch(/^Feb 28, 1:45\sPM$/);
   },
 });
 
@@ -301,19 +304,19 @@ export const Remove = meta.story({
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
     await userEvent.click(
-      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28, 2026" }),
+      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Remove this reading?" });
     await expect(dialog).toHaveAccessibleDescription(
-      "81.6 kg on Feb 28, 2026 is removed. This can't be undone.",
+      "81.6 kg on Feb 28 is removed. This can't be undone.",
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
 
     await within(toastRegion()).findByText("Reading removed");
     await expect(removal.requests).toEqual([{ id: toRemove[0]?.id, expectedVersion: 3 }]);
-    await waitFor(() => expect(rowsOf(region)).toEqual([["Feb 20, 2026", "", "82.9 kg", ""]]));
+    await waitFor(() => expect(rowsOf(region)).toEqual([["Feb 20", "", "82.9 kg", ""]]));
     await expect(within(region).getByRole("heading", { name: "Readings" })).toHaveFocus();
   },
 });
@@ -327,7 +330,7 @@ export const RemoveCancelled = meta.story({
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
     const actions = await within(region).findByRole("button", {
-      name: "Actions for 81.6 kg on Feb 28, 2026",
+      name: "Actions for 81.6 kg on Feb 28",
     });
     await userEvent.click(actions);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
@@ -351,7 +354,7 @@ export const RemoveFailed = meta.story({
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
     await userEvent.click(
-      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28, 2026" }),
+      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
@@ -376,7 +379,7 @@ export const CorrectByKeyboard = meta.story({
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
     const actions = await within(region).findByRole("button", {
-      name: "Actions for 81.6 kg on Feb 28, 2026",
+      name: "Actions for 81.6 kg on Feb 28",
     });
     actions.focus();
     await userEvent.keyboard("{Enter}");
@@ -397,7 +400,7 @@ export const CorrectByKeyboard = meta.story({
     );
     await waitFor(() =>
       expect(
-        within(region).getByRole("button", { name: "Actions for 81.6 kg on Feb 28, 2026" }),
+        within(region).getByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
       ).toHaveFocus(),
     );
   },
@@ -413,7 +416,7 @@ export const RemoveConflict = meta.story({
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
     await userEvent.click(
-      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28, 2026" }),
+      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
     await userEvent.click(await screen.findByRole("button", { name: "Remove" }));

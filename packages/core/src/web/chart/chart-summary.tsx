@@ -1,8 +1,9 @@
 import type { ChartRange } from "../../chart/range.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
-import { formatDate } from "../../time/zoned.ts";
+import { formatDateAsOf } from "../../time/zoned.ts";
 import { formatQuantity } from "../../units/format.ts";
+import { useClock } from "../clock/clock.tsx";
 import { useText } from "../text/text.tsx";
 import type { ChartGoal } from "./time-series-chart.tsx";
 import {
@@ -44,9 +45,10 @@ export function ChartSummary({
 }: ChartSummaryProps) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
+  const now = useClock().now();
   const facts = seriesFacts(plotPoints(points, scale.unit, timeZone));
   if (!facts) return null;
-  const date = (instant: Date) => formatDate(instant, timeZone);
+  const date = (instant: Date) => formatDateAsOf(instant, timeZone, now);
   const span = { start: date(from ?? new Date(facts.first.time)), end: date(to) };
   const valueOn = (point: PlotPoint) =>
     say({
@@ -108,6 +110,7 @@ export interface ChartNoneInRangeProps {
 export function ChartNoneInRange({ range, latest, scale, timeZone }: ChartNoneInRangeProps) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
+  const now = useClock().now();
   const [point] = plotPoints([latest], scale.unit, timeZone);
   if (!point) return null;
   return (
@@ -117,7 +120,7 @@ export function ChartNoneInRange({ range, latest, scale, timeZone }: ChartNoneIn
         values: {
           range: say({ key: `core.chart.lastRange.${range}` }),
           value: formatQuantity({ value: point.value, unit: scale.unit }, scale.step),
-          date: formatDate(new Date(point.time), timeZone),
+          date: formatDateAsOf(new Date(point.time), timeZone, now),
         },
       })}
     </p>

@@ -1,4 +1,3 @@
-import { formatDate, formatTime } from "@wellkin/core";
 import { ButtonLink, TextLink } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useId } from "react";
@@ -8,7 +7,7 @@ import { RECORDINGS_PATH } from "./paths.ts";
 import { RecordingRow } from "./recording-row.tsx";
 import type { Recording } from "./recordings-query.ts";
 import { useSheetLinks } from "./sheet-request.ts";
-import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
+import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
 
 interface RecentRecordingsProps {
   recordings: readonly Recording[];
@@ -23,6 +22,7 @@ interface RecentRecordingsProps {
 export function RecentRecordings({ recordings, measures, prefs }: RecentRecordingsProps) {
   const say = useBiometricsText();
   const titleId = useId();
+  const takenOn = useTakenOn(prefs.timeZone);
   const byId = new Map(measures.map((measure) => [measure.id, measure]));
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
@@ -35,30 +35,21 @@ export function RecentRecordings({ recordings, measures, prefs }: RecentRecordin
         </TextLink>
       </div>
       <ul className="card divide-border flex flex-col divide-y">
-        {recordings.map((recording) => {
-          const takenAt = new Date(recording.takenAt);
-          return (
-            <li key={recording.id}>
-              <Link
-                to={RECORDINGS_PATH}
-                className="text-text hover:bg-selected/50 group block min-h-11 px-4 py-3 no-underline"
-              >
-                <RecordingRow
-                  recording={recording}
-                  measures={byId}
-                  prefs={prefs}
-                  when={say({
-                    key: "modules.biometrics.recordings.when",
-                    values: {
-                      date: formatDate(takenAt, prefs.timeZone),
-                      time: formatTime(takenAt, prefs.timeZone),
-                    },
-                  })}
-                />
-              </Link>
-            </li>
-          );
-        })}
+        {recordings.map((recording) => (
+          <li key={recording.id}>
+            <Link
+              to={RECORDINGS_PATH}
+              className="text-text hover:bg-selected/50 group block min-h-11 px-4 py-3 no-underline"
+            >
+              <RecordingRow
+                recording={recording}
+                measures={byId}
+                prefs={prefs}
+                when={takenOn(recording.takenAt)}
+              />
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );

@@ -3,7 +3,8 @@ import { useClient } from "@wellkin/client";
 import {
   type ChartRange,
   DEFAULT_CHART_RANGE,
-  formatDateRange,
+  formatDateAsOf,
+  formatDateRangeAsOf,
   formatQuantity,
   rangeWindow,
   quantityDisplay,
@@ -27,7 +28,7 @@ import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText, takenOn, WORD_SPACE } from "./biometrics-text.ts";
+import { type Prefs, useBiometricsText, WORD_SPACE } from "./biometrics-text.ts";
 
 interface RecordedSummaryProps {
   measure: RecordedMeasure;
@@ -124,7 +125,7 @@ export function MeasureSummary({
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
   const chart = { scale, from: span.from, to, timeZone: prefs.timeZone };
   const summary = points.data ? rangeSummary(points.data, scale, prefs.timeZone) : null;
-  const date = (iso: string) => takenOn(iso, prefs.timeZone);
+  const date = (iso: string) => formatDateAsOf(new Date(iso), prefs.timeZone, now);
   const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
 
   return (
@@ -148,10 +149,11 @@ export function MeasureSummary({
                   {say({
                     key: "modules.biometrics.detail.chartCaption",
                     values: {
-                      span: formatDateRange(
+                      span: formatDateRangeAsOf(
                         new Date(summary.first.takenAt),
                         new Date(summary.latest.takenAt),
                         prefs.timeZone,
+                        now,
                       ),
                       count: summary.count,
                     },
