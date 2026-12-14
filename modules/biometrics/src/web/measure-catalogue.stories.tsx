@@ -92,7 +92,7 @@ export const Filtered = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
     await userEvent.type(nav.getByRole("searchbox", { name: "Search measures" }), "circumference");
-    await expect(nav.getByRole("status")).toHaveTextContent("8 measures");
+    await expect(nav.getByRole("status")).toHaveTextContent("10 measures");
 
     await userEvent.click(nav.getByRole("checkbox", { name: "Only measures with readings" }));
     await expect(linkNames(nav)).toEqual(["Waist"]);

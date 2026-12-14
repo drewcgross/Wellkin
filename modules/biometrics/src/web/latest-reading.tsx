@@ -3,14 +3,14 @@ import { type Capabilities, useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, quantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure } from "./display.ts";
+import type { RecordedMeasure } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 interface LatestProps {
-  measure: Measure;
+  measure: RecordedMeasure;
   prefs: Prefs;
 }
 

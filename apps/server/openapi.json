@@ -432,6 +432,8 @@
                                   "respiratory-rate",
                                   "temperature",
                                   "count",
+                                  "body-mass-index",
+                                  "ratio",
                                   null
                                 ],
                                 "description": "What the values measure; null for a scale metric, whose values are whole numbers within its limits."
@@ -563,7 +565,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category. For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. Values are in the canonical unit. Listing a measure never means it is recommended.",
+        "description": "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios). For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value), its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measures a derived measure is calculated from. Values are in the canonical unit. Listing a measure never means it is recommended.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -627,7 +629,10 @@
                                   "fatigue",
                                   "soreness",
                                   "pain",
-                                  "perceived-stress"
+                                  "perceived-stress",
+                                  "bmi",
+                                  "waist-to-height",
+                                  "waist-to-hip"
                                 ],
                                 "description": "Stable measure id, e.g. `body-fat`."
                               },
@@ -648,7 +653,8 @@
                                   "cardiovascular",
                                   "respiratory",
                                   "general-physiological",
-                                  "subjective"
+                                  "subjective",
+                                  "derived"
                                 ]
                               },
                               "nameKey": {
@@ -678,6 +684,8 @@
                                   "respiratory-rate",
                                   "temperature",
                                   "count",
+                                  "body-mass-index",
+                                  "ratio",
                                   null
                                 ],
                                 "description": "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits."
@@ -779,6 +787,17 @@
                                   "highLabelKey"
                                 ],
                                 "description": "For a measure rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity."
+                              },
+                              "recordable": {
+                                "type": "boolean",
+                                "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                              },
+                              "inputs": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
                               }
                             },
                             "required": [
@@ -793,7 +812,9 @@
                               "precision",
                               "limits",
                               "minChartSpan",
-                              "scale"
+                              "scale",
+                              "recordable",
+                              "inputs"
                             ]
                           }
                         }
@@ -845,7 +866,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
+        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a measure is derived (`not_recordable`: Wellkin calculates it), a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -909,7 +930,10 @@
                             "fatigue",
                             "soreness",
                             "pain",
-                            "perceived-stress"
+                            "perceived-stress",
+                            "bmi",
+                            "waist-to-height",
+                            "waist-to-hip"
                           ],
                           "description": "The measure id, e.g. `weight`."
                         },
@@ -2566,7 +2590,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded.",
+        "description": "Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. A derived measure's metric (e.g. `modules.biometrics.bmi`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -2603,7 +2627,10 @@
                       "modules.biometrics.fatigue",
                       "modules.biometrics.soreness",
                       "modules.biometrics.pain",
-                      "modules.biometrics.perceived-stress"
+                      "modules.biometrics.perceived-stress",
+                      "modules.biometrics.bmi",
+                      "modules.biometrics.waist-to-height",
+                      "modules.biometrics.waist-to-hip"
                     ],
                     "description": "The metric id, e.g. `modules.biometrics.weight`."
                   },
@@ -3313,6 +3340,157 @@
                       "required": [
                         "id",
                         "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/getDerivedValue": {
+      "post": {
+        "operationId": "modules.biometrics.getDerivedValue",
+        "summary": "modules.biometrics.getDerivedValue",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Calculate one of the user's derived measures (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measure's canonical unit, never rounded, with when each input reading was collected; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's time is null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "measure": {
+                    "type": "string",
+                    "enum": [
+                      "bmi",
+                      "waist-to-height",
+                      "waist-to-hip"
+                    ],
+                    "description": "The derived measure id, e.g. `bmi`."
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO UTC instant to calculate the value at; omit for the latest."
+                  }
+                },
+                "required": [
+                  "measure"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "measure": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ],
+                          "description": "Null while an input has no reading."
+                        },
+                        "takenAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "When the value came to be: its newest input reading's collection time."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "measure": {
+                                "type": "string"
+                              },
+                              "takenAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The input reading's collection time; null if it has none."
+                              }
+                            },
+                            "required": [
+                              "measure",
+                              "takenAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "measure",
+                        "value",
+                        "takenAt",
+                        "inputs"
                       ]
                     },
                     "meta": {

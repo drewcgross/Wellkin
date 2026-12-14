@@ -5,7 +5,8 @@ import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { History, ListChecks, Plus } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import { DerivedDetail } from "./derived-value.tsx";
+import { isDerived, isRecorded, type Measure } from "./display.ts";
 import { LatestReading } from "./latest-reading.tsx";
 import { MeasureCatalogue } from "./measure-catalogue.tsx";
 import { measuresQuery } from "./measures-query.ts";
@@ -19,6 +20,7 @@ type BiometricsText = DescriptorOf<BiometricsMessages>;
 /**
  * Biometrics master-detail at `/biometrics/:measure` (spec #21 "UI shell and screens"): the
  * measure catalogue, with the selected measure's detail beside it, and the Record action (spec #51).
+ * A derived measure's detail is its calculated value instead of readings.
  * `/biometrics` opens the first measure.
  */
 export function BiometricsPage() {
@@ -93,12 +95,25 @@ export function BiometricsPage() {
                     </h2>
                     <p className="text-text-muted">{text({ key: active.descriptionKey })}</p>
                   </div>
-                  <LatestReading measure={active} prefs={prefs} />
-                  {/* Keyed so switching measure starts a fresh draft. */}
-                  <QuickLog key={active.id} measure={active} prefs={prefs} />
-                  {/* Keyed so switching measure resets the range to 3M. */}
-                  <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
-                  <ReadingsByDay measure={active} prefs={prefs} />
+                  {isRecorded(active) ? (
+                    <>
+                      <LatestReading measure={active} prefs={prefs} />
+                      {/* Keyed so switching measure starts a fresh draft. */}
+                      <QuickLog key={active.id} measure={active} prefs={prefs} />
+                      {/* Keyed so switching measure resets the range to 3M. */}
+                      <OverTime key={`over-time-${active.id}`} measure={active} prefs={prefs} />
+                      <ReadingsByDay measure={active} prefs={prefs} />
+                    </>
+                  ) : (
+                    isDerived(active) && (
+                      <DerivedDetail
+                        key={active.id}
+                        measure={active}
+                        prefs={prefs}
+                        measures={measures}
+                      />
+                    )
+                  )}
                 </section>
               )}
             </div>

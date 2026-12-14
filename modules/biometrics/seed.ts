@@ -13,6 +13,15 @@ import {
 } from "./src/catalogue.ts";
 import { PROVIDED_CHECK_INS, providedNameKey } from "./src/provided-check-ins.ts";
 import { valueRuleOf } from "./src/server/rules.ts";
+import {
+  DERIVED_MEASURES,
+  type DerivedMeasureId,
+  derivedMeasureOf,
+  derivedSeries,
+  derivedValueAt,
+  describeDerivedMeasure,
+  RECORDED,
+} from "./src/derived.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
 type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
@@ -20,6 +29,7 @@ type Recording = Capabilities["modules.biometrics.recordReadings"]["output"];
 type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
 type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
 type CheckIn = Capabilities["modules.biometrics.listCheckIns"]["output"]["items"][number];
+type DerivedValue = Capabilities["modules.biometrics.getDerivedValue"]["output"];
 
 /**
  * What `listMeasures` returns for a deployment with `config`, to a user who has readings of
@@ -30,9 +40,18 @@ export function measureList(
   withReadings: readonly string[] = [],
 ): MeasureList {
   return {
-    items: configuredMeasures(config).map((entry) =>
-      describeMeasure(entry, withReadings.includes(entry.id)),
-    ),
+    items: [
+      ...configuredMeasures(config).map((entry) => ({
+        ...describeMeasure(entry, withReadings.includes(entry.id)),
+        ...RECORDED,
+      })),
+      ...DERIVED_MEASURES.map((entry) =>
+        describeDerivedMeasure(
+          entry,
+          entry.inputs.every((input) => withReadings.includes(input)),
+        ),
+      ),
+    ],
   };
 }
 
@@ -131,6 +150,49 @@ export function providedCheckIns(): CheckIn[] {
       version: 1,
     };
   });
+}
+
+const inputsOf = (measure: DerivedMeasureId, readings: readonly Reading[]) => {
+  const entry = derivedMeasureOf(measure);
+  if (!entry) throw new Error(`No derived measure ${measure}`);
+  const byInput = new Map(
+    entry.inputs.map((input) => [
+      input,
+      readings
+        .filter((reading) => reading.measure === input)
+        .map(({ id, takenAt, value }) => ({ id, takenAt: new Date(takenAt), value: value.value })),
+    ]),
+  );
+  return { entry, byInput };
+};
+
+/** What `getDerivedValue` returns for `measure` from the user's input `readings`. */
+export function derivedValueOf(measure: DerivedMeasureId, ...readings: Reading[]): DerivedValue {
+  const { entry, byInput } = inputsOf(measure, readings);
+  const value = derivedValueAt(entry, byInput);
+  return {
+    measure,
+    value: value ? { value: value.value, unit: entry.canonicalUnit } : null,
+    takenAt: value?.takenAt.toISOString() ?? null,
+    inputs: entry.inputs.map((input) => ({
+      measure: input,
+      takenAt:
+        readings
+          .filter((reading) => reading.measure === input)
+          .map(({ takenAt }) => takenAt)
+          .toSorted()
+          .at(-1) ?? null,
+    })),
+  };
+}
+
+/** What `metricValues` returns for `measure`'s metric from the user's input `readings`. */
+export function derivedPointsOf(measure: DerivedMeasureId, ...readings: Reading[]): MetricPoints {
+  const { entry, byInput } = inputsOf(measure, readings);
+  return derivedSeries(entry, byInput).map(({ takenAt, value }) => ({
+    takenAt: takenAt.toISOString(),
+    value: { value, unit: entry.canonicalUnit },
+  }));
 }
 
 // Seed builders (spec #21 "Seed"): each persona's readings as a story told from a fixed PRNG seed

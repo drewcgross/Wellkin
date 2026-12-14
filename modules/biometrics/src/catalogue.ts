@@ -27,6 +27,8 @@ export const MeasureCategory = {
   Respiratory: "respiratory",
   GeneralPhysiological: "general-physiological",
   Subjective: "subjective",
+  /** Calculated from other measures (`derived.ts`); never recorded. */
+  Derived: "derived",
 } as const;
 export type MeasureCategory = (typeof MeasureCategory)[keyof typeof MeasureCategory];
 

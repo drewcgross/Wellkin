@@ -11,6 +11,7 @@ import { deleteRecording } from "./src/server/delete-recording.ts";
 import { editCheckIn } from "./src/server/edit-check-in.ts";
 import { editReading } from "./src/server/edit-reading.ts";
 import { editRecording } from "./src/server/edit-recording.ts";
+import { getDerivedValue } from "./src/server/get-derived-value.ts";
 import { getReading } from "./src/server/get-reading.ts";
 import { listCheckIns } from "./src/server/list-check-ins.ts";
 import { getRecording } from "./src/server/get-recording.ts";
@@ -50,6 +51,7 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       editCheckIn(measures),
       reorderCheckIns,
       deleteCheckIn,
+      getDerivedValue,
     ],
     metrics: biometricsMetrics(measures),
     messages: biometricsMessages,

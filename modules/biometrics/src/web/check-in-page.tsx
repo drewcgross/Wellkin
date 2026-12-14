@@ -7,7 +7,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { CheckInEditor } from "./check-in-editor.tsx";
 import { type CheckIn, checkInName, checkInsQuery, knownMembers } from "./check-ins-query.ts";
-import type { Measure } from "./display.ts";
+import { isRecorded, type RecordedMeasure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingForm } from "./recording-form.tsx";
@@ -17,7 +17,8 @@ type Prefs = Parameters<typeof RecordingForm>[0]["prefs"];
 
 interface CheckInData {
   checkIns: CheckIn[];
-  measures: Measure[];
+  /** The measures a check-in can have as members: the recordable ones, never a derived measure. */
+  measures: RecordedMeasure[];
   prefs: Prefs;
 }
 
@@ -31,7 +32,11 @@ function useCheckInData(): PageQuery<CheckInData> {
       if (checkIns.isSuccess && measures.isSuccess && prefs.isSuccess) {
         return {
           status: "success",
-          data: { checkIns: checkIns.data.items, measures: measures.data.items, prefs: prefs.data },
+          data: {
+            checkIns: checkIns.data.items,
+            measures: measures.data.items.filter(isRecorded),
+            prefs: prefs.data,
+          },
           refetch,
         };
       }

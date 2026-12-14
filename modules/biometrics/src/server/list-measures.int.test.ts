@@ -38,7 +38,7 @@ async function record(userId: string, ...measures: [string, number, string][]) {
 }
 
 describe("modules.biometrics.listMeasures", () => {
-  test("lists the catalogue's measures in catalogue order, values in canonical units", async () => {
+  test("lists the catalogue's measures in catalogue order, then the derived ones, values in canonical units", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke(LIST_MEASURES, {}, ctx.as.user(user.id));
@@ -74,6 +74,9 @@ describe("modules.biometrics.listMeasures", () => {
       "soreness",
       "pain",
       "perceived-stress",
+      "bmi",
+      "waist-to-height",
+      "waist-to-hip",
     ]);
     expect(result.value).toMatchObject({
       items: expect.arrayContaining([
@@ -90,6 +93,8 @@ describe("modules.biometrics.listMeasures", () => {
           limits: { min: { value: 20, unit: "kg" }, max: { value: 400, unit: "kg" } },
           minChartSpan: { value: 2, unit: "kg" },
           scale: null,
+          recordable: true,
+          inputs: [],
         },
         {
           id: "body-temperature",
@@ -104,6 +109,8 @@ describe("modules.biometrics.listMeasures", () => {
           limits: { min: { value: 30, unit: "celsius" }, max: { value: 45, unit: "celsius" } },
           minChartSpan: { value: 1, unit: "celsius" },
           scale: null,
+          recordable: true,
+          inputs: [],
         },
         {
           id: "energy",
@@ -123,6 +130,8 @@ describe("modules.biometrics.listMeasures", () => {
             lowLabelKey: "modules.biometrics.scale.none",
             highLabelKey: "modules.biometrics.scale.veryHigh",
           },
+          recordable: true,
+          inputs: [],
         },
       ]),
     });

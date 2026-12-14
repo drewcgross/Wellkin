@@ -1,5 +1,6 @@
 import { noteFits } from "@wellkin/core";
 import { type ConfiguredMeasure, isScale, type Limits } from "../catalogue.ts";
+import { isRecordable } from "../derived.ts";
 
 // The Biometrics rules a recording and its readings must keep (spec #21 "Rules", spec #51). Each
 // broken rule is reported on the input field it concerns, as a `rule_violation` the UI shows inline.
@@ -10,6 +11,8 @@ export const ReadingRule = {
   NotWholeNumber: "not_whole_number",
   InFuture: "in_future",
   TooLong: "too_long",
+  /** The measure is derived: Wellkin calculates it, so it can't be recorded or checked in. */
+  NotRecordable: "not_recordable",
 } as const;
 export type ReadingRule = (typeof ReadingRule)[keyof typeof ReadingRule];
 
@@ -45,6 +48,16 @@ export function valueViolation(
 ): ReadingRule | undefined {
   if (whole && !Number.isInteger(value)) return ReadingRule.NotWholeNumber;
   return value < limits.min || value > limits.max ? ReadingRule.OutsideLimits : undefined;
+}
+
+/** A `NotRecordable` violation for each of `measureIds` that is derived, on `fieldOf(index)`. */
+export function recordableViolations(
+  measureIds: readonly string[],
+  fieldOf: (index: number) => string,
+): Violation[] {
+  return measureIds.flatMap((id, index) =>
+    isRecordable(id) ? [] : [{ field: fieldOf(index), rule: ReadingRule.NotRecordable }],
+  );
 }
 
 export interface RecordingCandidate {

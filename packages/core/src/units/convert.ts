@@ -38,6 +38,8 @@ const UNITS: Record<Unit, UnitScale> = {
   celsius: { dimension: "temperature", size: 1 },
   fahrenheit: { dimension: "temperature", size: 5, divisor: 9, zero: 32 },
   count: { dimension: "count", size: 1 },
+  "kg-per-m2": { dimension: "body-mass-index", size: 1 },
+  ratio: { dimension: "ratio", size: 1 },
 };
 
 // Multiplying before dividing keeps exact factors exact (1 lb is exactly 0.45359237 kg).

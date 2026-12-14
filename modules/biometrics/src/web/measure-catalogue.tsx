@@ -13,7 +13,8 @@ import {
   isFiltered,
   NO_FILTER,
 } from "./catalogue-filter.ts";
-import type { Measure } from "./display.ts";
+import { DerivedSummary } from "./derived-value.tsx";
+import { isDerived, isRecorded, type Measure } from "./display.ts";
 import { LatestSummary } from "./latest-reading.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -147,8 +148,14 @@ export function MeasureCatalogue({ measures, prefs }: MeasureCatalogueProps) {
                         <span className={isActive ? "font-bold" : undefined}>
                           {text({ key: measure.nameKey })}
                         </span>
-                        {/* Unread measures skip the request: they have no latest value. */}
-                        {measure.hasReadings && <LatestSummary measure={measure} prefs={prefs} />}
+                        {/* Unread measures skip the request: they have no latest value. A
+                            derived one "has readings" once each of its inputs has. */}
+                        {measure.hasReadings && isRecorded(measure) && (
+                          <LatestSummary measure={measure} prefs={prefs} />
+                        )}
+                        {measure.hasReadings && isDerived(measure) && (
+                          <DerivedSummary measure={measure} prefs={prefs} />
+                        )}
                       </>
                     )}
                   </NavLink>
