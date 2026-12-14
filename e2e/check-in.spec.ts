@@ -54,7 +54,7 @@ test.describe("check-in", () => {
     await biometricsTab(page, "Recordings").click();
     const recorded = page.getByRole("article").filter({ hasText: "Daily, partly" });
     await expect(recorded).toHaveCount(1);
-    await expect(recorded).toContainText(/Body fat\s*18\.5\s*%/);
+    await expect(recorded).toContainText(/Body fat.*18\.5\s*%/);
     await expect(recorded).not.toContainText(/Weight|Resting heart rate|Waist/);
     await expectNoAxeViolations(page);
 

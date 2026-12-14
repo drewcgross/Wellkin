@@ -41,14 +41,14 @@ test.describe("overview", () => {
 
     const recent = page.getByRole("region", { name: "Recent recordings" });
     const newest = recent.getByRole("listitem").first();
-    await expect(newest).toContainText(/Weight\s*72\.4 kg/);
+    await expect(newest).toContainText(/Weight.*72\.4 kg/);
     await expectNoAxeViolations(page);
 
     await newest.getByRole("link").click();
     await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
     await expect(biometricsTab(page, "Recordings")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("article").filter({ hasText: note })).toContainText(
-      /Weight\s*72\.4 kg/,
+      /Weight.*72\.4 kg/,
     );
   });
 });

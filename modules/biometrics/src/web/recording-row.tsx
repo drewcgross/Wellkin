@@ -10,42 +10,46 @@ interface RecordingRowProps {
   recording: Recording;
   measures: ReadonlyMap<string, Measure>;
   prefs: Prefs;
-  /** When it was collected, muted at the row's far end. */
+  /** When it was collected, muted after the first measure. */
   when: ReactNode;
-  /** An action on the recording, after `when`. */
+  /** An action on the recording, after the values. */
   action?: ReactNode;
 }
 
 /**
- * One recording as a list row spanning its container: each reading leads with its measure, then
- * its value in the user's unit; when it was collected sits muted at the far end. On a narrow
- * screen the readings wrap and the time drops below them, still at the end.
+ * One recording as a list row spanning its container, a line per reading: its measure leads, when
+ * it was collected follows muted (once, on the first line), and its value in the user's unit sits
+ * at the far end. In a narrow container the time drops below the measure; the value stays right.
  */
 export function RecordingRow({ recording, measures, prefs, when, action }: RecordingRowProps) {
   const text = useText();
+  const readings = recording.readings.flatMap((reading) => {
+    const measure = measures.get(reading.measure);
+    return measure ? [{ reading, measure }] : [];
+  });
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-      <span className="flex min-w-48 flex-1 flex-wrap items-baseline gap-x-8 gap-y-1">
-        {recording.readings.map((reading) => {
-          const measure = measures.get(reading.measure);
-          if (!measure) return null;
-          return (
-            <span key={reading.id} className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-              <span className="text-text-strong font-bold break-words sm:min-w-52">
+    <div className="@container flex flex-wrap items-center gap-x-6 gap-y-1">
+      <div className="flex min-w-48 flex-1 flex-col gap-y-1">
+        {readings.map(({ reading, measure }, index) => (
+          <div key={reading.id} className="flex items-baseline justify-between gap-x-6">
+            <span className="flex min-w-0 flex-col @lg:flex-row @lg:items-baseline @lg:gap-x-6">
+              <span className="text-text-strong font-bold break-words @lg:w-52 @lg:shrink-0">
                 {text(measureName(measure))}
               </span>
-              <span className="text-text-strong font-semibold tabular-nums">
+              {index === 0 && <span className="text-text-muted text-sm tabular-nums">{when}</span>}
+            </span>
+            <span className="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
+              <DefinitionLabel label={definitionLabel(measure, reading)} />
+              <span className="text-text-strong font-bold whitespace-nowrap tabular-nums">
                 {quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
                   reading.value,
                 )}
               </span>
-              <DefinitionLabel label={definitionLabel(measure, reading)} />
             </span>
-          );
-        })}
-      </span>
-      <span className="text-text-muted ms-auto text-sm tabular-nums">{when}</span>
-      {action}
+          </div>
+        ))}
+      </div>
+      {action && <div className="ms-auto">{action}</div>}
     </div>
   );
 }

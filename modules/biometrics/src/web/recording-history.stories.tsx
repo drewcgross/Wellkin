@@ -70,7 +70,7 @@ const dayHeadings = (canvas: ReturnType<typeof within>) =>
   canvas.getAllByRole("heading", { level: 3 }).map((heading: HTMLElement) => heading.textContent);
 
 // Newest collected first, under the day each was collected in the user's timezone. Each row leads
-// with its readings, measure then value in the user's unit, and ends with its time and its note.
+// with the measure, then its time, then the value in the user's unit, then Correct and its note.
 export const Default = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(listRecordings(twoRecordings));
@@ -79,8 +79,8 @@ export const Default = meta.story({
     const [fasted, single] = await canvas.findAllByRole("article");
     await expect(dayHeadings(canvas)).toEqual(["Feb 28, 2026", "Feb 20, 2026"]);
     await expect(fasted).toHaveAccessibleName("Feb 28, 2026, 8:00 AM");
-    await expect(fasted).toHaveTextContent(/Weight81\.6 kgWaist90\.0 cm8:00 AMCorrectFasted$/);
-    await expect(single).toHaveTextContent(/Body fat22\.4%8:00 PMCorrect$/);
+    await expect(fasted).toHaveTextContent(/Weight8:00 AM81\.6 kgWaist90\.0 cmCorrectFasted$/);
+    await expect(single).toHaveTextContent(/Body fat8:00 PM22\.4%Correct$/);
     await expect(
       within(single!).getByRole("button", { name: "Correct" }),
     ).toHaveAccessibleDescription("Feb 20, 2026, 8:00 PM");
@@ -103,7 +103,7 @@ export const Correcting = meta.story({
       "Fasted",
     );
     await expect(canvas.getAllByRole("article")).toHaveLength(1);
-    await expect(canvas.getByRole("article")).toHaveTextContent(/Body fat22\.4%/);
+    await expect(canvas.getByRole("article")).toHaveTextContent(/Body fat8:00 PM22\.4%/);
 
     await userEvent.click(within(editor).getByRole("button", { name: "Cancel" }));
     await expect(canvas.queryByRole("form", { name: "Correct recording" })).toBeNull();
@@ -113,7 +113,7 @@ export const Correcting = meta.story({
 
 const box = (element: HTMLElement) => element.getBoundingClientRect();
 
-// On a wide screen a row spans the list: the measure leads, its value follows, and the time sits at
+// On a wide screen a row spans the list: the measure leads, the time follows, and the value sits at
 // the far end, before Correct.
 export const Wide = meta.story({
   decorators: [
@@ -130,17 +130,42 @@ export const Wide = meta.story({
     const [, single] = await canvas.findAllByRole("article");
     const row = within(single!);
     const measure = box(row.getByText("Body fat"));
-    const value = box(row.getByText("22.4%"));
     const time = box(row.getByText("8:00 PM"));
+    const value = box(row.getByText("22.4%"));
     const correct = box(row.getByRole("button", { name: "Correct" }));
     const article = box(single!);
-    await expect(measure.left).toBeLessThan(value.left);
-    await expect(value.right).toBeLessThan(time.left);
-    await expect(time.right).toBeLessThanOrEqual(correct.left);
+    await expect(measure.right).toBeLessThan(time.left);
+    await expect(time.right).toBeLessThan(value.left);
+    await expect(value.right).toBeLessThanOrEqual(correct.left);
+    await expect(value.left).toBeGreaterThan(article.left + article.width * 0.75);
     await expect(article.right - correct.right).toBeLessThan(32);
-    await expect(time.left).toBeGreaterThan(article.left + article.width / 2);
-    // One line: the time sits level with the measure.
+    // One line: the time and value sit level with the measure.
     await expect(Math.abs(time.top - measure.top)).toBeLessThan(8);
+    await expect(Math.abs(value.top - measure.top)).toBeLessThan(8);
+  },
+});
+
+// On a phone a row keeps its value at the right, the time below the measure.
+export const NarrowRow = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={{ width: 300 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const [, single] = await canvas.findAllByRole("article");
+    const row = within(single!);
+    const measure = box(row.getByText("Body fat"));
+    const time = box(row.getByText("8:00 PM"));
+    const value = box(row.getByText("22.4%"));
+    await expect(time.top).toBeGreaterThan(measure.top);
+    await expect(Math.abs(value.top - measure.top)).toBeLessThan(8);
+    await expect(value.left).toBeGreaterThan(measure.right);
   },
 });
 

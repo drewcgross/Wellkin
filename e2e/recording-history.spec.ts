@@ -17,7 +17,7 @@ test.describe("recording history", () => {
     await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
     const recorded = page.getByRole("article").filter({ hasText: "Before review" });
-    await expect(recorded).toContainText(/Waist\s*88\.0 cm/);
+    await expect(recorded).toContainText(/Waist.*88\.0 cm/);
     // It is listed under the day it was collected.
     await expect(
       page
@@ -37,10 +37,10 @@ test.describe("recording history", () => {
       "Recording corrected",
     );
     const reviewed = page.getByRole("article").filter({ hasText: "Reviewed" });
-    await expect(reviewed).toContainText(/Waist\s*87\.5 cm/);
+    await expect(reviewed).toContainText(/Waist.*87\.5 cm/);
     await expect(page.getByRole("article").filter({ hasText: "Before review" })).toHaveCount(0);
     await page.reload();
-    await expect(reviewed).toContainText(/Waist\s*87\.5 cm/);
+    await expect(reviewed).toContainText(/Waist.*87\.5 cm/);
 
     // The measure's own view shows the correction.
     await biometricsTab(page, "Measures").click();

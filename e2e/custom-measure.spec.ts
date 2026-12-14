@@ -53,7 +53,7 @@ test.describe("custom measure", () => {
 
     await biometricsTab(page, "Recordings").click();
     const recorded = page.getByRole("article").filter({ hasText: "Hot day" });
-    await expect(recorded).toContainText(/Glasses of water\s*6/);
+    await expect(recorded).toContainText(/Glasses of water.*6/);
 
     // Renamed, it keeps its readings and shows the new name wherever it appears.
     await biometricsTab(page, "Measures").click();
@@ -71,7 +71,7 @@ test.describe("custom measure", () => {
     ]);
     await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("article").filter({ hasText: "Hot day" })).toContainText(
-      /Water \(glasses\)\s*6/,
+      /Water \(glasses\).*6/,
     );
 
     // It joins a check-in and a tracking group like any standard measure. Both are named for this
@@ -98,7 +98,7 @@ test.describe("custom measure", () => {
     await expect(checkIn).toBeHidden();
     await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("article").filter({ hasText: "Checked in water" })).toContainText(
-      /Water \(glasses\)\s*3/,
+      /Water \(glasses\).*3/,
     );
     await page.goto("/biometrics/check-ins");
     await page.getByRole("button", { name: `Delete ${own}` }).click();
