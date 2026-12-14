@@ -7,10 +7,11 @@ import {
   CHECK_INS_PATH,
   MEASURES_PATH,
   OVERVIEW_PATH,
-  RECORD_PATH,
   RECORDINGS_PATH,
   TRACKING_GROUPS_PATH,
 } from "./paths.ts";
+import { RecordingSheet } from "./recording-sheet.tsx";
+import { useSheetLink } from "./sheet-request.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -33,10 +34,12 @@ const TABS: readonly ModuleTab[] = [
 
 /**
  * The frame of every Biometrics page: the module's tabs and the Record action, with the routed
- * page below. The page supplies its own h1.
+ * page below and the recording sheet over it when the URL asks for it. The page supplies its own
+ * h1.
  */
 export function BiometricsLayout() {
   const text = useText();
+  const record = useSheetLink({ mode: "empty" });
   const say = (descriptor: BiometricsText) => text(descriptor);
   return (
     <div className="flex flex-col gap-6">
@@ -47,12 +50,13 @@ export function BiometricsLayout() {
             tabs={TABS}
           />
         </div>
-        <ButtonLink to={RECORD_PATH} className="mb-1 shrink-0">
+        <ButtonLink to={record} className="mb-1 shrink-0">
           <Plus aria-hidden className="size-5" />
           {say({ key: "modules.biometrics.record" })}
         </ButtonLink>
       </div>
       <Outlet />
+      <RecordingSheet />
     </div>
   );
 }

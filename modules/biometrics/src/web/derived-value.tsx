@@ -29,7 +29,7 @@ interface DerivedProps {
 /**
  * A derived measure's summary: its value with the date of each input reading it was calculated
  * from, or Unavailable, naming the inputs with no reading; then, while it has a value, its change,
- * chart and range facts. There is no Quick log and no readings list: a derived measure has no
+ * chart and range facts. There is no Record action and no readings list: a derived measure has no
  * readings of its own.
  */
 export function DerivedDetail({

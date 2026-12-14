@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordFromDetail } from "./biometrics.ts";
 
 // The measures the expanded catalogue adds are recorded, charted, shown in the user's unit system
 // and offered in Goals like the original three.
@@ -12,11 +12,8 @@ test.describe("expanded standard catalogue", () => {
 
     const detail = page.getByRole("region", { name: "Systolic blood pressure" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Systolic blood pressure" }).fill("118");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await recordFromDetail(page, "Systolic blood pressure", "118");
 
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
     // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
     await expect(detail.getByText("118 mmHg", { exact: true }).first()).toBeVisible();
     const chart = detail.getByRole("region", { name: "Over time" });
@@ -52,11 +49,8 @@ test.describe("expanded standard catalogue", () => {
     const detail = page.getByRole("region", { name: "Body temperature" });
     // Seeded: the fever's last reading, entered as 98.7 °F.
     await expect(detail.getByText(/^Latest, /)).toBeVisible();
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Body temperature" }).fill("99.1");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await recordFromDetail(page, "Body temperature", "99.1");
 
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
     // The headline comes first; the chart tooltip may repeat the value while the pointer rests on it.
     await expect(detail.getByText("99.1°F", { exact: true }).first()).toBeVisible();
     await expectNoAxeViolations(page);

@@ -4,9 +4,11 @@ import { checkInsTabMessages } from "./src/check-ins-tab-messages.ts";
 import { measureCardMessages } from "./src/measure-card-messages.ts";
 import { measureDetailMessages } from "./src/measure-detail-messages.ts";
 import { measureMessages } from "./src/measure-messages.ts";
+import { sheetMessages } from "./src/sheet-messages.ts";
 
 export const biometricsMessages = {
   ...measureMessages,
+  ...sheetMessages,
   ...measureDetailMessages,
   ...checkInsTabMessages,
   ...measureCardMessages,
@@ -115,14 +117,14 @@ export const biometricsMessages = {
   "modules.biometrics.noReadings": "No readings yet",
   "modules.biometrics.card.noRecent": "No readings in the last 90 days",
   "modules.biometrics.overTime.title": "Over time",
-  "modules.biometrics.overTime.empty": "Log a reading with Quick log to start seeing it over time.",
+  "modules.biometrics.overTime.empty": "Record a reading to start seeing it over time.",
   "modules.biometrics.overTime.earlierDefinition":
     "Readings from before this measure's definition changed aren't charted. They're still listed under Readings.",
   "modules.biometrics.definition.earlier": "Earlier definition",
   "modules.biometrics.definition.earlierScale": "Earlier scale, {min} to {max}",
   "modules.biometrics.overTime.failed": "Couldn't load the chart.",
   "modules.biometrics.readings.title": "Readings",
-  "modules.biometrics.readings.empty": "Readings you log with Quick log appear here.",
+  "modules.biometrics.readings.empty": "Readings you record appear here.",
   "modules.biometrics.readings.showEarlier": "Show earlier days",
   "modules.biometrics.readings.loadFailed": "Couldn't load readings. Your data is safe.",
   "modules.biometrics.readings.edit": "Edit reading",
@@ -153,15 +155,11 @@ export const biometricsMessages = {
   "modules.biometrics.recordings.removeConfirm": "Remove",
   "modules.biometrics.recordings.removed": "Reading removed",
   "modules.biometrics.recordings.recordingRemoved": "Recording removed",
-  "modules.biometrics.quickLog.title": "Quick log",
   "modules.biometrics.quickLog.now": "Now (set a different time)",
   "modules.biometrics.quickLog.setTime": "Set date and time",
   "modules.biometrics.quickLog.date": "Date",
   "modules.biometrics.quickLog.time": "Time (optional)",
   "modules.biometrics.quickLog.note": "Note (optional)",
-  "modules.biometrics.quickLog.submit": "Log reading",
-  "modules.biometrics.quickLog.saved": "Saved",
-  "modules.biometrics.quickLog.logged": "Reading logged",
   "modules.biometrics.quickLog.enterNumber": "Enter a number.",
   "modules.biometrics.quickLog.enterDate": "Enter a date.",
   "modules.biometrics.quickLog.outsideLimits": "Enter a value from {min} to {max}.",

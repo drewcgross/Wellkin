@@ -165,9 +165,10 @@ export const NoReadings = meta.story({
     await expect(canvas.queryByRole("region", { name: "Recent recordings" })).toBeNull();
 
     const first = canvas.getByRole("region", { name: "Your first reading" });
+    // It opens the recording sheet over Overview.
     await expect(within(first).getByRole("link", { name: "Record a reading" })).toHaveAttribute(
       "href",
-      "/biometrics/record",
+      "/biometrics?record=",
     );
     await expect(canvas.queryByRole("img")).toBeNull();
   },

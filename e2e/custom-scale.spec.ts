@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { recordFromDetail, recordingSheet } from "./biometrics.ts";
 
 // A user makes a bounded scale of their own, records it, sets a goal on it, then changes its
 // bounds. Readings keep the scale they were rated on, the chart says earlier readings exist, and
@@ -25,14 +26,15 @@ test.describe("custom scale", () => {
 
     const detail = page.getByRole("region", { name: "Shoulder discomfort" });
     await expect(detail.getByText("Left shoulder, after lifting.")).toBeVisible();
-    const quickLog = detail.getByRole("form", { name: "Quick log" });
-    const value = quickLog.getByRole("textbox", { name: "Shoulder discomfort" });
+    await detail.getByRole("link", { name: "Record Shoulder discomfort" }).click();
+    const sheet = recordingSheet(page, "Record Shoulder discomfort");
+    const value = sheet.getByRole("textbox", { name: "Shoulder discomfort" });
     await value.fill("7");
-    await quickLog.getByRole("button", { name: "Log reading" }).click();
+    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
     await expect(value).toHaveAccessibleDescription(/whole number from 0 to 5/);
     await value.fill("4");
-    await quickLog.getByRole("button", { name: "Log reading" }).click();
-    await expect(quickLog.getByRole("button", { name: "Saved" })).toBeVisible();
+    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await expect(sheet).toBeHidden();
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(readings.getByRole("listitem")).toHaveText([/^4\b/]);
 
@@ -66,8 +68,7 @@ test.describe("custom scale", () => {
         .getByRole("region", { name: "Over time" })
         .getByText(/Readings from before this measure's definition changed/),
     ).toBeVisible();
-    await value.fill("8");
-    await quickLog.getByRole("button", { name: "Log reading" }).click();
+    await recordFromDetail(page, "Shoulder discomfort", "8");
     // Two readings today, so each shows its time.
     await expect(readings.getByRole("listitem")).toHaveText([
       /^8\s*\d/,

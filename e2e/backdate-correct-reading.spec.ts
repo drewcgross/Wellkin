@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { recordFromDetail } from "./biometrics.ts";
 
 // A backdated entry, a corrected value and a removed duplicate leave the latest value accurate.
 // (Each change's history is covered by the capabilities' tests.)
@@ -9,24 +10,15 @@ test.describe("backdated entry and correction", () => {
     await page.goto("/biometrics/measures/body-fat");
     const detail = page.getByRole("region", { name: "Body fat" });
     const readings = detail.getByRole("region", { name: "Readings" });
-    const quickLog = detail.getByRole("form", { name: "Quick log" });
     const headline = (value: string) =>
       detail.getByRole("paragraph").filter({ hasText: new RegExp(`^${value}$`) });
     await expect(detail.getByText("No readings yet")).toBeVisible();
 
-    async function log(value: string) {
-      await quickLog.getByRole("textbox", { name: "Body fat" }).fill(value);
-      await quickLog.getByRole("button", { name: "Log reading" }).click();
-      await expect(quickLog.getByRole("button", { name: "Saved" })).toBeVisible();
-    }
-
     // Today's reading, then the same one again by mistake.
-    await log("22");
-    await log("22");
+    await recordFromDetail(page, "Body fat", "22");
+    await recordFromDetail(page, "Body fat", "22");
     // An earlier observation, entered afterwards: the latest is still today's.
-    await quickLog.getByRole("checkbox", { name: "Now (set a different time)" }).check();
-    await quickLog.getByRole("textbox", { name: "Date" }).fill("2026-01-15");
-    await log("25");
+    await recordFromDetail(page, "Body fat", "25", { date: "2026-01-15" });
     await expect(readings.getByRole("listitem")).toHaveText([/^22\.0%/, /^22\.0%/, /^25\.0%/]);
     await expect(headline("22.0%")).toBeVisible();
 
