@@ -250,7 +250,7 @@ export const RemoveLastReading = meta.story({
 
     await within(toastRegion()).findByText("Recording removed");
     await expect(
-      await canvas.findByText("Readings you log appear here, grouped as you recorded them."),
+      await canvas.findByText("Readings you record appear here, grouped as you recorded them."),
     ).toBeVisible();
     await expect(canvas.getByRole("heading", { name: "Recording history" })).toHaveFocus();
   },

@@ -133,7 +133,7 @@ export const biometricsMessages = {
   "modules.biometrics.edit.deleted": "Reading deleted",
   "modules.biometrics.recordings.title": "Recording history",
   "modules.biometrics.recordings.empty":
-    "Readings you log appear here, grouped as you recorded them.",
+    "Readings you record appear here, grouped as you recorded them.",
   "modules.biometrics.recordings.showEarlier": "Show earlier recordings",
   "modules.biometrics.recordings.loadFailed": "Couldn't load recordings. Your data is safe.",
   "modules.biometrics.recordings.when": "{date}, {time}",
