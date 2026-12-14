@@ -56,7 +56,8 @@ export const biometricsWeb: WebModule = {
         {
           path: "/biometrics/check-ins",
           lazy: async () => ({
-            Component: (await import("./src/web/check-ins-page.tsx")).CheckInsPage,
+            Component: (await import("./src/web/check-ins-and-tracking-groups-page.tsx"))
+              .CheckInsAndTrackingGroupsPage,
           }),
         },
         {
@@ -80,7 +81,8 @@ export const biometricsWeb: WebModule = {
         {
           path: "/biometrics/tracking-groups",
           lazy: async () => ({
-            Component: (await import("./src/web/tracking-groups-page.tsx")).TrackingGroupsPage,
+            Component: (await import("./src/web/check-ins-and-tracking-groups-page.tsx"))
+              .CheckInsAndTrackingGroupsPage,
           }),
         },
         {
