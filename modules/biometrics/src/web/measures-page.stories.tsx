@@ -227,7 +227,7 @@ export const NoReadings = meta.story({
     const detail = await canvas.findByRole("region", { name: "Waist" });
     await expect(await within(detail).findByText("No readings yet")).toBeVisible();
     await userEvent.click(within(detail).getByRole("link", { name: "Record Waist" }));
-    const sheet = await screen.findByRole("dialog", { name: "Record Waist" });
+    const sheet = await screen.findByRole("dialog", { name: "Waist" });
     const waist = await within(sheet).findByRole("textbox", { name: "Waist" });
     await expect(waist).toHaveValue("");
     await expect(within(sheet).getByText("in")).toBeVisible();
@@ -268,9 +268,9 @@ export const RecordAReading = meta.story({
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("link", { name: "Record Weight" }));
-    const sheet = await screen.findByRole("dialog", { name: "Record Weight" });
+    const sheet = await screen.findByRole("dialog", { name: "Weight" });
     await userEvent.type(await within(sheet).findByRole("textbox", { name: "Weight" }), "180.4");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await expect(await within(sheet).findByRole("button", { name: "Saving…" })).toBeDisabled();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

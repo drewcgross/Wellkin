@@ -160,8 +160,6 @@ export const biometricsMessages = {
   "modules.biometrics.fields.noteTooLong": "Keep the note to 500 characters or fewer.",
   "modules.biometrics.record": "Record",
   "modules.biometrics.recording.title": "New recording",
-  "modules.biometrics.recording.measures": "Measures",
-  "modules.biometrics.recording.empty": "Add the measures you want to record.",
   "modules.biometrics.recording.addMeasure": "Add a measure",
   "modules.biometrics.recording.add": "Add",
   "modules.biometrics.recording.remove": "Remove {measure}",

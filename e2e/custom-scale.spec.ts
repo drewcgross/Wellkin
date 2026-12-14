@@ -27,7 +27,7 @@ test.describe("custom scale", () => {
     const detail = page.getByRole("region", { name: "Shoulder discomfort" });
     await expect(detail.getByText("Left shoulder, after lifting.")).toBeVisible();
     await detail.getByRole("link", { name: "Record Shoulder discomfort" }).click();
-    const sheet = recordingSheet(page, "Record Shoulder discomfort");
+    const sheet = recordingSheet(page, "Shoulder discomfort");
     // Six steps, so it is rated from a row of its values, its ends' meanings under them.
     const row = sheet.getByRole("radiogroup", { name: "Shoulder discomfort" });
     await expect(row.getByRole("radio")).toHaveCount(6);
@@ -37,7 +37,7 @@ test.describe("custom scale", () => {
     await row.getByRole("radio", { name: "3" }).click();
     await row.getByRole("radio", { name: "3" }).press("ArrowRight");
     await expect(row.getByRole("radio", { name: "4" })).toBeChecked();
-    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(readingRows(readings)).toHaveText([/\d{4}4$/]);
@@ -77,7 +77,7 @@ test.describe("custom scale", () => {
       .getByRole("radiogroup", { name: "Shoulder discomfort" })
       .getByRole("radio", { name: "8" })
       .click();
-    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
     // Two readings today, so each shows its time.
     await expect(readingRows(readings)).toHaveText([

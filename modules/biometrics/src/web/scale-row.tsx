@@ -101,10 +101,6 @@ export function ScaleRow({
               {chosen && (
                 <Button
                   variant="link"
-                  aria-label={say({
-                    key: "modules.biometrics.sheet.clearNamed",
-                    values: { measure: text(label) },
-                  })}
                   onClick={() => {
                     onChange("");
                     // The button goes with the choice, so focus moves to the row, at its low end.

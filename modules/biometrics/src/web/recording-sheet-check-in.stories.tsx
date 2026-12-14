@@ -18,8 +18,9 @@ const meta = preview.meta({
   beforeEach: () => () => toast.dismissAll(),
 });
 
-// Starting a check-in opens the sheet titled with it and holding its measures in order, each
-// blank. A partly filled one records only the values entered, and the save button says how many.
+// Starting a check-in opens the sheet titled with it, inviting whichever measurements the user
+// has, and holding its measurements in order, each blank. A partly filled one records only the
+// values entered, counted beside Cancel.
 export const Prefilled = meta.story({
   args: { path: `/biometrics/check-ins?checkIn=${weekly?.id}` },
   beforeEach: ({ msw }) => {
@@ -27,6 +28,12 @@ export const Prefilled = meta.story({
   },
   play: async ({ canvas }) => {
     const sheet = await sheetNamed("Weekly check-in");
+    await expect(sheet).toHaveAccessibleDescription(
+      "Record whichever measurements you have today.",
+    );
+    await expect(
+      within(sheet).getByText("Record whichever measurements you have today."),
+    ).toBeVisible();
     const inputs = within(sheet).getAllByRole("textbox");
     await expect(inputs).toEqual(
       ["Weight", "Body fat", "Waist", "Hips"].map((name) =>
@@ -36,13 +43,14 @@ export const Prefilled = meta.story({
     for (const input of inputs) await expect(input).toHaveValue("");
     await waitFor(() =>
       expect(within(sheet).getByRole("textbox", { name: "Weight" })).toHaveAccessibleDescription(
-        "Latest: 81.6 kg · Feb 27, 2026",
+        "Last: 81.6 kg · Feb 27, 2026",
       ),
     );
 
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Weight" }), "81.2");
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Waist" }), "84");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 2 readings" }));
+    await expect(within(sheet).getByText("2 readings entered")).toBeVisible();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByText("Showing /biometrics/check-ins")).toBeVisible();
@@ -74,7 +82,7 @@ export const AddAndRemove = meta.story({
     await expect(heartRate).toHaveFocus();
 
     await userEvent.type(heartRate, "58");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await within(toastRegion()).findByText("1 reading saved");
     await expect(sent.recordReadings).toMatchObject([

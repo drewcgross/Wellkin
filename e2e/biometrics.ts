@@ -54,7 +54,7 @@ export async function recordFromDetail(
   options: { note?: string; date?: string } = {},
 ) {
   await page.getByRole("link", { name: `Record ${measure}`, exact: true }).click();
-  const sheet = recordingSheet(page, `Record ${measure}`);
+  const sheet = recordingSheet(page, measure);
   await sheet.getByRole("textbox", { name: measure, exact: true }).fill(value);
   if (options.note !== undefined) {
     await sheet.getByRole("button", { name: "Add a note" }).click();
@@ -64,7 +64,7 @@ export async function recordFromDetail(
     await sheet.getByRole("button", { name: "Change" }).click();
     await sheet.getByLabel("Date").fill(options.date);
   }
-  await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+  await sheet.getByRole("button", { name: "Save" }).click();
   await expect(sheet).toBeHidden();
 }
 

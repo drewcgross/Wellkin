@@ -11,12 +11,19 @@ import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics
 
 /** What a sheet mode puts in the form. */
 export interface SheetSetup {
-  /** The sheet's heading: "New recording", "Record Weight". */
+  /** The sheet's heading: "New recording", "Weight". */
   title: string;
+  /** A line under the heading, inviting the user to record what they have. */
+  description?: string;
   /** The measures the form starts with, in order. */
   initial: readonly Measure["id"][];
   /** Whether the user can add and remove measures, or the form's are fixed. */
   changeable: boolean;
+  /**
+   * Whether the foot counts the readings entered and says blank ones aren't recorded; with one
+   * fixed measure there is nothing to count.
+   */
+  counted: boolean;
 }
 
 export interface RecordingSheetFormProps {
@@ -32,8 +39,8 @@ export interface RecordingSheetFormProps {
 
 /**
  * The recording sheet's form: an input per measure, each starting blank, one collection time (now
- * unless changed) and one optional note, recorded together as one recording. Save counts the
- * values filled in; blank ones are not recorded. The actions stay pinned to the sheet's foot
+ * unless changed) and one optional note, recorded together as one recording. A line beside
+ * Cancel counts the values filled in; blank ones are not recorded. The actions stay pinned to the sheet's foot
  * while the measures scroll, so Save is in reach however many there are.
  */
 export function RecordingSheetForm({
@@ -115,10 +122,12 @@ export function RecordingSheetForm({
       <div className="bg-surface sticky -bottom-6 -mx-6 mt-auto -mb-6 px-6 pb-6">
         <div className="border-border flex flex-col gap-3 border-t pt-4">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-text-muted text-sm">
-              {say({ key: "modules.biometrics.sheet.entered", values: { count } })}
-            </p>
-            <Button variant="link" disabled={saving} onClick={onCancel}>
+            {setup.counted && (
+              <p className="text-text-muted text-sm">
+                {say({ key: "modules.biometrics.sheet.entered", values: { count } })}
+              </p>
+            )}
+            <Button variant="link" className="ml-auto" disabled={saving} onClick={onCancel}>
               {text({ key: "core.actions.cancel" })}
             </Button>
           </div>
@@ -126,11 +135,13 @@ export function RecordingSheetForm({
             {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
             {saving
               ? text({ key: "core.actions.saving" })
-              : say({ key: "modules.biometrics.sheet.save", values: { count } })}
+              : say({ key: "modules.biometrics.sheet.save" })}
           </Button>
-          <p className="text-text-muted text-center text-sm">
-            {say({ key: "modules.biometrics.sheet.blankSkipped" })}
-          </p>
+          {setup.counted && (
+            <p className="text-text-muted text-center text-sm">
+              {say({ key: "modules.biometrics.sheet.blankSkipped" })}
+            </p>
+          )}
         </div>
       </div>
     </form>
