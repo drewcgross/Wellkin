@@ -40,7 +40,7 @@ export function BiometricsCard(_props: { userId: string }) {
   });
   const series = useSuspenseQueries({
     queries: measures.items.map((measure) =>
-      metricValuesQuery(client, measure.id, window.from.toISOString()),
+      metricValuesQuery(client, measure, window.from.toISOString()),
     ),
   });
 

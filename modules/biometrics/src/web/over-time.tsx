@@ -50,7 +50,7 @@ export function OverTime({ measure, prefs }: OverTimeProps) {
   const span = rangeWindow(range, now, prefs.timeZone);
   const latest = useQuery(latestReadingQuery(client, measure.id));
   const points = useQuery({
-    ...metricValuesQuery(client, measure.id, span.from?.toISOString()),
+    ...metricValuesQuery(client, measure, span.from?.toISOString()),
     enabled: Boolean(latest.data),
   });
 
