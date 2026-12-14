@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordingSheet } from "./biometrics.ts";
 
 // Biometrics opens on Overview: the user starts a check-in from its invitation and finds the
 // recording among the recent ones. Specs share Nova's data, so the recording is found by its note.
@@ -22,13 +22,15 @@ test.describe("overview", () => {
       .getByRole("region", { name: "Ready to check in?" })
       .getByRole("link", { name: "Start Daily check-in" })
       .click();
-    const form = page.getByRole("form", { name: "Daily check-in" });
-    await form.getByRole("textbox", { name: "Weight" }).fill("72.4");
-    await form.getByRole("textbox", { name: "Note (optional)" }).fill(note);
-    await form.getByRole("button", { name: "Save recording" }).click();
-    await expect(page.getByRole("region", { name: "Weight" })).toBeVisible();
+    // The recording sheet opens over Overview, and saving leaves the user there.
+    const sheet = recordingSheet(page, "Daily check-in");
+    await sheet.getByRole("textbox", { name: "Weight", exact: true }).fill("72.4");
+    await sheet.getByRole("button", { name: "Add a note" }).click();
+    await sheet.getByRole("textbox", { name: "Note (optional)" }).fill(note);
+    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(biometricsTab(page, "Overview")).toHaveAttribute("aria-current", "page");
 
-    await biometricsTab(page, "Overview").click();
     const recent = page.getByRole("region", { name: "Recent recordings" });
     const newest = recent.getByRole("listitem").first();
     await expect(newest).toContainText(/Weight\s*72\.4 kg/);

@@ -8,8 +8,8 @@ import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, providedCheckIns, readingOf, recordingOf } from "../../seed.ts";
-import { CheckInPage, EditCheckInPage, NewCheckInPage } from "./check-in-page.tsx";
+import { measureList, providedCheckIns } from "../../seed.ts";
+import { EditCheckInPage, NewCheckInPage, OpenCheckIn } from "./check-in-page.tsx";
 
 const API = "/api/capabilities";
 const BIOMETRICS = `${API}/modules/biometrics`;
@@ -17,16 +17,17 @@ const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, versio
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 
-/** Where a saved form leads, stood in for by its path. */
+/** Where a saved form or a link leads, stood in for by its URL. */
 function Elsewhere() {
-  return <p>{`Opened ${useLocation().pathname}`}</p>;
+  const { pathname, search } = useLocation();
+  return <p>{`Opened ${pathname}${search}`}</p>;
 }
 
 function Routed({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
       { path: "/biometrics/check-ins/new", Component: NewCheckInPage },
-      { path: "/biometrics/check-ins/:checkIn", Component: CheckInPage },
+      { path: "/biometrics/check-ins/:checkIn", Component: OpenCheckIn },
       { path: "/biometrics/check-ins/:checkIn/edit", Component: EditCheckInPage },
       { path: "*", Component: Elsewhere },
     ],
@@ -51,13 +52,11 @@ const toastRegion = () => within(document.body).getByRole("region", { name: /Not
 
 const provided = providedCheckIns();
 const [, weekly] = provided;
-const saved = readingOf("weight", 81.6, "2026-03-01T09:30:00.000Z");
 
 /** What the stories' API received, reset by `api` before each story. */
-const sent: Record<"record" | "create" | "edit", unknown[]> = { record: [], create: [], edit: [] };
+const sent: Record<"create" | "edit", unknown[]> = { create: [], edit: [] };
 
 function api() {
-  sent.record = [];
   sent.create = [];
   sent.edit = [];
   const recordAs =
@@ -70,7 +69,6 @@ function api() {
     http.post(`${BIOMETRICS}/listMeasures`, () => ok(measureList())),
     http.post(`${BIOMETRICS}/listCheckIns`, () => ok({ items: provided })),
     http.post(`${API}/core/prefs/get`, () => ok(metric)),
-    http.post(`${BIOMETRICS}/recordReadings`, recordAs("record", recordingOf([saved]))),
     http.post(`${BIOMETRICS}/createCheckIn`, recordAs("create", weekly)),
     http.post(`${BIOMETRICS}/editCheckIn`, recordAs("edit", weekly)),
   ];
@@ -85,39 +83,14 @@ const meta = preview.meta({
   },
 });
 
-// Performing a check-in: the recording form, titled with it and pre-filled with its measures in
-// order. A partly filled one records only what was filled in, as one recording with the note.
-export const CheckInForm = meta.story({
+// A link to a check-in, as the perform page had, opens the recording sheet for it over the
+// check-ins.
+export const CheckInLink = meta.story({
   args: { path: `/biometrics/check-ins/${weekly?.id}` },
   play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Weekly check-in" });
-    for (const measure of ["Weight", "Body fat", "Waist"]) {
-      await expect(within(form).getByRole("textbox", { name: measure })).toHaveValue("");
-    }
-    await userEvent.type(within(form).getByRole("textbox", { name: "Weight" }), "81.6");
-    await userEvent.type(within(form).getByRole("textbox", { name: "Note (optional)" }), "Tired");
-    await userEvent.click(within(form).getByRole("button", { name: "Save recording" }));
-
-    await within(toastRegion()).findByText("Recording saved");
-    await expect(sent.record).toEqual([
-      {
-        id: expect.any(String),
-        takenAt: expect.any(String),
-        note: "Tired",
-        readings: [
-          { id: expect.any(String), measure: "weight", value: { value: 81.6, unit: "kg" } },
-        ],
-      },
-    ]);
-  },
-});
-
-// A check-in that no longer exists says so and leads back to the check-ins.
-export const Missing = meta.story({
-  args: { path: "/biometrics/check-ins/019ca8bb-b5c0-7000-8000-ffffffffffff" },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByText("This check-in no longer exists.")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "All check-ins" })).toBeVisible();
+    await expect(
+      await canvas.findByText(`Opened /biometrics/check-ins?checkIn=${weekly?.id}`),
+    ).toBeVisible();
   },
 });
 

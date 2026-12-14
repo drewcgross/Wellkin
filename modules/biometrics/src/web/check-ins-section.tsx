@@ -16,7 +16,8 @@ import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
 import { type Measure, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
-import { checkInPath, editCheckInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
+import { editCheckInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
+import { useSheetLinks } from "./sheet-request.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -74,6 +75,7 @@ export function CheckInsSection() {
 
 function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Measure[] }) {
   const text = useText();
+  const sheetLink = useSheetLinks();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const reorder = useCheckInCommand("modules.biometrics.reorderCheckIns");
   const remove = useCheckInCommand("modules.biometrics.deleteCheckIn", () =>
@@ -120,7 +122,7 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
             )}
             <div className="flex flex-wrap items-center gap-2">
               <ButtonLink
-                to={checkInPath(checkIn.id)}
+                to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
                 aria-label={say({
                   key: "modules.biometrics.checkIns.startNamed",
                   values: { name },

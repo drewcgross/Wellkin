@@ -11,7 +11,7 @@ import { type Draft, emptyDraft, READINGS_FIELD } from "./recording-draft.ts";
 import { SheetReadings } from "./sheet-readings.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+export type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 /** What a sheet mode puts in the form. */
 export interface SheetSetup {

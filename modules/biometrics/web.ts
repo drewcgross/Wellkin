@@ -63,7 +63,7 @@ export const biometricsWeb: WebModule = {
         {
           path: "/biometrics/check-ins/:checkIn",
           lazy: async () => ({
-            Component: (await import("./src/web/check-in-page.tsx")).CheckInPage,
+            Component: (await import("./src/web/check-in-page.tsx")).OpenCheckIn,
           }),
         },
         {

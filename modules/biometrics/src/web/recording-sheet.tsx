@@ -4,10 +4,12 @@ import type { DescriptorOf, RenderText } from "@wellkin/core";
 import { PageLoad, type PageQuery, Sheet, toast, useText } from "@wellkin/core/web";
 import { useLocation, useNavigate } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
+import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, measureName, type RecordedMeasure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
-import { RecordingSheetForm, type SheetSetup } from "./recording-sheet-form.tsx";
+import { type Prefs, RecordingSheetForm, type SheetSetup } from "./recording-sheet-form.tsx";
+import { knownMembers } from "./set-command.ts";
 import { type SheetRequest, sheetRequestOf, withoutSheet } from "./sheet-request.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -31,6 +33,14 @@ export function RecordingSheet() {
   );
 }
 
+interface SheetData {
+  /** The recordable measures. */
+  measures: RecordedMeasure[];
+  prefs: Prefs;
+  /** The user's check-ins, when the sheet performs one; otherwise none. */
+  checkIns: CheckIn[];
+}
+
 interface OpenSheetProps {
   request: SheetRequest;
   onClose: () => void;
@@ -39,34 +49,42 @@ interface OpenSheetProps {
 function OpenSheet({ request, onClose }: OpenSheetProps) {
   const text = useText();
   const client = useClient();
+  // Only a check-in needs the check-ins.
+  const needsCheckIns = request.mode === "checkIn";
   const page = useQueries({
-    queries: [measuresQuery(client), prefsQuery(client)],
-    combine: ([measures, prefs]): PageQuery<{
-      measures: RecordedMeasure[];
-      prefs: NonNullable<typeof prefs.data>;
-    }> => {
-      const refetch = () => Promise.all([measures.refetch(), prefs.refetch()]);
-      if (measures.isSuccess && prefs.isSuccess) {
+    queries: [
+      measuresQuery(client),
+      prefsQuery(client),
+      { ...checkInsQuery(client), enabled: needsCheckIns },
+    ],
+    combine: ([measures, prefs, checkIns]): PageQuery<SheetData> => {
+      const refetch = () =>
+        Promise.all([measures.refetch(), prefs.refetch(), needsCheckIns && checkIns.refetch()]);
+      if (measures.isSuccess && prefs.isSuccess && (checkIns.isSuccess || !needsCheckIns)) {
         return {
           status: "success",
-          data: { measures: measures.data.items.filter(isRecorded), prefs: prefs.data },
+          data: {
+            measures: measures.data.items.filter(isRecorded),
+            prefs: prefs.data,
+            checkIns: checkIns.data?.items ?? [],
+          },
           refetch,
         };
       }
-      return { status: measures.isError || prefs.isError ? "error" : "pending", refetch };
+      const failed = measures.isError || prefs.isError || checkIns.isError;
+      return { status: failed ? "error" : "pending", refetch };
     },
   });
-  const setup =
-    page.status === "success" ? sheetSetup(request, page.data.measures, text) : undefined;
+  const setup = page.status === "success" ? sheetSetup(request, page.data, text) : undefined;
 
   return (
     <Sheet title={setup?.title ?? text(NEW_RECORDING)} onClose={onClose}>
       <PageLoad query={page}>
-        {({ measures, prefs }) => (
+        {(data) => (
           <RecordingSheetForm
-            setup={setup ?? sheetSetup(request, measures, text)}
-            measures={measures}
-            prefs={prefs}
+            setup={setup ?? sheetSetup(request, data, text)}
+            measures={data.measures}
+            prefs={data.prefs}
             onRecorded={(recording) => {
               toast.success({
                 key: "modules.biometrics.sheet.saved",
@@ -85,11 +103,13 @@ const NEW_RECORDING: BiometricsText = { key: "modules.biometrics.recording.title
 
 /**
  * What each mode puts in the sheet. Empty: no measures, any addable. One measure: just that one,
- * fixed; a measure that can't be recorded (unknown, or derived) opens the empty sheet instead.
+ * fixed. A check-in: its recordable measures in order, which can be added to or removed for this
+ * recording without changing the check-in. A measure or check-in that can't be found (or a derived
+ * measure) opens the empty sheet instead.
  */
 function sheetSetup(
   request: SheetRequest,
-  measures: readonly RecordedMeasure[],
+  { measures, checkIns }: SheetData,
   text: RenderText,
 ): SheetSetup {
   if (request.mode === "measure") {
@@ -102,6 +122,16 @@ function sheetSetup(
         } satisfies BiometricsText),
         initial: [measure.id],
         changeable: false,
+      };
+    }
+  }
+  if (request.mode === "checkIn") {
+    const checkIn = checkIns.find(({ id }) => id === request.checkIn);
+    if (checkIn) {
+      return {
+        title: checkInName(checkIn, text),
+        initial: knownMembers(checkIn.members, measures),
+        changeable: true,
       };
     }
   }
