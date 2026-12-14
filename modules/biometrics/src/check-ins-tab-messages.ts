@@ -4,4 +4,8 @@ export const checkInsTabMessages = {
   "modules.biometrics.trackingGroups.purpose": "What I review together",
   "modules.biometrics.trackingGroups.viewMeasures": "View measures",
   "modules.biometrics.trackingGroups.viewMeasuresNamed": "View measures in {name}",
+  "modules.biometrics.checkIns.actions": "Actions for {name}",
+  "modules.biometrics.trackingGroups.actions": "Actions for {name}",
+  "modules.biometrics.actions.moveUp": "Move up",
+  "modules.biometrics.actions.moveDown": "Move down",
 } as const;

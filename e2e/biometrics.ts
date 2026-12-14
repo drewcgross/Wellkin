@@ -73,3 +73,13 @@ export async function readingAction(
     .click();
   await readings.page().getByRole("menuitem", { name: action }).click();
 }
+
+/** Chooses an action from the ⋯ menu of the check-in or tracking group named `name`. */
+export async function groupAction(
+  page: Page,
+  name: string,
+  action: "Edit" | "Move up" | "Move down" | "Delete",
+) {
+  await page.getByRole("button", { name: `Actions for ${name}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: action }).click();
+}

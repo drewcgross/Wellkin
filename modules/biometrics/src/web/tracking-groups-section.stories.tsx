@@ -4,7 +4,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
@@ -89,6 +89,12 @@ function api(initial: Group[]): HttpHandler[] {
 const MORNING = trackingGroupOf("Morning", ["resting-heart-rate", "weight"]);
 const SHAPE = trackingGroupOf("Shape", ["waist", "hips"]);
 
+/** Chooses `action` from the ⋯ menu of the group `name`. The menu is outside the canvas. */
+async function chooseAction(canvas: ReturnType<typeof within>, name: string, action: string) {
+  await userEvent.click(await canvas.findByRole("button", { name: `Actions for ${name}` }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: action }));
+}
+
 const meta = preview.meta({
   title: "Biometrics/Check-ins & tracking groups/Tracking groups",
   component: RoutedPage,
@@ -112,13 +118,20 @@ export const List = meta.story({
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Resting heart rate", "Weight"]);
-    await expect(canvas.getByRole("button", { name: "Move Morning up" })).toBeDisabled();
+    // Each group's actions sit in its ⋯ menu; the first can't move up.
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for Morning" }));
+    await expect(
+      within(await screen.findByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Edit", "Move down", "Delete"]);
+    await userEvent.keyboard("{Escape}");
 
-    await userEvent.click(canvas.getByRole("button", { name: "Move Shape up" }));
+    await chooseAction(canvas, "Shape", "Move up");
     await waitFor(() => expect(groupNames(canvas)).toEqual(["Shape", "Morning"]));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Delete Shape" }));
-    const dialog = within(document.body).getByRole("alertdialog", { name: "Delete Shape?" });
+    await chooseAction(canvas, "Shape", "Delete");
+    const dialog = await within(document.body).findByRole("alertdialog", { name: "Delete Shape?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(groupNames(canvas)).toEqual(["Morning"]));
   },
@@ -165,13 +178,14 @@ export const Create = meta.story({
   },
 });
 
-// Editing starts from the group's name and members; removing one saves the rest.
+// Edit in a group's ⋯ menu starts from its name and members; removing one saves the rest.
 export const Edit = meta.story({
-  args: { path: `/biometrics/tracking-groups/${SHAPE.id}/edit` },
+  args: { path: "/biometrics/tracking-groups" },
   beforeEach: ({ msw }) => {
     msw.use(...api([MORNING, SHAPE]));
   },
   play: async ({ canvas }) => {
+    await chooseAction(canvas, "Shape", "Edit");
     const form = await canvas.findByRole("form", { name: "Edit tracking group" });
     await expect(within(form).getByRole("textbox", { name: "Name" })).toHaveValue("Shape");
     await userEvent.click(within(form).getByRole("button", { name: "Remove Waist" }));
