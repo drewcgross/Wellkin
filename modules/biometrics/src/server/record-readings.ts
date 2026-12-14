@@ -5,7 +5,7 @@ import {
   defineCapability,
   outcome,
 } from "@wellkin/core/server";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
 import { currentDefinitions } from "./definitions.ts";
@@ -13,6 +13,7 @@ import { noSuchMeasure, usableMeasures } from "./measures.ts";
 import type { RecordingRow } from "./reading.ts";
 import { recordingFrom, recordingOutput } from "./recording.ts";
 import { type CheckedReading, checkReadings, type ReadingInput } from "./reading-candidates.ts";
+import { replayOrConflict } from "./replay.ts";
 import { recordableViolations } from "./rules.ts";
 import { reading, recording } from "./schema.ts";
 
@@ -93,7 +94,7 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
         note: normalizeNote(note),
       };
       const existing = await findRecording(ctx, id);
-      if (existing) return replayOrConflict(ctx, existing, candidate, readings);
+      if (existing) return replayed(ctx, existing, candidate, readings);
 
       const usable = await usableMeasures(
         ctx,
@@ -111,19 +112,6 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
         recording: candidate,
         now: ctx.clock.now(),
       });
-      const taken = await ctx.db
-        .select({ id: reading.id })
-        .from(reading)
-        .where(
-          inArray(
-            reading.id,
-            readings.map((r) => r.id),
-          ),
-        );
-      if (taken.length > 0) {
-        throw new CapabilityError(ErrorCode.Conflict, "A reading already has one of these ids");
-      }
-
       const now = ctx.clock.now();
       const [inserted] = await ctx.db
         .insert(recording)
@@ -134,17 +122,26 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
         // A concurrent call with the same id stored it first.
         const raced = await findRecording(ctx, id);
         if (!raced) throw new Error(`Recording ${id} conflicted on insert but cannot be found`);
-        return replayOrConflict(ctx, raced, candidate, readings);
+        return replayed(ctx, raced, candidate, readings);
       }
-      await ctx.db.insert(reading).values(
-        checked.map((row: CheckedReading) => ({
-          ...row,
-          userId: ctx.userId,
-          recordingId: id,
-          createdAt: now,
-          updatedAt: now,
-        })),
-      );
+      const stored = await ctx.db
+        .insert(reading)
+        .values(
+          checked.map((row: CheckedReading) => ({
+            ...row,
+            userId: ctx.userId,
+            recordingId: id,
+            createdAt: now,
+            updatedAt: now,
+          })),
+        )
+        // A reading id already in use, even by a concurrent call's uncommitted reading (the insert
+        // waits for it), is a conflict; throwing rolls the recording back with it.
+        .onConflictDoNothing()
+        .returning({ id: reading.id });
+      if (stored.length < checked.length) {
+        throw new CapabilityError(ErrorCode.Conflict, "A reading already has one of these ids");
+      }
       return outcome(CreateOutcome.Created, await recordingFrom(ctx, inserted));
     },
   });
@@ -159,34 +156,37 @@ async function findRecording(ctx: CapabilityContext<"user">, id: string) {
  * A retry of the same create replays it; anything else under that id is a conflict, including a
  * recording corrected or with readings removed since: what is stored no longer is what was sent.
  */
-async function replayOrConflict(
+function replayed(
   ctx: CapabilityContext<"user">,
   row: RecordingRow,
-  candidate: Pick<RecordingRow, "userId" | "takenAt" | "note">,
+  candidate: Pick<RecordingRow, "takenAt" | "note">,
   readings: readonly ReadingInput[],
 ) {
-  const stored = await ctx.db
-    .select()
-    .from(reading)
-    .where(eq(reading.recordingId, row.id))
-    .orderBy(asc(reading.id));
-  const sent = readings.toSorted((a, b) => a.id.localeCompare(b.id));
-  const same =
-    row.deletedAt === null &&
-    row.userId === candidate.userId &&
-    row.takenAt.getTime() === candidate.takenAt.getTime() &&
-    row.note === candidate.note &&
-    stored.length === sent.length &&
-    stored.every(
-      (storedReading, index) =>
-        storedReading.deletedAt === null &&
-        storedReading.id === sent[index]?.id &&
-        storedReading.measureId === sent[index].measure &&
-        storedReading.enteredValue === sent[index].value.value &&
-        storedReading.enteredUnit === sent[index].value.unit,
-    );
-  if (!same) {
-    throw new CapabilityError(ErrorCode.Conflict, "A different recording already has this id");
-  }
-  return outcome(CreateOutcome.Replayed, await recordingFrom(ctx, row));
+  return replayOrConflict(
+    ctx,
+    { ownerId: row.userId, what: "recording" },
+    async () => {
+      const stored = await ctx.db
+        .select()
+        .from(reading)
+        .where(eq(reading.recordingId, row.id))
+        .orderBy(asc(reading.id));
+      const sent = readings.toSorted((a, b) => a.id.localeCompare(b.id));
+      return (
+        row.deletedAt === null &&
+        row.takenAt.getTime() === candidate.takenAt.getTime() &&
+        row.note === candidate.note &&
+        stored.length === sent.length &&
+        stored.every(
+          (storedReading, index) =>
+            storedReading.deletedAt === null &&
+            storedReading.id === sent[index]?.id &&
+            storedReading.measureId === sent[index].measure &&
+            storedReading.enteredValue === sent[index].value.value &&
+            storedReading.enteredUnit === sent[index].value.unit,
+        )
+      );
+    },
+    () => recordingFrom(ctx, row),
+  );
 }

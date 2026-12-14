@@ -51,7 +51,7 @@ describe("modules.biometrics.createCheckIn", () => {
     ]);
   });
 
-  test("stores a retried create once and refuses different input under its id", async () => {
+  test("stores a retried create once and refuses different input under its id; another user's id is not found", async () => {
     const user = await ctx.createUser();
     const sent = input();
     await ctx.dispatcher.invoke(CREATE, sent, ctx.as.user(user.id));
@@ -70,7 +70,7 @@ describe("modules.biometrics.createCheckIn", () => {
 
     expect(retried).toMatchObject({ ok: true, meta: { outcome: "replayed" } });
     expect(different).toMatchObject({ ok: false, error: { code: "conflict" } });
-    expect(otherUser).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(otherUser).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await listedNames(user.id)).toHaveLength(4);
   });
 

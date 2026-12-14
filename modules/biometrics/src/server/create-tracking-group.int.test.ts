@@ -50,7 +50,7 @@ describe("modules.biometrics.createTrackingGroup", () => {
     expect(result).toMatchObject({ ok: true, value: { members: [] } });
   });
 
-  test("a retry replays; different input under the same id conflicts", async () => {
+  test("a retry replays; different input under the same id conflicts; another user's id is not found", async () => {
     const user = await ctx.createUser();
     const id = ctx.ids.next();
     await create(user.id, { id, name: "Body", members: ["weight"] });
@@ -65,7 +65,7 @@ describe("modules.biometrics.createTrackingGroup", () => {
 
     expect(retried).toMatchObject({ ok: true, meta: { outcome: "replayed" } });
     expect(changed).toMatchObject({ ok: false, error: { code: "conflict" } });
-    expect(otherUser).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(otherUser).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await groupsOf(user.id)).toHaveLength(1);
   });
 

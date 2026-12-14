@@ -1,4 +1,3 @@
-import { CapabilityError, ErrorCode } from "@wellkin/core";
 import type { CustomDimension } from "../custom-quantity.ts";
 import {
   type CapabilityContext,
@@ -25,6 +24,7 @@ import {
 } from "./custom-definition.ts";
 import { customMeasureOutput } from "./measure-output.ts";
 import { customMeasureFrom, type MeasureRow, ownMeasures, presenceOf } from "./measures.ts";
+import { replayOrConflict } from "./replay.ts";
 import { measure, measureDefinition } from "./schema.ts";
 
 const input = z
@@ -64,7 +64,7 @@ export const createMeasure = defineCapability({
       ? { id: raw.id, ...text, scale: normalizeScale(raw.scale) }
       : { id: raw.id, ...text, dimension: definedDimension(raw.dimension) };
     const existing = await findMeasure(ctx, sent.id);
-    if (existing) return replayOrConflict(ctx, existing, sent);
+    if (existing) return replayed(ctx, existing, sent);
 
     assertNoViolations([...measureTextViolations(raw), ...scaleFieldViolations(raw.scale)]);
     const now = ctx.clock.now();
@@ -77,7 +77,7 @@ export const createMeasure = defineCapability({
       // A concurrent call with the same id stored it first.
       const raced = await findMeasure(ctx, sent.id);
       if (!raced) throw new Error(`Measure ${sent.id} conflicted on insert but cannot be found`);
-      return replayOrConflict(ctx, raced, sent);
+      return replayed(ctx, raced, sent);
     }
     const [definition] = await ctx.db
       .insert(measureDefinition)
@@ -101,11 +101,8 @@ async function findMeasure(ctx: CapabilityContext<"user">, id: string) {
   return row;
 }
 
-/**
- * A retry of the same create replays it; anything else under that id is a conflict, including a
- * measure edited since or another user's: what is stored no longer is what was sent.
- */
-async function replayOrConflict(ctx: CapabilityContext<"user">, row: MeasureRow, sent: Sent) {
+/** A retry of the same create replays it, unless the measure was edited since (`replayOrConflict`). */
+async function replayed(ctx: CapabilityContext<"user">, row: MeasureRow, sent: Sent) {
   const [own] = row.ownerId === ctx.userId ? await ownMeasures(ctx, [row.id]) : [];
   const sameAssessment = own?.scale
     ? sent.scale !== undefined &&
@@ -114,15 +111,19 @@ async function replayOrConflict(ctx: CapabilityContext<"user">, row: MeasureRow,
       own.scale.lowLabel === sent.scale.lowLabel &&
       own.scale.highLabel === sent.scale.highLabel
     : own?.quantity.dimension === sent.dimension;
-  const same =
-    own !== undefined &&
-    own.name === sent.name &&
-    own.description === sent.description &&
-    sameAssessment;
-  if (!same) {
-    throw new CapabilityError(ErrorCode.Conflict, "A different measure already has this id");
-  }
-  return outcome(CreateOutcome.Replayed, describeCustomMeasure(own, await presenceOf(ctx, row.id)));
+  return replayOrConflict(
+    ctx,
+    { ownerId: row.ownerId, what: "measure" },
+    () =>
+      own !== undefined &&
+      own.name === sent.name &&
+      own.description === sent.description &&
+      sameAssessment,
+    async () => {
+      if (own === undefined) throw new Error(`Measure ${row.id} has no current definition`);
+      return describeCustomMeasure(own, await presenceOf(ctx, row.id));
+    },
+  );
 }
 
 function definedDimension(dimension: CustomDimension | undefined): CustomDimension {

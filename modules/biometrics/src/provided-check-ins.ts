@@ -1,4 +1,4 @@
-import type { MeasureId } from "./catalogue.ts";
+import type { ConfiguredMeasure, MeasureId } from "./catalogue.ts";
 
 /** The check-ins Wellkin provides every user (spec #51), until the user deletes them. */
 export const ProvidedCheckIn = { Daily: "daily", Weekly: "weekly", Recovery: "recovery" } as const;
@@ -24,3 +24,15 @@ export const PROVIDED_CHECK_INS: readonly {
 /** The UI text key of a provided check-in's name. */
 export const providedNameKey = (provided: ProvidedCheckIn) =>
   `modules.biometrics.checkIn.${provided}` as const;
+
+/**
+ * The provided check-ins as this deployment configures its catalogue: a member the catalogue does
+ * not hold is left out, so a check-in never offers a measure the user cannot record.
+ */
+export function providedCheckIns(catalogue: readonly ConfiguredMeasure[]) {
+  const configured = new Set<string>(catalogue.map(({ id }) => id));
+  return PROVIDED_CHECK_INS.map(({ provided, members }) => ({
+    provided,
+    members: members.filter((member) => configured.has(member)),
+  }));
+}

@@ -1,59 +1,47 @@
-import { CapabilityError, ErrorCode } from "@wellkin/core";
 import {
   type CapabilityContext,
   CreateOutcome,
   defineCapability,
   outcome,
 } from "@wellkin/core/server";
-import { and, eq, isNull, max, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
 import {
+  CHECK_IN,
   checkInFrom,
   checkInMembers,
   checkInName,
   checkInOutput,
   type CheckInRow,
+  MAX_CHECK_INS,
   storeProvided,
 } from "./check-in.ts";
-import { unrecordableMembers } from "./recordable.ts";
+import { nextPosition } from "./measure-set.ts";
+import { assertMembers } from "./members.ts";
+import { replayOrConflict, sameMembers } from "./replay.ts";
+import { MemberRule, TOO_MANY } from "./rules.ts";
 import { checkIn } from "./schema.ts";
-
-/** A user has at most this many check-ins, so listing them needs no paging. */
-export const MAX_CHECK_INS = 50;
 
 /** `modules.biometrics.createCheckIn`, over the catalogue as configured for this deployment. */
 export function createCheckIn(measures: readonly ConfiguredMeasure[]) {
   return defineCapability({
     id: "modules.biometrics.createCheckIn",
     kind: "command",
-    description: `Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on the caller-made id: a retry with the same input returns the stored check-in (outcome \`replayed\`), different input under the same id fails with conflict. Fails with rule_violation \`not_recordable\` on \`members.<index>\` for a measure the user cannot record, and \`too_many\` on \`id\` when the user already has ${MAX_CHECK_INS} check-ins.`,
+    description: `Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on its id: a retry with the same input returns the stored check-in (outcome \`replayed\`), different input under the same id fails with conflict, and an id another user's check-in has fails with not_found. Fails with rule_violation \`${MemberRule.NotRecordable}\` on \`members.<index>\` for a measure the user cannot record, and \`${TOO_MANY}\` on \`id\` when the user already has ${MAX_CHECK_INS} check-ins.`,
     input: z.strictObject({
-      id: z.uuidv7().meta({ description: "A UUIDv7 the caller makes for the new check-in." }),
+      id: z.uuidv7().meta({ description: "A UUIDv7 the client makes for the new check-in." }),
       name: checkInName,
       members: checkInMembers,
     }),
     output: checkInOutput,
     async handler(ctx, { id, name, members }) {
       const [existing] = await ctx.db.select().from(checkIn).where(eq(checkIn.id, id));
-      if (existing) return replayOrConflict(ctx, existing, name, members);
+      if (existing) return replayed(ctx, existing, name, members);
 
-      const violations = await unrecordableMembers(ctx, measures, members);
-      if (violations.length > 0) {
-        throw new CapabilityError(ErrorCode.RuleViolation, "A member cannot be recorded", {
-          violations,
-        });
-      }
-      await storeProvided(ctx);
-      const [live] = await ctx.db
-        .select({ count: sql<number>`count(*)::int`, last: max(checkIn.position) })
-        .from(checkIn)
-        .where(and(eq(checkIn.userId, ctx.userId), isNull(checkIn.deletedAt)));
-      if ((live?.count ?? 0) >= MAX_CHECK_INS) {
-        throw new CapabilityError(ErrorCode.RuleViolation, "Too many check-ins", {
-          violations: [{ field: "id", rule: "too_many" }],
-        });
-      }
+      await assertMembers(ctx, measures, members, MemberRule.NotRecordable);
+      await storeProvided(ctx, measures);
+      const position = await nextPosition(ctx, CHECK_IN, MAX_CHECK_INS);
       const now = ctx.clock.now();
       const [inserted] = await ctx.db
         .insert(checkIn)
@@ -63,7 +51,7 @@ export function createCheckIn(measures: readonly ConfiguredMeasure[]) {
           provided: null,
           name,
           members,
-          position: (live?.last ?? -1) + 1,
+          position,
           createdAt: now,
           updatedAt: now,
         })
@@ -73,27 +61,25 @@ export function createCheckIn(measures: readonly ConfiguredMeasure[]) {
       // A concurrent call with the same id stored it first.
       const [raced] = await ctx.db.select().from(checkIn).where(eq(checkIn.id, id));
       if (!raced) throw new Error(`Check-in ${id} conflicted on insert but cannot be found`);
-      return replayOrConflict(ctx, raced, name, members);
+      return replayed(ctx, raced, name, members);
     },
   });
 }
 
-/** A retry of the same create replays it; anything else under that id is a conflict. */
-function replayOrConflict(
+function replayed(
   ctx: CapabilityContext<"user">,
   row: CheckInRow,
   name: string,
   members: readonly string[],
 ) {
-  const same =
-    row.userId === ctx.userId &&
-    row.deletedAt === null &&
-    row.version === 1 &&
-    row.name === name &&
-    row.members.length === members.length &&
-    row.members.every((member, index) => member === members[index]);
-  if (!same) {
-    throw new CapabilityError(ErrorCode.Conflict, "A different check-in already has this id");
-  }
-  return outcome(CreateOutcome.Replayed, checkInFrom(row));
+  return replayOrConflict(
+    ctx,
+    { ownerId: row.userId, what: CHECK_IN.what },
+    () =>
+      row.deletedAt === null &&
+      row.version === 1 &&
+      row.name === name &&
+      sameMembers(row.members, members),
+    () => checkInFrom(row),
+  );
 }

@@ -125,6 +125,26 @@ describe("modules.biometrics.recordReadings", () => {
     expect(await readingsOf(user.id)).toHaveLength(1);
   });
 
+  test("concurrent recordings sharing a reading id: one is created, the other conflicts", async () => {
+    const user = await ctx.createUser();
+    const as = ctx.as.user(user.id);
+    const readings = [weight()];
+
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        ctx.dispatcher.invoke(RECORD, recordingInput({ readings }), as),
+      ),
+    );
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.filter((result) => !result.ok)).toEqual(
+      Array.from({ length: 7 }, () =>
+        expect.objectContaining({ error: expect.objectContaining({ code: "conflict" }) }),
+      ),
+    );
+    expect(await readingsOf(user.id)).toHaveLength(1);
+  });
+
   test.each([
     [
       "a different value",
@@ -169,7 +189,7 @@ describe("modules.biometrics.recordReadings", () => {
     expect(await readingsOf(user.id, "waist")).toEqual([]);
   });
 
-  test("returns conflict for an id another user's recording already has", async () => {
+  test("returns not_found for an id another user's recording already has", async () => {
     const owner = await ctx.createUser();
     const other = await ctx.createUser();
     const input = recordingInput();
@@ -177,7 +197,7 @@ describe("modules.biometrics.recordReadings", () => {
 
     const result = await ctx.dispatcher.invoke(RECORD, input, ctx.as.user(other.id));
 
-    expect(result).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(result).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await readingsOf(other.id)).toEqual([]);
   });
 

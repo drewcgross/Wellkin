@@ -80,7 +80,7 @@ describe("modules.biometrics.createMeasure", () => {
     });
   });
 
-  test("is idempotent on the id: a retry replays, different input under it is a conflict", async () => {
+  test("is idempotent on the id: a retry replays, different input under it is a conflict, another user's id not found", async () => {
     const user = await ctx.createUser();
     const input = measureInput();
     await ctx.dispatcher.invoke(CREATE, input, ctx.as.user(user.id));
@@ -100,7 +100,7 @@ describe("modules.biometrics.createMeasure", () => {
       meta: { outcome: "replayed" },
     });
     expect(changed).toMatchObject({ ok: false, error: { code: "conflict" } });
-    expect(taken).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(taken).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(await customOf(user.id)).toHaveLength(1);
     expect(await customOf(otherUser.id)).toEqual([]);
   });

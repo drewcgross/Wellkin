@@ -1,20 +1,20 @@
-import { CapabilityError, ErrorCode } from "@wellkin/core";
-import {
-  assertVersion,
-  type CapabilityContext,
-  expectedVersionField,
-  staleVersion,
-  uuidV5,
-} from "@wellkin/core/server";
-import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { type CapabilityContext, expectedVersionField, uuidV5 } from "@wellkin/core/server";
+import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
-import { PROVIDED_CHECK_INS, providedNameKey } from "../provided-check-ins.ts";
+import type { ConfiguredMeasure } from "../catalogue.ts";
+import { providedCheckIns, providedNameKey } from "../provided-check-ins.ts";
+import { type SetKind, setMembers, setName } from "./measure-set.ts";
 import { checkIn } from "./schema.ts";
 
-// What the check-in capabilities share: their output, the provided check-ins, and how a user's
-// check-ins are found and changed.
+// What the check-in capabilities share: their output and the provided check-ins. How a user's
+// check-ins are found and changed is shared with tracking groups (`measure-set.ts`).
 
 export type CheckInRow = typeof checkIn.$inferSelect;
+
+export const CHECK_IN: SetKind<typeof checkIn> = { table: checkIn, what: "check-in" };
+
+/** A user has at most this many check-ins, so listing them needs no paging. */
+export const MAX_CHECK_INS = 50;
 
 /** Names a user's provided check-ins, so each has one id before and after it is stored. */
 const PROVIDED_NAMESPACE = "0b1d3c52-4f0a-4f5e-9d61-3a7c2a9e8b10";
@@ -37,20 +37,10 @@ export type CheckInOutput = z.infer<typeof checkInOutput>;
 
 export const checkInId = z.uuid().meta({ description: "The check-in's id." });
 export const expectedCheckInVersion = expectedVersionField("check-in");
-export const checkInName = z
-  .string()
-  .trim()
-  .min(1)
-  .max(100)
-  .meta({ description: "1 to 100 characters; trimmed." });
-export const checkInMembers = z
-  .array(z.string().min(1))
-  .max(100)
-  .refine((members) => new Set(members).size === members.length, "A measure is repeated")
-  .meta({
-    description:
-      "Measure ids in the order the check-in records them. Each must be a measure the user can record.",
-  });
+export const checkInName = setName;
+export const checkInMembers = setMembers(
+  "Measure ids in the order the check-in records them. Each must be a measure the user can record.",
+);
 
 export function checkInFrom(row: CheckInRow): CheckInOutput {
   return {
@@ -64,12 +54,13 @@ export function checkInFrom(row: CheckInRow): CheckInOutput {
 
 /** The provided check-ins `userId` has never had stored, as they would be stored now. */
 function unstoredProvided(
+  catalogue: readonly ConfiguredMeasure[],
   userId: string,
   stored: readonly Pick<CheckInRow, "provided">[],
   now: Date,
 ): CheckInRow[] {
   const had = new Set(stored.map(({ provided }) => provided));
-  return PROVIDED_CHECK_INS.flatMap(({ provided, members }, position) =>
+  return providedCheckIns(catalogue).flatMap(({ provided, members }, position) =>
     had.has(provided)
       ? []
       : [
@@ -95,7 +86,10 @@ function unstoredProvided(
  * they will be stored with. Every check-in command stores them first (`storeProvided`), so a
  * provided check-in is created once and, once deleted, its row keeps it from being provided again.
  */
-export async function liveCheckIns(ctx: CapabilityContext<"user">): Promise<CheckInRow[]> {
+export async function liveCheckIns(
+  ctx: CapabilityContext<"user">,
+  catalogue: readonly ConfiguredMeasure[],
+): Promise<CheckInRow[]> {
   const rows = await ctx.db
     .select()
     .from(checkIn)
@@ -109,55 +103,20 @@ export async function liveCheckIns(ctx: CapabilityContext<"user">): Promise<Chec
     .orderBy(asc(checkIn.position), asc(checkIn.id));
   return [
     ...rows.filter(({ deletedAt }) => deletedAt === null),
-    ...unstoredProvided(ctx.userId, rows, ctx.clock.now()),
+    ...unstoredProvided(catalogue, ctx.userId, rows, ctx.clock.now()),
   ].toSorted((a, b) => a.position - b.position);
 }
 
 /** Stores the provided check-ins the user has never had, so a command can change them. */
-export async function storeProvided(ctx: CapabilityContext<"user">): Promise<void> {
+export async function storeProvided(
+  ctx: CapabilityContext<"user">,
+  catalogue: readonly ConfiguredMeasure[],
+): Promise<void> {
   const stored = await ctx.db
     .select({ provided: checkIn.provided })
     .from(checkIn)
     .where(and(eq(checkIn.userId, ctx.userId), isNotNull(checkIn.provided)));
-  const missing = unstoredProvided(ctx.userId, stored, ctx.clock.now());
+  const missing = unstoredProvided(catalogue, ctx.userId, stored, ctx.clock.now());
   // A concurrent command may store them first; the unique (user, provided) keeps one.
   if (missing.length > 0) await ctx.db.insert(checkIn).values(missing).onConflictDoNothing();
-}
-
-/**
- * The user's live check-in `id`, or `not_found`: one that does not exist, is another user's or
- * is deleted is hidden alike. Call `storeProvided` first.
- */
-export async function findOwnCheckIn(
-  ctx: CapabilityContext<"user">,
-  id: string,
-  expected: number,
-): Promise<CheckInRow> {
-  const [row] = await ctx.db
-    .select()
-    .from(checkIn)
-    .where(and(eq(checkIn.id, id), eq(checkIn.userId, ctx.userId), isNull(checkIn.deletedAt)));
-  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such check-in", { id });
-  assertVersion("check-in", row, expected);
-  return row;
-}
-
-export type CheckInChanges = Partial<Pick<CheckInRow, "name" | "members" | "deletedAt">>;
-
-/**
- * Writes `changes` to `row` as its next version, stamped now. Guarded on the version, so a
- * concurrent change that won the race since `row` was read fails this one with `conflict`.
- */
-export async function writeNextCheckInVersion(
-  ctx: CapabilityContext<"user">,
-  row: CheckInRow,
-  changes: CheckInChanges,
-): Promise<CheckInRow> {
-  const [updated] = await ctx.db
-    .update(checkIn)
-    .set({ ...changes, version: sql`${checkIn.version} + 1`, updatedAt: ctx.clock.now() })
-    .where(and(eq(checkIn.id, row.id), eq(checkIn.version, row.version), isNull(checkIn.deletedAt)))
-    .returning();
-  if (!updated) throw staleVersion("check-in", row.version + 1);
-  return updated;
 }

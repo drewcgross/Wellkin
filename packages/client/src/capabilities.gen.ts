@@ -119,7 +119,7 @@ export interface Capabilities {
       inputs: string[];
     };
   };
-  /** Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on the caller-made id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record, and `too_many` on `id` when the user already has 50 check-ins. */
+  /** Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on its id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict, and an id another user's check-in has fails with not_found. Fails with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record, and `too_many` on `id` when the user already has 50 check-ins. */
   "modules.biometrics.createCheckIn": {
     input: {
       id: string;
@@ -186,7 +186,7 @@ export interface Capabilities {
       inputs: string[];
     };
   };
-  /** Create a tracking group for the user: a name and the measures in it, in order. It is listed after the user's other groups. Idempotent on the caller-made id: a retry with the same input returns the stored group (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see, and `too_many` on `id` when the user already has 50 groups. */
+  /** Create a tracking group for the user: a name and the measures in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome `replayed`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see, and `too_many` on `id` when the user already has 50 tracking groups. */
   "modules.biometrics.createTrackingGroup": {
     input: {
       id: string;
@@ -234,7 +234,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Delete one of the user's tracking groups. Its measures, their readings and check-ins are unchanged. Fails with conflict if expectedVersion is not the group's current version, and with not_found if there is no such group or it was already deleted. */
+  /** Delete one of the user's tracking groups. Its measures, their readings and check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, and with not_found if there is no such tracking group or it was already deleted. */
   "modules.biometrics.deleteTrackingGroup": {
     input: {
       id: string;
@@ -371,7 +371,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** Rename one of the user's tracking groups and/or set its members: the measures in it, in order, replacing the ones it had. Fields left out keep their value. Check-ins are unchanged. Fails with conflict if expectedVersion is not the group's current version, with not_found if there is no such group, and with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see. */
+  /** Rename one of the user's tracking groups and/or set its members: the measures in it, in order, replacing the ones it had. Fields left out keep their value. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see. */
   "modules.biometrics.editTrackingGroup": {
     input: {
       id: string;
@@ -753,7 +753,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** Put the user's tracking groups in a new order. `ids` lists every one of the user's groups, each once, in the order wanted; each group that moves gets a new version. Returns the groups in their new order. Fails with conflict when `ids` is not exactly the user's groups, e.g. one was created or deleted since they were listed. */
+  /** Put the user's tracking groups in a new order. `ids` lists every one of the user's tracking groups, each once, in the order wanted; each tracking group that moves gets a new version. Returns the tracking groups in their new order. Fails with conflict when `ids` is not exactly the user's tracking groups, e.g. one was created or deleted since they were listed. */
   "modules.biometrics.reorderTrackingGroups": {
     input: {
       ids: string[];
