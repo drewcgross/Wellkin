@@ -112,7 +112,7 @@ export const List = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { level: 3, name: "Morning" })).toBeVisible();
-    const members = canvas.getByRole("list", { name: "Measures in Morning" });
+    const members = canvas.getByRole("list", { name: "Measurements in Morning" });
     await expect(
       within(members)
         .getAllByRole("listitem")
@@ -157,10 +157,10 @@ export const Create = meta.story({
   play: async ({ canvas }) => {
     const form = await canvas.findByRole("form", { name: "New tracking group" });
     await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
-    await expect(within(form).getByText("Enter a name")).toBeVisible();
+    await expect(within(form).getByText("Enter a name.")).toBeVisible();
 
     await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "Heart");
-    const picker = within(form).getByRole("combobox", { name: "Add a measure" });
+    const picker = within(form).getByRole("combobox", { name: "Add a measurement" });
     await userEvent.selectOptions(picker, "Weight");
     await userEvent.click(within(form).getByRole("button", { name: "Add" }));
     await userEvent.selectOptions(picker, "Resting heart rate");
@@ -169,7 +169,7 @@ export const Create = meta.story({
     await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
 
     await expect(await canvas.findByRole("heading", { level: 3, name: "Heart" })).toBeVisible();
-    const members = canvas.getByRole("list", { name: "Measures in Heart" });
+    const members = canvas.getByRole("list", { name: "Measurements in Heart" });
     await expect(
       within(members)
         .getAllByRole("listitem")
@@ -191,7 +191,7 @@ export const Edit = meta.story({
     await userEvent.click(within(form).getByRole("button", { name: "Remove Waist" }));
     await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
 
-    const members = await canvas.findByRole("list", { name: "Measures in Shape" });
+    const members = await canvas.findByRole("list", { name: "Measurements in Shape" });
     await expect(
       within(members)
         .getAllByRole("listitem")

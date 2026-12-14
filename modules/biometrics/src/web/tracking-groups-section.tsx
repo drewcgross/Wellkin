@@ -104,18 +104,15 @@ function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; meas
             kind="trackingGroup"
             name={name}
             members={namedMembers(group.members, measures, text)}
-            primaryAction={
+            renderPrimaryAction={(nameId) => (
               <ButtonLink
                 to={trackingGroupMeasuresPath(group.id)}
                 variant="secondary"
-                aria-label={say({
-                  key: "modules.biometrics.trackingGroups.viewMeasuresNamed",
-                  values: { name },
-                })}
+                aria-describedby={nameId}
               >
-                {say({ key: "modules.biometrics.trackingGroups.viewMeasures" })}
+                {say({ key: "modules.biometrics.trackingGroups.viewMeasurements" })}
               </ButtonLink>
-            }
+            )}
             order={{ index, count: groups.length, onMove: move, busy }}
             onEdit={() => void navigate(editTrackingGroupPath(group.id))}
             onDelete={() => remove.mutate({ id: group.id, expectedVersion: group.version })}

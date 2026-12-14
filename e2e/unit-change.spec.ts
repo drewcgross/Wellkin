@@ -21,7 +21,7 @@ test.describe("unit system change", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await openMeasure(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });
     // Sparse's seeded readings sit long before today (the E2E anchor is fixed), so the reading
@@ -50,7 +50,7 @@ test.describe("unit system change", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await openMeasure(page, "Weight");
     // The latest value and the readings list.
     await expect(latestValue(detail)).toHaveText("179.9 lb");

@@ -111,13 +111,14 @@ export const WithCheckInsAndRecordings = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    const invitation = await canvas.findByRole("region", { name: "Ready to check in?" });
+    const invitation = await canvas.findByRole("region", { name: "A moment to check in" });
     // Time-neutral and free of obligation: nothing is due, missed or late.
     await expect(invitation).not.toHaveTextContent(/today|due|missed|overdue|streak/i);
     // Start opens the recording sheet for the check-in over Overview.
-    await expect(
-      within(invitation).getByRole("link", { name: "Start Daily check-in" }),
-    ).toHaveAttribute("href", `/biometrics?checkIn=${daily?.id ?? ""}`);
+    await expect(within(invitation).getByRole("link", { name: "Start check-in" })).toHaveAttribute(
+      "href",
+      `/biometrics?checkIn=${daily?.id ?? ""}`,
+    );
   },
 });
 
@@ -128,10 +129,10 @@ export const SectionOrder = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("region", { name: "Your measures" });
+    await canvas.findByRole("region", { name: "Your measurements" });
     await expect(
       canvas.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["Ready to check in?", "Your measures", "Your check-ins", "Recent recordings"]);
+    ).toEqual(["A moment to check in", "Your measurements", "Check-ins", "Recent recordings"]);
   },
 });
 
@@ -148,7 +149,7 @@ export const MeasureCardsTwoWide = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measures" });
+    const cards = await canvas.findByRole("region", { name: "Your measurements" });
     const tops = within(cards)
       .getAllByRole("listitem")
       .map((card) => Math.round(card.getBoundingClientRect().top));
@@ -165,7 +166,7 @@ export const CheckInPills = meta.story({
     msw.use(...api({ recordings: [morningWeighIn] }));
   },
   play: async ({ canvas }) => {
-    const checkIns = await canvas.findByRole("region", { name: "Your check-ins" });
+    const checkIns = await canvas.findByRole("region", { name: "Check-ins" });
     await expect(
       within(checkIns)
         .getAllByRole("heading", { level: 3 })
@@ -180,9 +181,10 @@ export const CheckInPills = meta.story({
     await expect(weeklyPill).toHaveTextContent("Weight, Body fat, Waist, Hips");
     await expect(within(checkIns).queryByText("Start", { exact: true })).toBeNull();
     // The check-ins are managed on their own tab.
-    await expect(
-      within(checkIns).getByRole("link", { name: "Check-ins & tracking groups" }),
-    ).toHaveAttribute("href", "/biometrics/check-ins");
+    await expect(within(checkIns).getByRole("link", { name: "Manage groups" })).toHaveAttribute(
+      "href",
+      "/biometrics/check-ins",
+    );
   },
 });
 
@@ -211,7 +213,7 @@ export const ViewAllRecordings = meta.story({
   },
   play: async ({ canvas }) => {
     const recent = await canvas.findByRole("region", { name: "Recent recordings" });
-    await expect(within(recent).getByRole("link", { name: "View all recordings" })).toHaveAttribute(
+    await expect(within(recent).getByRole("link", { name: "View history" })).toHaveAttribute(
       "href",
       "/biometrics/recordings",
     );
@@ -224,8 +226,8 @@ export const NoReadings = meta.story({
     msw.use(...api({}));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("region", { name: "Ready to check in?" })).toBeVisible();
-    await expect(canvas.getByRole("region", { name: "Your check-ins" })).toBeVisible();
+    await expect(await canvas.findByRole("region", { name: "A moment to check in" })).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "Check-ins" })).toBeVisible();
     await expect(canvas.queryByRole("region", { name: "Recent recordings" })).toBeNull();
 
     const first = canvas.getByRole("region", { name: "Your first reading" });
@@ -244,8 +246,8 @@ export const NoCheckIns = meta.story({
     msw.use(...api({ checkIns: [], recordings: [morningWeighIn] }));
   },
   play: async ({ canvas }) => {
-    const checkIns = await canvas.findByRole("region", { name: "Your check-ins" });
-    await expect(canvas.queryByRole("region", { name: "Ready to check in?" })).toBeNull();
+    const checkIns = await canvas.findByRole("region", { name: "Check-ins" });
+    await expect(canvas.queryByRole("region", { name: "A moment to check in" })).toBeNull();
     await expect(within(checkIns).getByRole("link", { name: "New check-in" })).toHaveAttribute(
       "href",
       "/biometrics/check-ins/new",
@@ -259,8 +261,14 @@ export const OwnCheckInFirst = meta.story({
     msw.use(...api({ checkIns: [checkInOf("Before a run", ["weight"]), ...provided] }));
   },
   play: async ({ canvas }) => {
-    const invitation = await canvas.findByRole("region", { name: "Ready to check in?" });
-    await expect(within(invitation).getByRole("link")).toHaveAccessibleName("Start Before a run");
+    const invitation = await canvas.findByRole("region", { name: "A moment to check in" });
+    // The name sits in the invitation's text, never in its link.
+    await expect(invitation).toHaveTextContent(
+      "Before a run: record the measurements that matter to you. Skip any you don't have.",
+    );
+    const start = within(invitation).getByRole("link");
+    await expect(start).toHaveAccessibleName("Start check-in");
+    await expect(start).toHaveAccessibleDescription(/^Before a run: /);
   },
 });
 
@@ -297,7 +305,7 @@ export const Narrow = meta.story({
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("region", { name: "Recent recordings" });
-    const measures = await canvas.findByRole("region", { name: "Your measures" });
+    const measures = await canvas.findByRole("region", { name: "Your measurements" });
     const phone = canvas.getByTestId("phone");
     const { right } = phone.getBoundingClientRect();
     const overflowing = [...phone.querySelectorAll("*")].filter(

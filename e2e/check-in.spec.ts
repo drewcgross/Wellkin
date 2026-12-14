@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, recordingSheet } from "./biometrics.ts";
+import { biometricsTab, groupMainAction, recordingSheet } from "./biometrics.ts";
 
 // A user configures the daily check-in, records only some of its measures with one note, and
 // reviews the recording later; nothing is ever due or missed. Other specs share Nova's measures, so
@@ -8,10 +8,8 @@ import { biometricsTab, recordingSheet } from "./biometrics.ts";
 test.describe("check-in", () => {
   test("a partly filled daily check-in records only what was filled in", async ({ page }) => {
     await page.goto("/biometrics");
-    await biometricsTab(page, "Check-ins & tracking groups").click();
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Check-ins & tracking groups" }),
-    ).toBeVisible();
+    await biometricsTab(page, "Groups").click();
+    await expect(page.getByRole("heading", { level: 2, name: "Groups" })).toBeVisible();
     const checkIns = page.getByRole("region", { name: "Check-ins" });
     await expect(checkIns.getByText("What I record together")).toBeVisible();
     await expect(checkIns.getByRole("heading", { level: 3 })).toHaveText([
@@ -31,18 +29,18 @@ test.describe("check-in", () => {
     await page.keyboard.press("Enter");
     const editor = page.getByRole("form", { name: "Edit check-in" });
     for (const name of ["Body fat", "Waist"]) {
-      await editor.getByRole("combobox", { name: "Add a measure" }).selectOption(name);
+      await editor.getByRole("combobox", { name: "Add a measurement" }).selectOption(name);
       await editor.getByRole("button", { name: "Add" }).click();
     }
     await expectNoAxeViolations(page);
     await editor.getByRole("button", { name: "Save check-in" }).click();
     await expect(
-      page.getByRole("list", { name: "Measures in Daily check-in" }).getByRole("listitem"),
+      page.getByRole("list", { name: "Measurements in Daily check-in" }).getByRole("listitem"),
     ).toHaveText(["Weight", "Resting heart rate", "Body fat", "Waist"]);
 
     // Perform it with only body fat filled in, and one note. Start opens the recording sheet over
     // this page, with the check-in's measures; saving leaves the user here.
-    await page.getByRole("link", { name: "Start Daily check-in" }).click();
+    await groupMainAction(page, "Daily check-in", "Start check-in").click();
     const sheet = recordingSheet(page, "Daily check-in");
     for (const name of ["Weight", "Resting heart rate", "Body fat", "Waist"]) {
       await expect(sheet.getByRole("textbox", { name, exact: true })).toHaveValue("");
@@ -56,7 +54,7 @@ test.describe("check-in", () => {
     await expect(page.getByText("1 reading saved")).toBeVisible();
 
     // Review: the history shows one recording with only body fat, and the note.
-    await biometricsTab(page, "Recordings").click();
+    await biometricsTab(page, "History").click();
     const recorded = page.getByRole("article").filter({ hasText: "Daily, partly" });
     await expect(recorded).toHaveCount(1);
     await expect(recorded).toContainText(/Body fat.*18\.5\s*%/);

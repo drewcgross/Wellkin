@@ -75,11 +75,17 @@ export function MeasureCard({ measure, latest, measures, prefs }: MeasureCardPro
             />
           ) : null}
         </div>
-        {/* Until its points load, neither: a trend could replace the way to its history. */}
+        {/* Until its points load, neither: a trend could replace the way to its history. A bare
+            chevron, named for a screen reader only. */}
         {!points.isSuccess || presentation === "trend" ? null : (
-          <span className="text-primary mt-auto inline-flex items-center gap-1 text-sm">
-            {text({ key: "modules.biometrics.overview.viewHistory" } satisfies BiometricsText)}
-            <ChevronRight aria-hidden className="size-4" />
+          <span className="text-primary mt-auto self-end">
+            <ChevronRight aria-hidden className="size-5" />
+            <span className="sr-only">
+              {text({
+                key: "modules.biometrics.overview.viewMeasurementHistory",
+                values: { measurement: text(measureName(measure)) },
+              } satisfies BiometricsText)}
+            </span>
           </span>
         )}
       </>
