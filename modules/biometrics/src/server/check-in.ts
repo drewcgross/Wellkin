@@ -13,9 +13,6 @@ export type CheckInRow = typeof checkIn.$inferSelect;
 
 export const CHECK_IN: SetKind<typeof checkIn> = { table: checkIn, what: "check-in" };
 
-/** A user has at most this many check-ins, so listing them needs no paging. */
-export const MAX_CHECK_INS = 50;
-
 /** Names a user's provided check-ins, so each has one id before and after it is stored. */
 const PROVIDED_NAMESPACE = "0b1d3c52-4f0a-4f5e-9d61-3a7c2a9e8b10";
 

@@ -1,14 +1,8 @@
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
-import {
-  CHECK_IN,
-  checkInFrom,
-  checkInOutput,
-  liveCheckIns,
-  MAX_CHECK_INS,
-  storeProvided,
-} from "./check-in.ts";
+import { MAX_CHECK_INS } from "../limits.ts";
+import { CHECK_IN, checkInFrom, checkInOutput, liveCheckIns, storeProvided } from "./check-in.ts";
 import { reorder } from "./measure-set.ts";
 
 /** `modules.biometrics.reorderCheckIns`, over the catalogue as configured for this deployment. */

@@ -171,6 +171,30 @@ export const RetrySameId = meta.story({
   },
 });
 
+// At the limit of custom measures a create says so; retrying would only fail again.
+export const TooMany = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api(() =>
+        failure("rule_violation", 422, { violations: [{ field: "id", rule: "too_many" }] }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "New measure" });
+    await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "Steps");
+    await userEvent.click(within(form).getByRole("button", { name: "Create measure" }));
+
+    const region = toastRegion();
+    await expect(
+      await within(region).findByText(
+        "You've reached the limit of 100 custom measures. Delete one to add another.",
+      ),
+    ).toBeVisible();
+    await expect(within(region).queryByRole("button", { name: "Retry" })).toBeNull();
+  },
+});
+
 // Editing renames and redescribes; how it is measured is shown but cannot change. Only changed
 // fields are sent, against the version shown.
 export const Edit = meta.story({

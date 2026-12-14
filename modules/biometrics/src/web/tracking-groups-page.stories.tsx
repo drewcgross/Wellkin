@@ -185,3 +185,40 @@ export const Edit = meta.story({
     ).toEqual(["Hips"]);
   },
 });
+
+// At the limit of tracking groups a create says so; retrying would only fail again.
+export const TooMany = meta.story({
+  args: { path: "/biometrics/tracking-groups/new" },
+  beforeEach: ({ msw }) => {
+    // Handlers listed first answer first: this create fails, the rest are the fake's.
+    msw.use(
+      http.post(`${API}/createTrackingGroup`, () =>
+        HttpResponse.json(
+          {
+            ok: false,
+            error: {
+              code: "rule_violation",
+              message: "Too many tracking groups",
+              details: { violations: [{ field: "id", rule: "too_many" }] },
+            },
+          },
+          { status: 422 },
+        ),
+      ),
+      ...api([]),
+    );
+  },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "New tracking group" });
+    await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "Heart");
+    await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
+
+    const region = within(document.body).getByRole("region", { name: /Notifications/ });
+    await expect(
+      await within(region).findByText(
+        "You've reached the limit of 50 tracking groups. Delete one to add another.",
+      ),
+    ).toBeVisible();
+    await expect(within(region).queryByRole("button", { name: "Retry" })).toBeNull();
+  },
+});

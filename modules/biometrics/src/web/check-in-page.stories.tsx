@@ -165,3 +165,38 @@ export const New = meta.story({
     ]);
   },
 });
+
+// At the limit of check-ins a create says so; retrying would only fail again.
+export const TooMany = meta.story({
+  args: { path: "/biometrics/check-ins/new" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(`${BIOMETRICS}/createCheckIn`, () =>
+        HttpResponse.json(
+          {
+            ok: false,
+            error: {
+              code: "rule_violation",
+              message: "Too many check-ins",
+              details: { violations: [{ field: "id", rule: "too_many" }] },
+            },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "New check-in" });
+    await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "After a run");
+    await userEvent.click(within(form).getByRole("button", { name: "Save check-in" }));
+
+    const region = toastRegion();
+    await expect(
+      await within(region).findByText(
+        "You've reached the limit of 50 check-ins. Delete one to add another.",
+      ),
+    ).toBeVisible();
+    await expect(within(region).queryByRole("button", { name: "Retry" })).toBeNull();
+  },
+});

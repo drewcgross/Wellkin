@@ -88,9 +88,6 @@ export function noSuchMeasure(paths: readonly (readonly (string | number)[])[]):
   });
 }
 
-/** A user makes at most this many custom measures, so reading all of theirs needs no paging. */
-export const MAX_CUSTOM_MEASURES = 100;
-
 /**
  * The user's custom measures among `ids` (all of them when omitted, at most
  * `MAX_CUSTOM_MEASURES`), oldest first, each as its current definition assesses it.

@@ -7,13 +7,13 @@ import {
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
+import { MAX_TRACKING_GROUPS, TOO_MANY } from "../limits.ts";
 import { nextPosition } from "./measure-set.ts";
 import { assertMembers } from "./members.ts";
 import { replayOrConflict, sameMembers } from "./replay.ts";
-import { MemberRule, TOO_MANY } from "./rules.ts";
+import { MemberRule } from "./rules.ts";
 import { trackingGroup } from "./schema.ts";
 import {
-  MAX_TRACKING_GROUPS,
   TRACKING_GROUP,
   trackingGroupFrom,
   trackingGroupMembers,

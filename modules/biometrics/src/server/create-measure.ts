@@ -9,6 +9,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { describeCustomMeasure, NO_READINGS } from "../custom-measure.ts";
 import { type CustomScale, normalizeScale } from "../custom-scale.ts";
+import { MAX_CUSTOM_MEASURES, TOO_MANY } from "../limits.ts";
 import {
   MEASURE_DESCRIPTION_MAX_LENGTH,
   MEASURE_NAME_MAX_LENGTH,
@@ -23,15 +24,9 @@ import {
   scaleFieldViolations,
 } from "./custom-definition.ts";
 import { customMeasureOutput } from "./measure-output.ts";
-import {
-  customMeasureFrom,
-  MAX_CUSTOM_MEASURES,
-  type MeasureRow,
-  ownMeasures,
-  presenceOf,
-} from "./measures.ts";
+import { customMeasureFrom, type MeasureRow, ownMeasures, presenceOf } from "./measures.ts";
 import { replayOrConflict } from "./replay.ts";
-import { TOO_MANY, tooMany } from "./rules.ts";
+import { tooMany } from "./rules.ts";
 import { measure, measureDefinition } from "./schema.ts";
 
 const input = z

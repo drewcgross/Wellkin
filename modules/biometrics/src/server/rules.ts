@@ -9,6 +9,7 @@ import {
 import { catalogueUnit, type ConfiguredMeasure, isScale, type Limits } from "../catalogue.ts";
 import { type CustomAssessment, customUnit } from "../custom-measure.ts";
 import { isRecordable } from "../derived.ts";
+import { TOO_MANY } from "../limits.ts";
 
 // The Biometrics rules a recording and its readings must keep (spec #21 "Rules", spec #51). Each
 // broken rule is reported on the input field it concerns, as a `rule_violation` the UI shows inline.
@@ -32,9 +33,6 @@ export const MemberRule = {
   UnknownMeasure: "unknown_measure",
 } as const;
 export type MemberRule = (typeof MemberRule)[keyof typeof MemberRule];
-
-/** The rule a create breaks, on `id`, when the user already keeps as many as they may. */
-export const TOO_MANY = "too_many";
 
 /** The rule_violation for a create when the user already keeps as many `what` as they may. */
 export function tooMany(what: string): CapabilityError {

@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
+import { MAX_TRACKING_GROUPS } from "../limits.ts";
 import { useSetCommand } from "./set-command.ts";
 
 export type TrackingGroup =
@@ -23,4 +24,15 @@ type TrackingGroupCommand =
 export const useTrackingGroupCommand = <C extends TrackingGroupCommand>(
   command: C,
   onDone?: (value: Capabilities[C]["output"]) => void,
-) => useSetCommand(TRACKING_GROUPS_KEY, command, onDone);
+) =>
+  useSetCommand(
+    {
+      listKey: TRACKING_GROUPS_KEY,
+      limitReached: {
+        key: "modules.biometrics.trackingGroups.tooMany",
+        values: { limit: String(MAX_TRACKING_GROUPS) },
+      },
+    },
+    command,
+    onDone,
+  );

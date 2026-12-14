@@ -115,6 +115,8 @@ export const biometricsMessages = {
   "modules.biometrics.trackingGroups.moveMemberDown": "Move {measure} down",
   "modules.biometrics.trackingGroups.save": "Save tracking group",
   "modules.biometrics.trackingGroups.saved": "Tracking group saved",
+  "modules.biometrics.trackingGroups.tooMany":
+    "You've reached the limit of {limit} tracking groups. Delete one to add another.",
   "modules.biometrics.trackingGroups.edit": "Edit",
   "modules.biometrics.trackingGroups.editNamed": "Edit {name}",
   "modules.biometrics.trackingGroups.moveUp": "Move {name} up",
@@ -244,6 +246,8 @@ export const biometricsMessages = {
   "modules.biometrics.customMeasure.changeRange": "Change range",
   "modules.biometrics.customMeasure.create": "Create measure",
   "modules.biometrics.customMeasure.created": "Measure created",
+  "modules.biometrics.customMeasure.tooMany":
+    "You've reached the limit of {limit} custom measures. Delete one to add another.",
   "modules.biometrics.customMeasure.save": "Save changes",
   "modules.biometrics.customMeasure.saved": "Measure updated",
   "modules.biometrics.customMeasure.nameRequired": "Enter a name.",
@@ -284,6 +288,8 @@ export const biometricsMessages = {
   "modules.biometrics.checkIns.moveMemberDown": "Move {measure} down",
   "modules.biometrics.checkIns.save": "Save check-in",
   "modules.biometrics.checkIns.saved": "Check-in saved",
+  "modules.biometrics.checkIns.tooMany":
+    "You've reached the limit of {limit} check-ins. Delete one to add another.",
   "modules.biometrics.checkIns.notFound": "This check-in no longer exists.",
   "modules.biometrics.checkIns.back": "All check-ins",
 } as const;

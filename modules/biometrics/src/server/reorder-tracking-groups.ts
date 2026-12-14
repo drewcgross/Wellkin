@@ -1,9 +1,9 @@
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
+import { MAX_TRACKING_GROUPS } from "../limits.ts";
 import { reorder } from "./measure-set.ts";
 import {
   liveTrackingGroups,
-  MAX_TRACKING_GROUPS,
   TRACKING_GROUP,
   trackingGroupFrom,
   trackingGroupOutput,

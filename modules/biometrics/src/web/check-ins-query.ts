@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
 import type { RenderText } from "@wellkin/core";
+import { MAX_CHECK_INS } from "../limits.ts";
 import { useSetCommand } from "./set-command.ts";
 
 export type CheckIn = Capabilities["modules.biometrics.listCheckIns"]["output"]["items"][number];
@@ -27,4 +28,15 @@ type CheckInCommand =
 export const useCheckInCommand = <C extends CheckInCommand>(
   command: C,
   onDone?: (value: Capabilities[C]["output"]) => void,
-) => useSetCommand(CHECK_INS_KEY, command, onDone);
+) =>
+  useSetCommand(
+    {
+      listKey: CHECK_INS_KEY,
+      limitReached: {
+        key: "modules.biometrics.checkIns.tooMany",
+        values: { limit: String(MAX_CHECK_INS) },
+      },
+    },
+    command,
+    onDone,
+  );

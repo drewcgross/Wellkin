@@ -15,9 +15,6 @@ export const TRACKING_GROUP: SetKind<typeof trackingGroup> = {
   what: "tracking group",
 };
 
-/** A user has at most this many tracking groups, so listing them needs no paging. */
-export const MAX_TRACKING_GROUPS = 50;
-
 export const trackingGroupOutput = z.object({
   id: z.string(),
   name: z.string().meta({ description: "The user's name for the tracking group." }),

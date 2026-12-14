@@ -17,8 +17,10 @@ import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { scaleChanges } from "../custom-scale.ts";
+import { MAX_CUSTOM_MEASURES } from "../limits.ts";
 import type { CustomMeasure } from "./display.ts";
 import { goalsUsingQuery } from "./goals-using-query.ts";
+import { limitReached } from "./limit-reached.ts";
 import {
   checkDraft,
   draftOf,
@@ -134,6 +136,14 @@ export function MeasureForm({ measure, onSaved }: MeasureFormProps) {
     },
     onError: (error, variables) => {
       const failure = error instanceof FailedResult ? error.failure : null;
+      if (limitReached(failure)) {
+        setPending(null);
+        toast.error({
+          key: "modules.biometrics.customMeasure.tooMany",
+          values: { limit: String(MAX_CUSTOM_MEASURES) },
+        } satisfies BiometricsText);
+        return;
+      }
       const fieldErrors = failure ? fieldErrorsFromFailure(failure, RULE_TEXT) : {};
       if (Object.keys(fieldErrors).length > 0) {
         setPending(null);

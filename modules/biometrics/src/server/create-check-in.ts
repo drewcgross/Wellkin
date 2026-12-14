@@ -7,6 +7,7 @@ import {
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
+import { MAX_CHECK_INS, TOO_MANY } from "../limits.ts";
 import {
   CHECK_IN,
   checkInFrom,
@@ -14,13 +15,12 @@ import {
   checkInName,
   checkInOutput,
   type CheckInRow,
-  MAX_CHECK_INS,
   storeProvided,
 } from "./check-in.ts";
 import { nextPosition } from "./measure-set.ts";
 import { assertMembers } from "./members.ts";
 import { replayOrConflict, sameMembers } from "./replay.ts";
-import { MemberRule, TOO_MANY } from "./rules.ts";
+import { MemberRule } from "./rules.ts";
 import { checkIn } from "./schema.ts";
 
 /** `modules.biometrics.createCheckIn`, over the catalogue as configured for this deployment. */
