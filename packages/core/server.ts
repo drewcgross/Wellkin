@@ -74,9 +74,13 @@ export {
 } from "./src/module/server-module.ts";
 export { migrateModules } from "./src/module/migrate-modules.ts";
 export type {
+  DeclaredMetric,
   MetricDeclaration,
+  MetricName,
   MetricValuesInput,
   MetricValuesOutput,
+  ScaleBounds,
+  ScaleMetricDeclaration,
 } from "./src/metric/metric.ts";
 export {
   assertWithinMetricCap,
@@ -84,5 +88,8 @@ export {
   MetricKind,
   metricValuesInput,
   metricValuesOutput,
+  scaleUnit,
   TOO_MANY_POINTS,
+  userMetricsInput,
+  userMetricsOutput,
 } from "./src/metric/metric.ts";

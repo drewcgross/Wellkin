@@ -30,6 +30,100 @@ describe("core.metrics.list", () => {
     });
   });
 
+  test("lists a module's metrics for the caller only, after its static ones", async () => {
+    const owner = await ctx.createUser();
+    const other = await ctx.createUser();
+    await ctx.dispatcher.invoke(
+      "modules.fixture.trackScale",
+      { measure: "left-shoulder", name: "Left shoulder discomfort", min: 0, max: 5 },
+      ctx.as.user(owner.id),
+    );
+
+    const owners = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(owner.id));
+    const others = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(other.id));
+
+    expect(owners).toMatchObject({
+      ok: true,
+      value: {
+        items: [
+          { id: "modules.fixture.weight", name: "Fixture weight" },
+          { id: "modules.fixture.left-shoulder", name: "Left shoulder discomfort" },
+        ],
+      },
+    });
+    expect(others).toMatchObject({
+      ok: true,
+      value: { items: [{ id: "modules.fixture.weight" }] },
+    });
+  });
+
+  test("lists a scale metric with its bounds and a unit naming them", async () => {
+    const user = await ctx.createUser();
+    await ctx.dispatcher.invoke(
+      "modules.fixture.trackScale",
+      { measure: "left-shoulder", name: "Left shoulder discomfort", min: 0, max: 5 },
+      ctx.as.user(user.id),
+    );
+
+    const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        items: [
+          { id: "modules.fixture.weight", dimension: "mass" },
+          {
+            id: "modules.fixture.left-shoulder",
+            name: "Left shoulder discomfort",
+            dimension: null,
+            canonicalUnit: "scale:0-5",
+            precision: { "scale:0-5": 1 },
+            limits: { min: { value: 0, unit: "scale:0-5" }, max: { value: 5, unit: "scale:0-5" } },
+            kind: "level",
+            values: "modules.fixture.metricValues",
+          },
+        ],
+      },
+    });
+  });
+
+  test("lists a scale metric under its new unit once its bounds change", async () => {
+    const user = await ctx.createUser();
+    const track = (max: number) =>
+      ctx.dispatcher.invoke(
+        "modules.fixture.trackScale",
+        { measure: "left-shoulder", name: "Left shoulder discomfort", min: 0, max },
+        ctx.as.user(user.id),
+      );
+    await track(5);
+    await track(10);
+
+    const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        items: [
+          { id: "modules.fixture.weight" },
+          { id: "modules.fixture.left-shoulder", canonicalUnit: "scale:0-10" },
+        ],
+      },
+    });
+  });
+
+  test("fails as internal when a module offers the user a metric that breaks the contract", async () => {
+    const user = await ctx.createUser();
+    await ctx.dispatcher.invoke(
+      "modules.fixture.trackScale",
+      { measure: "upside-down", name: "Upside down", min: 5, max: 0 },
+      ctx.as.user(user.id),
+    );
+
+    const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
+
+    expect(result).toMatchObject({ ok: false, error: { code: "internal" } });
+  });
+
   test("is empty when no module offers a metric", async () => {
     const user = await bare.createUser();
 

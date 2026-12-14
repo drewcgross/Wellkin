@@ -86,6 +86,46 @@ describe("modules.goals.getGoal", () => {
     expect(result).toMatchObject({ ok: true, value: { id, progress: { available: false } } });
   });
 
+  test("gets a goal whose metric is now a scale, its unit no longer the target's, with progress unavailable", async () => {
+    const user = await ctx.createUser();
+    const custom = {
+      id: "modules.scale.custom-shoulder",
+      name: { text: "Shoulder" },
+      values: "modules.scale.metricValues",
+    };
+    // Goals cannot yet set a target on a scale, so the goal is set while the metric is a quantity.
+    scale.declare(user.id, {
+      ...custom,
+      dimension: "percent",
+      canonicalUnit: "percent",
+      precision: { percent: 1 },
+      kind: "level",
+    });
+    const id = ctx.ids.next();
+    valueOf(
+      await ctx.dispatcher.invoke(
+        "modules.goals.createGoal",
+        {
+          id,
+          metricId: custom.id,
+          kind: "reach",
+          direction: "at_most",
+          target: { value: 20, unit: "percent" },
+          deadline: null,
+        },
+        ctx.as.user(user.id),
+      ),
+    );
+    scale.declare(user.id, { ...custom, scale: { min: 0, max: 10 } });
+
+    const result = await ctx.dispatcher.invoke(GET_GOAL, { id }, ctx.as.user(user.id));
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { id, target: { value: 20, unit: "percent" }, progress: { available: false } },
+    });
+  });
+
   test("rejects an id that is not a UUID as invalid_input", async () => {
     const user = await ctx.createUser();
 

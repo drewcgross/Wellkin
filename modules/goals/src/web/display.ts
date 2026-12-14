@@ -4,8 +4,17 @@ import { Dimension, dimensionOf, type QuantityDisplay, quantityDisplay } from "@
 export type Goal = Capabilities["modules.goals.getGoal"]["output"];
 export type Metric = Capabilities["core.metrics.list"]["output"]["items"][number];
 export type Point = Capabilities["modules.goals.goalValues"]["output"][number];
+/** A metric whose values are quantities of a dimension; a scale metric's dimension is null. */
+export type QuantityMetric = Metric & { dimension: Dimension };
 /** A metric as the New goal form offers it: with its latest value and active goal, if any. */
-export type GoalMetric = Metric & { latest: Point | null; activeGoalId: string | null };
+export type GoalMetric = QuantityMetric & { latest: Point | null; activeGoalId: string | null };
+
+/** Whether a goal can be set on `metric`: only a quantity's, until Goals takes scale targets. */
+export function isQuantityMetric<M extends Pick<Metric, "dimension">>(
+  metric: M,
+): metric is M & { dimension: Dimension } {
+  return metric.dimension !== null;
+}
 export type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 /**
@@ -15,7 +24,7 @@ export type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" 
  */
 export function goalDisplay(
   goal: Pick<Goal, "target">,
-  metric: Pick<GoalMetric, "dimension" | "precision"> | null,
+  metric: Pick<Metric, "dimension" | "precision"> | null,
   prefs: Pick<Prefs, "unitSystem">,
 ): QuantityDisplay {
   const dimension = metric?.dimension ?? dimensionOf(goal.target.unit) ?? Dimension.Percent;
