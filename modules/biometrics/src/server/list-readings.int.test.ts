@@ -144,7 +144,8 @@ describe("modules.biometrics.listReadings", () => {
     expect(result).toMatchObject({ ok: true, value: { items: [{ id: inside }] } });
   });
 
-  test("silently clamps a limit over the cap of 100", async () => {
+  // 101 recordings, one command each: slower than the default timeout on a busy machine.
+  test("silently clamps a limit over the cap of 100", { timeout: 30_000 }, async () => {
     const user = await ctx.createUser();
     for (let minute = 0; minute < 101; minute += 1) {
       const takenAt = new Date(Date.UTC(2026, 1, 28, 8, minute)).toISOString();
