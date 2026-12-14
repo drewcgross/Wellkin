@@ -16,6 +16,25 @@ export const biometricsWeb: WebModule = {
       }),
     },
     {
+      // These rank above `:measure`, so no measure may have the id `tracking-groups`.
+      path: "/biometrics/tracking-groups",
+      lazy: async () => ({
+        Component: (await import("./src/web/tracking-groups-page.tsx")).TrackingGroupsPage,
+      }),
+    },
+    {
+      path: "/biometrics/tracking-groups/new",
+      lazy: async () => ({
+        Component: (await import("./src/web/tracking-group-page.tsx")).TrackingGroupPage,
+      }),
+    },
+    {
+      path: "/biometrics/tracking-groups/:group/edit",
+      lazy: async () => ({
+        Component: (await import("./src/web/tracking-group-page.tsx")).TrackingGroupPage,
+      }),
+    },
+    {
       // Ranks above `:measure`, so no measure may have the id `recordings`.
       path: "/biometrics/recordings",
       lazy: async () => ({

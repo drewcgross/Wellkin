@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { History, Plus } from "lucide-react";
+import { History, Layers, Plus } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import type { Measure } from "./display.ts";
@@ -13,6 +13,7 @@ import { OverTime } from "./over-time.tsx";
 import { QuickLog } from "./quick-log.tsx";
 import { ReadingsByDay } from "./readings-by-day.tsx";
 import { prefsQuery } from "./readings-query.ts";
+import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -27,26 +28,28 @@ export function BiometricsPage() {
   const selected = useParams().measure;
   const client = useClient();
   const page = useQueries({
-    queries: [measuresQuery(client), prefsQuery(client)],
-    combine: ([measures, prefs]): PageQuery<{
+    queries: [measuresQuery(client), prefsQuery(client), trackingGroupsQuery(client)],
+    combine: ([measures, prefs, groups]): PageQuery<{
       measures: Measure[];
       prefs: NonNullable<typeof prefs.data>;
+      groups: TrackingGroup[];
     }> => {
-      const refetch = () => Promise.all([measures.refetch(), prefs.refetch()]);
-      if (measures.isSuccess && prefs.isSuccess) {
+      const all = [measures, prefs, groups];
+      const refetch = () => Promise.all(all.map((query) => query.refetch()));
+      if (measures.isSuccess && prefs.isSuccess && groups.isSuccess) {
         return {
           status: "success",
-          data: { measures: measures.data.items, prefs: prefs.data },
+          data: { measures: measures.data.items, prefs: prefs.data, groups: groups.data.items },
           refetch,
         };
       }
-      return { status: measures.isError || prefs.isError ? "error" : "pending", refetch };
+      return { status: all.some(({ isError }) => isError) ? "error" : "pending", refetch };
     },
   });
 
   return (
     <PageLoad query={page}>
-      {({ measures, prefs }) => {
+      {({ measures, prefs, groups }) => {
         const [first] = measures;
         if (selected === undefined && first) {
           return <Navigate to={`/biometrics/${first.id}`} replace />;
@@ -57,6 +60,13 @@ export function BiometricsPage() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <h1 className="text-3xl">{say({ key: "modules.biometrics.name" })}</h1>
               <div className="flex flex-wrap items-center gap-4">
+                <Link
+                  to="/biometrics/tracking-groups"
+                  className="inline-flex min-h-11 items-center gap-1"
+                >
+                  <Layers aria-hidden className="size-5" />
+                  {say({ key: "modules.biometrics.groups.title" })}
+                </Link>
                 <Link
                   to="/biometrics/recordings"
                   className="inline-flex min-h-11 items-center gap-1"
@@ -74,7 +84,7 @@ export function BiometricsPage() {
               </div>
             </div>
             <div className="flex flex-wrap items-start gap-8">
-              <MeasureCatalogue measures={measures} prefs={prefs} />
+              <MeasureCatalogue measures={measures} groups={groups} prefs={prefs} />
               {active && (
                 <section
                   aria-labelledby="measure-detail"

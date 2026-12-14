@@ -1,0 +1,187 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { coreCatalogue, createTextRenderer } from "@wellkin/core";
+import { TextProvider, Toaster, toast } from "@wellkin/core/web";
+import { HttpResponse, http, type HttpHandler } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { z } from "zod";
+import preview from "../../../../.storybook/preview.tsx";
+import { biometricsMessages } from "../../messages.ts";
+import { measureList, trackingGroupOf } from "../../seed.ts";
+import { TrackingGroupPage } from "./tracking-group-page.tsx";
+import { TrackingGroupsPage } from "./tracking-groups-page.tsx";
+
+const API = "/api/capabilities/modules/biometrics";
+
+const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
+
+type Group = ReturnType<typeof trackingGroupOf>;
+
+function RoutedPage({ path }: { path: string }) {
+  const router = createMemoryRouter(
+    [
+      { path: "/biometrics/tracking-groups", Component: TrackingGroupsPage },
+      { path: "/biometrics/tracking-groups/new", Component: TrackingGroupPage },
+      { path: "/biometrics/tracking-groups/:group/edit", Component: TrackingGroupPage },
+    ],
+    { initialEntries: [path] },
+  );
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <TextProvider render={renderText}>
+          <RouterProvider router={router} />
+          <Toaster />
+        </TextProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+const createBody = z.object({ id: z.string(), name: z.string(), members: z.array(z.string()) });
+const editBody = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  members: z.array(z.string()).optional(),
+});
+const idsBody = z.object({ ids: z.array(z.string()) });
+const deleteBody = z.object({ id: z.string() });
+
+/** A stateful fake of the tracking-group capabilities over `initial`. */
+function api(initial: Group[]): HttpHandler[] {
+  let groups = [...initial];
+  const bump = (group: Group): Group => ({ ...group, version: group.version + 1 });
+  return [
+    http.post(`${API}/listMeasures`, () => ok(measureList())),
+    http.post(`${API}/listTrackingGroups`, () => ok({ items: groups })),
+    http.post(`${API}/createTrackingGroup`, async ({ request }) => {
+      const { id, name, members } = createBody.parse(await request.json());
+      const created = trackingGroupOf(name.trim(), members, { id });
+      groups = [...groups, created];
+      return ok(created);
+    }),
+    http.post(`${API}/editTrackingGroup`, async ({ request }) => {
+      const { id, name, members } = editBody.parse(await request.json());
+      groups = groups.map((group) =>
+        group.id === id
+          ? bump({ ...group, name: name ?? group.name, members: members ?? group.members })
+          : group,
+      );
+      return ok(groups.find((group) => group.id === id));
+    }),
+    http.post(`${API}/reorderTrackingGroups`, async ({ request }) => {
+      const { ids } = idsBody.parse(await request.json());
+      groups = ids.flatMap((id) => groups.filter((group) => group.id === id));
+      return ok({ items: groups });
+    }),
+    http.post(`${API}/deleteTrackingGroup`, async ({ request }) => {
+      const { id } = deleteBody.parse(await request.json());
+      groups = groups.filter((group) => group.id !== id);
+      return ok({ id, version: 2 });
+    }),
+  ];
+}
+
+const MORNING = trackingGroupOf("Morning", ["resting-heart-rate", "weight"]);
+const SHAPE = trackingGroupOf("Shape", ["waist", "hips"]);
+
+const meta = preview.meta({
+  title: "Biometrics/Tracking groups",
+  component: RoutedPage,
+  beforeEach: () => () => toast.dismissAll(),
+});
+
+const groupNames = (canvas: ReturnType<typeof within>) =>
+  canvas.getAllByRole("heading", { level: 2 }).map((heading: HTMLElement) => heading.textContent);
+
+// Groups in the user's order with their members; moving one reorders, deleting asks first.
+export const List = meta.story({
+  args: { path: "/biometrics/tracking-groups" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([MORNING, SHAPE]));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { level: 2, name: "Morning" })).toBeVisible();
+    const members = canvas.getByRole("list", { name: "Measures in Morning" });
+    await expect(
+      within(members)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Resting heart rate", "Weight"]);
+    await expect(canvas.getByRole("button", { name: "Move Morning up" })).toBeDisabled();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Move Shape up" }));
+    await waitFor(() => expect(groupNames(canvas)).toEqual(["Shape", "Morning"]));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Delete Shape" }));
+    const dialog = within(document.body).getByRole("alertdialog", { name: "Delete Shape?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(groupNames(canvas)).toEqual(["Morning"]));
+  },
+});
+
+export const Empty = meta.story({
+  args: { path: "/biometrics/tracking-groups" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([]));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("You have no tracking groups yet.")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "New tracking group" })).toBeVisible();
+  },
+});
+
+// A new group needs a name; its members can be added and ordered before saving.
+export const Create = meta.story({
+  args: { path: "/biometrics/tracking-groups/new" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([]));
+  },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "New tracking group" });
+    await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
+    await expect(within(form).getByText("Enter a name")).toBeVisible();
+
+    await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "Heart");
+    const picker = within(form).getByRole("combobox", { name: "Add a measure" });
+    await userEvent.selectOptions(picker, "Weight");
+    await userEvent.click(within(form).getByRole("button", { name: "Add" }));
+    await userEvent.selectOptions(picker, "Resting heart rate");
+    await userEvent.click(within(form).getByRole("button", { name: "Add" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Move Resting heart rate up" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
+
+    await expect(await canvas.findByRole("heading", { level: 2, name: "Heart" })).toBeVisible();
+    const members = canvas.getByRole("list", { name: "Measures in Heart" });
+    await expect(
+      within(members)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Resting heart rate", "Weight"]);
+  },
+});
+
+// Editing starts from the group's name and members; removing one saves the rest.
+export const Edit = meta.story({
+  args: { path: `/biometrics/tracking-groups/${SHAPE.id}/edit` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([MORNING, SHAPE]));
+  },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "Edit tracking group" });
+    await expect(within(form).getByRole("textbox", { name: "Name" })).toHaveValue("Shape");
+    await userEvent.click(within(form).getByRole("button", { name: "Remove Waist" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
+
+    const members = await canvas.findByRole("list", { name: "Measures in Shape" });
+    await expect(
+      within(members)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Hips"]);
+  },
+});

@@ -15,6 +15,8 @@ type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"
 type Recording = Capabilities["modules.biometrics.recordReadings"]["output"];
 type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
 type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
+type TrackingGroup =
+  Capabilities["modules.biometrics.listTrackingGroups"]["output"]["items"][number];
 
 /**
  * What `listMeasures` returns for a deployment with `config`, to a user who has readings of
@@ -86,6 +88,22 @@ export function recordingOf(
     createdAt: first.createdAt,
     updatedAt: first.updatedAt,
     readings: [...readings],
+    ...overrides,
+  };
+}
+
+/** A tracking group as `listTrackingGroups` returns it, with a valid, distinct UUIDv7 id. */
+export function trackingGroupOf(
+  name: string,
+  members: readonly string[],
+  overrides: Partial<Omit<TrackingGroup, "name" | "members">> = {},
+): TrackingGroup {
+  fixtureCount += 1;
+  return {
+    id: `019ca8bb-b5c0-7000-9000-${fixtureCount.toString(16).padStart(12, "0")}`,
+    name,
+    members: [...members],
+    version: 1,
     ...overrides,
   };
 }

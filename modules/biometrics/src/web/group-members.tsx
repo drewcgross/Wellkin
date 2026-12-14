@@ -1,0 +1,125 @@
+import type { DescriptorOf } from "@wellkin/core";
+import { Button, useText } from "@wellkin/core/web";
+import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import type { BiometricsMessages } from "../../messages.ts";
+import type { Measure } from "./display.ts";
+
+type BiometricsText = DescriptorOf<BiometricsMessages>;
+
+export interface GroupMembersProps {
+  /** The measures the user can add: every measure they can see. */
+  measures: readonly Measure[];
+  /** The member measure ids, in order. */
+  members: readonly Measure["id"][];
+  onChange: (members: Measure["id"][]) => void;
+}
+
+/** A tracking group's members in order: each can move up or down or be removed, and any added. */
+export function GroupMembers({ measures, members, onChange }: GroupMembersProps) {
+  const text = useText();
+  const say = (descriptor: BiometricsText) => text(descriptor);
+  const id = useId();
+  const listed = members.flatMap((member) => measures.filter(({ id: known }) => known === member));
+  const available = measures.filter(({ id: measureId }) => !members.includes(measureId));
+  const [picked, setPicked] = useState<string>("");
+  const choice = available.find(({ id: measureId }) => measureId === picked) ?? available[0];
+  const pickerRef = useRef<HTMLSelectElement>(null);
+
+  const move = (index: number, by: -1 | 1) => {
+    const next = [...members];
+    const [moved] = next.splice(index, 1);
+    if (moved === undefined) return;
+    next.splice(index + by, 0, moved);
+    onChange(next);
+  };
+
+  return (
+    <fieldset aria-describedby={`${id}-hint`} className="flex flex-col gap-4">
+      <legend className="mb-1 text-lg font-semibold">
+        {say({ key: "modules.biometrics.groups.members" })}
+      </legend>
+      <p id={`${id}-hint`} className="text-text-muted text-sm">
+        {say({
+          key:
+            listed.length === 0
+              ? "modules.biometrics.groups.noMembers"
+              : "modules.biometrics.groups.membersHint",
+        })}
+      </p>
+      {listed.length > 0 && (
+        <ol className="flex flex-col gap-2">
+          {listed.map((measure, index) => {
+            const values = { measure: text({ key: measure.nameKey }) };
+            return (
+              <li key={measure.id} className="flex items-center gap-2">
+                <span className="min-w-40 flex-1">{values.measure}</span>
+                <Button
+                  variant="secondary"
+                  className="px-3"
+                  disabled={index === 0}
+                  aria-label={say({ key: "modules.biometrics.groups.moveMemberUp", values })}
+                  onClick={() => move(index, -1)}
+                >
+                  <ArrowUp aria-hidden className="size-5" />
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="px-3"
+                  disabled={index === listed.length - 1}
+                  aria-label={say({ key: "modules.biometrics.groups.moveMemberDown", values })}
+                  onClick={() => move(index, 1)}
+                >
+                  <ArrowDown aria-hidden className="size-5" />
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="px-3"
+                  aria-label={say({ key: "modules.biometrics.recording.remove", values })}
+                  onClick={() => {
+                    onChange(members.filter((member) => member !== measure.id));
+                    pickerRef.current?.focus();
+                  }}
+                >
+                  <X aria-hidden className="size-5" />
+                </Button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {choice && (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-add`} className="font-semibold">
+              {say({ key: "modules.biometrics.recording.addMeasure" })}
+            </label>
+            <select
+              id={`${id}-add`}
+              ref={pickerRef}
+              className="border-border-strong bg-surface text-text min-h-11 w-56 rounded-lg border px-3"
+              value={choice.id}
+              onChange={(event) => setPicked(event.target.value)}
+            >
+              {available.map((measure) => (
+                <option key={measure.id} value={measure.id}>
+                  {text({ key: measure.nameKey })}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setPicked("");
+              onChange([...members, choice.id]);
+            }}
+          >
+            <Plus aria-hidden className="size-5" />
+            {say({ key: "modules.biometrics.recording.add" })}
+          </Button>
+        </div>
+      )}
+    </fieldset>
+  );
+}

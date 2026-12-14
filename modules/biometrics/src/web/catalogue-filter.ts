@@ -9,6 +9,8 @@ export interface CatalogueFilter {
   category: Measure["category"] | typeof ANY;
   origin: Measure["origin"] | typeof ANY;
   withReadingsOnly: boolean;
+  /** A tracking group's id: only its members, in the group's order. */
+  group: string;
 }
 
 export const NO_FILTER: CatalogueFilter = {
@@ -16,13 +18,15 @@ export const NO_FILTER: CatalogueFilter = {
   category: ANY,
   origin: ANY,
   withReadingsOnly: false,
+  group: ANY,
 };
 
 export const isFiltered = (filter: CatalogueFilter) =>
   filter.search.trim() !== "" ||
   filter.category !== ANY ||
   filter.origin !== ANY ||
-  filter.withReadingsOnly;
+  filter.withReadingsOnly ||
+  filter.group !== ANY;
 
 // Case- and accent-insensitive, so "creme" finds "crème".
 const folded = (value: string) =>
@@ -37,14 +41,28 @@ export interface MeasureText {
   description: string;
 }
 
-/** The measures `filter` keeps, in their order. Search matches the name or the description. */
+/** The ids of a tracking group's members, in order. */
+export interface GroupMembers {
+  id: string;
+  members: readonly string[];
+}
+
+/**
+ * The measures `filter` keeps, in catalogue order, or in the group's order when it picks one of
+ * `groups`. Search matches the name or the description.
+ */
 export function filterMeasures(
   measures: readonly Measure[],
   filter: CatalogueFilter,
   textOf: (measure: Measure) => MeasureText,
+  groups: readonly GroupMembers[] = [],
 ): Measure[] {
   const words = folded(filter.search).split(/\s+/).filter(Boolean);
-  return measures.filter((measure) => {
+  const group = groups.find(({ id }) => id === filter.group);
+  const candidates = group
+    ? group.members.flatMap((member) => measures.filter(({ id }) => id === member))
+    : measures;
+  return candidates.filter((measure) => {
     if (filter.category !== ANY && measure.category !== filter.category) return false;
     if (filter.origin !== ANY && measure.origin !== filter.origin) return false;
     if (filter.withReadingsOnly && !measure.hasReadings) return false;
