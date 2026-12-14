@@ -99,11 +99,7 @@ export const biometricsMessages = {
   "modules.biometrics.trackingGroups.tooMany":
     "You've reached the limit of {limit} tracking groups. Delete one to add another.",
   "modules.biometrics.trackingGroups.edit": "Edit",
-  "modules.biometrics.trackingGroups.editNamed": "Edit {name}",
-  "modules.biometrics.trackingGroups.moveUp": "Move {name} up",
-  "modules.biometrics.trackingGroups.moveDown": "Move {name} down",
   "modules.biometrics.trackingGroups.delete": "Delete",
-  "modules.biometrics.trackingGroups.deleteNamed": "Delete {name}",
   "modules.biometrics.trackingGroups.deleteTitle": "Delete {name}?",
   "modules.biometrics.trackingGroups.deleteDescription":
     "Only the tracking group goes. Its measures, their readings and your check-ins stay as they are.",
@@ -236,11 +232,7 @@ export const biometricsMessages = {
   "modules.biometrics.checkIns.start": "Start",
   "modules.biometrics.checkIns.startNamed": "Start {name}",
   "modules.biometrics.checkIns.edit": "Edit",
-  "modules.biometrics.checkIns.editNamed": "Edit {name}",
-  "modules.biometrics.checkIns.moveUp": "Move {name} up",
-  "modules.biometrics.checkIns.moveDown": "Move {name} down",
   "modules.biometrics.checkIns.delete": "Delete",
-  "modules.biometrics.checkIns.deleteNamed": "Delete {name}",
   "modules.biometrics.checkIns.deleteTitle": "Delete {name}?",
   "modules.biometrics.checkIns.deleteDescription":
     "Recordings you made with it stay as they are. This can't be undone.",
