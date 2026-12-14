@@ -1,12 +1,16 @@
 import { fileURLToPath } from "node:url";
 import {
+  type DeclaredMetric,
   defineCapability,
   type MetricDeclaration,
   metricValuesInput,
   metricValuesOutput,
   type ServerModule,
+  scaleUnit,
+  userMetricsInput,
+  userMetricsOutput,
 } from "@wellkin/core/server";
-import { z } from "zod";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
 
 // Test only. Goals reads metrics through core's registry and other modules' capabilities, and
 // may not import another module (ADR 0001), so its tests stand a minimal metric-offering module
@@ -54,21 +58,30 @@ export interface ScaleModule {
   module: ServerModule;
   /** Stores a point of `metricId` for `userId`, in the metric's canonical unit. */
   record(userId: string, metricId: string, value: number, takenAt: string): void;
+  /** Offers `metric` to `userId` alone, as a custom measure; again with the same id replaces it. */
+  declare(userId: string, metric: DeclaredMetric): void;
 }
+
+const unitOf = (metric: DeclaredMetric) =>
+  "scale" in metric ? scaleUnit(metric.scale) : metric.canonicalUnit;
 
 const keyOf = (userId: string, metricId: string) => `${userId} ${metricId}`;
 
 export function createScaleModule(): ScaleModule {
   const points = new Map<string, Point[]>();
+  const declared = new Map<string, Map<string, DeclaredMetric>>();
 
   const metricValues = defineCapability({
     id: "modules.scale.metricValues",
     kind: "query",
     description: "Return the stand-in metric's points.",
-    input: metricValuesInput.extend({ metricId: z.enum(METRICS.map(({ id }) => id)) }),
+    input: metricValuesInput,
     output: metricValuesOutput,
     async handler(ctx, { metricId, from, to, last }) {
-      const unit = METRICS.find(({ id }) => id === metricId)?.canonicalUnit ?? "";
+      const metric =
+        METRICS.find(({ id }) => id === metricId) ?? declared.get(ctx.userId)?.get(metricId);
+      if (!metric) throw new CapabilityError(ErrorCode.NotFound, "No such metric", { metricId });
+      const unit = unitOf(metric);
       const inWindow = (points.get(keyOf(ctx.userId, metricId)) ?? [])
         .filter(
           ({ takenAt }) =>
@@ -81,14 +94,24 @@ export function createScaleModule(): ScaleModule {
     },
   });
 
+  const userMetrics = defineCapability({
+    id: "modules.scale.userMetrics",
+    kind: "query",
+    description: "Return the metrics declared for the caller alone.",
+    input: userMetricsInput,
+    output: userMetricsOutput,
+    handler: async (ctx) => ({ items: [...(declared.get(ctx.userId)?.values() ?? [])] }),
+  });
+
   return {
     module: {
       id: "scale",
       name: "modules.scale.name",
       schema: "mod_scale",
       migrations: fileURLToPath(new URL("./scale-migrations", import.meta.url)),
-      capabilities: [metricValues],
+      capabilities: [metricValues, userMetrics],
       metrics: METRICS,
+      userMetrics: userMetrics.id,
       messages: {
         "modules.scale.name": "Scale",
         "modules.scale.weight": "Weight",
@@ -102,6 +125,9 @@ export function createScaleModule(): ScaleModule {
         ...(points.get(key) ?? []),
         { takenAt: new Date(takenAt).toISOString(), value },
       ]);
+    },
+    declare(userId, metric) {
+      declared.set(userId, new Map(declared.get(userId)).set(metric.id, metric));
     },
   };
 }

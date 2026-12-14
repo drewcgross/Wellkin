@@ -16,4 +16,36 @@ describe("quantityDisplay", () => {
   test("falls back to a 0.1 step when the unit declares none", () => {
     expect(quantityDisplay({ dimension: "length", precision: {} }, "metric").step).toBe(0.1);
   });
+
+  test("shows a canonical Celsius temperature in Fahrenheit for an imperial user", () => {
+    const temperature = {
+      dimension: "temperature",
+      precision: { celsius: 0.1, fahrenheit: 0.1 },
+    } as const;
+    const display = quantityDisplay(temperature, "imperial");
+    expect(display.unit).toBe("fahrenheit");
+    expect(display.symbol).toBe("°F");
+    expect(display.convert({ value: 37, unit: "celsius" })).toBeCloseTo(98.6, 12);
+    expect(display.format({ value: 37, unit: "celsius" })).toBe("98.6°F");
+  });
+
+  test("shows a canonical Celsius temperature unchanged for a metric user", () => {
+    const temperature = {
+      dimension: "temperature",
+      precision: { celsius: 0.1, fahrenheit: 0.1 },
+    } as const;
+    const display = quantityDisplay(temperature, "metric");
+    expect(display.symbol).toBe("°C");
+    expect(display.convert({ value: 36.95, unit: "celsius" })).toBe(36.95);
+    expect(display.format({ value: 36.95, unit: "celsius" })).toBe("37.0°C");
+  });
+
+  test("shows a heart rate in bpm whatever the unit system", () => {
+    const heartRate = { dimension: "heart-rate", precision: { bpm: 1 } } as const;
+    for (const unitSystem of ["metric", "imperial"] as const) {
+      const display = quantityDisplay(heartRate, unitSystem);
+      expect(display.format({ value: 58, unit: "bpm" })).toBe("58 bpm");
+      expect(display.step).toBe(1);
+    }
+  });
 });

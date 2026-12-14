@@ -22,9 +22,9 @@ export const coreCatalogue = {
   "core.settings.title": "Settings",
   "core.settings.units": "Units",
   "core.settings.metric": "Metric",
-  "core.settings.metricUnits": "kg, cm",
+  "core.settings.metricUnits": "kg, cm, °C",
   "core.settings.imperial": "Imperial",
-  "core.settings.imperialUnits": "lb, in",
+  "core.settings.imperialUnits": "lb, in, °F",
   "core.settings.unitsNote":
     "Changes how values are shown and entered. Body fat is always %. Stored readings are never converted.",
   "core.settings.timeZone": "Time zone",

@@ -5,12 +5,12 @@ import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
-import { type Goal, type GoalMetric, goalDisplay, type Prefs } from "./display.ts";
+import { type Goal, goalDisplay, type Metric as ListedMetric, type Prefs } from "./display.ts";
 import { GoalRow, targetText } from "./goal-row.tsx";
 import { goalsQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
-type Metric = Pick<GoalMetric, "id" | "name" | "dimension" | "precision">;
+type Metric = Pick<ListedMetric, "id" | "name" | "dimension" | "precision">;
 
 interface GoalsPageData {
   active: Goal[];

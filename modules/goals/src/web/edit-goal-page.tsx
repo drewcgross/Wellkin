@@ -1,20 +1,19 @@
 import { useQueries } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
+import { useClient } from "@wellkin/client";
 import { type DescriptorOf, quantityDisplay } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import { Link, useParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { GoalState } from "../goal-terms.ts";
-import { type Goal, type Prefs } from "./display.ts";
+import { type Goal, isQuantityMetric, type Prefs, type QuantityMetric } from "./display.ts";
 import { EditGoalForm } from "./edit-goal-form.tsx";
 import { goalQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
-type Metric = Capabilities["core.metrics.list"]["output"]["items"][number];
 
 interface EditGoalData {
   goal: Goal;
-  metric: Metric | null;
+  metric: QuantityMetric | null;
   prefs: Prefs;
 }
 
@@ -31,9 +30,10 @@ export function EditGoalPage() {
       const all = [goal, metrics, prefs];
       const refetch = () => Promise.all(all.map((query) => query.refetch()));
       if (goal.isSuccess && metrics.isSuccess && prefs.isSuccess) {
-        const metric = metrics.data.items.find(
-          ({ id: metricId }) => metricId === goal.data.metricId,
-        );
+        // A goal is never on a scale metric, so its metric listed as one is not the goal's.
+        const metric = metrics.data.items
+          .filter(isQuantityMetric)
+          .find(({ id: metricId }) => metricId === goal.data.metricId);
         return {
           status: "success",
           data: { goal: goal.data, metric: metric ?? null, prefs: prefs.data },
