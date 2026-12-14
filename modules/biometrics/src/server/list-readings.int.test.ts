@@ -146,10 +146,12 @@ describe("modules.biometrics.listReadings", () => {
 
   test("silently clamps a limit over the cap of 100", async () => {
     const user = await ctx.createUser();
-    for (let minute = 0; minute < 101; minute += 1) {
-      const takenAt = new Date(Date.UTC(2026, 1, 28, 8, minute)).toISOString();
-      await log(user.id, "weight", 80, "kg", takenAt);
-    }
+    // Concurrently: 101 recordings one after another outlast the test timeout in the full run.
+    await Promise.all(
+      Array.from({ length: 101 }, (_, minute) =>
+        log(user.id, "weight", 80, "kg", new Date(Date.UTC(2026, 1, 28, 8, minute)).toISOString()),
+      ),
+    );
 
     const firstPage = await pageOf(user.id, { measure: "weight", limit: 100_000 });
     const rest = await list(user.id, { measure: "weight", cursor: firstPage.nextCursor });
