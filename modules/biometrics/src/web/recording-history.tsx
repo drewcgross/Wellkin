@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { type Capabilities, useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, formatTime, quantityDisplay } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { CircleAlert, LoaderCircle, Pencil } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { DefinitionLabel } from "./definition-label.tsx";
@@ -45,7 +45,9 @@ export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
         {say({ key: "modules.biometrics.recordings.title" })}
       </h2>
       {recordings.isSuccess && items.length === 0 && (
-        <p className="text-text-muted">{say({ key: "modules.biometrics.recordings.empty" })}</p>
+        <p className="border-border bg-surface text-text-muted rounded-xl border p-6">
+          {say({ key: "modules.biometrics.recordings.empty" })}
+        </p>
       )}
       <ul className="flex flex-col gap-3">
         {items.map((recording) => (
@@ -126,10 +128,10 @@ function RecordingSummary({ recording, measures, prefs, editRef, onEdit }: Recor
   return (
     <article
       aria-labelledby={`${id}-when`}
-      className="border-border flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4"
+      className="border-border bg-surface flex flex-col gap-3 rounded-xl border p-4 sm:p-5"
     >
-      <div className="flex min-w-0 flex-col gap-2">
-        <h3 id={`${id}-when`} className="text-text-strong font-bold tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h3 id={`${id}-when`} className="text-text-strong text-lg font-bold tabular-nums">
           {text({
             key: "modules.biometrics.recordings.when",
             values: {
@@ -138,28 +140,31 @@ function RecordingSummary({ recording, measures, prefs, editRef, onEdit }: Recor
             },
           } satisfies BiometricsText)}
         </h3>
-        <ul className="flex flex-wrap gap-x-6 gap-y-1">
-          {recording.readings.map((reading) => {
-            const measure = measures.get(reading.measure);
-            if (!measure) return null;
-            return (
-              <li key={reading.id} className="flex gap-2">
-                <span className="text-text-muted">{text(measureName(measure))}</span>
-                <span className="font-semibold tabular-nums">
-                  {quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
-                    reading.value,
-                  )}
-                </span>
-                <DefinitionLabel label={definitionLabel(measure, reading)} />
-              </li>
-            );
-          })}
-        </ul>
-        {recording.note !== null && <p className="text-text-muted">{recording.note}</p>}
+        <Button variant="secondary" ref={editRef} aria-describedby={`${id}-when`} onClick={onEdit}>
+          <Pencil aria-hidden className="size-4" />
+          {text({ key: "modules.biometrics.recordings.editAction" } satisfies BiometricsText)}
+        </Button>
       </div>
-      <Button variant="secondary" ref={editRef} aria-describedby={`${id}-when`} onClick={onEdit}>
-        {text({ key: "modules.biometrics.recordings.editAction" } satisfies BiometricsText)}
-      </Button>
+      <ul className="flex flex-wrap gap-x-8 gap-y-3">
+        {recording.readings.map((reading) => {
+          const measure = measures.get(reading.measure);
+          if (!measure) return null;
+          return (
+            <li key={reading.id} className="flex min-w-0 flex-col">
+              <span className="text-text-muted text-sm">{text(measureName(measure))}</span>
+              <span className="text-text-strong text-xl font-bold tabular-nums">
+                {quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
+                  reading.value,
+                )}
+              </span>
+              <DefinitionLabel label={definitionLabel(measure, reading)} />
+            </li>
+          );
+        })}
+      </ul>
+      {recording.note !== null && (
+        <p className="text-text-muted border-border border-t pt-3 break-words">{recording.note}</p>
+      )}
     </article>
   );
 }
