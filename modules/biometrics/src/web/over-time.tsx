@@ -120,7 +120,7 @@ export function OverTimeChart({
       className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h3 id={titleId} className="text-lg font-semibold">
+        <h3 id={titleId} className="text-text-strong text-lg font-semibold">
           {say({ key: "modules.biometrics.overTime.title" })}
         </h3>
         <RangePicker value={range} onChange={setRange} />

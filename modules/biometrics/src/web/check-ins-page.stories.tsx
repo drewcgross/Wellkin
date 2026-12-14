@@ -6,6 +6,7 @@ import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { checkInOf, measureList, providedCheckIns } from "../../seed.ts";
 import { CheckInsPage } from "./check-ins-page.tsx";
@@ -83,6 +84,10 @@ export const Provided = meta.story({
     await expect(
       canvas.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(["Daily check-in", "Weekly check-in", "Recovery check-in"]);
+    // Headings are Evergreen, the strong-text token.
+    await expect(canvas.getByRole("heading", { level: 1 })).toHaveStyle({
+      color: tokenTextColour("text-text-strong"),
+    });
     const weeklyMeasures = canvas.getByRole("list", { name: "Measures in Weekly check-in" });
     await expect(
       within(weeklyMeasures)

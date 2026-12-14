@@ -44,7 +44,7 @@ export function ReadingsByDay({ measure, prefs }: ReadingsByDayProps) {
 
   return (
     <section aria-labelledby="readings-by-day" className="flex flex-col gap-4">
-      <h3 id="readings-by-day" ref={headingRef} tabIndex={-1} className="text-xl">
+      <h3 id="readings-by-day" ref={headingRef} tabIndex={-1} className="text-text-strong text-xl">
         {say({ key: "modules.biometrics.readings.title" })}
       </h3>
       {readings.isSuccess && days.length === 0 && (
@@ -55,7 +55,9 @@ export function ReadingsByDay({ measure, prefs }: ReadingsByDayProps) {
         if (!first) return null;
         return (
           <div key={date} className="flex flex-col gap-2">
-            <h4 className="font-bold">{formatDate(new Date(first.takenAt), timeZone)}</h4>
+            <h4 className="text-text-strong font-bold">
+              {formatDate(new Date(first.takenAt), timeZone)}
+            </h4>
             <ul className="flex flex-col gap-1">
               {ofDay.map((reading) => (
                 <li key={reading.id}>

@@ -17,10 +17,16 @@
   --wk-surface: #ffffff;
   --wk-text: #20332f;
   --wk-text-muted: #60736f;
+  /* Evergreen: headings and other text that leads the page. */
+  --wk-text-strong: #163b38;
 
   --wk-primary: #247a65;
   --wk-primary-hover: #1e6654;
   --wk-on-primary: #ffffff;
+
+  /* Evergreen as a surface (brand panels, heroes). Pair with .surface-brand for its focus ring. */
+  --wk-brand-surface: #163b38;
+  --wk-on-brand-surface: #ffffff;
 
   /* Decorative only (cards, dividers, gridlines). Controls identified by their border use border-strong. */
   --wk-border: #dde5df;
@@ -62,9 +68,12 @@
   --color-surface: var(--wk-surface);
   --color-text: var(--wk-text);
   --color-text-muted: var(--wk-text-muted);
+  --color-text-strong: var(--wk-text-strong);
   --color-primary: var(--wk-primary);
   --color-primary-hover: var(--wk-primary-hover);
   --color-on-primary: var(--wk-on-primary);
+  --color-brand-surface: var(--wk-brand-surface);
+  --color-on-brand-surface: var(--wk-on-brand-surface);
   --color-border: var(--wk-border);
   --color-border-strong: var(--wk-border-strong);
   --color-focus: var(--wk-focus);

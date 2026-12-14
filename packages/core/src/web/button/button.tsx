@@ -3,7 +3,8 @@ import type { ComponentProps } from "react";
 import { cn } from "../cn.ts";
 
 // min-h-11/min-w-11: Wellkin's 44px target baseline (spec #21), whatever the label length.
-const buttonVariants = cva(
+/** Shared with ButtonLink, so a link styled as a button matches the button exactly. */
+export const buttonVariants = cva(
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold disabled:cursor-not-allowed",
   {
     variants: {

@@ -21,6 +21,18 @@ test("colour utilities resolve to the semantic --wk-* tokens", async () => {
   expect(css).toContain("border-color: var(--wk-border-strong)");
 });
 
+test("Evergreen reaches components only through semantic utilities", async () => {
+  const css = await buildWithTheme([
+    "text-text-strong",
+    "bg-brand-surface",
+    "text-on-brand-surface",
+  ]);
+  expect(css).toContain("color: var(--wk-text-strong)");
+  expect(css).toContain("background-color: var(--wk-brand-surface)");
+  expect(css).toContain("color: var(--wk-on-brand-surface)");
+  expect(css).not.toMatch(/--(?:wk|color)-evergreen/);
+});
+
 test("the default Tailwind palette is wiped", async () => {
   const css = await buildWithTheme(["bg-white", "text-black", "bg-gray-500", "text-red-600"]);
   expect(css).not.toMatch(/\.(bg-white|text-black|bg-gray-500|text-red-600)\b/);
@@ -32,9 +44,12 @@ test.each([
   ["--wk-surface", "#ffffff"],
   ["--wk-text", "#20332f"],
   ["--wk-text-muted", "#60736f"],
+  ["--wk-text-strong", "#163b38"],
   ["--wk-primary", "#247a65"],
   ["--wk-primary-hover", "#1e6654"],
   ["--wk-on-primary", "#ffffff"],
+  ["--wk-brand-surface", "#163b38"],
+  ["--wk-on-brand-surface", "#ffffff"],
   ["--wk-border", "#dde5df"],
   ["--wk-border-strong", "#7e8f8a"],
   ["--wk-focus", "#247a65"],

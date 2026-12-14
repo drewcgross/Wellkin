@@ -129,7 +129,7 @@ function RecordingSummary({ recording, measures, prefs, editRef, onEdit }: Recor
       className="border-border flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4"
     >
       <div className="flex min-w-0 flex-col gap-2">
-        <h3 id={`${id}-when`} className="font-bold tabular-nums">
+        <h3 id={`${id}-when`} className="text-text-strong font-bold tabular-nums">
           {text({
             key: "modules.biometrics.recordings.when",
             values: {

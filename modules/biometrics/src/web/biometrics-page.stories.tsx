@@ -7,6 +7,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, metricPointsOf, readingOf, readingPage, recordingOf } from "../../seed.ts";
@@ -148,7 +149,9 @@ export const MeasureSelected = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
+    const title = await canvas.findByRole("heading", { level: 1, name: "Biometrics" });
+    // Headings are Evergreen, the strong-text token.
+    await expect(title).toHaveStyle({ color: tokenTextColour("text-text-strong") });
     const list = canvas.getByRole("navigation", { name: "Measures" });
     const links = within(list).getAllByRole("link");
     await expect(links).toHaveLength(measureList().items.length);
@@ -164,7 +167,9 @@ export const MeasureSelected = meta.story({
     await expect(within(list).getByRole("link", { name: "Waist" })).toBeVisible();
 
     const detail = canvas.getByRole("region", { name: "Body fat" });
-    await expect(within(detail).getByRole("heading", { level: 2 })).toHaveTextContent("Body fat");
+    const detailHeading = within(detail).getByRole("heading", { level: 2 });
+    await expect(detailHeading).toHaveTextContent("Body fat");
+    await expect(detailHeading).toHaveStyle({ color: tokenTextColour("text-text-strong") });
     // The latest value heads the detail and leads the readings list.
     await waitFor(() => expect(within(detail).getAllByText("22.5%")).toHaveLength(2));
     await expect(within(detail).getByText("Latest, Mar 1, 2026")).toBeVisible();

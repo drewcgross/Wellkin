@@ -67,7 +67,9 @@ export function DerivedDetail({
               : "modules.biometrics.derived.needsInputs",
           })}
         </p>
-        <h3 className="font-semibold">{say({ key: "modules.biometrics.derived.inputs" })}</h3>
+        <h3 className="text-text-strong font-semibold">
+          {say({ key: "modules.biometrics.derived.inputs" })}
+        </h3>
         <ul className="flex flex-col gap-1">
           {inputs.map((input) => (
             <li key={input.measure}>

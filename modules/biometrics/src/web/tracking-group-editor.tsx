@@ -86,7 +86,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
         submit();
       }}
     >
-      <h1 id={`${id}-title`} className="text-3xl">
+      <h1 id={`${id}-title`} className="text-text-strong text-3xl">
         {say({
           key: group
             ? "modules.biometrics.trackingGroups.editTitle"

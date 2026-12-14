@@ -43,7 +43,9 @@ export function RecordingsPage() {
             <ChevronLeft aria-hidden className="size-5" />
             {say({ key: "modules.biometrics.name" })}
           </Link>
-          <h1 className="text-3xl">{say({ key: "modules.biometrics.recordings.title" })}</h1>
+          <h1 className="text-text-strong text-3xl">
+            {say({ key: "modules.biometrics.recordings.title" })}
+          </h1>
           <RecordingHistory measures={measures} prefs={prefs} />
         </div>
       )}
