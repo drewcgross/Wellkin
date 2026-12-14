@@ -3,14 +3,14 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
 import { measureList, readingOf } from "../../seed.ts";
-import { ReadingsByDay } from "./readings-by-day.tsx";
+import { ReadingsTable } from "./readings-table.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
 
@@ -33,7 +33,7 @@ function Readings() {
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <ReadingsByDay measure={weight} prefs={prefs} />
+          <ReadingsTable measure={weight} prefs={prefs} />
           <Toaster />
         </TextProvider>
       </ClientProvider>
@@ -54,7 +54,7 @@ const editBody = z.looseObject({
 });
 
 /**
- * A fake Biometrics API over one stored reading: lists it, and records each edit and delete
+ * A fake Biometrics API over one stored reading: lists it, and records each edit
  * request, the reading's and its recording's. `editAnswer` overrides how edits are answered.
  */
 function fakeApi(stored: Reading, editAnswer?: () => Response) {
@@ -93,11 +93,6 @@ function fakeApi(stored: Reading, editAnswer?: () => Response) {
         readings: [current],
       });
     }),
-    http.post(`${API}/deleteReading`, async ({ request }) => {
-      requests.push(editBody.parse(await request.json()));
-      current = null;
-      return ok({ id: stored.id, version: stored.version + 1 });
-    }),
   ];
   return {
     handlers,
@@ -115,22 +110,25 @@ const stored = readingOf("weight", 81.64, "2026-02-28T02:15:00.000Z", {
 });
 
 const meta = preview.meta({
-  title: "Biometrics/Edit a reading",
+  title: "Biometrics/Correct a reading",
   component: Readings,
   beforeEach: () => () => toast.dismissAll(),
 });
 
 const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
 
+const actionsFor = (canvas: ReturnType<typeof within>, value: string) =>
+  canvas.findByRole("button", { name: new RegExp(`^Actions for ${value.replace(".", "\\.")} `) });
+
 async function openEditor(canvas: ReturnType<typeof within>) {
-  const reading = await canvas.findByRole("button", { name: /^81\.6 kg/ });
-  await userEvent.click(reading);
-  return canvas.findByRole("form", { name: "Edit reading" });
+  await userEvent.click(await actionsFor(canvas, "81.6 kg"));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Correct" }));
+  return canvas.findByRole("form", { name: "Correct reading" });
 }
 
 let api = fakeApi(stored);
 
-// Clicking a reading expands its form in place, filled with the reading in the user's unit and
+// Correct, from a reading's ⋯ menu, expands its form in place, filled with the reading in the user's unit and
 // timezone. Only changed fields are sent, against the version shown; the note is the recording's.
 export const EditNote = meta.story({
   beforeEach: ({ msw }) => {
@@ -151,13 +149,13 @@ export const EditNote = meta.story({
     await userEvent.type(note, "After the run");
     await userEvent.click(within(form).getByRole("button", { name: "Save" }));
 
-    await within(toastRegion()).findByText("Reading updated");
+    await within(toastRegion()).findByText("Reading corrected");
     await expect(api.requests).toEqual([
       { id: stored.recording.id, expectedVersion: 2, note: "After the run" },
     ]);
-    const reading = await canvas.findByRole("button", { name: /After the run/ });
-    await waitFor(() => expect(reading).toHaveFocus());
-    await expect(canvas.queryByRole("form", { name: "Edit reading" })).toBeNull();
+    await expect(await canvas.findByRole("cell", { name: "After the run" })).toBeVisible();
+    await waitFor(async () => expect(await actionsFor(canvas, "81.6 kg")).toHaveFocus());
+    await expect(canvas.queryByRole("form", { name: "Correct reading" })).toBeNull();
   },
 });
 
@@ -176,16 +174,16 @@ export const EditValueAndNote = meta.story({
     await userEvent.type(within(form).getByRole("textbox", { name: "Note (optional)" }), "!");
     await userEvent.click(within(form).getByRole("button", { name: "Save" }));
 
-    await within(toastRegion()).findByText("Reading updated");
+    await within(toastRegion()).findByText("Reading corrected");
     await expect(api.requests).toEqual([
       { id: stored.id, expectedVersion: 3, value: { value: 80.9, unit: "kg" } },
       { id: stored.recording.id, expectedVersion: 2, note: "Fasted!" },
     ]);
-    await expect(await canvas.findByRole("button", { name: /^80\.9 kg/ })).toBeVisible();
+    await expect(await actionsFor(canvas, "80.9 kg")).toBeVisible();
   },
 });
 
-// Esc cancels: nothing is sent, and focus returns to the reading.
+// Esc cancels: nothing is sent, and focus returns to the reading's ⋯ button.
 export const EscCancels = meta.story({
   beforeEach: ({ msw }) => {
     api = fakeApi(stored);
@@ -197,8 +195,8 @@ export const EscCancels = meta.story({
 
     await userEvent.keyboard("{Escape}");
 
-    await expect(canvas.queryByRole("form", { name: "Edit reading" })).toBeNull();
-    await expect(canvas.getByRole("button", { name: /^81\.6 kg/ })).toHaveFocus();
+    await expect(canvas.queryByRole("form", { name: "Correct reading" })).toBeNull();
+    await waitFor(async () => expect(await actionsFor(canvas, "81.6 kg")).toHaveFocus());
     await expect(api.requests).toEqual([]);
   },
 });
@@ -268,8 +266,8 @@ export const Conflict = meta.story({
     api.replace({ ...stored, note: "Changed elsewhere", version: 4 });
     await userEvent.click(within(region).getByRole("button", { name: "Reload" }));
 
-    await expect(await canvas.findByRole("button", { name: /Changed elsewhere/ })).toBeVisible();
-    await expect(canvas.queryByRole("form", { name: "Edit reading" })).toBeNull();
+    await expect(await canvas.findByRole("cell", { name: "Changed elsewhere" })).toBeVisible();
+    await expect(canvas.queryByRole("form", { name: "Correct reading" })).toBeNull();
   },
 });
 
@@ -290,50 +288,6 @@ export const SaveFailed = meta.story({
 
     await waitFor(() => expect(api.requests).toHaveLength(2));
     await expect(api.requests[1]).toEqual(api.requests[0]);
-    await expect(canvas.getByRole("form", { name: "Edit reading" })).toBeVisible();
-  },
-});
-
-// Delete asks first; once confirmed the reading is gone.
-export const Delete = meta.story({
-  beforeEach: ({ msw }) => {
-    api = fakeApi(stored);
-    msw.use(...api.handlers);
-  },
-  play: async ({ canvas }) => {
-    const form = await openEditor(canvas);
-    await userEvent.click(within(form).getByRole("button", { name: "Delete" }));
-
-    const dialog = await within(document.body).findByRole("alertdialog", {
-      name: "Delete this reading?",
-    });
-    await expect(dialog).toHaveTextContent("81.6 kg on Feb 28, 2026. This can't be undone.");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-
-    await within(toastRegion()).findByText("Reading deleted");
-    await expect(api.requests).toEqual([{ id: stored.id, expectedVersion: 3 }]);
-    await expect(await canvas.findByText("Readings you record appear here.")).toBeVisible();
-    await expect(canvas.getByRole("heading", { name: "Readings" })).toHaveFocus();
-  },
-});
-
-// Esc in the delete confirm closes only the confirm; the edit stays open.
-export const DeleteCancelled = meta.story({
-  beforeEach: ({ msw }) => {
-    api = fakeApi(stored);
-    msw.use(...api.handlers);
-  },
-  play: async ({ canvas }) => {
-    const form = await openEditor(canvas);
-    const trigger = within(form).getByRole("button", { name: "Delete" });
-    await userEvent.click(trigger);
-    await within(document.body).findByRole("alertdialog");
-
-    await userEvent.keyboard("{Escape}");
-
-    await waitFor(() => expect(within(document.body).queryByRole("alertdialog")).toBeNull());
-    await expect(canvas.getByRole("form", { name: "Edit reading" })).toBeVisible();
-    await waitFor(() => expect(trigger).toHaveFocus());
-    await expect(api.requests).toEqual([]);
+    await expect(canvas.getByRole("form", { name: "Correct reading" })).toBeVisible();
   },
 });

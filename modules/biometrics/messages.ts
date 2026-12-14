@@ -5,6 +5,7 @@ import { checkInsTabMessages } from "./src/check-ins-tab-messages.ts";
 import { measureCardMessages } from "./src/measure-card-messages.ts";
 import { measureDetailMessages } from "./src/measure-detail-messages.ts";
 import { measureMessages } from "./src/measure-messages.ts";
+import { readingsTableMessages } from "./src/readings-table-messages.ts";
 import { sheetMessages } from "./src/sheet-messages.ts";
 
 export const biometricsMessages = {
@@ -14,6 +15,7 @@ export const biometricsMessages = {
   ...measureDetailMessages,
   ...checkInsTabMessages,
   ...measureCardMessages,
+  ...readingsTableMessages,
   "modules.biometrics.name": "Biometrics",
   "modules.biometrics.measures": "Measures",
   "modules.biometrics.tabs.overview": "Overview",
@@ -126,18 +128,13 @@ export const biometricsMessages = {
   "modules.biometrics.overTime.failed": "Couldn't load the chart.",
   "modules.biometrics.readings.title": "Readings",
   "modules.biometrics.readings.empty": "Readings you record appear here.",
-  "modules.biometrics.readings.showEarlier": "Show earlier days",
   "modules.biometrics.readings.loadFailed": "Couldn't load readings. Your data is safe.",
-  "modules.biometrics.readings.edit": "Edit reading",
+  "modules.biometrics.readings.edit": "Correct reading",
   "modules.biometrics.edit.date": "Date",
   "modules.biometrics.edit.time": "Time",
   "modules.biometrics.edit.note": "Note (optional)",
   "modules.biometrics.edit.enterTime": "Enter a time.",
-  "modules.biometrics.edit.saved": "Reading updated",
-  "modules.biometrics.edit.delete": "Delete",
-  "modules.biometrics.edit.deleteTitle": "Delete this reading?",
-  "modules.biometrics.edit.deleteDescription": "{value} on {date}. This can't be undone.",
-  "modules.biometrics.edit.deleted": "Reading deleted",
+  "modules.biometrics.edit.saved": "Reading corrected",
   "modules.biometrics.recordings.title": "Recording history",
   "modules.biometrics.recordings.empty":
     "Readings you record appear here, grouped as you recorded them.",

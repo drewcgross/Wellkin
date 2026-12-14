@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { recordingSheet } from "./biometrics.ts";
+import { readingRows, recordingSheet } from "./biometrics.ts";
 
 // A user makes a bounded scale of their own, records it, sets a goal on it, then changes its
 // bounds. Readings keep the scale they were rated on, the chart says earlier readings exist, and
@@ -40,7 +40,7 @@ test.describe("custom scale", () => {
     await sheet.getByRole("button", { name: "Save 1 reading" }).click();
     await expect(sheet).toBeHidden();
     const readings = detail.getByRole("region", { name: "Readings" });
-    await expect(readings.getByRole("listitem")).toHaveText([/^4\b/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}4$/]);
 
     // A goal on the scale, in the scale's unit.
     await page.goto("/goals/new");
@@ -66,7 +66,7 @@ test.describe("custom scale", () => {
     await dialog.getByRole("button", { name: "Change range" }).click();
 
     // The earlier reading keeps its own scale and is labelled with it; the chart says so.
-    await expect(readings.getByRole("listitem")).toHaveText([/^4\s*Earlier scale, 0 to 5$/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}4\s*Earlier scale, 0 to 5$/]);
     await expect(
       detail
         .getByRole("region", { name: "Over time" })
@@ -80,9 +80,9 @@ test.describe("custom scale", () => {
     await sheet.getByRole("button", { name: "Save 1 reading" }).click();
     await expect(sheet).toBeHidden();
     // Two readings today, so each shows its time.
-    await expect(readings.getByRole("listitem")).toHaveText([
-      /^8\s*\d/,
-      /^4\s*Earlier scale, 0 to 5\s*\d/,
+    await expect(readingRows(readings)).toHaveText([
+      /\d\s[AP]M8$/,
+      /\d\s[AP]M4\s*Earlier scale, 0 to 5$/,
     ]);
     // Checked once the toast has faded in, so its contrast is measured at full opacity.
     await expect(

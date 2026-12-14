@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
@@ -107,5 +108,48 @@ export const TargetAndTextSize = meta.story({
         12,
       );
     }
+  },
+});
+
+// Opened by the caller rather than a trigger (from a menu item, say): closing it returns focus to
+// the element the caller names.
+function OpenedByCaller({ onConfirm }: { onConfirm: () => void }) {
+  const [open, setOpen] = useState(false);
+  const returnTo = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <Button variant="secondary" ref={returnTo}>
+        Reading actions
+      </Button>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Open
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        returnFocusTo={returnTo}
+        title={demo({ key: "demo.deleteReading.title" })}
+        description={demo({ key: "demo.deleteReading.body", values: { day: "12 Mar" } })}
+        confirmLabel={demo({ key: "demo.deleteReading.confirm" })}
+        onConfirm={onConfirm}
+      />
+    </>
+  );
+}
+
+export const Controlled = meta.story({
+  render: (args) => <OpenedByCaller onConfirm={args.onConfirm} />,
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+    await screen.findByRole("alertdialog", { name: "Delete this reading?" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(canvas.getByRole("button", { name: "Reading actions" })).toHaveFocus();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete reading" }));
+    await expect(args.onConfirm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(canvas.getByRole("button", { name: "Reading actions" })).toHaveFocus();
   },
 });

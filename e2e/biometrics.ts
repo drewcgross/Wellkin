@@ -53,3 +53,23 @@ export async function recordFromDetail(
   await sheet.getByRole("button", { name: "Save 1 reading" }).click();
   await expect(sheet).toBeHidden();
 }
+
+/**
+ * The reading rows (not the header row) of a measure's readings table. A row's text runs date
+ * (with its time on a day of several readings), value, then note.
+ */
+export const readingRows = (readings: Locator) =>
+  readings.getByRole("row").filter({ has: readings.page().getByRole("cell") });
+
+/** Chooses Correct or Remove from the ⋯ menu of the reading whose value is `value`. */
+export async function readingAction(
+  readings: Locator,
+  value: string,
+  action: "Correct" | "Remove",
+) {
+  await readings
+    .getByRole("button", { name: `Actions for ${value} on ` })
+    .first()
+    .click();
+  await readings.page().getByRole("menuitem", { name: action }).click();
+}

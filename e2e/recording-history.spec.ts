@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, recordFromDetail } from "./biometrics.ts";
+import { biometricsTab, readingRows, recordFromDetail } from "./biometrics.ts";
 
 // A recording is reviewed later in recording history and corrected there, and the correction shows
 // wherever the reading does. Other specs share Nova's data, so this one finds its recording by its
@@ -42,7 +42,7 @@ test.describe("recording history", () => {
       .getByRole("navigation", { name: "Measures" })
       .getByRole("link", { name: /^Waist(?!-)/ })
       .click();
-    await expect(readings.getByRole("listitem")).toHaveText([/^87\.5 cm\s*Reviewed$/]);
+    await expect(readingRows(readings)).toHaveText([/\d{4}87\.5 cm\s*Reviewed$/]);
 
     // Removing its only reading removes the recording.
     await biometricsTab(page, "Recordings").click();

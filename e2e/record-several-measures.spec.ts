@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, recordingSheet } from "./biometrics.ts";
+import { biometricsTab, readingRows, recordingSheet } from "./biometrics.ts";
 
 // Several measures recorded together as one recording, with one note; a blank value is not
 // recorded. (Other specs share Nova's measures, so this one asserts only on the values it records.)
@@ -39,15 +39,15 @@ test.describe("record several measures", () => {
       .click();
     const weight = page.getByRole("region", { name: "Weight" });
     const readings = weight.getByRole("region", { name: "Readings" });
-    await expect(readings.getByRole("listitem").first()).toContainText("77.7 kg");
-    await expect(readings.getByRole("listitem").first()).toContainText("After the run");
+    await expect(readingRows(readings).first()).toContainText("77.7 kg");
+    await expect(readingRows(readings).first()).toContainText("After the run");
 
     // The other value shares the recording's note.
     const measures = page.getByRole("navigation", { name: "Measures" });
     await expect(measures.getByRole("link", { name: /^Body fat/ })).toContainText("19.5%");
     await measures.getByRole("link", { name: /^Body fat/ }).click();
     const bodyFat = page.getByRole("region", { name: "Body fat" });
-    const first = bodyFat.getByRole("region", { name: "Readings" }).getByRole("listitem").first();
+    const first = readingRows(bodyFat.getByRole("region", { name: "Readings" })).first();
     await expect(first).toContainText("19.5%");
     await expect(first).toContainText("After the run");
   });

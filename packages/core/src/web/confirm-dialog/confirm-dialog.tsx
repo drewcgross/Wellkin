@@ -1,13 +1,28 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import { Button } from "../button/button.tsx";
 import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
 import { useText } from "../text/text.tsx";
 
-export interface ConfirmDialogProps {
+interface Triggered {
   /** The element that opens the dialog; it gets focus back when the dialog closes. */
   trigger: ReactElement;
+  open?: never;
+  onOpenChange?: never;
+  returnFocusTo?: never;
+}
+
+/** Opened by the caller, as from a menu item that is gone once the dialog shows. */
+interface Controlled {
+  trigger?: never;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Gets focus back when the dialog closes. */
+  returnFocusTo: RefObject<HTMLElement | null>;
+}
+
+export type ConfirmDialogProps = (Triggered | Controlled) & {
   title: TextDescriptor;
   description: TextDescriptor;
   confirmLabel: TextDescriptor;
@@ -18,16 +33,20 @@ export interface ConfirmDialogProps {
   confirmDisabled?: boolean | undefined;
   /** Extra content between the description and the actions, such as an optional note field. */
   children?: ReactNode;
-}
+};
 
 const CANCEL: DescriptorOf<typeof coreCatalogue> = { key: "core.actions.cancel" };
 
 /**
  * A modal confirm for a deliberate or destructive action. Focus starts on Cancel, Esc cancels,
- * Tab stays within the dialog while it is open, and focus returns to the trigger on close.
+ * Tab stays within the dialog while it is open, and focus returns to the trigger (or
+ * `returnFocusTo`) on close.
  */
 export function ConfirmDialog({
   trigger,
+  open,
+  onOpenChange,
+  returnFocusTo,
   title,
   description,
   confirmLabel,
@@ -38,11 +57,22 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const text = useText();
   return (
-    <AlertDialog.Root>
-      <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>
+    <AlertDialog.Root
+      {...(open === undefined
+        ? {}
+        : { open, onOpenChange: (next: boolean) => onOpenChange?.(next) })}
+    >
+      {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="bg-text/50 fixed inset-0" />
-        <AlertDialog.Content className="bg-surface text-text fixed top-1/2 left-1/2 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl p-6 shadow-lg">
+        <AlertDialog.Content
+          onCloseAutoFocus={(event) => {
+            if (!returnFocusTo) return;
+            event.preventDefault();
+            returnFocusTo.current?.focus();
+          }}
+          className="bg-surface text-text fixed top-1/2 left-1/2 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl p-6 shadow-lg"
+        >
           <AlertDialog.Title className="text-xl font-bold">{text(title)}</AlertDialog.Title>
           <AlertDialog.Description>{text(description)}</AlertDialog.Description>
           {children}
