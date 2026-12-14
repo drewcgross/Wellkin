@@ -141,6 +141,33 @@ export function readingOf(
   };
 }
 
+/**
+ * A reading of `measure` (any, custom ones included) as `listReadings` returns it, alone in its
+ * recording: under its current definition, or under `earlier`, a definition since replaced, with
+ * that definition's unit.
+ */
+export function readingUnder(
+  measure: Pick<MeasureList["items"][number], "id" | "definition" | "canonicalUnit">,
+  value: number,
+  takenAt: string,
+  earlier?: { definition: string; unit: string },
+): Reading {
+  fixtureCount += 1;
+  const id = `019ca8bb-b5c0-7000-8000-${fixtureCount.toString(16).padStart(12, "0")}`;
+  return {
+    id,
+    measure: measure.id,
+    definition: earlier?.definition ?? measure.definition,
+    recording: { id, version: 1 },
+    value: { value, unit: earlier?.unit ?? measure.canonicalUnit },
+    takenAt,
+    note: null,
+    version: 1,
+    createdAt: takenAt,
+    updatedAt: takenAt,
+  };
+}
+
 /** What `recordReadings` returns for a recording holding `readings`, with their time and note. */
 export function recordingOf(
   readings: readonly Reading[],

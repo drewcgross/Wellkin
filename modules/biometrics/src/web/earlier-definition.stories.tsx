@@ -1,0 +1,94 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ClientProvider, createClient } from "@wellkin/client";
+import { coreCatalogue, createTextRenderer, fixedClock } from "@wellkin/core";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
+import { HttpResponse, http } from "msw";
+import { expect, userEvent, within } from "storybook/test";
+import preview from "../../../../.storybook/preview.tsx";
+import { biometricsMessages } from "../../messages.ts";
+import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
+import { OverTime } from "./over-time.tsx";
+import { ReadingsByDay } from "./readings-by-day.tsx";
+
+// A custom scale whose bounds changed from 0–5 to 0–10 (spec #51, ADR 0007): the chart shows only
+// readings under the current definition and says earlier ones exist; the readings list labels
+// each earlier one with the scale it was rated on, and corrects it on that scale.
+
+const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
+const clock = fixedClock(new Date("2026-03-01T09:30:00Z"));
+const prefs = { unitSystem: "metric", timeZone: "Europe/London" } as const;
+
+const SHOULDER = customScaleOf(
+  "Shoulder discomfort",
+  { min: 0, max: 10, lowLabel: "None", highLabel: "Worst" },
+  { hasReadings: true, hasEarlierReadings: true },
+);
+const EARLIER = { definition: "019ca8bb-b5c0-7000-8000-0000000000e1", unit: "scale:0-5" };
+const current = [
+  readingUnder(SHOULDER, 7, "2026-02-26T08:00:00.000Z"),
+  readingUnder(SHOULDER, 6, "2026-02-28T08:00:00.000Z"),
+];
+const earlier = readingUnder(SHOULDER, 4, "2026-02-10T08:00:00.000Z", EARLIER);
+const newestFirst = [...current, earlier].toSorted((a, b) => b.takenAt.localeCompare(a.takenAt));
+
+function Detail() {
+  return (
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ClientProvider client={createClient()}>
+        <ClockProvider clock={clock}>
+          <TextProvider render={renderText}>
+            <div className="flex flex-col gap-6">
+              <OverTime measure={SHOULDER} prefs={prefs} />
+              <ReadingsByDay measure={SHOULDER} prefs={prefs} />
+            </div>
+          </TextProvider>
+        </ClockProvider>
+      </ClientProvider>
+    </QueryClientProvider>
+  );
+}
+
+const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+
+const meta = preview.meta({
+  title: "Biometrics/Earlier definition",
+  component: Detail,
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/capabilities/modules/biometrics/listReadings", () =>
+        ok(readingPage(...newestFirst)),
+      ),
+      // Only readings under the current definition are the measure's values.
+      http.post("/api/capabilities/modules/biometrics/metricValues", () =>
+        ok(metricPointsOf(...current)),
+      ),
+    );
+  },
+});
+
+export const Default = meta.story({
+  play: async ({ canvas }) => {
+    const chart = await canvas.findByRole("region", { name: "Over time" });
+    await expect(
+      await within(chart).findByText(/Readings from before this measure's definition changed/),
+    ).toBeVisible();
+
+    const readings = await canvas.findByRole("region", { name: "Readings" });
+    const label = await within(readings).findByText("Earlier scale, 0 to 5");
+    await expect(label).toBeVisible();
+    await expect(within(readings).getAllByText(/Earlier scale/)).toHaveLength(1);
+
+    // An earlier reading is corrected on the scale it was rated on.
+    const button = label.closest("button");
+    if (!button) throw new Error("The earlier reading opens its editor");
+    await userEvent.click(button);
+    const value = await within(readings).findByRole("textbox", { name: "Shoulder discomfort" });
+    await expect(value).toHaveValue("4");
+    await userEvent.clear(value);
+    await userEvent.type(value, "7");
+    await userEvent.click(within(readings).getByRole("button", { name: "Save" }));
+    await expect(value).toHaveAccessibleDescription(/whole number from 0 to 5/);
+  },
+});

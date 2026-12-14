@@ -3,7 +3,8 @@ import { type Capabilities, useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate, quantityDisplay } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
-import { type Measure } from "./display.ts";
+import { DefinitionLabel } from "./definition-label.tsx";
+import { asAssessed, definitionLabel, type Measure } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
@@ -28,8 +29,11 @@ export function LatestReading({ measure, prefs }: LatestProps) {
   return (
     <div className="flex flex-col gap-1">
       <p className="text-4xl font-bold tabular-nums">
-        {quantityDisplay(measure, prefs.unitSystem).format(latest.data.value)}
+        {quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem).format(
+          latest.data.value,
+        )}
       </p>
+      <DefinitionLabel label={definitionLabel(measure, latest.data)} />
       <p className="text-text-muted">
         {say({
           key: "modules.biometrics.latest",
@@ -47,7 +51,9 @@ export function LatestSummary({ measure, prefs }: LatestProps) {
   return (
     // Full-contrast text: muted text is too faint on the active item's tint.
     <span className="text-text text-sm tabular-nums">
-      {quantityDisplay(measure, prefs.unitSystem).format(latest.data.value)}
+      {quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem).format(
+        latest.data.value,
+      )}
       {" · "}
       {formatDate(new Date(latest.data.takenAt), prefs.timeZone)}
     </span>
