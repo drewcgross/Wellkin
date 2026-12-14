@@ -32,8 +32,6 @@ const NOW = new Date("2026-03-01T09:30:00Z");
 const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", dateStyle: "medium" }).format(new Date(iso));
 
 type Reading = ReturnType<typeof readingOf>;
 
@@ -120,7 +118,10 @@ export const Default = meta.story({
   beforeEach: ({ msw }) => msw.use(...api(metric, readings)),
   play: async ({ canvas, canvasElement }) => {
     const [weight, bodyFat, waist] = await rowsIn(canvas);
-    await expect(weight).toHaveTextContent(`Weight81.6 kg · ${dateOf(daysAgo(2))}`);
+    await expect(weight).toHaveTextContent(
+      // This year's date drops the year; last year's keeps it.
+      "Weight81.6 kg · Feb 27",
+    );
     await expect(weight).toHaveAttribute("href", "/biometrics/measures/weight");
     await expect(
       weight?.querySelector("svg polyline")?.getAttribute("points")?.split(" "),
@@ -130,7 +131,7 @@ export const Default = meta.story({
     // Logged, but not in the last 90 days: the latest value still shows, with no sparkline and
     // never "Not recorded yet", which is only for a measure never recorded.
     await expect(waist).toHaveTextContent(
-      `Waist90.0 cm · ${dateOf(daysAgo(200))}No readings in the last 90 days`,
+      "Waist90.0 cm · Aug 13, 2025No readings in the last 90 days",
     );
     // The only chart is weight's; it is hidden from assistive technology.
     await expect(canvasElement.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(1);

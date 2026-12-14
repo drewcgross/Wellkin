@@ -12,7 +12,7 @@ import { measureList, readingPage, trackingGroupOf } from "../../seed.ts";
 import { MeasuresPage } from "./measures-page.tsx";
 
 const openFilters = (catalogue: HTMLElement) =>
-  userEvent.click(within(catalogue).getByRole("button", { name: /^Filters/ }));
+  userEvent.click(within(catalogue).getByRole("button", { name: "Filters" }));
 
 const API = "/api/capabilities";
 
@@ -60,7 +60,7 @@ const meta = preview.meta({
 export const OpenedFromATrackingGroup = meta.story({
   args: { path: `/biometrics/measures?trackingGroup=${SHAPE.id}` },
   play: async ({ canvas }) => {
-    const catalogue = await canvas.findByRole("navigation", { name: "Measures" });
+    const catalogue = await canvas.findByRole("navigation", { name: "Measurements" });
     await expect(await within(catalogue).findByRole("link", { name: "Hips" })).toHaveAttribute(
       "aria-current",
       "page",
@@ -80,7 +80,7 @@ export const OpenedFromATrackingGroup = meta.story({
 export const TrackingGroupGone = meta.story({
   args: { path: "/biometrics/measures?trackingGroup=019ca8bb-b5c0-7000-9000-ffffffffffff" },
   play: async ({ canvas }) => {
-    const catalogue = await canvas.findByRole("navigation", { name: "Measures" });
+    const catalogue = await canvas.findByRole("navigation", { name: "Measurements" });
     await expect(
       await within(catalogue).findByRole("link", { name: "Weight" }),
     ).not.toHaveAttribute("aria-current");

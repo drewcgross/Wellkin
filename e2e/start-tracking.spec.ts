@@ -20,7 +20,7 @@ test.describe("start tracking", () => {
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     const catalogue = await catalogueOfAll(page);
-    const search = catalogue.getByRole("searchbox", { name: "Search measures" });
+    const search = catalogue.getByRole("searchbox", { name: "Find a measurement" });
     const recorded = catalogue.getByRole("button", { name: "Recorded" });
     const forearm = catalogue.getByRole("link", { name: /^Forearm/ });
 
@@ -28,7 +28,7 @@ test.describe("start tracking", () => {
     await search.fill("circumference");
     await openFilters(catalogue);
     await catalogue.getByRole("combobox", { name: "Category" }).selectOption("Body circumference");
-    await expect(catalogue.getByRole("status")).toHaveText("8 measures");
+    await expect(catalogue.getByRole("status")).toHaveText("8 measurements");
     await recorded.click();
     await expect(forearm).toHaveCount(0);
     await expectNoAxeViolations(page);
@@ -36,8 +36,8 @@ test.describe("start tracking", () => {
 
     // Among recorded measures, forearm is not found; the catalogue offers to search them all.
     await search.fill("forearm");
-    await expect(catalogue.getByText("None of your recorded measures match.")).toBeVisible();
-    await catalogue.getByRole("button", { name: "Search all measures" }).click();
+    await expect(catalogue.getByText("None of your recorded measurements match.")).toBeVisible();
+    await catalogue.getByRole("button", { name: "Search all measurements" }).click();
     await forearm.click();
     const detail = page.getByRole("region", { name: "Forearm" });
     await expect(detail.getByText("The circumference of your forearm.")).toBeVisible();
@@ -46,7 +46,8 @@ test.describe("start tracking", () => {
     await recordFromDetail(page, "Forearm", "28.5");
 
     await expect(latestValue(detail)).toHaveText("28.5 cm");
-    await expect(latestDate(detail)).toHaveText(/^\w{3} \d{1,2}, \d{4}$/);
+    // Taken today, so in the current year: its date is written without one.
+    await expect(latestDate(detail)).toHaveText(/^\w{3} \d{1,2}$/);
     // The catalogue now lists it as recorded, with the same value.
     await recorded.click();
     await expect(forearm).toHaveText("Forearm28.5 cm");

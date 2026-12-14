@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -32,7 +32,7 @@ const NOW = new Date("2026-03-01T09:30:00Z");
 const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), TIME_ZONE, NOW);
 
 type Reading = ReturnType<typeof readingOf>;
 
@@ -123,7 +123,7 @@ export const Default = meta.story({
     await expect(takenBox.left).toBeGreaterThan(labelBox.right);
     await expect(Math.abs(takenBox.top - labelBox.top)).toBeLessThan(8);
     await expect(value?.getBoundingClientRect().top).toBeGreaterThanOrEqual(labelBox.bottom);
-    const card = await canvas.findByRole("region", { name: "Over time" });
+    const card = await canvas.findByRole("region", { name: "Weight over time" });
     await expect(within(card).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
     await expect(
       await canvas.findByText(`\u22121.8 kg since ${dateOf(recent[0]?.takenAt ?? "")}`),
@@ -243,7 +243,7 @@ export const NeverLogged = meta.story({
     await expect(
       await canvas.findByText("Record a reading to start seeing it over time."),
     ).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+    await expect(canvas.queryByRole("region", { name: "Weight over time" })).toBeNull();
     await expect(canvas.queryByRole("group", { name: "Range" })).toBeNull();
   },
 });

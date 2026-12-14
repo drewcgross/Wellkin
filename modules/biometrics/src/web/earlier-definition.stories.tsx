@@ -71,9 +71,9 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas }) => {
-    const chart = await canvas.findByRole("region", { name: "Over time" });
+    const chart = await canvas.findByRole("region", { name: "Shoulder discomfort over time" });
     await expect(
-      await within(chart).findByText(/Readings from before this measure's definition changed/),
+      await within(chart).findByText(/Readings from before this measurement's definition changed/),
     ).toBeVisible();
 
     const readings = await canvas.findByRole("region", { name: "Readings" });

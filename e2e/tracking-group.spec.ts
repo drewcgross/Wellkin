@@ -35,18 +35,18 @@ test.describe("tracking group", () => {
 
     await groupMainAction(page, name, "View measurements").click();
     await expect(biometricsTab(page, "Measurements")).toHaveAttribute("aria-current", "page");
-    const catalogue = page.getByRole("navigation", { name: "Measures" });
+    const catalogue = page.getByRole("navigation", { name: "Measurements" });
     await expect(catalogue.getByRole("link", { name: /^Waist/ })).toHaveAttribute(
       "aria-current",
       "page",
     );
-    await expect(catalogue.getByRole("status")).toHaveText("3 measures");
+    await expect(catalogue.getByRole("status")).toHaveText("3 measurements");
     await expect(catalogue.getByRole("heading", { level: 2 })).toHaveText([name]);
     const listed = catalogue.getByRole("listitem").getByRole("link");
     await expect(listed).toHaveText([/^Waist/, /^Hips/, /^Resting heart rate/]);
 
     // Combines with the catalogue filters.
-    await catalogue.getByRole("searchbox", { name: "Search measures" }).fill("hips");
+    await catalogue.getByRole("searchbox", { name: "Find a measurement" }).fill("hips");
     await expect(listed).toHaveText([/^Hips/]);
     await expectNoAxeViolations(page);
   });

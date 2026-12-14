@@ -21,7 +21,7 @@ test.describe("expanded standard catalogue", () => {
     await recordFromDetail(page, "Systolic blood pressure", "118");
 
     await expect(latestValue(detail)).toHaveText("118 mmHg");
-    const chart = detail.getByRole("region", { name: "Over time" });
+    const chart = detail.getByRole("region", { name: "Systolic blood pressure over time" });
     await expect(chart.getByRole("definition").first()).toHaveText(/^118 mmHg on /);
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
@@ -48,7 +48,7 @@ test.describe("expanded standard catalogue", () => {
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     await page
-      .getByRole("navigation", { name: "Measures" })
+      .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Body temperature/ })
       .click();
     const detail = page.getByRole("region", { name: "Body temperature" });
@@ -56,7 +56,7 @@ test.describe("expanded standard catalogue", () => {
     await expect(latestDate(detail)).toBeVisible();
     await recordFromDetail(page, "Body temperature", "99.1");
 
-    await expect(latestValue(detail)).toHaveText("99.1 °F");
+    await expect(latestValue(detail)).toHaveText("99.1°F");
     await expectNoAxeViolations(page);
   });
 

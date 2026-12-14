@@ -26,7 +26,7 @@ test.describe("derived measure", () => {
     await expect(bmi.getByText("Height: no readings yet")).toBeVisible();
     await expect(bmi.getByText(/^Weight \d+\.\d kg$/)).toBeVisible();
     // Calculated, never recorded: no Record action.
-    await expect(bmi.getByRole("link", { name: "Record BMI" })).toHaveCount(0);
+    await expect(bmi.getByRole("link", { name: "Record reading" })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
     await measures.getByRole("link", { name: /^Height/ }).click();
@@ -35,12 +35,12 @@ test.describe("derived measure", () => {
     await recordFromDetail(page, "Height", "175");
 
     await measures.getByRole("link", { name: /^BMI/ }).click();
-    // The first match is the value; the chart axis labels follow.
-    await expect(bmi.getByText(/^\d+\.\d kg\/m²$/).first()).toBeVisible();
+    // BMI is shown bare, with no unit. The first match is the value; the chart axis labels follow.
+    await expect(bmi.getByText(/^\d+\.\d$/).first()).toBeVisible();
     await expect(bmi.getByText("Height 175.0 cm")).toBeVisible();
     await expect(bmi.getByText("Unavailable")).toHaveCount(0);
-    await expect(bmi.getByRole("region", { name: "Over time" })).toBeVisible();
-    await expect(measures.getByRole("link", { name: /^BMI/ })).toContainText("kg/m²");
+    await expect(bmi.getByRole("region", { name: "BMI over time" })).toBeVisible();
+    await expect(measures.getByRole("link", { name: /^BMI/ })).toHaveText(/^BMI\s*\d+\.\d$/);
     await expectNoAxeViolations(page);
 
     // Its Overview card lists the values it was calculated from.
@@ -59,9 +59,7 @@ test.describe("derived measure", () => {
     await page.getByRole("textbox", { name: "Target" }).fill("20");
     await page.getByRole("button", { name: "Set goal" }).click();
     await page.getByRole("link", { name: "BMI" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "At or below 20.0 kg/m²" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "At or below 20.0" })).toBeVisible();
     await expect(
       page.getByRole("list", { name: "Progress" }).getByRole("listitem", { name: "To go" }),
     ).toBeVisible();

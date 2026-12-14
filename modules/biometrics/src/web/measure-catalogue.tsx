@@ -30,7 +30,7 @@ export interface MeasureCatalogueProps {
 /**
  * The measure list as a compact catalogue browser in a panel: search by name and description,
  * always on show; Recorded or All; then each measure with its latest value; and, closing the list,
- * filters by category, origin and tracking group behind Filters, and New measure. All combine,
+ * filters by category, origin and tracking group behind Filters, and New measurement. All combine,
  * and search and filters clear together. A tracking group lists its members in the group's order.
  * Every measure is listed alike: nothing suggests one is recommended or expected.
  */
@@ -75,10 +75,7 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
     },
     {
       value: "all",
-      label: {
-        key: "modules.biometrics.catalogue.all",
-        values: { count: measures.length },
-      } satisfies BiometricsText,
+      label: { key: "modules.biometrics.catalogue.all" } satisfies BiometricsText,
     },
   ] as const;
   // Clearing keeps Recorded or All: that is which measures to browse, not a filter on them.
@@ -111,8 +108,9 @@ export function MeasureCatalogue({ measures, groups, prefs, initialGroup }: Meas
         />
         {clear}
       </div>
-      {/* "All" already says how many there are; the count is announced as the list changes. */}
-      <p role="status" className="sr-only">
+      {/* How many are listed: a label holds no count, so it is said here, and announced as the
+          list changes. */}
+      <p role="status" className="text-text-muted px-1 text-sm">
         {say({ key: "modules.biometrics.catalogue.count", values: { count: shown.length } })}
       </p>
       {shown.length === 0 ? (

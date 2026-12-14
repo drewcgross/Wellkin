@@ -29,7 +29,7 @@ test.describe("unit system change", () => {
     await expect(latestDate(detail)).toBeVisible();
     await recordFromDetail(page, "Weight", "81.6");
 
-    const chart = detail.getByRole("region", { name: "Over time" });
+    const chart = detail.getByRole("region", { name: "Weight over time" });
     // The one reading in range is its first, lowest and highest.
     await expect(chart.getByRole("definition")).toHaveText([
       /^81\.6 kg on /,

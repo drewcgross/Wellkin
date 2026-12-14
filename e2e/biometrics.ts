@@ -5,8 +5,8 @@ import { expect, type Locator, type Page } from "@playwright/test";
  * and specs share Nova's data, so whether Nova has any depends on which specs ran first.
  */
 export async function catalogueOfAll(page: Page) {
-  const catalogue = page.getByRole("navigation", { name: "Measures" });
-  await catalogue.getByRole("button", { name: /^All \d+$/ }).click();
+  const catalogue = page.getByRole("navigation", { name: "Measurements" });
+  await catalogue.getByRole("button", { name: "All", exact: true }).click();
   return catalogue;
 }
 
@@ -18,7 +18,14 @@ export async function openMeasure(page: Page, name: string) {
 
 /** Opens the catalogue's Filters, behind which sit category, origin and tracking group. */
 export const openFilters = (catalogue: Locator) =>
-  catalogue.getByRole("button", { name: /^Filters/ }).click();
+  catalogue.getByRole("button", { name: "Filters", exact: true }).click();
+
+/**
+ * A row of a readings list led by its date, then text matching `rest`. The date reads "Dec 14",
+ * with its year only when that is not the current year on the app's real clock ("Jan 15, 2026").
+ */
+export const dated = (rest: RegExp) =>
+  new RegExp(String.raw`^[A-Z][a-z]{2} \d{1,2}(?:, \d{4})?` + rest.source);
 
 /** A measure detail's headline row: "Latest reading", with the day it was taken across from it. */
 const latestRow = (detail: Locator) =>
@@ -29,7 +36,7 @@ export const latestDate = (detail: Locator) => latestRow(detail).locator("time")
 
 /**
  * A measure detail's headline value, under "Latest reading": its number and unit, set apart, read
- * as one ("81.6 kg", "99.1 °F").
+ * as one ("81.6 kg", "99.1°F").
  */
 export const latestValue = (detail: Locator) =>
   latestRow(detail).locator("xpath=following-sibling::p[1]");
@@ -54,7 +61,7 @@ export const groupMainAction = (page: Page, group: string, action: string) =>
 export const recordingSheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 
 /**
- * Records one value of the measure whose detail is showing, through its "Record <measure>" action
+ * Records one value of the measurement whose page is showing, through its "Record reading" action
  * and the recording sheet, and waits for the sheet to close.
  */
 export async function recordFromDetail(
@@ -63,7 +70,7 @@ export async function recordFromDetail(
   value: string,
   options: { note?: string; date?: string } = {},
 ) {
-  await page.getByRole("link", { name: `Record ${measure}`, exact: true }).click();
+  await page.getByRole("link", { name: "Record reading", exact: true }).click();
   const sheet = recordingSheet(page, measure);
   await sheet.getByRole("textbox", { name: measure, exact: true }).fill(value);
   if (options.note !== undefined) {
