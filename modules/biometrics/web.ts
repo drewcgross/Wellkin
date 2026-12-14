@@ -10,6 +10,12 @@ export const biometricsWeb: WebModule = {
   nav: { path: "/biometrics", icon: Activity, label: "modules.biometrics.name" },
   routes: [
     {
+      path: "/biometrics/record",
+      lazy: async () => ({
+        Component: (await import("./src/web/record-page.tsx")).RecordPage,
+      }),
+    },
+    {
       path: "/biometrics/:measure?",
       lazy: async () => ({
         Component: (await import("./src/web/biometrics-page.tsx")).BiometricsPage,

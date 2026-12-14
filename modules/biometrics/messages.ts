@@ -40,6 +40,17 @@ export const biometricsMessages = {
   "modules.biometrics.quickLog.outsideLimits": "Enter a value from {min} to {max}.",
   "modules.biometrics.quickLog.inFuture": "This time is in the future.",
   "modules.biometrics.quickLog.noteTooLong": "Keep the note to 500 characters or fewer.",
+  "modules.biometrics.record": "Record",
+  "modules.biometrics.recording.title": "New recording",
+  "modules.biometrics.recording.measures": "Measures",
+  "modules.biometrics.recording.hint": "Only the values you fill in are recorded.",
+  "modules.biometrics.recording.empty": "Add the measures you want to record.",
+  "modules.biometrics.recording.addMeasure": "Add a measure",
+  "modules.biometrics.recording.add": "Add",
+  "modules.biometrics.recording.remove": "Remove {measure}",
+  "modules.biometrics.recording.enterValue": "Enter at least one value.",
+  "modules.biometrics.recording.submit": "Save recording",
+  "modules.biometrics.recording.saved": "Recording saved",
 } as const;
 
 export type BiometricsMessages = typeof biometricsMessages;
