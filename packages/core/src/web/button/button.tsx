@@ -11,6 +11,9 @@ export const buttonVariants = cva(
       variant: {
         primary: "bg-primary text-on-primary hover:bg-primary-hover",
         secondary: "border-border-strong bg-surface text-text hover:bg-bg border",
+        // A lesser action inline with text ("Now · Change"): underlined, so it reads as actionable
+        // without a box, still with the 44px target.
+        link: "text-primary px-0 underline underline-offset-4",
       },
     },
     defaultVariants: { variant: "primary" },
