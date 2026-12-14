@@ -333,13 +333,25 @@ export function configuredMeasures(config: BiometricsConfig = {}): readonly Conf
 export const metricIdOf = (measureId: string) => `modules.biometrics.${measureId}`;
 
 /**
+ * Whether a measure comes from the catalogue or a user made it (ADR 0007): derived from whether the
+ * measure has an owner, never stored.
+ */
+export const MeasureOrigin = { Standard: "standard", Custom: "custom" } as const;
+export type MeasureOrigin = (typeof MeasureOrigin)[keyof typeof MeasureOrigin];
+
+/**
  * How `listMeasures` describes a measure, in the shape core lists metrics in: a quantity's
  * dimensioned values as canonical-unit quantities; a scale with no dimension, its unit
  * `scale:<min>-<max>`, its bounds as limits and its end labels.
  */
 export interface MeasureDescription {
   id: MeasureId;
+  origin: MeasureOrigin;
+  category: MeasureCategory;
   nameKey: string;
+  descriptionKey: string;
+  /** Whether the caller has a live reading of it, under any definition. */
+  hasReadings: boolean;
   dimension: Dimension | null;
   canonicalUnit: string;
   precision: Readonly<Record<string, number>>;
@@ -348,14 +360,24 @@ export interface MeasureDescription {
   scale: (ScaleBounds & { lowLabelKey: string | null; highLabelKey: string | null }) | null;
 }
 
-export function describeMeasure(entry: ConfiguredMeasure): MeasureDescription {
+export function describeMeasure(
+  entry: ConfiguredMeasure,
+  hasReadings: boolean,
+): MeasureDescription {
   const unit = catalogueUnit(entry);
   const inUnit = (value: number): Quantity => ({ value, unit });
+  const about = {
+    id: entry.id,
+    origin: MeasureOrigin.Standard,
+    category: entry.category,
+    nameKey: entry.nameKey,
+    descriptionKey: entry.descriptionKey,
+    hasReadings,
+  };
   if (isScale(entry)) {
     const { min, max } = entry.scale;
     return {
-      id: entry.id,
-      nameKey: entry.nameKey,
+      ...about,
       dimension: null,
       canonicalUnit: unit,
       precision: { [unit]: 1 },
@@ -365,8 +387,7 @@ export function describeMeasure(entry: ConfiguredMeasure): MeasureDescription {
     };
   }
   return {
-    id: entry.id,
-    nameKey: entry.nameKey,
+    ...about,
     dimension: entry.dimension,
     canonicalUnit: unit,
     precision: entry.precision,

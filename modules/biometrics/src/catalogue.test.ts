@@ -111,9 +111,13 @@ describe("the measure catalogue", () => {
     const pain = configuredMeasures().find(({ id }) => id === "pain");
     if (!pain) throw new Error("pain is in the catalogue");
     const unit = "scale:0-10";
-    expect(describeMeasure(pain)).toEqual({
+    expect(describeMeasure(pain, false)).toEqual({
       id: "pain",
+      origin: "standard",
+      category: "subjective",
       nameKey: "modules.biometrics.measure.pain",
+      descriptionKey: "modules.biometrics.measure.pain.description",
+      hasReadings: false,
       dimension: null,
       canonicalUnit: unit,
       precision: { [unit]: 1 },

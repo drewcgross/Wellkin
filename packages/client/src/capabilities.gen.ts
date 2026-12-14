@@ -179,13 +179,49 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** List the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category: for each, its id, the UI text key of its name, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. Values are in the canonical unit. */
+  /** Get one of the user's recordings by id, with its time, note and live readings (values in their definitions' canonical units), and the versions to pass back as `expectedVersion` when correcting it or its readings. Fails with not_found if there is no such recording or it was deleted. */
+  "modules.biometrics.getRecording": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      readings: {
+        id: string;
+        measure: string;
+        definition: string;
+        recording: {
+          id: string;
+          version: number;
+        };
+        value: {
+          value: number;
+          unit: string;
+        };
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+    };
+  };
+  /** List the measures the user can record: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category. For each: its id, origin, category, the UI text keys of its name and description, whether the user has any reading of it, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, and for a scale its bounds and end labels. Values are in the canonical unit. Listing a measure never means it is recommended. */
   "modules.biometrics.listMeasures": {
     input: Record<string, never>;
     output: {
       items: {
         id: "weight" | "height" | "neck" | "chest" | "waist" | "hips" | "upper-arm" | "forearm" | "thigh" | "calf" | "body-fat" | "muscle-mass" | "lean-body-mass" | "body-water" | "resting-heart-rate" | "systolic-blood-pressure" | "diastolic-blood-pressure" | "heart-rate-variability" | "resting-respiratory-rate" | "blood-oxygen-saturation" | "body-temperature" | "energy" | "fatigue" | "soreness" | "pain" | "perceived-stress";
+        origin: "standard" | "custom";
+        category: "general" | "body-circumference" | "body-composition" | "cardiovascular" | "respiratory" | "general-physiological" | "subjective";
         nameKey: string;
+        descriptionKey: string;
+        hasReadings: boolean;
         dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | null;
         canonicalUnit: string;
         precision: {
@@ -241,6 +277,44 @@ export interface Capabilities {
         version: number;
         createdAt: string;
         updatedAt: string;
+      }[];
+      nextCursor: string | null;
+    };
+  };
+  /** List the user's recordings, newest first (by when they were collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries its time, note and live readings, with values in their definitions' canonical units. Deleted recordings, and so those whose readings were all deleted, are excluded. Paged: pass `nextCursor` back as `cursor`. */
+  "modules.biometrics.listRecordings": {
+    input: {
+      from?: string;
+      to?: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+        readings: {
+          id: string;
+          measure: string;
+          definition: string;
+          recording: {
+            id: string;
+            version: number;
+          };
+          value: {
+            value: number;
+            unit: string;
+          };
+          takenAt: string;
+          note: string | null;
+          version: number;
+          createdAt: string;
+          updatedAt: string;
+        }[];
       }[];
       nextCursor: string | null;
     };
@@ -627,12 +701,20 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/getReading",
     kind: "query",
   },
+  "modules.biometrics.getRecording": {
+    path: "/api/capabilities/modules/biometrics/getRecording",
+    kind: "query",
+  },
   "modules.biometrics.listMeasures": {
     path: "/api/capabilities/modules/biometrics/listMeasures",
     kind: "query",
   },
   "modules.biometrics.listReadings": {
     path: "/api/capabilities/modules/biometrics/listReadings",
+    kind: "query",
+  },
+  "modules.biometrics.listRecordings": {
+    path: "/api/capabilities/modules/biometrics/listRecordings",
     kind: "query",
   },
   "modules.biometrics.metricValues": {
