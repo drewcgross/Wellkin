@@ -9,8 +9,6 @@ export const CHECK_INS_PATH = "/biometrics/check-ins";
 export const NEW_CHECK_IN_PATH = "/biometrics/check-ins/new";
 export const TRACKING_GROUPS_PATH = "/biometrics/tracking-groups";
 export const NEW_TRACKING_GROUP_PATH = "/biometrics/tracking-groups/new";
-/** Until the recording sheet arrives, Record opens the recording page. */
-export const RECORD_PATH = "/biometrics/record";
 
 /** A measure's detail in Measures. */
 export const measurePath = (measure: string) => `${MEASURES_PATH}/${measure}`;

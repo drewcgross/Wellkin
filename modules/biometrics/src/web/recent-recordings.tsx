@@ -5,8 +5,9 @@ import { ChevronRight, Plus } from "lucide-react";
 import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { asAssessed, type Measure, measureName } from "./display.ts";
-import { RECORD_PATH, RECORDINGS_PATH } from "./paths.ts";
+import { RECORDINGS_PATH } from "./paths.ts";
 import type { Recording } from "./recordings-query.ts";
+import { useSheetLink } from "./sheet-request.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
@@ -80,6 +81,7 @@ export function RecentRecordings({ recordings, measures, prefs }: RecentRecordin
 /** Before the first reading: where the recent recordings will be, an invitation to record one. */
 export function FirstReadingInvitation() {
   const text = useText();
+  const record = useSheetLink({ mode: "empty" });
   const say = (descriptor: BiometricsText) => text(descriptor);
   return (
     <section
@@ -92,7 +94,7 @@ export function FirstReadingInvitation() {
       <p className="text-text-muted">
         {say({ key: "modules.biometrics.overview.firstReadingIntro" })}
       </p>
-      <ButtonLink to={RECORD_PATH}>
+      <ButtonLink to={record}>
         <Plus aria-hidden className="size-5" />
         {say({ key: "modules.biometrics.overview.recordFirst" })}
       </ButtonLink>

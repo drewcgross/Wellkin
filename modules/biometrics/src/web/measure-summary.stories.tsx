@@ -213,7 +213,7 @@ export const NeverLogged = meta.story({
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("No readings yet")).toBeVisible();
     await expect(
-      canvas.getByText("Log a reading with Quick log to start seeing it over time."),
+      await canvas.findByText("Record a reading to start seeing it over time."),
     ).toBeVisible();
     await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
     await expect(canvas.queryByRole("group", { name: "Range" })).toBeNull();

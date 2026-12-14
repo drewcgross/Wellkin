@@ -4,13 +4,14 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, metricPointsOf, readingOf, readingPage, recordingOf } from "../../seed.ts";
+import { BiometricsLayout } from "./biometrics-layout.tsx";
 import { MeasuresPage } from "./measures-page.tsx";
 
 const API = "/api/capabilities";
@@ -35,8 +36,6 @@ const recordBody = z.object({
   ]),
 });
 
-const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
 const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
@@ -44,7 +43,13 @@ const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometri
 
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [{ path: "/biometrics/measures/:measure?", Component: MeasuresPage }],
+    [
+      {
+        path: "/biometrics",
+        Component: BiometricsLayout,
+        children: [{ path: "/biometrics/measures/:measure?", Component: MeasuresPage }],
+      },
+    ],
     { initialEntries: [path] },
   );
   return (
@@ -173,7 +178,10 @@ export const MeasureSelected = meta.story({
     // The latest value heads the detail and leads the readings list.
     await waitFor(() => expect(within(detail).getAllByText("22.5%")).toHaveLength(2));
     await expect(within(detail).getByText("Latest, Mar 1, 2026")).toBeVisible();
-    await expect(within(detail).getByRole("form", { name: "Quick log" })).toBeVisible();
+    await expect(within(detail).getByRole("link", { name: "Record Body fat" })).toHaveAttribute(
+      "href",
+      "/biometrics/measures/body-fat?record=body-fat",
+    );
   },
 });
 
@@ -189,21 +197,20 @@ export const OpensFirstMeasure = meta.story({
   },
 });
 
-// Before the first reading: no latest value, and the Quick log is ready in the user's unit.
+// Before the first reading: no latest value, and Record opens the sheet in the user's unit.
 export const NoReadings = meta.story({
   args: { path: "/biometrics/measures/waist" },
   beforeEach: ({ msw }) => {
     msw.use(...api(imperial));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("No readings yet")).toBeVisible();
-    const form = canvas.getByRole("form", { name: "Quick log" });
-    await expect(within(form).getByRole("textbox", { name: "Waist" })).toHaveValue("");
-    await expect(within(form).getByText("in")).toBeVisible();
-    await expect(
-      within(form).getByRole("checkbox", { name: "Now (set a different time)" }),
-    ).not.toBeChecked();
-    await expect(within(form).queryByLabelText("Date")).toBeNull();
+    const detail = await canvas.findByRole("region", { name: "Waist" });
+    await expect(await within(detail).findByText("No readings yet")).toBeVisible();
+    await userEvent.click(within(detail).getByRole("link", { name: "Record Waist" }));
+    const sheet = await screen.findByRole("dialog", { name: "Record Waist" });
+    const waist = await within(sheet).findByRole("textbox", { name: "Waist" });
+    await expect(waist).toHaveValue("");
+    await expect(within(sheet).getByText("in")).toBeVisible();
   },
 });
 
@@ -219,7 +226,7 @@ export const DetailActions = meta.story({
     await expect(within(detail).getByText("Your body weight.")).toBeVisible();
     await expect(within(detail).getByRole("link", { name: "Record Weight" })).toHaveAttribute(
       "href",
-      "/biometrics/record",
+      "/biometrics/measures/weight?record=weight",
     );
     await expect(within(detail).queryByRole("link", { name: "Edit" })).toBeNull();
 
@@ -230,186 +237,29 @@ export const DetailActions = meta.story({
   },
 });
 
-// Logging sends the value in the user's unit with a fresh id, and shows Saved only once the
-// server confirms; the new reading becomes the latest, in the detail and the list.
-export const LogAReading = meta.story({
+// Recorded from the detail, in the user's unit: the sheet closes on the detail, and the new
+// reading becomes the latest, in the detail and the list.
+export const RecordAReading = meta.story({
   args: { path: "/biometrics/measures/weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api(imperial, [readingOf("weight", 82, "2026-02-01T08:00:00.000Z")]));
   },
   play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Quick log" });
-    await expect(within(form).getByText("lb")).toBeVisible();
-    await userEvent.type(within(form).getByRole("textbox", { name: "Weight" }), "180.4");
-    await userEvent.type(within(form).getByRole("textbox", { name: "Note (optional)" }), "Fasted");
-    await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
+    await userEvent.click(await canvas.findByRole("link", { name: "Record Weight" }));
+    const sheet = await screen.findByRole("dialog", { name: "Record Weight" });
+    await userEvent.type(await within(sheet).findByRole("textbox", { name: "Weight" }), "180.4");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
 
-    await expect(await within(form).findByRole("button", { name: "Saving…" })).toBeDisabled();
-    await expect(await within(form).findByRole("button", { name: "Saved" })).toBeEnabled();
-    await expect(sent.recordReadings).toEqual([
-      {
-        id: expect.stringMatching(UUID_V7),
-        takenAt: expect.any(String),
-        note: "Fasted",
-        readings: [
-          {
-            id: expect.stringMatching(UUID_V7),
-            measure: "weight",
-            value: { value: 180.4, unit: "lb" },
-          },
-        ],
-      },
+    await expect(await within(sheet).findByRole("button", { name: "Saving…" })).toBeDisabled();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(sent.recordReadings).toMatchObject([
+      { readings: [{ measure: "weight", value: { value: 180.4, unit: "lb" } }] },
     ]);
-    const logged = await within(toastRegion()).findByText("Reading logged");
-    // The toast fades in; wait for it to settle.
-    await waitFor(() => expect(logged).toBeVisible());
-    await expect(within(form).getByRole("textbox", { name: "Weight" })).toHaveValue("");
-
+    await within(toastRegion()).findByText("1 reading saved");
     const detail = canvas.getByRole("region", { name: "Weight" });
     await waitFor(() => expect(within(detail).getAllByText("180.4 lb")).toHaveLength(2));
     const list = canvas.getByRole("navigation", { name: "Measures" });
     await expect(within(list).getByRole("link", { name: /^Weight/ })).toHaveTextContent("180.4 lb");
-  },
-});
-
-// A date with no time is taken at 12:00 in the user's timezone (UTC+5:45 here).
-export const BackdatedDateOnly = meta.story({
-  name: "Backdated, date only",
-  args: { path: "/biometrics/measures/weight" },
-  beforeEach: ({ msw }) => {
-    msw.use(...api(metric));
-  },
-  play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Quick log" });
-    await userEvent.type(within(form).getByRole("textbox", { name: "Weight" }), "81.6");
-    await userEvent.click(
-      within(form).getByRole("checkbox", { name: "Now (set a different time)" }),
-    );
-    await expect(within(form).getByRole("checkbox", { name: "Set date and time" })).toBeChecked();
-    await fireEvent.change(within(form).getByLabelText("Date"), {
-      target: { value: "2026-02-14" },
-    });
-    await expect(within(form).getByLabelText("Time (optional)")).toHaveValue("");
-    await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
-
-    await within(form).findByRole("button", { name: "Saved" });
-    await expect(sent.recordReadings).toMatchObject([{ takenAt: "2026-02-14T06:15:00.000Z" }]);
-  },
-});
-
-// A date and a time are read on the user's clock.
-export const BackdatedWithTime = meta.story({
-  name: "Backdated, date and time",
-  args: { path: "/biometrics/measures/weight" },
-  beforeEach: ({ msw }) => {
-    msw.use(...api(metric));
-  },
-  play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Quick log" });
-    await userEvent.type(within(form).getByRole("textbox", { name: "Weight" }), "81.6");
-    await userEvent.click(within(form).getByRole("checkbox"));
-    await fireEvent.change(within(form).getByLabelText("Date"), {
-      target: { value: "2026-02-14" },
-    });
-    await fireEvent.change(within(form).getByLabelText("Time (optional)"), {
-      target: { value: "07:30" },
-    });
-    await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
-
-    await within(form).findByRole("button", { name: "Saved" });
-    await expect(sent.recordReadings).toMatchObject([{ takenAt: "2026-02-14T01:45:00.000Z" }]);
-  },
-});
-
-// A value outside the limits is caught inline, with the limits in the user's units; nothing is
-// sent.
-export const OutsideLimits = meta.story({
-  args: { path: "/biometrics/measures/weight" },
-  beforeEach: ({ msw }) => {
-    msw.use(...api(imperial));
-  },
-  play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Quick log" });
-    const value = within(form).getByRole("textbox", { name: "Weight" });
-    await userEvent.type(value, "1000");
-    await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
-
-    await expect(value).toHaveAccessibleDescription("Enter a value from 44.1 lb to 881.8 lb.");
-    await expect(value).toHaveAttribute("aria-invalid", "true");
-    await expect(sent.recordReadings).toEqual([]);
-  },
-});
-
-// A rule the server enforces is shown inline on the field it concerns, never as a toast.
-export const ServerRuleViolation = meta.story({
-  args: { path: "/biometrics/measures/weight" },
-  beforeEach: ({ msw }) => {
-    msw.use(
-      ...api(metric, [], () =>
-        failure("rule_violation", 422, {
-          violations: [{ field: "takenAt", rule: "in_future" }],
-        }),
-      ),
-    );
-  },
-  play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Quick log" });
-    await userEvent.type(within(form).getByRole("textbox", { name: "Weight" }), "81.6");
-    await userEvent.click(within(form).getByRole("checkbox"));
-    await fireEvent.change(within(form).getByLabelText("Date"), {
-      target: { value: "2026-02-14" },
-    });
-    await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
-
-    await waitFor(() =>
-      expect(within(form).getByLabelText("Date")).toHaveAccessibleDescription(
-        "This time is in the future.",
-      ),
-    );
-    await expect(within(form).getByRole("button", { name: "Log reading" })).toBeEnabled();
-    await expect(within(document.body).queryByText(/Nothing was saved/)).toBeNull();
-  },
-});
-
-// A failed save raises a sticky toast; Retry resends the same recording, ids included.
-export const ErrorThenRetry = meta.story({
-  name: "Error + retry",
-  args: { path: "/biometrics/measures/weight" },
-  beforeEach: ({ msw }) => {
-    let attempts = 0;
-    // Handlers listed first win, so this answer to recordReadings replaces the fake's.
-    msw.use(
-      http.post(RECORD_READINGS, async ({ request }) => {
-        attempts += 1;
-        const sentBody = await request.json();
-        sent.recordReadings.push(sentBody);
-        const body = recordBody.parse(sentBody);
-        if (attempts === 1) return failure("internal", 500);
-        const [{ id }] = body.readings;
-        const reading = readingOf("weight", 81.6, body.takenAt, {
-          id,
-          recording: { id: body.id, version: 1 },
-        });
-        return ok(recordingOf([reading]), { outcome: "created" });
-      }),
-      ...api(metric),
-    );
-  },
-  play: async ({ canvas }) => {
-    const form = await canvas.findByRole("form", { name: "Quick log" });
-    await userEvent.type(within(form).getByRole("textbox", { name: "Weight" }), "81.6");
-    await userEvent.click(within(form).getByRole("button", { name: "Log reading" }));
-
-    const region = toastRegion();
-    await within(region).findByText("Something went wrong. Nothing was saved.");
-    await expect(within(form).getByRole("button", { name: "Log reading" })).toBeEnabled();
-    await expect(within(form).getByRole("textbox", { name: "Weight" })).toHaveValue("81.6");
-
-    await userEvent.click(within(region).getByRole("button", { name: "Retry" }));
-    await within(form).findByRole("button", { name: "Saved" });
-    const [first, retried] = sent.recordReadings;
-    await expect(sent.recordReadings).toHaveLength(2);
-    await expect(retried).toEqual(first);
   },
 });
 

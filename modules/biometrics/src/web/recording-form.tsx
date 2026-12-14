@@ -1,36 +1,17 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FailedResult, useClient, type Capabilities } from "@wellkin/client";
-import { type DescriptorOf, ErrorCode, newEntityId, plainDateIn } from "@wellkin/core";
-import {
-  Button,
-  errorToastText,
-  type FieldErrors,
-  fieldErrorsFromFailure,
-  FormField,
-  toast,
-  useClock,
-  useText,
-} from "@wellkin/core/web";
+import type { Capabilities } from "@wellkin/client";
+import { type DescriptorOf, plainDateIn } from "@wellkin/core";
+import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { CollectedAtFields } from "./collected-at-fields.tsx";
 import { isRecorded, type Measure } from "./display.ts";
-import { invalidateReadings } from "./readings-query.ts";
-import {
-  checkDraft,
-  type Draft,
-  emptyDraft,
-  onRecordingFields,
-  READINGS_FIELD,
-  type RecordInput,
-  recordingRuleMessages,
-} from "./recording-draft.ts";
+import { type Recording, useRecordReadings } from "./record-mutation.ts";
+import { type Draft, emptyDraft, READINGS_FIELD, type RecordInput } from "./recording-draft.ts";
 import { ReadingInputs } from "./reading-inputs.tsx";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Prefs = Capabilities["core.prefs.get"]["output"];
-export type Recording = Capabilities["modules.biometrics.recordReadings"]["output"];
 
 export interface RecordingFormProps {
   /** The form's heading: "New recording", or later a check-in's name. */
@@ -59,73 +40,23 @@ export function RecordingForm({
   const measures = catalogue.filter(isRecorded);
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
-  const client = useClient();
   const clock = useClock();
-  const queryClient = useQueryClient();
   const id = useId();
   const [draft, setDraft] = useState<Draft>(() =>
     emptyDraft(initial, plainDateIn(clock.now(), prefs.timeZone)),
   );
-  const [errors, setErrors] = useState<FieldErrors>({});
-  // The last recording sent without a confirmed outcome. Until the draft changes, sending again
-  // resends it as it was, ids and time included, so the server stores it at most once.
-  const [pending, setPending] = useState<RecordInput | null>(null);
-
-  const record = useMutation({
-    mutationFn: async (input: RecordInput) => {
-      const result = await client.invoke("modules.biometrics.recordReadings", input);
-      if (!result.ok) throw new FailedResult(result.error);
-      return result.value;
-    },
-    onSuccess: async (recording, input) => {
-      setPending(null);
+  const { errors, saving, submit, changed } = useRecordReadings({
+    measures,
+    prefs,
+    onRecorded: (recording, sent) => {
       toast.success({ key: "modules.biometrics.recording.saved" } satisfies BiometricsText);
-      await invalidateReadings(queryClient);
-      onRecorded(recording, input);
-    },
-    onError: (error, input) => {
-      const failure = error instanceof FailedResult ? error.failure : null;
-      const fieldErrors = failure
-        ? fieldErrorsFromFailure(failure, recordingRuleMessages(input, measures, prefs.unitSystem))
-        : {};
-      if (Object.keys(fieldErrors).length > 0) {
-        // The server refused this recording, so a corrected one is a new recording with new ids.
-        setPending(null);
-        setErrors(onRecordingFields(fieldErrors, input));
-        return;
-      }
-      const code: ErrorCode = failure?.code ?? ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => record.mutate(input) });
+      onRecorded(recording, sent);
     },
   });
-  const saving = record.isPending;
 
   const edit = (change: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...change }));
-    setPending(null);
-  };
-
-  const submit = () => {
-    if (pending) {
-      record.mutate(pending);
-      return;
-    }
-    const checked = checkDraft(draft, { measures, ...prefs, now: clock.now() });
-    if ("errors" in checked) {
-      setErrors(checked.errors);
-      return;
-    }
-    setErrors({});
-    const input: RecordInput = {
-      id: newEntityId(clock),
-      ...checked.recording,
-      readings: checked.recording.readings.map((reading) => ({
-        id: newEntityId(clock),
-        ...reading,
-      })),
-    };
-    setPending(input);
-    record.mutate(input);
+    changed();
   };
 
   return (
@@ -135,7 +66,7 @@ export function RecordingForm({
       className="flex max-w-xl flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
-        submit();
+        submit(draft);
       }}
     >
       <h1 id={`${id}-title`} className="text-text-strong text-3xl">

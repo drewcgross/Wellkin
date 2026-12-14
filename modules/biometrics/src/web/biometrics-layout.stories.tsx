@@ -50,7 +50,8 @@ const currentTab = (tabs: ReturnType<typeof tabBar>) =>
     .filter((link) => link.hasAttribute("aria-current"))
     .map((link) => link.textContent);
 
-// The tabs, in order, with Overview current at /biometrics, and the Record action beside them.
+// The tabs, in order, with Overview current at /biometrics, and the Record action beside them,
+// which opens the recording sheet over the current page.
 export const OnOverview = meta.story({
   play: async ({ canvas }) => {
     const tabs = tabBar(canvas);
@@ -63,7 +64,7 @@ export const OnOverview = meta.story({
     await expect(currentTab(tabs)).toEqual(["Overview"]);
     await expect(canvas.getByRole("link", { name: "Record" })).toHaveAttribute(
       "href",
-      "/biometrics/record",
+      "/biometrics?record=",
     );
   },
 });

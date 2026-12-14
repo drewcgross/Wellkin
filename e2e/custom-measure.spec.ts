@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordFromDetail } from "./biometrics.ts";
 
 // A user makes a measure of their own, records it and reviews its history like any other, and adds
 // it to a check-in and a tracking group. Custom measures cannot be deleted and specs share Nova's
@@ -31,11 +31,7 @@ test.describe("custom measure", () => {
     await catalogue.getByRole("combobox", { name: "Standard or custom" }).selectOption("Custom");
     await expect(catalogue.getByRole("link", { name: /^Glasses of water/ })).toBeVisible();
 
-    const quickLog = detail.getByRole("form", { name: "Quick log" });
-    await quickLog.getByRole("textbox", { name: "Glasses of water" }).fill("6");
-    await quickLog.getByRole("textbox", { name: "Note (optional)" }).fill("Hot day");
-    await quickLog.getByRole("button", { name: "Log reading" }).click();
-    await expect(quickLog.getByRole("button", { name: "Saved" })).toBeVisible();
+    await recordFromDetail(page, "Glasses of water", "6", { note: "Hot day" });
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(readings.getByRole("listitem")).toHaveText([/^6\s*Hot day$/]);
     // Checked once the toast has faded in, so its contrast is measured at full opacity.

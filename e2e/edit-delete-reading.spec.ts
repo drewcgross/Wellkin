@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { recordFromDetail } from "./biometrics.ts";
 
 test.describe("edit and delete a reading", () => {
   test("a reading edited in place keeps the change; a deleted one is gone", async ({ page }) => {
@@ -8,9 +9,7 @@ test.describe("edit and delete a reading", () => {
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
 
-    const quickLog = detail.getByRole("form", { name: "Quick log" });
-    await quickLog.getByRole("textbox", { name: "Waist" }).fill("90");
-    await quickLog.getByRole("button", { name: "Log reading" }).click();
+    await recordFromDetail(page, "Waist", "90");
     await expect(readings.getByRole("listitem")).toHaveText(["90.0 cm"]);
 
     await readings.getByRole("button", { name: /^90\.0 cm/ }).click();
@@ -35,9 +34,9 @@ test.describe("edit and delete a reading", () => {
     await expectNoAxeViolations(page);
     await confirm.getByRole("button", { name: "Delete" }).click();
 
-    await expect(readings.getByText("Readings you log with Quick log appear here.")).toBeVisible();
+    await expect(readings.getByText("Readings you record appear here.")).toBeVisible();
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await page.reload();
-    await expect(readings.getByText("Readings you log with Quick log appear here.")).toBeVisible();
+    await expect(readings.getByText("Readings you record appear here.")).toBeVisible();
   });
 });

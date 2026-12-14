@@ -182,9 +182,7 @@ export const Empty = meta.story({
   },
   play: async ({ canvas }) => {
     const region = await canvas.findByRole("region", { name: "Readings" });
-    await expect(
-      await within(region).findByText("Readings you log with Quick log appear here."),
-    ).toBeVisible();
+    await expect(await within(region).findByText("Readings you record appear here.")).toBeVisible();
     await expect(within(region).queryByRole("table")).toBeNull();
   },
 });
