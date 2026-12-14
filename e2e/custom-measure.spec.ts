@@ -1,11 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { expect, type Locator, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
 // Requirements §4 scenario 2, quantity part: a user makes a measure of their own, records it and
-// reviews its history like any other. Custom measures cannot be deleted and specs share Nova's
-// data, so no other spec makes or looks for one.
+// reviews its history like any other, and adds it to a check-in and a tracking group. Custom
+// measures cannot be deleted and specs share Nova's data, so no other spec makes or looks for one.
 test.describe("custom measure", () => {
-  test("create a custom measure, record it, review its history and rename it", async ({ page }) => {
+  test("create a custom measure, record it, rename it, then check in and group with it", async ({
+    page,
+  }) => {
     await page.goto("/biometrics");
     await page.getByRole("link", { name: "New measure" }).click();
     const form = page.getByRole("form", { name: "New measure" });
@@ -64,5 +67,49 @@ test.describe("custom measure", () => {
     await expect(page.getByRole("article").filter({ hasText: "Hot day" })).toContainText(
       /Water \(glasses\)\s*6/,
     );
+
+    // It joins a check-in and a tracking group like any standard measure. Both are named for this
+    // run; the check-in is deleted again, as the check-in spec expects only the provided ones.
+    const own = `Water ${randomUUID().slice(0, 8)}`;
+    const addWater = async (editor: Locator) => {
+      await editor.getByRole("textbox", { name: "Name" }).fill(own);
+      await editor.getByRole("combobox", { name: "Add a measure" }).selectOption("Water (glasses)");
+      await editor.getByRole("button", { name: "Add", exact: true }).click();
+    };
+    await page.goto("/biometrics/check-ins/new");
+    const newCheckIn = page.getByRole("form", { name: "New check-in" });
+    await addWater(newCheckIn);
+    await newCheckIn.getByRole("button", { name: "Save check-in" }).click();
+    await expect(
+      page.getByRole("list", { name: `Measures in ${own}` }).getByRole("listitem"),
+    ).toHaveText(["Water (glasses)"]);
+    await page.getByRole("link", { name: `Start ${own}` }).click();
+    const checkIn = page.getByRole("form", { name: own });
+    await checkIn.getByRole("textbox", { name: "Water (glasses)" }).fill("3");
+    await checkIn.getByRole("textbox", { name: "Note (optional)" }).fill("Checked in water");
+    await checkIn.getByRole("button", { name: "Save recording" }).click();
+    await expect(page.getByRole("region", { name: "Water (glasses)" })).toBeVisible();
+    await page.getByRole("link", { name: "Recording history" }).click();
+    await expect(page.getByRole("article").filter({ hasText: "Checked in water" })).toContainText(
+      /Water \(glasses\)\s*3/,
+    );
+    await page.goto("/biometrics/check-ins");
+    await page.getByRole("button", { name: `Delete ${own}` }).click();
+    await page
+      .getByRole("alertdialog", { name: `Delete ${own}?` })
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect(page.getByRole("heading", { level: 2, name: own })).toHaveCount(0);
+
+    await page.goto("/biometrics/tracking-groups/new");
+    const newGroup = page.getByRole("form", { name: "New tracking group" });
+    await addWater(newGroup);
+    await newGroup.getByRole("button", { name: "Save tracking group" }).click();
+    await expect(
+      page.getByRole("list", { name: `Measures in ${own}` }).getByRole("listitem"),
+    ).toHaveText(["Water (glasses)"]);
+    await page.goto("/biometrics");
+    await catalogue.getByRole("combobox", { name: "Tracking group" }).selectOption(own);
+    await expect(catalogue.getByRole("link")).toHaveText([/^Water \(glasses\)/]);
   });
 });
