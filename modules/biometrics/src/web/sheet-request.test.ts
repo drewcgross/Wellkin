@@ -25,4 +25,19 @@ describe("the recording sheet's address", () => {
     expect(withoutSheet("?range=1Y&record=waist")).toBe("?range=1Y");
     expect(withoutSheet("?record=")).toBe("");
   });
+
+  test("`checkIn=<id>` opens it to perform that check-in", () => {
+    expect(sheetRequestOf(new URLSearchParams("checkIn=daily"))).toEqual({
+      mode: "checkIn",
+      checkIn: "daily",
+    });
+    expect(withSheet("?range=1Y", { mode: "checkIn", checkIn: "daily" })).toBe(
+      "?range=1Y&checkIn=daily",
+    );
+    expect(withSheet("?checkIn=daily", { mode: "empty" })).toBe("?record=");
+    expect(withSheet("?record=waist", { mode: "checkIn", checkIn: "daily" })).toBe(
+      "?checkIn=daily",
+    );
+    expect(withoutSheet("?range=1Y&checkIn=daily")).toBe("?range=1Y");
+  });
 });

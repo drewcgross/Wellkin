@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab } from "./biometrics.ts";
+import { biometricsTab, recordingSheet } from "./biometrics.ts";
 
 // A user configures the daily check-in, records only some of its measures with one note, and
 // reviews the recording later; nothing is ever due or missed. Other specs share Nova's measures, so
@@ -35,19 +35,22 @@ test.describe("check-in", () => {
       page.getByRole("list", { name: "Measures in Daily check-in" }).getByRole("listitem"),
     ).toHaveText(["Weight", "Resting heart rate", "Body fat", "Waist"]);
 
-    // Perform it with only body fat filled in, and one note.
+    // Perform it with only body fat filled in, and one note. Start opens the recording sheet over
+    // this page, with the check-in's measures; saving leaves the user here.
     await page.getByRole("link", { name: "Start Daily check-in" }).click();
-    const form = page.getByRole("form", { name: "Daily check-in" });
+    const sheet = recordingSheet(page, "Daily check-in");
     for (const name of ["Weight", "Resting heart rate", "Body fat", "Waist"]) {
-      await expect(form.getByRole("textbox", { name })).toHaveValue("");
+      await expect(sheet.getByRole("textbox", { name, exact: true })).toHaveValue("");
     }
-    await form.getByRole("textbox", { name: "Body fat" }).fill("18.5");
-    await form.getByRole("textbox", { name: "Note (optional)" }).fill("Daily, partly");
+    await sheet.getByRole("textbox", { name: "Body fat", exact: true }).fill("18.5");
+    await sheet.getByRole("button", { name: "Add a note" }).click();
+    await sheet.getByRole("textbox", { name: "Note (optional)" }).fill("Daily, partly");
     await expectNoAxeViolations(page);
-    await form.getByRole("button", { name: "Save recording" }).click();
+    await sheet.getByRole("button", { name: "Save 1 reading" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByText("1 reading saved")).toBeVisible();
 
     // Review: the history shows one recording with only body fat, and the note.
-    await expect(page.getByRole("region", { name: "Body fat" })).toBeVisible();
     await biometricsTab(page, "Recordings").click();
     const recorded = page.getByRole("article").filter({ hasText: "Daily, partly" });
     await expect(recorded).toHaveCount(1);

@@ -4,7 +4,8 @@ import { Plus } from "lucide-react";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInName } from "./check-ins-query.ts";
 import { type Measure, measureName } from "./display.ts";
-import { checkInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
+import { NEW_CHECK_IN_PATH } from "./paths.ts";
+import { useSheetLink, useSheetLinks } from "./sheet-request.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
 
@@ -16,6 +17,7 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
   const name = checkInName(checkIn, text);
+  const start = useSheetLink({ mode: "checkIn", checkIn: checkIn.id });
   return (
     <section
       aria-labelledby="check-in-invitation"
@@ -25,7 +27,7 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
         {say({ key: "modules.biometrics.overview.checkInTitle" })}
       </h2>
       <p>{say({ key: "modules.biometrics.overview.checkInIntro", values: { name } })}</p>
-      <ButtonLink to={checkInPath(checkIn.id)} variant="secondary">
+      <ButtonLink to={start} variant="secondary">
         {say({ key: "modules.biometrics.checkIns.startNamed", values: { name } })}
       </ButtonLink>
     </section>
@@ -42,6 +44,7 @@ export function CheckInCards({
 }) {
   const text = useText();
   const say = (descriptor: BiometricsText) => text(descriptor);
+  const sheetLink = useSheetLinks();
   return (
     <section aria-labelledby="overview-check-ins" className="flex flex-col gap-4">
       <h2 id="overview-check-ins" className="text-text-strong text-2xl">
@@ -91,7 +94,7 @@ export function CheckInCards({
                   </ul>
                 )}
                 <ButtonLink
-                  to={checkInPath(checkIn.id)}
+                  to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
                   className="mt-auto self-start"
                   aria-label={say({
                     key: "modules.biometrics.checkIns.startNamed",

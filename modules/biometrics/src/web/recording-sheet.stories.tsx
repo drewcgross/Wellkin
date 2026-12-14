@@ -1,104 +1,16 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider, Toaster, toast } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import { toast } from "@wellkin/core/web";
 import { expect, fireEvent, screen, userEvent, waitFor, within } from "storybook/test";
-import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
-import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
-import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf, readingPage, recordingOf } from "../../seed.ts";
-import { BiometricsLayout } from "./biometrics-layout.tsx";
-
-const API = "/api/capabilities";
-const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
-
-const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
-const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
-const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-/** The page under the sheet, stood in for by its URL. */
-function Page() {
-  const { pathname, search } = useLocation();
-  return <p>{`Showing ${pathname}${search}`}</p>;
-}
-
-function Routed({ path }: { path: string }) {
-  const router = createMemoryRouter(
-    [
-      {
-        path: "/biometrics",
-        Component: BiometricsLayout,
-        children: [{ path: "*", Component: Page }],
-      },
-    ],
-    { initialEntries: [path] },
-  );
-  return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-          <Toaster />
-        </TextProvider>
-      </ClientProvider>
-    </QueryClientProvider>
-  );
-}
-
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-const failure = (code: string, status: number, details?: unknown) =>
-  HttpResponse.json({ ok: false, error: { code, message: "Failed", details } }, { status });
-const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
-
-/** The user's latest weight: Feb 27 in Kathmandu. Never offered as the new value. */
-const lastWeight = readingOf("weight", 81.64, "2026-02-27T08:00:00.000Z");
-
-const listBody = z.object({ measure: z.string() });
-const recordBody = z.object({
-  id: z.string(),
-  takenAt: z.string(),
-  readings: z.array(
-    z.object({
-      id: z.string(),
-      measure: z.enum(["weight", "body-fat", "waist"]),
-      value: z.object({ value: z.number() }),
-    }),
-  ),
-});
-
-/** What the stories' API received, reset by `api` before each story. */
-const sent: { recordReadings: unknown[] } = { recordReadings: [] };
-
-/** A fake of the API the sheet uses; `answerRecord` overrides how each recording is answered. */
-function api(answerRecord?: (attempt: number) => Response | undefined) {
-  sent.recordReadings = [];
-  let attempts = 0;
-  return [
-    http.post(`${API}/modules/biometrics/listMeasures`, () => ok(measureList({}, ["weight"]))),
-    http.post(`${API}/core/prefs/get`, () => ok(metric)),
-    http.post(`${API}/modules/biometrics/listReadings`, async ({ request }) => {
-      const { measure } = listBody.parse(await request.json());
-      return ok(measure === "weight" ? readingPage(lastWeight) : readingPage());
-    }),
-    http.post(RECORD_READINGS, async ({ request }) => {
-      const json = await request.json();
-      sent.recordReadings.push(json);
-      attempts += 1;
-      const answer = answerRecord?.(attempts);
-      if (answer) return answer;
-      const body = recordBody.parse(json);
-      const readings = body.readings.map(({ id, measure, value }) =>
-        readingOf(measure, value.value, body.takenAt, { id }),
-      );
-      return ok(recordingOf(readings));
-    }),
-  ];
-}
+import {
+  addMeasure,
+  api,
+  failure,
+  Routed,
+  sent,
+  sheetNamed,
+  toastRegion,
+  UUID_V7,
+} from "./recording-sheet.fixtures.tsx";
 
 const meta = preview.meta({
   title: "Biometrics/Recording sheet",
@@ -106,21 +18,6 @@ const meta = preview.meta({
   args: { path: "/biometrics/recordings?record=" },
   beforeEach: () => () => toast.dismissAll(),
 });
-
-/** The sheet, once its form has loaded. */
-async function sheetNamed(name: string) {
-  const sheet = await screen.findByRole("dialog", { name });
-  await within(sheet).findByRole("button", { name: /^Save/ });
-  return sheet;
-}
-
-async function addMeasure(sheet: HTMLElement, name: string) {
-  await userEvent.selectOptions(
-    within(sheet).getByRole("combobox", { name: "Add a measure" }),
-    name,
-  );
-  await userEvent.click(within(sheet).getByRole("button", { name: "Add" }));
-}
 
 // Record, on any tab, opens the empty sheet over that tab's page.
 export const OpenedByRecord = meta.story({

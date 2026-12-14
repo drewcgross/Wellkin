@@ -3,19 +3,18 @@ import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import type { ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { CheckInEditor } from "./check-in-editor.tsx";
-import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
-import { knownMembers } from "./set-command.ts";
+import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, type RecordedMeasure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
-import { RecordingForm } from "./recording-form.tsx";
-import { OVERVIEW_PATH, measurePath } from "./paths.ts";
+import { CHECK_INS_PATH } from "./paths.ts";
+import type { Prefs } from "./recording-sheet-form.tsx";
+import { withSheet } from "./sheet-request.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Parameters<typeof RecordingForm>[0]["prefs"];
 
 interface CheckInData {
   checkIns: CheckIn[];
@@ -70,31 +69,16 @@ function WithCheckIn({
 }
 
 /**
- * Performs a check-in at `/biometrics/check-ins/:checkIn`: the shared recording form, pre-filled
- * with the check-in's measures. Blank values are not recorded, so a partly filled check-in is one
- * recording of what was filled in; the check-in itself is not part of it.
+ * `/biometrics/check-ins/:checkIn`, where a check-in was once performed on a page of its own:
+ * opens the recording sheet for it over the check-ins, so old links and bookmarks keep working.
  */
-export function CheckInPage() {
-  const text = useText();
-  const navigate = useNavigate();
+export function OpenCheckIn() {
+  const checkIn = useParams().checkIn ?? "";
   return (
-    <PageLoad query={useCheckInData()}>
-      {(data) => (
-        <WithCheckIn data={data}>
-          {(checkIn) => (
-            <RecordingForm
-              title={checkInName(checkIn, text)}
-              measures={data.measures}
-              initial={knownMembers(checkIn.members, data.measures)}
-              prefs={data.prefs}
-              onRecorded={(_recording, { readings: [first] }) => {
-                void navigate(first ? measurePath(first.measure) : OVERVIEW_PATH);
-              }}
-            />
-          )}
-        </WithCheckIn>
-      )}
-    </PageLoad>
+    <Navigate
+      replace
+      to={{ pathname: CHECK_INS_PATH, search: withSheet("", { mode: "checkIn", checkIn }) }}
+    />
   );
 }
 

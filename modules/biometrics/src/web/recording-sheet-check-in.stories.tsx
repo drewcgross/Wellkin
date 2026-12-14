@@ -1,0 +1,96 @@
+import { toast } from "@wellkin/core/web";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import preview from "../../../../.storybook/preview.tsx";
+import {
+  addMeasure,
+  api,
+  Routed,
+  sent,
+  sheetNamed,
+  toastRegion,
+  weekly,
+} from "./recording-sheet.fixtures.tsx";
+
+const meta = preview.meta({
+  title: "Biometrics/Recording sheet/Check-in",
+  component: Routed,
+  args: { path: `/biometrics/check-ins?checkIn=${weekly?.id}` },
+  beforeEach: () => () => toast.dismissAll(),
+});
+
+// Starting a check-in opens the sheet titled with it and holding its measures in order, each
+// blank. A partly filled one records only the values entered, and the save button says how many.
+export const Prefilled = meta.story({
+  args: { path: `/biometrics/check-ins?checkIn=${weekly?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const sheet = await sheetNamed("Weekly check-in");
+    const inputs = within(sheet).getAllByRole("textbox");
+    await expect(inputs).toEqual(
+      ["Weight", "Body fat", "Waist", "Hips"].map((name) =>
+        within(sheet).getByRole("textbox", { name }),
+      ),
+    );
+    for (const input of inputs) await expect(input).toHaveValue("");
+    await waitFor(() =>
+      expect(within(sheet).getByRole("textbox", { name: "Weight" })).toHaveAccessibleDescription(
+        "Latest: 81.6 kg · Feb 27, 2026",
+      ),
+    );
+
+    await userEvent.type(within(sheet).getByRole("textbox", { name: "Weight" }), "81.2");
+    await userEvent.type(within(sheet).getByRole("textbox", { name: "Waist" }), "84");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save 2 readings" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByText("Showing /biometrics/check-ins")).toBeVisible();
+    await within(toastRegion()).findByText("2 readings saved");
+    await expect(sent.recordReadings).toMatchObject([
+      {
+        readings: [
+          { measure: "weight", value: { value: 81.2, unit: "kg" } },
+          { measure: "waist", value: { value: 84, unit: "cm" } },
+        ],
+      },
+    ]);
+  },
+});
+
+// For this recording only, a check-in's measure can be removed and another added; the check-in
+// itself is not changed.
+export const AddAndRemove = meta.story({
+  args: { path: `/biometrics?checkIn=${weekly?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async () => {
+    const sheet = await sheetNamed("Weekly check-in");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Remove Hips" }));
+    await expect(within(sheet).queryByRole("textbox", { name: "Hips" })).toBeNull();
+    await addMeasure(sheet, "Resting heart rate");
+    const heartRate = within(sheet).getByRole("textbox", { name: "Resting heart rate" });
+    await expect(heartRate).toHaveFocus();
+
+    await userEvent.type(heartRate, "58");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Save 1 reading" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await within(toastRegion()).findByText("1 reading saved");
+    await expect(sent.recordReadings).toMatchObject([
+      { readings: [{ measure: "resting-heart-rate", value: { value: 58 } }] },
+    ]);
+  },
+});
+
+// A check-in that no longer exists opens the empty sheet.
+export const Missing = meta.story({
+  args: { path: "/biometrics?checkIn=019ca8bb-b5c0-7000-8000-ffffffffffff" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async () => {
+    const sheet = await sheetNamed("New recording");
+    await expect(within(sheet).queryAllByRole("textbox")).toEqual([]);
+  },
+});

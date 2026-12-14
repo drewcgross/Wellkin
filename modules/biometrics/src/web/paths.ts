@@ -14,8 +14,6 @@ export const NEW_TRACKING_GROUP_PATH = "/biometrics/tracking-groups/new";
 export const measurePath = (measure: string) => `${MEASURES_PATH}/${measure}`;
 /** The editor of one of the user's custom measures. */
 export const editMeasurePath = (measure: string) => `${MEASURES_PATH}/${measure}/edit`;
-/** Performs a check-in. */
-export const checkInPath = (checkIn: string) => `${CHECK_INS_PATH}/${checkIn}`;
 /** The editor of one of the user's check-ins. */
 export const editCheckInPath = (checkIn: string) => `${CHECK_INS_PATH}/${checkIn}/edit`;
 /** The editor of one of the user's tracking groups. */

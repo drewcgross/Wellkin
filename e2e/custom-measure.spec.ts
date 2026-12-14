@@ -7,6 +7,7 @@ import {
   openFilters,
   readingRows,
   recordFromDetail,
+  recordingSheet,
 } from "./biometrics.ts";
 
 // A user makes a measure of their own, records it and reviews its history like any other, and adds
@@ -89,11 +90,12 @@ test.describe("custom measure", () => {
       page.getByRole("list", { name: `Measures in ${own}` }).getByRole("listitem"),
     ).toHaveText(["Water (glasses)"]);
     await page.getByRole("link", { name: `Start ${own}` }).click();
-    const checkIn = page.getByRole("form", { name: own });
+    const checkIn = recordingSheet(page, own);
     await checkIn.getByRole("textbox", { name: "Water (glasses)" }).fill("3");
+    await checkIn.getByRole("button", { name: "Add a note" }).click();
     await checkIn.getByRole("textbox", { name: "Note (optional)" }).fill("Checked in water");
-    await checkIn.getByRole("button", { name: "Save recording" }).click();
-    await expect(page.getByRole("region", { name: "Water (glasses)" })).toBeVisible();
+    await checkIn.getByRole("button", { name: "Save 1 reading" }).click();
+    await expect(checkIn).toBeHidden();
     await biometricsTab(page, "Recordings").click();
     await expect(page.getByRole("article").filter({ hasText: "Checked in water" })).toContainText(
       /Water \(glasses\)\s*3/,

@@ -50,7 +50,7 @@ type Recording = ReturnType<typeof recordingOf>;
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 
 const provided = providedCheckIns();
-const [daily] = provided;
+const [daily, weekly] = provided;
 
 function api({
   checkIns = provided,
@@ -94,10 +94,10 @@ export const WithCheckInsAndRecordings = meta.story({
     const invitation = canvas.getByRole("region", { name: "Ready to check in?" });
     // Time-neutral and free of obligation: nothing is due, missed or late.
     await expect(invitation).not.toHaveTextContent(/today|due|missed|overdue|streak/i);
-    await userEvent.click(within(invitation).getByRole("link", { name: "Start Daily check-in" }));
+    // Start opens the recording sheet for the check-in over Overview.
     await expect(
-      await canvas.findByText(`Opened /biometrics/check-ins/${daily?.id ?? ""}`),
-    ).toBeVisible();
+      within(invitation).getByRole("link", { name: "Start Daily check-in" }),
+    ).toHaveAttribute("href", `/biometrics?checkIn=${daily?.id ?? ""}`);
   },
 });
 
@@ -116,7 +116,7 @@ export const CheckInCards = meta.story({
     await expect(within(members).getByText("Weight")).toBeVisible();
     await expect(
       within(checkIns).getByRole("link", { name: "Start Weekly check-in" }),
-    ).toHaveAttribute("href", expect.stringMatching(/^\/biometrics\/check-ins\/[0-9a-f-]+$/));
+    ).toHaveAttribute("href", `/biometrics?checkIn=${weekly?.id ?? ""}`);
   },
 });
 

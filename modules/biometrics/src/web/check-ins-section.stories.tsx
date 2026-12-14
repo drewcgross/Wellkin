@@ -96,10 +96,11 @@ export const Provided = meta.story({
     ).toEqual(["Weight", "Body fat", "Waist", "Hips"]);
     await expect(canvas.getByRole("button", { name: "Move Daily check-in up" })).toBeDisabled();
 
-    await userEvent.click(canvas.getByRole("link", { name: "Start Weekly check-in" }));
-    await expect(
-      await canvas.findByText(`Opened /biometrics/check-ins/${weekly?.id}`),
-    ).toBeVisible();
+    // Start opens the recording sheet for the check-in over this page.
+    await expect(canvas.getByRole("link", { name: "Start Weekly check-in" })).toHaveAttribute(
+      "href",
+      `/biometrics/check-ins?checkIn=${weekly?.id}`,
+    );
   },
 });
 
