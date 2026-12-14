@@ -18,6 +18,7 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
   const name = checkInName(checkIn, text);
   const start = useSheetLinks()({ mode: "checkIn", checkIn: checkIn.id });
   const titleId = useId();
+  const introId = useId();
   return (
     <section
       aria-labelledby={titleId}
@@ -27,10 +28,13 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
         <h2 id={titleId} className="text-2xl">
           {say({ key: "modules.biometrics.overview.checkInTitle" })}
         </h2>
-        <p>{say({ key: "modules.biometrics.overview.checkInIntro", values: { name } })}</p>
+        <p id={introId}>
+          {say({ key: "modules.biometrics.overview.checkInIntro", values: { name } })}
+        </p>
       </div>
-      <ButtonLink to={start} className="shrink-0">
-        {say({ key: "modules.biometrics.checkIns.startNamed", values: { name } })}
+      {/* The label stays fixed; the intro above names the check-in it starts. */}
+      <ButtonLink to={start} aria-describedby={introId} className="shrink-0">
+        {say({ key: "modules.biometrics.checkIns.start" })}
         <ChevronRight aria-hidden className="size-5" />
       </ButtonLink>
     </section>
@@ -56,8 +60,8 @@ export function CheckInPills({
         <h2 id={titleId} className="text-text-strong text-2xl">
           {say({ key: "modules.biometrics.overview.checkInsTitle" })}
         </h2>
-        <TextLink to={CHECK_INS_PATH}>
-          {say({ key: "modules.biometrics.tabs.checkInsAndTrackingGroups" })}
+        <TextLink to={CHECK_INS_PATH} chevron>
+          {say({ key: "modules.biometrics.overview.manageGroups" })}
         </TextLink>
       </div>
       {checkIns.length === 0 ? (

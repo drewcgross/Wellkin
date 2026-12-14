@@ -18,7 +18,7 @@ test.describe("derived measure", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     const measures = await catalogueOfAll(page);
     await measures.getByRole("link", { name: /^BMI/ }).click();
     const bmi = page.getByRole("region", { name: "BMI" });
@@ -46,7 +46,7 @@ test.describe("derived measure", () => {
     // Its Overview card lists the values it was calculated from.
     await biometricsTab(page, "Overview").click();
     const card = page
-      .getByRole("region", { name: "Your measures" })
+      .getByRole("region", { name: "Your measurements" })
       .getByRole("link", { name: /^BMI/ });
     await expect(card).toContainText("Height 175.0 cm");
     await expect(card).toContainText(/Weight \d+\.\d kg/);

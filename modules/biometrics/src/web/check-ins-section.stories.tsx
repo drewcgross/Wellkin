@@ -99,7 +99,7 @@ export const Provided = meta.story({
     await expect(canvas.getByRole("heading", { level: 2, name: "Check-ins" })).toHaveStyle({
       color: tokenTextColour("text-text-strong"),
     });
-    const weeklyMeasures = canvas.getByRole("list", { name: "Measures in Weekly check-in" });
+    const weeklyMeasures = canvas.getByRole("list", { name: "Measurements in Weekly check-in" });
     await expect(
       within(weeklyMeasures)
         .getAllByRole("listitem")
@@ -117,11 +117,15 @@ export const Provided = meta.story({
     await expect(menuItems(await screen.findByRole("menu"))).toEqual(["Edit", "Move up", "Delete"]);
     await userEvent.keyboard("{Escape}");
 
-    // Start opens the recording sheet for the check-in over this page.
-    await expect(canvas.getByRole("link", { name: "Start Weekly check-in" })).toHaveAttribute(
-      "href",
-      `/biometrics/check-ins?checkIn=${weekly?.id}`,
+    // Start opens the recording sheet for the check-in over this page. Its label stays fixed;
+    // the check-in's name describes it.
+    const starts = canvas.getAllByRole("link", { name: "Start check-in" });
+    await expect(starts.map((start) => start.getAttribute("href"))).toEqual(
+      [daily, weekly, recovery].map(
+        (checkIn) => `/biometrics/check-ins?checkIn=${checkIn?.id ?? ""}`,
+      ),
     );
+    await expect(starts[1]).toHaveAccessibleDescription("Weekly check-in");
   },
 });
 
@@ -187,7 +191,7 @@ export const Empty = meta.story({
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByText(
-        "You have no check-ins. Create one to record several measures together.",
+        "You have no check-ins. Create one to record several measurements together.",
       ),
     ).toBeVisible();
     await expect(canvas.getByRole("link", { name: "New check-in" })).toBeVisible();
@@ -200,6 +204,6 @@ export const Renamed = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "After a run" })).toBeVisible();
-    await expect(canvas.getByText("No measures yet")).toBeVisible();
+    await expect(canvas.getByText("No measurements yet")).toBeVisible();
   },
 });

@@ -61,9 +61,9 @@ export const OnOverview = meta.story({
     );
     await expect(tabs.getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Overview",
-      "Measures",
-      "Recordings",
-      "Check-ins & tracking groups",
+      "Measurements",
+      "History",
+      "Groups",
     ]);
     await expect(currentTab(tabs)).toEqual(["Overview"]);
     await expect(canvas.getByRole("link", { name: "Record" })).toHaveAttribute(
@@ -77,7 +77,7 @@ export const OnOverview = meta.story({
 export const OnCustomMeasureEdit = meta.story({
   args: { path: "/biometrics/measures/my-energy/edit" },
   play: async ({ canvas }) => {
-    await expect(currentTab(tabBar(canvas))).toEqual(["Measures"]);
+    await expect(currentTab(tabBar(canvas))).toEqual(["Measurements"]);
     await expect(canvas.getByRole("link", { name: "Record" })).toBeVisible();
   },
 });
@@ -86,14 +86,14 @@ export const OnCustomMeasureEdit = meta.story({
 export const OnTrackingGroups = meta.story({
   args: { path: "/biometrics/tracking-groups/new" },
   play: async ({ canvas }) => {
-    await expect(currentTab(tabBar(canvas))).toEqual(["Check-ins & tracking groups"]);
+    await expect(currentTab(tabBar(canvas))).toEqual(["Groups"]);
   },
 });
 
 export const OnCheckIns = meta.story({
   args: { path: "/biometrics/check-ins/daily/edit" },
   play: async ({ canvas }) => {
-    await expect(currentTab(tabBar(canvas))).toEqual(["Check-ins & tracking groups"]);
+    await expect(currentTab(tabBar(canvas))).toEqual(["Groups"]);
   },
 });
 
@@ -102,9 +102,9 @@ export const SwitchingTabs = meta.story({
   play: async ({ canvas }) => {
     const tabs = tabBar(canvas);
     const routes = {
-      Measures: "/biometrics/measures",
-      Recordings: "/biometrics/recordings",
-      "Check-ins & tracking groups": "/biometrics/check-ins",
+      Measurements: "/biometrics/measures",
+      History: "/biometrics/recordings",
+      Groups: "/biometrics/check-ins",
       Overview: "/biometrics",
     };
     for (const [name, path] of Object.entries(routes)) {

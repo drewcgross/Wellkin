@@ -44,7 +44,7 @@ function Panel({ sets, busy = false, onMove, onEdit, onDelete }: PanelProps) {
                   kind="checkIn"
                   name={set.name}
                   members={set.members}
-                  primaryAction={<Button>Start</Button>}
+                  renderPrimaryAction={(nameId) => <Button aria-describedby={nameId}>Start</Button>}
                   order={{ index, count: sets.length, onMove, busy }}
                   onEdit={() => onEdit(set.name)}
                   onDelete={() => onDelete(set.name)}
@@ -94,7 +94,7 @@ const menuItemsOf = async (name: string) => {
 export const Default = meta.story({
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole("heading", { level: 2, name: "Check-ins" })).toBeVisible();
-    const daily = canvas.getByRole("list", { name: "Measures in Daily" });
+    const daily = canvas.getByRole("list", { name: "Measurements in Daily" });
     await expect(
       within(daily)
         .getAllByRole("listitem")
@@ -146,8 +146,8 @@ export const Busy = meta.story({
 export const NoMembers = meta.story({
   args: { sets: [{ name: "Recovery", members: [] }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No measures yet")).toBeVisible();
-    await expect(canvas.queryByRole("list", { name: "Measures in Recovery" })).toBeNull();
+    await expect(canvas.getByText("No measurements yet")).toBeVisible();
+    await expect(canvas.queryByRole("list", { name: "Measurements in Recovery" })).toBeNull();
   },
 });
 

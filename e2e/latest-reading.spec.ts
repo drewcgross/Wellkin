@@ -16,7 +16,7 @@ test.describe("record a reading", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    await biometricsTab(page, "Measures").click();
+    await biometricsTab(page, "Measurements").click();
     await openMeasure(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });
     await expect(detail.getByText("No readings yet")).toBeVisible();

@@ -21,12 +21,8 @@ const tab = (to: string, label: BiometricsText, options: Partial<ModuleTab> = {}
 const TABS: readonly ModuleTab[] = [
   tab(OVERVIEW_PATH, { key: "modules.biometrics.tabs.overview" }, { end: true }),
   tab(MEASURES_PATH, { key: "modules.biometrics.tabs.measures" }),
-  tab(RECORDINGS_PATH, { key: "modules.biometrics.tabs.recordings" }),
-  tab(
-    CHECK_INS_PATH,
-    { key: "modules.biometrics.tabs.checkInsAndTrackingGroups" },
-    { also: [TRACKING_GROUPS_PATH] },
-  ),
+  tab(RECORDINGS_PATH, { key: "modules.biometrics.tabs.history" }),
+  tab(CHECK_INS_PATH, { key: "modules.biometrics.tabs.groups" }, { also: [TRACKING_GROUPS_PATH] }),
 ];
 
 /**

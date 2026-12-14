@@ -14,13 +14,13 @@ test.describe("overview", () => {
     await page.getByRole("link", { name: "Biometrics" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Biometrics" })).toBeVisible();
     await expect(biometricsTab(page, "Overview")).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("region", { name: "Your check-ins" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Check-ins" })).toBeVisible();
     await expect(page.getByRole("main")).not.toContainText(/missed|overdue|streak/i);
     await expectNoAxeViolations(page);
 
     await page
-      .getByRole("region", { name: "Ready to check in?" })
-      .getByRole("link", { name: "Start Daily check-in" })
+      .getByRole("region", { name: "A moment to check in" })
+      .getByRole("link", { name: "Start check-in" })
       .click();
     // The recording sheet opens over Overview, and saving leaves the user there.
     const sheet = recordingSheet(page, "Daily check-in");
@@ -33,9 +33,9 @@ test.describe("overview", () => {
 
     // With a reading, every section shows, in order.
     await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveText([
-      "Ready to check in?",
-      "Your measures",
-      "Your check-ins",
+      "A moment to check in",
+      "Your measurements",
+      "Check-ins",
       "Recent recordings",
     ]);
 
@@ -45,8 +45,8 @@ test.describe("overview", () => {
     await expectNoAxeViolations(page);
 
     await newest.getByRole("link").click();
-    await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
-    await expect(biometricsTab(page, "Recordings")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeVisible();
+    await expect(biometricsTab(page, "History")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("article").filter({ hasText: note })).toContainText(
       /Weight.*72\.4 kg/,
     );

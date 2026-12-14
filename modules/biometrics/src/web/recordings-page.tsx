@@ -6,7 +6,7 @@ import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingHistory } from "./recording-history.tsx";
 
-/** The Recordings tab at `/biometrics/recordings`: the recording history. */
+/** The History tab at `/biometrics/recordings`: the recording history. */
 export function RecordingsPage() {
   const client = useClient();
   const page = useQueries({
