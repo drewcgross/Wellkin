@@ -148,7 +148,7 @@ export function QuickLog({ measure, prefs }: QuickLogProps) {
         submit();
       }}
     >
-      <h3 id={`${id}-title`} className="text-lg font-semibold">
+      <h3 id={`${id}-title`} className="text-text-strong text-lg font-semibold">
         {say({ key: "modules.biometrics.quickLog.title" })}
       </h3>
       <fieldset disabled={saving} className="flex flex-col gap-4">

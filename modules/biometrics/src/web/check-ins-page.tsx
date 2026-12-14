@@ -1,20 +1,22 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
-import { Button, ConfirmDialog, PageLoad, type PageQuery, toast, useText } from "@wellkin/core/web";
+import {
+  Button,
+  ButtonLink,
+  ConfirmDialog,
+  PageLoad,
+  type PageQuery,
+  toast,
+  useText,
+} from "@wellkin/core/web";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
-import { Link } from "react-router";
 import type { BiometricsMessages } from "../../messages.ts";
 import { type CheckIn, checkInName, checkInsQuery, useCheckInCommand } from "./check-ins-query.ts";
 import { type Measure, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 
 type BiometricsText = DescriptorOf<BiometricsMessages>;
-
-const linkClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-lg px-4 font-semibold no-underline";
-const primaryLink = `bg-primary text-on-primary hover:bg-primary-hover ${linkClass}`;
-const secondaryLink = `border-border-strong text-text hover:bg-selected/50 border ${linkClass}`;
 
 /**
  * The user's check-ins at `/biometrics/check-ins`: start one, or create, edit, reorder and delete
@@ -42,11 +44,13 @@ export function CheckInsPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl">{say({ key: "modules.biometrics.checkIns.title" })}</h1>
-        <Link to="/biometrics/check-ins/new" className={secondaryLink}>
+        <h1 className="text-text-strong text-3xl">
+          {say({ key: "modules.biometrics.checkIns.title" })}
+        </h1>
+        <ButtonLink to="/biometrics/check-ins/new" variant="secondary">
           <Plus aria-hidden className="size-5" />
           {say({ key: "modules.biometrics.checkIns.new" })}
-        </Link>
+        </ButtonLink>
       </div>
       <p className="text-text-muted">{say({ key: "modules.biometrics.checkIns.intro" })}</p>
       <PageLoad query={page}>
@@ -88,7 +92,7 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
         });
         return (
           <li key={checkIn.id} className="border-border flex flex-col gap-3 rounded-xl border p-4">
-            <h2 className="text-xl">{name}</h2>
+            <h2 className="text-text-strong text-xl">{name}</h2>
             {members.length === 0 ? (
               <p className="text-text-muted">
                 {say({ key: "modules.biometrics.checkIns.noMembers" })}
@@ -109,23 +113,22 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
               </ul>
             )}
             <div className="flex flex-wrap items-center gap-2">
-              <Link
+              <ButtonLink
                 to={`/biometrics/check-ins/${checkIn.id}`}
                 aria-label={say({
                   key: "modules.biometrics.checkIns.startNamed",
                   values: { name },
                 })}
-                className={primaryLink}
               >
                 {say({ key: "modules.biometrics.checkIns.start" })}
-              </Link>
-              <Link
+              </ButtonLink>
+              <ButtonLink
                 to={`/biometrics/check-ins/${checkIn.id}/edit`}
                 aria-label={say({ key: "modules.biometrics.checkIns.editNamed", values: { name } })}
-                className={secondaryLink}
+                variant="secondary"
               >
                 {say({ key: "modules.biometrics.checkIns.edit" })}
-              </Link>
+              </ButtonLink>
               <Button
                 variant="secondary"
                 className="px-3"
