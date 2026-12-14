@@ -18,6 +18,12 @@ test.describe("recording history", () => {
     await expect(page.getByRole("heading", { level: 2, name: "Recording history" })).toBeVisible();
     const recorded = page.getByRole("article").filter({ hasText: "Before review" });
     await expect(recorded).toContainText(/Waist\s*88\.0 cm/);
+    // It is listed under the day it was collected.
+    await expect(
+      page
+        .getByRole("region", { name: /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/ })
+        .filter({ has: recorded }),
+    ).toHaveCount(1);
     await expectNoAxeViolations(page);
 
     await recorded.getByRole("button", { name: "Correct" }).click();

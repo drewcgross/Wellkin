@@ -66,25 +66,21 @@ const twoRecordings = [
 
 const meta = preview.meta({ title: "Biometrics/Recording history", component: History });
 
-const recordingHeadings = (canvas: ReturnType<typeof within>) =>
+const dayHeadings = (canvas: ReturnType<typeof within>) =>
   canvas.getAllByRole("heading", { level: 3 }).map((heading: HTMLElement) => heading.textContent);
 
-// Newest collected first, each with its time in the user's timezone, its readings in the user's
-// unit and its note.
+// Newest collected first, under the day each was collected in the user's timezone. Each row leads
+// with its readings, measure then value in the user's unit, and ends with its time and its note.
 export const Default = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(listRecordings(twoRecordings));
   },
   play: async ({ canvas }) => {
     const [fasted, single] = await canvas.findAllByRole("article");
-    await expect(recordingHeadings(canvas)).toEqual([
-      "Feb 28, 2026, 8:00 AM",
-      "Feb 20, 2026, 8:00 PM",
-    ]);
-    await expect(fasted).toHaveTextContent(/Weight81\.6 kg/);
-    await expect(fasted).toHaveTextContent(/Waist90\.0 cm/);
-    await expect(fasted).toHaveTextContent(/Fasted/);
-    await expect(single).toHaveTextContent(/Body fat22\.4%/);
+    await expect(dayHeadings(canvas)).toEqual(["Feb 28, 2026", "Feb 20, 2026"]);
+    await expect(fasted).toHaveAccessibleName("Feb 28, 2026, 8:00 AM");
+    await expect(fasted).toHaveTextContent(/Weight81\.6 kgWaist90\.0 cm8:00 AMCorrectFasted$/);
+    await expect(single).toHaveTextContent(/Body fat22\.4%8:00 PMCorrect$/);
     await expect(
       within(single!).getByRole("button", { name: "Correct" }),
     ).toHaveAccessibleDescription("Feb 20, 2026, 8:00 PM");
@@ -112,6 +108,39 @@ export const Correcting = meta.story({
     await userEvent.click(within(editor).getByRole("button", { name: "Cancel" }));
     await expect(canvas.queryByRole("form", { name: "Correct recording" })).toBeNull();
     await expect(canvas.getAllByRole("article")).toHaveLength(2);
+  },
+});
+
+const box = (element: HTMLElement) => element.getBoundingClientRect();
+
+// On a wide screen a row spans the list: the measure leads, its value follows, and the time sits at
+// the far end, before Correct.
+export const Wide = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={{ width: 1000 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const [, single] = await canvas.findAllByRole("article");
+    const row = within(single!);
+    const measure = box(row.getByText("Body fat"));
+    const value = box(row.getByText("22.4%"));
+    const time = box(row.getByText("8:00 PM"));
+    const correct = box(row.getByRole("button", { name: "Correct" }));
+    const article = box(single!);
+    await expect(measure.left).toBeLessThan(value.left);
+    await expect(value.right).toBeLessThan(time.left);
+    await expect(time.right).toBeLessThanOrEqual(correct.left);
+    await expect(article.right - correct.right).toBeLessThan(32);
+    await expect(time.left).toBeGreaterThan(article.left + article.width / 2);
+    // One line: the time sits level with the measure.
+    await expect(Math.abs(time.top - measure.top)).toBeLessThan(8);
   },
 });
 

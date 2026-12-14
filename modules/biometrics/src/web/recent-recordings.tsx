@@ -1,10 +1,11 @@
-import { formatDate, formatTime, quantityDisplay } from "@wellkin/core";
-import { ButtonLink, TextLink, useText } from "@wellkin/core/web";
+import { formatDate, formatTime } from "@wellkin/core";
+import { ButtonLink, TextLink } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
-import { asAssessed, type Measure, measureName } from "./display.ts";
+import type { Measure } from "./display.ts";
 import { RECORDINGS_PATH } from "./paths.ts";
+import { RecordingRow } from "./recording-row.tsx";
 import type { Recording } from "./recordings-query.ts";
 import { useSheetLinks } from "./sheet-request.ts";
 import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
@@ -20,7 +21,6 @@ interface RecentRecordingsProps {
  * or corrected.
  */
 export function RecentRecordings({ recordings, measures, prefs }: RecentRecordingsProps) {
-  const text = useText();
   const say = useBiometricsText();
   const titleId = useId();
   const byId = new Map(measures.map((measure) => [measure.id, measure]));
@@ -41,31 +41,20 @@ export function RecentRecordings({ recordings, measures, prefs }: RecentRecordin
             <li key={recording.id}>
               <Link
                 to={RECORDINGS_PATH}
-                className="text-text hover:bg-selected/50 flex min-h-11 flex-wrap items-baseline gap-x-6 gap-y-1 px-4 py-3 no-underline"
+                className="text-text hover:bg-selected/50 block min-h-11 px-4 py-3 no-underline"
               >
-                <span className="text-text-strong font-bold tabular-nums">
-                  {say({
+                <RecordingRow
+                  recording={recording}
+                  measures={byId}
+                  prefs={prefs}
+                  when={say({
                     key: "modules.biometrics.recordings.when",
                     values: {
                       date: formatDate(takenAt, prefs.timeZone),
                       time: formatTime(takenAt, prefs.timeZone),
                     },
                   })}
-                </span>
-                {recording.readings.map((reading) => {
-                  const measure = byId.get(reading.measure);
-                  if (!measure) return null;
-                  return (
-                    <span key={reading.id} className="flex gap-2">
-                      <span className="text-text-muted">{text(measureName(measure))}</span>
-                      <span className="font-semibold tabular-nums">
-                        {quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
-                          reading.value,
-                        )}
-                      </span>
-                    </span>
-                  );
-                })}
+                />
               </Link>
             </li>
           );

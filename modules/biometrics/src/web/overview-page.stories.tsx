@@ -128,10 +128,9 @@ export const RecentRecordings = meta.story({
     await expect(rest).toEqual([]);
     if (!newest || !older) throw new Error("Expected two recent recordings");
     // Newest first, in the user's timezone, with each reading's value and unit.
-    await expect(newest).toHaveTextContent("Feb 28, 2026, 8:00 AM");
-    await expect(newest).toHaveTextContent("Weight81.6 kg");
-    await expect(newest).toHaveTextContent("Waist90.0 cm");
-    await expect(older).toHaveTextContent("Body fat22.5%");
+    // Each leads with its readings, measure then value, and ends with when it was collected.
+    await expect(newest).toHaveTextContent(/^Weight81\.6 kgWaist90\.0 cmFeb 28, 2026, 8:00 AM$/);
+    await expect(older).toHaveTextContent(/^Body fat22\.5%Feb 26, 2026, 8:00 PM$/);
 
     await userEvent.click(within(newest).getByRole("link"));
     await expect(await canvas.findByText("Opened /biometrics/recordings")).toBeVisible();

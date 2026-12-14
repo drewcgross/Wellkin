@@ -30,7 +30,7 @@ export function RecordingsPage() {
   return (
     <PageLoad query={page}>
       {({ measures, prefs }) => (
-        <div className="flex max-w-3xl flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <RecordingHistory measures={measures} prefs={prefs} />
         </div>
       )}
