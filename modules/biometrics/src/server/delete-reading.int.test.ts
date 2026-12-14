@@ -7,21 +7,30 @@ import { biometricsServer } from "../../server.ts";
 // Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
-const LOG_READING = "modules.biometrics.logReading";
+const RECORD = "modules.biometrics.recordReadings";
+const EDIT_RECORDING = "modules.biometrics.editRecording";
 const EDIT_READING = "modules.biometrics.editReading";
 const DELETE_READING = "modules.biometrics.deleteReading";
 const LIST_READINGS = "modules.biometrics.listReadings";
 
-async function logWeight(userId: string) {
-  const id = ctx.ids.next();
-  const result = await ctx.dispatcher.invoke(
-    LOG_READING,
-    { id, measure: "weight", value: { value: 82.4, unit: "kg" }, takenAt: "2026-03-01T07:15:00Z" },
-    ctx.as.user(userId),
-  );
-  if (!result.ok) throw new Error(`logReading failed: ${result.error.code}`);
-  return id;
+/** Records a recording of `measures`, each with a typical value; resolves to its ids. */
+async function record(userId: string, measures: ("weight" | "waist")[] = ["weight"]) {
+  const value = { weight: { value: 82.4, unit: "kg" }, waist: { value: 90, unit: "cm" } };
+  const input = {
+    id: ctx.ids.next(),
+    takenAt: "2026-03-01T07:15:00Z",
+    readings: measures.map((measure) => ({ id: ctx.ids.next(), measure, value: value[measure] })),
+  };
+  const result = await ctx.dispatcher.invoke(RECORD, input, ctx.as.user(userId));
+  if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
+  return { input, recording: input.id, readings: input.readings.map(({ id }) => id) };
 }
+
+async function logWeight(userId: string) {
+  return (await record(userId)).readings[0]!;
+}
+
+const kg83 = { value: 83, unit: "kg" };
 
 async function readingIdsOf(userId: string) {
   const result = await ctx.dispatcher.invoke(
@@ -48,15 +57,58 @@ describe("modules.biometrics.deleteReading", () => {
       ctx.as.user(user.id),
     );
 
-    expect(result).toEqual({ ok: true, value: { id, version: 2 } });
+    expect(result).toEqual({ ok: true, value: { id, version: 2, recordingDeleted: true } });
     expect(await readingIdsOf(user.id)).toEqual([kept]);
+  });
+
+  test("keeps the recording while it has another reading", async () => {
+    const user = await ctx.createUser();
+    const as = ctx.as.user(user.id);
+    const { recording, readings } = await record(user.id, ["weight", "waist"]);
+
+    const result = await ctx.dispatcher.invoke(
+      DELETE_READING,
+      { id: readings[1], expectedVersion: 1 },
+      as,
+    );
+    const corrected = await ctx.dispatcher.invoke(
+      EDIT_RECORDING,
+      { id: recording, note: "Still here", expectedVersion: 1 },
+      as,
+    );
+
+    expect(result).toMatchObject({ ok: true, value: { recordingDeleted: false } });
+    expect(corrected).toMatchObject({ ok: true, value: { readings: [{ id: readings[0] }] } });
+  });
+
+  test("deletes the recording with its last reading", async () => {
+    const user = await ctx.createUser();
+    const as = ctx.as.user(user.id);
+    const { input, recording, readings } = await record(user.id, ["weight", "waist"]);
+    await ctx.dispatcher.invoke(DELETE_READING, { id: readings[0], expectedVersion: 1 }, as);
+
+    const result = await ctx.dispatcher.invoke(
+      DELETE_READING,
+      { id: readings[1], expectedVersion: 1 },
+      as,
+    );
+    const corrected = await ctx.dispatcher.invoke(
+      EDIT_RECORDING,
+      { id: recording, note: "Gone", expectedVersion: 1 },
+      as,
+    );
+    const replayed = await ctx.dispatcher.invoke(RECORD, input, as);
+
+    expect(result).toMatchObject({ ok: true, value: { recordingDeleted: true } });
+    expect(corrected).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(replayed).toMatchObject({ ok: false, error: { code: "conflict" } });
   });
 
   test("returns conflict for a stale expectedVersion, keeping the reading", async () => {
     const user = await ctx.createUser();
     const as = ctx.as.user(user.id);
     const id = await logWeight(user.id);
-    await ctx.dispatcher.invoke(EDIT_READING, { id, note: "Edited", expectedVersion: 1 }, as);
+    await ctx.dispatcher.invoke(EDIT_READING, { id, value: kg83, expectedVersion: 1 }, as);
 
     const result = await ctx.dispatcher.invoke(DELETE_READING, { id, expectedVersion: 1 }, as);
 
@@ -137,7 +189,7 @@ describe("modules.biometrics.deleteReading", () => {
     const stale = await logWeight(user.id);
     await ctx.dispatcher.invoke(
       EDIT_READING,
-      { id: stale, note: "Edited", expectedVersion: 1 },
+      { id: stale, value: kg83, expectedVersion: 1 },
       ctx.as.user(user.id),
     );
 

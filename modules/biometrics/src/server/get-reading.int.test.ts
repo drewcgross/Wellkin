@@ -5,29 +5,28 @@ import { biometricsServer } from "../../server.ts";
 // Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
-const LOG_READING = "modules.biometrics.logReading";
+const RECORD = "modules.biometrics.recordReadings";
 const GET_READING = "modules.biometrics.getReading";
 const DELETE_READING = "modules.biometrics.deleteReading";
 
 async function logWeight(userId: string, note: string | null = null) {
   const id = ctx.ids.next();
   const result = await ctx.dispatcher.invoke(
-    LOG_READING,
+    RECORD,
     {
-      id,
-      measure: "weight",
-      value: { value: 82.4, unit: "kg" },
+      id: ctx.ids.next(),
       takenAt: "2026-03-01T07:15:00.000Z",
       note,
+      readings: [{ id, measure: "weight", value: { value: 82.4, unit: "kg" } }],
     },
     ctx.as.user(userId),
   );
-  if (!result.ok) throw new Error(`logReading failed: ${result.error.code}`);
+  if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
   return id;
 }
 
 describe("modules.biometrics.getReading", () => {
-  test("returns the user's reading as it is stored", async () => {
+  test("returns the user's reading as it is stored, with its definition and recording", async () => {
     const user = await ctx.createUser();
     const id = await logWeight(user.id, "Fasted");
 
@@ -38,6 +37,8 @@ describe("modules.biometrics.getReading", () => {
       value: {
         id,
         measure: "weight",
+        definition: expect.any(String),
+        recording: { id: expect.any(String), version: 1 },
         value: { value: 82.4, unit: "kg" },
         takenAt: "2026-03-01T07:15:00.000Z",
         note: "Fasted",

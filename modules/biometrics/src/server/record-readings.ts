@@ -1,0 +1,177 @@
+import { CapabilityError, ErrorCode, normalizeNote } from "@wellkin/core";
+import {
+  type CapabilityContext,
+  CreateOutcome,
+  defineCapability,
+  outcome,
+} from "@wellkin/core/server";
+import { asc, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import type { ConfiguredMeasure } from "../catalogue.ts";
+import { currentDefinitions } from "./definitions.ts";
+import type { RecordingRow } from "./reading.ts";
+import { recordingFrom, recordingOutput } from "./recording.ts";
+import { type CheckedReading, checkReadings, type ReadingInput } from "./reading-candidates.ts";
+import { reading, recording } from "./schema.ts";
+
+/** At most this many readings in one recording: more than the catalogue's measures. */
+const MAX_READINGS = 100;
+
+/** `modules.biometrics.recordReadings`, over the catalogue as configured for this deployment. */
+export function recordReadings(measures: readonly ConfiguredMeasure[]) {
+  const byId = new Map(measures.map((entry) => [entry.id, entry]));
+
+  const readingInput = z.strictObject({
+    id: z.uuidv7().meta({ description: "A UUIDv7 the caller makes for the new reading." }),
+    measure: z
+      .enum(measures.map(({ id }) => id))
+      .meta({ description: "The measure id, e.g. `weight`." }),
+    value: z.strictObject({ value: z.number(), unit: z.string() }).meta({
+      description:
+        "In any unit of the measure's dimension; stored converted to its canonical unit.",
+    }),
+  });
+
+  const input = z
+    .strictObject({
+      id: z.uuidv7().meta({
+        description:
+          "A UUIDv7 the caller makes for the new recording. Retrying with the same id and input is safe: it stores the recording once.",
+      }),
+      takenAt: z.iso
+        .datetime()
+        .meta({ description: "ISO UTC instant the readings were collected at." }),
+      note: z
+        .string()
+        .nullable()
+        .optional()
+        .meta({ description: "Up to 500 characters; trimmed." }),
+      readings: z.array(readingInput).min(1).max(MAX_READINGS),
+    })
+    .superRefine(({ readings }, issues) => {
+      const seen = { ids: new Set<string>(), measures: new Set<string>() };
+      readings.forEach(({ id, measure }, index) => {
+        if (seen.ids.has(id)) {
+          issues.addIssue({
+            code: "custom",
+            path: ["readings", index, "id"],
+            message: "Repeated reading id",
+          });
+        }
+        if (seen.measures.has(measure)) {
+          issues.addIssue({
+            code: "custom",
+            path: ["readings", index, "measure"],
+            message: "Measure already in this recording",
+          });
+        }
+        seen.ids.add(id);
+        seen.measures.add(measure);
+      });
+    });
+
+  return defineCapability({
+    id: "modules.biometrics.recordReadings",
+    kind: "command",
+    description:
+      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters.",
+    input,
+    output: recordingOutput,
+    async handler(ctx, { id, takenAt, note, readings }) {
+      const candidate = {
+        userId: ctx.userId,
+        takenAt: new Date(takenAt),
+        note: normalizeNote(note),
+      };
+      const existing = await findRecording(ctx, id);
+      if (existing) return replayOrConflict(ctx, existing, candidate, readings);
+
+      const definitions = await currentDefinitions(
+        ctx,
+        readings.map(({ measure }) => measure),
+      );
+      const checked = checkReadings(readings, {
+        byId,
+        definitions,
+        recording: candidate,
+        now: ctx.clock.now(),
+      });
+      const taken = await ctx.db
+        .select({ id: reading.id })
+        .from(reading)
+        .where(
+          inArray(
+            reading.id,
+            readings.map((r) => r.id),
+          ),
+        );
+      if (taken.length > 0) {
+        throw new CapabilityError(ErrorCode.Conflict, "A reading already has one of these ids");
+      }
+
+      const now = ctx.clock.now();
+      const [inserted] = await ctx.db
+        .insert(recording)
+        .values({ id, ...candidate, createdAt: now, updatedAt: now })
+        .onConflictDoNothing()
+        .returning();
+      if (!inserted) {
+        // A concurrent call with the same id stored it first.
+        const raced = await findRecording(ctx, id);
+        if (!raced) throw new Error(`Recording ${id} conflicted on insert but cannot be found`);
+        return replayOrConflict(ctx, raced, candidate, readings);
+      }
+      await ctx.db.insert(reading).values(
+        checked.map((row: CheckedReading) => ({
+          ...row,
+          userId: ctx.userId,
+          recordingId: id,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      );
+      return outcome(CreateOutcome.Created, await recordingFrom(ctx, inserted));
+    },
+  });
+}
+
+async function findRecording(ctx: CapabilityContext<"user">, id: string) {
+  const [row] = await ctx.db.select().from(recording).where(eq(recording.id, id));
+  return row;
+}
+
+/**
+ * A retry of the same create replays it; anything else under that id is a conflict, including a
+ * recording corrected or with readings removed since: what is stored no longer is what was sent.
+ */
+async function replayOrConflict(
+  ctx: CapabilityContext<"user">,
+  row: RecordingRow,
+  candidate: Pick<RecordingRow, "userId" | "takenAt" | "note">,
+  readings: readonly ReadingInput[],
+) {
+  const stored = await ctx.db
+    .select()
+    .from(reading)
+    .where(eq(reading.recordingId, row.id))
+    .orderBy(asc(reading.id));
+  const sent = readings.toSorted((a, b) => a.id.localeCompare(b.id));
+  const same =
+    row.deletedAt === null &&
+    row.userId === candidate.userId &&
+    row.takenAt.getTime() === candidate.takenAt.getTime() &&
+    row.note === candidate.note &&
+    stored.length === sent.length &&
+    stored.every(
+      (storedReading, index) =>
+        storedReading.deletedAt === null &&
+        storedReading.id === sent[index]?.id &&
+        storedReading.measureId === sent[index].measure &&
+        storedReading.enteredValue === sent[index].value.value &&
+        storedReading.enteredUnit === sent[index].value.unit,
+    );
+  if (!same) {
+    throw new CapabilityError(ErrorCode.Conflict, "A different recording already has this id");
+  }
+  return outcome(CreateOutcome.Replayed, await recordingFrom(ctx, row));
+}

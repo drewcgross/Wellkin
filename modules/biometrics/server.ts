@@ -5,12 +5,14 @@ import type { ServerModule } from "@wellkin/core/server";
 import { biometricsMessages } from "./messages.ts";
 import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
 import { deleteReading } from "./src/server/delete-reading.ts";
+import { deleteRecording } from "./src/server/delete-recording.ts";
 import { editReading } from "./src/server/edit-reading.ts";
+import { editRecording } from "./src/server/edit-recording.ts";
 import { getReading } from "./src/server/get-reading.ts";
 import { listMeasures } from "./src/server/list-measures.ts";
 import { listReadings } from "./src/server/list-readings.ts";
-import { logReading } from "./src/server/log-reading.ts";
 import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
+import { recordReadings } from "./src/server/record-readings.ts";
 import { syncMeasures } from "./src/server/sync-measures.ts";
 
 export type { BiometricsConfig } from "./src/catalogue.ts";
@@ -26,11 +28,13 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
     afterMigrate: (db) => syncMeasures(db, measures),
     capabilities: [
       listMeasures(measures),
-      logReading(measures),
+      recordReadings(measures),
       listReadings(measures),
       getReading(measures),
       editReading(measures),
+      editRecording,
       deleteReading(measures),
+      deleteRecording,
       metricValues(measures),
     ],
     metrics: biometricsMetrics(measures),

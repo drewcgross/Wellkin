@@ -68,8 +68,20 @@ export interface Capabilities {
       displayName: string;
     };
   };
-  /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
+  /** Delete one of the user's readings. It disappears from every list, chart and metric; there is no undo. Deleting the last reading of a recording deletes the recording too (`recordingDeleted`). Fails with conflict if expectedVersion is not the reading's current version, and with not_found if there is no such reading or it was already deleted. */
   "modules.biometrics.deleteReading": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      version: number;
+      recordingDeleted: boolean;
+    };
+  };
+  /** Delete one of the user's recordings with all its readings. They disappear from every list, chart and metric; there is no undo. Fails with conflict if expectedVersion is not the recording's current version, and with not_found if there is no such recording or it was already deleted. */
+  "modules.biometrics.deleteRecording": {
     input: {
       id: string;
       expectedVersion: number;
@@ -79,21 +91,24 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Change one of the user's readings: any of its value (in any unit of the measure's dimension), the instant it was taken and its note. Fields left out keep their value; the measure cannot change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation, naming each field, for a changed value outside the measure's plausible range, a time more than 5 minutes in the future or a note longer than 500 characters. Limits are checked only when the value changes, so the note and time of a reading outside limits set later can still be edited. */
+  /** Correct the value of one of the user's readings, in any unit of its definition's dimension. Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range. Re-entering the stored value, even in another unit, changes nothing. */
   "modules.biometrics.editReading": {
     input: {
       id: string;
-      value?: {
+      value: {
         value: number;
         unit: string;
       };
-      takenAt?: string;
-      note?: string | null;
       expectedVersion: number;
     };
     output: {
       id: string;
       measure: string;
+      definition: string;
+      recording: {
+        id: string;
+        version: number;
+      };
       value: {
         value: number;
         unit: string;
@@ -105,7 +120,42 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** Get one of the user's readings by id, with its value in the measure's canonical unit and the version to pass back as `expectedVersion` when editing or deleting it. Fails with not_found if there is no such reading or it was deleted. */
+  /** Correct when one of the user's recordings was collected and/or its note; this applies to all its readings. Fields left out keep their value. Fails with conflict if expectedVersion is not the recording's current version, with not_found if there is no such recording, and with rule_violation, naming each changed field, for a time more than 5 minutes in the future or a trimmed note longer than 500 characters. */
+  "modules.biometrics.editRecording": {
+    input: {
+      id: string;
+      takenAt?: string;
+      note?: string | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      readings: {
+        id: string;
+        measure: string;
+        definition: string;
+        recording: {
+          id: string;
+          version: number;
+        };
+        value: {
+          value: number;
+          unit: string;
+        };
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+    };
+  };
+  /** Get one of the user's readings by id, with its value in its definition's canonical unit, its recording's time and note, and the versions to pass back as `expectedVersion` when correcting or deleting it or its recording. Fails with not_found if there is no such reading or it was deleted. */
   "modules.biometrics.getReading": {
     input: {
       id: string;
@@ -113,6 +163,11 @@ export interface Capabilities {
     output: {
       id: string;
       measure: string;
+      definition: string;
+      recording: {
+        id: string;
+        version: number;
+      };
       value: {
         value: number;
         unit: string;
@@ -153,7 +208,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the user's readings of one measure, newest first (by when taken, then id), optionally only those taken from `from` (inclusive) to `to` (exclusive). Values are in the measure's canonical unit. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. */
+  /** List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. */
   "modules.biometrics.listReadings": {
     input: {
       measure: "weight" | "body-fat" | "waist";
@@ -166,6 +221,11 @@ export interface Capabilities {
       items: {
         id: string;
         measure: string;
+        definition: string;
+        recording: {
+          id: string;
+          version: number;
+        };
         value: {
           value: number;
           unit: string;
@@ -179,33 +239,7 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
-  /** Record a reading of one of the user's measures: a value in any unit of the measure's dimension, the instant it was taken and an optional note. Idempotent on the caller-made id: a retry with the same input returns the stored reading (outcome `replayed`), different input under the same id fails with conflict. Fails with rule_violation, naming each field, when the value is outside the measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. */
-  "modules.biometrics.logReading": {
-    input: {
-      id: string;
-      measure: "weight" | "body-fat" | "waist";
-      value: {
-        value: number;
-        unit: string;
-      };
-      takenAt: string;
-      note?: string | null;
-    };
-    output: {
-      id: string;
-      measure: string;
-      value: {
-        value: number;
-        unit: string;
-      };
-      takenAt: string;
-      note: string | null;
-      version: number;
-      createdAt: string;
-      updatedAt: string;
-    };
-  };
-  /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) taken from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
+  /** Return the user's readings of a Biometrics metric (one per measure, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit, by when their recordings were collected. Only readings under the measure's current definition count. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. */
   "modules.biometrics.metricValues": {
     input: {
       metricId: "modules.biometrics.weight" | "modules.biometrics.body-fat" | "modules.biometrics.waist";
@@ -220,6 +254,48 @@ export interface Capabilities {
         unit: string;
       };
     }[];
+  };
+  /** Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the caller-made recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range, the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. */
+  "modules.biometrics.recordReadings": {
+    input: {
+      id: string;
+      takenAt: string;
+      note?: string | null;
+      readings: {
+        id: string;
+        measure: "weight" | "body-fat" | "waist";
+        value: {
+          value: number;
+          unit: string;
+        };
+      }[];
+    };
+    output: {
+      id: string;
+      takenAt: string;
+      note: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+      readings: {
+        id: string;
+        measure: string;
+        definition: string;
+        recording: {
+          id: string;
+          version: number;
+        };
+        value: {
+          value: number;
+          unit: string;
+        };
+        takenAt: string;
+        note: string | null;
+        version: number;
+        createdAt: string;
+        updatedAt: string;
+      }[];
+    };
   };
   /** Close an active goal now, with an optional note. A closed goal is read-only and can't be reopened; its progress is then as of closing, and its metric is free for a new goal. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming the field, when the goal is already closed (`state`) or the note is longer than 500 characters (`note`). */
   "modules.goals.closeGoal": {
@@ -529,8 +605,16 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/deleteReading",
     kind: "command",
   },
+  "modules.biometrics.deleteRecording": {
+    path: "/api/capabilities/modules/biometrics/deleteRecording",
+    kind: "command",
+  },
   "modules.biometrics.editReading": {
     path: "/api/capabilities/modules/biometrics/editReading",
+    kind: "command",
+  },
+  "modules.biometrics.editRecording": {
+    path: "/api/capabilities/modules/biometrics/editRecording",
     kind: "command",
   },
   "modules.biometrics.getReading": {
@@ -545,13 +629,13 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/listReadings",
     kind: "query",
   },
-  "modules.biometrics.logReading": {
-    path: "/api/capabilities/modules/biometrics/logReading",
-    kind: "command",
-  },
   "modules.biometrics.metricValues": {
     path: "/api/capabilities/modules/biometrics/metricValues",
     kind: "query",
+  },
+  "modules.biometrics.recordReadings": {
+    path: "/api/capabilities/modules/biometrics/recordReadings",
+    kind: "command",
   },
   "modules.goals.closeGoal": {
     path: "/api/capabilities/modules/goals/closeGoal",

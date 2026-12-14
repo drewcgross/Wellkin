@@ -51,7 +51,7 @@ const editBody = z.looseObject({
 
 /**
  * A fake Biometrics API over one stored reading: lists it, and records each edit and delete
- * request. `editAnswer` overrides how edits are answered.
+ * request, the reading's and its recording's. `editAnswer` overrides how edits are answered.
  */
 function fakeApi(stored: Reading, editAnswer?: () => Response) {
   const requests: Record<string, unknown>[] = [];
@@ -65,9 +65,29 @@ function fakeApi(stored: Reading, editAnswer?: () => Response) {
       requests.push(body);
       if (editAnswer) return editAnswer();
       if (!current) return failed("not_found", 404);
-      // The stories edit only the note.
-      current = { ...current, note: body.note ?? current.note, version: current.version + 1 };
+      // The stories correct the value to kilograms.
+      const { value } = z.object({ value: z.object({ value: z.number() }) }).parse(body);
+      current = {
+        ...current,
+        value: { ...current.value, value: value.value },
+        version: current.version + 1,
+      };
       return ok(current);
+    }),
+    http.post(`${API}/editRecording`, async ({ request }) => {
+      const body = editBody.parse(await request.json());
+      requests.push(body);
+      if (editAnswer) return editAnswer();
+      if (!current) return failed("not_found", 404);
+      // The stories correct only the note.
+      const recording = { ...current.recording, version: current.recording.version + 1 };
+      current = { ...current, note: body.note ?? current.note, recording };
+      return ok({
+        ...recording,
+        takenAt: current.takenAt,
+        note: current.note,
+        readings: [current],
+      });
     }),
     http.post(`${API}/deleteReading`, async ({ request }) => {
       requests.push(editBody.parse(await request.json()));
@@ -87,6 +107,7 @@ function fakeApi(stored: Reading, editAnswer?: () => Response) {
 const stored = readingOf("weight", 81.64, "2026-02-28T02:15:00.000Z", {
   note: "Fasted",
   version: 3,
+  recording: { id: "019ca8bb-b5c0-7000-8000-0000000000aa", version: 2 },
 });
 
 const meta = preview.meta({
@@ -106,7 +127,7 @@ async function openEditor(canvas: ReturnType<typeof within>) {
 let api = fakeApi(stored);
 
 // Clicking a reading expands its form in place, filled with the reading in the user's unit and
-// timezone. Only changed fields are sent, against the version shown.
+// timezone. Only changed fields are sent, against the version shown; the note is the recording's.
 export const EditNote = meta.story({
   beforeEach: ({ msw }) => {
     api = fakeApi(stored);
@@ -128,11 +149,35 @@ export const EditNote = meta.story({
 
     await within(toastRegion()).findByText("Reading updated");
     await expect(api.requests).toEqual([
-      { id: stored.id, expectedVersion: 3, note: "After the run" },
+      { id: stored.recording.id, expectedVersion: 2, note: "After the run" },
     ]);
     const reading = await canvas.findByRole("button", { name: /After the run/ });
     await waitFor(() => expect(reading).toHaveFocus());
     await expect(canvas.queryByRole("form", { name: "Edit reading" })).toBeNull();
+  },
+});
+
+// Correcting the value and the note corrects the reading, then its recording, each against the
+// version shown.
+export const EditValueAndNote = meta.story({
+  beforeEach: ({ msw }) => {
+    api = fakeApi(stored);
+    msw.use(...api.handlers);
+  },
+  play: async ({ canvas }) => {
+    const form = await openEditor(canvas);
+    const value = within(form).getByRole("textbox", { name: "Weight" });
+    await userEvent.clear(value);
+    await userEvent.type(value, "80.9");
+    await userEvent.type(within(form).getByRole("textbox", { name: "Note (optional)" }), "!");
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+
+    await within(toastRegion()).findByText("Reading updated");
+    await expect(api.requests).toEqual([
+      { id: stored.id, expectedVersion: 3, value: { value: 80.9, unit: "kg" } },
+      { id: stored.recording.id, expectedVersion: 2, note: "Fasted!" },
+    ]);
+    await expect(await canvas.findByRole("button", { name: /^80\.9 kg/ })).toBeVisible();
   },
 });
 
@@ -195,7 +240,7 @@ export const RuleViolation = meta.story({
       ),
     );
     await expect(api.requests).toEqual([
-      { id: stored.id, expectedVersion: 3, takenAt: "2026-02-28T03:30:00.000Z" },
+      { id: stored.recording.id, expectedVersion: 2, takenAt: "2026-02-28T03:30:00.000Z" },
     ]);
     await expect(within(toastRegion()).queryByRole("listitem")).toBeNull();
   },

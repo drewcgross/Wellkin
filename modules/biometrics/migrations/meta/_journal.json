@@ -15,6 +15,20 @@
       "when": 1797031801484,
       "tag": "0001_reading",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797227675707,
+      "tag": "0002_recording",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797227678770,
+      "tag": "0003_drop_moved_columns",
+      "breakpoints": true
     }
   ]
 }

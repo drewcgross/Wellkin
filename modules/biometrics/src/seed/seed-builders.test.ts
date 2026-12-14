@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   longHistoryReadings,
   type SeedReading,
+  fixtureDefinitionId,
   seedReadingOutputs,
   sparseReadings,
 } from "../../seed.ts";
@@ -41,6 +42,7 @@ describe("seed builders", () => {
 
 describe("seedReadingOutputs", () => {
   test("returns each reading's latest version in the canonical unit, deleted ones left out", () => {
+    // A note is the recording's, so correcting it versions the recording, not the reading.
     const edited = seeded({
       edits: [{ at: new Date("2026-02-27T13:00:00Z"), note: "  Fixed  " }],
     });
@@ -53,12 +55,14 @@ describe("seedReadingOutputs", () => {
       {
         id: edited.id,
         measure: "weight",
+        definition: fixtureDefinitionId("weight"),
+        recording: { id: edited.id, version: 2 },
         value: { value: 81.6466266, unit: "kg" },
         takenAt: "2026-02-27T12:00:00.000Z",
         note: "Fixed",
-        version: 2,
+        version: 1,
         createdAt: "2026-02-27T12:00:00.000Z",
-        updatedAt: "2026-02-27T13:00:00.000Z",
+        updatedAt: "2026-02-27T12:00:00.000Z",
       },
     ]);
   });

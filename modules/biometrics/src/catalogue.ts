@@ -7,7 +7,11 @@ export interface Limits {
   max: number;
 }
 
-export interface MeasureDefinition<Id extends string, D extends Dimension> {
+/**
+ * A standard measure's entry in the code catalogue. Its stored measure definition (glossary) is
+ * synced from it on migrate.
+ */
+export interface CatalogueMeasure<Id extends string, D extends Dimension> {
   /** Stable, kebab-case; behaviour keys on it, never on the display name. */
   id: Id;
   nameKey: keyof BiometricsMessages;
@@ -22,15 +26,15 @@ export interface MeasureDefinition<Id extends string, D extends Dimension> {
   minChartSpan: number;
 }
 
-/** A definition of any dimension, its precision keyed by that dimension's units. */
-export type AnyMeasureDefinition = {
-  [D in Dimension]: MeasureDefinition<string, D>;
+/** A catalogue entry of any dimension, its precision keyed by that dimension's units. */
+export type AnyCatalogueMeasure = {
+  [D in Dimension]: CatalogueMeasure<string, D>;
 }[Dimension];
 
 function measure<const Id extends string, D extends Dimension>(
-  definition: MeasureDefinition<Id, D>,
-): MeasureDefinition<Id, D> {
-  return definition;
+  entry: CatalogueMeasure<Id, D>,
+): CatalogueMeasure<Id, D> {
+  return entry;
 }
 
 /**
@@ -65,7 +69,7 @@ export const MEASURES = [
     limits: { min: 40, max: 250 },
     minChartSpan: 2,
   }),
-] as const satisfies readonly AnyMeasureDefinition[];
+] as const satisfies readonly AnyCatalogueMeasure[];
 
 export type MeasureId = (typeof MEASURES)[number]["id"];
 
@@ -75,16 +79,16 @@ export interface BiometricsConfig {
 }
 
 /** A catalogue measure as this deployment configures it. */
-export type ConfiguredMeasure = AnyMeasureDefinition & { id: MeasureId };
+export type ConfiguredMeasure = AnyCatalogueMeasure & { id: MeasureId };
 
 /** The catalogue with the config's limits applied. Throws on limits that admit no value. */
 export function configuredMeasures(config: BiometricsConfig = {}): readonly ConfiguredMeasure[] {
-  return MEASURES.map((definition) => {
-    const limits = config.limits?.[definition.id] ?? definition.limits;
+  return MEASURES.map((entry) => {
+    const limits = config.limits?.[entry.id] ?? entry.limits;
     if (!(limits.min < limits.max)) {
-      throw new Error(`Limits for measure ${definition.id} must have min below max`);
+      throw new Error(`Limits for measure ${entry.id} must have min below max`);
     }
-    return { ...definition, limits };
+    return { ...entry, limits };
   });
 }
 
@@ -102,15 +106,15 @@ export interface MeasureDescription {
   minChartSpan: Quantity;
 }
 
-export function describeMeasure(definition: ConfiguredMeasure): MeasureDescription {
-  const inCanonical = (value: number): Quantity => ({ value, unit: definition.canonicalUnit });
+export function describeMeasure(entry: ConfiguredMeasure): MeasureDescription {
+  const inCanonical = (value: number): Quantity => ({ value, unit: entry.canonicalUnit });
   return {
-    id: definition.id,
-    nameKey: definition.nameKey,
-    dimension: definition.dimension,
-    canonicalUnit: definition.canonicalUnit,
-    precision: definition.precision,
-    limits: { min: inCanonical(definition.limits.min), max: inCanonical(definition.limits.max) },
-    minChartSpan: inCanonical(definition.minChartSpan),
+    id: entry.id,
+    nameKey: entry.nameKey,
+    dimension: entry.dimension,
+    canonicalUnit: entry.canonicalUnit,
+    precision: entry.precision,
+    limits: { min: inCanonical(entry.limits.min), max: inCanonical(entry.limits.max) },
+    minChartSpan: inCanonical(entry.minChartSpan),
   };
 }

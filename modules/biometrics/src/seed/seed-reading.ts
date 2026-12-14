@@ -1,9 +1,11 @@
-import { convertQuantity, dimensionOf, type Quantity } from "@wellkin/core";
+import { convertQuantity, dimensionOf, normalizeNote, type Quantity } from "@wellkin/core";
 import type { ConfiguredMeasure, MeasureId } from "../catalogue.ts";
-import { normalizeNote } from "@wellkin/core";
-import { readingViolations } from "../server/rules.ts";
+import { recordingViolations, valueViolation } from "../server/rules.ts";
 
-/** A later change to a seeded reading, made at `at`; fields left out keep their value. */
+/**
+ * A later correction to a seeded reading, made at `at`; fields left out keep their value. A new
+ * value corrects the reading; a time or note corrects its recording.
+ */
 export interface SeedEdit {
   at: Date;
   entered?: Quantity;
@@ -12,11 +14,12 @@ export interface SeedEdit {
 }
 
 /**
- * One reading a seed builder tells the story of: logged at `loggedAt` as the user typed it, then
- * optionally edited and deleted. Seeded as its row plus one history entry per change.
+ * One reading a seed builder tells the story of, recorded alone in its own recording (which shares
+ * its id): logged at `loggedAt` as the user typed it, then optionally corrected and deleted, its
+ * recording deleted with it. Seeded as rows plus one history entry per change.
  */
 export interface SeedReading {
-  /** A UUIDv7 stamped with `loggedAt`. */
+  /** A UUIDv7 stamped with `loggedAt`; also its recording's id. */
   id: string;
   measure: MeasureId;
   /** What the user typed, in any unit of the measure's dimension. */
@@ -29,92 +32,109 @@ export interface SeedReading {
   deletedAt: Date | null;
 }
 
-/** One version of a seeded reading's row, as the reading table holds it. */
-export interface SeedVersion {
-  value: number;
-  enteredValue: number;
-  enteredUnit: string;
-  takenAt: Date;
-  note: string | null;
+/** One version of a seeded row: the reading's or its recording's. */
+export interface SeedRowVersion<T> {
+  fields: T;
   version: number;
   updatedAt: Date;
   deletedAt: Date | null;
+}
+
+export interface SeedReadingFields {
+  value: number;
+  enteredValue: number;
+  enteredUnit: string;
+}
+
+export interface SeedRecordingFields {
+  takenAt: Date;
+  note: string | null;
+}
+
+/** Every version a seeded reading and its recording pass through, oldest first. */
+export interface SeedVersions {
+  reading: SeedRowVersion<SeedReadingFields>[];
+  recording: SeedRowVersion<SeedRecordingFields>[];
 }
 
 function brokenSeed(reading: SeedReading, why: string): Error {
   return new Error(`Seed reading ${reading.id} (${reading.measure}) ${why}`);
 }
 
+function next<T>(versions: SeedRowVersion<T>[], fields: T, at: Date, deletedAt: Date | null) {
+  const last = versions.at(-1);
+  if (!last) throw new Error("A seeded row starts with its first version");
+  versions.push({ fields, version: last.version + 1, updatedAt: at, deletedAt });
+}
+
 /**
- * Every version `reading` passes through, oldest first, each checked with the rules
- * `logReading` and `editReading` enforce as of when it was made. Throws on a version a user could
- * not have made, or on any change after `now`.
+ * Every version `reading` and its recording pass through, each checked with the rules
+ * `recordReadings`, `editReading` and `editRecording` enforce as of when it was made. Throws on a
+ * version a user could not have made, or on any change after `now`.
  */
 export function versionsOf(
   reading: SeedReading,
-  definition: ConfiguredMeasure,
+  entry: ConfiguredMeasure,
   now: Date,
-): SeedVersion[] {
-  const valueOf = (entered: Quantity) => {
-    if (dimensionOf(entered.unit) !== definition.dimension) {
+): SeedVersions {
+  const valueOf = (entered: Quantity): SeedReadingFields => {
+    if (dimensionOf(entered.unit) !== entry.dimension) {
       throw brokenSeed(reading, `is entered in ${entered.unit}, not a unit of its measure`);
     }
-    return convertQuantity(entered, definition.canonicalUnit).value;
+    const value = convertQuantity(entered, entry.canonicalUnit).value;
+    const rule = valueViolation(value, entry.limits);
+    if (rule) throw brokenSeed(reading, `breaks a rule: ${rule}`);
+    return { value, enteredValue: entered.value, enteredUnit: entered.unit };
   };
-  const check = (version: SeedVersion, at: Date) => {
-    if (at.getTime() > now.getTime()) throw brokenSeed(reading, "changes after the anchor");
-    const violations = readingViolations(version, definition.limits, at);
+  const checkRecording = (fields: SeedRecordingFields, at: Date) => {
+    const violations = recordingViolations(fields, at);
     if (violations.length > 0) {
       throw brokenSeed(reading, `breaks a rule: ${JSON.stringify(violations)}`);
     }
+    return fields;
+  };
+  const checkTime = (at: Date, since: Date) => {
+    if (at.getTime() > now.getTime()) throw brokenSeed(reading, "changes after the anchor");
+    if (at.getTime() < since.getTime()) {
+      throw brokenSeed(reading, "is changed before its previous change");
+    }
   };
 
-  let current: SeedVersion = {
-    value: valueOf(reading.entered),
-    enteredValue: reading.entered.value,
-    enteredUnit: reading.entered.unit,
-    takenAt: reading.takenAt,
-    note: normalizeNote(reading.note),
-    version: 1,
-    updatedAt: reading.loggedAt,
-    deletedAt: null,
+  checkTime(reading.loggedAt, reading.loggedAt);
+  const first = { version: 1, updatedAt: reading.loggedAt, deletedAt: null };
+  const versions: SeedVersions = {
+    reading: [{ fields: valueOf(reading.entered), ...first }],
+    recording: [
+      {
+        fields: checkRecording(
+          { takenAt: reading.takenAt, note: normalizeNote(reading.note) },
+          reading.loggedAt,
+        ),
+        ...first,
+      },
+    ],
   };
-  check(current, reading.loggedAt);
-  const versions = [current];
+  let lastChange = reading.loggedAt;
   for (const edit of reading.edits) {
-    if (edit.at.getTime() < current.updatedAt.getTime()) {
-      throw brokenSeed(reading, "is edited before its previous change");
+    checkTime(edit.at, lastChange);
+    lastChange = edit.at;
+    if (edit.entered) next(versions.reading, valueOf(edit.entered), edit.at, null);
+    if (edit.takenAt !== undefined || edit.note !== undefined) {
+      const current = versions.recording.at(-1)?.fields ?? { takenAt: reading.takenAt, note: null };
+      const fields = {
+        takenAt: edit.takenAt ?? current.takenAt,
+        note: edit.note === undefined ? current.note : normalizeNote(edit.note),
+      };
+      next(versions.recording, checkRecording(fields, edit.at), edit.at, null);
     }
-    current = {
-      ...current,
-      ...(edit.entered
-        ? {
-            value: valueOf(edit.entered),
-            enteredValue: edit.entered.value,
-            enteredUnit: edit.entered.unit,
-          }
-        : {}),
-      ...(edit.takenAt ? { takenAt: edit.takenAt } : {}),
-      ...(edit.note === undefined ? {} : { note: normalizeNote(edit.note) }),
-      version: current.version + 1,
-      updatedAt: edit.at,
-    };
-    check(current, edit.at);
-    versions.push(current);
   }
   if (reading.deletedAt) {
-    if (reading.deletedAt.getTime() < current.updatedAt.getTime()) {
-      throw brokenSeed(reading, "is deleted before its last change");
+    checkTime(reading.deletedAt, lastChange);
+    // Its recording's last reading: deleting it deletes the recording too.
+    for (const rows of [versions.reading, versions.recording] as const) {
+      const last = rows.at(-1);
+      if (last) next<typeof last.fields>(rows, last.fields, reading.deletedAt, reading.deletedAt);
     }
-    if (reading.deletedAt.getTime() > now.getTime()) {
-      throw brokenSeed(reading, "changes after the anchor");
-    }
-    versions.push({
-      ...current,
-      version: current.version + 1,
-      updatedAt: reading.deletedAt,
-      deletedAt: reading.deletedAt,
-    });
   }
   return versions;
 }

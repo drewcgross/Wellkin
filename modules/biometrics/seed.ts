@@ -11,7 +11,8 @@ import {
 } from "./src/catalogue.ts";
 
 type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
-type Reading = Capabilities["modules.biometrics.logReading"]["output"];
+type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
+type Recording = Capabilities["modules.biometrics.recordReadings"]["output"];
 type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
 type MetricPoints = Capabilities["modules.biometrics.metricValues"]["output"];
 
@@ -33,26 +34,48 @@ export function seedMetrics(config: BiometricsConfig = {}) {
 let fixtureCount = 0;
 
 /**
- * A reading as `logReading`/`listReadings` return it: `value` is in the measure's canonical unit,
- * and the id is a valid, distinct UUIDv7.
+ * A reading as `listReadings` returns it, alone in its recording: `value` is in the measure's
+ * canonical unit, and the id (shared by its recording) is a valid, distinct UUIDv7.
  */
 export function readingOf(
   measure: MeasureId,
   value: number,
   takenAt: string,
-  overrides: Partial<Omit<Reading, "measure" | "value" | "takenAt">> = {},
+  overrides: Partial<Omit<Reading, "measure" | "definition" | "value" | "takenAt">> = {},
 ): Reading {
   fixtureCount += 1;
   const canonicalUnit = MEASURES.find(({ id }) => id === measure)?.canonicalUnit ?? "";
+  const id = `019ca8bb-b5c0-7000-8000-${fixtureCount.toString(16).padStart(12, "0")}`;
   return {
-    id: `019ca8bb-b5c0-7000-8000-${fixtureCount.toString(16).padStart(12, "0")}`,
+    id,
     measure,
+    definition: fixtureDefinitionId(measure),
+    recording: { id: overrides.id ?? id, version: 1 },
     value: { value, unit: canonicalUnit },
     takenAt,
     note: null,
     version: 1,
     createdAt: takenAt,
     updatedAt: takenAt,
+    ...overrides,
+  };
+}
+
+/** What `recordReadings` returns for a recording holding `readings`, with their time and note. */
+export function recordingOf(
+  readings: readonly Reading[],
+  overrides: Partial<Recording> = {},
+): Recording {
+  const [first] = readings;
+  if (!first) throw new Error("A recording holds at least one reading");
+  return {
+    id: first.recording.id,
+    takenAt: first.takenAt,
+    note: first.note,
+    version: first.recording.version,
+    createdAt: first.createdAt,
+    updatedAt: first.updatedAt,
+    readings: [...readings],
     ...overrides,
   };
 }
@@ -75,4 +98,9 @@ export type { SeedEdit, SeedReading } from "./src/seed/seed-reading.ts";
 export type { ReadingStory, StoryContext } from "./src/seed/story.ts";
 export { edgeReadings, imperialReadings, sparseReadings } from "./src/seed/stories.ts";
 export { longHistoryReadings } from "./src/seed/long-history.ts";
-export { seedReadingOutputs, writeSeedReadings } from "./src/seed/write-readings.ts";
+import { fixtureDefinitionId } from "./src/seed/write-readings.ts";
+export {
+  fixtureDefinitionId,
+  seedReadingOutputs,
+  writeSeedReadings,
+} from "./src/seed/write-readings.ts";

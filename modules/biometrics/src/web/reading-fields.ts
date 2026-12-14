@@ -21,6 +21,7 @@ export function limitsText(measure: Measure, display: Display): BiometricsText {
 export function readingRuleMessages(measure: Measure, display: Display): FieldErrorMessages {
   return {
     value: { outside_limits: limitsText(measure, display) },
+    "readings.0.value": { outside_limits: limitsText(measure, display) },
     takenAt: {
       in_future: { key: "modules.biometrics.quickLog.inFuture" } satisfies BiometricsText,
     },
@@ -47,8 +48,15 @@ export function checkNote(typed: string): BiometricsText | undefined {
   return !noteFits(typed) ? { key: "modules.biometrics.quickLog.noteTooLong" } : undefined;
 }
 
-/** The server reports the time as `takenAt`; the forms show it on the date field. */
+/**
+ * The server reports the time as `takenAt`, and a recording's only reading's value as
+ * `readings.0.value`; the forms show them on the date and value fields.
+ */
 export function onFormFields(errors: FieldErrors): FieldErrors {
-  const { takenAt, ...rest } = errors;
-  return takenAt ? { ...rest, date: takenAt } : rest;
+  const { takenAt, "readings.0.value": readingValue, ...rest } = errors;
+  return {
+    ...rest,
+    ...(takenAt ? { date: takenAt } : {}),
+    ...(readingValue ? { value: readingValue } : {}),
+  };
 }
