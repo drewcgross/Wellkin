@@ -131,6 +131,15 @@ describe("webModuleProblems for a system module", () => {
     ]);
   });
 
+  test("an administration item that runs an action needs the module's frame to carry it out", () => {
+    const frame = { Provider: ({ children }: { children: ReactNode }) => children };
+    const editPage = { label: "system.content.studio", action: "edit-page" };
+    expect(webModuleProblems(systemWebModule({ administration: [editPage], frame }))).toEqual([]);
+    expect(webModuleProblems(systemWebModule({ administration: [editPage] }))).toEqual([
+      "administration item edit-page runs an action, but the module adds nothing to the frame",
+    ]);
+  });
+
   test("a wellness module needs a rail entry and contributes no administration items", () => {
     const { nav: _nav, ...withoutNav } = webModule();
     expect(

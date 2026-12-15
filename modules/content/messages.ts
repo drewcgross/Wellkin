@@ -126,6 +126,29 @@ export const contentMessages = {
     "Uses {parameters}, which this content entry is never given.",
   "system.content.editor.dropped":
     "Leaves out {parameters}, which the default wording uses. You can still save it.",
+  "system.content.dock.action": "Edit this page",
+  "system.content.dock.title": "Page editor",
+  "system.content.dock.close": "Close page editor",
+  "system.content.dock.owner": "Owner: {owner}",
+  "system.content.dock.chooseDraft":
+    "Choose a draft to save edits to, or create one. Nothing goes live until the draft is published.",
+  "system.content.dock.draft": "Draft",
+  "system.content.dock.noDraftChosen": "Choose a draft",
+  "system.content.dock.draftOption": "Version {number}",
+  "system.content.dock.draftOptionDescribed": "Version {number}: {description}",
+  "system.content.dock.noDrafts": "This owner has no drafts.",
+  "system.content.dock.useDraft": "Edit this draft",
+  "system.content.dock.editing": "Editing version {number}",
+  "system.content.dock.changeDraft": "Change draft",
+  "system.content.dock.loading": "Loading",
+  "system.content.dock.loadFailed": "Couldn't load this owner's content.",
+  "system.content.dock.pageContent": "Page content",
+  "system.content.dock.noPageContent": "None of this owner's content entries are on this page.",
+  "system.content.dock.unsavedTitle": "Discard unsaved edit?",
+  "system.content.dock.unsavedDescription":
+    "The wording you changed isn't saved to the draft. Discarding it keeps the draft as it is.",
+  "system.content.dock.discard": "Discard edit",
+  "system.content.dock.keepEditing": "Keep editing",
 } as const;
 
 export type ContentMessages = typeof contentMessages;

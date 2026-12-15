@@ -15,7 +15,7 @@ import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { contentMessages } from "../../messages.ts";
 import { API, ok, owner } from "./content-studio-story.tsx";
-import { previewFrame } from "./preview-frame.tsx";
+import { contentFrame } from "./content-frame.tsx";
 import { VersionsPage } from "./versions-page.tsx";
 import type { Version } from "./versions-query.ts";
 
@@ -96,7 +96,7 @@ function api() {
 }
 
 function Frame() {
-  const { Provider, Banner } = previewFrame;
+  const { Provider, Banner } = contentFrame;
   return (
     <Provider pageOwner={pageOwnerOf(useLocation().pathname, REGISTRY)}>
       {Banner && <Banner />}

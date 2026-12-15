@@ -2,6 +2,10 @@
 // packages. Everything under src/ is internal.
 export { ActionMenu } from "./src/web/action-menu/action-menu.tsx";
 export type { ActionMenuItem, ActionMenuProps } from "./src/web/action-menu/action-menu.tsx";
+export {
+  AdministrationActions,
+  useAdministrationActions,
+} from "./src/web/administration-menu/administration-actions.tsx";
 export { AdministrationMenu } from "./src/web/administration-menu/administration-menu.tsx";
 export type {
   AdministrationMenuItem,
@@ -40,8 +44,18 @@ export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { TextLink } from "./src/web/link/text-link.tsx";
 export type { TextLinkProps } from "./src/web/link/text-link.tsx";
-export { OwnerWordingProvider, TextProvider, useText } from "./src/web/text/text.tsx";
-export type { OwnerWording, TextProviderProps, WithOwnerWording } from "./src/web/text/text.tsx";
+export {
+  OwnerWordingProvider,
+  TextProvider,
+  TextRecorder,
+  useText,
+} from "./src/web/text/text.tsx";
+export type {
+  OnRendered,
+  OwnerWording,
+  TextProviderProps,
+  WithOwnerWording,
+} from "./src/web/text/text.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";

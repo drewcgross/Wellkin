@@ -68,10 +68,12 @@ export interface NewDraftSheetProps {
   /** The owner's display name, already rendered. */
   ownerName: string;
   onClose: () => void;
+  /** The draft was created; called before `onClose`. */
+  onCreated?: ((created: Version) => void) | undefined;
 }
 
 /** Creates a draft of `owner` once its form is submitted: never implicitly, and once per sheet. */
-export function NewDraftSheet({ owner, ownerName, onClose }: NewDraftSheetProps) {
+export function NewDraftSheet({ owner, ownerName, onClose, onCreated }: NewDraftSheetProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const client = useClient();
@@ -87,6 +89,7 @@ export function NewDraftSheet({ owner, ownerName, onClose }: NewDraftSheetProps)
         key: "system.content.newDraft.created",
         values: { number: String(created.number) },
       } satisfies ContentText);
+      onCreated?.(created);
       onClose();
       await invalidateContent(queryClient);
     },
