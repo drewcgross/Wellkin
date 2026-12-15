@@ -1,8 +1,7 @@
 import { type SeedVersion, VersionState } from "@wellkin/content/seed";
+import { instantAt, plainDateIn, plainTimeIn } from "@wellkin/core";
 
 export const BIOMETRICS_OWNER = "modules.biometrics";
-
-const DAY_MS = 86_400_000;
 
 // The live wording every user sees: measure descriptions only, so no e2e assertion meets it.
 const LIVE = {
@@ -11,11 +10,19 @@ const LIVE = {
 };
 
 /**
- * Biometrics' sample content versions relative to `anchor` (spec #101 "Seed"): one past, one
- * live and two drafts, each draft started from the live version with its own change.
+ * Biometrics' sample content versions relative to `anchor`: one past, one live and two drafts,
+ * each draft started from the live version with its own change. Days are counted on the
+ * administrator's calendar in `timeZone`.
  */
-export function biometricsVersions(anchor: Date): SeedVersion[] {
-  const daysBefore = (days: number) => new Date(anchor.getTime() - days * DAY_MS);
+export function biometricsVersions(anchor: Date, timeZone: string): SeedVersion[] {
+  const today = plainDateIn(anchor, timeZone);
+  const time = plainTimeIn(anchor, timeZone);
+  // The anchor's wall-clock time `days` calendar days earlier; UTC dates have no DST to skip.
+  const daysBefore = (days: number) => {
+    const date = new Date(`${today}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() - days);
+    return instantAt(date.toISOString().slice(0, 10), time, timeZone);
+  };
   return [
     {
       description: "First wording pass",
