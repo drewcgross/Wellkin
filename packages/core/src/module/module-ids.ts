@@ -1,4 +1,4 @@
-// Identity rules shared by both halves of the module contract (spec #21): a module's server and
+// Identity rules shared by both halves of the module contract: a module's server and
 // web manifests carry the same id and kind, and each composition root registers it once.
 
 /** Kebab-case; frozen once the module has stored data, because it names the module's schema. */

@@ -4,7 +4,7 @@ import { type ServerModule, serverModuleProblems } from "../module/server-module
 import { type WebModule, webModuleProblems } from "../module/web-module.ts";
 
 /**
- * The module conformance suite (spec #21 "Testing Decisions"), for wellness and system modules
+ * The module conformance suite, for wellness and system modules
  * alike. Every module calls it from a unit test with its two manifests; module-specific reference
  * data (such as a measure catalogue) is checked by the module's own tests.
  */
