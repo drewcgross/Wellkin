@@ -50,9 +50,24 @@ async function publish(page: Page, number: string, changed: string) {
   await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();
 }
 
-test("an administrator publishes a draft, and a user sees its wording on their next load", async ({
+/** Makes past version `number` of core live again, after confirming `changed` entries. */
+async function makeLive(page: Page, number: string, changed: string) {
+  await openCoreVersions(page);
+  await page.getByRole("button", { name: `Actions for version ${number}` }).click();
+  await page.getByRole("menuitem", { name: "Make live" }).click();
+  const sheet = page.getByRole("dialog", { name: `Make version ${number} live for Core` });
+  await expect(sheet.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
+  await expect(sheet.getByRole("listitem")).toContainText(changed);
+  await expectNoAxeViolations(page);
+  await sheet.getByRole("button", { name: "Make live" }).click();
+  await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();
+}
+
+test("an administrator publishes a draft and makes a past version live, and a user sees each on their next load", async ({
   page,
 }) => {
+  // One journey through publish and Make live, switching users and reloading six times.
+  test.slow();
   await page.goto("/");
   await switchTo(page, /Alex Admin/);
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex Admin" })).toBeVisible();
@@ -95,6 +110,30 @@ test("an administrator publishes a draft, and a user sees its wording on their n
   await expect(page.getByText("Customization removed; default wording applies")).toBeVisible();
   await publish(page, next, "Hello, {displayName}");
 
+  await switchTo(page, /Nova New/);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
+
+  // Make live brings back the earlier version as it was, and its wording stays view-only.
+  await switchTo(page, /Alex Admin/);
+  await makeLive(page, number, "Welcome back, {displayName}");
+  await page.getByRole("link", { name: `v${number}` }).click();
+  await expect(page.getByText(`Version ${number} is view-only`)).toBeVisible();
+  await page.getByRole("button", { name: "Welcome back, {displayName}" }).click();
+  const entry = page.getByRole("dialog", { name: "Content entry" });
+  await expect(entry.getByRole("textbox")).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  await entry.getByRole("button", { name: "Close" }).click();
+
+  await switchTo(page, /Nova New/);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Welcome back, Nova New" }),
+  ).toBeVisible();
+
+  // Making the reset version live again leaves the greeting as it was for the specs that follow.
+  await switchTo(page, /Alex Admin/);
+  await makeLive(page, next, "Hello, {displayName}");
   await switchTo(page, /Nova New/);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
