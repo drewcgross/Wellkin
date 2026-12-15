@@ -17,14 +17,14 @@ import {
   versionOutput,
 } from "./content-version.ts";
 import { version } from "./schema.ts";
+import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 
 /** `system.content.listVersions`, for the content owners of the registered modules. */
 export function listVersions(registered: readonly ServerModule[]) {
   return defineCapability({
     id: "system.content.listVersions",
     kind: "query",
-    scope: "global",
-    requiresAdministrator: true,
+    ...ADMINISTRATOR_ONLY,
     description:
       "List a content owner's versions, newest number first, each with its number, description and state (draft, live or past). Discarded drafts are not listed. Paged: pass `nextCursor` back as `cursor`. Fails with not_found for an owner that isn't registered. Administrators only.",
     input: z.strictObject({

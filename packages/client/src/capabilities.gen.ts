@@ -1163,6 +1163,9 @@ export interface Capabilities {
           group: string;
           part: "title" | "description" | "action";
         } | null;
+        notification: {
+          kind: "success" | "error";
+        } | null;
       }[];
       unused: {
         key: string;
@@ -1277,6 +1280,9 @@ export interface Capabilities {
           group: string;
           part: "title" | "description" | "action";
         } | null;
+        notification: {
+          kind: "success" | "error";
+        } | null;
       };
     };
   };
@@ -1306,6 +1312,9 @@ export interface Capabilities {
         dialog: {
           group: string;
           part: "title" | "description" | "action";
+        } | null;
+        notification: {
+          kind: "success" | "error";
         } | null;
       };
       warnings: {

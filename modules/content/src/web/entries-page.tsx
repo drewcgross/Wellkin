@@ -1,21 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, Presentation, type PresentationType } from "@wellkin/core";
+import { Presentation, type PresentationType } from "@wellkin/core";
 import { FormField, PageLoad, type PageQuery, Select, Sheet, useText } from "@wellkin/core/web";
 import { ChevronRight, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useParams } from "react-router";
-import type { ContentMessages } from "../../messages.ts";
 import { type Entry, entriesQuery, type UnusedCustomization } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
 import { EntryStatusLabel, InvalidLabel } from "./entry-status-label.tsx";
 import { EntryView } from "./entry-view.tsx";
 import { ownersQuery } from "./owners-query.ts";
 import { PRESENTATION_NAMES } from "./presentation-name.ts";
+import { VersionState } from "../version-terms.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import type { Version } from "./versions-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText, useContentText } from "./content-text.ts";
 
 /**
  * A version's content entries at `/system/content/<owner>/<version id>`: every entry of the owner,
@@ -103,7 +102,7 @@ interface EntriesProps {
 
 function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: EntriesProps) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const id = useId();
   const ownerName = text({ key: ownerNameKey });
   const number = String(version.number);
@@ -114,7 +113,7 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
   const edited = items.find((entry) => entry.key === editing);
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
   // Published wording never changes: only a draft's entries can be edited.
-  const editable = version.state === "draft";
+  const editable = version.state === VersionState.Draft;
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -252,8 +251,7 @@ function EntriesTable({
   items: readonly Entry[];
   onEdit: (key: string) => void;
 }) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const th = "text-text-muted px-3 py-3 text-start font-semibold";
   return (
     <div className="border-border bg-surface rounded-xl border px-3">
@@ -322,8 +320,7 @@ function EntriesTable({
  * lost silently, but not editable, since no text uses them.
  */
 function UnusedCustomizations({ items }: { items: readonly UnusedCustomization[] }) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const id = useId();
   return (
     <section aria-labelledby={`${id}-unused`} className="flex flex-col gap-3">

@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, type QueryClient } from "@tanstack/react-query";
 import { FailedResult, valueOf, type WellkinClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
+import type { VersionState } from "../version-terms.ts";
 
 /** One content version as the Content Studio lists it. */
 export interface Version {
@@ -8,7 +9,7 @@ export interface Version {
   owner: string;
   number: number;
   description: string | null;
-  state: "draft" | "live" | "past";
+  state: VersionState;
 }
 
 /** `owner`'s versions a page at a time, newest number first. */

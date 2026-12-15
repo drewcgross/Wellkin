@@ -10,14 +10,14 @@ import {
   storeWording,
 } from "./content-entry.ts";
 import { findDraft, versionId } from "./content-version.ts";
+import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 
 /** `system.content.resetEntry`, over the catalogues of the registered content owners. */
 export function resetEntry(registered: readonly ServerModule[]) {
   return defineCapability({
     id: "system.content.resetEntry",
     kind: "command",
-    scope: "global",
-    requiresAdministrator: true,
+    ...ADMINISTRATOR_ONLY,
     description:
       "Remove a draft's customization of one content entry, so it has its default wording and follows later changes to the default; other versions are unaffected. An entry that isn't customized is left as it is. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only.",
     input: z.strictObject({ version: versionId, key: keyField }),

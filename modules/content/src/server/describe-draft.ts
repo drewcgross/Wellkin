@@ -10,14 +10,14 @@ import {
   versionOutput,
 } from "./content-version.ts";
 import { version } from "./schema.ts";
+import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 
 /** `system.content.describeDraft`, for the content owners of the registered modules. */
 export function describeDraft(registered: readonly ServerModule[]) {
   return defineCapability({
     id: "system.content.describeDraft",
     kind: "command",
-    scope: "global",
-    requiresAdministrator: true,
+    ...ADMINISTRATOR_ONLY,
     description:
       "Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only.",
     input: z.strictObject({ id: versionId, description: descriptionField }),

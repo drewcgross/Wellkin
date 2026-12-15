@@ -170,6 +170,7 @@ async function execute(
     db: tx,
     clock: deps.clock,
     ids: deps.ids,
+    logger: deps.logger,
     invoke: (nestedId: string, nestedInput: unknown) =>
       invokeNested(deps, tx, nestedId, nestedInput, subject, tracing, capability.id),
     ...(subject.kind === "user" ? { userId: subject.userId } : {}),

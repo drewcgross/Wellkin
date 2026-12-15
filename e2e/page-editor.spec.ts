@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { openVersion, versionRow } from "./content-studio.ts";
 
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -88,7 +89,7 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
     .getByRole("list", { name: "Content owners" })
     .getByRole("link", { name: "Biometrics", exact: true })
     .click();
-  await page.getByRole("link", { name: `v${number}` }).click();
+  await openVersion(page, number);
   await page
     .getByRole("searchbox", { name: "Search by wording or key" })
     .fill("modules.biometrics.tabs.history");
@@ -102,7 +103,7 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
     .getByRole("alertdialog", { name: `Discard version ${number}?` })
     .getByRole("button", { name: "Discard draft" })
     .click();
-  await expect(page.getByRole("link", { name: `v${number}` })).toHaveCount(0);
+  await expect(versionRow(page, number)).toHaveCount(0);
 });
 
 test("an administrator picks text from the page without acting, and switches to another owner", async ({

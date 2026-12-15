@@ -64,11 +64,16 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
         });
       }
     }
-    if (wanted.some(({ key }) => key === PersonaKey.Admin)) {
+    const admin = wanted.find(({ key }) => key === PersonaKey.Admin);
+    if (admin) {
       // Attributed to the administrator, as if made in the Content Studio; skipped once seeded.
-      const admin = { kind: PrincipalKind.User, id: personaUserId(PersonaKey.Admin) };
-      await setTracing(tx, { ...run, principal: admin }, clock.now());
-      await writeSeedVersions(tx, BIOMETRICS_OWNER, biometricsVersions(options.anchor));
+      const principal = { kind: PrincipalKind.User, id: personaUserId(admin.key) };
+      await setTracing(tx, { ...run, principal }, clock.now());
+      await writeSeedVersions(
+        tx,
+        BIOMETRICS_OWNER,
+        biometricsVersions(options.anchor, admin.timeZone),
+      );
       await setTracing(tx, run, clock.now());
     }
     return { created, skipped };

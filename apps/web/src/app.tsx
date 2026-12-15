@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider } from "@wellkin/client";
 import { systemClock } from "@wellkin/core";
-import { ClockProvider, Toaster } from "@wellkin/core/web";
+import { ClockProvider } from "@wellkin/core/web";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { client } from "./api.ts";
@@ -26,7 +26,6 @@ export function App() {
       <ClockProvider clock={systemClock}>
         <LiveTextProvider>
           <RouterProvider router={router} />
-          <Toaster />
         </LiveTextProvider>
       </ClockProvider>
     </ClientProvider>

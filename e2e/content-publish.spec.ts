@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { openVersion } from "./content-studio.ts";
 
 async function switchTo(page: Page, persona: RegExp) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -29,7 +30,7 @@ async function openNewCoreDraft(page: Page, description: string) {
     hasText: description,
   });
   const number = (await row.getByRole("rowheader").textContent())?.replace("v", "") ?? "";
-  await row.getByRole("link", { name: `v${number}` }).click();
+  await row.getByRole("link", { name: "Content entries" }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Version ${number}` })).toBeVisible();
   return number;
 }
@@ -117,7 +118,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
   // Make live brings back the earlier version as it was, and its wording stays view-only.
   await switchTo(page, /Alex Admin/);
   await makeLive(page, number, "Welcome back, {displayName}");
-  await page.getByRole("link", { name: `v${number}` }).click();
+  await openVersion(page, number);
   await expect(page.getByText(`Version ${number} is view-only`)).toBeVisible();
   await page.getByRole("button", { name: "Welcome back, {displayName}" }).click();
   const entry = page.getByRole("dialog", { name: "Content entry" });

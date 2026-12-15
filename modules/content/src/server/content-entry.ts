@@ -4,6 +4,7 @@ import {
   DialogPart,
   type EntryMetadata,
   ErrorCode,
+  NotificationKind,
   type ParameterMetadata,
   Presentation,
   parametersOf,
@@ -23,6 +24,9 @@ import { customization } from "./schema.ts";
 export const keyField = z.string().min(1).meta({
   description: "The content entry's key, such as `modules.biometrics.tabs.overview`.",
 });
+
+/** One customization as a capability returns it: the content entry's key and its ICU wording. */
+export const customizationOutput = z.object({ key: z.string(), wording: z.string() });
 
 export const entryOutput = z.object({
   key: z.string(),
@@ -65,6 +69,13 @@ export const entryOutput = z.object({
       description:
         "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry.",
     }),
+  notification: z
+    .object({ kind: z.enum(Object.values(NotificationKind)) })
+    .nullable()
+    .meta({
+      description:
+        "For a notification, whether it shows as a success or an error. Null for any other entry.",
+    }),
 });
 export type EntryOutput = z.infer<typeof entryOutput>;
 
@@ -104,10 +115,30 @@ export function parametersOfEntry(content: OwnerContent, key: string): EntryPara
   }));
 }
 
+/** A notification's kind, a success unless its metadata says otherwise; null for other entries. */
+function notificationOf(content: OwnerContent, key: string): { kind: NotificationKind } | null {
+  if (presentationOf(content.metadata, key) !== Presentation.Notification) return null;
+  return { kind: metadataOf(content, key)?.notification?.kind ?? NotificationKind.Success };
+}
+
 function metadataOf(content: OwnerContent, key: string): EntryMetadata | undefined {
   const entries: Readonly<Record<string, EntryMetadata | undefined>> =
     content.metadata?.entries ?? {};
   return entries[key];
+}
+
+/**
+ * The wording `key` shows with customization `wording`: the customization if it still fits the
+ * entry's parameters, else the default, as users' apps render it.
+ */
+export function effectiveWording(
+  content: OwnerContent,
+  key: string,
+  wording: string | undefined,
+): string {
+  const fallback = defaultWording(content, key);
+  if (wording === undefined) return fallback;
+  return checkWording(parametersOfEntry(content, key), wording).ok ? wording : fallback;
 }
 
 /**
@@ -131,10 +162,11 @@ export function entryOf(
     wording: wording ?? fallback,
     customized: wording !== undefined,
     invalid: wording !== undefined && !fits(wording),
-    liveWording: liveWording !== undefined && fits(liveWording) ? liveWording : fallback,
+    liveWording: effectiveWording(content, key, liveWording),
     parameters,
     runtimeDescription: metadataOf(content, key)?.runtime?.description ?? null,
     dialog: metadataOf(content, key)?.dialog ?? null,
+    notification: notificationOf(content, key),
   } satisfies EntryOutput;
 }
 

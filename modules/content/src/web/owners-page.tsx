@@ -1,13 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, useText } from "@wellkin/core/web";
 import { ChevronRight, FilePen } from "lucide-react";
 import { Link } from "react-router";
-import type { ContentMessages } from "../../messages.ts";
 import { ownersQuery } from "./owners-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { useContentText } from "./content-text.ts";
 
 interface Owner {
   owner: string;
@@ -23,8 +20,7 @@ interface Owner {
  * before editing.
  */
 export function OwnersPage() {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const owners = useQuery(ownersQuery(useClient()));
 
   return (
@@ -51,7 +47,7 @@ export function OwnersPage() {
 
 function OwnerCard({ owner }: { owner: Owner }) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const name = text({ key: owner.name });
   return (
     // The name is the link; it covers the whole card, so the card is one target with a short name.

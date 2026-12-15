@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { openVersion } from "./content-studio.ts";
 
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -35,7 +36,7 @@ async function newDraft(page: Page, owner: string, description: string) {
 
 /** In draft `number`'s content entries, customizes `key` from `from` to `to` (null resets it). */
 async function customize(page: Page, number: string, key: string, from: string, to: string | null) {
-  await page.getByRole("link", { name: `v${number}` }).click();
+  await openVersion(page, number);
   await page.getByRole("searchbox", { name: "Search by wording or key" }).fill(key);
   await page.getByRole("button", { name: from, exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Edit content entry" });
@@ -83,8 +84,19 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await openVersions(page, "Core");
   const core = await newDraft(page, "Core", "Preview start");
   await customize(page, core, "core.nav.home", "Home", "Start");
+  await customize(page, core, "core.settings.saved", "Settings saved", "Preferences stored");
   await preview(page, core);
   await expect(rail(page).getByRole("link", { name: "Start" })).toBeVisible();
+  // A notification the page raises reads in the previewed wording too.
+  await page.getByRole("link", { name: "Settings" }).click();
+  for (const system of [/Imperial/, /Metric/]) {
+    await page.getByRole("radio", { name: system }).check();
+    await page.getByRole("button", { name: "Save" }).click();
+    const saved = page
+      .getByRole("region", { name: /Notifications/ })
+      .getByText("Preferences stored");
+    await expect(saved.first()).toBeVisible();
+  }
   await rail(page).getByRole("link", { name: "Goals" }).click();
   await expect(previewBanner(page)).toContainText(`Previewing version ${core}`);
   await expect(rail(page).getByRole("link", { name: "Start" })).toBeVisible();

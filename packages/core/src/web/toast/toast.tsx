@@ -15,8 +15,9 @@ const OFFSET = { top: 80, right: 16 };
 
 /**
  * Where mutation-outcome toasts appear: top-right under the top bar, in a polite live region.
- * Mount once in the app shell, inside the app's `TextProvider`: toasts render here, so a module's
- * /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
+ * Mount once in the app shell, inside the app's `TextProvider` and any wording it replaces for
+ * part of the app (content preview, the page editor): toasts render here, in that wording, so a
+ * module's /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
  * motion under `prefers-reduced-motion`.
  */
 export function Toaster() {
@@ -32,6 +33,8 @@ export function Toaster() {
 }
 
 export interface ErrorToastOptions {
+  /** Renders the text in place of the Toaster's renderer, as for `toast.success`. */
+  render?: RenderText;
   /** Offers a Retry button that dismisses the toast and calls this. */
   onRetry?: () => void;
   /** Offers a Reload button instead, for a `conflict`: dismisses the toast and calls this. */
@@ -54,7 +57,15 @@ export const toast = {
   },
   error(text: TextDescriptor, options: ErrorToastOptions = {}): void {
     sonner.custom(
-      (id) => <ToastCard id={id} kind="error" text={text} action={actionFrom(options)} />,
+      (id) => (
+        <ToastCard
+          id={id}
+          kind="error"
+          text={text}
+          action={actionFrom(options)}
+          render={options.render}
+        />
+      ),
       {
         duration: Number.POSITIVE_INFINITY,
       },

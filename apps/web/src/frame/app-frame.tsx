@@ -3,6 +3,7 @@ import { pageOwnerOf } from "@wellkin/core";
 import {
   AdministrationMenu,
   type AdministrationMenuItem,
+  Toaster,
   useAdministrationActions,
   useText,
   type WebModuleFrame,
@@ -65,7 +66,7 @@ export function AppFrame() {
 }
 
 /**
- * The frame itself (spec #21 "App frame"): a top bar, the icon rail and the
+ * The frame itself: a top bar, the icon rail and the
  * one scrolling content area. It owns the skip link and the header, nav and main landmarks; the
  * routed page supplies its single h1. Heights grow with text rather than clip, so the frame
  * survives 200% zoom and text-spacing overrides.
@@ -152,6 +153,8 @@ function Frame() {
         </main>
         {FRAMES.map(({ id, Dock }) => (Dock ? <Dock key={id} /> : null))}
       </div>
+      {/* Inside the module frames, so a toast reads in a preview's or the page editor's wording. */}
+      <Toaster />
     </div>
   );
 }

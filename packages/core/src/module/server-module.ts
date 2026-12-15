@@ -23,7 +23,7 @@ export type ModuleCapabilities =
   | ((registered: readonly ServerModule[]) => readonly Capability[]);
 
 /**
- * The server half of the module contract (spec #21, ADR 0009), exported by a module's `/server`
+ * The server half of the module contract (ADR 0009), exported by a module's `/server`
  * entrypoint. Core knows a module only through this; composition roots register it. Below,
  * `<owner>` is `modules.<id>` for a wellness module and `system.<id>` for a system module.
  */

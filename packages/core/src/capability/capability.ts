@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { Transaction } from "../db/database.ts";
 import type { IdGenerator } from "../ids/ids.ts";
+import type { Logger } from "../log/logger.ts";
 import type { Clock } from "../time/clock.ts";
 import type { Outcome } from "./outcome.ts";
 import type { Result } from "./result.ts";
@@ -27,6 +28,8 @@ interface BaseContext {
   db: Transaction;
   clock: Clock;
   ids: IdGenerator;
+  /** The server's operational log; fields carry ids and outcomes, never user data. */
+  logger: Logger;
   /**
    * Reads through another capability (a module reading another's metric), in this transaction,
    * as the same principal on the same subject. Queries only. Never throws a contract failure:

@@ -6,6 +6,8 @@ import { pino } from "pino";
  */
 export interface Logger {
   info(fields: Record<string, unknown>, message: string): void;
+  /** Something worked around that an operator should know about, such as wording that fell back. */
+  warn(fields: Record<string, unknown>, message: string): void;
   error(fields: Record<string, unknown>, message: string): void;
 }
 

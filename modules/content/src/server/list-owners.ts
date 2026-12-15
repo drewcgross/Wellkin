@@ -3,6 +3,7 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { StoredVersionState } from "../version-terms.ts";
 import { liveVersion, version } from "./schema.ts";
+import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 
 const listedOwner = z.object({
   owner: z.string().meta({
@@ -23,8 +24,7 @@ export function listOwners(registered: readonly ServerModule[]) {
   return defineCapability({
     id: "system.content.listOwners",
     kind: "query",
-    scope: "global",
-    requiresAdministrator: true,
+    ...ADMINISTRATOR_ONLY,
     description:
       "List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only.",
     input: z.strictObject({}),

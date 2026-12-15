@@ -9,14 +9,14 @@ import {
   versionId,
   versionOutput,
 } from "./content-version.ts";
+import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 
 /** `system.content.listChanges`, over the catalogues of the registered content owners. */
 export function listChanges(registered: readonly ServerModule[]) {
   return defineCapability({
     id: "system.content.listChanges",
     kind: "query",
-    scope: "global",
-    requiresAdministrator: true,
+    ...ADMINISTRATOR_ONLY,
     description:
       "List what publishing a content version would change: each content entry of its owner whose wording in the version differs from the live version's, with both wordings, in catalogue order, and the live version's number (null with none, when the defaults are live). The confirmation before publishing shows it. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
     input: z.strictObject({ version: versionId }),

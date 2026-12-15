@@ -33,6 +33,7 @@ const entry = (
   parameters: [],
   runtimeDescription: null,
   dialog: null,
+  notification: null,
   ...more,
 });
 
@@ -41,7 +42,10 @@ const ENTRIES = [
   entry("summary.lastNight", "Last night", "Overnight"),
   entry("summary.average", "Weekly average"),
   entry("log.title", "Record last night"),
-  entry("log.saved", "Night recorded", "Your night is recorded", { presentation: "notification" }),
+  entry("log.saved", "Night recorded", "Your night is recorded", {
+    presentation: "notification",
+    notification: { kind: "success" },
+  }),
   entry("log.tooLong", "Use 8 words or fewer for the night", undefined, {
     presentation: "validation-message",
   }),

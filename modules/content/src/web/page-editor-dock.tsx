@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { Button, ConfirmDialog, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, MousePointerClick, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import type { ContentMessages } from "../../messages.ts";
 import { CanAlsoShow } from "./can-also-show.tsx";
 import { DockDraftChooser } from "./dock-draft-chooser.tsx";
 import { entriesQuery } from "./entries-query.ts";
@@ -14,9 +12,9 @@ import { ownersQuery } from "./owners-query.ts";
 import { type DockDraft, type DockSession, usePageEditor } from "./page-editor.tsx";
 import { keyAt, usePickFromPage } from "./pick-from-page.ts";
 import { PAGE_EDITOR_UI, useTextOnPage } from "./text-on-page.ts";
+import { VersionState } from "../version-terms.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText, useContentText } from "./content-text.ts";
 
 /**
  * The page editor dock beside the page: the owner and draft it edits, always in view; the draft
@@ -26,7 +24,7 @@ type ContentText = DescriptorOf<ContentMessages>;
  */
 export function PageEditorDock({ session }: { session: DockSession }) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const { close, choose, switchTo, rendered, pending } = usePageEditor();
   const onPage = useTextOnPage(rendered);
@@ -112,8 +110,7 @@ interface DraftContentProps {
 
 /** The chosen draft, and the owner's content entries on the page to edit in it. */
 function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftContentProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const { setUnsaved, rendered, switchTo } = usePageEditor();
   const entries = useQuery(entriesQuery(client, draft.id));
@@ -144,7 +141,7 @@ function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftC
           <p className="font-semibold">
             {say({ key: "system.content.dock.editing", values: { number: String(draft.number) } })}
           </p>
-          <VersionStateLabel state="draft" />
+          <VersionStateLabel state={VersionState.Draft} />
         </div>
         {!entry && (
           <Button variant="link" onClick={onChangeDraft}>

@@ -95,7 +95,7 @@ export interface WebModuleFrame {
 }
 
 /**
- * The web half of the module contract (spec #21, ADR 0009), exported by a module's `/web`
+ * The web half of the module contract (ADR 0009), exported by a module's `/web`
  * entrypoint. Its id and kind match the module's server manifest. A wellness module has a rail
  * entry and may put cards on Home; a system module has neither and contributes administration
  * items instead.

@@ -1,11 +1,9 @@
-import { type DescriptorOf, DialogPart, Presentation, type TextDescriptor } from "@wellkin/core";
+import { DialogPart, NotificationKind, Presentation, type TextDescriptor } from "@wellkin/core";
 import { Button, ConfirmDialog, FormField, toast, useText } from "@wellkin/core/web";
 import { Volume2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import type { ContentMessages } from "../../messages.ts";
 import type { Entry } from "./entries-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText, useContentText } from "./content-text.ts";
 
 // Text that shows only in certain states, by presentation type, in this order. Page text is
 // what the page shows already.
@@ -35,8 +33,7 @@ export function CanAlsoShow({
   entries: readonly Entry[];
   onEdit: (key: string) => void;
 }) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const headingId = useId();
   const groups = SHOWN_LATER.flatMap(([presentation, name]) => {
     const items = entries.filter((entry) => entry.presentation === presentation);
@@ -76,7 +73,7 @@ interface HiddenEntryProps {
 /** One entry as it reads, opening the editor, with Show it beside it. */
 function HiddenEntry({ entry, entries, onEdit }: HiddenEntryProps) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const shownId = useId();
   const revealedId = useId();
   const showButton = useRef<HTMLButtonElement>(null);
@@ -90,8 +87,10 @@ function HiddenEntry({ entry, entries, onEdit }: HiddenEntryProps) {
 
   const show = () => {
     if (entry.presentation === Presentation.Notification) {
-      // The toaster sits outside the dock's wording; the toast renders in the dock's.
-      toast.success(descriptor, { render: text });
+      // Raised as the app raises it, rendered in the dock's wording wherever the toaster sits.
+      if (entry.notification?.kind === NotificationKind.Error) {
+        toast.error(descriptor, { render: text });
+      } else toast.success(descriptor, { render: text });
     } else if (entry.presentation === Presentation.Dialog) setDialogOpen(true);
     else setRevealed((current) => !current);
   };
@@ -171,8 +170,7 @@ function dialogOf(entry: Entry, entries: readonly Entry[]) {
 
 /** Text only a screen reader announces, shown visibly, with read-aloud where the browser can. */
 function ScreenReaderText({ shown }: { shown: string }) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const canSpeak = "speechSynthesis" in window;
   const name = say({ key: "system.content.alsoShow.screenReaderText" });
   return (

@@ -1,10 +1,7 @@
-import type { DescriptorOf } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { CircleCheck, FilePen, History, type LucideIcon } from "lucide-react";
-import type { ContentMessages } from "../../messages.ts";
 import type { VersionState } from "../version-terms.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText } from "./content-text.ts";
 
 const LOOK: Record<VersionState, { Icon: LucideIcon; className: string }> = {
   draft: { Icon: FilePen, className: "bg-warning-subtle text-text-strong" },

@@ -1,8 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import {
   ActionMenu,
+  type ActionMenuItem,
   Button,
   ConfirmDialog,
   errorToastText,
@@ -12,17 +12,16 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import type { ContentMessages } from "../../messages.ts";
 import { DescribeDraftSheet, NewDraftSheet } from "./draft-sheets.tsx";
 import { ownersQuery } from "./owners-query.ts";
 import { usePreview } from "./preview.tsx";
 import { MakeLiveSheet, PublishSheet } from "./publish-sheet.tsx";
+import { VersionState } from "../version-terms.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import { failureCode, invalidateContent, type Version, versionsQuery } from "./versions-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText, useContentText } from "./content-text.ts";
 
 /**
  * An owner's content versions at `/system/content/<owner>`: its live version, then every draft
@@ -74,14 +73,14 @@ interface VersionsProps {
 
 function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const ownerName = text({ key: ownerNameKey });
   const [creating, setCreating] = useState(false);
   const [describing, setDescribing] = useState<Version | null>(null);
   const [publishing, setPublishing] = useState<Version | null>(null);
   const [makingLive, setMakingLive] = useState<Version | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const live = items.find((item) => item.state === "live");
+  const live = items.find((item) => item.state === VersionState.Live);
   const failed = more.isError && !more.isFetching;
 
   return (
@@ -122,7 +121,7 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
                 key: "system.content.versions.versionNumber",
                 values: { number: String(live.number) },
               })}
-              <VersionStateLabel state="live" />
+              <VersionStateLabel state={VersionState.Live} />
             </p>
             {live.description && <p>{live.description}</p>}
           </>
@@ -201,12 +200,12 @@ function VersionsTable({
   onMakeLive,
   headingRef,
 }: VersionsTableProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const queryClient = useQueryClient();
   const [discarding, setDiscarding] = useState<Version | null>(null);
   const preview = usePreview();
+  const rowId = useId();
   const menus = useRef(new Map<string, HTMLButtonElement>());
   const returnFocusTo = useRef<HTMLElement | null>(null);
   const discard = useMutation({
@@ -223,6 +222,33 @@ function VersionsTable({
       toast.error(errorToastText(failureCode(error)), { onRetry: () => discard.mutate(draft) }),
   });
   const th = "text-text-muted px-3 py-3 text-start font-semibold";
+  // What each state allows beyond Preview: a draft can change, a past version can go live again.
+  const actionsFor: Record<VersionState, (version: Version) => ActionMenuItem[]> = {
+    [VersionState.Draft]: (draft) => [
+      {
+        label: { key: "system.content.describe.action" } satisfies ContentText,
+        onSelect: () => onDescribe(draft),
+      },
+      {
+        label: { key: "system.content.publish.action" } satisfies ContentText,
+        onSelect: () => onPublish(draft),
+      },
+      {
+        label: { key: "system.content.discard.action" } satisfies ContentText,
+        onSelect: () => {
+          returnFocusTo.current = menus.current.get(draft.id) ?? null;
+          setDiscarding(draft);
+        },
+      },
+    ],
+    [VersionState.Live]: () => [],
+    [VersionState.Past]: (past) => [
+      {
+        label: { key: "system.content.makeLive.action" } satisfies ContentText,
+        onSelect: () => onMakeLive(past),
+      },
+    ],
+  };
 
   return (
     <div className="border-border bg-surface rounded-xl border px-3">
@@ -247,13 +273,12 @@ function VersionsTable({
             const number = String(version.number);
             return (
               <tr key={version.id} className="border-border border-b last:border-b-0">
-                <th scope="row" className="px-3 py-3 text-start font-bold">
-                  <Link
-                    to={`/system/content/${version.owner}/${version.id}`}
-                    className="text-primary inline-flex min-h-11 items-center hover:underline"
-                  >
-                    {say({ key: "system.content.versions.versionNumber", values: { number } })}
-                  </Link>
+                <th
+                  scope="row"
+                  id={`${rowId}-${version.id}`}
+                  className="px-3 py-3 text-start font-bold"
+                >
+                  {say({ key: "system.content.versions.versionNumber", values: { number } })}
                 </th>
                 <td className="px-3 py-3">
                   {version.description ?? (
@@ -265,7 +290,14 @@ function VersionsTable({
                 <td className="px-3 py-3">
                   <VersionStateLabel state={version.state} />
                 </td>
-                <td className="w-11 py-1 text-end">
+                <td className="py-1 text-end whitespace-nowrap">
+                  <Link
+                    to={`/system/content/${version.owner}/${version.id}`}
+                    aria-describedby={`${rowId}-${version.id}`}
+                    className="text-primary inline-flex min-h-11 items-center px-3 font-semibold hover:underline"
+                  >
+                    {say({ key: "system.content.versions.open" })}
+                  </Link>
                   <ActionMenu
                     ref={(button) => {
                       if (button) menus.current.set(version.id, button);
@@ -283,40 +315,7 @@ function VersionsTable({
                         onSelect: () =>
                           preview.start({ owner: version.owner, version: version.id }),
                       },
-                      ...(version.state === "draft"
-                        ? [
-                            {
-                              label: {
-                                key: "system.content.describe.action",
-                              } satisfies ContentText,
-                              onSelect: () => onDescribe(version),
-                            },
-                            {
-                              label: {
-                                key: "system.content.publish.action",
-                              } satisfies ContentText,
-                              onSelect: () => onPublish(version),
-                            },
-                            {
-                              label: {
-                                key: "system.content.discard.action",
-                              } satisfies ContentText,
-                              onSelect: () => {
-                                returnFocusTo.current = menus.current.get(version.id) ?? null;
-                                setDiscarding(version);
-                              },
-                            },
-                          ]
-                        : version.state === "past"
-                          ? [
-                              {
-                                label: {
-                                  key: "system.content.makeLive.action",
-                                } satisfies ContentText,
-                                onSelect: () => onMakeLive(version),
-                              },
-                            ]
-                          : []),
+                      ...actionsFor[version.state](version),
                     ]}
                   />
                 </td>
