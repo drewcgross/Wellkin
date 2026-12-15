@@ -16,6 +16,7 @@ const LIST_MEASURES = "/api/capabilities/modules/biometrics/listMeasures";
 const LIST_TRACKING_GROUPS = "/api/capabilities/modules/biometrics/listTrackingGroups";
 const LIST_CHECK_INS = "/api/capabilities/modules/biometrics/listCheckIns";
 const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
+const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
 
@@ -76,14 +77,24 @@ export const OnHome = meta.story({
   },
 });
 
-// An administrator gets the Administration menu in the banner, before Settings. Until a system
-// module contributes a tool, it says there are none.
+// An administrator gets the Administration menu in the banner, before Settings, listing the tools
+// system modules contribute. The Content Studio opens its owners overview.
 export const ForAnAdministrator = meta.story({
   args: { path: "/" },
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(USER_GET, () =>
         HttpResponse.json({ ok: true, value: { displayName: "Ada", administrator: true } }),
+      ),
+      http.post(LIST_OWNERS, () =>
+        HttpResponse.json({
+          ok: true,
+          value: {
+            items: [
+              { owner: "core", name: "core.name", entries: 60, liveVersion: null, drafts: 0 },
+            ],
+          },
+        }),
       ),
     );
   },
@@ -96,13 +107,21 @@ export const ForAnAdministrator = meta.story({
     await userEvent.click(administration);
     // Queried via `screen`: the menu is not a descendant of the trigger.
     const menu = await screen.findByRole("menu");
-    const placeholder = within(menu).getByRole("menuitem", { name: "No administration tools yet" });
-    await expect(placeholder).toHaveAttribute("aria-disabled", "true");
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Content Studio"]);
 
     await userEvent.keyboard("{Escape}");
     await expect(administration).toHaveFocus();
     await userEvent.tab();
     await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
+
+    await userEvent.click(administration);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Content Studio" }));
+    await canvas.findByRole("heading", { level: 1, name: "Content Studio" });
+    await expect(canvas.getByRole("heading", { level: 2, name: /Core/ })).toBeVisible();
   },
 });
 

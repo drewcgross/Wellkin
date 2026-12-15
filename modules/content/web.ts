@@ -1,0 +1,19 @@
+// Public entrypoint (@wellkin/content/web): the system module's web manifest (ADR 0009). Only the
+// SPA's composition root imports it; the pages load lazily.
+import type { WebModule } from "@wellkin/core/web";
+import { contentMessages } from "./messages.ts";
+import { contentMetadata } from "./src/messages-metadata.ts";
+
+export const contentWeb: WebModule = {
+  kind: "system",
+  id: "content",
+  routes: [
+    {
+      path: "/system/content",
+      lazy: async () => ({ Component: (await import("./src/web/owners-page.tsx")).OwnersPage }),
+    },
+  ],
+  administration: [{ label: "system.content.studio", path: "/system/content" }],
+  messages: contentMessages,
+  messageMetadata: contentMetadata,
+};

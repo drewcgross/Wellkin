@@ -1073,6 +1073,19 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only. */
+  "system.content.listOwners": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        owner: string;
+        name: string;
+        entries: number;
+        liveVersion: number | null;
+        drafts: number;
+      }[];
+    };
+  };
 }
 
 export const capabilityRoutes = {
@@ -1222,6 +1235,10 @@ export const capabilityRoutes = {
   },
   "modules.goals.listGoals": {
     path: "/api/capabilities/modules/goals/listGoals",
+    kind: "query",
+  },
+  "system.content.listOwners": {
+    path: "/api/capabilities/system/content/listOwners",
     kind: "query",
   },
 } as const;

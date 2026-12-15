@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AdministrationMenu, useText, type WebModuleNav } from "@wellkin/core/web";
 import { House, type LucideIcon, Settings } from "lucide-react";
 import { useRef } from "react";
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { webModules } from "../../modules.ts";
 import { currentUserQuery } from "../user-query.ts";
 
@@ -17,8 +17,13 @@ interface RailEntry {
 // Home, then each wellness module's entry in registry order.
 const RAIL: readonly RailEntry[] = [
   { to: "/", icon: House, label: "core.nav.home", end: true },
-  ...webModules.map(({ nav }) => ({ to: nav.path, icon: nav.icon, label: nav.label, end: false })),
+  ...webModules.flatMap(({ nav }) =>
+    nav ? [{ to: nav.path, icon: nav.icon, label: nav.label, end: false }] : [],
+  ),
 ];
+
+// Each system module's administration tools, in registry order.
+const ADMINISTRATION = webModules.flatMap(({ administration = [] }) => administration);
 
 /**
  * The fixed frame every page renders in (spec #21 "App frame"): a top bar, the icon rail and the
@@ -29,6 +34,7 @@ const RAIL: readonly RailEntry[] = [
 export function AppFrame() {
   const text = useText();
   const main = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
   // Showing the menu is cosmetic: each administration capability enforces access itself.
   const administrator = useQuery(currentUserQuery()).data?.administrator === true;
 
@@ -53,7 +59,14 @@ export function AppFrame() {
           {text({ key: "core.frame.wordmark" })}
         </Link>
         <div className="flex items-center gap-2">
-          {administrator && <AdministrationMenu items={[]} />}
+          {administrator && (
+            <AdministrationMenu
+              items={ADMINISTRATION.map(({ label, path }) => ({
+                label: { key: label },
+                onSelect: () => navigate(path),
+              }))}
+            />
+          )}
           <NavLink
             to="/settings"
             aria-label={text({ key: "core.nav.settings" })}

@@ -13,7 +13,7 @@ module.exports = {
     {
       name: "no-module-to-module",
       comment:
-        "Wellness modules never import each other; discover via the registry, call via ctx.invoke.",
+        "Modules (wellness and system) never import each other; discover via the registry, call via ctx.invoke.",
       severity: "error",
       from: { path: "^modules/([^/]+)/" },
       to: { path: "^modules/", pathNot: "^modules/$1/" },
@@ -32,7 +32,7 @@ module.exports = {
     {
       name: "core-does-not-import-modules",
       comment:
-        "Core and shared packages never import wellness modules; only apps/ (composition roots) may, and dev-seed through seed entries (below).",
+        "Core and shared packages never import modules; only apps/ (composition roots) may, and dev-seed through seed entries (below).",
       severity: "error",
       from: { path: "^packages/", pathNot: "^packages/dev-seed/" },
       to: { path: "^modules/" },

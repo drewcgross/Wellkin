@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { DEV_USER_HEADER } from "../http/headers.ts";
 import { capabilityPath } from "../http/openapi.ts";
 import type { DeclaredMetric } from "../metric/metric.ts";
-import type { ServerModule } from "../module/server-module.ts";
+import { capabilitiesOf, type ServerModule } from "../module/server-module.ts";
 import { createTestContext } from "./test-context.ts";
 
 /**
@@ -41,7 +41,7 @@ export function describeModuleRuntimeConformance(server: ServerModule) {
       const dark = live.registering([]);
       const user = await live.createUser();
 
-      for (const { id } of server.capabilities) {
+      for (const { id } of capabilitiesOf(server, [server])) {
         const response = await dark.app.request(capabilityPath(id), {
           method: "POST",
           headers: { "content-type": "application/json", [DEV_USER_HEADER]: user.id },
