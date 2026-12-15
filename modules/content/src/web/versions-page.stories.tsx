@@ -108,7 +108,8 @@ const liveAndPast = [
   version(1, "past", "Initial customization"),
 ];
 
-// The live version heads the page; drafts can change, and a past version can be made live.
+// The live version heads the page. Every version can be previewed; drafts can change, and a
+// past version can be made live.
 export const LiveAndPast = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(liveAndPast));
@@ -117,18 +118,25 @@ export const LiveAndPast = meta.story({
     const live = (await canvas.findByRole("heading", { name: "Live version" })).parentElement;
     await expect(live).toHaveTextContent("v2Live");
     await expect(live).toHaveTextContent("Measurement terminology");
-    await expect(canvas.queryByRole("button", { name: "Actions for version 2" })).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Actions for version 1" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for version 2" }));
     await expect(
-      within(canvas.getByRole("menu"))
+      within(within(document.body).getByRole("menu"))
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Make live"]);
+    ).toEqual(["Preview"]);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for version 1" }));
+    await expect(
+      within(within(document.body).getByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Preview", "Make live"]);
+    await userEvent.keyboard("{Escape}");
   },
 });
 
 // Make live confirms against each changed entry's live wording and the past version's, then
-// focus moves to the heading, as the version's row has no ⋯ menu any more.
+// focus moves to the heading, as the version's row has moved to head the page.
 export const MakesAPastVersionLive = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(liveAndPast));

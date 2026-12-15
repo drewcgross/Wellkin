@@ -1,8 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { AdministrationMenu, useText, type WebModuleNav } from "@wellkin/core/web";
+import { pageOwnerOf } from "@wellkin/core";
+import {
+  AdministrationMenu,
+  useText,
+  type WebModuleFrame,
+  type WebModuleNav,
+} from "@wellkin/core/web";
 import { House, type LucideIcon, Settings } from "lucide-react";
-import { useRef } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { type ReactNode, useRef } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { webModules } from "../../modules.ts";
 import { currentUserQuery } from "../user-query.ts";
 
@@ -25,13 +31,43 @@ const RAIL: readonly RailEntry[] = [
 // Each system module's administration tools, in registry order.
 const ADMINISTRATION = webModules.flatMap(({ administration = [] }) => administration);
 
+// What system modules add around every page (content preview), in registry order.
+const FRAMES: readonly (WebModuleFrame & { id: string })[] = webModules.flatMap(({ id, frame }) =>
+  frame ? [{ id, ...frame }] : [],
+);
+
 /**
- * The fixed frame every page renders in (spec #21 "App frame"): a top bar, the icon rail and the
+ * Wraps `children` in each system module's frame provider, the earliest registered outermost,
+ * telling each whose page is showing.
+ */
+function ModuleFrames({ pageOwner, children }: { pageOwner: string; children: ReactNode }) {
+  return FRAMES.reduceRight<ReactNode>(
+    (inner, { Provider }) => <Provider pageOwner={pageOwner}>{inner}</Provider>,
+    children,
+  );
+}
+
+/**
+ * The fixed frame every page renders in, inside what system modules add around it, which follow
+ * the page owner (`pageOwnerOf`): each module owns its routes, core owns home and settings.
+ */
+export function AppFrame() {
+  const { pathname } = useLocation();
+  const pageOwner = pageOwnerOf(pathname, webModules);
+  return (
+    <ModuleFrames pageOwner={pageOwner}>
+      <Frame />
+    </ModuleFrames>
+  );
+}
+
+/**
+ * The frame itself (spec #21 "App frame"): a top bar, the icon rail and the
  * one scrolling content area. It owns the skip link and the header, nav and main landmarks; the
  * routed page supplies its single h1. Heights grow with text rather than clip, so the frame
  * survives 200% zoom and text-spacing overrides.
  */
-export function AppFrame() {
+function Frame() {
   const text = useText();
   const main = useRef<HTMLElement>(null);
   const navigate = useNavigate();
@@ -78,6 +114,7 @@ export function AppFrame() {
           </NavLink>
         </div>
       </header>
+      {FRAMES.map(({ id, Banner }) => (Banner ? <Banner key={id} /> : null))}
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={text({ key: "core.frame.navigation" })}

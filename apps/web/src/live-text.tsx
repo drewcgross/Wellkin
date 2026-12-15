@@ -1,7 +1,12 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
-import { createTextRenderer, type RenderText } from "@wellkin/core";
+import {
+  createTextRenderer,
+  type RenderText,
+  replaceOwnerWording,
+  type Wording,
+} from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useCallback, useMemo } from "react";
 import { appCatalogue } from "../modules.ts";
 import { client, valueOf } from "./api.ts";
 
@@ -20,23 +25,18 @@ export const liveTextQuery = () =>
     retry: false,
   });
 
-const bundledOnly = createTextRenderer({ bundled: appCatalogue });
-
-/** The live customizations as the one override text source over the bundled catalogue. */
-function liveRenderer(items: readonly { key: string; wording: string }[]): RenderText {
+/** `messages` (the live customizations, or a preview's) as the one override text source. */
+function liveRenderer(messages: Wording): RenderText {
   return createTextRenderer({
     bundled: appCatalogue,
-    overrides: [
-      {
-        id: "system.content.live",
-        messages: Object.fromEntries(items.map(({ key, wording }) => [key, wording])),
-      },
-    ],
+    overrides: [{ id: "system.content.live", messages }],
     // The browser has no log sink: an invalid customization quietly renders its default wording.
     // Administrators review customizations in the Content Studio, not in users' consoles.
     warn: () => undefined,
   });
 }
+
+const NONE: Wording = {};
 
 /**
  * Renders the app's text with the live customizations applied. Nothing renders until they have
@@ -45,10 +45,25 @@ function liveRenderer(items: readonly { key: string; wording: string }[]): Rende
  */
 export function LiveTextProvider({ children }: { children: ReactNode }) {
   const live = useQuery(liveTextQuery());
-  const render = useMemo(
-    () => (live.data ? liveRenderer(live.data.items) : bundledOnly),
+  const messages = useMemo(
+    () =>
+      live.data
+        ? Object.fromEntries(live.data.items.map(({ key, wording }) => [key, wording]))
+        : NONE,
     [live.data],
   );
+  // Without live customizations (failed to load), `messages` is empty: the default wording.
+  const render = useMemo(() => liveRenderer(messages), [messages]);
+  // Preview on an administrator's client: one owner's live wording swapped for a version's.
+  const withOwnerWording = useCallback(
+    (owner: string, wording: Wording) =>
+      liveRenderer(replaceOwnerWording(messages, owner, wording)),
+    [messages],
+  );
   if (live.isPending) return null;
-  return <TextProvider render={render}>{children}</TextProvider>;
+  return (
+    <TextProvider render={render} withOwnerWording={withOwnerWording}>
+      {children}
+    </TextProvider>
+  );
 }

@@ -9215,6 +9215,151 @@
         }
       }
     },
+    "/api/capabilities/system/content/versionCustomizations": {
+      "post": {
+        "operationId": "system.content.versionCustomizations",
+        "summary": "system.content.versionCustomizations",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Get one content version's customizations: each customized content entry's key and its ICU wording, in catalogue order, with the version itself. Entries not listed use their default wording. Previewing a version replaces its owner's live customizations with these on the administrator's client only. Unpaged: bounded by the owner's catalogue, which is fixed in code; customizations of keys no longer in it are left out. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "wording": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/capabilities/system/content/liveCustomizations": {
       "post": {
         "operationId": "system.content.liveCustomizations",

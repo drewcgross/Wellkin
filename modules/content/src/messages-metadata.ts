@@ -125,6 +125,11 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
         owner: { description: "The content owner's display name", sample: "Biometrics" },
       },
     },
+    "system.content.preview.banner": { presentation: "screen-reader-text" },
+    "system.content.preview.title": {
+      parameters: { number: { description: "The previewed version's number", sample: "7" } },
+    },
+    "system.content.preview.loading": { presentation: "screen-reader-text" },
     "system.content.editor.insertParameter": {
       presentation: "screen-reader-text",
       parameters: {

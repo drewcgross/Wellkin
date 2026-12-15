@@ -68,6 +68,12 @@ export const contentMessages = {
   "system.content.makeLive.noChanges":
     "This version's wording matches the live version. Making it live still makes it the live version.",
   "system.content.makeLive.done": "Version {number} is live for {owner}",
+  "system.content.preview.action": "Preview",
+  "system.content.preview.banner": "Content preview",
+  "system.content.preview.title": "Previewing version {number}",
+  "system.content.preview.exit": "Exit preview",
+  "system.content.preview.loading": "Loading the version's wording",
+  "system.content.preview.loadFailed": "Couldn't load the version's wording. Live wording shows.",
   "system.content.entries.title": "Version {number}",
   "system.content.entries.viewOnly":
     "Version {number} is view-only, as it has been published. To change its wording, create a draft.",

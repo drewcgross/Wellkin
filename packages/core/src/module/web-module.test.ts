@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { describe, expect, test } from "vitest";
 import { assertWebModules, type WebModule, webModuleProblems } from "./web-module.ts";
 
@@ -140,6 +141,14 @@ describe("webModuleProblems for a system module", () => {
     ).toEqual([
       "a wellness module has a rail entry",
       "a wellness module contributes no administration items",
+    ]);
+  });
+
+  test("only a system module adds to the frame around every page", () => {
+    const frame = { Provider: ({ children }: { children: ReactNode }) => children };
+    expect(webModuleProblems(systemWebModule({ frame }))).toEqual([]);
+    expect(webModuleProblems(webModule({ frame }))).toEqual([
+      "a wellness module adds nothing to the frame",
     ]);
   });
 });

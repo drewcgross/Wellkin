@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { ContentMetadata } from "../text/content-metadata.ts";
 import { checkCatalogues } from "../text/conformance.ts";
 import type { Catalogue } from "../text/translator.ts";
@@ -62,6 +62,18 @@ export interface AdministrationItem {
 }
 
 /**
+ * What a system module adds around every page, for state and UI that outlast one page: content
+ * preview now, the page editor later. The frame gives it the owner of the page showing
+ * (`pageOwnerOf`), so it can follow the administrator from owner to owner.
+ */
+export interface WebModuleFrame {
+  /** Wraps the whole frame, the banner header included, so it can change how text renders. */
+  Provider: ComponentType<{ pageOwner: string; children: ReactNode }>;
+  /** Shown between the banner header and the page; renders nothing when it has nothing to say. */
+  Banner?: ComponentType;
+}
+
+/**
  * The web half of the module contract (spec #21, ADR 0009), exported by a module's `/web`
  * entrypoint. Its id and kind match the module's server manifest. A wellness module has a rail
  * entry and may put cards on Home; a system module has neither and contributes administration
@@ -76,6 +88,8 @@ export interface WebModule extends ModuleIdentity {
   cards?: readonly DashboardCard[];
   /** The Administration menu lists these in this order, by registry order. System only. */
   administration?: readonly AdministrationItem[];
+  /** What the module adds around every page. System only. */
+  frame?: WebModuleFrame;
   /** The same catalogue as the server manifest's, from the module's `/messages` entrypoint. */
   messages: Catalogue;
   /** The same metadata as the server manifest's, from the module's `/messages` entrypoint. */
@@ -128,6 +142,7 @@ function kindProblems(module: WebModule): string[] {
     ...(module.administration === undefined
       ? []
       : ["a wellness module contributes no administration items"]),
+    ...(module.frame === undefined ? [] : ["a wellness module adds nothing to the frame"]),
   ];
 }
 
