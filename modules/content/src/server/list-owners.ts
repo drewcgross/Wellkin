@@ -1,5 +1,8 @@
 import { contentOwners, defineCapability, type ServerModule } from "@wellkin/core/server";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { StoredVersionState } from "../version-terms.ts";
+import { version } from "./schema.ts";
 
 const listedOwner = z.object({
   owner: z.string().meta({
@@ -26,15 +29,24 @@ export function listOwners(registered: readonly ServerModule[]) {
       "List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only.",
     input: z.strictObject({}),
     output: z.object({ items: z.array(listedOwner) }),
-    handler: async () => ({
-      items: contentOwners(registered).map(({ owner, name, catalogue }) => ({
-        owner,
-        name,
-        entries: Object.keys(catalogue).length,
-        // Content versions don't exist yet, so no owner has a live version or drafts.
-        liveVersion: null,
-        drafts: 0,
-      })),
-    }),
+    async handler(ctx) {
+      // One row per owner with drafts, dark owners included; the registry decides who is listed.
+      const draftCounts = await ctx.db
+        .select({ owner: version.owner, drafts: count() })
+        .from(version)
+        .where(and(eq(version.state, StoredVersionState.Draft), isNull(version.deletedAt)))
+        .groupBy(version.owner);
+      const draftsOf = new Map(draftCounts.map(({ owner, drafts }) => [owner, drafts]));
+      return {
+        items: contentOwners(registered).map(({ owner, name, catalogue }) => ({
+          owner,
+          name,
+          entries: Object.keys(catalogue).length,
+          // The live pointer doesn't exist yet, so no owner has a live version.
+          liveVersion: null,
+          drafts: draftsOf.get(owner) ?? 0,
+        })),
+      };
+    },
   });
 }

@@ -7592,6 +7592,495 @@
           }
         }
       }
+    },
+    "/api/capabilities/system/content/listVersions": {
+      "post": {
+        "operationId": "system.content.listVersions",
+        "summary": "system.content.listVersions",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List a content owner's versions, newest number first, each with its number, description and state (draft, live or past). Discarded drafts are not listed. Paged: pass `nextCursor` back as `cursor`. Fails with not_found for an owner that isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A content owner id from `system.content.listOwners`: `core`, `modules.<id>` or `system.<id>`."
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "description": "The `nextCursor` of the previous page; omit for the first page."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "Items per page; defaults to 50, capped at 100."
+                  }
+                },
+                "required": [
+                  "owner"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "owner": {
+                                "type": "string",
+                                "description": "The content owner id."
+                              },
+                              "number": {
+                                "type": "integer",
+                                "description": "Counts up per owner from 1; never given to a second version."
+                              },
+                              "description": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "draft",
+                                  "live",
+                                  "past"
+                                ],
+                                "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "owner",
+                              "number",
+                              "description",
+                              "state"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Pass as `cursor` for the next page; null on the last page."
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/createDraft": {
+      "post": {
+        "operationId": "system.content.createDraft",
+        "summary": "system.content.createDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. With no live version it starts with no customizations, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the client makes for the new draft. Retrying with the same id and input is safe: it creates the draft once."
+                  },
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A content owner id from `system.content.listOwners`: `core`, `modules.<id>` or `system.<id>`."
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200,
+                    "description": "What the version is for, up to 200 characters; null or blank for none."
+                  }
+                },
+                "required": [
+                  "id",
+                  "owner"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "owner": {
+                          "type": "string",
+                          "description": "The content owner id."
+                        },
+                        "number": {
+                          "type": "integer",
+                          "description": "Counts up per owner from 1; never given to a second version."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "live",
+                            "past"
+                          ],
+                          "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "owner",
+                        "number",
+                        "description",
+                        "state"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/describeDraft": {
+      "post": {
+        "operationId": "system.content.describeDraft",
+        "summary": "system.content.describeDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200,
+                    "description": "What the version is for, up to 200 characters; null or blank for none."
+                  }
+                },
+                "required": [
+                  "id",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "owner": {
+                          "type": "string",
+                          "description": "The content owner id."
+                        },
+                        "number": {
+                          "type": "integer",
+                          "description": "Counts up per owner from 1; never given to a second version."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "live",
+                            "past"
+                          ],
+                          "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "owner",
+                        "number",
+                        "description",
+                        "state"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/discardDraft": {
+      "post": {
+        "operationId": "system.content.discardDraft",
+        "summary": "system.content.discardDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}

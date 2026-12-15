@@ -12,6 +12,12 @@ export const contentWeb: WebModule = {
       path: "/system/content",
       lazy: async () => ({ Component: (await import("./src/web/owners-page.tsx")).OwnersPage }),
     },
+    {
+      path: "/system/content/:owner",
+      lazy: async () => ({
+        Component: (await import("./src/web/versions-page.tsx")).VersionsPage,
+      }),
+    },
   ],
   administration: [{ label: "system.content.studio", path: "/system/content" }],
   messages: contentMessages,

@@ -1,41 +1,13 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
-import { contentMessages } from "../../messages.ts";
-import { OwnersPage } from "./owners-page.tsx";
+import { API, ContentStudioStory, ok, owner } from "./content-studio-story.tsx";
 
-const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
-
-// A stand-in wellness module's name: this module may not import another module's text.
-const renderText = createTextRenderer({
-  bundled: { ...coreCatalogue, ...contentMessages, "modules.sleep.name": "Sleep" },
-});
+const LIST_OWNERS = `${API}/listOwners`;
 
 function Page() {
-  return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <OwnersPage />
-        </TextProvider>
-      </ClientProvider>
-    </QueryClientProvider>
-  );
+  return <ContentStudioStory path="/system/content" />;
 }
-
-const owner = (id: string, name: string, entries: number) => ({
-  owner: id,
-  name,
-  entries,
-  liveVersion: null,
-  drafts: 0,
-});
 
 const meta = preview.meta({
   title: "Content/Owners",
@@ -77,6 +49,24 @@ export const NoVersionsYet = meta.story({
     await expect(sleep).toHaveTextContent("modules.sleep");
     await expect(core).toHaveTextContent("Live version: none");
     await expect(core).toHaveTextContent("No drafts");
+  },
+});
+
+// Each card's name links to the owner's versions.
+export const OpensAnOwner = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(LIST_OWNERS, () =>
+        ok({ items: [owner("modules.sleep", "modules.sleep.name", 2)] }),
+      ),
+      http.post(`${API}/listVersions`, () => ok({ items: [], nextCursor: null })),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("link", { name: "Sleep" }));
+    await expect(
+      await canvas.findByRole("heading", { level: 1, name: "Sleep versions" }),
+    ).toBeVisible();
   },
 });
 

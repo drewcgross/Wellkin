@@ -11,6 +11,43 @@ export const contentMessages = {
   "system.content.owners.live": "Live version: {number}",
   "system.content.owners.noLive": "Live version: none",
   "system.content.owners.drafts": "{count, plural, =0 {No drafts} one {# draft} other {# drafts}}",
+  "system.content.breadcrumb": "Breadcrumb",
+  "system.content.versions.title": "{owner} versions",
+  "system.content.versions.liveHeading": "Live version",
+  "system.content.versions.noLive": "No live version. Every content entry has its default wording.",
+  "system.content.versions.list": "Versions",
+  "system.content.versions.number": "Version",
+  "system.content.versions.description": "Description",
+  "system.content.versions.state": "State",
+  "system.content.versions.versionNumber": "v{number}",
+  "system.content.versions.noDescription": "No description",
+  "system.content.versions.empty":
+    "No versions yet. Create a draft to customize this owner's wording.",
+  "system.content.versions.actions": "Actions for version {number}",
+  "system.content.versions.showEarlier": "Show earlier versions",
+  "system.content.versions.loadFailed": "Couldn't load earlier versions.",
+  "system.content.versionState.draft": "Draft",
+  "system.content.versionState.live": "Live",
+  "system.content.versionState.past": "Past version",
+  "system.content.draft.descriptionLabel": "Description (optional)",
+  "system.content.draft.descriptionHint":
+    "What the draft is for, such as Simpler recording labels.",
+  "system.content.draft.descriptionTooLong": "Use {max} characters or fewer.",
+  "system.content.newDraft.action": "New draft",
+  "system.content.newDraft.title": "New draft for {owner}",
+  "system.content.newDraft.description":
+    "A new draft starts from the live version's customizations. With no live version, every content entry has its default wording.",
+  "system.content.newDraft.create": "Create draft",
+  "system.content.newDraft.created": "Version {number} created as a draft",
+  "system.content.describe.action": "Edit description",
+  "system.content.describe.title": "Edit the description of version {number}",
+  "system.content.describe.save": "Save description",
+  "system.content.describe.saved": "Description of version {number} saved",
+  "system.content.discard.title": "Discard version {number}?",
+  "system.content.discard.description":
+    "The draft and its customizations are removed. Its number won't be used again.",
+  "system.content.discard.action": "Discard draft",
+  "system.content.discard.discarded": "Version {number} discarded",
 } as const;
 
 export type ContentMessages = typeof contentMessages;

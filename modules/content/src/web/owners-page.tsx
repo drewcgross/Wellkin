@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { PageLoad, useText } from "@wellkin/core/web";
-import { FilePen } from "lucide-react";
+import { ChevronRight, FilePen } from "lucide-react";
+import { Link } from "react-router";
 import type { ContentMessages } from "../../messages.ts";
 import { ownersQuery } from "./owners-query.ts";
 
@@ -53,7 +54,8 @@ function OwnerCard({ owner }: { owner: Owner }) {
   const say = (descriptor: ContentText) => text(descriptor);
   const name = text({ key: owner.name });
   return (
-    <li className="border-border bg-surface flex flex-col rounded-xl border px-6 py-4">
+    // The name is the link; it covers the whole card, so the card is one target with a short name.
+    <li className="border-border bg-surface hover:border-primary has-focus-visible:outline-focus relative flex flex-col rounded-xl border px-6 py-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
       <div className="flex items-center gap-4 pb-4">
         <span
           aria-hidden
@@ -62,12 +64,20 @@ function OwnerCard({ owner }: { owner: Owner }) {
           {name.charAt(0)}
         </span>
         <div className="flex min-w-0 flex-col">
-          <h2 className="text-2xl">{name}</h2>
+          <h2 className="text-2xl">
+            <Link
+              to={`/system/content/${encodeURIComponent(owner.owner)}`}
+              className="text-text no-underline outline-none after:absolute after:inset-0 after:rounded-xl"
+            >
+              {name}
+            </Link>
+          </h2>
           <p className="text-text-muted">
             {say({ key: "system.content.owners.entries", values: { count: owner.entries } })}
             <span className="ms-3 text-sm">{owner.owner}</span>
           </p>
         </div>
+        <ChevronRight aria-hidden className="text-primary ms-auto size-6 shrink-0" />
       </div>
       <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-3">
         <p className="font-bold">

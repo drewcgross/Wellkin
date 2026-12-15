@@ -1073,6 +1073,42 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. With no live version it starts with no customizations, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only. */
+  "system.content.createDraft": {
+    input: {
+      id: string;
+      owner: string;
+      description?: string | null;
+    };
+    output: {
+      id: string;
+      owner: string;
+      number: number;
+      description: string | null;
+      state: "draft" | "live" | "past";
+    };
+  };
+  /** Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only. */
+  "system.content.describeDraft": {
+    input: {
+      id: string;
+      description: string | null;
+    };
+    output: {
+      id: string;
+      owner: string;
+      number: number;
+      description: string | null;
+      state: "draft" | "live" | "past";
+    };
+  };
+  /** Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only. */
+  "system.content.discardDraft": {
+    input: {
+      id: string;
+    };
+    output: Record<string, never>;
+  };
   /** List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only. */
   "system.content.listOwners": {
     input: Record<string, never>;
@@ -1084,6 +1120,24 @@ export interface Capabilities {
         liveVersion: number | null;
         drafts: number;
       }[];
+    };
+  };
+  /** List a content owner's versions, newest number first, each with its number, description and state (draft, live or past). Discarded drafts are not listed. Paged: pass `nextCursor` back as `cursor`. Fails with not_found for an owner that isn't registered. Administrators only. */
+  "system.content.listVersions": {
+    input: {
+      owner: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      }[];
+      nextCursor: string | null;
     };
   };
 }
@@ -1237,8 +1291,24 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "system.content.createDraft": {
+    path: "/api/capabilities/system/content/createDraft",
+    kind: "command",
+  },
+  "system.content.describeDraft": {
+    path: "/api/capabilities/system/content/describeDraft",
+    kind: "command",
+  },
+  "system.content.discardDraft": {
+    path: "/api/capabilities/system/content/discardDraft",
+    kind: "command",
+  },
   "system.content.listOwners": {
     path: "/api/capabilities/system/content/listOwners",
+    kind: "query",
+  },
+  "system.content.listVersions": {
+    path: "/api/capabilities/system/content/listVersions",
     kind: "query",
   },
 } as const;

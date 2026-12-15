@@ -4,6 +4,7 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { contentMessages } from "../../messages.ts";
 import { contentServer } from "../../server.ts";
+import { versionOutput } from "./content-version.ts";
 import { standInModule } from "./testing/stand-in-module.ts";
 
 const ctx = await createTestContext({ modules: [standInModule, contentServer] });
@@ -107,5 +108,31 @@ describe("system.content.listOwners", () => {
     );
 
     expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+
+  test("counts each owner's drafts, leaving out discarded ones", async () => {
+    const administrator = await createAdministrator();
+    const user = onGlobal("user", administrator.id);
+    const draft = (owner: string) =>
+      ctx.dispatcher.invoke("system.content.createDraft", { id: ctx.ids.next(), owner }, user);
+    await draft("modules.sleep");
+    await draft("modules.sleep");
+    const discarded = await draft("modules.sleep");
+    if (!discarded.ok) throw new Error("The draft to discard wasn't created");
+    const { id } = versionOutput.parse(discarded.value);
+    await ctx.dispatcher.invoke("system.content.discardDraft", { id }, user);
+
+    const result = await ctx.dispatcher.invoke("system.content.listOwners", {}, user);
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        items: [
+          { owner: "core", drafts: 0 },
+          { owner: "modules.sleep", drafts: 2 },
+          { owner: "system.content", drafts: 0 },
+        ],
+      },
+    });
   });
 });
