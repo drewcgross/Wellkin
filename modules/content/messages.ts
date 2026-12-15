@@ -158,6 +158,16 @@ export const contentMessages = {
     "The wording you changed isn't saved to the draft. Discarding it keeps the draft as it is.",
   "system.content.dock.discard": "Discard edit",
   "system.content.dock.keepEditing": "Keep editing",
+  "system.content.alsoShow.title": "Can also show",
+  "system.content.alsoShow.notifications": "Notifications",
+  "system.content.alsoShow.dialogs": "Dialogs",
+  "system.content.alsoShow.validationMessages": "Validation messages",
+  "system.content.alsoShow.screenReaderText": "Screen-reader text",
+  "system.content.alsoShow.none":
+    "This owner has no notifications, dialogs, validation messages or screen-reader text.",
+  "system.content.alsoShow.showIt": "Show it",
+  "system.content.alsoShow.exampleField": "Example field",
+  "system.content.alsoShow.readAloud": "Read aloud",
 } as const;
 
 export type ContentMessages = typeof contentMessages;

@@ -32,6 +32,7 @@ const entry = (
   liveWording: defaultWording,
   parameters: [],
   runtimeDescription: null,
+  dialog: null,
   ...more,
 });
 

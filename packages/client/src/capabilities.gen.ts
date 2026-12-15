@@ -1159,6 +1159,10 @@ export interface Capabilities {
           sample: string | number | null;
         }[];
         runtimeDescription: string | null;
+        dialog: {
+          group: string;
+          part: "title" | "description" | "action";
+        } | null;
       }[];
       unused: {
         key: string;
@@ -1269,6 +1273,10 @@ export interface Capabilities {
           sample: string | number | null;
         }[];
         runtimeDescription: string | null;
+        dialog: {
+          group: string;
+          part: "title" | "description" | "action";
+        } | null;
       };
     };
   };
@@ -1295,6 +1303,10 @@ export interface Capabilities {
           sample: string | number | null;
         }[];
         runtimeDescription: string | null;
+        dialog: {
+          group: string;
+          part: "title" | "description" | "action";
+        } | null;
       };
       warnings: {
         rule: "dropped_parameter";

@@ -3,10 +3,9 @@ export { ruleViolationDetails } from "./src/capability/rule-violation.ts";
 export type { RuleViolationDetails } from "./src/capability/rule-violation.ts";
 export { checkCatalogues } from "./src/text/conformance.ts";
 export type { CatalogueProblem, OwnedCatalogue } from "./src/text/conformance.ts";
-export { Presentation, presentationOf } from "./src/text/content-metadata.ts";
+export { DialogPart, Presentation, presentationOf } from "./src/text/content-metadata.ts";
 export type {
   ContentMetadata,
-  DialogPart,
   EntryMetadata,
   ParameterMetadata,
   PresentationType,
