@@ -1,5 +1,6 @@
 // `pnpm check`: every gate a change must pass, in order, stopping at the first failure and
-// naming it, so a failed run says which gate to re-run.
+// naming it, so a failed run says which gate to re-run. The last line is always
+// `pnpm check exit <code>`, pass or fail, so a log can be read for one fixed line.
 // Usage: node scripts/check.ts
 import { spawnSync } from "node:child_process";
 
@@ -44,4 +45,6 @@ function main(): number {
   return 0;
 }
 
-process.exitCode = main();
+const code = main();
+process.stdout.write(`pnpm check exit ${code}\n`);
+process.exitCode = code;
