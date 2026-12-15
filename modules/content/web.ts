@@ -18,6 +18,12 @@ export const contentWeb: WebModule = {
         Component: (await import("./src/web/versions-page.tsx")).VersionsPage,
       }),
     },
+    {
+      path: "/system/content/:owner/:version",
+      lazy: async () => ({
+        Component: (await import("./src/web/entries-page.tsx")).EntriesPage,
+      }),
+    },
   ],
   administration: [{ label: "system.content.studio", path: "/system/content" }],
   messages: contentMessages,

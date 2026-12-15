@@ -9,5 +9,20 @@ export const standInModule: ServerModule = {
   schema: "mod_sleep",
   migrations: fileURLToPath(new URL("./stand-in-migrations", import.meta.url)),
   capabilities: [],
-  messages: { "modules.sleep.name": "Sleep", "modules.sleep.lastNight": "Last night" },
+  messages: {
+    "modules.sleep.name": "Sleep",
+    "modules.sleep.lastNight": "Last night",
+    "modules.sleep.summary.hours":
+      "{count, plural, one {# hour} other {# hours}} of sleep on {night}",
+  },
+  messageMetadata: {
+    entries: {
+      "modules.sleep.summary.hours": {
+        parameters: {
+          count: { description: "Whole hours slept", sample: 7 },
+          night: { description: "The night's date", sample: "Dec 14" },
+        },
+      },
+    },
+  },
 };

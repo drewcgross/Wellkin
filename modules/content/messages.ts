@@ -48,6 +48,35 @@ export const contentMessages = {
     "The draft and its customizations are removed. Its number won't be used again.",
   "system.content.discard.action": "Discard draft",
   "system.content.discard.discarded": "Version {number} discarded",
+  "system.content.entries.title": "Version {number}",
+  "system.content.entries.search": "Search by wording or key",
+  "system.content.entries.keyGroup": "Key group",
+  "system.content.entries.allKeyGroups": "All key groups",
+  "system.content.entries.customizedOnly": "Customized only",
+  "system.content.entries.list": "Content entries",
+  "system.content.entries.content": "Content",
+  "system.content.entries.status": "Status",
+  "system.content.entries.shown":
+    "{count, plural, one {# content entry shown} other {# content entries shown}}",
+  "system.content.entries.noMatch": "No content entries match. Change the search or filters.",
+  "system.content.entries.customized": "Customized",
+  "system.content.entries.default": "Default wording",
+  "system.content.editor.title": "Edit content entry",
+  "system.content.editor.where": "{owner} · {group}",
+  "system.content.editor.defaultWording": "Default wording",
+  "system.content.editor.wording": "Wording in version {number}",
+  "system.content.editor.preview": "Preview",
+  "system.content.editor.previewSamples": "Shown with sample values.",
+  "system.content.editor.reset": "Reset to default",
+  "system.content.editor.saved": "Content entry saved to version {number}",
+  "system.content.editor.removed": "Customization removed; default wording applies",
+  "system.content.editor.empty": "Enter the wording.",
+  "system.content.editor.invalidIcu":
+    "This wording can't be shown. Check that every brace is closed, that plural and select options are complete, and that it holds no markup.",
+  "system.content.editor.unknownParameter":
+    "Uses {parameters}, which this content entry is never given.",
+  "system.content.editor.dropped":
+    "Leaves out {parameters}, which the default wording uses. You can still save it.",
 } as const;
 
 export type ContentMessages = typeof contentMessages;

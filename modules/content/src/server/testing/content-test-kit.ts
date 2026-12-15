@@ -1,7 +1,9 @@
 import { grantAdministrator, listOutput, type Principal } from "@wellkin/core/server";
 import { createTestContext } from "@wellkin/core/testing";
 import { contentServer } from "../../../server.ts";
+import { entryOutput } from "../content-entry.ts";
 import { versionOutput } from "../content-version.ts";
+import { z } from "zod";
 import { standInModule } from "./stand-in-module.ts";
 
 // Test only: one integration test file's context for the Content Studio, with the stand-in
@@ -59,5 +61,28 @@ export async function createContentTestKit() {
     return listOutput(versionOutput).parse(listed);
   }
 
-  return { ctx, createAdministrator, invoke, administer, createDraft, listVersions };
+  /** Every content entry of the version, as an administrator sees it. */
+  async function listEntries(version: string) {
+    const listed = await administer("system.content.listEntries", { version });
+    return z.object({ version: versionOutput, items: z.array(entryOutput) }).parse(listed);
+  }
+
+  /** The version's entry `key`, as an administrator sees it. */
+  async function entryIn(version: string, key: string) {
+    const { items } = await listEntries(version);
+    const entry = items.find((item) => item.key === key);
+    if (!entry) throw new Error(`No entry ${key} in version ${version}`);
+    return entry;
+  }
+
+  return {
+    ctx,
+    createAdministrator,
+    invoke,
+    administer,
+    createDraft,
+    listVersions,
+    listEntries,
+    entryIn,
+  };
 }

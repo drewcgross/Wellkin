@@ -45,7 +45,12 @@ describe("system.content.listOwners", () => {
             entries: Object.keys(coreCatalogue).length,
             ...noVersions,
           },
-          { owner: "modules.sleep", name: "modules.sleep.name", entries: 2, ...noVersions },
+          {
+            owner: "modules.sleep",
+            name: "modules.sleep.name",
+            entries: Object.keys(standInModule.messages).length,
+            ...noVersions,
+          },
           {
             owner: "system.content",
             name: "system.content.name",

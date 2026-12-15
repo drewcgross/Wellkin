@@ -212,7 +212,12 @@ function VersionsTable({ items, onDescribe, headingRef }: VersionsTableProps) {
             return (
               <tr key={version.id} className="border-border border-b last:border-b-0">
                 <th scope="row" className="px-3 py-3 text-start font-bold">
-                  {say({ key: "system.content.versions.versionNumber", values: { number } })}
+                  <Link
+                    to={`/system/content/${version.owner}/${version.id}`}
+                    className="text-primary inline-flex min-h-11 items-center hover:underline"
+                  >
+                    {say({ key: "system.content.versions.versionNumber", values: { number } })}
+                  </Link>
                 </th>
                 <td className="px-3 py-3">
                   {version.description ?? (

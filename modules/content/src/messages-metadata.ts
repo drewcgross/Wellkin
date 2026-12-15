@@ -68,6 +68,50 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
       presentation: "notification",
       parameters: { number: { description: "The discarded draft's version number", sample: "7" } },
     },
+    "system.content.entries.title": {
+      parameters: { number: { description: "The version's number", sample: "7" } },
+    },
+    "system.content.entries.list": { presentation: "screen-reader-text" },
+    "system.content.entries.shown": {
+      parameters: {
+        count: { description: "How many content entries the search and filters show", sample: 12 },
+      },
+    },
+    "system.content.editor.where": {
+      parameters: {
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+        group: { description: "The entry's key group", sample: "checkIns" },
+      },
+    },
+    "system.content.editor.wording": {
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.editor.saved": {
+      presentation: "notification",
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.editor.removed": { presentation: "notification" },
+    "system.content.editor.empty": { presentation: "validation-message" },
+    "system.content.editor.invalidIcu": { presentation: "validation-message" },
+    "system.content.editor.unknownParameter": {
+      presentation: "validation-message",
+      parameters: {
+        parameters: {
+          description: "The parameters the wording uses that the entry is never given, in braces",
+          sample: "{place}",
+        },
+      },
+    },
+    "system.content.editor.dropped": {
+      presentation: "validation-message",
+      parameters: {
+        parameters: {
+          description:
+            "The parameters the default wording uses that the wording leaves out, in braces",
+          sample: "{count}",
+        },
+      },
+    },
     "system.content.versionState.draft": { runtime: { description: "A version's state: a draft" } },
     "system.content.versionState.live": { runtime: { description: "A version's state: live" } },
     "system.content.versionState.past": {
