@@ -1,6 +1,7 @@
 import {
   CapabilityError,
   type ContentMetadata,
+  DialogPart,
   type EntryMetadata,
   ErrorCode,
   type ParameterMetadata,
@@ -57,6 +58,13 @@ export const entryOutput = z.object({
     description:
       "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key.",
   }),
+  dialog: z
+    .object({ group: z.string(), part: z.enum(Object.values(DialogPart)) })
+    .nullable()
+    .meta({
+      description:
+        "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry.",
+    }),
 });
 export type EntryOutput = z.infer<typeof entryOutput>;
 
@@ -126,6 +134,7 @@ export function entryOf(
     liveWording: liveWording !== undefined && fits(liveWording) ? liveWording : fallback,
     parameters,
     runtimeDescription: metadataOf(content, key)?.runtime?.description ?? null,
+    dialog: metadataOf(content, key)?.dialog ?? null,
   } satisfies EntryOutput;
 }
 

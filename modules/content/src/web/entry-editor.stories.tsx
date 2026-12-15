@@ -30,6 +30,7 @@ const hours = (
     { name: "night", description: "The night's date", sample: "Dec 14" },
   ],
   runtimeDescription: null,
+  dialog: null,
 });
 
 const inherited = hours(HOURS_DEFAULT, false);
@@ -303,6 +304,7 @@ export const RuntimeKey = meta.story({
       liveWording: "Restful",
       parameters: [],
       runtimeDescription: "A night's sleep quality, by its id: restful",
+      dialog: null,
     },
   },
   play: async ({ canvas }) => {

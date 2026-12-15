@@ -18,7 +18,13 @@ export interface ParameterMetadata {
 }
 
 /** The part of a confirm dialog an entry supplies. */
-export type DialogPart = "title" | "description" | "action";
+export const DialogPart = {
+  Title: "title",
+  Description: "description",
+  Action: "action",
+} as const;
+
+export type DialogPart = (typeof DialogPart)[keyof typeof DialogPart];
 
 interface EntryMetadataBase {
   /** By parameter name; describes every parameter the default wording uses. */

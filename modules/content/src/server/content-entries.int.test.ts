@@ -29,6 +29,7 @@ describe("system.content.listEntries", () => {
         liveWording: "Sleep",
         parameters: [],
         runtimeDescription: null,
+        dialog: null,
       },
       {
         key: "modules.sleep.lastNight",
@@ -41,6 +42,7 @@ describe("system.content.listEntries", () => {
         liveWording: "Last night",
         parameters: [],
         runtimeDescription: null,
+        dialog: null,
       },
       {
         key: HOURS,
@@ -56,6 +58,7 @@ describe("system.content.listEntries", () => {
           { name: "night", description: "The night's date", sample: "Dec 14" },
         ],
         runtimeDescription: null,
+        dialog: null,
       },
       {
         key: "modules.sleep.quality.restful",
@@ -68,9 +71,27 @@ describe("system.content.listEntries", () => {
         liveWording: "Restful",
         parameters: [],
         runtimeDescription: "A night's sleep quality, by its id: restful",
+        dialog: null,
       },
     ]);
     expect(listed.unused).toEqual([]);
+  });
+
+  test("places each dialog entry in its dialog group, so a dialog can be shown whole", async () => {
+    const draft = await createDraft("system.content");
+
+    const { items } = await listEntries(draft.id);
+
+    const dialogs = items.filter(({ key }) => key.startsWith("system.content.discard."));
+    expect(dialogs.map(({ key, dialog }) => ({ key, dialog }))).toEqual([
+      { key: "system.content.discard.title", dialog: { group: "discard-draft", part: "title" } },
+      {
+        key: "system.content.discard.description",
+        dialog: { group: "discard-draft", part: "description" },
+      },
+      { key: "system.content.discard.action", dialog: { group: "discard-draft", part: "action" } },
+      { key: "system.content.discard.discarded", dialog: null },
+    ]);
   });
 
   test("refuses a version that doesn't exist", async () => {

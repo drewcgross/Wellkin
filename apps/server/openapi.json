@@ -8259,6 +8259,30 @@
                                   "null"
                                 ],
                                 "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
+                              },
+                              "dialog": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "group": {
+                                    "type": "string"
+                                  },
+                                  "part": {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "description",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "group",
+                                  "part"
+                                ],
+                                "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
                               }
                             },
                             "required": [
@@ -8271,7 +8295,8 @@
                               "invalid",
                               "liveWording",
                               "parameters",
-                              "runtimeDescription"
+                              "runtimeDescription",
+                              "dialog"
                             ]
                           }
                         },
@@ -8480,6 +8505,30 @@
                                 "null"
                               ],
                               "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
+                            },
+                            "dialog": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "group": {
+                                  "type": "string"
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "description",
+                                    "action"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "group",
+                                "part"
+                              ],
+                              "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
                             }
                           },
                           "required": [
@@ -8492,7 +8541,8 @@
                             "invalid",
                             "liveWording",
                             "parameters",
-                            "runtimeDescription"
+                            "runtimeDescription",
+                            "dialog"
                           ]
                         },
                         "warnings": {
@@ -8698,6 +8748,30 @@
                                 "null"
                               ],
                               "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
+                            },
+                            "dialog": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "group": {
+                                  "type": "string"
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "description",
+                                    "action"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "group",
+                                "part"
+                              ],
+                              "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
                             }
                           },
                           "required": [
@@ -8710,7 +8784,8 @@
                             "invalid",
                             "liveWording",
                             "parameters",
-                            "runtimeDescription"
+                            "runtimeDescription",
+                            "dialog"
                           ]
                         }
                       },

@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { valueOf, type WellkinClient } from "@wellkin/client";
-import type { PresentationType } from "@wellkin/core";
+import type { DialogPart, PresentationType } from "@wellkin/core";
 import type { EntryParameter } from "../wording.ts";
 
 /** One content entry as a version presents it. */
@@ -19,6 +19,8 @@ export interface Entry {
   parameters: readonly EntryParameter[];
   /** Where a key built at runtime shows; null for any other key. */
   runtimeDescription: string | null;
+  /** For a dialog entry, its dialog group and the part it supplies there; null for any other. */
+  dialog: { group: string; part: DialogPart } | null;
 }
 
 /** A customization of a key no longer in its owner's catalogue: kept, but used nowhere. */

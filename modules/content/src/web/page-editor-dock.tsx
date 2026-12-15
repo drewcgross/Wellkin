@@ -5,6 +5,7 @@ import { Button, ConfirmDialog, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { ContentMessages } from "../../messages.ts";
+import { CanAlsoShow } from "./can-also-show.tsx";
 import { DockDraftChooser } from "./dock-draft-chooser.tsx";
 import { entriesQuery } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
@@ -166,6 +167,7 @@ function DraftContent({ owner, ownerName, draft, onChangeDraft }: DraftContentPr
           />
         </section>
       )}
+      {entries.data && !entry && <CanAlsoShow entries={entries.data.items} onEdit={setEditing} />}
     </>
   );
 }
