@@ -14,6 +14,7 @@ export const standInModule: ServerModule = {
     "modules.sleep.lastNight": "Last night",
     "modules.sleep.summary.hours":
       "{count, plural, one {# hour} other {# hours}} of sleep on {night}",
+    "modules.sleep.quality.restful": "Restful",
   },
   messageMetadata: {
     entries: {
@@ -22,6 +23,9 @@ export const standInModule: ServerModule = {
           count: { description: "Whole hours slept", sample: 7 },
           night: { description: "The night's date", sample: "Dec 14" },
         },
+      },
+      "modules.sleep.quality.restful": {
+        runtime: { description: "A night's sleep quality, by its id: restful" },
       },
     },
   },

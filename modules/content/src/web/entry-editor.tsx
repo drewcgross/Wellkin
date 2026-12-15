@@ -3,11 +3,13 @@ import { useClient, valueOf } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { Button, errorToastText, toast, useText } from "@wellkin/core/web";
 import { LoaderCircle, RotateCcw, TriangleAlert } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { ContentMessages } from "../../messages.ts";
 import { checkWording, type WordingCheck, WordingRule } from "../wording.ts";
 import type { Entry } from "./entries-query.ts";
 import { EntryStatusLabel } from "./entry-status-label.tsx";
+import { ParameterTokens, tokenOf } from "./parameter-tokens.tsx";
+import { PRESENTATION_NAMES } from "./presentation-name.ts";
 import { failureCode, invalidateContent } from "./versions-query.ts";
 
 type ContentText = DescriptorOf<ContentMessages>;
@@ -26,8 +28,9 @@ export interface EntryEditorProps {
 
 /**
  * The shared content entry editor, used by the Content Studio and the page editor dock. It shows
- * the default wording, the live wording and the draft's, checks the draft wording as it is typed, previews it with
- * the parameters' sample values, and saves one entry to the draft or resets it to its default.
+ * the default wording, the live wording and the draft's, checks the draft wording as it is typed,
+ * inserts parameters as tokens, previews the wording with the parameters' sample values, and saves
+ * one entry to the draft or resets it to its default.
  * Wording is always shown as plain text, never as markup.
  */
 export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: EntryEditorProps) {
@@ -37,6 +40,21 @@ export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: En
   const client = useClient();
   const queryClient = useQueryClient();
   const [wording, setWording] = useState(entry.wording);
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Where the cursor goes once an inserted token is rendered: just after the token.
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caret.current === null || !field.current) return;
+    field.current.focus();
+    field.current.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  });
+  const insert = (token: string) => {
+    const start = field.current?.selectionStart ?? wording.length;
+    const end = field.current?.selectionEnd ?? wording.length;
+    caret.current = start + token.length;
+    setWording(wording.slice(0, start) + token + wording.slice(end));
+  };
   const check = checkWording(entry.parameters, wording);
   const number = String(draft.number);
 
@@ -91,9 +109,21 @@ export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: En
         <p className="text-text-muted text-sm">
           {say({
             key: "system.content.editor.where",
-            values: { owner: ownerName, group: entry.group },
+            values: {
+              owner: ownerName,
+              group: entry.group,
+              presentation: say(PRESENTATION_NAMES[entry.presentation]),
+            },
           })}
         </p>
+        {entry.runtimeDescription && (
+          <p className="text-text-muted text-sm">
+            {say({
+              key: "system.content.runtime",
+              values: { description: entry.runtimeDescription },
+            })}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-1">
         <h3 className="font-semibold">{say({ key: "system.content.editor.defaultWording" })}</h3>
@@ -120,6 +150,7 @@ export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: En
         </label>
         <textarea
           id={`${id}-wording`}
+          ref={field}
           value={wording}
           rows={3}
           aria-invalid={problem ? true : undefined}
@@ -157,6 +188,9 @@ export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: En
           </Button>
         )}
       </div>
+      {entry.parameters.length > 0 && (
+        <ParameterTokens parameters={entry.parameters} onInsert={insert} />
+      )}
       {check.ok && (
         <section
           aria-labelledby={`${id}-preview`}
@@ -203,4 +237,4 @@ function problemOf(check: WordingCheck): ContentText | undefined {
 }
 
 /** Parameter names as an administrator writes them in wording: `{count}, {night}`. */
-const braced = (names: readonly string[]) => names.map((name) => `{${name}}`).join(", ");
+const braced = (names: readonly string[]) => names.map(tokenOf).join(", ");

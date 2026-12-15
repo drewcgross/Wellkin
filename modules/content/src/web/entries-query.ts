@@ -15,6 +15,8 @@ export interface Entry {
   /** What users see now: the live version's wording, or the default. */
   liveWording: string;
   parameters: readonly EntryParameter[];
+  /** Where a key built at runtime shows; null for any other key. */
+  runtimeDescription: string | null;
 }
 
 /** The version and every content entry of its owner. */

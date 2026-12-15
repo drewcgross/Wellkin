@@ -49,6 +49,10 @@ export const entryOutput = z.object({
       }),
     )
     .meta({ description: "The ICU parameters the default wording uses, in order, explained." }),
+  runtimeDescription: z.string().nullable().meta({
+    description:
+      "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key.",
+  }),
 });
 export type EntryOutput = z.infer<typeof entryOutput>;
 
@@ -79,15 +83,19 @@ export function defaultWording(content: OwnerContent, key: string): string {
 
 /** The parameters `key`'s default wording uses, with their declared descriptions and samples. */
 export function parametersOfEntry(content: OwnerContent, key: string): EntryParameter[] {
-  const entries: Readonly<Record<string, EntryMetadata | undefined>> =
-    content.metadata?.entries ?? {};
   const declared: Readonly<Record<string, ParameterMetadata | undefined>> =
-    entries[key]?.parameters ?? {};
+    metadataOf(content, key)?.parameters ?? {};
   return [...parametersOf(defaultWording(content, key))].map((name) => ({
     name,
     description: declared[name]?.description ?? null,
     sample: declared[name]?.sample ?? null,
   }));
+}
+
+function metadataOf(content: OwnerContent, key: string): EntryMetadata | undefined {
+  const entries: Readonly<Record<string, EntryMetadata | undefined>> =
+    content.metadata?.entries ?? {};
+  return entries[key];
 }
 
 /**
@@ -110,6 +118,7 @@ export function entryOf(
     customized: wording !== undefined,
     liveWording: liveWording ?? fallback,
     parameters: parametersOfEntry(content, key),
+    runtimeDescription: metadataOf(content, key)?.runtime?.description ?? null,
   } satisfies EntryOutput;
 }
 

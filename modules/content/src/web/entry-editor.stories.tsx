@@ -23,6 +23,7 @@ const hours = (wording: string, customized: boolean, liveWording = HOURS_DEFAULT
     { name: "count", description: "Whole hours slept", sample: 7 },
     { name: "night", description: "The night's date", sample: "Dec 14" },
   ],
+  runtimeDescription: null,
 });
 
 const inherited = hours(HOURS_DEFAULT, false);
@@ -78,7 +79,7 @@ export const Inherited = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Default wording", { selector: "span" })).toBeVisible();
     await expect(canvas.getByText("modules.sleep.summary.hours")).toBeVisible();
-    await expect(canvas.getByText("Sleep · summary")).toBeVisible();
+    await expect(canvas.getByText("Sleep · summary · Page text")).toBeVisible();
     const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
     await expect(field).toHaveValue(inherited.defaultWording);
     await expect(canvas.getByRole("region", { name: "Preview" })).toHaveTextContent(
@@ -216,5 +217,68 @@ export const PlainText = meta.story({
   play: async ({ canvasElement, canvas }) => {
     await expect(canvasElement.querySelector("b")).toBeNull();
     await expect(canvas.getByRole("textbox", { name: "Wording in version 7" })).toBeInvalid();
+  },
+});
+
+// Parameters are listed by description and sample, and inserted as tokens at the cursor.
+export const InsertsParameters = meta.story({
+  play: async ({ canvas }) => {
+    const parameters = canvas.getByRole("list", { name: "Parameters" });
+    await expect(parameters).toHaveTextContent("Whole hours slept");
+    await expect(parameters).toHaveTextContent("Sample: 7");
+    await expect(parameters).toHaveTextContent("The night's date");
+    await expect(parameters).toHaveTextContent("Sample: Dec 14");
+
+    const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Slept ");
+    await userEvent.click(canvas.getByRole("button", { name: "Insert {count}" }));
+    await userEvent.type(field, " hours");
+    await expect(field).toHaveValue("Slept {count} hours");
+    await expect(field).toHaveFocus();
+
+    if (!(field instanceof HTMLTextAreaElement)) throw new Error("The wording is a textarea");
+    field.setSelectionRange(0, 0);
+    await userEvent.click(canvas.getByRole("button", { name: "Insert {night}" }));
+    await expect(field).toHaveValue("{night}Slept {count} hours");
+    await expect(canvas.getByRole("region", { name: "Preview" })).toHaveTextContent(
+      "Dec 14Slept 7 hours",
+    );
+  },
+});
+
+// Plurals and selects are still written as ICU in the wording.
+export const EditsIcu = meta.story({
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "{{count, plural, one {{An hour} other {{# hours}} on {{night}");
+    await expect(canvas.getByRole("region", { name: "Preview" })).toHaveTextContent(
+      "7 hours on Dec 14",
+    );
+  },
+});
+
+// A key the application builds at runtime says where it shows, and its presentation type.
+export const RuntimeKey = meta.story({
+  args: {
+    entry: {
+      key: "modules.sleep.quality.restful",
+      group: "quality",
+      presentation: "notification",
+      defaultWording: "Restful",
+      wording: "Restful",
+      customized: false,
+      liveWording: "Restful",
+      parameters: [],
+      runtimeDescription: "A night's sleep quality, by its id: restful",
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Sleep · quality · Notification")).toBeVisible();
+    await expect(
+      canvas.getByText("Built at runtime: A night's sleep quality, by its id: restful"),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("list", { name: "Parameters" })).toBeNull();
   },
 });
