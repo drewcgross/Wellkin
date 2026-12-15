@@ -38,13 +38,18 @@ export interface DockSession {
   draft: DockDraft | null;
 }
 
-/** Each key rendered on the owner's pages since the dock opened, with every text it rendered. */
+/**
+ * Each key rendered since the dock opened, of every owner, with every text it rendered: the dock
+ * lists its owner's on the page to edit and other owners' read-only.
+ */
 export type RenderedText = ReadonlyMap<string, ReadonlySet<string>>;
 
 interface PageEditorState {
   session: DockSession | null;
   /** Binds the dock to `draft`; its wording then shows on the page. */
   choose: (draft: DockDraft | null) => void;
+  /** Moves the dock to `owner`, staying on the page; it then needs one of that owner's drafts. */
+  switchTo: (owner: string) => void;
   /** Closes the dock, asking first while an edit is unsaved. */
   close: () => void;
   /** The dock's editor reports whether it holds an edit not saved to the draft. */
@@ -71,7 +76,8 @@ export function usePageEditor(): PageEditorState {
  * Holds the page editor dock around the whole frame. It offers Edit this page in the
  * Administration menu, except on the Content Studio's pages and during a preview. Once open, the
  * dock is bound to the page's owner: it stays open across that owner's pages and closes on
- * another owner's. While a draft is chosen, the owner's text renders with the draft's wording,
+ * another owner's. Switched to another owner whose text the page shows, it stays open on the page
+ * it switched on and on that owner's pages. While a draft is chosen, the owner's text renders with the draft's wording,
  * on this administrator's client only. An unsaved edit asks before the dock closes or the page
  * changes; an edit saved to the draft doesn't.
  */
@@ -108,18 +114,14 @@ export function PageEditorProvider({
   }, [unsaved]);
 
   const recorded = useRef(new Map<string, Set<string>>());
-  const owner = session?.owner;
   // Written as text renders, not state: recording must not render the page again. The dock reads
   // it when it scans the page.
-  const record = useCallback<OnRendered>(
-    (key, output) => {
-      if (!owner || !key.startsWith(`${owner}.`) || output.trim() === "") return;
-      const outputs = recorded.current.get(key) ?? new Set<string>();
-      outputs.add(output);
-      recorded.current.set(key, outputs);
-    },
-    [owner],
-  );
+  const record = useCallback<OnRendered>((key, output) => {
+    if (output.trim() === "") return;
+    const outputs = recorded.current.get(key) ?? new Set<string>();
+    outputs.add(output);
+    recorded.current.set(key, outputs);
+  }, []);
 
   const readRendered = useCallback(() => recorded.current, []);
   const shut = useCallback(() => {
@@ -137,6 +139,14 @@ export function PageEditorProvider({
       setState((current) => ({
         ...current,
         session: current.session && { ...current.session, draft },
+      })),
+    [],
+  );
+  const switchTo = useCallback(
+    (owner: string) =>
+      setState((current) => ({
+        ...current,
+        session: current.session && { owner, draft: null },
       })),
     [],
   );
@@ -159,12 +169,13 @@ export function PageEditorProvider({
     () => ({
       session: shown,
       choose,
+      switchTo,
       close,
       setUnsaved,
       rendered: readRendered,
       pending,
     }),
-    [shown, choose, close, readRendered, pending],
+    [shown, choose, switchTo, close, readRendered, pending],
   );
   const draft = shown?.draft ?? null;
   const wording = useQuery({

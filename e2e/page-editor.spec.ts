@@ -104,3 +104,48 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
     .click();
   await expect(page.getByRole("link", { name: `v${number}` })).toHaveCount(0);
 });
+
+test("an administrator picks text from the page without acting, and switches to another owner", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await switchTo(page, "Alex Admin");
+  await rail(page).getByRole("link", { name: "Biometrics" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Biometrics" })).toBeVisible();
+  const url = page.url();
+
+  // One of Biometrics' existing drafts: choosing it creates nothing.
+  await administration(page, "Edit this page");
+  const dock = dockOf(page);
+  const drafts = dock.getByRole("combobox", { name: "Draft" });
+  const draft = await drafts.locator("option:not([disabled])").first().textContent();
+  await drafts.selectOption({ label: draft ?? "" });
+  await dock.getByRole("button", { name: "Edit this draft" }).click();
+  const number = /^Version (\d+)/.exec(draft ?? "")?.[1] ?? "";
+
+  // Picking the Record link opens its content entry; the link doesn't go anywhere.
+  await dock.getByRole("button", { name: "Select text on page" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Record", exact: true }).click();
+  await expect(dock.getByRole("textbox", { name: `Wording in version ${number}` })).toHaveValue(
+    "Record",
+  );
+  await expect(dock.getByText("modules.biometrics.record", { exact: true })).toBeVisible();
+  expect(page.url()).toBe(url);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await dock.getByRole("button", { name: "Cancel" }).press("Enter");
+
+  // Core's text on the page is read-only until the dock switches to core, on the same page.
+  const core = dock
+    .getByRole("region", { name: "Other owners on this page" })
+    .getByRole("region", { name: "Core" });
+  await expect(core.getByText("core.nav.home", { exact: true })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await core.getByRole("button", { name: "Switch to this owner" }).click();
+  await expect(dock.getByText("Owner: Core")).toBeVisible();
+  await expect(dock.getByRole("region", { name: "Page content" })).toHaveCount(0);
+  await expect(
+    dock.getByText("Choose a draft to save edits to, or create one.", { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Biometrics" })).toBeVisible();
+  expect(page.url()).toBe(url);
+});
