@@ -277,7 +277,8 @@ export const RecordAReading = meta.story({
     await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await expect(await within(sheet).findByRole("button", { name: "Saving…" })).toBeDisabled();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // The sheet closes once every readings query on the page has refetched: slow on a busy runner.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 3_000 });
     await expect(sent.recordReadings).toMatchObject([
       { readings: [{ measure: "weight", value: { value: 180.4, unit: "lb" } }] },
     ]);
@@ -288,9 +289,11 @@ export const RecordAReading = meta.story({
       expect(within(detail).getByText("180.4").closest("p")).toHaveTextContent("180.4 lb"),
     );
     const readings = within(detail).getByRole("region", { name: "Readings" });
-    await expect(within(readings).getAllByText("180.4 lb")).toHaveLength(1);
+    await waitFor(() => expect(within(readings).getAllByText("180.4 lb")).toHaveLength(1));
     const list = canvas.getByRole("navigation", { name: "Measurements" });
-    await expect(within(list).getByRole("link", { name: /^Weight/ })).toHaveTextContent("180.4 lb");
+    await waitFor(() =>
+      expect(within(list).getByRole("link", { name: /^Weight/ })).toHaveTextContent("180.4 lb"),
+    );
   },
 });
 
