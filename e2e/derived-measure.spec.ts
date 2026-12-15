@@ -23,17 +23,25 @@ test.describe("derived measure", () => {
     await measures.getByRole("link", { name: /^BMI/ }).click();
     const bmi = page.getByRole("region", { name: "BMI" });
     await expect(bmi.getByText("Unavailable")).toBeVisible();
-    await expect(bmi.getByText("Height: no readings yet")).toBeVisible();
-    await expect(bmi.getByText(/^Weight \d+\.\d kg$/)).toBeVisible();
+    await expect(bmi.getByRole("listitem").filter({ hasText: /^Height/ })).toHaveText(
+      "Height: no readings yet",
+    );
+    await expect(bmi.getByRole("listitem").filter({ hasText: /^Weight/ })).toHaveText(
+      /^Weight \d+\.\d kg$/,
+    );
     // Calculated, never recorded: no Record action.
     await expect(bmi.getByRole("link", { name: "Record reading" })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
-    await measures.getByRole("link", { name: /^Height/ }).click();
+    // Each input leads to its measurement, a missing one included, to record its first reading.
+    await bmi.getByRole("link", { name: "Height", exact: true }).click();
+    await expect(page).toHaveURL(/\/biometrics\/measures\/height$/);
     const height = page.getByRole("region", { name: "Height" });
     await expect(height.getByRole("heading", { level: 2, name: "Height" })).toBeVisible();
     await recordFromDetail(page, "Height", "175");
 
+    // Reached by a link rather than the catalogue, which shows All only when asked.
+    await catalogueOfAll(page);
     await measures.getByRole("link", { name: /^BMI/ }).click();
     // BMI is shown bare, with no unit. The first match is the value; the chart axis labels follow.
     await expect(bmi.getByText(/^\d+\.\d$/).first()).toBeVisible();
@@ -43,14 +51,17 @@ test.describe("derived measure", () => {
     await expect(measures.getByRole("link", { name: /^BMI/ })).toHaveText(/^BMI\s*\d+\.\d$/);
     await expectNoAxeViolations(page);
 
-    // Its Overview card lists the values it was calculated from.
+    // Its Overview card lists the values it was calculated from, each leading to its measurement.
     await biometricsTab(page, "Overview").click();
-    const card = page
-      .getByRole("region", { name: "Your measurements" })
-      .getByRole("link", { name: /^BMI/ });
+    const cards = page.getByRole("region", { name: "Your measurements" });
+    const card = cards
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "BMI" }) });
     await expect(card).toContainText("Height 175.0 cm");
     await expect(card).toContainText(/Weight \d+\.\d kg/);
     await expectNoAxeViolations(page);
+    await card.getByRole("link", { name: "Weight", exact: true }).click();
+    await expect(page).toHaveURL(/\/biometrics\/measures\/weight$/);
 
     await page.getByRole("link", { name: "Goals" }).click();
     await page.getByRole("link", { name: "New goal" }).click();

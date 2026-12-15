@@ -54,8 +54,14 @@ export function MeasureCard({ measure, latest, measures, prefs }: MeasureCardPro
   const presentation = cardPresentation(measure, points.data?.length ?? 0);
 
   let body: ReactNode = null;
+  // Shown beside the card's link rather than in it, as it holds links of its own.
+  let footer: ReactNode = null;
   if ("derived" in latest) {
-    body = <DerivedBody measure={measure} derived={latest.derived} {...{ measures, prefs }} />;
+    const { derived } = latest;
+    if (derived.value) {
+      body = <Headline value={quantityDisplay(measure, prefs.unitSystem).format(derived.value)} />;
+      footer = <DerivedInputsFooter derived={derived} {...{ measures, prefs }} />;
+    }
   } else if (presentation === "scale") {
     body = (
       <ScaleBody
@@ -102,13 +108,18 @@ export function MeasureCard({ measure, latest, measures, prefs }: MeasureCardPro
   return (
     <li>
       {/* On hover its muted text turns full strength: the tint leaves it short of 4.5:1. */}
-      <Link
-        to={measurePath(measure.id)}
-        className="card text-text hover:bg-selected/50 group flex h-full flex-col gap-2 p-4 no-underline"
-      >
-        <h3 className="text-text-strong text-xl">{text(measureName(measure))}</h3>
-        {body}
-      </Link>
+      <div className="card text-text hover:bg-selected/50 group relative flex h-full flex-col gap-2 p-4">
+        {/* Stretched over the whole card, so all of it leads to the measure; a footer's links are
+            positioned above it. */}
+        <Link
+          to={measurePath(measure.id)}
+          className="text-text flex grow flex-col gap-2 no-underline after:absolute after:inset-0 after:rounded-2xl"
+        >
+          <h3 className="text-text-strong text-xl">{text(measureName(measure))}</h3>
+          {body}
+        </Link>
+        {footer}
+      </div>
     </li>
   );
 }
@@ -167,27 +178,21 @@ function ScaleBody({
   );
 }
 
-/** A derived measurement's value and the value of each input reading it was calculated from. */
-function DerivedBody({
-  measure,
+/** The value of each input reading a derived measurement was calculated from. */
+function DerivedInputsFooter({
   derived,
   measures,
   prefs,
 }: {
-  measure: Measure;
   derived: DerivedValue;
   measures: readonly Measure[];
   prefs: Prefs;
 }) {
   const say = useBiometricsText();
-  if (!derived.value) return null;
   return (
-    <>
-      <Headline value={quantityDisplay(measure, prefs.unitSystem).format(derived.value)} />
-      <div className="text-text-muted group-hover:text-text text-sm">
-        <p>{say({ key: "modules.biometrics.derived.inputs" })}</p>
-        <DerivedInputs inputs={derived.inputs} measures={measures} prefs={prefs} inline />
-      </div>
-    </>
+    <div className="text-text-muted group-hover:text-text text-sm">
+      <p>{say({ key: "modules.biometrics.derived.inputs" })}</p>
+      <DerivedInputs inputs={derived.inputs} measures={measures} prefs={prefs} inline />
+    </div>
   );
 }

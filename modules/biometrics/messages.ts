@@ -120,8 +120,7 @@ export const biometricsMessages = {
   "modules.biometrics.derived.calculated":
     "Calculated from the latest reading of each of these. It can't be recorded.",
   "modules.biometrics.derived.inputs": "Calculated from",
-  "modules.biometrics.derived.input": "{measure} {value}",
-  "modules.biometrics.derived.inputMissing": "{measure}: no readings yet",
+  "modules.biometrics.derived.inputMissing": "no readings yet",
   "modules.biometrics.derived.needsInputs":
     "Record a reading of each measurement below to see this value.",
   "modules.biometrics.noReadings": "No readings yet",
