@@ -14,6 +14,7 @@ export const PersonaKey = {
   LongHistory: "long-history",
   ImperialFarTz: "imperial-far-tz",
   Edge: "edge",
+  Admin: "admin",
 } as const;
 export type PersonaKey = (typeof PersonaKey)[keyof typeof PersonaKey];
 
@@ -32,6 +33,8 @@ export interface Persona extends NewUser {
   readings?: ReadingStory;
   /** The persona's goals; none when absent. */
   goals?: GoalStory;
+  /** Granted administrator by the seed (ADR 0008); a plain user when absent. */
+  administrator?: true;
 }
 
 // The switcher auto-selects the first persona, so the everyday one leads.
@@ -89,6 +92,16 @@ export const personas: readonly Persona[] = [
     prngSeed: 5,
     readings: edgeReadings,
     goals: edgeGoals,
+  },
+  {
+    key: PersonaKey.Admin,
+    displayName: "Alex Admin",
+    unitSystem: UnitSystem.Metric,
+    timeZone: "Europe/Dublin",
+    purpose: "An administrator, with the Administration menu, and no wellness data.",
+    tags: ["administrator", "empty"],
+    prngSeed: 6,
+    administrator: true,
   },
 ];
 
