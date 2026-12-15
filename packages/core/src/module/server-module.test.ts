@@ -46,7 +46,6 @@ describe("serverModuleProblems", () => {
         serverModule({
           messages: { "modules.sleep.name": "Sleep", "modules.sleep.hours": "{hours} hours" },
           messageMetadata: {
-            strict: true,
             entries: { "modules.sleep.title": { presentation: "notification" } },
           },
         }),
@@ -55,6 +54,16 @@ describe("serverModuleProblems", () => {
       "message modules.sleep.title: unknown-key",
       "message modules.sleep.hours: undescribed-parameter hours",
     ]);
+  });
+
+  test("reports each parameter of a module that declares no metadata", () => {
+    expect(
+      serverModuleProblems(
+        serverModule({
+          messages: { "modules.sleep.name": "Sleep", "modules.sleep.hours": "{hours} hours" },
+        }),
+      ),
+    ).toEqual(["message modules.sleep.hours: undescribed-parameter hours"]);
   });
 
   test("reports each way a manifest breaks the contract", () => {

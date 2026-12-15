@@ -15,8 +15,7 @@ const entries: Readonly<Record<string, EntryMetadata | undefined>> = biometricsM
 const presentations = (keys: readonly string[]) => keys.map((key) => entries[key]?.presentation);
 
 describe("Biometrics' content entry metadata", () => {
-  test("is strict and conforms to its catalogue", () => {
-    expect(biometricsMetadata.strict).toBe(true);
+  test("conforms to its catalogue", () => {
     expect(
       checkCatalogues([
         {
