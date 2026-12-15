@@ -7,6 +7,7 @@ import { checkWording, type WordingCheck, WordingRule } from "../wording.ts";
 import type { Entry } from "./entries-query.ts";
 import { EntryFacts } from "./entry-facts.tsx";
 import { ParameterTokens, tokenOf } from "./parameter-tokens.tsx";
+import { WordingPreview } from "./wording-preview.tsx";
 import { failureCode, invalidateContent } from "./versions-query.ts";
 import { type ContentText, useContentText } from "./content-text.ts";
 
@@ -30,8 +31,8 @@ export interface EntryEditorProps {
 /**
  * The shared content entry editor, used by the Content Studio and the page editor dock. It shows
  * the default wording, the live wording and the draft's, checks the draft wording as it is typed,
- * inserts parameters as tokens, previews the wording with the parameters' sample values, and saves
- * one entry to the draft or resets it to its default.
+ * inserts parameters as tokens, previews the wording as its presentation type shows it, with the
+ * parameters' sample values, and saves one entry to the draft or resets it to its default.
  * Wording is always shown as plain text, never as markup.
  */
 export function EntryEditor({
@@ -63,7 +64,8 @@ export function EntryEditor({
     caret.current = start + token.length;
     setWording(wording.slice(0, start) + token + wording.slice(end));
   };
-  const unsaved = wording !== entry.wording;
+  // The save trims the wording, so whitespace alone changes nothing.
+  const unsaved = wording.trim() !== entry.wording;
   useEffect(() => onUnsavedChange?.(unsaved), [onUnsavedChange, unsaved]);
   const check = checkWording(entry.parameters, wording);
   const number = String(draft.number);
@@ -82,9 +84,10 @@ export function EntryEditor({
           wording: next,
         }),
       ),
+    // Only a customization the entry had can be removed.
     onSuccess: ({ entry: saved }) =>
       finish(
-        saved.customized
+        saved.customized || !entry.customized
           ? { key: "system.content.editor.saved", values: { number } }
           : { key: "system.content.editor.removed" },
       ),
@@ -173,9 +176,7 @@ export function EntryEditor({
           <h3 id={`${id}-preview`} className="text-text-muted text-sm">
             {say({ key: "system.content.editor.preview" })}
           </h3>
-          <p className="text-text-strong text-xl font-semibold whitespace-pre-wrap">
-            {check.preview}
-          </p>
+          <WordingPreview entry={entry} shown={check.preview} />
           {entry.parameters.length > 0 && (
             <p className="text-text-muted text-sm">
               {say({ key: "system.content.editor.previewSamples" })}
@@ -187,7 +188,7 @@ export function EntryEditor({
         <Button variant="secondary" onClick={onDone}>
           {text({ key: "core.actions.cancel" })}
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || !unsaved}>
           {save.isPending && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
           {text({ key: "core.actions.save" })}
         </Button>

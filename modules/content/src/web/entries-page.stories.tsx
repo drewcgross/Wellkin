@@ -161,7 +161,7 @@ export const SearchesAndFilters = meta.story({
 export const OpensTheEditor = meta.story({
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Overnight" }));
-    const sheet = within(document.body).getByRole("dialog", { name: "Edit content entry" });
+    const sheet = within(document.body).getByRole("dialog", { name: "Edit content" });
     await expect(within(sheet).getByRole("textbox", { name: "Wording in version 7" })).toHaveValue(
       "Overnight",
     );

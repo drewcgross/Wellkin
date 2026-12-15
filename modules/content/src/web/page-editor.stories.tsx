@@ -355,7 +355,7 @@ export const PicksTextFromThePage = meta.story({
   play: async ({ canvas }) => {
     const dock = await openDock(canvas);
     await chooseDraft(dock);
-    await userEvent.click(within(dock).getByRole("button", { name: "Select text on page" }));
+    await userEvent.click(within(dock).getByRole("button", { name: "Select text on the page" }));
     await userEvent.click(canvas.getByRole("button", { name: "Log a night" }));
 
     await expect(
@@ -383,7 +383,7 @@ export const SwitchesToAnotherOwner = meta.story({
         .map((button) => button.textContent),
     ).toEqual(["Switch to this owner"]);
 
-    await userEvent.click(within(dock).getByRole("button", { name: "Select text on page" }));
+    await userEvent.click(within(dock).getByRole("button", { name: "Select text on the page" }));
     await userEvent.click(pages(canvas).getByRole("link", { name: "Home" }));
     await expect(within(core).getByText("Selected on the page")).toBeVisible();
     await expect(canvas.getByRole("heading", { level: 1, name: "Rest" })).toBeVisible();

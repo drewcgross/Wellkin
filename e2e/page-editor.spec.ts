@@ -125,7 +125,7 @@ test("an administrator picks text from the page without acting, and switches to 
   const number = /^Version (\d+)/.exec(draft ?? "")?.[1] ?? "";
 
   // Picking the Record link opens its content entry; the link doesn't go anywhere.
-  await dock.getByRole("button", { name: "Select text on page" }).click();
+  await dock.getByRole("button", { name: "Select text on the page" }).click();
   await page.getByRole("main").getByRole("link", { name: "Record", exact: true }).click();
   await expect(dock.getByRole("textbox", { name: `Wording in version ${number}` })).toHaveValue(
     "Record",

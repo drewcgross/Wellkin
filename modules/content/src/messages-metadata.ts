@@ -77,13 +77,7 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
         count: { description: "How many content entries the search and filters show", sample: 12 },
       },
     },
-    "system.content.editor.where": {
-      parameters: {
-        owner: { description: "The content owner's display name", sample: "Biometrics" },
-        group: { description: "The entry's key group", sample: "checkIns" },
-        presentation: { description: "The entry's presentation type", sample: "Page text" },
-      },
-    },
+    "system.content.editor.newTab": { presentation: "screen-reader-text" },
     "system.content.editor.liveWording": {
       parameters: { number: { description: "The live version's number", sample: "5" } },
     },
