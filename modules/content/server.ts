@@ -12,6 +12,7 @@ import { listEntries } from "./src/server/list-entries.ts";
 import { listOwners } from "./src/server/list-owners.ts";
 import { listVersions } from "./src/server/list-versions.ts";
 import { liveCustomizations } from "./src/server/live-customizations.ts";
+import { makeLive } from "./src/server/make-live.ts";
 import { publishDraft } from "./src/server/publish-draft.ts";
 import { resetEntry } from "./src/server/reset-entry.ts";
 import { saveEntry } from "./src/server/save-entry.ts";
@@ -34,6 +35,7 @@ export const contentServer: ServerModule = {
     resetEntry(registered),
     listChanges(registered),
     publishDraft(registered),
+    makeLive(registered),
     liveCustomizations(registered),
   ],
   messages: contentMessages,

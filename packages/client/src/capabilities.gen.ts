@@ -1202,6 +1202,26 @@ export interface Capabilities {
       }[];
     };
   };
+  /** Make a past version its owner's live version again: that exact version, not a copy, so no new version is created and the version list stays as it was. The live version becomes a past version; other owners are untouched. It brings back wording only: entries the version doesn't customize show today's default wording. Users see the wording the next time they load the app. Returns the version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` for a draft (`draft`: publish it instead) or the version already live (`live`). Administrators only. */
+  "system.content.makeLive": {
+    input: {
+      id: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      changes: {
+        key: string;
+        liveWording: string;
+        wording: string;
+      }[];
+    };
+  };
   /** Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only. */
   "system.content.publishDraft": {
     input: {
@@ -1457,6 +1477,10 @@ export const capabilityRoutes = {
   "system.content.liveCustomizations": {
     path: "/api/capabilities/system/content/liveCustomizations",
     kind: "query",
+  },
+  "system.content.makeLive": {
+    path: "/api/capabilities/system/content/makeLive",
+    kind: "command",
   },
   "system.content.publishDraft": {
     path: "/api/capabilities/system/content/publishDraft",
