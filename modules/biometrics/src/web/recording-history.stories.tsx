@@ -7,6 +7,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
+import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, readingOf, recordingOf } from "../../seed.ts";
@@ -87,6 +88,19 @@ export const Default = meta.story({
     await expect(
       within(single!).getByRole("button", { name: "Correct" }),
     ).toHaveAccessibleDescription("Feb 20, 8:00 PM");
+  },
+});
+
+// A scale's value reads "N / max", read aloud "N out of max": a screen reader would say "slash".
+export const Scale = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings([recordingOf([readingOf("pain", 3, "2026-02-28T02:15:00.000Z")])]));
+  },
+  play: async ({ canvas }) => {
+    const [recording] = await canvas.findAllByRole("article");
+    if (!recording) throw new Error("Expected a recording");
+    await expect(within(recording).getByText("3 / 10")).toBeVisible();
+    await expect(readAloud(recording)).toMatch(/Pain\s*3 out of 10\s*Correct$/);
   },
 });
 

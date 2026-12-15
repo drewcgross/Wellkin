@@ -16,6 +16,7 @@ import {
   useBiometricsText,
   useTakenOn,
 } from "./biometrics-text.ts";
+import { useValueWords, ValueText } from "./value-text.tsx";
 
 /** Rows shown before View all: enough to see the recent trend at a glance. */
 const RECENT_READINGS = 5;
@@ -62,8 +63,11 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
     headingRef.current?.focus();
   });
 
-  const displayOf = (reading: Reading) =>
-    quantityDisplay(asAssessed(measure, reading), prefs.unitSystem);
+  const valueWords = useValueWords();
+  const wordsOf = (reading: Reading) => {
+    const display = quantityDisplay(asAssessed(measure, reading), prefs.unitSystem);
+    return valueWords(display.format(reading.value), display.bounds);
+  };
   const whenOf = ({ reading, showTime }: ReadingRow) => {
     const takenAt = new Date(reading.takenAt);
     const date = takenOn(takenAt);
@@ -142,7 +146,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                     </tr>
                   );
                 }
-                const value = displayOf(reading).format(reading.value);
+                const value = wordsOf(reading);
                 const when = whenOf(row);
                 return (
                   <tr key={reading.id} className="align-top">
@@ -161,7 +165,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                     <td className="py-3 text-right">
                       <span className="flex flex-wrap items-baseline justify-end gap-x-2">
                         <span className="font-semibold whitespace-nowrap tabular-nums">
-                          {value}
+                          <ValueText words={value} />
                         </span>
                         <DefinitionLabel label={definitionLabel(measure, reading)} />
                       </span>
@@ -172,7 +176,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                         label={
                           {
                             key: "modules.biometrics.readingsTable.actions",
-                            values: { value, when },
+                            values: { value: value.spoken, when },
                           } satisfies BiometricsText
                         }
                         items={[
@@ -209,7 +213,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
             {
               key: "modules.biometrics.readingsTable.removeDescription",
               values: {
-                value: displayOf(removing.reading).format(removing.reading.value),
+                value: wordsOf(removing.reading).shown,
                 when: whenOf(removing),
               },
             } satisfies BiometricsText

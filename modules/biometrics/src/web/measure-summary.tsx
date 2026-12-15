@@ -34,6 +34,7 @@ import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Prefs, useBiometricsText, useTakenOn, WORD_SPACE } from "./biometrics-text.ts";
+import { useValueWords, type ValueWords, ValueText } from "./value-text.tsx";
 
 interface RecordedSummaryProps {
   measure: RecordedMeasure;
@@ -94,6 +95,7 @@ export function MeasureSummary({
 }: MeasureSummaryProps) {
   const text = useText();
   const say = useBiometricsText();
+  const valueWords = useValueWords();
   const titleId = useId();
   const client = useClient();
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
@@ -132,6 +134,7 @@ export function MeasureSummary({
   const chart = { scale, from: span.from, to, timeZone: prefs.timeZone };
   const summary = points.data ? rangeSummary(points.data, scale, prefs.timeZone) : null;
   const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
+  const words = (formatted: string) => valueWords(formatted, display.bounds);
 
   return (
     <div className="card flex flex-col gap-6 p-6">
@@ -139,7 +142,7 @@ export function MeasureSummary({
         {headline}
         {latest === null && empty}
         {summary?.change && !latestIsEarlier && (
-          <ChangeLine {...summary.change} format={quantity} date={date} />
+          <ChangeLine {...summary.change} format={(value) => words(quantity(value))} date={date} />
         )}
       </div>
       {latest !== null && (
@@ -216,7 +219,7 @@ export function MeasureSummary({
                   >
                     <dt className="text-text-muted text-sm">{text({ key })}</dt>
                     <dd className="font-semibold tabular-nums">
-                      {quantity(point.value)}
+                      <ValueText words={words(quantity(point.value))} />
                       <span className="sr-only">
                         {WORD_SPACE}
                         {say({
@@ -246,25 +249,24 @@ function ChangeLine({
 }: {
   difference: number;
   since: string;
-  format: (value: number) => string;
+  format: (value: number) => ValueWords;
   date: (iso: string) => string;
 }) {
   const say = useBiometricsText();
   const sign = difference > 0 ? "+" : "−";
+  const change = (amount: string) =>
+    say({
+      key: "modules.biometrics.detail.change",
+      values: { change: `${sign}${amount}`, date: date(since) },
+    });
+  const { shown, spoken } = format(Math.abs(difference));
   return (
     <p className="text-text-muted tabular-nums">
-      {difference === 0
-        ? say({
-            key: "modules.biometrics.detail.noChange",
-            values: { date: date(since) },
-          })
-        : say({
-            key: "modules.biometrics.detail.change",
-            values: {
-              change: `${sign}${format(Math.abs(difference))}`,
-              date: date(since),
-            },
-          })}
+      {difference === 0 ? (
+        say({ key: "modules.biometrics.detail.noChange", values: { date: date(since) } })
+      ) : (
+        <ValueText words={{ shown: change(shown), spoken: change(spoken) }} />
+      )}
     </p>
   );
 }

@@ -27,6 +27,12 @@ export const openFilters = (catalogue: Locator) =>
 export const dated = (rest: RegExp) =>
   new RegExp(String.raw`^[A-Z][a-z]{2} \d{1,2}(?:, \d{4})?` + rest.source);
 
+/**
+ * A scale value as its text content holds it: shown "4 / 5", then the visually hidden copy a
+ * screen reader reads instead, "4 out of 5".
+ */
+export const scaleValue = (value: number, max: number) => `${value} / ${max}${value} out of ${max}`;
+
 /** A measure detail's headline row: "Latest reading", with the day it was taken across from it. */
 const latestRow = (detail: Locator) =>
   detail.getByText("Latest reading", { exact: true }).locator("xpath=..");

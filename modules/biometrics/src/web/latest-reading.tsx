@@ -6,6 +6,7 @@ import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type RecordedMeasure } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
+import { useValueWords, ValueText } from "./value-text.tsx";
 
 interface LatestProps {
   measure: RecordedMeasure;
@@ -18,6 +19,7 @@ interface LatestProps {
  */
 export function LatestReading({ measure, prefs }: LatestProps) {
   const say = useBiometricsText();
+  const valueWords = useValueWords();
   const takenOn = useTakenOn(prefs.timeZone);
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));
   // Loading and failure show nothing here: the page itself has loaded, and a failed read is
@@ -27,6 +29,8 @@ export function LatestReading({ measure, prefs }: LatestProps) {
     return <p className="text-text-muted">{say({ key: "modules.biometrics.noReadings" })}</p>;
   }
   const display = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem);
+  const parts = display.parts(latest.data.value);
+  const words = valueWords(parts.number, display.bounds);
   return (
     <div className="flex flex-col gap-1">
       <div className="text-text-muted flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
@@ -35,7 +39,7 @@ export function LatestReading({ measure, prefs }: LatestProps) {
           <time dateTime={latest.data.takenAt}>{takenOn(latest.data.takenAt)}</time>
         </p>
       </div>
-      <BigValue {...display.parts(latest.data.value)} />
+      <BigValue {...parts} number={words.shown} spoken={words.spoken} />
       <DefinitionLabel label={definitionLabel(measure, latest.data)} />
     </div>
   );
@@ -43,13 +47,13 @@ export function LatestReading({ measure, prefs }: LatestProps) {
 
 /** A measure list item's latest value; nothing before the first reading. */
 export function LatestSummary({ measure, prefs }: LatestProps) {
+  const valueWords = useValueWords();
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));
   if (!latest.data) return null;
+  const display = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem);
   return (
     <span className="text-sm tabular-nums">
-      {quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem).format(
-        latest.data.value,
-      )}
+      <ValueText words={valueWords(display.format(latest.data.value), display.bounds)} />
     </span>
   );
 }

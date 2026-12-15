@@ -221,6 +221,24 @@ export const RecentRecordings = meta.story({
   },
 });
 
+// A scale's value reads "N / max", read aloud "N out of max": a screen reader would say "slash".
+export const RecentScaleRecording = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api({ recordings: [recordingOf([readingOf("pain", 3, "2026-02-28T02:15:00.000Z")])] }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const recent = await canvas.findByRole("region", { name: "Recent recordings" });
+    const [recording] = within(recent).getAllByRole("listitem");
+    if (!recording) throw new Error("Expected a recent recording");
+    await expect(within(recording).getByText("3 / 10")).toBeVisible();
+    await expect(within(recording).getByRole("link")).toHaveAccessibleName(
+      "Pain Feb 28 3 out of 10",
+    );
+  },
+});
+
 export const ViewAllRecordings = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api({ recordings: [morningWeighIn] }));

@@ -17,6 +17,7 @@ import {
 import { DerivedInputs } from "./derived-inputs.tsx";
 import { cardPresentation } from "./measure-cards.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
+import { useValueWords, ValueText } from "./value-text.tsx";
 import { measurePath } from "./paths.ts";
 import {
   type BiometricsText,
@@ -140,24 +141,18 @@ function ScaleBody({
   prefs: Prefs;
 }) {
   const text = useText();
-  const say = useBiometricsText();
+  const valueWords = useValueWords();
   const scale = scaleOf(measure);
   if (!scale) return null;
   const { value } = reading.value;
-  const valueOfMax = { value: String(value), max: String(scale.max) };
+  const display = quantityDisplay(measure, prefs.unitSystem);
   const share = ((value - scale.min) / (scale.max - scale.min)) * 100;
   const end = (label: TextDescriptor | null, bound: number) =>
     label ? `${String(bound)} ${text(label)}` : String(bound);
   return (
     <>
-      {/* Shown "7 / 10", but read in words: a screen reader would say "slash". */}
       <p className="text-3xl font-bold tabular-nums">
-        <span aria-hidden>
-          {say({ key: "modules.biometrics.overview.scaleValue", values: valueOfMax })}
-        </span>
-        <span className="sr-only">
-          {say({ key: "modules.biometrics.overview.scaleValueSpoken", values: valueOfMax })}
-        </span>
+        <ValueText words={valueWords(display.format(reading.value), display.bounds)} />
       </p>
       {/* The value above states the reading; the bar only shows where it sits in the range. */}
       <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">

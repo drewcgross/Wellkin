@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { dated, readingRows, recordingSheet } from "./biometrics.ts";
+import { dated, readingRows, recordingSheet, scaleValue } from "./biometrics.ts";
 
 // A user makes a bounded scale of their own, records it, sets a goal on it, then changes its
 // bounds. Readings keep the scale they were rated on, the chart says earlier readings exist, and
@@ -40,7 +40,8 @@ test.describe("custom scale", () => {
     await sheet.getByRole("button", { name: "Save" }).click();
     await expect(sheet).toBeHidden();
     const readings = detail.getByRole("region", { name: "Readings" });
-    await expect(readingRows(readings)).toHaveText([dated(/4$/)]);
+    await expect(readingRows(readings)).toHaveText([dated(new RegExp(`${scaleValue(4, 5)}$`))]);
+    await expect(readings.getByText("4 / 5")).toBeVisible();
 
     // A goal on the scale, in the scale's unit.
     await page.goto("/goals/new");
@@ -66,7 +67,9 @@ test.describe("custom scale", () => {
     await dialog.getByRole("button", { name: "Change range" }).click();
 
     // The earlier reading keeps its own scale and is labelled with it; the chart says so.
-    await expect(readingRows(readings)).toHaveText([dated(/4\s*Earlier scale, 0 to 5$/)]);
+    await expect(readingRows(readings)).toHaveText([
+      dated(new RegExp(String.raw`${scaleValue(4, 5)}\s*Earlier scale, 0 to 5$`)),
+    ]);
     await expect(
       detail
         .getByRole("region", { name: "Shoulder discomfort over time" })
@@ -81,8 +84,8 @@ test.describe("custom scale", () => {
     await expect(sheet).toBeHidden();
     // Two readings today, so each shows its time.
     await expect(readingRows(readings)).toHaveText([
-      /\d\s[AP]M8$/,
-      /\d\s[AP]M4\s*Earlier scale, 0 to 5$/,
+      new RegExp(String.raw`\d\s[AP]M${scaleValue(8, 10)}$`),
+      new RegExp(String.raw`\d\s[AP]M${scaleValue(4, 5)}\s*Earlier scale, 0 to 5$`),
     ]);
     // Checked once the toast has faded in, so its contrast is measured at full opacity.
     await expect(
