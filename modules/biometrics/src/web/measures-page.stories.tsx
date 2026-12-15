@@ -195,7 +195,8 @@ export const MeasureSelected = meta.story({
     await waitFor(() =>
       expect(within(detail).getByText("22.5").closest("p")).toHaveTextContent("22.5%"),
     );
-    await expect(within(detail).getAllByText("22.5%")).toHaveLength(1);
+    // The readings list loads after the summary; wait for its row.
+    await waitFor(() => expect(within(detail).getAllByText("22.5%")).toHaveLength(1));
     await expect(within(detail).getByText("Mar 1", { selector: "time" })).toBeVisible();
     await expect(within(detail).getByRole("link", { name: "Record reading" })).toHaveAttribute(
       "href",
