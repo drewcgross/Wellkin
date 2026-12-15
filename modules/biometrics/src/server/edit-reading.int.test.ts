@@ -235,7 +235,7 @@ const beforeNarrowing = createDispatcher({
   registry: createRegistry(moduleCapabilities([biometricsServer])),
   clock: narrowed.clock,
   ids: narrowed.ids,
-  logger: { info: () => undefined, error: () => undefined },
+  logger: { info: () => undefined, warn: () => undefined, error: () => undefined },
 });
 
 describe("modules.biometrics.editReading of a reading now outside the limits", () => {

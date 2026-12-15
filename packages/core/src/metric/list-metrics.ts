@@ -90,7 +90,14 @@ export function listMetrics(modules: readonly ServerModule[]) {
     async handler(ctx) {
       const live = await liveWordingOf(ctx);
       const render = createTextRenderer(
-        live ? { bundled, overrides: [live], warn: () => {} } : { bundled },
+        live
+          ? {
+              bundled,
+              overrides: [live],
+              // The name falls back to its default; the operator learns which key to fix.
+              warn: (fallback) => ctx.logger.warn({ ...fallback }, "text.fallback"),
+            }
+          : { bundled },
       );
       const items: MetricOutput[] = [];
       // One nested read per module that declares metrics per user; modules are few and fixed.
@@ -114,7 +121,7 @@ const liveCustomizationsOutput = z.object({
 /**
  * The wording administrators have published, as web applies it (ADR 0010), read through the
  * content module's capability. None while that module is dark: names render from the bundled
- * catalogue. Invalid wording is the resolver's to skip, so no warning is needed here.
+ * catalogue. Invalid wording is the resolver's to skip; the handler logs each it skips.
  */
 async function liveWordingOf(ctx: CapabilityContext<"user">): Promise<TextSource | null> {
   const result = await ctx.invoke(LIVE_CUSTOMIZATIONS, {});

@@ -15,7 +15,7 @@ import { findUserById, type NewUser, insertUser } from "../user/user-store.ts";
 import { createTestDatabase } from "./test-database.ts";
 
 export interface LogLine {
-  level: "info" | "error";
+  level: "info" | "warn" | "error";
   message: string;
   fields: Record<string, unknown>;
 }
@@ -68,6 +68,7 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
   const logs: LogLine[] = [];
   const logger: Logger = {
     info: (fields, message) => logs.push({ level: "info", message, fields }),
+    warn: (fields, message) => logs.push({ level: "warn", message, fields }),
     error: (fields, message) => logs.push({ level: "error", message, fields }),
   };
   const modules = options.modules ?? [];
