@@ -2,7 +2,7 @@ import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { type CapabilityContext, contentOwners, type ServerModule } from "@wellkin/core/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { StoredVersionState, VersionState } from "../version-state.ts";
+import { DESCRIPTION_MAX, StoredVersionState, VersionState } from "../version-terms.ts";
 import { version } from "./schema.ts";
 
 // How the version capabilities name, find and present one content version (ADR 0010).
@@ -17,9 +17,6 @@ export const ownerField = z.string().min(1).meta({
 
 /** The input field naming one content version. */
 export const versionId = z.uuid().meta({ description: "The content version's id." });
-
-/** The longest description a version may have, in characters. */
-export const DESCRIPTION_MAX = 200;
 
 /** A draft's description as input: trimmed, and blank means none. */
 export const descriptionField = z

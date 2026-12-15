@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, integer, pgSchema, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
-import type { StoredVersionState } from "../version-state.ts";
+import type { StoredVersionState } from "../version-terms.ts";
 
 /** The only schema the system module owns (ADR 0009). Its tables hold content versions. */
 export const contentSchema = pgSchema("sys_content");

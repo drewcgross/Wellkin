@@ -10,3 +10,6 @@ export type StoredVersionState = (typeof StoredVersionState)[keyof typeof Stored
  */
 export const VersionState = { Draft: "draft", Live: "live", Past: "past" } as const;
 export type VersionState = (typeof VersionState)[keyof typeof VersionState];
+
+/** The longest description a version may have, in characters. */
+export const DESCRIPTION_MAX = 200;

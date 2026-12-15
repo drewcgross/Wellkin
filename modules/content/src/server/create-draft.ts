@@ -8,7 +8,7 @@ import {
 } from "@wellkin/core/server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { StoredVersionState } from "../version-state.ts";
+import { StoredVersionState } from "../version-terms.ts";
 import {
   assertOwner,
   descriptionField,

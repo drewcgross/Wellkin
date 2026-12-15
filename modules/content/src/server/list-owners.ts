@@ -1,7 +1,7 @@
 import { contentOwners, defineCapability, type ServerModule } from "@wellkin/core/server";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { StoredVersionState } from "../version-state.ts";
+import { StoredVersionState } from "../version-terms.ts";
 import { version } from "./schema.ts";
 
 const listedOwner = z.object({

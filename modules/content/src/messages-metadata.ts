@@ -14,5 +14,64 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
     "system.content.owners.drafts": {
       parameters: { count: { description: "How many drafts the owner has", sample: 2 } },
     },
+    "system.content.breadcrumb": { presentation: "screen-reader-text" },
+    "system.content.versions.title": {
+      parameters: {
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
+    },
+    "system.content.versions.list": { presentation: "screen-reader-text" },
+    "system.content.versions.versionNumber": {
+      parameters: { number: { description: "The version's number", sample: "7" } },
+    },
+    "system.content.versions.actions": {
+      presentation: "screen-reader-text",
+      parameters: { number: { description: "The version's number", sample: "7" } },
+    },
+    "system.content.draft.descriptionTooLong": {
+      presentation: "validation-message",
+      parameters: {
+        max: { description: "The most characters a description may have", sample: "200" },
+      },
+    },
+    "system.content.newDraft.title": {
+      parameters: {
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
+    },
+    "system.content.newDraft.created": {
+      presentation: "notification",
+      parameters: { number: { description: "The new draft's version number", sample: "7" } },
+    },
+    "system.content.describe.title": {
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.describe.saved": {
+      presentation: "notification",
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.discard.title": {
+      presentation: "dialog",
+      dialog: { group: "discard-draft", part: "title" },
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.discard.description": {
+      presentation: "dialog",
+      dialog: { group: "discard-draft", part: "description" },
+    },
+    // Also the draft's menu item; declared as the dialog's action.
+    "system.content.discard.action": {
+      presentation: "dialog",
+      dialog: { group: "discard-draft", part: "action" },
+    },
+    "system.content.discard.discarded": {
+      presentation: "notification",
+      parameters: { number: { description: "The discarded draft's version number", sample: "7" } },
+    },
+    "system.content.versionState.draft": { runtime: { description: "A version's state: a draft" } },
+    "system.content.versionState.live": { runtime: { description: "A version's state: live" } },
+    "system.content.versionState.past": {
+      runtime: { description: "A version's state: published before, not live now" },
+    },
   },
 };
