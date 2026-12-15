@@ -56,6 +56,40 @@ async function allReadingsOf(key: PersonaKey): Promise<Reading[]> {
   return (await Promise.all(MEASURES.map((measure) => readingsOf(key, measure)))).flat();
 }
 
+/** Invokes `capabilityId` as Admin on the global subject, as the Content Studio does. */
+async function administer(capabilityId: string, input: unknown): Promise<unknown> {
+  const result = await ctx.dispatcher.invoke(capabilityId, input, {
+    principal: { kind: "user", id: personaUserId(PersonaKey.Admin) },
+    subject: { kind: "global" },
+  });
+  if (!result.ok) throw new Error(`${capabilityId} failed: ${result.error.code}`);
+  return result.value;
+}
+
+const version = z.object({
+  id: z.string(),
+  number: z.number(),
+  description: z.string().nullable(),
+  state: z.string(),
+});
+
+/** Every Biometrics content version, newest first. */
+async function biometricsVersions() {
+  const listed = await administer("system.content.listVersions", {
+    owner: "modules.biometrics",
+  });
+  return z.object({ items: z.array(version) }).parse(listed).items;
+}
+
+/** A Biometrics version's customizations as [measure key, wording], in catalogue order. */
+async function customizationsOf(id: string) {
+  const listed = await administer("system.content.versionCustomizations", { version: id });
+  return z
+    .object({ items: z.array(z.object({ key: z.string(), wording: z.string() })) })
+    .parse(listed)
+    .items.map(({ key, wording }) => [key.replace("modules.biometrics.measure.", ""), wording]);
+}
+
 const timeZoneOf = (key: PersonaKey) => personas.find((persona) => persona.key === key)?.timeZone;
 
 describe("seedPersonas", () => {
@@ -106,6 +140,74 @@ describe("seedPersonas", () => {
       grantedAt: ANCHOR,
       grantedBy: { kind: "seed", id: "dev-seed" },
     });
+  });
+
+  test("Biometrics has a past, a live and two draft versions, newest first", async () => {
+    expect(await biometricsVersions()).toEqual([
+      expect.objectContaining({ number: 4, state: "draft", description: "Clearer pain wording" }),
+      expect.objectContaining({ number: 3, state: "draft", description: "Gentler soreness" }),
+      expect.objectContaining({ number: 2, state: "live", description: "Plainer check-in scales" }),
+      expect.objectContaining({ number: 1, state: "past", description: "First wording pass" }),
+    ]);
+  });
+
+  test("each Biometrics version has its own customizations; drafts build on the live one", async () => {
+    const [fourth, third, live, past] = await biometricsVersions();
+
+    expect(await customizationsOf(past?.id ?? "")).toEqual([
+      ["energy.description", "How much energy you have today."],
+    ]);
+    expect(await customizationsOf(live?.id ?? "")).toEqual([
+      ["energy.description", "How energetic you feel."],
+      ["fatigue.description", "How worn out you feel."],
+    ]);
+    expect(await customizationsOf(third?.id ?? "")).toEqual([
+      ["energy.description", "How energetic you feel."],
+      ["fatigue.description", "How worn out you feel."],
+      ["soreness.description", "How achy your muscles feel."],
+    ]);
+    expect(await customizationsOf(fourth?.id ?? "")).toEqual([
+      ["energy.description", "How energetic you feel."],
+      ["fatigue.description", "How worn out you feel."],
+      ["pain.description", "How much it hurts right now."],
+    ]);
+  });
+
+  test("every user sees the live Biometrics wording", async () => {
+    const result = await ctx.dispatcher.invoke(
+      "system.content.liveCustomizations",
+      {},
+      ctx.as.user(personaUserId(PersonaKey.New)),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        items: [
+          {
+            key: "modules.biometrics.measure.energy.description",
+            wording: "How energetic you feel.",
+          },
+          {
+            key: "modules.biometrics.measure.fatigue.description",
+            wording: "How worn out you feel.",
+          },
+        ],
+      },
+    });
+  });
+
+  test("the sample versions and live pointer are attributed to Admin", async () => {
+    const { rows } = await ctx.db.execute(
+      `SELECT DISTINCT principal_kind, principal_id FROM (
+         SELECT principal_kind, principal_id FROM sys_content.version_history
+         UNION ALL SELECT principal_kind, principal_id FROM sys_content.customization_history
+         UNION ALL SELECT principal_kind, principal_id FROM sys_content.live_version_history) h`,
+    );
+
+    expect(rows).toEqual([
+      { principal_kind: "user", principal_id: personaUserId(PersonaKey.Admin) },
+    ]);
   });
 
   test("Admin has no wellness data", async () => {
@@ -239,11 +341,13 @@ describe("seedPersonas", () => {
 
   test("skips personas whose users already exist, leaving their data as it was", async () => {
     const before = await allReadingsOf(PersonaKey.LongHistory);
+    const versionsBefore = await biometricsVersions();
 
     const report = await seedPersonas(ctx.db, { anchor: ANCHOR });
 
     expect(report).toMatchObject({ created: [], skipped: ALL_KEYS });
     expect(await allReadingsOf(PersonaKey.LongHistory)).toEqual(before);
+    expect(await biometricsVersions()).toEqual(versionsBefore);
   });
 
   test("writes as the seed principal with fresh invocation and correlation ids", async () => {
@@ -307,6 +411,10 @@ describe("seedPersonas", () => {
         )
       ).rows,
       goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
+      versions: (await db.execute("SELECT * FROM sys_content.version ORDER BY id")).rows,
+      customizations: (await db.execute("SELECT * FROM sys_content.customization ORDER BY id"))
+        .rows,
+      liveVersions: (await db.execute("SELECT * FROM sys_content.live_version ORDER BY id")).rows,
       goalHistory: (
         await db.execute(
           `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
@@ -321,6 +429,8 @@ describe("seedPersonas", () => {
     expect(firstRows.readings.length).toBeGreaterThan(500);
     expect(firstRows.goals.length).toBeGreaterThan(0);
     expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
+    expect(firstRows.versions).toHaveLength(4);
+    expect(firstRows.liveVersions).toHaveLength(1);
     expect(await rows(second.db)).toEqual(firstRows);
   }, 30_000);
 

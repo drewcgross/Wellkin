@@ -1,4 +1,5 @@
 import { seedMetrics, writeSeedReadings } from "@wellkin/biometrics/seed";
+import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
 import {
   type Database,
@@ -6,11 +7,14 @@ import {
   grantAdministrator,
   type IdGenerator,
   insertUserIfAbsent,
+  PrincipalKind,
   randomIds,
   runSeed,
+  setTracing,
   type Tracing,
 } from "@wellkin/core/seed";
-import { type PersonaKey, personas, personaUserId } from "./personas.ts";
+import { BIOMETRICS_OWNER, biometricsVersions } from "./content-versions.ts";
+import { PersonaKey, personas, personaUserId } from "./personas.ts";
 
 export interface SeedOptions {
   /** Every seeded instant is relative to it, so one anchor always yields the same rows. */
@@ -28,7 +32,10 @@ export interface SeedReport {
   tracing: Tracing;
 }
 
-/** Seeds personas in one transaction as the seed principal. Existing users are skipped. */
+/**
+ * Seeds personas in one transaction as the seed principal. Existing users are skipped. With Admin,
+ * also Biometrics' sample content versions, unless Biometrics already has versions.
+ */
 export async function seedPersonas(db: Database, options: SeedOptions): Promise<SeedReport> {
   const clock = fixedClock(options.anchor);
   const wanted = personas.filter(
@@ -56,6 +63,13 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
           metrics: seedMetrics(),
         });
       }
+    }
+    if (wanted.some(({ key }) => key === PersonaKey.Admin)) {
+      // Attributed to the administrator, as if made in the Content Studio; skipped once seeded.
+      const admin = { kind: PrincipalKind.User, id: personaUserId(PersonaKey.Admin) };
+      await setTracing(tx, { ...run, principal: admin }, clock.now());
+      await writeSeedVersions(tx, BIOMETRICS_OWNER, biometricsVersions(options.anchor));
+      await setTracing(tx, run, clock.now());
     }
     return { created, skipped };
   });
