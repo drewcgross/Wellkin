@@ -43,8 +43,9 @@ export const version = contentSchema.table(
 
 /**
  * One customized content entry in one version: its wording replaces the default (ADR 0010).
- * Entries a version doesn't customize have no row; defaults are never copied in. A key no longer
- * in its owner's catalogue keeps its row. History is kept by core's trigger.
+ * Entries a version doesn't customize have no row; defaults are never copied in. Resetting an
+ * entry to its default soft-deletes its row (`deleted_at`), and customizing it again revives that
+ * row. A key no longer in its owner's catalogue keeps its row. History is kept by core's trigger.
  */
 export const customization = contentSchema.table(
   "customization",
@@ -57,6 +58,7 @@ export const customization = contentSchema.table(
     wording: text("wording").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
   (table) => [unique("customization_version_key_unique").on(table.versionId, table.key)],
 );

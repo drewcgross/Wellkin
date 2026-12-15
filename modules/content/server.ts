@@ -7,8 +7,11 @@ import { contentMetadata } from "./src/messages-metadata.ts";
 import { createDraft } from "./src/server/create-draft.ts";
 import { describeDraft } from "./src/server/describe-draft.ts";
 import { discardDraft } from "./src/server/discard-draft.ts";
+import { listEntries } from "./src/server/list-entries.ts";
 import { listOwners } from "./src/server/list-owners.ts";
 import { listVersions } from "./src/server/list-versions.ts";
+import { resetEntry } from "./src/server/reset-entry.ts";
+import { saveEntry } from "./src/server/save-entry.ts";
 
 export const contentServer: ServerModule = {
   kind: "system",
@@ -23,6 +26,9 @@ export const contentServer: ServerModule = {
     createDraft(registered),
     describeDraft,
     discardDraft,
+    listEntries(registered),
+    saveEntry(registered),
+    resetEntry(registered),
   ],
   messages: contentMessages,
   messageMetadata: contentMetadata,

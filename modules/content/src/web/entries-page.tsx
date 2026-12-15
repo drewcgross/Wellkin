@@ -1,0 +1,243 @@
+import { useQuery } from "@tanstack/react-query";
+import { useClient } from "@wellkin/client";
+import type { DescriptorOf } from "@wellkin/core";
+import { FormField, PageLoad, type PageQuery, Select, Sheet, useText } from "@wellkin/core/web";
+import { ChevronRight } from "lucide-react";
+import { useId, useState } from "react";
+import { Link, useParams } from "react-router";
+import type { ContentMessages } from "../../messages.ts";
+import { type Entry, entriesQuery } from "./entries-query.ts";
+import { EntryEditor } from "./entry-editor.tsx";
+import { EntryStatusLabel } from "./entry-status-label.tsx";
+import { ownersQuery } from "./owners-query.ts";
+import { VersionStateLabel } from "./version-state-label.tsx";
+import type { Version } from "./versions-query.ts";
+
+type ContentText = DescriptorOf<ContentMessages>;
+
+/**
+ * A version's content entries at `/system/content/<owner>/<version id>`: every entry of the owner,
+ * wording first and key second, searchable by either and filtered by key group and customized
+ * only. Choosing an entry opens the shared entry editor.
+ */
+export function EntriesPage() {
+  const params = useParams();
+  const owner = params.owner ?? "";
+  const client = useClient();
+  const owners = useQuery(ownersQuery(client));
+  const entries = useQuery(entriesQuery(client, params.version ?? ""));
+  const listed = owners.data?.items.find((item) => item.owner === owner);
+  const page: PageQuery<{ name: string; version: Version; items: readonly Entry[] }> =
+    owners.status === "success" && entries.status === "success" && listed
+      ? {
+          status: "success",
+          data: { name: listed.name, ...entries.data },
+          refetch: () => entries.refetch(),
+        }
+      : {
+          status: owners.isError || entries.isError || owners.isSuccess ? "error" : "pending",
+          refetch: () => Promise.all([owners.refetch(), entries.refetch()]),
+        };
+  return (
+    <PageLoad query={page}>
+      {({ name, version, items }) => (
+        <Entries owner={owner} ownerNameKey={name} version={version} items={items} />
+      )}
+    </PageLoad>
+  );
+}
+
+interface Filter {
+  search: string;
+  /** A key group, or "" for all. */
+  group: string;
+  customizedOnly: boolean;
+}
+
+const NO_FILTER: Filter = { search: "", group: "", customizedOnly: false };
+
+/** The entries the search and filters let through, all of them applying together. */
+function filtered(items: readonly Entry[], { search, group, customizedOnly }: Filter) {
+  const needle = search.trim().toLowerCase();
+  return items.filter(
+    (entry) =>
+      (group === "" || entry.group === group) &&
+      (!customizedOnly || entry.customized) &&
+      (needle === "" ||
+        entry.wording.toLowerCase().includes(needle) ||
+        entry.key.toLowerCase().includes(needle)),
+  );
+}
+
+interface EntriesProps {
+  owner: string;
+  ownerNameKey: string;
+  version: Version;
+  items: readonly Entry[];
+}
+
+function Entries({ owner, ownerNameKey, version, items }: EntriesProps) {
+  const text = useText();
+  const say = (descriptor: ContentText) => text(descriptor);
+  const id = useId();
+  const ownerName = text({ key: ownerNameKey });
+  const number = String(version.number);
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [editing, setEditing] = useState<string | null>(null);
+  const groups = [...new Set(items.map((entry) => entry.group))].toSorted();
+  const shown = filtered(items, filter);
+  const edited = items.find((entry) => entry.key === editing);
+  const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-6">
+      <nav aria-label={say({ key: "system.content.breadcrumb" })}>
+        <ol className="text-primary flex flex-wrap gap-2 font-semibold">
+          <li>
+            <Link
+              to="/system/content"
+              className="inline-flex min-h-11 items-center hover:underline"
+            >
+              {say({ key: "system.content.studio" })}
+            </Link>
+          </li>
+          <li className="flex items-center gap-2">
+            <span aria-hidden className="text-text-muted">
+              /
+            </span>
+            <Link
+              to={`/system/content/${owner}`}
+              className="inline-flex min-h-11 items-center hover:underline"
+            >
+              {ownerName}
+            </Link>
+          </li>
+          <li aria-current="page" className="text-text-muted flex min-h-11 items-center gap-2">
+            <span aria-hidden>/</span>
+            {say({ key: "system.content.entries.title", values: { number } })}
+          </li>
+        </ol>
+      </nav>
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="text-3xl">
+            {say({ key: "system.content.entries.title", values: { number } })}
+          </h1>
+          <VersionStateLabel state={version.state} />
+        </div>
+        {version.description && <p className="text-text-muted">{version.description}</p>}
+      </div>
+      <div role="search" className="flex flex-col gap-3">
+        <FormField
+          type="search"
+          labelInside
+          label={{ key: "system.content.entries.search" } satisfies ContentText}
+          value={filter.search}
+          onChange={(event) => change({ search: event.target.value })}
+        />
+        <div className="flex flex-wrap items-center gap-4">
+          <label htmlFor={`${id}-group`} className="sr-only">
+            {say({ key: "system.content.entries.keyGroup" })}
+          </label>
+          <Select
+            id={`${id}-group`}
+            className="w-auto"
+            value={filter.group}
+            onChange={(event) => change({ group: event.target.value })}
+          >
+            <option value="">{say({ key: "system.content.entries.allKeyGroups" })}</option>
+            {groups.map((group) => (
+              <option key={group} value={group}>
+                {group}
+              </option>
+            ))}
+          </Select>
+          <label className="flex min-h-11 items-center gap-2 font-semibold">
+            <input
+              type="checkbox"
+              className="accent-primary size-5"
+              checked={filter.customizedOnly}
+              onChange={(event) => change({ customizedOnly: event.target.checked })}
+            />
+            {say({ key: "system.content.entries.customizedOnly" })}
+          </label>
+        </div>
+      </div>
+      {/* Announced as the search and filters change what is listed. */}
+      <p role="status" className="text-text-muted text-sm">
+        {shown.length === 0
+          ? say({ key: "system.content.entries.noMatch" })
+          : say({ key: "system.content.entries.shown", values: { count: shown.length } })}
+      </p>
+      {shown.length > 0 && <EntriesTable items={shown} onEdit={setEditing} />}
+      {edited && (
+        <Sheet title={say({ key: "system.content.editor.title" })} onClose={() => setEditing(null)}>
+          <EntryEditor
+            draft={version}
+            ownerName={ownerName}
+            entry={edited}
+            onDone={() => setEditing(null)}
+          />
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+function EntriesTable({
+  items,
+  onEdit,
+}: {
+  items: readonly Entry[];
+  onEdit: (key: string) => void;
+}) {
+  const text = useText();
+  const say = (descriptor: ContentText) => text(descriptor);
+  const th = "text-text-muted px-3 py-3 text-start font-semibold";
+  return (
+    <div className="border-border bg-surface rounded-xl border px-3">
+      <table className="w-full border-collapse">
+        <caption className="sr-only">{say({ key: "system.content.entries.list" })}</caption>
+        <thead>
+          <tr className="border-border border-b">
+            <th scope="col" className={th}>
+              {say({ key: "system.content.entries.content" })}
+            </th>
+            <th scope="col" className={th}>
+              {say({ key: "system.content.entries.status" })}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((entry) => (
+            <tr
+              key={entry.key}
+              className={[
+                "border-border relative border-b last:border-b-0",
+                entry.customized ? "bg-selected/30" : "",
+              ].join(" ")}
+            >
+              <th scope="row" className="px-3 py-3 text-start font-normal">
+                {/* The whole row opens the editor; the wording names it. */}
+                <button
+                  type="button"
+                  className="text-text-strong text-start font-bold after:absolute after:inset-0 hover:underline"
+                  onClick={() => onEdit(entry.key)}
+                >
+                  {entry.wording}
+                </button>
+                <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
+              </th>
+              <td className="px-3 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  {entry.customized ? <EntryStatusLabel customized /> : <span />}
+                  <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

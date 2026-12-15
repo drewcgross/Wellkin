@@ -8081,6 +8081,596 @@
           }
         }
       }
+    },
+    "/api/capabilities/system/content/listEntries": {
+      "post": {
+        "operationId": "system.content.listEntries",
+        "summary": "system.content.listEntries",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "group": {
+                                "type": "string",
+                                "description": "The key group: the key's first segment after the owner, such as `tabs`."
+                              },
+                              "presentation": {
+                                "type": "string",
+                                "enum": [
+                                  "page-text",
+                                  "notification",
+                                  "dialog",
+                                  "validation-message",
+                                  "screen-reader-text"
+                                ],
+                                "description": "How the entry reaches the user; page text unless its owner declares otherwise."
+                              },
+                              "defaultWording": {
+                                "type": "string",
+                                "description": "The wording Wellkin supplies, as ICU."
+                              },
+                              "wording": {
+                                "type": "string",
+                                "description": "The version's wording: its customization, or the default when it has none."
+                              },
+                              "customized": {
+                                "type": "boolean",
+                                "description": "Whether the version customizes the entry."
+                              },
+                              "parameters": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "sample": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "description",
+                                    "sample"
+                                  ]
+                                },
+                                "description": "The ICU parameters the default wording uses, in order, explained."
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "group",
+                              "presentation",
+                              "defaultWording",
+                              "wording",
+                              "customized",
+                              "parameters"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/saveEntry": {
+      "post": {
+        "operationId": "system.content.saveEntry",
+        "summary": "system.content.saveEntry",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Save one content entry's wording to a draft; other versions are unaffected. Wording identical to the default removes the customization instead. Refused with rule_violation on `wording`: `empty` for blank wording, `invalid_icu` for wording that isn't valid ICU or holds markup, `unknown_parameter` (with `parameters`) for parameters the default wording never receives. Wording that leaves out a parameter the default uses is saved with a `dropped_parameter` warning. The last save wins. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The content entry's key, such as `modules.biometrics.tabs.overview`."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "The entry's new wording as ICU, trimmed, up to 2000 characters. Plain text only: markup is refused."
+                  }
+                },
+                "required": [
+                  "version",
+                  "key",
+                  "wording"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "entry": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "group": {
+                              "type": "string",
+                              "description": "The key group: the key's first segment after the owner, such as `tabs`."
+                            },
+                            "presentation": {
+                              "type": "string",
+                              "enum": [
+                                "page-text",
+                                "notification",
+                                "dialog",
+                                "validation-message",
+                                "screen-reader-text"
+                              ],
+                              "description": "How the entry reaches the user; page text unless its owner declares otherwise."
+                            },
+                            "defaultWording": {
+                              "type": "string",
+                              "description": "The wording Wellkin supplies, as ICU."
+                            },
+                            "wording": {
+                              "type": "string",
+                              "description": "The version's wording: its customization, or the default when it has none."
+                            },
+                            "customized": {
+                              "type": "boolean",
+                              "description": "Whether the version customizes the entry."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "sample": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "description",
+                                  "sample"
+                                ]
+                              },
+                              "description": "The ICU parameters the default wording uses, in order, explained."
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "group",
+                            "presentation",
+                            "defaultWording",
+                            "wording",
+                            "customized",
+                            "parameters"
+                          ]
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rule": {
+                                "type": "string",
+                                "enum": [
+                                  "dropped_parameter"
+                                ]
+                              },
+                              "parameters": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "Parameters the default wording uses that the saved wording leaves out."
+                              }
+                            },
+                            "required": [
+                              "rule",
+                              "parameters"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "entry",
+                        "warnings"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/resetEntry": {
+      "post": {
+        "operationId": "system.content.resetEntry",
+        "summary": "system.content.resetEntry",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Remove a draft's customization of one content entry, so it has its default wording and follows later changes to the default; other versions are unaffected. An entry that isn't customized is left as it is. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The content entry's key, such as `modules.biometrics.tabs.overview`."
+                  }
+                },
+                "required": [
+                  "version",
+                  "key"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "entry": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "group": {
+                              "type": "string",
+                              "description": "The key group: the key's first segment after the owner, such as `tabs`."
+                            },
+                            "presentation": {
+                              "type": "string",
+                              "enum": [
+                                "page-text",
+                                "notification",
+                                "dialog",
+                                "validation-message",
+                                "screen-reader-text"
+                              ],
+                              "description": "How the entry reaches the user; page text unless its owner declares otherwise."
+                            },
+                            "defaultWording": {
+                              "type": "string",
+                              "description": "The wording Wellkin supplies, as ICU."
+                            },
+                            "wording": {
+                              "type": "string",
+                              "description": "The version's wording: its customization, or the default when it has none."
+                            },
+                            "customized": {
+                              "type": "boolean",
+                              "description": "Whether the version customizes the entry."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "sample": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "description",
+                                  "sample"
+                                ]
+                              },
+                              "description": "The ICU parameters the default wording uses, in order, explained."
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "group",
+                            "presentation",
+                            "defaultWording",
+                            "wording",
+                            "customized",
+                            "parameters"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "entry"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}

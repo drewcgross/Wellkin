@@ -15,6 +15,13 @@
       "when": 1797357205363,
       "tag": "0001_version",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797358118503,
+      "tag": "0002_customization_reset",
+      "breakpoints": true
     }
   ]
 }

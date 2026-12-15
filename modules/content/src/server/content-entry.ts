@@ -1,0 +1,154 @@
+import {
+  CapabilityError,
+  type ContentMetadata,
+  type EntryMetadata,
+  ErrorCode,
+  type ParameterMetadata,
+  Presentation,
+  parametersOf,
+  presentationOf,
+} from "@wellkin/core";
+import { type CapabilityContext, contentOwners, type ServerModule } from "@wellkin/core/server";
+import { and, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { type EntryParameter, keyGroupOf } from "../wording.ts";
+import type { VersionRow } from "./content-version.ts";
+import { customization } from "./schema.ts";
+
+// How the entry capabilities find and present one version's content entries (ADR 0010): the
+// owner's catalogue supplies every entry and its default, the version only its customizations.
+
+/** The input field naming one content entry. */
+export const keyField = z.string().min(1).meta({
+  description: "The content entry's key, such as `modules.biometrics.tabs.overview`.",
+});
+
+export const entryOutput = z.object({
+  key: z.string(),
+  group: z.string().meta({
+    description: "The key group: the key's first segment after the owner, such as `tabs`.",
+  }),
+  presentation: z.enum(Object.values(Presentation)).meta({
+    description: "How the entry reaches the user; page text unless its owner declares otherwise.",
+  }),
+  defaultWording: z.string().meta({ description: "The wording Wellkin supplies, as ICU." }),
+  wording: z.string().meta({
+    description: "The version's wording: its customization, or the default when it has none.",
+  }),
+  customized: z.boolean().meta({ description: "Whether the version customizes the entry." }),
+  parameters: z
+    .array(
+      z.object({
+        name: z.string(),
+        description: z.string().nullable(),
+        sample: z.union([z.string(), z.number()]).nullable(),
+      }),
+    )
+    .meta({ description: "The ICU parameters the default wording uses, in order, explained." }),
+});
+export type EntryOutput = z.infer<typeof entryOutput>;
+
+/** A registered owner's catalogue and metadata. */
+export interface OwnerContent {
+  owner: string;
+  catalogue: Readonly<Record<string, string>>;
+  metadata: ContentMetadata | undefined;
+}
+
+/** The catalogue of `version`'s owner, or `not_found` while its module is dark. */
+export function ownerContent(registered: readonly ServerModule[], row: VersionRow): OwnerContent {
+  const listed = contentOwners(registered).find(({ owner }) => owner === row.owner);
+  if (!listed) {
+    throw new CapabilityError(ErrorCode.NotFound, "No such content owner", { owner: row.owner });
+  }
+  return { owner: listed.owner, catalogue: listed.catalogue, metadata: listed.metadata };
+}
+
+/** The default wording of `key`, or `not_found` for a key the owner doesn't have. */
+export function defaultWording(content: OwnerContent, key: string): string {
+  const wording = content.catalogue[key];
+  if (wording === undefined) {
+    throw new CapabilityError(ErrorCode.NotFound, "No such content entry", { key });
+  }
+  return wording;
+}
+
+/** The parameters `key`'s default wording uses, with their declared descriptions and samples. */
+export function parametersOfEntry(content: OwnerContent, key: string): EntryParameter[] {
+  const entries: Readonly<Record<string, EntryMetadata | undefined>> =
+    content.metadata?.entries ?? {};
+  const declared: Readonly<Record<string, ParameterMetadata | undefined>> =
+    entries[key]?.parameters ?? {};
+  return [...parametersOf(defaultWording(content, key))].map((name) => ({
+    name,
+    description: declared[name]?.description ?? null,
+    sample: declared[name]?.sample ?? null,
+  }));
+}
+
+/** `key` as the version presents it, with `wording` its customization if it has one. */
+export function entryOf(content: OwnerContent, key: string, wording: string | undefined) {
+  const fallback = defaultWording(content, key);
+  return {
+    key,
+    group: keyGroupOf(content.owner, key),
+    presentation: presentationOf(content.metadata, key),
+    defaultWording: fallback,
+    wording: wording ?? fallback,
+    customized: wording !== undefined,
+    parameters: parametersOfEntry(content, key),
+  } satisfies EntryOutput;
+}
+
+/** The version's customizations by key, removed ones excluded. */
+export async function customizationsOf(
+  ctx: CapabilityContext,
+  id: string,
+  key?: string,
+): Promise<Map<string, string>> {
+  const rows = await ctx.db
+    .select({ key: customization.key, wording: customization.wording })
+    .from(customization)
+    .where(
+      and(
+        eq(customization.versionId, id),
+        isNull(customization.deletedAt),
+        key === undefined ? undefined : eq(customization.key, key),
+      ),
+    );
+  return new Map(rows.map((row) => [row.key, row.wording]));
+}
+
+/**
+ * Makes `wording` the version's customization of `key`, or removes the customization when null.
+ * One row per version and key: a removed row is revived by the next customization. Concurrent
+ * saves of one entry each write in turn, so the last one wins.
+ */
+export async function storeWording(
+  ctx: CapabilityContext,
+  versionId: string,
+  key: string,
+  wording: string | null,
+): Promise<void> {
+  const now = ctx.clock.now();
+  if (wording === null) {
+    await ctx.db
+      .update(customization)
+      .set({ deletedAt: now, updatedAt: now })
+      .where(
+        and(
+          eq(customization.versionId, versionId),
+          eq(customization.key, key),
+          isNull(customization.deletedAt),
+        ),
+      );
+    return;
+  }
+  await ctx.db
+    .insert(customization)
+    .values({ id: ctx.ids.next(), versionId, key, wording, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [customization.versionId, customization.key],
+      set: { wording, updatedAt: now, deletedAt: null },
+    });
+}

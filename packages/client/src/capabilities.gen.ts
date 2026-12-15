@@ -1109,6 +1109,34 @@ export interface Capabilities {
     };
     output: Record<string, never>;
   };
+  /** List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  "system.content.listEntries": {
+    input: {
+      version: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      items: {
+        key: string;
+        group: string;
+        presentation: "page-text" | "notification" | "dialog" | "validation-message" | "screen-reader-text";
+        defaultWording: string;
+        wording: string;
+        customized: boolean;
+        parameters: {
+          name: string;
+          description: string | null;
+          sample: string | number | null;
+        }[];
+      }[];
+    };
+  };
   /** List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only. */
   "system.content.listOwners": {
     input: Record<string, never>;
@@ -1138,6 +1166,55 @@ export interface Capabilities {
         state: "draft" | "live" | "past";
       }[];
       nextCursor: string | null;
+    };
+  };
+  /** Remove a draft's customization of one content entry, so it has its default wording and follows later changes to the default; other versions are unaffected. An entry that isn't customized is left as it is. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only. */
+  "system.content.resetEntry": {
+    input: {
+      version: string;
+      key: string;
+    };
+    output: {
+      entry: {
+        key: string;
+        group: string;
+        presentation: "page-text" | "notification" | "dialog" | "validation-message" | "screen-reader-text";
+        defaultWording: string;
+        wording: string;
+        customized: boolean;
+        parameters: {
+          name: string;
+          description: string | null;
+          sample: string | number | null;
+        }[];
+      };
+    };
+  };
+  /** Save one content entry's wording to a draft; other versions are unaffected. Wording identical to the default removes the customization instead. Refused with rule_violation on `wording`: `empty` for blank wording, `invalid_icu` for wording that isn't valid ICU or holds markup, `unknown_parameter` (with `parameters`) for parameters the default wording never receives. Wording that leaves out a parameter the default uses is saved with a `dropped_parameter` warning. The last save wins. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only. */
+  "system.content.saveEntry": {
+    input: {
+      version: string;
+      key: string;
+      wording: string;
+    };
+    output: {
+      entry: {
+        key: string;
+        group: string;
+        presentation: "page-text" | "notification" | "dialog" | "validation-message" | "screen-reader-text";
+        defaultWording: string;
+        wording: string;
+        customized: boolean;
+        parameters: {
+          name: string;
+          description: string | null;
+          sample: string | number | null;
+        }[];
+      };
+      warnings: {
+        rule: "dropped_parameter";
+        parameters: string[];
+      }[];
     };
   };
 }
@@ -1303,6 +1380,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/system/content/discardDraft",
     kind: "command",
   },
+  "system.content.listEntries": {
+    path: "/api/capabilities/system/content/listEntries",
+    kind: "query",
+  },
   "system.content.listOwners": {
     path: "/api/capabilities/system/content/listOwners",
     kind: "query",
@@ -1310,5 +1391,13 @@ export const capabilityRoutes = {
   "system.content.listVersions": {
     path: "/api/capabilities/system/content/listVersions",
     kind: "query",
+  },
+  "system.content.resetEntry": {
+    path: "/api/capabilities/system/content/resetEntry",
+    kind: "command",
+  },
+  "system.content.saveEntry": {
+    path: "/api/capabilities/system/content/saveEntry",
+    kind: "command",
   },
 } as const;

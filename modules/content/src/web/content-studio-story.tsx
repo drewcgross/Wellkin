@@ -4,7 +4,9 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster } from "@wellkin/core/web";
 import { HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
+import type { ReactNode } from "react";
 import { contentMessages } from "../../messages.ts";
+import { EntriesPage } from "./entries-page.tsx";
 import { OwnersPage } from "./owners-page.tsx";
 import { VersionsPage } from "./versions-page.tsx";
 
@@ -17,25 +19,35 @@ const renderText = createTextRenderer({
   bundled: { ...coreCatalogue, ...contentMessages, "modules.sleep.name": "Sleep" },
 });
 
-export function ContentStudioStory({ path }: { path: string }) {
-  const router = createMemoryRouter(
-    [
-      { path: "/system/content", Component: OwnersPage },
-      { path: "/system/content/:owner", Component: VersionsPage },
-    ],
-    { initialEntries: [path] },
-  );
+/** What a Content Studio component needs around it: a query client, the API and text. */
+export function ContentStudioProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <RouterProvider router={router} />
+          {children}
           <Toaster />
         </TextProvider>
       </ClientProvider>
     </QueryClientProvider>
+  );
+}
+
+export function ContentStudioStory({ path }: { path: string }) {
+  const router = createMemoryRouter(
+    [
+      { path: "/system/content", Component: OwnersPage },
+      { path: "/system/content/:owner", Component: VersionsPage },
+      { path: "/system/content/:owner/:version", Component: EntriesPage },
+    ],
+    { initialEntries: [path] },
+  );
+  return (
+    <ContentStudioProviders>
+      <RouterProvider router={router} />
+    </ContentStudioProviders>
   );
 }
 
