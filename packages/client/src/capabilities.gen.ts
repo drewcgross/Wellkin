@@ -11,7 +11,7 @@ export type Failure = {
 };
 
 export interface Capabilities {
-  /** List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`). */
+  /** List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name (as administrators have published it, if they have), dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`). */
   "core.metrics.list": {
     input: Record<string, never>;
     output: {
