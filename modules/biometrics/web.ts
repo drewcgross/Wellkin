@@ -4,6 +4,7 @@ import type { WebModule } from "@wellkin/core/web";
 import { Activity } from "lucide-react";
 import { lazy } from "react";
 import { biometricsMessages } from "./messages.ts";
+import { biometricsMetadata } from "./src/messages-metadata.ts";
 import {
   CHECK_INS_PATH,
   checkInPath,
@@ -118,4 +119,5 @@ export const biometricsWeb: WebModule = {
     },
   ],
   messages: biometricsMessages,
+  messageMetadata: biometricsMetadata,
 };
