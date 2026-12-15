@@ -1,12 +1,7 @@
 import { expect, test } from "vitest";
 import { checkCatalogues, coreCatalogue, coreMetadata, createTranslator } from "../../index.ts";
 
-test("the core catalogue conforms to the UI text rules", () => {
-  expect(checkCatalogues([{ owner: "core", catalogue: coreCatalogue }])).toEqual([]);
-});
-
-test("core's metadata is strict and conforms to its catalogue", () => {
-  expect(coreMetadata.strict).toBe(true);
+test("the core catalogue and its metadata conform to the UI text rules", () => {
   expect(
     checkCatalogues([{ owner: "core", catalogue: coreCatalogue, metadata: coreMetadata }]),
   ).toEqual([]);

@@ -16,7 +16,7 @@ import type { Catalogue } from "./translator.ts";
 export interface OwnedCatalogue {
   owner: string;
   catalogue: Catalogue;
-  /** The owner's metadata for its entries; checked against the catalogue when given. */
+  /** The owner's metadata for its entries; an owner without any describes none of them. */
   metadata?: ContentMetadata | undefined;
 }
 
@@ -40,9 +40,8 @@ const OWNER = /^(core|(modules|system)\.[a-z][a-z0-9-]*)$/;
  * Checks catalogues against the UI text rules: a valid owner, every key inside its owner's
  * namespace, each key declared once across all catalogues, every message valid ICU, and no message
  * formatting a number, date or time itself (callers pass strings from the units/time libraries).
- * An owner's metadata, when given, must describe only its own keys and their parameters, describe
- * its runtime-built keys, and complete its dialog groups; a strict owner's must also describe every
- * parameter. Returns every problem found; an empty list means the catalogues conform.
+ * An owner's metadata must describe every parameter its wording uses, and only its own keys and
+ * their parameters, describe its runtime-built keys, and complete its dialog groups. Returns every problem found; an empty list means the catalogues conform.
  */
 export function checkCatalogues(owned: readonly OwnedCatalogue[]): CatalogueProblem[] {
   const problems: CatalogueProblem[] = [];
@@ -53,8 +52,8 @@ export function checkCatalogues(owned: readonly OwnedCatalogue[]): CatalogueProb
       if (problem) problems.push({ owner, key, problem });
       seen.add(key);
     }
-    if (metadata) {
-      for (const found of metadataProblems(catalogue, metadata)) problems.push({ owner, ...found });
+    for (const found of metadataProblems(catalogue, metadata ?? { entries: {} })) {
+      problems.push({ owner, ...found });
     }
   }
   return problems;

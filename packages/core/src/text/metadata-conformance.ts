@@ -32,8 +32,8 @@ export interface KeyedMetadataProblem {
 }
 
 /**
- * Every way an owner's metadata disagrees with its catalogue; empty when it conforms. Metadata
- * that is declared is always checked; only a strict owner must describe every parameter.
+ * Every way an owner's metadata disagrees with its catalogue; empty when it conforms. Every
+ * parameter the default wording uses must be described.
  */
 export function metadataProblems(
   catalogue: Catalogue,
@@ -48,7 +48,7 @@ export function metadataProblems(
     }
   }
   for (const [key, message] of Object.entries(catalogue)) {
-    problems.push(...parameterProblems(key, message, entries[key], metadata.strict === true));
+    problems.push(...parameterProblems(key, message, entries[key]));
   }
   problems.push(...dialogGroupProblems(entries));
   return problems;
@@ -79,14 +79,13 @@ function parameterProblems(
   key: string,
   message: string,
   entry: EntryMetadata | undefined,
-  strict: boolean,
 ): KeyedMetadataProblem[] {
   const used = parametersOf(message);
   const declared: Readonly<Record<string, ParameterMetadata | undefined>> = entry?.parameters ?? {};
   const problems: KeyedMetadataProblem[] = [];
   for (const parameter of used) {
     const described = declared[parameter];
-    if (described === undefined ? strict : !isDescribed(described)) {
+    if (described === undefined || !isDescribed(described)) {
       problems.push({ key, problem: "undescribed-parameter", detail: parameter });
     }
   }

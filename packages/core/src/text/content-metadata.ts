@@ -41,11 +41,10 @@ export type EntryMetadata = EntryMetadataBase &
   );
 
 /**
- * One content owner's metadata for its catalogue's entries. A strict owner must describe every
- * parameter of every entry; owners turn strict one at a time as they are annotated.
+ * One content owner's metadata for its catalogue's entries. Every owner must describe every
+ * parameter of every entry, and every key it builds at runtime.
  */
 export interface ContentMetadata<K extends string = string> {
-  strict?: boolean;
   entries: { readonly [Key in K]?: EntryMetadata };
 }
 
