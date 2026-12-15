@@ -5,7 +5,7 @@ import { createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { appCatalogue } from "../../modules.ts";
 import { routes } from "../routes.tsx";
@@ -40,7 +40,9 @@ const meta = preview.meta({
   parameters: { layout: "fullscreen" },
   beforeEach: ({ msw }) => {
     msw.use(
-      http.post(USER_GET, () => HttpResponse.json({ ok: true, value: { displayName: "Ada" } })),
+      http.post(USER_GET, () =>
+        HttpResponse.json({ ok: true, value: { displayName: "Ada", administrator: false } }),
+      ),
       http.post(PREFS_GET, () =>
         HttpResponse.json({
           ok: true,
@@ -69,6 +71,38 @@ export const OnHome = meta.story({
     const home = canvas.getByRole("link", { name: "Home" });
     await expect(home).toHaveAttribute("aria-current", "page");
     await expect(within(home).getByText("Home")).toHaveClass("font-bold");
+    // Only administrators see the Administration menu.
+    await expect(canvas.queryByRole("button", { name: "Administration" })).toBeNull();
+  },
+});
+
+// An administrator gets the Administration menu in the banner, before Settings. Until a system
+// module contributes a tool, it says there are none.
+export const ForAnAdministrator = meta.story({
+  args: { path: "/" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(USER_GET, () =>
+        HttpResponse.json({ ok: true, value: { displayName: "Ada", administrator: true } }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    const banner = canvas.getByRole("banner");
+    const administration = within(banner).getByRole("button", { name: "Administration" });
+    await expect(administration).toHaveAttribute("aria-haspopup", "menu");
+
+    await userEvent.click(administration);
+    // Queried via `screen`: the menu is not a descendant of the trigger.
+    const menu = await screen.findByRole("menu");
+    const placeholder = within(menu).getByRole("menuitem", { name: "No administration tools yet" });
+    await expect(placeholder).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.keyboard("{Escape}");
+    await expect(administration).toHaveFocus();
+    await userEvent.tab();
+    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
   },
 });
 
