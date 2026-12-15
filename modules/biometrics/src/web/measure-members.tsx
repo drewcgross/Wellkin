@@ -69,7 +69,7 @@ export function MeasureMembers({ of, measures, members, onChange }: MeasureMembe
             const values = { measure: text(measureName(measure)) };
             return (
               <li key={measure.id} className="flex items-center gap-2">
-                <span className="min-w-40 flex-1">{values.measure}</span>
+                <span className="min-w-0 flex-1 break-words">{values.measure}</span>
                 <Button
                   variant="secondary"
                   className="px-3"

@@ -98,7 +98,7 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
       </h2>
       <fieldset disabled={saving} className="flex flex-col gap-6">
         <FormField
-          className="w-72"
+          className="w-full max-w-72"
           label={{ key: "modules.biometrics.trackingGroups.name" } satisfies BiometricsText}
           maxLength={100}
           autoComplete="off"

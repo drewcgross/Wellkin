@@ -244,6 +244,51 @@ export const Describe = meta.story({
   },
 });
 
+// On a phone the editor fits the screen: nothing sits past its right edge, however long the members'
+// names, and each member's move and remove buttons stay 44px touch targets.
+export const PhoneEditor = meta.story({
+  args: { path: "/biometrics/tracking-groups/new" },
+  globals: { viewport: { value: "mobile1" } },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([]));
+  },
+  play: async ({ canvas }) => {
+    await expect(window.innerWidth).toBeLessThanOrEqual(390);
+    const form = await canvas.findByRole("form", { name: "New tracking group" });
+    const picker = within(form).getByRole("combobox", { name: "Add a measurement" });
+    const longNamed = within(picker)
+      .getAllByRole("option")
+      .map((option) => option.textContent)
+      .toSorted((a, b) => b.length - a.length)
+      .slice(0, 3);
+    for (const name of longNamed) {
+      await userEvent.selectOptions(picker, name);
+      await userEvent.click(within(form).getByRole("button", { name: "Add" }));
+    }
+
+    const screenWidth = document.documentElement.clientWidth;
+    await expect(document.documentElement.scrollWidth).toBe(screenWidth);
+    const controls = [
+      within(form).getByRole("textbox", { name: "Name" }),
+      within(form).getByRole("textbox", { name: "Description (optional)" }),
+      picker,
+    ];
+    for (const name of longNamed) {
+      const memberButtons = [`Move ${name} up`, `Move ${name} down`, `Remove ${name}`].map(
+        (label) => within(form).getByRole("button", { name: label }),
+      );
+      for (const button of memberButtons) {
+        const { width, height } = button.getBoundingClientRect();
+        await expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      }
+      controls.push(...memberButtons);
+    }
+    for (const control of controls) {
+      await expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(screenWidth);
+    }
+  },
+});
+
 // At the limit of tracking groups a create says so; retrying would only fail again.
 export const TooMany = meta.story({
   args: { path: "/biometrics/tracking-groups/new" },
