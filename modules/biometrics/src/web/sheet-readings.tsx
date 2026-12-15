@@ -3,9 +3,10 @@ import { useClient } from "@wellkin/client";
 import { quantityDisplay } from "@wellkin/core";
 import { Button, type FieldErrors, Select, useText } from "@wellkin/core/web";
 import { CircleAlert, Plus, X } from "lucide-react";
-import { type Ref, useId, useRef, useState } from "react";
+import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { asAssessed, measureName, type RecordedMeasure } from "./display.ts";
 import { MeasureInput } from "./measure-input.tsx";
+import { useValueWords, ValueText } from "./value-text.tsx";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
 import {
@@ -201,21 +202,24 @@ function ReadingRow({
 
 /**
  * The measurement's latest reading as context, "Last: 81.6 kg · Feb 27", or "No readings
- * yet"; blank while it loads or if it can't be read, as the sheet works without it.
+ * yet"; a scale's value shown "3 / 10" and read "3 out of 10". Nothing while it loads or if it
+ * can't be read, as the sheet works without it.
  */
-function useLatestText(measure: RecordedMeasure, prefs: Prefs): string {
+function useLatestText(measure: RecordedMeasure, prefs: Prefs): ReactNode {
   const text = useText();
+  const valueWords = useValueWords();
   const takenOn = useTakenOn(prefs.timeZone);
   const latest = useQuery(latestReadingQuery(useClient(), measure.id));
-  if (latest.data === undefined) return "";
+  if (latest.data === undefined) return null;
   if (latest.data === null)
     return text({ key: "modules.biometrics.noReadings" } satisfies BiometricsText);
-  const value = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem).format(
-    latest.data.value,
-  );
+  const display = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem);
+  const { shown, spoken } = valueWords(display.format(latest.data.value), display.bounds);
   const date = takenOn(latest.data.takenAt);
-  return text({
-    key: "modules.biometrics.sheet.latest",
-    values: { value, date },
-  } satisfies BiometricsText);
+  const sentence = (value: string) =>
+    text({
+      key: "modules.biometrics.sheet.latest",
+      values: { value, date },
+    } satisfies BiometricsText);
+  return <ValueText words={{ shown: sentence(shown), spoken: sentence(spoken) }} />;
 }

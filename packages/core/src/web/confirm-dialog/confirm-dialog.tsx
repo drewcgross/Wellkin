@@ -1,5 +1,5 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
-import type { ReactElement, ReactNode, RefObject } from "react";
+import { isValidElement, type ReactElement, type ReactNode, type RefObject } from "react";
 import { Button } from "../button/button.tsx";
 import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
@@ -24,7 +24,11 @@ interface Controlled {
 
 export type ConfirmDialogProps = (Triggered | Controlled) & {
   title: TextDescriptor;
-  description: TextDescriptor;
+  /**
+   * The UI text under the title, or an element of it, for text shown one way and read aloud
+   * another.
+   */
+  description: TextDescriptor | ReactElement;
   confirmLabel: TextDescriptor;
   /** Defaults to "Cancel". */
   cancelLabel?: TextDescriptor | undefined;
@@ -74,7 +78,9 @@ export function ConfirmDialog({
           className="bg-surface text-text fixed top-1/2 left-1/2 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl p-6 shadow-lg"
         >
           <AlertDialog.Title className="text-xl font-bold">{text(title)}</AlertDialog.Title>
-          <AlertDialog.Description>{text(description)}</AlertDialog.Description>
+          <AlertDialog.Description>
+            {isValidElement(description) ? description : text(description)}
+          </AlertDialog.Description>
           {children}
           <div className="flex flex-wrap justify-end gap-2">
             <AlertDialog.Cancel asChild>

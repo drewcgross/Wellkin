@@ -34,7 +34,7 @@ import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Prefs, useBiometricsText, useTakenOn, WORD_SPACE } from "./biometrics-text.ts";
-import { useValueWords, type ValueWords, ValueText } from "./value-text.tsx";
+import { useValueWords, ValueText } from "./value-text.tsx";
 
 interface RecordedSummaryProps {
   measure: RecordedMeasure;
@@ -142,7 +142,7 @@ export function MeasureSummary({
         {headline}
         {latest === null && empty}
         {summary?.change && !latestIsEarlier && (
-          <ChangeLine {...summary.change} format={(value) => words(quantity(value))} date={date} />
+          <ChangeLine {...summary.change} format={quantity} date={date} />
         )}
       </div>
       {latest !== null && (
@@ -240,7 +240,10 @@ export function MeasureSummary({
   );
 }
 
-/** The change since the range's first reading, in neutral words: no colour, no arrow. */
+/**
+ * The change since the range's first reading, in neutral words: no colour, no arrow. A change is a
+ * difference, not a value out of a scale's top, so a scale's reads as a bare signed number.
+ */
 function ChangeLine({
   difference,
   since,
@@ -249,24 +252,25 @@ function ChangeLine({
 }: {
   difference: number;
   since: string;
-  format: (value: number) => ValueWords;
+  format: (value: number) => string;
   date: (iso: string) => string;
 }) {
   const say = useBiometricsText();
   const sign = difference > 0 ? "+" : "−";
-  const change = (amount: string) =>
-    say({
-      key: "modules.biometrics.detail.change",
-      values: { change: `${sign}${amount}`, date: date(since) },
-    });
-  const { shown, spoken } = format(Math.abs(difference));
   return (
     <p className="text-text-muted tabular-nums">
-      {difference === 0 ? (
-        say({ key: "modules.biometrics.detail.noChange", values: { date: date(since) } })
-      ) : (
-        <ValueText words={{ shown: change(shown), spoken: change(spoken) }} />
-      )}
+      {difference === 0
+        ? say({
+            key: "modules.biometrics.detail.noChange",
+            values: { date: date(since) },
+          })
+        : say({
+            key: "modules.biometrics.detail.change",
+            values: {
+              change: `${sign}${format(Math.abs(difference))}`,
+              date: date(since),
+            },
+          })}
     </p>
   );
 }

@@ -108,3 +108,20 @@ export const Default = meta.story({
     await expect(value).toHaveAccessibleDescription(/whole number from 0 to 5/);
   },
 });
+
+// Remove names the reading as a screen reader should hear it: "4 out of 5", never "slash".
+export const RemoveDescription = meta.story({
+  play: async ({ canvas }) => {
+    const readings = await canvas.findByRole("region", { name: "Readings" });
+    await userEvent.click(
+      await within(readings).findByRole("button", { name: "Actions for 4 out of 5 on Feb 10" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Remove this reading?" });
+    await expect(dialog).toHaveAccessibleDescription(
+      "4 out of 5 on Feb 10 is removed. This can't be undone.",
+    );
+    await expect(within(dialog).getByText(/^4 \/ 5 on Feb 10 is removed/)).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  },
+});
