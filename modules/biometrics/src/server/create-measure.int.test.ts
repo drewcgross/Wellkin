@@ -104,7 +104,8 @@ describe("modules.biometrics.createMeasure", () => {
     });
     expect(theirs).toMatchObject({ ok: true });
     expect(await customOf(user.id)).toHaveLength(100);
-  });
+    // 101 sequential commands; under the full suite's database load this outruns the 5 s default.
+  }, 30_000);
 
   test("is idempotent on the id: a retry replays, different input under it is a conflict, another user's id not found", async () => {
     const user = await ctx.createUser();
