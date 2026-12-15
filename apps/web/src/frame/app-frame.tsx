@@ -106,8 +106,9 @@ export function AppFrame() {
             ))}
           </ul>
         </nav>
-        {/* tabIndex lets the skip link land here and keyboard users scroll it. */}
-        <main id="main" ref={main} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto">
+        {/* In the tab order, so keyboard users can scroll a page with nothing focusable in it
+            (such as a read-only overview); the skip link lands here too. */}
+        <main id="main" ref={main} tabIndex={0} className="min-w-0 flex-1 overflow-y-auto">
           <div className="max-w-360 p-4 sm:p-8">
             <Outlet />
           </div>
