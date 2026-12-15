@@ -1,0 +1,30 @@
+# Administration copy voice
+
+How on-screen text reads in administration tools such as the Content Studio and the page editor dock. `COPY_VOICE.md` applies except where this file says otherwise. Vocabulary follows `GLOSSARY.md`.
+
+## Tone
+
+Neutral, precise and compact. Administrators maintain the application; they aren't checking in on their own wellness. Say exactly what an action does and to which owner and version.
+
+| Write | Not |
+|---|---|
+| Publish version 7 for Biometrics | Ready to share your changes? |
+| 3 content entries changed | A few tweaks made |
+| Customization removed; default wording applies | Back to normal! |
+
+## Identifiers are visible
+
+Keys, owner ids and version numbers may appear on screen, set as secondary text beside the readable wording. Never show them in place of that wording.
+
+## Vocabulary
+
+Use these terms for the thing they name:
+
+- **Content entry**: one piece of application text. The `COPY_VOICE.md` ban on "entry" doesn't apply here; it protects "reading" on wellness screens.
+- **Content version**, **draft**, **live**, **past version**.
+- **Publish**: make a draft live. **Make live**: make a past version live again. Never "restore", "revert" or "deploy".
+- **Default wording**: what Wellkin supplies. **Customized**: an entry whose wording a version changes.
+
+## Unchanged
+
+Sentence case, the label rule (no computed values in button or link labels), and the dates and numbers rules all still apply.
