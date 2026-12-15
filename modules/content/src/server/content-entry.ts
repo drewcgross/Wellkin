@@ -24,6 +24,9 @@ export const keyField = z.string().min(1).meta({
   description: "The content entry's key, such as `modules.biometrics.tabs.overview`.",
 });
 
+/** One customization as a capability returns it: the content entry's key and its ICU wording. */
+export const customizationOutput = z.object({ key: z.string(), wording: z.string() });
+
 export const entryOutput = z.object({
   key: z.string(),
   group: z.string().meta({

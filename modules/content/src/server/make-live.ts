@@ -14,14 +14,14 @@ import {
   versionId,
   versionOutput,
 } from "./content-version.ts";
+import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 
 /** `system.content.makeLive`, for the content owners of the registered modules. */
 export function makeLive(registered: readonly ServerModule[]) {
   return defineCapability({
     id: "system.content.makeLive",
     kind: "command",
-    scope: "global",
-    requiresAdministrator: true,
+    ...ADMINISTRATOR_ONLY,
     description:
       "Make a past version its owner's live version again: that exact version, not a copy, so no new version is created and the version list stays as it was. The live version becomes a past version; other owners are untouched. It brings back wording only: entries the version doesn't customize show today's default wording. Users see the wording the next time they load the app. Returns the version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` for a draft (`draft`: publish it instead) or the version already live (`live`). Administrators only.",
     input: z.strictObject({ id: versionId }),

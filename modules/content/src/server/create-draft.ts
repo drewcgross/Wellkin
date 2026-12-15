@@ -22,6 +22,7 @@ import {
 } from "./content-version.ts";
 import { customizationsOf } from "./content-entry.ts";
 import { customization, version } from "./schema.ts";
+import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 
 const input = z.strictObject({
   id: z.uuidv7().meta({
@@ -37,8 +38,7 @@ export function createDraft(registered: readonly ServerModule[]) {
   return defineCapability({
     id: "system.content.createDraft",
     kind: "command",
-    scope: "global",
-    requiresAdministrator: true,
+    ...ADMINISTRATOR_ONLY,
     description:
       "Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only.",
     input,

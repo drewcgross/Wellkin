@@ -1,6 +1,7 @@
 import { contentOwners, defineCapability, type ServerModule } from "@wellkin/core/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { customizationOutput } from "./content-entry.ts";
 import { customization, liveVersion } from "./schema.ts";
 
 /**
@@ -15,7 +16,7 @@ export function liveCustomizations(registered: readonly ServerModule[]) {
       "The wording administrators have published: every registered content owner's live customizations, each a content entry's key and its ICU wording, which replaces the default. Entries not listed use their default wording. Never includes a draft's wording. The app loads it once at startup, so a publish shows on the next load. Unpaged: bounded by the owners' catalogues, which are fixed in code. Available to every user.",
     input: z.strictObject({}),
     output: z.object({
-      items: z.array(z.object({ key: z.string(), wording: z.string() })),
+      items: z.array(customizationOutput),
     }),
     async handler(ctx) {
       const owners = contentOwners(registered);
