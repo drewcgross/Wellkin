@@ -17,6 +17,7 @@ import { Link, useParams } from "react-router";
 import type { ContentMessages } from "../../messages.ts";
 import { DescribeDraftSheet, NewDraftSheet } from "./draft-sheets.tsx";
 import { ownersQuery } from "./owners-query.ts";
+import { usePreview } from "./preview.tsx";
 import { PublishSheet } from "./publish-sheet.tsx";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import { failureCode, invalidateContent, type Version, versionsQuery } from "./versions-query.ts";
@@ -26,7 +27,8 @@ type ContentText = DescriptorOf<ContentMessages>;
 /**
  * An owner's content versions at `/system/content/<owner>`: its live version, then every draft
  * and past version newest first, with its number, description and state. Drafts are created only
- * from New draft, and each draft can be described, published or discarded from its ⋯ menu.
+ * from New draft. Every version can be previewed from its ⋯ menu, and each draft described,
+ * published or discarded there too.
  */
 export function VersionsPage() {
   const owner = useParams().owner ?? "";
@@ -187,6 +189,7 @@ function VersionsTable({ items, onDescribe, onPublish, headingRef }: VersionsTab
   const client = useClient();
   const queryClient = useQueryClient();
   const [discarding, setDiscarding] = useState<Version | null>(null);
+  const preview = usePreview();
   const menus = useRef(new Map<string, HTMLButtonElement>());
   const returnFocusTo = useRef<HTMLElement | null>(null);
   const discard = useMutation({
@@ -246,37 +249,50 @@ function VersionsTable({ items, onDescribe, onPublish, headingRef }: VersionsTab
                   <VersionStateLabel state={version.state} />
                 </td>
                 <td className="w-11 py-1 text-end">
-                  {version.state === "draft" && (
-                    <ActionMenu
-                      ref={(button) => {
-                        if (button) menus.current.set(version.id, button);
-                        else menus.current.delete(version.id);
-                      }}
-                      label={
-                        {
-                          key: "system.content.versions.actions",
-                          values: { number },
-                        } satisfies ContentText
-                      }
-                      items={[
-                        {
-                          label: { key: "system.content.describe.action" } satisfies ContentText,
-                          onSelect: () => onDescribe(version),
-                        },
-                        {
-                          label: { key: "system.content.publish.action" } satisfies ContentText,
-                          onSelect: () => onPublish(version),
-                        },
-                        {
-                          label: { key: "system.content.discard.action" } satisfies ContentText,
-                          onSelect: () => {
-                            returnFocusTo.current = menus.current.get(version.id) ?? null;
-                            setDiscarding(version);
-                          },
-                        },
-                      ]}
-                    />
-                  )}
+                  <ActionMenu
+                    ref={(button) => {
+                      if (button) menus.current.set(version.id, button);
+                      else menus.current.delete(version.id);
+                    }}
+                    label={
+                      {
+                        key: "system.content.versions.actions",
+                        values: { number },
+                      } satisfies ContentText
+                    }
+                    items={[
+                      {
+                        label: { key: "system.content.preview.action" } satisfies ContentText,
+                        onSelect: () =>
+                          preview.start({ owner: version.owner, version: version.id }),
+                      },
+                      ...(version.state === "draft"
+                        ? [
+                            {
+                              label: {
+                                key: "system.content.describe.action",
+                              } satisfies ContentText,
+                              onSelect: () => onDescribe(version),
+                            },
+                            {
+                              label: {
+                                key: "system.content.publish.action",
+                              } satisfies ContentText,
+                              onSelect: () => onPublish(version),
+                            },
+                            {
+                              label: {
+                                key: "system.content.discard.action",
+                              } satisfies ContentText,
+                              onSelect: () => {
+                                returnFocusTo.current = menus.current.get(version.id) ?? null;
+                                setDiscarding(version);
+                              },
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </td>
               </tr>
             );

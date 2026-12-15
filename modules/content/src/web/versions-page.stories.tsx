@@ -96,7 +96,7 @@ export const Drafts = meta.story({
   },
 });
 
-// The live version heads the page; only drafts can change.
+// The live version heads the page. Every version can be previewed; only drafts can change.
 export const LiveAndPast = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
@@ -111,7 +111,14 @@ export const LiveAndPast = meta.story({
     const live = (await canvas.findByRole("heading", { name: "Live version" })).parentElement;
     await expect(live).toHaveTextContent("v2Live");
     await expect(live).toHaveTextContent("Measurement terminology");
-    await expect(canvas.getAllByRole("button", { name: /Actions for version/ })).toHaveLength(1);
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for version 1" }));
+    const menu = within(document.body).getByRole("menu");
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Preview"]);
+    await userEvent.keyboard("{Escape}");
   },
 });
 

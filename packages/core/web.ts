@@ -40,7 +40,8 @@ export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { TextLink } from "./src/web/link/text-link.tsx";
 export type { TextLinkProps } from "./src/web/link/text-link.tsx";
-export { TextProvider, useText } from "./src/web/text/text.tsx";
+export { OwnerWordingProvider, TextProvider, useText } from "./src/web/text/text.tsx";
+export type { OwnerWording, TextProviderProps, WithOwnerWording } from "./src/web/text/text.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";
@@ -48,6 +49,7 @@ export type {
   AdministrationItem,
   DashboardCard,
   WebModule,
+  WebModuleFrame,
   WebModuleNav,
   WebModuleRoute,
 } from "./src/module/web-module.ts";

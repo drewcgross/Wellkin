@@ -15,6 +15,7 @@ import { liveCustomizations } from "./src/server/live-customizations.ts";
 import { publishDraft } from "./src/server/publish-draft.ts";
 import { resetEntry } from "./src/server/reset-entry.ts";
 import { saveEntry } from "./src/server/save-entry.ts";
+import { versionCustomizations } from "./src/server/version-customizations.ts";
 
 export const contentServer: ServerModule = {
   kind: "system",
@@ -34,6 +35,7 @@ export const contentServer: ServerModule = {
     resetEntry(registered),
     listChanges(registered),
     publishDraft(registered),
+    versionCustomizations(registered),
     liveCustomizations(registered),
   ],
   messages: contentMessages,

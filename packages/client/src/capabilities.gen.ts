@@ -1275,6 +1275,25 @@ export interface Capabilities {
       }[];
     };
   };
+  /** Get one content version's customizations: each customized content entry's key and its ICU wording, in catalogue order, with the version itself. Entries not listed use their default wording. Previewing a version replaces its owner's live customizations with these on the administrator's client only. Unpaged: bounded by the owner's catalogue, which is fixed in code; customizations of keys no longer in it are left out. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  "system.content.versionCustomizations": {
+    input: {
+      version: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      items: {
+        key: string;
+        wording: string;
+      }[];
+    };
+  };
 }
 
 export const capabilityRoutes = {
@@ -1469,5 +1488,9 @@ export const capabilityRoutes = {
   "system.content.saveEntry": {
     path: "/api/capabilities/system/content/saveEntry",
     kind: "command",
+  },
+  "system.content.versionCustomizations": {
+    path: "/api/capabilities/system/content/versionCustomizations",
+    kind: "query",
   },
 } as const;
