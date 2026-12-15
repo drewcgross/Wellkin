@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { versionRow } from "./content-studio.ts";
 import { dated, readingRows, recordFromDetail } from "./biometrics.ts";
 
 async function switchTo(page: Page, name: string) {
@@ -77,5 +78,5 @@ test("Show it shows the remove-reading dialog, and confirming it removes nothing
     .getByRole("alertdialog", { name: `Discard version ${number}?` })
     .getByRole("button", { name: "Discard draft" })
     .click();
-  await expect(page.getByRole("link", { name: `v${number}` })).toHaveCount(0);
+  await expect(versionRow(page, number)).toHaveCount(0);
 });

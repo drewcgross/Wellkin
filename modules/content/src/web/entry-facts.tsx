@@ -1,11 +1,7 @@
-import type { DescriptorOf } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
-import type { ContentMessages } from "../../messages.ts";
 import type { Entry } from "./entries-query.ts";
 import { EntryStatusLabel } from "./entry-status-label.tsx";
 import { PRESENTATION_NAMES } from "./presentation-name.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { useContentText } from "./content-text.ts";
 
 export interface EntryFactsProps {
   /** The entry's owner's display name, already rendered. */
@@ -21,8 +17,7 @@ export interface EntryFactsProps {
  * Wording is plain text, never markup.
  */
 export function EntryFacts({ ownerName, entry, liveVersion }: EntryFactsProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   return (
     <>
       <div className="flex flex-col gap-1">

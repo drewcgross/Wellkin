@@ -1,7 +1,5 @@
-import { type DescriptorOf, Presentation, type PresentationType } from "@wellkin/core";
-import type { ContentMessages } from "../../messages.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { Presentation, type PresentationType } from "@wellkin/core";
+import { type ContentText } from "./content-text.ts";
 
 /** Each presentation type's name on screen. */
 export const PRESENTATION_NAMES: Readonly<Record<PresentationType, ContentText>> = {

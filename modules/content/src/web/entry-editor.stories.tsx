@@ -239,14 +239,14 @@ export const InsertsParameters = meta.story({
     const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
     await userEvent.clear(field);
     await userEvent.type(field, "Slept ");
-    await userEvent.click(canvas.getByRole("button", { name: "Insert {count}" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Insert", description: "{count}" }));
     await userEvent.type(field, " hours");
     await expect(field).toHaveValue("Slept {count} hours");
     await expect(field).toHaveFocus();
 
     if (!(field instanceof HTMLTextAreaElement)) throw new Error("The wording is a textarea");
     field.setSelectionRange(0, 0);
-    await userEvent.click(canvas.getByRole("button", { name: "Insert {night}" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Insert", description: "{night}" }));
     await expect(field).toHaveValue("{night}Slept {count} hours");
     await expect(canvas.getByRole("region", { name: "Preview" })).toHaveTextContent(
       "Dec 14Slept 7 hours",

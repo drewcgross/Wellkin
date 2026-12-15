@@ -1,9 +1,6 @@
-import type { DescriptorOf } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { FileCheck, PenLine, TriangleAlert } from "lucide-react";
-import type { ContentMessages } from "../../messages.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText } from "./content-text.ts";
 
 /** Whether a version customizes an entry, as icon plus text, never colour alone. */
 export function EntryStatusLabel({ customized }: { customized: boolean }) {

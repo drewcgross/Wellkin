@@ -1,16 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import type { ContentMessages } from "../../messages.ts";
 import { ownersQuery } from "./owners-query.ts";
 import { type PreviewTarget, usePreview, versionWordingQuery } from "./preview.tsx";
 import { PublishSheet } from "./publish-sheet.tsx";
+import { VersionState } from "../version-terms.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { useContentText } from "./content-text.ts";
 
 // Exiting removes the banner and the button with it; the page's main region takes focus.
 const focusMain = () => document.querySelector<HTMLElement>("main")?.focus();
@@ -21,7 +19,7 @@ const focusMain = () => document.querySelector<HTMLElement>("main")?.focus();
  */
 export function PreviewBanner({ target }: { target: PreviewTarget }) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const { end } = usePreview();
   const wording = useQuery(versionWordingQuery(client, target.version));
@@ -70,7 +68,7 @@ export function PreviewBanner({ target }: { target: PreviewTarget }) {
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        {version?.state === "draft" && (
+        {version?.state === VersionState.Draft && (
           <Button onClick={() => setPublishing(true)}>
             {say({ key: "system.content.publish.action" })}
           </Button>

@@ -1,17 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { Button, errorToastText, toast, useText } from "@wellkin/core/web";
 import { LoaderCircle, RotateCcw, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { ContentMessages } from "../../messages.ts";
 import { checkWording, type WordingCheck, WordingRule } from "../wording.ts";
 import type { Entry } from "./entries-query.ts";
 import { EntryFacts } from "./entry-facts.tsx";
 import { ParameterTokens, tokenOf } from "./parameter-tokens.tsx";
 import { failureCode, invalidateContent } from "./versions-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText, useContentText } from "./content-text.ts";
 
 export interface EntryEditorProps {
   /** The draft the entry is saved to. */
@@ -46,7 +43,7 @@ export function EntryEditor({
   onUnsavedChange,
 }: EntryEditorProps) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const id = useId();
   const client = useClient();
   const queryClient = useQueryClient();

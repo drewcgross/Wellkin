@@ -1,12 +1,9 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf, type WellkinClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { Button, errorToastText, Sheet, toast, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
-import type { ContentMessages } from "../../messages.ts";
 import { failureCode, invalidateContent, type Version } from "./versions-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText, useContentText } from "./content-text.ts";
 
 /** What publishing `version` would change: each entry whose wording differs from the live one. */
 export const changesQuery = (client: WellkinClient, version: string) =>
@@ -111,7 +108,7 @@ interface ChangesSheetProps {
 /** Lists what making `version` live changes, and makes it live once confirmed. */
 function ChangesSheet({ version, onClose, onDone, capability, text: keys }: ChangesSheetProps) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const queryClient = useQueryClient();
   const changes = useQuery(changesQuery(client, version.id));
@@ -176,8 +173,7 @@ interface ChangesProps {
 
 /** Each changed entry's key, then its live wording and the version's, as plain text. */
 function Changes({ number, items, none }: ChangesProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const heading = say({ key: "system.content.publish.changes", values: { count: items.length } });
   const term = "text-text-muted text-sm font-semibold";
   const wording = "border-border bg-bg rounded-lg border px-3 py-2 whitespace-pre-wrap";

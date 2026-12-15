@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { openVersion } from "./content-studio.ts";
 
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -35,7 +36,7 @@ async function newDraft(page: Page, owner: string, description: string) {
 
 /** In draft `number`'s content entries, customizes `key` from `from` to `to` (null resets it). */
 async function customize(page: Page, number: string, key: string, from: string, to: string | null) {
-  await page.getByRole("link", { name: `v${number}` }).click();
+  await openVersion(page, number);
   await page.getByRole("searchbox", { name: "Search by wording or key" }).fill(key);
   await page.getByRole("button", { name: from, exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Edit content entry" });

@@ -130,12 +130,6 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
       parameters: { number: { description: "The previewed version's number", sample: "7" } },
     },
     "system.content.preview.loading": { presentation: "screen-reader-text" },
-    "system.content.editor.insertParameter": {
-      presentation: "screen-reader-text",
-      parameters: {
-        parameter: { description: "The parameter's token, in braces", sample: "{count}" },
-      },
-    },
     "system.content.editor.sample": {
       parameters: {
         sample: { description: "The value previews give the parameter", sample: "7" },

@@ -1,10 +1,6 @@
-import type { DescriptorOf } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
-import type { ContentMessages } from "../../messages.ts";
 import type { Entry } from "./entries-query.ts";
 import { EntryFacts, Wording } from "./entry-facts.tsx";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { useContentText } from "./content-text.ts";
 
 export interface EntryViewProps {
   /** The live or past version the entry is in. */
@@ -21,8 +17,7 @@ export interface EntryViewProps {
  * the editor shows, without anything to edit.
  */
 export function EntryView({ version, liveVersion, ownerName, entry }: EntryViewProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const number = String(version.number);
   return (
     <div className="flex flex-col gap-6">

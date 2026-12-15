@@ -1,14 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
 import { MousePointerClick } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
-import type { ContentMessages } from "../../messages.ts";
 import { ownersQuery } from "./owners-query.ts";
 import { CONTENT_OWNER } from "./page-editor.tsx";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { useContentText } from "./content-text.ts";
 
 export interface OtherOwnersProps {
   /** The owner the dock edits; its own content entries are listed elsewhere. */
@@ -26,7 +23,7 @@ export interface OtherOwnersProps {
  */
 export function OtherOwners({ owner, onPage, picked, onSwitch }: OtherOwnersProps) {
   const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const owners = useQuery(ownersQuery(client));
   const headingId = useId();

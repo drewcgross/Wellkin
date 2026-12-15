@@ -1,22 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf } from "@wellkin/client";
-import { type DescriptorOf, newEntityId } from "@wellkin/core";
-import {
-  Button,
-  errorToastText,
-  FormField,
-  Sheet,
-  toast,
-  useClock,
-  useText,
-} from "@wellkin/core/web";
+import { newEntityId } from "@wellkin/core";
+import { Button, errorToastText, FormField, Sheet, toast, useClock } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import type { ContentMessages } from "../../messages.ts";
 import { DESCRIPTION_MAX } from "../version-terms.ts";
 import { failureCode, invalidateContent, type Version } from "./versions-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { type ContentText, useContentText } from "./content-text.ts";
 
 interface DescriptionFormProps {
   initial: string;
@@ -27,8 +17,7 @@ interface DescriptionFormProps {
 
 /** A draft's optional description, checked for length before it is sent; blank means none. */
 function DescriptionForm({ initial, submitLabel, pending, onSubmit }: DescriptionFormProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const [description, setDescription] = useState(initial);
   const trimmed = description.trim();
   const tooLong = trimmed.length > DESCRIPTION_MAX;
@@ -74,8 +63,7 @@ export interface NewDraftSheetProps {
 
 /** Creates a draft of `owner` once its form is submitted: never implicitly, and once per sheet. */
 export function NewDraftSheet({ owner, ownerName, onClose, onCreated }: NewDraftSheetProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const queryClient = useQueryClient();
   // One id per sheet, so a retry of the same create is replayed, never a second draft.
@@ -121,8 +109,7 @@ export interface DescribeDraftSheetProps {
 
 /** Changes a draft's description; the last change wins. */
 export function DescribeDraftSheet({ draft, onClose }: DescribeDraftSheetProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const queryClient = useQueryClient();
   const number = String(draft.number);

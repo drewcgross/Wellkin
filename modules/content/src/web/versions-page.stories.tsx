@@ -95,9 +95,12 @@ export const Drafts = meta.story({
     ).toBeVisible();
     const rows = within(canvas.getByRole("table", { name: "Versions" })).getAllByRole("row");
     await expect(rows.slice(1).map((row) => row.textContent)).toEqual([
-      "v2Shorter labelsDraft",
-      "v1No descriptionDraft",
+      "v2Shorter labelsDraftContent entries",
+      "v1No descriptionDraftContent entries",
     ]);
+    const links = canvas.getAllByRole("link", { name: "Content entries" });
+    await expect(links[0]).toHaveAccessibleDescription("v2");
+    await expect(links[1]).toHaveAccessibleDescription("v1");
     await expect(canvas.getByRole("button", { name: "Actions for version 2" })).toBeVisible();
   },
 });

@@ -1,16 +1,13 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { Button, Select, useText } from "@wellkin/core/web";
+import { Button, Select } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
 import { useId, useState } from "react";
-import type { ContentMessages } from "../../messages.ts";
 import { NewDraftSheet } from "./draft-sheets.tsx";
 import type { DockDraft } from "./page-editor.tsx";
 import { VersionState } from "../version-terms.ts";
 import { versionsQuery } from "./versions-query.ts";
-
-type ContentText = DescriptorOf<ContentMessages>;
+import { useContentText } from "./content-text.ts";
 
 export interface DockDraftChooserProps {
   owner: string;
@@ -24,8 +21,7 @@ export interface DockDraftChooserProps {
  * dock never creates a draft.
  */
 export function DockDraftChooser({ owner, ownerName, onChoose }: DockDraftChooserProps) {
-  const text = useText();
-  const say = (descriptor: ContentText) => text(descriptor);
+  const say = useContentText();
   const client = useClient();
   const versions = useInfiniteQuery(versionsQuery(client, owner));
   const [chosen, setChosen] = useState("");

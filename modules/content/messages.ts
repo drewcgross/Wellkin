@@ -21,6 +21,7 @@ export const contentMessages = {
   "system.content.versions.state": "State",
   "system.content.versions.versionNumber": "v{number}",
   "system.content.versions.noDescription": "No description",
+  "system.content.versions.open": "Content entries",
   "system.content.versions.empty":
     "No versions yet. Create a draft to customize this owner's wording.",
   "system.content.versions.actions": "Actions for version {number}",
@@ -110,7 +111,7 @@ export const contentMessages = {
   "system.content.editor.parameters": "Parameters",
   "system.content.editor.parametersHint":
     "Insert a parameter at the cursor. Write plurals and selects as ICU in the wording.",
-  "system.content.editor.insertParameter": "Insert {parameter}",
+  "system.content.editor.insertParameter": "Insert",
   "system.content.editor.sample": "Sample: {sample}",
   "system.content.editor.preview": "Preview",
   "system.content.editor.previewSamples": "Shown with sample values.",
