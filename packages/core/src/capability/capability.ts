@@ -5,19 +5,9 @@ import type { Clock } from "../time/clock.ts";
 import type { Outcome } from "./outcome.ts";
 import type { Result } from "./result.ts";
 
-export const PrincipalKind = {
-  User: "user",
-  Agent: "agent",
-  System: "system",
-  Seed: "seed",
-} as const;
-export type PrincipalKind = (typeof PrincipalKind)[keyof typeof PrincipalKind];
+import type { Principal } from "./principal.ts";
 
-/** Whoever is acting. Separate from the subject whose data is acted on. */
-export interface Principal {
-  kind: PrincipalKind;
-  id: string;
-}
+export { type Principal, PrincipalKind } from "./principal.ts";
 
 /** Whose data an invocation acts on. Never taken from capability input (ADR 0003). */
 export type Subject = { kind: "user"; userId: string } | { kind: "global" };

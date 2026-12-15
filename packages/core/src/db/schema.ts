@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { check, integer, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { PrincipalKind } from "../capability/capability.ts";
+import { PrincipalKind } from "../capability/principal.ts";
 import { UnitSystem } from "../user/user.ts";
 
 /** Core owns the `core` Postgres schema; modules never read it directly (issue #21). */
