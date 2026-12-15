@@ -30,14 +30,13 @@ describe("checkCatalogues with content metadata", () => {
 
   const greeting = "Hello, {name}. {count, plural, one {# reading} other {# readings}} today.";
 
-  test("a strict owner fails for each parameter without a description and a sample", () => {
+  test("an owner fails for each parameter without a description and a sample", () => {
     expect(
       checkCatalogues([
         {
           owner: "core",
           catalogue: { "core.greeting": greeting },
           metadata: {
-            strict: true,
             entries: { "core.greeting": { parameters: { name: { description: "Their name" } } } },
           },
         },
@@ -48,14 +47,13 @@ describe("checkCatalogues with content metadata", () => {
     ]);
   });
 
-  test("a strict owner passes when every parameter has a description and a sample", () => {
+  test("an owner passes when every parameter has a description and a sample", () => {
     expect(
       checkCatalogues([
         {
           owner: "core",
           catalogue: { "core.greeting": greeting, "core.title": "Home" },
           metadata: {
-            strict: true,
             entries: {
               "core.greeting": {
                 parameters: {
@@ -70,12 +68,11 @@ describe("checkCatalogues with content metadata", () => {
     ).toEqual([]);
   });
 
-  test("an owner that is not yet strict passes without parameter metadata", () => {
-    expect(
-      checkCatalogues([
-        { owner: "core", catalogue: { "core.greeting": greeting }, metadata: { entries: {} } },
-      ]),
-    ).toEqual([]);
+  test("an owner without metadata fails for each parameter its wording uses", () => {
+    expect(checkCatalogues([{ owner: "core", catalogue: { "core.greeting": greeting } }])).toEqual([
+      { owner: "core", key: "core.greeting", problem: "undescribed-parameter", detail: "name" },
+      { owner: "core", key: "core.greeting", problem: "undescribed-parameter", detail: "count" },
+    ]);
   });
 
   test("reports metadata for a parameter the default wording does not use", () => {

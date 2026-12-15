@@ -25,9 +25,8 @@ const value = {
 const date = { description: "The date of the reading, already formatted", sample: "14 Mar" };
 const zone = { description: "A time zone's name", sample: "Pacific/Auckland" };
 
-/** Metadata for core's content entries, beside `coreCatalogue`. Core is strict. */
+/** Metadata for core's content entries, beside `coreCatalogue`. */
 export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
-  strict: true,
   entries: {
     "core.actions.dismiss": screenReaderText,
     "core.frame.skipToMain": screenReaderText,

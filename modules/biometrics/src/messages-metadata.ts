@@ -56,9 +56,8 @@ const bound = (end: "lowest" | "highest", sample: string) => ({
 const scaleValue = { description: "A value on the scale", sample: "7" };
 const scaleMax = { description: "The scale's highest value", sample: "10" };
 
-/** Metadata for Biometrics' content entries, beside `biometricsMessages`. Biometrics is strict. */
+/** Metadata for Biometrics' content entries, beside `biometricsMessages`. */
 export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
-  strict: true,
   entries: {
     "modules.biometrics.catalogue.filtersOn": { parameters: { count: count("filters are on", 2) } },
     "modules.biometrics.sheet.measurements": screenReaderText,
