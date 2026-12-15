@@ -1,9 +1,8 @@
 import type { ContentMetadata } from "@wellkin/core";
 import type { ContentMessages } from "../messages.ts";
 
-/** Metadata for the Content Studio's own content entries, beside `contentMessages`. Strict. */
+/** Metadata for the Content Studio's own content entries, beside `contentMessages`. Every parameter is described. */
 export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
-  strict: true,
   entries: {
     "system.content.owners.list": { presentation: "screen-reader-text" },
     "system.content.owners.entries": {

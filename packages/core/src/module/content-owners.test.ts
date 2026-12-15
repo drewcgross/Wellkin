@@ -21,7 +21,7 @@ const content: ServerModule = {
   migrations: "/migrations",
   capabilities: [],
   messages: { "system.content.name": "Content" },
-  messageMetadata: { strict: true, entries: {} },
+  messageMetadata: { entries: {} },
 };
 
 describe("contentOwners", () => {
