@@ -1,9 +1,9 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { type CapabilityContext, contentOwners, type ServerModule } from "@wellkin/core/server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { DESCRIPTION_MAX, StoredVersionState, VersionState } from "../version-terms.ts";
-import { version } from "./schema.ts";
+import { liveVersion, version } from "./schema.ts";
 
 // How the version capabilities name, find and present one content version (ADR 0010).
 
@@ -44,15 +44,43 @@ export const versionOutput = z.object({
 });
 export type VersionOutput = z.infer<typeof versionOutput>;
 
-// The live pointer doesn't exist yet, so a published version presents as past.
-export function presented(row: VersionRow): VersionOutput {
+/** `row` as administrators see it: a published version is live while its owner's pointer names it. */
+export function presented(row: VersionRow, liveId: string | null): VersionOutput {
   return {
     id: row.id,
     owner: row.owner,
     number: row.number,
     description: row.description,
-    state: row.state === StoredVersionState.Draft ? VersionState.Draft : VersionState.Past,
+    state: stateOf(row, liveId),
   };
+}
+
+function stateOf(row: VersionRow, liveId: string | null): VersionState {
+  if (row.state === StoredVersionState.Draft) return VersionState.Draft;
+  return row.id === liveId ? VersionState.Live : VersionState.Past;
+}
+
+/**
+ * Serializes the changes to `owner`'s versions that must not interleave, until the transaction
+ * ends: numbering a new draft, and moving or copying from the live version.
+ */
+export async function lockOwner(ctx: CapabilityContext, owner: string): Promise<void> {
+  await ctx.db.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${`sys_content.version:${owner}`}))`,
+  );
+}
+
+/** `owner`'s live version, or null while it has none. */
+export async function liveVersionOf(
+  ctx: CapabilityContext,
+  owner: string,
+): Promise<VersionRow | null> {
+  const [row] = await ctx.db
+    .select({ version })
+    .from(liveVersion)
+    .innerJoin(version, eq(version.id, liveVersion.versionId))
+    .where(eq(liveVersion.owner, owner));
+  return row?.version ?? null;
 }
 
 /** `not_found` unless `owner` is a content owner of the registered modules: dark owners are hidden. */
@@ -72,13 +100,24 @@ export async function findVersion(ctx: CapabilityContext, id: string): Promise<V
   return row;
 }
 
-/** Only drafts change; a published version is read-only (`rule_violation` on `id`). */
-export function assertDraft(row: VersionRow): void {
+/**
+ * The draft `id`, locked until the transaction ends, so publishing it waits for an edit in
+ * progress and an edit waits for a publish, then sees it published. `not_found` as
+ * `findVersion`; a published version is read-only (`rule_violation` on `id`).
+ */
+export async function findDraft(ctx: CapabilityContext, id: string): Promise<VersionRow> {
+  const [row] = await ctx.db
+    .select()
+    .from(version)
+    .where(and(eq(version.id, id), isNull(version.deletedAt)))
+    .for("update");
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such content version", { id });
   if (row.state !== StoredVersionState.Draft) {
     throw new CapabilityError(ErrorCode.RuleViolation, "A published version never changes", {
       violations: [{ field: "id", rule: VersionRule.Published }],
     });
   }
+  return row;
 }
 
 export const VersionRule = {

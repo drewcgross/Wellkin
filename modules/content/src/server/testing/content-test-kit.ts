@@ -64,7 +64,13 @@ export async function createContentTestKit() {
   /** Every content entry of the version, as an administrator sees it. */
   async function listEntries(version: string) {
     const listed = await administer("system.content.listEntries", { version });
-    return z.object({ version: versionOutput, items: z.array(entryOutput) }).parse(listed);
+    return z
+      .object({
+        version: versionOutput,
+        liveVersion: z.number().nullable(),
+        items: z.array(entryOutput),
+      })
+      .parse(listed);
   }
 
   /** The version's entry `key`, as an administrator sees it. */

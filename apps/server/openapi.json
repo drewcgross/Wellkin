@@ -7746,7 +7746,7 @@
         "tags": [
           "system.content"
         ],
-        "description": "Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. With no live version it starts with no customizations, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only.",
+        "description": "Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -8089,7 +8089,7 @@
         "tags": [
           "system.content"
         ],
-        "description": "List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "description": "List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -8167,6 +8167,13 @@
                             "state"
                           ]
                         },
+                        "liveVersion": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "The number of the owner's live version; null while it has none."
+                        },
                         "items": {
                           "type": "array",
                           "items": {
@@ -8201,6 +8208,10 @@
                               "customized": {
                                 "type": "boolean",
                                 "description": "Whether the version customizes the entry."
+                              },
+                              "liveWording": {
+                                "type": "string",
+                                "description": "The wording users see now: the live version's customization, or the default when it has none or there is no live version."
                               },
                               "parameters": {
                                 "type": "array",
@@ -8253,6 +8264,7 @@
                               "defaultWording",
                               "wording",
                               "customized",
+                              "liveWording",
                               "parameters",
                               "runtimeDescription"
                             ]
@@ -8261,6 +8273,7 @@
                       },
                       "required": [
                         "version",
+                        "liveVersion",
                         "items"
                       ]
                     },
@@ -8392,6 +8405,10 @@
                               "type": "boolean",
                               "description": "Whether the version customizes the entry."
                             },
+                            "liveWording": {
+                              "type": "string",
+                              "description": "The wording users see now: the live version's customization, or the default when it has none or there is no live version."
+                            },
                             "parameters": {
                               "type": "array",
                               "items": {
@@ -8443,6 +8460,7 @@
                             "defaultWording",
                             "wording",
                             "customized",
+                            "liveWording",
                             "parameters",
                             "runtimeDescription"
                           ]
@@ -8600,6 +8618,10 @@
                               "type": "boolean",
                               "description": "Whether the version customizes the entry."
                             },
+                            "liveWording": {
+                              "type": "string",
+                              "description": "The wording users see now: the live version's customization, or the default when it has none or there is no live version."
+                            },
                             "parameters": {
                               "type": "array",
                               "items": {
@@ -8651,6 +8673,7 @@
                             "defaultWording",
                             "wording",
                             "customized",
+                            "liveWording",
                             "parameters",
                             "runtimeDescription"
                           ]
@@ -8658,6 +8681,413 @@
                       },
                       "required": [
                         "entry"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/listChanges": {
+      "post": {
+        "operationId": "system.content.listChanges",
+        "summary": "system.content.listChanges",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List what publishing a content version would change: each content entry of its owner whose wording in the version differs from the live version's, with both wordings, in catalogue order, and the live version's number (null with none, when the defaults are live). The confirmation before publishing shows it. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "liveVersion": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "The number of the owner's live version; null while it has none."
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "liveWording": {
+                                "type": "string",
+                                "description": "The wording users see now: the live version's, or the default."
+                              },
+                              "wording": {
+                                "type": "string",
+                                "description": "The version's wording: its customization, or the default."
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "liveWording",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "liveVersion",
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/publishDraft": {
+      "post": {
+        "operationId": "system.content.publishDraft",
+        "summary": "system.content.publishDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "liveWording": {
+                                "type": "string",
+                                "description": "The wording users see now: the live version's, or the default."
+                              },
+                              "wording": {
+                                "type": "string",
+                                "description": "The version's wording: its customization, or the default."
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "liveWording",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "changes"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/liveCustomizations": {
+      "post": {
+        "operationId": "system.content.liveCustomizations",
+        "summary": "system.content.liveCustomizations",
+        "tags": [
+          "system.content"
+        ],
+        "description": "The wording administrators have published: every registered content owner's live customizations, each a content entry's key and its ICU wording, which replaces the default. Entries not listed use their default wording. Never includes a draft's wording. The app loads it once at startup, so a publish shows on the next load. Unpaged: bounded by the owners' catalogues, which are fixed in code. Available to every user.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "wording": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
                       ]
                     },
                     "meta": {

@@ -9,7 +9,13 @@ import {
 } from "@wellkin/core/server";
 import { and, desc, eq, isNull, lt } from "drizzle-orm";
 import { z } from "zod";
-import { assertOwner, ownerField, presented, versionOutput } from "./content-version.ts";
+import {
+  assertOwner,
+  liveVersionOf,
+  ownerField,
+  presented,
+  versionOutput,
+} from "./content-version.ts";
 import { version } from "./schema.ts";
 
 /** `system.content.listVersions`, for the content owners of the registered modules. */
@@ -45,7 +51,11 @@ export function listVersions(registered: readonly ServerModule[]) {
         .orderBy(desc(version.number))
         .limit(size + 1);
       const page = pageOf(rows, size, (row) => ({ sortKey: String(row.number), id: row.id }));
-      return { items: page.items.map(presented), nextCursor: page.nextCursor };
+      const live = await liveVersionOf(ctx, owner);
+      return {
+        items: page.items.map((row) => presented(row, live?.id ?? null)),
+        nextCursor: page.nextCursor,
+      };
     },
   });
 }

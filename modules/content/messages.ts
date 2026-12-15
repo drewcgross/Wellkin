@@ -48,6 +48,19 @@ export const contentMessages = {
     "The draft and its customizations are removed. Its number won't be used again.",
   "system.content.discard.action": "Discard draft",
   "system.content.discard.discarded": "Version {number} discarded",
+  "system.content.publish.action": "Publish",
+  "system.content.publish.title": "Publish version {number} for {owner}",
+  "system.content.publish.description":
+    "Its wording replaces the live version's for every user, all at once, from their next load. A published version can't be changed.",
+  "system.content.publish.changes":
+    "{count, plural, =0 {No content entries changed} one {# content entry changed} other {# content entries changed}}",
+  "system.content.publish.noChanges":
+    "This draft's wording matches the live version. Publishing it still makes it the live version.",
+  "system.content.publish.liveWording": "Live",
+  "system.content.publish.draftWording": "Version {number}",
+  "system.content.publish.loading": "Loading the changes",
+  "system.content.publish.loadFailed": "Couldn't load the changes.",
+  "system.content.publish.published": "Version {number} is live for {owner}",
   "system.content.entries.title": "Version {number}",
   "system.content.entries.search": "Search by wording or key",
   "system.content.entries.keyGroup": "Key group",
@@ -72,6 +85,7 @@ export const contentMessages = {
   "system.content.editor.title": "Edit content entry",
   "system.content.editor.where": "{owner} · {group} · {presentation}",
   "system.content.editor.defaultWording": "Default wording",
+  "system.content.editor.liveWording": "Currently live (version {number})",
   "system.content.editor.wording": "Wording in version {number}",
   "system.content.editor.parameters": "Parameters",
   "system.content.editor.parametersHint":

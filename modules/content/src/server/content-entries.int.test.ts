@@ -16,6 +16,7 @@ describe("system.content.listEntries", () => {
     const listed = await listEntries(draft.id);
 
     expect(listed.version).toEqual(draft);
+    expect(listed.liveVersion).toBeNull();
     expect(listed.items).toEqual([
       {
         key: "modules.sleep.name",
@@ -24,6 +25,7 @@ describe("system.content.listEntries", () => {
         defaultWording: "Sleep",
         wording: "Sleep",
         customized: false,
+        liveWording: "Sleep",
         parameters: [],
         runtimeDescription: null,
       },
@@ -34,6 +36,7 @@ describe("system.content.listEntries", () => {
         defaultWording: "Last night",
         wording: "Last night",
         customized: false,
+        liveWording: "Last night",
         parameters: [],
         runtimeDescription: null,
       },
@@ -44,6 +47,7 @@ describe("system.content.listEntries", () => {
         defaultWording: HOURS_DEFAULT,
         wording: HOURS_DEFAULT,
         customized: false,
+        liveWording: HOURS_DEFAULT,
         parameters: [
           { name: "count", description: "Whole hours slept", sample: 7 },
           { name: "night", description: "The night's date", sample: "Dec 14" },
@@ -57,6 +61,7 @@ describe("system.content.listEntries", () => {
         defaultWording: "Restful",
         wording: "Restful",
         customized: false,
+        liveWording: "Restful",
         parameters: [],
         runtimeDescription: "A night's sleep quality, by its id: restful",
       },

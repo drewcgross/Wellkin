@@ -26,16 +26,23 @@ const version = (
 const twoDrafts = [version(2, "draft", "Shorter labels"), version(1, "draft")];
 
 /** What the stories' API received, reset by `api` before each story. */
-const sent: Record<"create" | "describe" | "discard", unknown[]> = {
+const sent: Record<"create" | "describe" | "discard" | "publish", unknown[]> = {
   create: [],
   describe: [],
   discard: [],
+  publish: [],
 };
+
+const CHANGES = [
+  { key: "modules.sleep.name", liveWording: "Sleep", wording: "Rest" },
+  { key: "modules.sleep.lastNight", liveWording: "Overnight", wording: "Last night" },
+];
 
 function api(items: readonly Version[], nextCursor: string | null = null) {
   sent.create = [];
   sent.describe = [];
   sent.discard = [];
+  sent.publish = [];
   const recordAs =
     (key: keyof typeof sent, value: unknown) =>
     async ({ request }: { request: Request }) => {
@@ -48,6 +55,13 @@ function api(items: readonly Version[], nextCursor: string | null = null) {
     http.post(`${API}/createDraft`, recordAs("create", version(3, "draft", "Plainer wording"))),
     http.post(`${API}/describeDraft`, recordAs("describe", version(2, "draft", "Shortest labels"))),
     http.post(`${API}/discardDraft`, recordAs("discard", {})),
+    http.post(`${API}/listChanges`, () =>
+      ok({ version: version(2, "draft"), liveVersion: 1, items: CHANGES }),
+    ),
+    http.post(
+      `${API}/publishDraft`,
+      recordAs("publish", { version: version(2, "live"), changes: CHANGES }),
+    ),
   ];
 }
 
@@ -201,6 +215,66 @@ export const DiscardsADraft = meta.story({
     await waitFor(() =>
       expect(canvas.getByRole("heading", { level: 1, name: "Sleep versions" })).toHaveFocus(),
     );
+  },
+});
+
+// Publishing confirms against each changed entry's live and draft wording, then focus moves to
+// the heading, as the published draft has no ⋯ menu.
+export const PublishesADraft = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(twoDrafts));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for version 2" }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Publish" }));
+    const sheet = within(document.body).getByRole("dialog", {
+      name: "Publish version 2 for Sleep",
+    });
+    await expect(
+      await within(sheet).findByRole("heading", { name: "2 content entries changed" }),
+    ).toBeVisible();
+    const changes = within(sheet).getAllByRole("listitem");
+    await expect(changes.map((change) => change.textContent)).toEqual([
+      "modules.sleep.nameLiveSleepVersion 2Rest",
+      "modules.sleep.lastNightLiveOvernightVersion 2Last night",
+    ]);
+    await expect(sent.publish).toEqual([]);
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Publish" }));
+
+    await expect(
+      await within(toastRegion()).findByText("Version 2 is live for Sleep"),
+    ).toBeVisible();
+    await expect(sent.publish).toEqual([{ id: twoDrafts[0]?.id }]);
+    await waitFor(() =>
+      expect(canvas.getByRole("heading", { level: 1, name: "Sleep versions" })).toHaveFocus(),
+    );
+  },
+});
+
+// Cancel leaves the draft unpublished.
+export const CancelsPublishing = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(twoDrafts));
+    msw.use(
+      http.post(`${API}/listChanges`, () =>
+        ok({ version: version(2, "draft"), liveVersion: 1, items: [] }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for version 2" }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Publish" }));
+    const sheet = within(document.body).getByRole("dialog");
+    await expect(
+      await within(sheet).findByText(
+        "This draft's wording matches the live version. Publishing it still makes it the live version.",
+      ),
+    ).toBeVisible();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(sent.publish).toEqual([]);
   },
 });
 

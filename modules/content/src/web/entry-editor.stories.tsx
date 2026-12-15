@@ -9,13 +9,16 @@ import { EntryEditor, type EntryEditorProps } from "./entry-editor.tsx";
 
 const DRAFT = { id: "0190a1b2-0000-7000-8000-000000000007", number: 7 };
 
-const hours = (wording: string, customized: boolean): Entry => ({
+const HOURS_DEFAULT = "{count, plural, one {# hour} other {# hours}} of sleep on {night}";
+
+const hours = (wording: string, customized: boolean, liveWording = HOURS_DEFAULT): Entry => ({
   key: "modules.sleep.summary.hours",
   group: "summary",
   presentation: "page-text",
-  defaultWording: "{count, plural, one {# hour} other {# hours}} of sleep on {night}",
+  defaultWording: HOURS_DEFAULT,
   wording,
   customized,
+  liveWording,
   parameters: [
     { name: "count", description: "Whole hours slept", sample: 7 },
     { name: "night", description: "The night's date", sample: "Dec 14" },
@@ -23,7 +26,7 @@ const hours = (wording: string, customized: boolean): Entry => ({
   runtimeDescription: null,
 });
 
-const inherited = hours("{count, plural, one {# hour} other {# hours}} of sleep on {night}", false);
+const inherited = hours(HOURS_DEFAULT, false);
 const customized = hours("{night}: {count, plural, one {an hour} other {# hours}} asleep", true);
 
 const saveInput = z.object({ version: z.string(), key: z.string(), wording: z.string() });
@@ -64,7 +67,7 @@ const meta = preview.meta({
   title: "Content/EntryEditor",
   component: Editor,
   parameters: { layout: "padded" },
-  args: { draft: DRAFT, ownerName: "Sleep", entry: inherited, onDone: fn() },
+  args: { draft: DRAFT, liveVersion: null, ownerName: "Sleep", entry: inherited, onDone: fn() },
   beforeEach: ({ msw }) => {
     msw.use(...api());
     return () => toast.dismissAll();
@@ -83,6 +86,25 @@ export const Inherited = meta.story({
       "7 hours of sleep on Dec 14",
     );
     await expect(canvas.queryByRole("button", { name: "Reset to default" })).toBeNull();
+  },
+});
+
+// With a live version, its wording shows between the default and the draft's.
+export const CurrentlyLive = meta.story({
+  args: { liveVersion: 5, entry: hours(HOURS_DEFAULT, false, "{count} hours asleep on {night}") },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { name: "Currently live (version 5)" })).toBeVisible();
+    await expect(canvas.getByText("{count} hours asleep on {night}")).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Wording in version 7" })).toHaveValue(
+      HOURS_DEFAULT,
+    );
+  },
+});
+
+// With no live version, the default is what users see, so no live wording is shown.
+export const NoLiveVersion = meta.story({
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("heading", { name: /Currently live/ })).toBeNull();
   },
 });
 
@@ -247,6 +269,7 @@ export const RuntimeKey = meta.story({
       defaultWording: "Restful",
       wording: "Restful",
       customized: false,
+      liveWording: "Restful",
       parameters: [],
       runtimeDescription: "A night's sleep quality, by its id: restful",
     },

@@ -5,10 +5,11 @@ import {
   entryOf,
   entryOutput,
   keyField,
+  liveCustomizationsOf,
   ownerContent,
   storeWording,
 } from "./content-entry.ts";
-import { assertDraft, findVersion, versionId } from "./content-version.ts";
+import { findDraft, versionId } from "./content-version.ts";
 
 /** `system.content.resetEntry`, over the catalogues of the registered content owners. */
 export function resetEntry(registered: readonly ServerModule[]) {
@@ -22,12 +23,12 @@ export function resetEntry(registered: readonly ServerModule[]) {
     input: z.strictObject({ version: versionId, key: keyField }),
     output: z.object({ entry: entryOutput }),
     async handler(ctx, request) {
-      const row = await findVersion(ctx, request.version);
-      assertDraft(row);
+      const row = await findDraft(ctx, request.version);
       const content = ownerContent(registered, row);
       defaultWording(content, request.key);
       await storeWording(ctx, row.id, request.key, null);
-      return { entry: entryOf(content, request.key, undefined) };
+      const live = await liveCustomizationsOf(ctx, row.owner, request.key);
+      return { entry: entryOf(content, request.key, undefined, live.get(request.key)) };
     },
   });
 }

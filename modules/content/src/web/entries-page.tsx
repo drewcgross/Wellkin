@@ -28,7 +28,12 @@ export function EntriesPage() {
   const owners = useQuery(ownersQuery(client));
   const entries = useQuery(entriesQuery(client, params.version ?? ""));
   const listed = owners.data?.items.find((item) => item.owner === owner);
-  const page: PageQuery<{ name: string; version: Version; items: readonly Entry[] }> =
+  const page: PageQuery<{
+    name: string;
+    version: Version;
+    liveVersion: number | null;
+    items: readonly Entry[];
+  }> =
     owners.status === "success" && entries.status === "success" && listed
       ? {
           status: "success",
@@ -41,8 +46,14 @@ export function EntriesPage() {
         };
   return (
     <PageLoad query={page}>
-      {({ name, version, items }) => (
-        <Entries owner={owner} ownerNameKey={name} version={version} items={items} />
+      {({ name, version, liveVersion, items }) => (
+        <Entries
+          owner={owner}
+          ownerNameKey={name}
+          version={version}
+          liveVersion={liveVersion}
+          items={items}
+        />
       )}
     </PageLoad>
   );
@@ -81,10 +92,11 @@ interface EntriesProps {
   owner: string;
   ownerNameKey: string;
   version: Version;
+  liveVersion: number | null;
   items: readonly Entry[];
 }
 
-function Entries({ owner, ownerNameKey, version, items }: EntriesProps) {
+function Entries({ owner, ownerNameKey, version, liveVersion, items }: EntriesProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const id = useId();
@@ -198,6 +210,7 @@ function Entries({ owner, ownerNameKey, version, items }: EntriesProps) {
         <Sheet title={say({ key: "system.content.editor.title" })} onClose={() => setEditing(null)}>
           <EntryEditor
             draft={version}
+            liveVersion={liveVersion}
             ownerName={ownerName}
             entry={edited}
             onDone={() => setEditing(null)}
