@@ -25,6 +25,7 @@ describe("system.content.listEntries", () => {
         wording: "Sleep",
         customized: false,
         parameters: [],
+        runtimeDescription: null,
       },
       {
         key: "modules.sleep.lastNight",
@@ -34,6 +35,7 @@ describe("system.content.listEntries", () => {
         wording: "Last night",
         customized: false,
         parameters: [],
+        runtimeDescription: null,
       },
       {
         key: HOURS,
@@ -46,6 +48,17 @@ describe("system.content.listEntries", () => {
           { name: "count", description: "Whole hours slept", sample: 7 },
           { name: "night", description: "The night's date", sample: "Dec 14" },
         ],
+        runtimeDescription: null,
+      },
+      {
+        key: "modules.sleep.quality.restful",
+        group: "quality",
+        presentation: "page-text",
+        defaultWording: "Restful",
+        wording: "Restful",
+        customized: false,
+        parameters: [],
+        runtimeDescription: "A night's sleep quality, by its id: restful",
       },
     ]);
   });

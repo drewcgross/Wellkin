@@ -1134,6 +1134,7 @@ export interface Capabilities {
           description: string | null;
           sample: string | number | null;
         }[];
+        runtimeDescription: string | null;
       }[];
     };
   };
@@ -1187,6 +1188,7 @@ export interface Capabilities {
           description: string | null;
           sample: string | number | null;
         }[];
+        runtimeDescription: string | null;
       };
     };
   };
@@ -1210,6 +1212,7 @@ export interface Capabilities {
           description: string | null;
           sample: string | number | null;
         }[];
+        runtimeDescription: string | null;
       };
       warnings: {
         rule: "dropped_parameter";

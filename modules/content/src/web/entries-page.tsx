@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
+import { type DescriptorOf, Presentation, type PresentationType } from "@wellkin/core";
 import { FormField, PageLoad, type PageQuery, Select, Sheet, useText } from "@wellkin/core/web";
 import { ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
@@ -10,6 +10,7 @@ import { type Entry, entriesQuery } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
 import { EntryStatusLabel } from "./entry-status-label.tsx";
 import { ownersQuery } from "./owners-query.ts";
+import { PRESENTATION_NAMES } from "./presentation-name.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import type { Version } from "./versions-query.ts";
 
@@ -17,8 +18,8 @@ type ContentText = DescriptorOf<ContentMessages>;
 
 /**
  * A version's content entries at `/system/content/<owner>/<version id>`: every entry of the owner,
- * wording first and key second, searchable by either and filtered by key group and customized
- * only. Choosing an entry opens the shared entry editor.
+ * wording first and key second, searchable by either and filtered by key group, presentation type
+ * and customized only. Choosing an entry opens the shared entry editor.
  */
 export function EntriesPage() {
   const params = useParams();
@@ -51,17 +52,24 @@ interface Filter {
   search: string;
   /** A key group, or "" for all. */
   group: string;
+  presentation: PresentationType | "";
   customizedOnly: boolean;
 }
 
-const NO_FILTER: Filter = { search: "", group: "", customizedOnly: false };
+const NO_FILTER: Filter = { search: "", group: "", presentation: "", customizedOnly: false };
+
+const PRESENTATIONS: readonly PresentationType[] = Object.values(Presentation);
 
 /** The entries the search and filters let through, all of them applying together. */
-function filtered(items: readonly Entry[], { search, group, customizedOnly }: Filter) {
+function filtered(
+  items: readonly Entry[],
+  { search, group, presentation, customizedOnly }: Filter,
+) {
   const needle = search.trim().toLowerCase();
   return items.filter(
     (entry) =>
       (group === "" || entry.group === group) &&
+      (presentation === "" || entry.presentation === presentation) &&
       (!customizedOnly || entry.customized) &&
       (needle === "" ||
         entry.wording.toLowerCase().includes(needle) ||
@@ -152,6 +160,22 @@ function Entries({ owner, ownerNameKey, version, items }: EntriesProps) {
               </option>
             ))}
           </Select>
+          <label htmlFor={`${id}-presentation`} className="sr-only">
+            {say({ key: "system.content.entries.presentation" })}
+          </label>
+          <Select
+            id={`${id}-presentation`}
+            className="w-auto"
+            value={filter.presentation}
+            onChange={(event) => change({ presentation: presentationFrom(event.target.value) })}
+          >
+            <option value="">{say({ key: "system.content.entries.allPresentations" })}</option>
+            {PRESENTATIONS.map((type) => (
+              <option key={type} value={type}>
+                {say(PRESENTATION_NAMES[type])}
+              </option>
+            ))}
+          </Select>
           <label className="flex min-h-11 items-center gap-2 font-semibold">
             <input
               type="checkbox"
@@ -227,10 +251,23 @@ function EntriesTable({
                   {entry.wording}
                 </button>
                 <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
+                {entry.runtimeDescription && (
+                  <p className="text-text-muted text-sm">
+                    {say({
+                      key: "system.content.runtime",
+                      values: { description: entry.runtimeDescription },
+                    })}
+                  </p>
+                )}
               </th>
               <td className="px-3 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  {entry.customized ? <EntryStatusLabel customized /> : <span />}
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="bg-bg text-text-muted inline-flex min-h-8 items-center rounded-md px-3 text-sm font-semibold">
+                      {say(PRESENTATION_NAMES[entry.presentation])}
+                    </span>
+                    {entry.customized && <EntryStatusLabel customized />}
+                  </div>
                   <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
                 </div>
               </td>
@@ -240,4 +277,9 @@ function EntriesTable({
       </table>
     </div>
   );
+}
+
+/** The presentation type a filter option names; "" (all types) for anything else. */
+function presentationFrom(value: string): PresentationType | "" {
+  return PRESENTATIONS.find((type) => type === value) ?? "";
 }

@@ -8237,6 +8237,13 @@
                                   ]
                                 },
                                 "description": "The ICU parameters the default wording uses, in order, explained."
+                              },
+                              "runtimeDescription": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
                               }
                             },
                             "required": [
@@ -8246,7 +8253,8 @@
                               "defaultWording",
                               "wording",
                               "customized",
-                              "parameters"
+                              "parameters",
+                              "runtimeDescription"
                             ]
                           }
                         }
@@ -8419,6 +8427,13 @@
                                 ]
                               },
                               "description": "The ICU parameters the default wording uses, in order, explained."
+                            },
+                            "runtimeDescription": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
                             }
                           },
                           "required": [
@@ -8428,7 +8443,8 @@
                             "defaultWording",
                             "wording",
                             "customized",
-                            "parameters"
+                            "parameters",
+                            "runtimeDescription"
                           ]
                         },
                         "warnings": {
@@ -8619,6 +8635,13 @@
                                 ]
                               },
                               "description": "The ICU parameters the default wording uses, in order, explained."
+                            },
+                            "runtimeDescription": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
                             }
                           },
                           "required": [
@@ -8628,7 +8651,8 @@
                             "defaultWording",
                             "wording",
                             "customized",
-                            "parameters"
+                            "parameters",
+                            "runtimeDescription"
                           ]
                         }
                       },
