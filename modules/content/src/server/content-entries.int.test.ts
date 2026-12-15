@@ -25,6 +25,7 @@ describe("system.content.listEntries", () => {
         defaultWording: "Sleep",
         wording: "Sleep",
         customized: false,
+        invalid: false,
         liveWording: "Sleep",
         parameters: [],
         runtimeDescription: null,
@@ -36,6 +37,7 @@ describe("system.content.listEntries", () => {
         defaultWording: "Last night",
         wording: "Last night",
         customized: false,
+        invalid: false,
         liveWording: "Last night",
         parameters: [],
         runtimeDescription: null,
@@ -47,6 +49,7 @@ describe("system.content.listEntries", () => {
         defaultWording: HOURS_DEFAULT,
         wording: HOURS_DEFAULT,
         customized: false,
+        invalid: false,
         liveWording: HOURS_DEFAULT,
         parameters: [
           { name: "count", description: "Whole hours slept", sample: 7 },
@@ -61,11 +64,13 @@ describe("system.content.listEntries", () => {
         defaultWording: "Restful",
         wording: "Restful",
         customized: false,
+        invalid: false,
         liveWording: "Restful",
         parameters: [],
         runtimeDescription: "A night's sleep quality, by its id: restful",
       },
     ]);
+    expect(listed.unused).toEqual([]);
   });
 
   test("refuses a version that doesn't exist", async () => {

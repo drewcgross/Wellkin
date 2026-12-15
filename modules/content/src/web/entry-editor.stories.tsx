@@ -11,13 +11,19 @@ const DRAFT = { id: "0190a1b2-0000-7000-8000-000000000007", number: 7 };
 
 const HOURS_DEFAULT = "{count, plural, one {# hour} other {# hours}} of sleep on {night}";
 
-const hours = (wording: string, customized: boolean, liveWording = HOURS_DEFAULT): Entry => ({
+const hours = (
+  wording: string,
+  customized: boolean,
+  liveWording = HOURS_DEFAULT,
+  invalid = false,
+): Entry => ({
   key: "modules.sleep.summary.hours",
   group: "summary",
   presentation: "page-text",
   defaultWording: HOURS_DEFAULT,
   wording,
   customized,
+  invalid,
   liveWording,
   parameters: [
     { name: "count", description: "Whole hours slept", sample: 7 },
@@ -247,6 +253,30 @@ export const InsertsParameters = meta.story({
   },
 });
 
+// A customization made for an earlier release that uses a parameter the entry is no longer given:
+// it is kept, the default wording applies, and the editor says so.
+export const NoLongerFits = meta.story({
+  args: {
+    entry: hours(
+      "{count, plural, one {# hour} other {# hours}} in {place}",
+      true,
+      HOURS_DEFAULT,
+      true,
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(
+        "This customization no longer fits the content entry, so the default wording currently applies. Change the wording or reset it to default.",
+      ),
+    ).toBeVisible();
+    await expect(
+      canvas.getByText("Uses {place}, which this content entry is never given."),
+    ).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Reset to default" })).toBeEnabled();
+  },
+});
+
 // Plurals and selects are still written as ICU in the wording.
 export const EditsIcu = meta.story({
   play: async ({ canvas }) => {
@@ -269,6 +299,7 @@ export const RuntimeKey = meta.story({
       defaultWording: "Restful",
       wording: "Restful",
       customized: false,
+      invalid: false,
       liveWording: "Restful",
       parameters: [],
       runtimeDescription: "A night's sleep quality, by its id: restful",

@@ -28,6 +28,7 @@ const entry = (
   defaultWording,
   wording,
   customized: wording !== defaultWording,
+  invalid: false,
   liveWording: defaultWording,
   parameters: [],
   runtimeDescription: null,
@@ -60,7 +61,7 @@ const meta = preview.meta({
     msw.use(
       http.post(`${API}/listOwners`, () => ok({ items: [owner(SLEEP, "modules.sleep.name", 5)] })),
       http.post(`${API}/listEntries`, () =>
-        ok({ version: DRAFT, liveVersion: null, items: ENTRIES }),
+        ok({ version: DRAFT, liveVersion: null, items: ENTRIES, unused: [] }),
       ),
     );
     return () => toast.dismissAll();
@@ -184,5 +185,34 @@ export const FiltersByPresentationType = meta.story({
     ]);
     await userEvent.selectOptions(types, "Validation message");
     await expect(rowNames(canvas)).toEqual(["Use 8 words or fewer for the night"]);
+  },
+});
+
+// Customizations made for an earlier release: one of an entry the owner no longer has, listed
+// apart, and one using a parameter its entry is no longer given, flagged invalid.
+export const NoLongerUsedAndInvalid = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(`${API}/listEntries`, () =>
+        ok({
+          version: DRAFT,
+          liveVersion: null,
+          items: [
+            entry("name", "Sleep"),
+            entry("summary.lastNight", "Last night", "Last night in {place}", { invalid: true }),
+          ],
+          unused: [{ key: `${SLEEP}.nap`, wording: "Afternoon nap" }],
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("table", { name: "Content entries" });
+    const invalid = within(table).getByRole("row", { name: /Last night in \{place\}/ });
+    await expect(within(invalid).getByText("Invalid")).toBeVisible();
+    const unused = canvas.getByRole("region", { name: "No longer used" });
+    await expect(unused).toHaveTextContent("Afternoon nap");
+    await expect(unused).toHaveTextContent(`${SLEEP}.nap`);
+    await expect(within(table).queryByText("Afternoon nap")).toBeNull();
   },
 });

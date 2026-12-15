@@ -69,6 +69,7 @@ export async function createContentTestKit() {
         version: versionOutput,
         liveVersion: z.number().nullable(),
         items: z.array(entryOutput),
+        unused: z.array(z.object({ key: z.string(), wording: z.string() })),
       })
       .parse(listed);
   }

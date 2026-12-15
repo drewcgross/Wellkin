@@ -6,9 +6,9 @@ import { ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { ContentMessages } from "../../messages.ts";
-import { type Entry, entriesQuery } from "./entries-query.ts";
+import { type Entry, entriesQuery, type UnusedCustomization } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
-import { EntryStatusLabel } from "./entry-status-label.tsx";
+import { EntryStatusLabel, InvalidLabel } from "./entry-status-label.tsx";
 import { ownersQuery } from "./owners-query.ts";
 import { PRESENTATION_NAMES } from "./presentation-name.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
@@ -33,6 +33,7 @@ export function EntriesPage() {
     version: Version;
     liveVersion: number | null;
     items: readonly Entry[];
+    unused: readonly UnusedCustomization[];
   }> =
     owners.status === "success" && entries.status === "success" && listed
       ? {
@@ -46,13 +47,14 @@ export function EntriesPage() {
         };
   return (
     <PageLoad query={page}>
-      {({ name, version, liveVersion, items }) => (
+      {({ name, version, liveVersion, items, unused }) => (
         <Entries
           owner={owner}
           ownerNameKey={name}
           version={version}
           liveVersion={liveVersion}
           items={items}
+          unused={unused}
         />
       )}
     </PageLoad>
@@ -94,9 +96,10 @@ interface EntriesProps {
   version: Version;
   liveVersion: number | null;
   items: readonly Entry[];
+  unused: readonly UnusedCustomization[];
 }
 
-function Entries({ owner, ownerNameKey, version, liveVersion, items }: EntriesProps) {
+function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: EntriesProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const id = useId();
@@ -206,6 +209,7 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items }: EntriesPr
           : say({ key: "system.content.entries.shown", values: { count: shown.length } })}
       </p>
       {shown.length > 0 && <EntriesTable items={shown} onEdit={setEditing} />}
+      {unused.length > 0 && <UnusedCustomizations items={unused} />}
       {edited && (
         <Sheet title={say({ key: "system.content.editor.title" })} onClose={() => setEditing(null)}>
           <EntryEditor
@@ -280,6 +284,7 @@ function EntriesTable({
                       {say(PRESENTATION_NAMES[entry.presentation])}
                     </span>
                     {entry.customized && <EntryStatusLabel customized />}
+                    {entry.invalid && <InvalidLabel />}
                   </div>
                   <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
                 </div>
@@ -289,6 +294,34 @@ function EntriesTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/**
+ * The version's customizations of keys its owner no longer has (ADR 0010): listed so nothing is
+ * lost silently, but not editable, since no text uses them.
+ */
+function UnusedCustomizations({ items }: { items: readonly UnusedCustomization[] }) {
+  const text = useText();
+  const say = (descriptor: ContentText) => text(descriptor);
+  const id = useId();
+  return (
+    <section aria-labelledby={`${id}-unused`} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id={`${id}-unused`} className="text-xl">
+          {say({ key: "system.content.unused.title" })}
+        </h2>
+        <p className="text-text-muted">{say({ key: "system.content.unused.description" })}</p>
+      </div>
+      <ul className="border-border bg-surface rounded-xl border px-3">
+        {items.map(({ key, wording }) => (
+          <li key={key} className="border-border border-b px-3 py-3 last:border-b-0">
+            <p className="text-text-strong font-bold whitespace-pre-wrap">{wording}</p>
+            <p className="text-text-muted font-mono text-sm break-all">{key}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

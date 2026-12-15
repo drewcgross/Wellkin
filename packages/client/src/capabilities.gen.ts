@@ -1088,7 +1088,7 @@ export interface Capabilities {
       state: "draft" | "live" | "past";
     };
   };
-  /** Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only. */
+  /** Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only. */
   "system.content.describeDraft": {
     input: {
       id: string;
@@ -1102,7 +1102,7 @@ export interface Capabilities {
       state: "draft" | "live" | "past";
     };
   };
-  /** Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only. */
+  /** Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only. */
   "system.content.discardDraft": {
     input: {
       id: string;
@@ -1130,7 +1130,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  /** List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Also lists the version's customizations of keys no longer in the owner's catalogue: kept, but used nowhere. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
   "system.content.listEntries": {
     input: {
       version: string;
@@ -1151,6 +1151,7 @@ export interface Capabilities {
         defaultWording: string;
         wording: string;
         customized: boolean;
+        invalid: boolean;
         liveWording: string;
         parameters: {
           name: string;
@@ -1158,6 +1159,10 @@ export interface Capabilities {
           sample: string | number | null;
         }[];
         runtimeDescription: string | null;
+      }[];
+      unused: {
+        key: string;
+        wording: string;
       }[];
     };
   };
@@ -1236,6 +1241,7 @@ export interface Capabilities {
         defaultWording: string;
         wording: string;
         customized: boolean;
+        invalid: boolean;
         liveWording: string;
         parameters: {
           name: string;
@@ -1261,6 +1267,7 @@ export interface Capabilities {
         defaultWording: string;
         wording: string;
         customized: boolean;
+        invalid: boolean;
         liveWording: string;
         parameters: {
           name: string;
