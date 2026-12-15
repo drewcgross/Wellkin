@@ -1,20 +1,16 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import type { ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { CheckInEditor } from "./check-in-editor.tsx";
-import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
-import { knownMembers } from "./set-command.ts";
+import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, type RecordedMeasure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
-import { RecordingForm } from "./recording-form.tsx";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Parameters<typeof RecordingForm>[0]["prefs"];
+import { CHECK_INS_PATH } from "./paths.ts";
+import { withSheet } from "./sheet-request.ts";
+import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface CheckInData {
   checkIns: CheckIn[];
@@ -55,45 +51,29 @@ function WithCheckIn({
   data: CheckInData;
   children: (checkIn: CheckIn) => ReactNode;
 }) {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const id = useParams().checkIn;
   const checkIn = data.checkIns.find((candidate) => candidate.id === id);
   if (checkIn) return children(checkIn);
   return (
     <div className="flex flex-col gap-4">
       <p>{say({ key: "modules.biometrics.checkIns.notFound" })}</p>
-      <Link to="/biometrics/check-ins">{say({ key: "modules.biometrics.checkIns.back" })}</Link>
+      <Link to={CHECK_INS_PATH}>{say({ key: "modules.biometrics.checkIns.back" })}</Link>
     </div>
   );
 }
 
 /**
- * Performs a check-in at `/biometrics/check-ins/:checkIn`: the shared recording form, pre-filled
- * with the check-in's measures. Blank values are not recorded, so a partly filled check-in is one
- * recording of what was filled in; the check-in itself is not part of it.
+ * `/biometrics/check-ins/:checkIn` performs the check-in: it shows the check-ins with the recording
+ * sheet open for it, so the check-in's own address is a link that starts it.
  */
-export function CheckInPage() {
-  const text = useText();
-  const navigate = useNavigate();
+export function OpenCheckIn() {
+  const checkIn = useParams().checkIn ?? "";
   return (
-    <PageLoad query={useCheckInData()}>
-      {(data) => (
-        <WithCheckIn data={data}>
-          {(checkIn) => (
-            <RecordingForm
-              title={checkInName(checkIn, text)}
-              measures={data.measures}
-              initial={knownMembers(checkIn.members, data.measures)}
-              prefs={data.prefs}
-              onRecorded={(_recording, { readings: [first] }) => {
-                void navigate(first ? `/biometrics/${first.measure}` : "/biometrics");
-              }}
-            />
-          )}
-        </WithCheckIn>
-      )}
-    </PageLoad>
+    <Navigate
+      replace
+      to={{ pathname: CHECK_INS_PATH, search: withSheet("", { mode: "checkIn", checkIn }) }}
+    />
   );
 }
 
@@ -103,7 +83,7 @@ export function NewCheckInPage() {
   return (
     <PageLoad query={useCheckInData()}>
       {({ measures }) => (
-        <CheckInEditor measures={measures} onSaved={() => void navigate("/biometrics/check-ins")} />
+        <CheckInEditor measures={measures} onSaved={() => void navigate(CHECK_INS_PATH)} />
       )}
     </PageLoad>
   );
@@ -121,7 +101,7 @@ export function EditCheckInPage() {
               key={checkIn.id}
               checkIn={checkIn}
               measures={data.measures}
-              onSaved={() => void navigate("/biometrics/check-ins")}
+              onSaved={() => void navigate(CHECK_INS_PATH)}
             />
           )}
         </WithCheckIn>

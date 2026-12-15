@@ -119,17 +119,20 @@ export interface Capabilities {
       inputs: string[];
     };
   };
-  /** Create a check-in for the user: a name and the measures it records, in order. It is listed after the user's other check-ins. Idempotent on its id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict, and an id another user's check-in has fails with not_found. Fails with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record, and `too_many` on `id` when the user already has 50 check-ins. */
+  /** Create a check-in for the user: a name, an optional description and the measurements it records, in order. It is listed after the user's other check-ins. Idempotent on its id: a retry with the same input returns the stored check-in (outcome `replayed`), different input under the same id fails with conflict, and an id another user's check-in has fails with not_found. Fails with rule_violation `not_recordable` on `members.<index>` for a measurement the user cannot record, and `too_many` on `id` when the user already has 50 check-ins. */
   "modules.biometrics.createCheckIn": {
     input: {
       id: string;
       name: string;
+      description?: string;
       members: string[];
     };
     output: {
       id: string;
       name: string | null;
       nameKey: string | null;
+      description: string | null;
+      descriptionKey: string | null;
       members: string[];
       version: number;
     };
@@ -186,16 +189,18 @@ export interface Capabilities {
       inputs: string[];
     };
   };
-  /** Create a tracking group for the user: a name and the measures in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome `replayed`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see, and `too_many` on `id` when the user already has 50 tracking groups. */
+  /** Create a tracking group for the user: a name, an optional description and the measurements in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome `replayed`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation `unknown_measure` on `members.<index>` for a measurement the user cannot see, and `too_many` on `id` when the user already has 50 tracking groups. */
   "modules.biometrics.createTrackingGroup": {
     input: {
       id: string;
       name: string;
+      description?: string;
       members: string[];
     };
     output: {
       id: string;
       name: string;
+      description: string | null;
       members: string[];
       version: number;
     };
@@ -245,11 +250,12 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Rename one of the user's check-ins and/or set its members: the measures it records, in order, replacing the ones it had. Fields left out keep their value. Recordings made with it are unchanged. Fails with conflict if expectedVersion is not the check-in's current version, with not_found if there is no such check-in, and with rule_violation `not_recordable` on `members.<index>` for a measure the user cannot record. */
+  /** Rename or describe one of the user's check-ins and/or set its members: the measurements it records, in order, replacing the ones it had. Fields left out keep their value. An empty description removes it; a provided check-in then has none, not its default. Recordings made with it are unchanged. Fails with conflict if expectedVersion is not the check-in's current version, with not_found if there is no such check-in, and with rule_violation `not_recordable` on `members.<index>` for a measurement the user cannot record. */
   "modules.biometrics.editCheckIn": {
     input: {
       id: string;
       name?: string;
+      description?: string;
       members?: string[];
       expectedVersion: number;
     };
@@ -257,6 +263,8 @@ export interface Capabilities {
       id: string;
       name: string | null;
       nameKey: string | null;
+      description: string | null;
+      descriptionKey: string | null;
       members: string[];
       version: number;
     };
@@ -371,22 +379,24 @@ export interface Capabilities {
       }[];
     };
   };
-  /** Rename one of the user's tracking groups and/or set its members: the measures in it, in order, replacing the ones it had. Fields left out keep their value. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation `unknown_measure` on `members.<index>` for a measure the user cannot see. */
+  /** Rename or describe one of the user's tracking groups and/or set its members: the measurements in it, in order, replacing the ones it had. Fields left out keep their value; an empty description removes it. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation `unknown_measure` on `members.<index>` for a measurement the user cannot see. */
   "modules.biometrics.editTrackingGroup": {
     input: {
       id: string;
       name?: string;
+      description?: string;
       members?: string[];
       expectedVersion: number;
     };
     output: {
       id: string;
       name: string;
+      description: string | null;
       members: string[];
       version: number;
     };
   };
-  /** Calculate one of the user's derived measures (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measure's canonical unit, never rounded, with when each input reading was collected; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's time is null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`. */
+  /** Calculate one of the user's derived measurements (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measurement's canonical unit, never rounded, with each input reading's value (in the input's canonical unit) and when it was taken; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's value and time are null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`. */
   "modules.biometrics.getDerivedValue": {
     input: {
       measure: "bmi" | "waist-to-height" | "waist-to-hip";
@@ -401,6 +411,10 @@ export interface Capabilities {
       takenAt: string | null;
       inputs: {
         measure: string;
+        value: {
+          value: number;
+          unit: string;
+        } | null;
         takenAt: string | null;
       }[];
     };
@@ -469,6 +483,8 @@ export interface Capabilities {
         id: string;
         name: string | null;
         nameKey: string | null;
+        description: string | null;
+        descriptionKey: string | null;
         members: string[];
         version: number;
       }[];
@@ -629,6 +645,7 @@ export interface Capabilities {
       items: {
         id: string;
         name: string;
+        description: string | null;
         members: string[];
         version: number;
       }[];
@@ -748,6 +765,8 @@ export interface Capabilities {
         id: string;
         name: string | null;
         nameKey: string | null;
+        description: string | null;
+        descriptionKey: string | null;
         members: string[];
         version: number;
       }[];
@@ -762,6 +781,7 @@ export interface Capabilities {
       items: {
         id: string;
         name: string;
+        description: string | null;
         members: string[];
         version: number;
       }[];

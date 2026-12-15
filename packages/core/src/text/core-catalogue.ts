@@ -1,6 +1,7 @@
 // English is the source of truth for core's UI text and, through `as const`, its key type.
 export const coreCatalogue = {
   "core.actions.cancel": "Cancel",
+  "core.actions.close": "Close",
   "core.actions.discard": "Discard",
   "core.actions.dismiss": "Dismiss",
   "core.actions.reload": "Reload",
@@ -61,8 +62,8 @@ export const coreCatalogue = {
   "core.chart.latest": "Latest",
   "core.chart.goal": "Goal",
   "core.chart.valueOn": "{value} on {date}",
-  "core.chart.notLoggedYet": "Not logged yet",
-  "core.chart.noneInRange": "No readings in the last {range}. Latest: {value} on {date}",
+  "core.chart.notRecordedYet": "Not recorded yet",
+  "core.chart.noneInRange": "No readings in the last {range}. Last: {value} · {date}",
 } as const;
 
 export type CoreCatalogue = typeof coreCatalogue;

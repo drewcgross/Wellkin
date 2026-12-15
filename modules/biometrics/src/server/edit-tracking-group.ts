@@ -6,6 +6,7 @@ import { MemberRule } from "./rules.ts";
 import {
   expectedTrackingGroupVersion,
   TRACKING_GROUP,
+  trackingGroupDescription,
   trackingGroupFrom,
   trackingGroupId,
   trackingGroupMembers,
@@ -18,16 +19,18 @@ export function editTrackingGroup(measures: readonly ConfiguredMeasure[]) {
   return defineCapability({
     id: "modules.biometrics.editTrackingGroup",
     kind: "command",
-    description: `Rename one of the user's tracking groups and/or set its members: the measures in it, in order, replacing the ones it had. Fields left out keep their value. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation \`${MemberRule.UnknownMeasure}\` on \`members.<index>\` for a measure the user cannot see.`,
+    description: `Rename or describe one of the user's tracking groups and/or set its members: the measurements in it, in order, replacing the ones it had. Fields left out keep their value; an empty description removes it. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation \`${MemberRule.UnknownMeasure}\` on \`members.<index>\` for a measurement the user cannot see.`,
     input: z
       .strictObject({
         id: trackingGroupId,
         name: trackingGroupName.optional(),
+        description: trackingGroupDescription.optional(),
         members: trackingGroupMembers.optional(),
         expectedVersion: expectedTrackingGroupVersion,
       })
       .refine(
-        ({ name, members }) => name !== undefined || members !== undefined,
+        ({ name, description, members }) =>
+          name !== undefined || description !== undefined || members !== undefined,
         "Nothing to change",
       ),
     output: trackingGroupOutput,

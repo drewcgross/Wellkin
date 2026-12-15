@@ -100,12 +100,14 @@ const meta = preview.meta({
 const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
 
 async function openEditor(canvas: ReturnType<typeof within>) {
-  await userEvent.click(await canvas.findByRole("button", { name: "Edit" }));
-  return canvas.findByRole("form", { name: "Edit recording" });
+  await userEvent.click(await canvas.findByRole("button", { name: "Correct" }));
+  return canvas.findByRole("form", { name: "Correct recording" });
 }
 
 async function removeReading(form: HTMLElement, measure: string) {
-  await userEvent.click(within(form).getByRole("button", { name: `Remove ${measure}` }));
+  // Every reading's Remove reads the same; the measurement it removes describes it.
+  const remove = within(form).getByRole("button", { name: "Remove reading", description: measure });
+  await userEvent.click(remove);
   const dialog = await within(document.body).findByRole("alertdialog", {
     name: "Remove this reading?",
   });
@@ -134,12 +136,12 @@ export const Correct = meta.story({
     await userEvent.type(within(form).getByRole("textbox", { name: "Note (optional)" }), "!");
     await userEvent.click(within(form).getByRole("button", { name: "Save" }));
 
-    await within(toastRegion()).findByText("Recording updated");
+    await within(toastRegion()).findByText("Recording corrected");
     await expect(api.requests).toEqual([
       { id: weight.id, expectedVersion: 3, value: { value: 80.9, unit: "kg" } },
       { id: RECORDING_ID, expectedVersion: 2, note: "Fasted!" },
     ]);
-    await waitFor(() => expect(canvas.getByRole("button", { name: "Edit" })).toHaveFocus());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Correct" })).toHaveFocus());
   },
 });
 
@@ -204,7 +206,9 @@ export const Conflict = meta.story({
     );
     await userEvent.click(within(region).getByRole("button", { name: "Reload" }));
 
-    await waitFor(() => expect(canvas.queryByRole("form", { name: "Edit recording" })).toBeNull());
+    await waitFor(() =>
+      expect(canvas.queryByRole("form", { name: "Correct recording" })).toBeNull(),
+    );
   },
 });
 
@@ -250,8 +254,8 @@ export const RemoveLastReading = meta.story({
 
     await within(toastRegion()).findByText("Recording removed");
     await expect(
-      await canvas.findByText("Readings you log appear here, grouped as you recorded them."),
+      await canvas.findByText("Readings you record appear here, grouped as you recorded them."),
     ).toBeVisible();
-    await expect(canvas.getByRole("heading", { name: "Recording history" })).toHaveFocus();
+    await expect(canvas.getByRole("heading", { name: "History" })).toHaveFocus();
   },
 });

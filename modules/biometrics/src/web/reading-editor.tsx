@@ -1,9 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import {
-  type DescriptorOf,
   ErrorCode,
-  formatDate,
   instantAt,
   plainDateIn,
   plainTimeIn,
@@ -13,7 +11,6 @@ import {
 } from "@wellkin/core";
 import {
   Button,
-  ConfirmDialog,
   errorToastText,
   type FieldErrors,
   fieldErrorsFromFailure,
@@ -23,7 +20,6 @@ import {
 } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { asAssessed, type Measure, measureName, type Reading } from "./display.ts";
 import {
   checkNote,
@@ -33,8 +29,8 @@ import {
   valueInput,
 } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type ReadingChanges = Omit<
   Capabilities["modules.biometrics.editReading"]["input"],
   "id" | "expectedVersion"
@@ -49,7 +45,6 @@ interface Changes {
   reading?: ReadingChanges;
   recording?: RecordingChanges;
 }
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 
 interface Draft {
   value: string;
@@ -62,10 +57,8 @@ export interface ReadingEditorProps {
   reading: Reading;
   measure: Measure;
   prefs: Prefs;
-  /** The edit is over: cancelled, saved, or the reading reloaded after a conflict. */
+  /** The correction is over: cancelled, saved, or the reading reloaded after a conflict. */
   onClose: () => void;
-  /** The reading was deleted; its row is about to disappear. */
-  onDeleted: () => void;
 }
 
 /**
@@ -73,19 +66,18 @@ export interface ReadingEditorProps {
  * note. The value corrects the reading; the date, time and note correct its recording. Each is
  * saved against the version shown, so a stale edit never overwrites newer data. Only changed fields
  * are sent, so the note or time of a reading now outside the limits can still be edited. Esc
- * cancels. Delete asks first; there is no undo.
+ * cancels.
  */
 export function ReadingEditor({
   reading,
   measure: currentMeasure,
   prefs,
   onClose,
-  onDeleted,
 }: ReadingEditorProps) {
   // A reading under an earlier definition is corrected on the scale it was rated on.
   const measure = asAssessed(currentMeasure, reading);
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const client = useClient();
   const queryClient = useQueryClient();
   const id = useId();
@@ -148,24 +140,6 @@ export function ReadingEditor({
     onError: (error, changes) => reportFailure(error, () => save.mutate(changes)),
   });
 
-  const remove = useMutation({
-    mutationFn: async () => {
-      const result = await client.invoke("modules.biometrics.deleteReading", {
-        id: reading.id,
-        expectedVersion: reading.version,
-      });
-      if (!result.ok) throw new FailedResult(result.error);
-      return result.value;
-    },
-    onSuccess: async () => {
-      toast.success({ key: "modules.biometrics.edit.deleted" } satisfies BiometricsText);
-      onDeleted();
-      await invalidateReadings(queryClient);
-    },
-    onError: (error) => reportFailure(error, () => remove.mutate()),
-  });
-  const busy = save.isPending || remove.isPending;
-
   const submit = () => {
     const checked = checkEdit(draft, initial, { measure, display, timeZone: prefs.timeZone });
     if ("errors" in checked) {
@@ -186,15 +160,13 @@ export function ReadingEditor({
     <form
       noValidate
       aria-labelledby={`${id}-title`}
-      className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-4"
+      className="card flex flex-col gap-4 p-4"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
       onKeyDown={(event) => {
-        // The delete confirm renders in a portal; its own Esc closes only the dialog.
-        const inForm = event.target instanceof Node && event.currentTarget.contains(event.target);
-        if (event.key !== "Escape" || !inForm) return;
+        if (event.key !== "Escape") return;
         event.preventDefault();
         onClose();
       }}
@@ -202,7 +174,7 @@ export function ReadingEditor({
       <h4 id={`${id}-title`} className="sr-only">
         {say({ key: "modules.biometrics.readings.edit" })}
       </h4>
-      <fieldset disabled={busy} className="flex flex-col gap-4">
+      <fieldset disabled={save.isPending} className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start gap-3">
           <FormField
             className="w-40"
@@ -246,25 +218,6 @@ export function ReadingEditor({
           <Button variant="secondary" onClick={onClose}>
             {text({ key: "core.actions.cancel" })}
           </Button>
-          <ConfirmDialog
-            trigger={
-              <Button variant="secondary" className="ml-auto">
-                {say({ key: "modules.biometrics.edit.delete" })}
-              </Button>
-            }
-            title={{ key: "modules.biometrics.edit.deleteTitle" } satisfies BiometricsText}
-            description={
-              {
-                key: "modules.biometrics.edit.deleteDescription",
-                values: {
-                  value: display.format(reading.value),
-                  date: formatDate(new Date(reading.takenAt), prefs.timeZone),
-                },
-              } satisfies BiometricsText
-            }
-            confirmLabel={{ key: "modules.biometrics.edit.delete" } satisfies BiometricsText}
-            onConfirm={() => remove.mutate()}
-          />
         </div>
       </fieldset>
     </form>
@@ -302,7 +255,7 @@ function checkEdit(
     if ("error" in value) errors.value = value.error;
     else changes.reading = { value: { value: value.value, unit: display.unit } };
   }
-  if (draft.date === "") errors.date = { key: "modules.biometrics.quickLog.enterDate" };
+  if (draft.date === "") errors.date = { key: "modules.biometrics.fields.enterDate" };
   if (draft.time === "") errors.time = { key: "modules.biometrics.edit.enterTime" };
   if (draft.date !== "" && draft.time !== "") {
     if (draft.date !== initial.date || draft.time !== initial.time) {

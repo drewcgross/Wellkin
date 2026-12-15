@@ -1,5 +1,4 @@
 import {
-  type DescriptorOf,
   isWholeUnit,
   noteFits,
   type QuantityDisplay,
@@ -8,13 +7,12 @@ import {
   valueViolation,
 } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
-import type { BiometricsMessages } from "../../messages.ts";
 import { type Measure, scaleOf } from "./display.ts";
+import type { BiometricsText } from "./biometrics-text.ts";
 
-// What the Quick log and the inline edit share about a reading's fields: the client-side checks
-// that mirror the server's rules, and the inline copy for each rule the server enforces.
+// What the recording sheet and the inline edit share about a reading's fields: the client-side
+// checks that mirror the server's rules, and the inline copy for each rule the server enforces.
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
 type Display = QuantityDisplay;
 
 /**
@@ -26,8 +24,8 @@ export function limitsText(measure: Measure, display: Display): BiometricsText {
     ? { min: String(display.bounds.min), max: String(display.bounds.max) }
     : { min: display.format(measure.limits.min), max: display.format(measure.limits.max) };
   return isWholeUnit(display.unit)
-    ? { key: "modules.biometrics.quickLog.outsideScale", values }
-    : { key: "modules.biometrics.quickLog.outsideLimits", values };
+    ? { key: "modules.biometrics.fields.outsideScale", values }
+    : { key: "modules.biometrics.fields.outsideLimits", values };
 }
 
 /** The inline copy for each rule the server reports on a reading's value. */
@@ -62,9 +60,9 @@ export function readingRuleMessages(measure: Measure, display: Display): FieldEr
     value: valueRuleMessages(measure, display),
     "readings.0.value": valueRuleMessages(measure, display),
     takenAt: {
-      in_future: { key: "modules.biometrics.quickLog.inFuture" } satisfies BiometricsText,
+      in_future: { key: "modules.biometrics.fields.inFuture" } satisfies BiometricsText,
     },
-    note: { too_long: { key: "modules.biometrics.quickLog.noteTooLong" } satisfies BiometricsText },
+    note: { too_long: { key: "modules.biometrics.fields.noteTooLong" } satisfies BiometricsText },
   };
 }
 
@@ -75,7 +73,7 @@ export function checkValue(
   display: Display,
 ): { value: number } | { error: BiometricsText } {
   const value = typed.trim() === "" ? Number.NaN : Number(typed.trim());
-  if (!Number.isFinite(value)) return { error: { key: "modules.biometrics.quickLog.enterNumber" } };
+  if (!Number.isFinite(value)) return { error: { key: "modules.biometrics.fields.enterNumber" } };
   const limits = {
     min: display.convert(measure.limits.min),
     max: display.convert(measure.limits.max),
@@ -88,7 +86,7 @@ export function checkValue(
 
 /** Why the note typed cannot be sent, if it cannot: the server's rule, checked before a round trip. */
 export function checkNote(typed: string): BiometricsText | undefined {
-  return !noteFits(typed) ? { key: "modules.biometrics.quickLog.noteTooLong" } : undefined;
+  return !noteFits(typed) ? { key: "modules.biometrics.fields.noteTooLong" } : undefined;
 }
 
 /**

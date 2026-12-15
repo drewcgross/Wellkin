@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import {
+  biometricsTab,
+  catalogueOfAll,
+  latestValue,
+  openFilters,
+  recordFromDetail,
+  latestDate,
+} from "./biometrics.ts";
 
 // With no readings of a measure, a user finds it in the catalogue, records it once and sees its
 // value and date, with no onboarding first. Specs share one seeded database, so Nova New starts
@@ -10,36 +18,39 @@ test.describe("start tracking", () => {
   }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Biometrics" }).click();
-    const catalogue = page.getByRole("navigation", { name: "Measures" });
-    const search = catalogue.getByRole("searchbox", { name: "Search measures" });
-    const withReadings = catalogue.getByRole("checkbox", { name: "Only measures with readings" });
+    await biometricsTab(page, "Measurements").click();
+    const catalogue = await catalogueOfAll(page);
+    const search = catalogue.getByRole("searchbox", { name: "Find a measurement" });
+    const recorded = catalogue.getByRole("button", { name: "Recorded" });
     const forearm = catalogue.getByRole("link", { name: /^Forearm/ });
 
     // Search matches descriptions: every circumference, forearm among them.
     await search.fill("circumference");
+    await openFilters(catalogue);
     await catalogue.getByRole("combobox", { name: "Category" }).selectOption("Body circumference");
-    await expect(catalogue.getByRole("status")).toHaveText("8 measures");
-    await withReadings.check();
+    await expect(catalogue.getByRole("status")).toHaveText("8 measurements");
+    await recorded.click();
     await expect(forearm).toHaveCount(0);
     await expectNoAxeViolations(page);
     await catalogue.getByRole("button", { name: "Clear search and filters" }).click();
 
+    // Among recorded measures, forearm is not found; the catalogue offers to search them all.
     await search.fill("forearm");
+    await expect(catalogue.getByText("None of your recorded measurements match.")).toBeVisible();
+    await catalogue.getByRole("button", { name: "Search all measurements" }).click();
     await forearm.click();
     const detail = page.getByRole("region", { name: "Forearm" });
     await expect(detail.getByText("The circumference of your forearm.")).toBeVisible();
     await expect(detail.getByText("No readings yet")).toBeVisible();
 
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Forearm" }).fill("28.5");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await recordFromDetail(page, "Forearm", "28.5");
 
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
-    await expect(detail.getByText("28.5 cm", { exact: true }).first()).toBeVisible();
-    await expect(detail.getByText(/^Latest, \w{3} \d{1,2}, \d{4}$/)).toBeVisible();
-    // The catalogue now lists it as recorded, with the same value and date.
-    await withReadings.check();
-    await expect(forearm).toContainText(/28\.5 cm · \w{3} \d{1,2}, \d{4}/);
+    await expect(latestValue(detail)).toHaveText("28.5 cm");
+    // Taken today, so in the current year: its date is written without one.
+    await expect(latestDate(detail)).toHaveText(/^\w{3} \d{1,2}$/);
+    // The catalogue now lists it as recorded, with the same value.
+    await recorded.click();
+    await expect(forearm).toHaveText("Forearm28.5 cm");
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
     ).toHaveCSS("opacity", "1");

@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import {
+  biometricsTab,
+  latestValue,
+  openMeasure,
+  recordFromDetail,
+  latestDate,
+} from "./biometrics.ts";
 
 test.describe("unit system change", () => {
   test("switching to imperial re-renders the latest value and the chart summary", async ({
@@ -14,17 +21,21 @@ test.describe("unit system change", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
+    await biometricsTab(page, "Measurements").click();
+    await openMeasure(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });
     // Sparse's seeded readings sit long before today (the E2E anchor is fixed), so the reading
     // logged here is the only one in the last 3 months.
-    await expect(detail.getByText(/^Latest, /)).toBeVisible();
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Weight" }).fill("81.6");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await expect(latestDate(detail)).toBeVisible();
+    await recordFromDetail(page, "Weight", "81.6");
 
-    const chart = detail.getByRole("region", { name: "Over time" });
-    await expect(chart.getByText(/^1 reading in the last 3 months, /)).toBeVisible();
-    await expect(chart.getByRole("definition").first()).toHaveText(/^81\.6 kg on /);
+    const chart = detail.getByRole("region", { name: "Weight over time" });
+    // The one reading in range is its first, lowest and highest.
+    await expect(chart.getByRole("definition")).toHaveText([
+      /^81\.6 kg on /,
+      /^81\.6 kg on /,
+      /^81\.6 kg on /,
+    ]);
     // The success toast fades in; check contrast once it has settled.
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
@@ -39,8 +50,10 @@ test.describe("unit system change", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
+    await biometricsTab(page, "Measurements").click();
+    await openMeasure(page, "Weight");
     // The latest value and the readings list.
-    await expect(detail.getByText("179.9 lb", { exact: true })).toHaveCount(2);
+    await expect(latestValue(detail)).toHaveText("179.9 lb");
     await expect(chart.getByRole("definition").first()).toHaveText(/^179\.9 lb on /);
     await expectNoAxeViolations(page);
   });

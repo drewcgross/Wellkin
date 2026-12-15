@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import {
-  type DescriptorOf,
   ErrorCode,
   instantAt,
   plainDateIn,
@@ -21,16 +20,14 @@ import {
 } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import type { BiometricsMessages } from "../../messages.ts";
 import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type Measure, measureName } from "./display.ts";
 import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
 import { RemoveReading } from "./remove-reading.tsx";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
 type RecordingChanges = Omit<
   Capabilities["modules.biometrics.editRecording"]["input"],
   "id" | "expectedVersion"
@@ -74,7 +71,7 @@ export function RecordingEditor({
   onDeleted,
 }: RecordingEditorProps) {
   const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const client = useClient();
   const queryClient = useQueryClient();
   const id = useId();
@@ -109,7 +106,7 @@ export function RecordingEditor({
       }
     },
     onSuccess: async () => {
-      toast.success({ key: "modules.biometrics.recordings.saved" } satisfies BiometricsText);
+      toast.success({ key: "modules.biometrics.recordings.corrected" } satisfies BiometricsText);
       onClose();
       await invalidateReadings(queryClient);
     },
@@ -168,7 +165,7 @@ export function RecordingEditor({
     <form
       noValidate
       aria-labelledby={`${id}-title`}
-      className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-4"
+      className="card flex flex-col gap-4 p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -182,7 +179,7 @@ export function RecordingEditor({
       }}
     >
       <h3 id={`${id}-title`} className="sr-only">
-        {say({ key: "modules.biometrics.recordings.edit" })}
+        {say({ key: "modules.biometrics.recordings.correct" })}
       </h3>
       <fieldset disabled={save.isPending} className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start gap-3">
@@ -268,8 +265,8 @@ class PartFailed extends Error {
 
 /** The inline copy for each rule the server reports on a recording's fields. */
 const RECORDING_RULES: FieldErrorMessages = {
-  takenAt: { in_future: { key: "modules.biometrics.quickLog.inFuture" } satisfies BiometricsText },
-  note: { too_long: { key: "modules.biometrics.quickLog.noteTooLong" } satisfies BiometricsText },
+  takenAt: { in_future: { key: "modules.biometrics.fields.inFuture" } satisfies BiometricsText },
+  note: { too_long: { key: "modules.biometrics.fields.noteTooLong" } satisfies BiometricsText },
 };
 
 /** The form as it opens: the recording as the user sees it, in their unit and timezone. */
@@ -321,7 +318,7 @@ function checkEdit(
     }
   }
   const corrected: RecordingChanges = {};
-  if (draft.date === "") errors.date = { key: "modules.biometrics.quickLog.enterDate" };
+  if (draft.date === "") errors.date = { key: "modules.biometrics.fields.enterDate" };
   if (draft.time === "") errors.time = { key: "modules.biometrics.edit.enterTime" };
   if (draft.date !== "" && draft.time !== "") {
     if (draft.date !== initial.date || draft.time !== initial.time) {

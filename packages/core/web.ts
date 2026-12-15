@@ -1,7 +1,11 @@
 // Public entrypoint of @wellkin/core/web: shared UI primitives for the SPA and module /web
 // packages. Everything under src/ is internal.
+export { ActionMenu } from "./src/web/action-menu/action-menu.tsx";
+export type { ActionMenuItem, ActionMenuProps } from "./src/web/action-menu/action-menu.tsx";
 export { Button } from "./src/web/button/button.tsx";
 export type { ButtonProps } from "./src/web/button/button.tsx";
+export { ButtonLink } from "./src/web/button/button-link.tsx";
+export type { ButtonLinkProps } from "./src/web/button/button-link.tsx";
 export { ClockProvider, useClock } from "./src/web/clock/clock.tsx";
 export { ConfirmDialog } from "./src/web/confirm-dialog/confirm-dialog.tsx";
 export type { ConfirmDialogProps } from "./src/web/confirm-dialog/confirm-dialog.tsx";
@@ -18,8 +22,19 @@ export { DashboardCardEmpty, DashboardCardFrame } from "./src/web/dashboard/dash
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
 export { FormField } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
+export { ModuleHeader } from "./src/web/module-header/module-header.tsx";
+export type { ModuleHeaderProps } from "./src/web/module-header/module-header.tsx";
+export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";
+export type { ModuleTab, ModuleTabsProps } from "./src/web/module-tabs/module-tabs.tsx";
+export { PillToggle } from "./src/web/pill-toggle/pill-toggle.tsx";
+export type { PillOption, PillToggleProps } from "./src/web/pill-toggle/pill-toggle.tsx";
 export { PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
+export { Select } from "./src/web/select/select.tsx";
+export { Sheet } from "./src/web/sheet/sheet.tsx";
+export type { SheetProps } from "./src/web/sheet/sheet.tsx";
+export { TextLink } from "./src/web/link/text-link.tsx";
+export type { TextLinkProps } from "./src/web/link/text-link.tsx";
 export { TextProvider, useText } from "./src/web/text/text.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
@@ -35,7 +50,8 @@ export { ChartNoneInRange, ChartSummary } from "./src/web/chart/chart-summary.ts
 export type { ChartNoneInRangeProps, ChartSummaryProps } from "./src/web/chart/chart-summary.tsx";
 export { RangePicker } from "./src/web/chart/range-picker.tsx";
 export type { RangePickerProps } from "./src/web/chart/range-picker.tsx";
-export type { ChartPoint, ChartScale } from "./src/web/chart/series.ts";
+export type { ChartPoint, ChartScale, PlotPoint } from "./src/web/chart/series.ts";
+export { plotPoints, seriesFacts } from "./src/web/chart/series.ts";
 export { Sparkline } from "./src/web/chart/sparkline.tsx";
 export type { SparklineProps } from "./src/web/chart/sparkline.tsx";
 export { TimeSeriesChart } from "./src/web/chart/time-series-chart.tsx";

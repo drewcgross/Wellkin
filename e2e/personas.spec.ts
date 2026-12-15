@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab, openMeasure, readingRows, latestDate } from "./biometrics.ts";
 
 // Each seeded persona's data loads: Home greets them and Biometrics shows their latest weight.
 const personas = [
@@ -25,14 +26,16 @@ test.describe("the dashboard loads for each persona", () => {
       await expectNoAxeViolations(page);
 
       await page.getByRole("link", { name: "Biometrics" }).click();
+      await biometricsTab(page, "Measurements").click();
+      await openMeasure(page, "Weight");
       const detail = page.getByRole("region", { name: "Weight" });
-      await expect(detail.getByRole("form", { name: "Quick log" })).toBeVisible();
+      await expect(detail.getByRole("link", { name: "Record reading" })).toBeVisible();
       // Other journeys log readings as New, so its seeded emptiness is not asserted here.
       if (weight !== null) {
-        await expect(detail.getByText(/^Latest, /)).toBeVisible();
+        await expect(latestDate(detail)).toBeVisible();
         await expect(detail.getByText(weight).first()).toBeVisible();
         await expect(
-          detail.getByRole("region", { name: "Readings" }).getByRole("listitem").first(),
+          readingRows(detail.getByRole("region", { name: "Readings" })).first(),
         ).toBeVisible();
       }
       await expectNoAxeViolations(page);
@@ -64,4 +67,36 @@ test("Long history's goals show as active and past, met and past their deadline"
   await expect(rows.nth(1)).toContainText("Not met before closing");
   await expect(rows.nth(2)).toContainText(/First met .*Got there and kept it off\./);
   await expectNoAxeViolations(page);
+});
+
+test("Long history's weight shows its recent readings, then pages through the rest in place", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^DEV · / }).click();
+  await page
+    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("button", { name: /Lena Long/ })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena Long" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Biometrics" }).click();
+  await biometricsTab(page, "Measurements").click();
+  await openMeasure(page, "Weight");
+  const detail = page.getByRole("region", { name: "Weight" });
+  // The chart is captioned with the span it covers and how many readings that is.
+  const chart = detail.getByRole("region", { name: "Weight over time" });
+  // All, as the seeded history may end before the default range.
+  await chart.getByRole("button", { name: "All" }).click();
+  await expect(chart.getByText(/ · \d+ readings$/)).toBeVisible();
+  await expect(chart.getByRole("term")).toHaveText(["First", "Lowest", "Highest"]);
+  const readings = detail.getByRole("region", { name: "Readings" });
+  await expect(readingRows(readings)).toHaveCount(5);
+  await expectNoAxeViolations(page);
+
+  await readings.getByRole("button", { name: "View all" }).click();
+  await expect(readingRows(readings).nth(5)).toBeVisible();
+  const shown = await readingRows(readings).count();
+  await readings.getByRole("button", { name: "Show earlier readings" }).click();
+  await expect.poll(() => readingRows(readings).count()).toBeGreaterThan(shown);
 });

@@ -1,23 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import {
+  biometricsTab,
+  catalogueOfAll,
+  latestValue,
+  recordFromDetail,
+  latestDate,
+} from "./biometrics.ts";
 
 // The measures the expanded catalogue adds are recorded, charted, shown in the user's unit system
 // and offered in Goals like the original three.
 test.describe("expanded standard catalogue", () => {
   test("blood pressure is two measures, each recorded and charted on its own", async ({ page }) => {
-    await page.goto("/biometrics/systolic-blood-pressure");
-    const measures = page.getByRole("navigation", { name: "Measures" });
+    await page.goto("/biometrics/measures/systolic-blood-pressure");
+    const measures = await catalogueOfAll(page);
     await expect(measures.getByRole("link", { name: /^Diastolic blood pressure/ })).toBeVisible();
 
     const detail = page.getByRole("region", { name: "Systolic blood pressure" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Systolic blood pressure" }).fill("118");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await recordFromDetail(page, "Systolic blood pressure", "118");
 
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
-    await expect(detail.getByText("118 mmHg", { exact: true })).toHaveCount(2);
-    const chart = detail.getByRole("region", { name: "Over time" });
+    await expect(latestValue(detail)).toHaveText("118 mmHg");
+    const chart = detail.getByRole("region", { name: "Systolic blood pressure over time" });
     await expect(chart.getByRole("definition").first()).toHaveText(/^118 mmHg on /);
     await expect(
       page.getByRole("region", { name: /Notifications/ }).getByRole("listitem"),
@@ -42,19 +46,17 @@ test.describe("expanded standard catalogue", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
+    await biometricsTab(page, "Measurements").click();
     await page
-      .getByRole("navigation", { name: "Measures" })
+      .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Body temperature/ })
       .click();
     const detail = page.getByRole("region", { name: "Body temperature" });
     // Seeded: the fever's last reading, entered as 98.7 °F.
-    await expect(detail.getByText(/^Latest, /)).toBeVisible();
-    const form = detail.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Body temperature" }).fill("99.1");
-    await form.getByRole("button", { name: "Log reading" }).click();
+    await expect(latestDate(detail)).toBeVisible();
+    await recordFromDetail(page, "Body temperature", "99.1");
 
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
-    await expect(detail.getByText("99.1°F", { exact: true })).toHaveCount(2);
+    await expect(latestValue(detail)).toHaveText("99.1°F");
     await expectNoAxeViolations(page);
   });
 

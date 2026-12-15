@@ -3,7 +3,9 @@ import { assertVersion, type CapabilityContext, staleVersion } from "@wellkin/co
 import { and, eq, isNull, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
+import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
 import { assertMembers } from "./members.ts";
+import { sameMembers } from "./replay.ts";
 import { type MemberRule, tooMany } from "./rules.ts";
 import type { checkIn, trackingGroup } from "./schema.ts";
 
@@ -27,6 +29,36 @@ export const setName = z
   .min(1)
   .max(100)
   .meta({ description: "1 to 100 characters; trimmed." });
+
+export const setDescription = z
+  .string()
+  .trim()
+  .max(GROUP_DESCRIPTION_MAX_LENGTH)
+  .meta({
+    description: `What it is for, in a few words. Up to ${GROUP_DESCRIPTION_MAX_LENGTH} characters; trimmed; empty for none.`,
+  });
+
+/** A stored description as output: null when it has none. */
+export const descriptionOf = (stored: string | null): string | null =>
+  stored === null || stored === "" ? null : stored;
+
+/** What a create sends for a set: its description is left out when the user gave none. */
+export interface CreatedSet {
+  name: string;
+  description: string | undefined;
+  members: readonly string[];
+}
+
+/**
+ * Whether `row` still holds what a create sent: unchanged since, with the same name, description
+ * and members. A description left out and one sent empty both mean none, so either replays.
+ */
+export const holdsCreated = (row: AnyRow, sent: CreatedSet) =>
+  row.deletedAt === null &&
+  row.version === 1 &&
+  row.name === sent.name &&
+  descriptionOf(row.description) === descriptionOf(sent.description ?? null) &&
+  sameMembers(row.members, sent.members);
 
 /** A set's members: measure ids in the user's order, each once. */
 export const setMembers = (description: string) =>
@@ -58,12 +90,13 @@ async function findOwn(
 interface EditInput {
   id: string;
   name?: string | undefined;
+  description?: string | undefined;
   members?: string[] | undefined;
   expectedVersion: number;
 }
 
 /**
- * Renames the user's set `id` and/or sets its members, which must keep `rule`, as its next
+ * Renames or describes the user's set `id` and/or sets its members, which must keep `rule`, as its next
  * version. Fields left out keep their value.
  */
 export async function editSet(
@@ -83,13 +116,14 @@ export async function editSet(
 export async function editSet(
   ctx: CapabilityContext<"user">,
   kind: SetKind<SetTable>,
-  { id, name, members, expectedVersion }: EditInput,
+  { id, name, description, members, expectedVersion }: EditInput,
   catalogue: readonly ConfiguredMeasure[],
   rule: MemberRule,
 ): Promise<AnyRow> {
   const row = await findOwn(ctx, kind, id, expectedVersion);
   const changes: SetChanges = {};
   if (name !== undefined) changes.name = name;
+  if (description !== undefined) changes.description = description;
   if (members !== undefined) {
     await assertMembers(ctx, catalogue, members, rule);
     changes.members = members;
@@ -109,7 +143,12 @@ export async function deleteSet(
   return { id: deleted.id, version: deleted.version };
 }
 
-type SetChanges = Partial<{ name: string; members: string[]; deletedAt: Date }>;
+type SetChanges = Partial<{
+  name: string;
+  description: string;
+  members: string[];
+  deletedAt: Date;
+}>;
 
 /**
  * Writes `changes` to `row` as its next version, stamped now. Guarded on the version, so a

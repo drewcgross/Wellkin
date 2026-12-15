@@ -1,7 +1,9 @@
-import { Dimension, type Quantity, type UnitOf } from "@wellkin/core";
+import { Dimension, type Quantity, type UnitOf, type ValueUnit } from "@wellkin/core";
 import type { BiometricsMessages } from "../messages.ts";
 import {
+  catalogueUnit,
   type Limits,
+  MEASURES,
   MeasureCategory,
   type MeasureDescription,
   type MeasureId,
@@ -206,13 +208,53 @@ export function derivedValueAt(
   readingsByInput: ReadonlyMap<string, readonly InputReading[]>,
   time?: Date,
 ): DerivedValue | undefined {
-  const latest = measure.inputs.map((input) =>
+  return valueOf(measure, latestAt(measure, readingsByInput, time));
+}
+
+/** An input of a derived value: its latest reading's value and time, or null for both. */
+export interface DerivedInput {
+  measure: MeasureId;
+  /** In the input's canonical unit. */
+  value: { value: number; unit: ValueUnit } | null;
+  takenAt: Date | null;
+}
+
+/**
+ * Each of `measure`'s inputs, in order, with its latest reading at or before `time` (or its latest),
+ * however old: what a derived value at that time is calculated from.
+ */
+export function derivedInputsAt(
+  measure: AnyDerivedMeasure,
+  readingsByInput: ReadonlyMap<string, readonly InputReading[]>,
+  time?: Date,
+): DerivedInput[] {
+  const latest = latestAt(measure, readingsByInput, time);
+  return measure.inputs.map((input, index) => {
+    const reading = latest[index];
+    return {
+      measure: input,
+      value: reading ? { value: reading.value, unit: inputUnit(input) } : null,
+      takenAt: reading?.takenAt ?? null,
+    };
+  });
+}
+
+const latestAt = (
+  measure: AnyDerivedMeasure,
+  readingsByInput: ReadonlyMap<string, readonly InputReading[]>,
+  time: Date | undefined,
+) =>
+  measure.inputs.map((input) =>
     (readingsByInput.get(input) ?? [])
       .filter(({ takenAt }) => time === undefined || takenAt.getTime() <= time.getTime())
       .toSorted(byTime)
       .at(-1),
   );
-  return valueOf(measure, latest);
+
+function inputUnit(input: MeasureId): ValueUnit {
+  const entry = MEASURES.find(({ id }) => id === input);
+  if (!entry) throw new Error(`A derived measurement's input ${input} is not in the catalogue`);
+  return catalogueUnit(entry);
 }
 
 /**

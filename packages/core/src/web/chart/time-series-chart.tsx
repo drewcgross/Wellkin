@@ -1,7 +1,8 @@
 import {
+  Area,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -10,9 +11,10 @@ import {
 } from "recharts";
 import { scaleAxis, timeDomain, valueAxis } from "../../chart/axis.ts";
 import { LOCALE } from "../../text/locale.ts";
-import { formatDate, formatTime } from "../../time/zoned.ts";
+import { formatDateAsOf, formatTime } from "../../time/zoned.ts";
 import { type Quantity, convertDifference, convertQuantity } from "../../units/convert.ts";
-import { formatQuantity } from "../../units/format.ts";
+import { formatQuantity, quantityParts } from "../../units/format.ts";
+import { useClock } from "../clock/clock.tsx";
 import { type ChartPoint, type ChartScale, type PlotPoint, plotPoints } from "./series.ts";
 
 /** Above this many visible points the line carries no dots (spec #21 "Charting"). */
@@ -41,7 +43,7 @@ export interface ChartGoal {
 
 /**
  * Core's time-series chart: raw points on a time-proportional x-axis joined by one continuous
- * line, a y-axis that is never zero-based (a bounded scale's is fixed to its bounds, each end
+ * line over a soft fill, the latest point solid and the rest open, a y-axis that is never zero-based (a bounded scale's is fixed to its bounds, each end
  * labelled with what it means), and a tooltip. The SVG is hidden from assistive
  * technology: `ChartSummary` is its text alternative and points are not focusable.
  */
@@ -71,14 +73,15 @@ export function TimeSeriesChart({
     { length: X_TICKS + 1 },
     (_, index) => x[0] + ((x[1] - x[0]) * index) / X_TICKS,
   );
-  const format = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
+  // The headline names the unit; the ticks are bare numbers.
+  const tick = (value: number) => quantityParts({ value, unit: scale.unit }, scale.step).number;
   const shortDate = new Intl.DateTimeFormat(LOCALE, { timeZone, month: "short", day: "numeric" });
   const dotted = data.length <= MAX_DOTTED_POINTS;
 
   return (
-    <div aria-hidden="true" className="text-text-muted h-64 w-full text-xs">
+    <div aria-hidden="true" className="text-text-muted h-48 w-full text-xs">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} accessibilityLayer={false} margin={{ top: 8, right: 16 }}>
+        <ComposedChart data={data} accessibilityLayer={false} margin={{ top: 8, right: 16 }}>
           <CartesianGrid stroke="var(--wk-chart-grid)" vertical={false} />
           <XAxis
             dataKey="time"
@@ -87,6 +90,7 @@ export function TimeSeriesChart({
             domain={x}
             ticks={xTicks}
             tickFormatter={(time: number) => shortDate.format(time)}
+            tickLine={false}
             stroke="var(--wk-border-strong)"
             tick={{ fill: "var(--wk-text-muted)" }}
           />
@@ -96,8 +100,10 @@ export function TimeSeriesChart({
             domain={y.domain}
             ticks={y.ticks}
             allowDataOverflow
-            tickFormatter={format}
+            tickFormatter={tick}
             width={72}
+            axisLine={false}
+            tickLine={false}
             stroke="var(--wk-border-strong)"
             tick={{ fill: "var(--wk-text-muted)" }}
           />
@@ -160,18 +166,51 @@ export function TimeSeriesChart({
               }}
             />
           )}
+          {/* The fill runs down to the foot of the y-axis, which is never zero. */}
+          <Area
+            dataKey="value"
+            type="linear"
+            stroke="none"
+            fill="var(--wk-accent-surface)"
+            fillOpacity={1}
+            activeDot={false}
+            isAnimationActive={false}
+          />
           <Line
             dataKey="value"
             type="linear"
             stroke="var(--wk-chart-series)"
             strokeWidth={2}
-            dot={dotted ? { r: 3, fill: "var(--wk-chart-series)" } : false}
+            dot={dotted ? <SeriesDot latest={data.length - 1} /> : false}
             activeDot={{ r: 5 }}
             isAnimationActive={false}
           />
-        </LineChart>
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
+  );
+}
+
+interface SeriesDotProps {
+  /** The latest point's index: its dot is solid, the rest open. */
+  latest: number;
+  /** Set by Recharts for each point. */
+  cx?: number;
+  cy?: number;
+  index?: number;
+}
+
+/** A point's dot: open, but solid for the latest point, so the line ends on the newest reading. */
+function SeriesDot({ latest, cx, cy, index }: SeriesDotProps) {
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={3.5}
+      strokeWidth={2}
+      stroke="var(--wk-chart-series)"
+      fill={index === latest ? "var(--wk-chart-series)" : "var(--wk-surface)"}
+    />
   );
 }
 
@@ -186,6 +225,7 @@ interface PointTooltipProps {
 
 /** Value and date; the time only when the day has more than one reading. No note. */
 function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipProps) {
+  const now = useClock().now();
   const point = active ? points.find(({ time }) => time === label) : undefined;
   if (!point) return null;
   const value = formatQuantity({ value: point.value, unit: scale.unit }, scale.step);
@@ -194,7 +234,7 @@ function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipPr
     <div className="border-border-strong bg-surface text-text rounded-md border px-3 py-2 text-sm">
       <p className="font-bold tabular-nums">{value}</p>
       <p>
-        {formatDate(takenAt, timeZone)}
+        {formatDateAsOf(takenAt, timeZone, now)}
         {point.sharesDay && (
           <>
             {", "}

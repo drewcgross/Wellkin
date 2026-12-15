@@ -1,21 +1,13 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { ChevronLeft } from "lucide-react";
-import { Link } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
+import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import type { Measure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingHistory } from "./recording-history.tsx";
 
-type BiometricsText = DescriptorOf<BiometricsMessages>;
-
-/** Recording history at `/biometrics/recordings`. */
+/** The History tab at `/biometrics/recordings`: the recording history. */
 export function RecordingsPage() {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
   const client = useClient();
   const page = useQueries({
     queries: [measuresQuery(client), prefsQuery(client)],
@@ -38,12 +30,7 @@ export function RecordingsPage() {
   return (
     <PageLoad query={page}>
       {({ measures, prefs }) => (
-        <div className="flex max-w-3xl flex-col gap-6">
-          <Link to="/biometrics" className="inline-flex min-h-11 items-center gap-1 self-start">
-            <ChevronLeft aria-hidden className="size-5" />
-            {say({ key: "modules.biometrics.name" })}
-          </Link>
-          <h1 className="text-3xl">{say({ key: "modules.biometrics.recordings.title" })}</h1>
+        <div className="flex flex-col gap-6">
           <RecordingHistory measures={measures} prefs={prefs} />
         </div>
       )}

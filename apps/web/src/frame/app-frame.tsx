@@ -61,7 +61,7 @@ export function AppFrame() {
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={text({ key: "core.frame.navigation" })}
-          className="border-border bg-surface w-20 shrink-0 overflow-y-auto border-r py-2"
+          className="border-border bg-surface w-24 shrink-0 overflow-y-auto border-r py-2"
         >
           <ul className="flex flex-col gap-1 px-1">
             {RAIL.map(({ to, icon: Icon, label, end }) => (
@@ -76,7 +76,7 @@ export function AppFrame() {
                   {({ isActive }) => (
                     <>
                       <Icon aria-hidden size={24} />
-                      <span className={`text-xs wrap-anywhere ${isActive ? "font-bold" : ""}`}>
+                      <span className={`text-xs wrap-break-word ${isActive ? "font-bold" : ""}`}>
                         {text({ key: label })}
                       </span>
                     </>
@@ -88,7 +88,7 @@ export function AppFrame() {
         </nav>
         {/* tabIndex lets the skip link land here and keyboard users scroll it. */}
         <main id="main" ref={main} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto">
-          <div className="max-w-360 p-8">
+          <div className="max-w-360 p-4 sm:p-8">
             <Outlet />
           </div>
         </main>

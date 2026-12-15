@@ -1,7 +1,7 @@
 import type { UnitSystem } from "../user/user.ts";
 import { convertQuantity, type Quantity } from "./convert.ts";
 import type { Dimension, Unit } from "./dimension.ts";
-import { displayUnit, formatQuantity, unitSymbol } from "./format.ts";
+import { displayUnit, formatQuantity, quantityParts, unitSymbol } from "./format.ts";
 import { type ScaleBounds, scaleBoundsOf, scaleUnit, type ValueUnit } from "./scale.ts";
 
 /**
@@ -28,6 +28,8 @@ export function quantityDisplay(spec: DisplaySpec, unitSystem: UnitSystem) {
     convert: (quantity: Quantity) => convertQuantity(quantity, unit).value,
     /** A canonical-unit quantity from the API, for display in the user's unit. */
     format: (quantity: Quantity) => formatQuantity(convertQuantity(quantity, unit), step),
+    /** As `format`, split into the number and the unit, to set them apart. */
+    parts: (quantity: Quantity) => quantityParts(convertQuantity(quantity, unit), step),
   };
 }
 export type QuantityDisplay = ReturnType<typeof quantityDisplay>;

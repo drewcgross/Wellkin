@@ -3,13 +3,14 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, fixedClock } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
-import { OverTime } from "./over-time.tsx";
-import { ReadingsByDay } from "./readings-by-day.tsx";
+import { RecordedSummary } from "./measure-summary.tsx";
+import { ReadingsTable } from "./readings-table.tsx";
 
 // A custom scale whose bounds changed from 0–5 to 0–10 (spec #51, ADR 0007): the chart shows only
 // readings under the current definition and says earlier ones exist; the readings list labels
@@ -41,8 +42,8 @@ function Detail() {
         <ClockProvider clock={clock}>
           <TextProvider render={renderText}>
             <div className="flex flex-col gap-6">
-              <OverTime measure={SHOULDER} prefs={prefs} />
-              <ReadingsByDay measure={SHOULDER} prefs={prefs} />
+              <RecordedSummary measure={SHOULDER} prefs={prefs} />
+              <ReadingsTable measure={SHOULDER} prefs={prefs} />
             </div>
           </TextProvider>
         </ClockProvider>
@@ -71,25 +72,56 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas }) => {
-    const chart = await canvas.findByRole("region", { name: "Over time" });
+    const chart = await canvas.findByRole("region", { name: "Shoulder discomfort over time" });
     await expect(
-      await within(chart).findByText(/Readings from before this measure's definition changed/),
+      await within(chart).findByText(/Readings from before this measurement's definition changed/),
     ).toBeVisible();
 
     const readings = await canvas.findByRole("region", { name: "Readings" });
     const label = await within(readings).findByText("Earlier scale, 0 to 5");
     await expect(label).toBeVisible();
     await expect(within(readings).getAllByText(/Earlier scale/)).toHaveLength(1);
+    // Each value reads "N / max" on the scale it was rated on, read aloud "N out of max".
+    const values = within(readings)
+      .getAllByRole("cell")
+      .filter((_, index) => index % 4 === 2);
+    await expect(values.map((cell) => readAloud(cell))).toEqual([
+      "6 out of 10",
+      "7 out of 10",
+      expect.stringMatching(/^4 out of 5\s*Earlier scale, 0 to 5$/),
+    ]);
+    await expect(within(values[2] ?? readings).getByText("4 / 5")).toBeVisible();
+    await expect(
+      within(readings).getByRole("button", { name: "Actions for 6 out of 10 on Feb 28" }),
+    ).toBeVisible();
 
     // An earlier reading is corrected on the scale it was rated on.
-    const button = label.closest("button");
-    if (!button) throw new Error("The earlier reading opens its editor");
-    await userEvent.click(button);
+    const row = label.closest("tr");
+    if (!row) throw new Error("The earlier reading has a row");
+    await userEvent.click(within(row).getByRole("button", { name: /^Actions for / }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Correct" }));
     const value = await within(readings).findByRole("textbox", { name: "Shoulder discomfort" });
     await expect(value).toHaveValue("4");
     await userEvent.clear(value);
     await userEvent.type(value, "7");
     await userEvent.click(within(readings).getByRole("button", { name: "Save" }));
     await expect(value).toHaveAccessibleDescription(/whole number from 0 to 5/);
+  },
+});
+
+// Remove names the reading as a screen reader should hear it: "4 out of 5", never "slash".
+export const RemoveDescription = meta.story({
+  play: async ({ canvas }) => {
+    const readings = await canvas.findByRole("region", { name: "Readings" });
+    await userEvent.click(
+      await within(readings).findByRole("button", { name: "Actions for 4 out of 5 on Feb 10" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Remove this reading?" });
+    await expect(dialog).toHaveAccessibleDescription(
+      "4 out of 5 on Feb 10 is removed. This can't be undone.",
+    );
+    await expect(within(dialog).getByText(/^4 \/ 5 on Feb 10 is removed/)).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   },
 });

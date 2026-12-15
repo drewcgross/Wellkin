@@ -97,3 +97,17 @@ export function definitionLabel(
       }
     : { key: "modules.biometrics.definition.earlier" };
 }
+
+/**
+ * A check-in's or tracking group's measures by name, in its order. A member the catalogue no
+ * longer has is left out.
+ */
+export const namedMembers = (
+  ids: readonly string[],
+  measures: readonly Measure[],
+  text: (descriptor: TextDescriptor) => string,
+): { id: string; name: string }[] =>
+  ids.flatMap((id) => {
+    const measure = measures.find((known) => known.id === id);
+    return measure ? [{ id, name: text(measureName(measure)) }] : [];
+  });

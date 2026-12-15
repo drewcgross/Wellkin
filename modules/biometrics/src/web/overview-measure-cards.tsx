@@ -1,0 +1,76 @@
+import { useQueries } from "@tanstack/react-query";
+import { useClient } from "@wellkin/client";
+import { TextLink } from "@wellkin/core/web";
+import { useId } from "react";
+import { derivedValueQuery } from "./derived-value.tsx";
+import { isDerived, isRecorded, type Measure } from "./display.ts";
+import { type CardLatest, MeasureCard } from "./measure-card.tsx";
+import { measureCards } from "./measure-cards.ts";
+import { MEASURES_PATH } from "./paths.ts";
+import { latestReadingQuery } from "./readings-query.ts";
+import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
+
+interface MeasureCardsProps {
+  measures: readonly Measure[];
+  prefs: Prefs;
+}
+
+/**
+ * Cards for the measures the user has recorded, newest reading first and capped (`measureCards`),
+ * with View all under them leading to Measures. Nothing shows until every latest value has loaded,
+ * so cards never reorder as they arrive, and nothing at all before the first reading. A failed read
+ * leaves its measure's card out; it is retried on the next refetch.
+ */
+export function OverviewMeasureCards({ measures, prefs }: MeasureCardsProps) {
+  const say = useBiometricsText();
+  const titleId = useId();
+  const client = useClient();
+  const withReadings = measures.filter(({ hasReadings }) => hasReadings);
+  const recorded = withReadings.filter(isRecorded);
+  const derived = withReadings.filter(isDerived);
+  const readings = useQueries({
+    queries: recorded.map((measure) => latestReadingQuery(client, measure.id)),
+  });
+  const values = useQueries({
+    queries: derived.map((measure) => derivedValueQuery(client, measure.id)),
+  });
+  if ([...readings, ...values].some(({ isPending }) => isPending)) return null;
+
+  const latests = new Map<string, CardLatest>();
+  const latestAt = new Map<string, string | null>();
+  recorded.forEach(({ id }, index) => {
+    const reading = readings[index]?.data;
+    if (!reading) return;
+    latests.set(id, { reading });
+    latestAt.set(id, reading.takenAt);
+  });
+  derived.forEach(({ id }, index) => {
+    const value = values[index]?.data;
+    if (!value) return;
+    latests.set(id, { derived: value });
+    // Null while unavailable, which keeps the card off Overview.
+    latestAt.set(id, value.value ? value.takenAt : null);
+  });
+  const cards = measureCards(measures, latestAt);
+  if (cards.length === 0) return null;
+
+  return (
+    <section aria-labelledby={titleId} className="@container flex flex-col gap-4">
+      <h2 id={titleId} className="text-text-strong text-2xl">
+        {say({ key: "modules.biometrics.overview.measuresTitle" })}
+      </h2>
+      {/* Two to a row where there is room, as on a desktop; one on a phone. */}
+      <ul className="grid gap-4 @xl:grid-cols-2">
+        {cards.map((measure) => {
+          const latest = latests.get(measure.id);
+          return latest ? (
+            <MeasureCard key={measure.id} {...{ measure, latest, measures, prefs }} />
+          ) : null;
+        })}
+      </ul>
+      <TextLink to={MEASURES_PATH} chevron className="-mt-2 self-start">
+        {say({ key: "modules.biometrics.overview.viewAllMeasures" })}
+      </TextLink>
+    </section>
+  );
+}

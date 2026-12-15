@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
+import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measureList, readingOf, recordingOf } from "../../seed.ts";
@@ -25,9 +27,11 @@ function History() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RecordingHistory measures={measures} prefs={prefs} />
-        </TextProvider>
+        <ClockProvider clock={storyClock}>
+          <TextProvider render={renderText}>
+            <RecordingHistory measures={measures} prefs={prefs} />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );
@@ -59,39 +63,156 @@ function weightAndWaist(id: string, takenAt: string, note: string | null) {
   ]);
 }
 
+const twoRecordings = [
+  weightAndWaist("019ca8bb-b5c0-7000-8000-0000000000a1", "2026-02-28T02:15:00.000Z", "Fasted"),
+  recordingOf([readingOf("body-fat", 22.4, "2026-02-20T14:15:00.000Z")]),
+];
+
 const meta = preview.meta({ title: "Biometrics/Recording history", component: History });
 
-const recordingHeadings = (canvas: ReturnType<typeof within>) =>
+const dayHeadings = (canvas: ReturnType<typeof within>) =>
   canvas.getAllByRole("heading", { level: 3 }).map((heading: HTMLElement) => heading.textContent);
 
-// Newest collected first, each with its time in the user's timezone, its readings in the user's
-// unit and its note.
+// Newest collected first, under the day each was collected in the user's timezone. Each row leads
+// with the measure, then its time, then the value in the user's unit, then Correct and its note.
 export const Default = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(
-      listRecordings([
-        weightAndWaist(
-          "019ca8bb-b5c0-7000-8000-0000000000a1",
-          "2026-02-28T02:15:00.000Z",
-          "Fasted",
-        ),
-        recordingOf([readingOf("body-fat", 22.4, "2026-02-20T14:15:00.000Z")]),
-      ]),
-    );
+    msw.use(listRecordings(twoRecordings));
   },
   play: async ({ canvas }) => {
     const [fasted, single] = await canvas.findAllByRole("article");
-    await expect(recordingHeadings(canvas)).toEqual([
-      "Feb 28, 2026, 8:00 AM",
-      "Feb 20, 2026, 8:00 PM",
-    ]);
-    await expect(fasted).toHaveTextContent(/Weight81\.6 kg/);
-    await expect(fasted).toHaveTextContent(/Waist90\.0 cm/);
-    await expect(fasted).toHaveTextContent(/Fasted/);
-    await expect(single).toHaveTextContent(/Body fat22\.4%/);
-    await expect(within(single!).getByRole("button", { name: "Edit" })).toHaveAccessibleDescription(
-      "Feb 20, 2026, 8:00 PM",
+    await expect(dayHeadings(canvas)).toEqual(["Feb 28", "Feb 20"]);
+    await expect(fasted).toHaveAccessibleName("Feb 28, 8:00 AM");
+    await expect(fasted).toHaveTextContent(/Weight8:00 AM81\.6 kgWaist90\.0 cmCorrectFasted$/);
+    await expect(single).toHaveTextContent(/Body fat8:00 PM22\.4%Correct$/);
+    await expect(
+      within(single!).getByRole("button", { name: "Correct" }),
+    ).toHaveAccessibleDescription("Feb 20, 8:00 PM");
+  },
+});
+
+// A scale's value reads "N / max", read aloud "N out of max": a screen reader would say "slash".
+export const Scale = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings([recordingOf([readingOf("pain", 3, "2026-02-28T02:15:00.000Z")])]));
+  },
+  play: async ({ canvas }) => {
+    const [recording] = await canvas.findAllByRole("article");
+    if (!recording) throw new Error("Expected a recording");
+    await expect(within(recording).getByText("3 / 10")).toBeVisible();
+    await expect(readAloud(recording)).toMatch(/Pain\s*3 out of 10\s*Correct$/);
+  },
+});
+
+// Correct swaps one recording for its editor in place; the others stay listed, and Cancel puts the
+// recording back.
+export const Correcting = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const [fasted] = await canvas.findAllByRole("article");
+    await userEvent.click(within(fasted!).getByRole("button", { name: "Correct" }));
+
+    const editor = await canvas.findByRole("form", { name: "Correct recording" });
+    await expect(within(editor).getByRole("textbox", { name: "Weight" })).toHaveValue("81.6");
+    await expect(within(editor).getByRole("textbox", { name: "Note (optional)" })).toHaveValue(
+      "Fasted",
     );
+    await expect(canvas.getAllByRole("article")).toHaveLength(1);
+    await expect(canvas.getByRole("article")).toHaveTextContent(/Body fat8:00 PM22\.4%/);
+
+    await userEvent.click(within(editor).getByRole("button", { name: "Cancel" }));
+    await expect(canvas.queryByRole("form", { name: "Correct recording" })).toBeNull();
+    await expect(canvas.getAllByRole("article")).toHaveLength(2);
+  },
+});
+
+const box = (element: HTMLElement) => element.getBoundingClientRect();
+
+// On a wide screen a row spans the list: the measure leads, the time follows, and the value sits at
+// the far end, before Correct.
+export const Wide = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={{ width: 1000 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const [, single] = await canvas.findAllByRole("article");
+    const row = within(single!);
+    const measure = box(row.getByText("Body fat"));
+    const time = box(row.getByText("8:00 PM"));
+    const value = box(row.getByText("22.4%"));
+    const correct = box(row.getByRole("button", { name: "Correct" }));
+    const article = box(single!);
+    await expect(measure.right).toBeLessThan(time.left);
+    await expect(time.right).toBeLessThan(value.left);
+    await expect(value.right).toBeLessThanOrEqual(correct.left);
+    await expect(value.left).toBeGreaterThan(article.left + article.width * 0.75);
+    await expect(article.right - correct.right).toBeLessThan(32);
+    // One line: the time and value sit level with the measure.
+    await expect(Math.abs(time.top - measure.top)).toBeLessThan(8);
+    await expect(Math.abs(value.top - measure.top)).toBeLessThan(8);
+  },
+});
+
+// On a phone a row keeps its value at the right, the time below the measure.
+export const NarrowRow = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={{ width: 300 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const [, single] = await canvas.findAllByRole("article");
+    const row = within(single!);
+    const measure = box(row.getByText("Body fat"));
+    const time = box(row.getByText("8:00 PM"));
+    const value = box(row.getByText("22.4%"));
+    await expect(time.top).toBeGreaterThan(measure.top);
+    await expect(Math.abs(value.top - measure.top)).toBeLessThan(8);
+    await expect(value.left).toBeGreaterThan(measure.right);
+  },
+});
+
+// On a phone the list and an open editor fit the width: nothing scrolls sideways.
+export const Narrow = meta.story({
+  decorators: [
+    (Story) => (
+      <div data-testid="phone" style={{ width: 360 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  beforeEach: ({ msw }) => {
+    msw.use(listRecordings(twoRecordings));
+  },
+  play: async ({ canvas }) => {
+    const phone = await canvas.findByTestId("phone");
+    const fitsWidth = () => {
+      const { right } = phone.getBoundingClientRect();
+      const overflowing = [...phone.querySelectorAll("*")].filter(
+        (element) => element.getBoundingClientRect().right > right,
+      );
+      return expect(overflowing).toEqual([]);
+    };
+    const [fasted] = await canvas.findAllByRole("article");
+    await fitsWidth();
+
+    await userEvent.click(within(fasted!).getByRole("button", { name: "Correct" }));
+    await canvas.findByRole("form", { name: "Correct recording" });
+    await fitsWidth();
   },
 });
 
@@ -114,21 +235,22 @@ export const Paged = meta.story({
 
     await userEvent.click(canvas.getByRole("button", { name: "Show earlier recordings" }));
 
-    await expect(await canvas.findByRole("heading", { name: /^Jan 1, 2026/ })).toBeVisible();
+    await expect(await canvas.findByRole("heading", { name: "Jan 1" })).toBeVisible();
     await expect(canvas.getAllByRole("article")).toHaveLength(25);
     await expect(canvas.queryByRole("button", { name: "Show earlier recordings" })).toBeNull();
   },
 });
 
-// Before the first recording.
+// Before the first recording: says where recordings will appear.
 export const Empty = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(listRecordings([]));
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("Readings you log appear here, grouped as you recorded them."),
+      await canvas.findByText("Readings you record appear here, grouped as you recorded them."),
     ).toBeVisible();
+    await expect(canvas.queryByRole("article")).toBeNull();
   },
 });
 

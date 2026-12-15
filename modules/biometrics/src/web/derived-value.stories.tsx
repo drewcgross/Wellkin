@@ -1,14 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
-import { expect } from "storybook/test";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { derivedPointsOf, derivedValueOf, measureList, readingOf } from "../../seed.ts";
 import { DerivedDetail } from "./derived-value.tsx";
+import type { Prefs } from "./biometrics-text.ts";
 import { isDerived } from "./display.ts";
 
 const API = "/api/capabilities";
@@ -21,12 +23,12 @@ const bmi = (() => {
   return found;
 })();
 const TIME_ZONE = StoryTimeZone.London;
-const prefs = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
+const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
 
 const NOW = new Date("2026-03-01T09:30:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), TIME_ZONE, NOW);
 
 type Reading = ReturnType<typeof readingOf>;
 
@@ -42,7 +44,22 @@ function api(readings: Reading[]): HttpHandler[] {
   ];
 }
 
-function Detail() {
+/** Where an input's link leads, stood in for by its path. */
+function Elsewhere() {
+  return <p>{`Opened ${useLocation().pathname}`}</p>;
+}
+
+function Detail({ prefs = metric }: { prefs?: Prefs }) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/biometrics/measures/bmi",
+        element: <DerivedDetail measure={bmi} prefs={prefs} measures={measures} />,
+      },
+      { path: "*", Component: Elsewhere },
+    ],
+    { initialEntries: ["/biometrics/measures/bmi"] },
+  );
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -50,7 +67,7 @@ function Detail() {
       <ClientProvider client={createClient()}>
         <ClockProvider clock={fixedClock(NOW)}>
           <TextProvider render={renderText}>
-            <DerivedDetail measure={bmi} prefs={prefs} measures={measures} />
+            <RouterProvider router={router} />
           </TextProvider>
         </ClockProvider>
       </ClientProvider>
@@ -63,30 +80,83 @@ const meta = preview.meta({ title: "Biometrics/Derived value", component: Detail
 const height = readingOf("height", 180, daysAgo(400));
 const weights = [readingOf("weight", 84, daysAgo(40)), readingOf("weight", 81, daysAgo(3))];
 
-// Every input has a reading: the value, the date of each input it came from, and its chart.
+/** The input's line in the list BMI is calculated from. */
+const inputOf = async (canvas: ReturnType<typeof within>, measurement: string) => {
+  const items = within(await canvas.findByRole("list")).getAllByRole("listitem");
+  const item = items.find((candidate) => candidate.textContent?.startsWith(measurement));
+  if (!item) throw new Error(`No input ${measurement}`);
+  return item;
+};
+
+// Every input has a reading: the value, the value of each input it came from, then the change, chart
+// and facts of the range, as for a recorded measure.
 export const Available = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([height, ...weights]));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("25.0 kg/m²")).toBeVisible();
-    await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
-    await expect(canvas.getByText(`Height: ${dateOf(height.takenAt)}`)).toBeVisible();
-    await expect(await canvas.findByRole("region", { name: "Over time" })).toBeVisible();
-    await expect(await canvas.findByText(/^2 readings in the last 3 months, /)).toBeVisible();
+    const value = (await canvas.findByText("25.0")).closest("p");
+    // BMI is shown bare, with no unit.
+    await expect(value?.textContent).toBe("25.0");
+    await expect(value).toBeVisible();
+    await expect(await inputOf(canvas, "Weight")).toHaveTextContent(/^Weight 81\.0 kg$/);
+    await expect(await inputOf(canvas, "Height")).toHaveTextContent(/^Height 180\.0 cm$/);
+    await expect(await canvas.findByRole("region", { name: "BMI over time" })).toBeVisible();
+    await expect(
+      await canvas.findByText(`\u22120.9 since ${dateOf(weights[0]?.takenAt ?? "")}`),
+    ).toBeVisible();
+    await expect(canvas.getAllByRole("definition")[1]).toHaveTextContent(
+      `25.0 on ${dateOf(weights[1]?.takenAt ?? "")}`,
+    );
   },
 });
 
-// Height has no reading: Unavailable, never zero, naming what's missing, and no chart.
+// Height has no reading: Unavailable, never zero, naming what's missing; no change and no chart.
 export const Unavailable = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(weights));
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Unavailable")).toBeVisible();
-    await expect(canvas.getByText("Height: no readings yet")).toBeVisible();
-    await expect(canvas.getByText(`Weight: ${dateOf(weights[1]?.takenAt ?? "")}`)).toBeVisible();
-    await expect(canvas.queryByText(/kg\/m²/)).toBeNull();
-    await expect(canvas.queryByRole("region", { name: "Over time" })).toBeNull();
+    await expect(await inputOf(canvas, "Height")).toHaveTextContent(/^Height: no readings yet$/);
+    await expect(await inputOf(canvas, "Weight")).toHaveTextContent(/^Weight 81\.0 kg$/);
+    // No value of BMI's own: shown bare, it would be a lone number.
+    await expect(canvas.queryByText(/^\d+\.\d$/)).toBeNull();
+    // A missing input still leads to its measurement, where its first reading can be recorded.
+    await expect(canvas.getByRole("link", { name: "Height" })).toHaveAttribute(
+      "href",
+      "/biometrics/measures/height",
+    );
+    await expect(canvas.queryByRole("region", { name: "BMI over time" })).toBeNull();
+    await expect(canvas.queryByText(/ since /)).toBeNull();
+  },
+});
+
+// Imperial: each input in the user's units, as they'd enter it, though BMI stays kg/m².
+export const Imperial = meta.story({
+  args: { prefs: { unitSystem: "imperial", timeZone: TIME_ZONE } },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([height, ...weights]));
+  },
+  play: async ({ canvas }) => {
+    await expect(await inputOf(canvas, "Weight")).toHaveTextContent(/^Weight 178\.6 lb$/);
+    await expect(await inputOf(canvas, "Height")).toHaveTextContent(/^Height 70\.75 in$/);
+  },
+});
+
+// Each input leads to its measurement; the link is named for the measurement, its value beside it.
+export const InputsLinkToTheirMeasurement = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api([height, ...weights]));
+  },
+  play: async ({ canvas }) => {
+    const weight = await canvas.findByRole("link", { name: "Weight" });
+    await expect(weight).toHaveAttribute("href", "/biometrics/measures/weight");
+    await expect(canvas.getByRole("link", { name: "Height" })).toHaveAttribute(
+      "href",
+      "/biometrics/measures/height",
+    );
+    await userEvent.click(weight);
+    await expect(await canvas.findByText("Opened /biometrics/measures/weight")).toBeVisible();
   },
 });

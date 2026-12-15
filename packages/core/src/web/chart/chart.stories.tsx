@@ -3,6 +3,8 @@ import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../../.storybook/time-zones.ts";
 import { type ChartRange, DEFAULT_CHART_RANGE } from "../../chart/range.ts";
+import { fixedClock } from "../../time/clock.ts";
+import { ClockProvider } from "../clock/clock.tsx";
 import { ChartNoneInRange, ChartSummary } from "./chart-summary.tsx";
 import { RangePicker } from "./range-picker.tsx";
 import type { ChartPoint, ChartScale } from "./series.ts";
@@ -73,17 +75,27 @@ const meta = preview.meta({
   title: "Core/Charts/TimeSeriesChart",
   component: TimeSeriesChart,
   args: { points: weights, scale: kg, from, to, timeZone: StoryTimeZone.London },
+  // Now is the range's end: dates this year drop the year, last year's keep it.
+  decorators: [
+    (Story) => (
+      <ClockProvider clock={fixedClock(to)}>
+        <Story />
+      </ClockProvider>
+    ),
+  ],
 });
 
-// Raw points joined by one line, each with a dot. The SVG is hidden from assistive technology.
+// Raw points joined by one line, each with a dot, the area under it filled. The SVG is hidden from
+// assistive technology.
 export const Default = meta.story({
   play: async ({ canvasElement }) => {
     const svg = await chartSvg(canvasElement);
+    await waitFor(() => expect(svg.querySelector(".recharts-area-area")).not.toBeNull());
     await expect(svg.closest("[aria-hidden='true']")).not.toBeNull();
     await expect(svg).not.toHaveAttribute("tabindex");
     await waitFor(() => expect(dotsIn(canvasElement)).toBe(12));
-    // The y-axis is fitted to the data, never starting at zero.
-    await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["82.0 kg", "83.0 kg", "84.0 kg"]));
+    // The y-axis is fitted to the data, never starting at zero; its ticks are bare numbers.
+    await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["82.0", "83.0", "84.0"]));
   },
 });
 
@@ -93,7 +105,7 @@ export const Imperial = meta.story({
   play: async ({ canvasElement }) => {
     await chartSvg(canvasElement);
     await waitFor(() =>
-      expect(yTicksIn(canvasElement)).toEqual(["180.0 lb", "182.0 lb", "184.0 lb", "186.0 lb"]),
+      expect(yTicksIn(canvasElement)).toEqual(["180.0", "182.0", "184.0", "186.0"]),
     );
   },
 });
@@ -113,9 +125,7 @@ export const SinglePoint = meta.story({
   play: async ({ canvasElement }) => {
     await chartSvg(canvasElement);
     await waitFor(() => expect(dotsIn(canvasElement)).toBe(1));
-    await waitFor(() =>
-      expect(yTicksIn(canvasElement)).toEqual(["81.5 kg", "82.0 kg", "82.5 kg", "83.0 kg"]),
-    );
+    await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["81.5", "82.0", "82.5", "83.0"]));
   },
 });
 
@@ -156,9 +166,7 @@ export const GoalLine = meta.story({
     await expect(line).toHaveAttribute("stroke", "var(--wk-chart-goal)");
     await expect(line).toHaveAttribute("stroke-dasharray");
     await expect(canvas.getByText("At or below 78.0 kg")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(yTicksIn(canvasElement)).toEqual(["78.0 kg", "80.0 kg", "82.0 kg", "84.0 kg"]),
-    );
+    await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["78.0", "80.0", "82.0", "84.0"]));
   },
 });
 
@@ -182,7 +190,7 @@ export const Tooltip = meta.story({
     await pointAt(canvasElement, 0);
     await waitFor(() => expect(tooltip()).toHaveTextContent("84.2 kgDec 3, 2025"));
     await pointAt(canvasElement, 8);
-    await waitFor(() => expect(tooltip()).toHaveTextContent("82.6 kgFeb 10, 2026, 7:00 PM"));
+    await waitFor(() => expect(tooltip()).toHaveTextContent("82.6 kgFeb 10, 7:00 PM"));
   },
 });
 
@@ -191,14 +199,14 @@ export const Summary = meta.story({
   render: (args) => <ChartSummary {...args} range={DEFAULT_CHART_RANGE} />,
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText("12 readings in the last 3 months, Dec 1, 2025 to Mar 1, 2026."),
+      canvas.getByText("12 readings in the last 3 months, Dec 1, 2025 to Mar 1."),
     ).toBeVisible();
     const facts = canvas.getAllByRole("definition").map((item) => item.textContent);
     await expect(facts).toEqual([
       "84.2 kg on Dec 3, 2025",
-      "81.6 kg on Feb 28, 2026",
+      "81.6 kg on Feb 28",
       "84.6 kg on Dec 27, 2025",
-      "81.6 kg on Feb 28, 2026",
+      "81.6 kg on Feb 28",
     ]);
     await expect(canvas.getAllByRole("term").map((item) => item.textContent)).toEqual([
       "First",
@@ -228,7 +236,7 @@ export const SummaryWithGoal = meta.story({
 export const SummaryAll = meta.story({
   render: (args) => <ChartSummary {...args} range="All" from={null} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("12 readings in all, Dec 3, 2025 to Mar 1, 2026.")).toBeVisible();
+    await expect(canvas.getByText("12 readings in all, Dec 3, 2025 to Mar 1.")).toBeVisible();
   },
 });
 
@@ -237,9 +245,7 @@ export const SummarySinglePoint = meta.story({
   render: (args) => <ChartSummary {...args} range="1M" />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/^1 reading in the last month/)).toBeVisible();
-    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(
-      "181.7 lb on Feb 14, 2026",
-    );
+    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^181\.7 lb on Feb 14$/);
   },
 });
 
@@ -255,7 +261,7 @@ export const NoneInRange = meta.story({
   ),
   play: async ({ canvas, canvasElement }) => {
     await expect(
-      canvas.getByText("No readings in the last month. Latest: 82.4 kg on Nov 20, 2025"),
+      canvas.getByText("No readings in the last month. Last: 82.4 kg · Nov 20, 2025"),
     ).toBeVisible();
     await expect(canvasElement.querySelector("svg")).toBeNull();
   },
@@ -277,6 +283,8 @@ export const Ranges = meta.story({
     await expect(pressed()).toEqual(["3M"]);
     await userEvent.click(canvas.getByRole("button", { name: "1Y" }));
     await expect(pressed()).toEqual(["1Y"]);
-    await expect(canvas.getByRole("button", { name: "1Y" })).toHaveClass("font-bold", "underline");
+    await expect(canvas.getByRole("button", { name: "1Y" }).firstElementChild).toHaveClass(
+      "font-bold",
+    );
   },
 });

@@ -14,13 +14,18 @@ import {
 import { type CustomAssessment, describeCustomMeasure } from "./src/custom-measure.ts";
 import { normalizeScale } from "./src/custom-scale.ts";
 import { type CustomDimension, customQuantity } from "./src/custom-quantity.ts";
-import { PROVIDED_CHECK_INS, providedNameKey } from "./src/provided-check-ins.ts";
+import {
+  PROVIDED_CHECK_INS,
+  providedDescriptionKey,
+  providedNameKey,
+} from "./src/provided-check-ins.ts";
 import { valueRuleOf } from "./src/server/rules.ts";
 import {
   DERIVED_MEASURES,
   type DerivedMeasureId,
   derivedMeasureOf,
   derivedSeries,
+  derivedInputsAt,
   derivedValueAt,
   describeDerivedMeasure,
   RECORDED,
@@ -219,6 +224,7 @@ export function trackingGroupOf(
   return {
     id: `019ca8bb-b5c0-7000-9000-${fixtureCount.toString(16).padStart(12, "0")}`,
     name,
+    description: null,
     members: [...members],
     version: 1,
     ...overrides,
@@ -237,11 +243,26 @@ export function metricPointsOf(...readings: Reading[]): MetricPoints {
     .toSorted((a, b) => a.takenAt.localeCompare(b.takenAt));
 }
 
-/** A check-in as `listCheckIns` returns it, named by the user, with a valid, distinct id. */
-export function checkInOf(name: string, members: readonly MeasureId[]): CheckIn {
+/**
+ * A check-in as `listCheckIns` returns it, named by the user, with a valid, distinct id; it has
+ * the user's `description`, or none.
+ */
+export function checkInOf(
+  name: string,
+  members: readonly MeasureId[],
+  description: string | null = null,
+): CheckIn {
   fixtureCount += 1;
   const id = `019ca8bb-b5c0-7000-9000-${fixtureCount.toString(16).padStart(12, "0")}`;
-  return { id, name, nameKey: null, members: [...members], version: 1 };
+  return {
+    id,
+    name,
+    nameKey: null,
+    description,
+    descriptionKey: null,
+    members: [...members],
+    version: 1,
+  };
 }
 
 /** What `listCheckIns` returns to a user who has not changed their check-ins. */
@@ -253,6 +274,8 @@ export function providedCheckIns(): CheckIn[] {
       id,
       name: null,
       nameKey: providedNameKey(provided),
+      description: null,
+      descriptionKey: providedDescriptionKey(provided),
       members: [...members],
       version: 1,
     };
@@ -281,14 +304,9 @@ export function derivedValueOf(measure: DerivedMeasureId, ...readings: Reading[]
     measure,
     value: value ? { value: value.value, unit: entry.canonicalUnit } : null,
     takenAt: value?.takenAt.toISOString() ?? null,
-    inputs: entry.inputs.map((input) => ({
-      measure: input,
-      takenAt:
-        readings
-          .filter((reading) => reading.measure === input)
-          .map(({ takenAt }) => takenAt)
-          .toSorted()
-          .at(-1) ?? null,
+    inputs: derivedInputsAt(entry, byInput).map((input) => ({
+      ...input,
+      takenAt: input.takenAt?.toISOString() ?? null,
     })),
   };
 }

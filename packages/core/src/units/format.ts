@@ -27,7 +27,8 @@ export function displayUnit<D extends Dimension>(dimension: D, unitSystem: UnitS
 /**
  * How each unit is written: Intl's sanctioned unit identifier where one exists (ECMA-402
  * IsSanctionedSingleUnitIdentifier), otherwise a fixed symbol after the number. Count, a ratio
- * and a scale's values are unitless and written as bare numbers.
+ * and a scale's values are unitless and written as bare numbers. BMI is written bare too: its
+ * kg/m² is understood, and only clutters the value.
  */
 const WRITTEN_AS: Record<Unit, { intl: string } | { symbol: string }> = {
   kg: { intl: "kilogram" },
@@ -42,7 +43,7 @@ const WRITTEN_AS: Record<Unit, { intl: string } | { symbol: string }> = {
   celsius: { intl: "celsius" },
   fahrenheit: { intl: "fahrenheit" },
   count: { symbol: "" },
-  "kg-per-m2": { symbol: "kg/m²" },
+  "kg-per-m2": { symbol: "" },
   ratio: { symbol: "" },
 };
 
@@ -84,6 +85,24 @@ export function formatQuantity(quantity: Quantity<ValueUnit>, step: number): str
   const written = writtenAs(quantity.unit);
   if ("intl" in written || written.symbol === "") return number;
   return `${number} ${written.symbol}`;
+}
+
+/**
+ * A displayed quantity split into its number and its unit ("82.0" and "kg", "22.5" and "%"), so
+ * they can be set apart, and whether a space parts them as `formatQuantity` writes them ("82.0 kg"
+ * but "22.5%"); the unit is empty for a unitless value. Rounded as `formatQuantity`.
+ */
+export function quantityParts(
+  quantity: Quantity<ValueUnit>,
+  step: number,
+): { number: string; unit: string; spaced: boolean } {
+  const number = numberFormat(quantity.unit, step)
+    .formatToParts(roundToStep(quantity.value, step))
+    .flatMap(({ type, value }) => (type === "unit" || type === "literal" ? [] : [value]))
+    .join("");
+  const unit = unitSymbol(quantity.unit);
+  const written = formatQuantity(quantity, step);
+  return { number, unit, spaced: unit !== "" && written.endsWith(` ${unit}`) };
 }
 
 /**

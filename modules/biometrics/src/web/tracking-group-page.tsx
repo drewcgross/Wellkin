@@ -1,24 +1,21 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
+import { TRACKING_GROUPS_PATH } from "./paths.ts";
 import type { Measure } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { TrackingGroupEditor } from "./tracking-group-editor.tsx";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { useBiometricsText } from "./biometrics-text.ts";
 
 /**
  * A new tracking group at `/biometrics/tracking-groups/new`, or one to edit at
  * `/biometrics/tracking-groups/:group/edit`. Saving returns to the tracking groups.
  */
 export function TrackingGroupPage() {
-  const text = useText();
-  const say = (descriptor: BiometricsText) => text(descriptor);
+  const say = useBiometricsText();
   const groupId = useParams().group;
   const navigate = useNavigate();
   const client = useClient();
@@ -42,7 +39,7 @@ export function TrackingGroupPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/biometrics/tracking-groups" className="inline-flex min-h-11 items-center gap-1">
+      <Link to={TRACKING_GROUPS_PATH} className="inline-flex min-h-11 items-center gap-1">
         <ArrowLeft aria-hidden className="size-5" />
         {say({ key: "modules.biometrics.trackingGroups.title" })}
       </Link>
@@ -58,7 +55,7 @@ export function TrackingGroupPage() {
               key={group?.id ?? "new"}
               group={group}
               measures={measures}
-              onSaved={() => void navigate("/biometrics/tracking-groups")}
+              onSaved={() => void navigate(TRACKING_GROUPS_PATH)}
             />
           );
         }}

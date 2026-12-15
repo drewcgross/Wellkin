@@ -16,21 +16,21 @@ _Avoid_: Platform core, kernel, shell
 The person whose wellness data is being viewed and recorded.
 _Avoid_: Account, profile, member
 
-**Measure**:
-A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measures; a user can also create their own custom measures, which belong only to them.
-_Avoid_: Metric, measurement, biometric, stat, concept
+**Measurement**:
+A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measurements; a user can also create their own custom measurements, which belong only to them. A measurement is the kind, never one recorded value: that is a reading.
+_Avoid_: Measure, metric, biometric, stat, concept
 
-**Measure definition**:
-How a measure is assessed: its value type and what gives a value meaning, such as its unit or a scale's bounds. A measure has one or more definitions over time; changing how it is assessed adds a new definition instead of changing the meaning of earlier readings.
+**Measurement definition**:
+How a measurement is assessed: its value type and what gives a value meaning, such as its unit or a scale's bounds. A measurement has one or more definitions over time; changing how it is assessed adds a new definition instead of changing the meaning of earlier readings.
 _Avoid_: Version, methodology
 
-**Derived measure**:
-A measure Wellkin calculates from other measures' readings, such as BMI. It has no readings of its own and cannot be entered.
+**Derived measurement**:
+A measurement Wellkin calculates from other measurements' readings, such as BMI. It has no readings of its own and cannot be entered.
 _Avoid_: Calculated metric, computed field
 
 **Reading**:
-One recorded value of a measure for a user, assessed under one of its measure definitions. Every reading belongs to a recording.
-_Avoid_: Entry, log, data point, observation
+One recorded value of a measurement for a user, assessed under one of its measurement definitions. Every reading belongs to a recording.
+_Avoid_: Entry, log, measurement, data point, observation
 
 **Recording**:
 One occasion on which a user records one or more readings together. It carries when they were collected and an optional note describing the circumstances.
@@ -40,20 +40,24 @@ _Avoid_: Session, entry, submission, collection event
 Changing a reading or recording that was recorded inaccurately. It is not a new reading; earlier versions are kept as history.
 _Avoid_: Update, overwrite
 
+**Group**:
+A named set of measurements a user keeps, with an optional short description. Every group is either a check-in or a tracking group.
+_Avoid_: Set, list, collection
+
 **Check-in**:
-A named, reusable set of measures a user records together, such as a daily check-in. Performing a check-in produces a recording. It never implies a schedule or an obligation.
+A group of measurements a user records together, such as a daily check-in. Performing a check-in produces a recording. It never implies a schedule or an obligation.
 _Avoid_: Routine, template, check-in group
 
 **Tracking group**:
-A named set of measures a user organizes for review and presentation. Independent of check-ins; membership implies nothing about collection.
-_Avoid_: Collection, watchlist, group (alone)
+A group of measurements a user organizes for review and presentation. Independent of check-ins; membership implies nothing about collection.
+_Avoid_: Collection, watchlist
 
 **Goal**:
 An aim a user sets for something Wellkin tracks: a target value to reach, optionally by a deadline.
 _Avoid_: Target, objective, plan
 
 **Unit system**:
-A user's preference for how measures are shown and entered: metric or imperial. It never changes what is recorded.
+A user's preference for how measurements are shown and entered: metric or imperial. It never changes what is recorded.
 _Avoid_: Units setting, measurement system
 
 **Principal**:

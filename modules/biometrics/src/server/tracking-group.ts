@@ -1,7 +1,7 @@
 import { type CapabilityContext, expectedVersionField } from "@wellkin/core/server";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { type SetKind, setMembers, setName } from "./measure-set.ts";
+import { descriptionOf, setDescription, type SetKind, setMembers, setName } from "./measure-set.ts";
 import { trackingGroup } from "./schema.ts";
 
 // What the tracking-group capabilities share: their output. How a user's tracking groups are
@@ -18,6 +18,10 @@ export const TRACKING_GROUP: SetKind<typeof trackingGroup> = {
 export const trackingGroupOutput = z.object({
   id: z.string(),
   name: z.string().meta({ description: "The user's name for the tracking group." }),
+  description: z
+    .string()
+    .nullable()
+    .meta({ description: "The user's description of the tracking group; null for none." }),
   members: z
     .array(z.string())
     .meta({ description: "The ids of the measures in the tracking group, in the user's order." }),
@@ -28,12 +32,19 @@ export type TrackingGroupOutput = z.infer<typeof trackingGroupOutput>;
 export const trackingGroupId = z.uuid().meta({ description: "The tracking group's id." });
 export const expectedTrackingGroupVersion = expectedVersionField("tracking group");
 export const trackingGroupName = setName;
+export const trackingGroupDescription = setDescription;
 export const trackingGroupMembers = setMembers(
   "Measure ids in the user's order. Each must be a measure the user can see, derived ones included.",
 );
 
 export function trackingGroupFrom(row: TrackingGroupRow): TrackingGroupOutput {
-  return { id: row.id, name: row.name, members: row.members, version: row.version };
+  return {
+    id: row.id,
+    name: row.name,
+    description: descriptionOf(row.description),
+    members: row.members,
+    version: row.version,
+  };
 }
 
 /** The user's live tracking groups in their order. At most `MAX_TRACKING_GROUPS`. */

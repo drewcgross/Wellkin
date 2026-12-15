@@ -1,27 +1,26 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, quantityDisplay, sparklineWindow } from "@wellkin/core";
+import { quantityDisplay, sparklineWindow } from "@wellkin/core";
 import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
-import type { BiometricsMessages } from "../../messages.ts";
 import { isRecorded, measureName } from "./display.ts";
 import { measuresQuery } from "./measures-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
-
-type BiometricsText = DescriptorOf<BiometricsMessages>;
+import { measurePath } from "./paths.ts";
+import { type BiometricsText, useTakenOn } from "./biometrics-text.ts";
 
 // These measures, in this order, however the catalogue grows: which measures a user sees on
 // Home is for a configurable dashboard to decide.
 const CARD_MEASURES = ["weight", "body-fat", "waist"];
 
 /**
- * Biometrics on Home (spec #21 "Dashboard cards"): a row per card measure with its latest value and
- * date and a 90-day sparkline, linking to the measure's page. Core's sparkline reads "Not logged
- * yet" with no points, which is only true of a measure never logged (spec story 8); one logged
- * only before the window says so instead. It suspends while loading and throws a failed read,
- * so core's frame shows the loading, error or unavailable state. Every query is keyed by its
- * capability id, so a changed reading refreshes the card too.
+ * Biometrics' dashboard card on Home: a row per card measurement with its latest value and date and
+ * a 90-day sparkline, linking to the measurement's page. Core's sparkline reads "Not recorded yet"
+ * with no points, which is only true of a measurement never recorded; one recorded only before the
+ * window says so instead. It suspends while loading and throws a failed read, so core's frame
+ * shows the loading, error or unavailable state. Every query is keyed by its capability id, so a
+ * changed reading refreshes the card too.
  */
 export function BiometricsCard(_props: { userId: string }) {
   const text = useText();
@@ -37,6 +36,7 @@ export function BiometricsCard(_props: { userId: string }) {
   };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);
+  const takenOn = useTakenOn(prefs.timeZone);
   const latests = useSuspenseQueries({
     queries: measures.items.map((measure) => latestReadingQuery(client, measure.id)),
   });
@@ -60,7 +60,7 @@ export function BiometricsCard(_props: { userId: string }) {
         return (
           <li key={measure.id}>
             <Link
-              to={`/biometrics/${measure.id}`}
+              to={measurePath(measure.id)}
               className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
             >
               <span className="flex min-w-0 flex-1 flex-col">
@@ -69,7 +69,7 @@ export function BiometricsCard(_props: { userId: string }) {
                   <span className="text-sm tabular-nums">
                     {display.format(latest.value)}
                     {" · "}
-                    {formatDate(new Date(latest.takenAt), prefs.timeZone)}
+                    {takenOn(latest.takenAt)}
                   </span>
                 )}
               </span>

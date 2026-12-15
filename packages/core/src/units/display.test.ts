@@ -13,6 +13,42 @@ describe("quantityDisplay", () => {
     expect(display.convert({ value: 0.45359237, unit: "kg" })).toBeCloseTo(1, 12);
   });
 
+  test("splits a displayed quantity into its number and unit, and whether a space parts them", () => {
+    const display = quantityDisplay(weight, "imperial");
+    expect(display.parts({ value: 1, unit: "kg" })).toEqual({
+      number: "2.2",
+      unit: "lb",
+      spaced: true,
+    });
+    const percent = quantityDisplay({ dimension: "percent", precision: {} }, "metric");
+    expect(percent.parts({ value: 22.46, unit: "percent" })).toEqual({
+      number: "22.5",
+      unit: "%",
+      spaced: false,
+    });
+    const pulse = quantityDisplay({ dimension: "heart-rate", precision: { bpm: 1 } }, "metric");
+    expect(pulse.parts({ value: 1200, unit: "bpm" })).toEqual({
+      number: "1,200",
+      unit: "bpm",
+      spaced: true,
+    });
+    const temperature = quantityDisplay(
+      { dimension: "temperature", precision: { celsius: 0.1 } },
+      "metric",
+    );
+    expect(temperature.parts({ value: 36.84, unit: "celsius" })).toEqual({
+      number: "36.8",
+      unit: "°C",
+      spaced: false,
+    });
+    const scale = quantityDisplay({ dimension: null, canonicalUnit: "scale:0-10" }, "metric");
+    expect(scale.parts({ value: 7, unit: "scale:0-10" })).toEqual({
+      number: "7",
+      unit: "",
+      spaced: false,
+    });
+  });
+
   test("falls back to a 0.1 step when the unit declares none", () => {
     expect(quantityDisplay({ dimension: "length", precision: {} }, "metric").step).toBe(0.1);
   });

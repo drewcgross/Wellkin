@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { biometricsTab, catalogueOfAll, recordFromDetail } from "./biometrics.ts";
 
-// A derived value is unavailable while an input is missing, appears with its inputs' dates once
+// A derived value is unavailable while an input is missing, appears with its inputs' values once
 // they exist, and can be a goal. Sam Sparse has weights and waists but no height, and no other spec
 // records one for Sam.
 test.describe("derived measure", () => {
@@ -17,31 +18,50 @@ test.describe("derived measure", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
-    const measures = page.getByRole("navigation", { name: "Measures" });
+    await biometricsTab(page, "Measurements").click();
+    const measures = await catalogueOfAll(page);
     await measures.getByRole("link", { name: /^BMI/ }).click();
     const bmi = page.getByRole("region", { name: "BMI" });
     await expect(bmi.getByText("Unavailable")).toBeVisible();
-    await expect(bmi.getByText("Height: no readings yet")).toBeVisible();
-    await expect(bmi.getByText(/^Weight: /)).toBeVisible();
-    // Calculated, never recorded: no Quick log.
-    await expect(bmi.getByRole("form", { name: "Quick log" })).toHaveCount(0);
+    await expect(bmi.getByRole("listitem").filter({ hasText: /^Height/ })).toHaveText(
+      "Height: no readings yet",
+    );
+    await expect(bmi.getByRole("listitem").filter({ hasText: /^Weight/ })).toHaveText(
+      /^Weight \d+\.\d kg$/,
+    );
+    // Calculated, never recorded: no Record action.
+    await expect(bmi.getByRole("link", { name: "Record reading" })).toHaveCount(0);
     await expectNoAxeViolations(page);
 
-    await measures.getByRole("link", { name: /^Height/ }).click();
+    // Each input leads to its measurement, a missing one included, to record its first reading.
+    await bmi.getByRole("link", { name: "Height", exact: true }).click();
+    await expect(page).toHaveURL(/\/biometrics\/measures\/height$/);
     const height = page.getByRole("region", { name: "Height" });
-    const form = height.getByRole("form", { name: "Quick log" });
-    await form.getByRole("textbox", { name: "Height" }).fill("175");
-    await form.getByRole("button", { name: "Log reading" }).click();
-    await expect(form.getByRole("button", { name: "Saved" })).toBeVisible();
+    await expect(height.getByRole("heading", { level: 2, name: "Height" })).toBeVisible();
+    await recordFromDetail(page, "Height", "175");
 
+    // Reached by a link rather than the catalogue, which shows All only when asked.
+    await catalogueOfAll(page);
     await measures.getByRole("link", { name: /^BMI/ }).click();
-    // The first match is the value; the chart axis labels follow.
-    await expect(bmi.getByText(/^\d+\.\d kg\/m²$/).first()).toBeVisible();
-    await expect(bmi.getByText(/^Height: /)).toBeVisible();
+    // BMI is shown bare, with no unit. The first match is the value; the chart axis labels follow.
+    await expect(bmi.getByText(/^\d+\.\d$/).first()).toBeVisible();
+    await expect(bmi.getByText("Height 175.0 cm")).toBeVisible();
     await expect(bmi.getByText("Unavailable")).toHaveCount(0);
-    await expect(bmi.getByRole("region", { name: "Over time" })).toBeVisible();
-    await expect(measures.getByRole("link", { name: /^BMI/ })).toContainText("kg/m²");
+    await expect(bmi.getByRole("region", { name: "BMI over time" })).toBeVisible();
+    await expect(measures.getByRole("link", { name: /^BMI/ })).toHaveText(/^BMI\s*\d+\.\d$/);
     await expectNoAxeViolations(page);
+
+    // Its Overview card lists the values it was calculated from, each leading to its measurement.
+    await biometricsTab(page, "Overview").click();
+    const cards = page.getByRole("region", { name: "Your measurements" });
+    const card = cards
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "BMI" }) });
+    await expect(card).toContainText("Height 175.0 cm");
+    await expect(card).toContainText(/Weight \d+\.\d kg/);
+    await expectNoAxeViolations(page);
+    await card.getByRole("link", { name: "Weight", exact: true }).click();
+    await expect(page).toHaveURL(/\/biometrics\/measures\/weight$/);
 
     await page.getByRole("link", { name: "Goals" }).click();
     await page.getByRole("link", { name: "New goal" }).click();
@@ -50,9 +70,7 @@ test.describe("derived measure", () => {
     await page.getByRole("textbox", { name: "Target" }).fill("20");
     await page.getByRole("button", { name: "Set goal" }).click();
     await page.getByRole("link", { name: "BMI" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "At or below 20.0 kg/m²" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "At or below 20.0" })).toBeVisible();
     await expect(
       page.getByRole("list", { name: "Progress" }).getByRole("listitem", { name: "To go" }),
     ).toBeVisible();
