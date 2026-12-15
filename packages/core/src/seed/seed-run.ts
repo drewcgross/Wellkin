@@ -19,7 +19,8 @@ export async function runSeed<T>(
   db: Database,
   ids: IdGenerator,
   clock: Clock,
-  work: (tx: Transaction) => Promise<T>,
+  /** Receives the run's tracing, e.g. to record the seed as the principal behind a grant. */
+  work: (tx: Transaction, tracing: Tracing) => Promise<T>,
 ): Promise<SeedRun<T>> {
   const tracing: Tracing = {
     principal: { kind: PrincipalKind.Seed, id: "dev-seed" },
@@ -28,7 +29,7 @@ export async function runSeed<T>(
   };
   const value = await db.transaction(async (tx) => {
     await setTracing(tx, tracing, clock.now());
-    return work(tx);
+    return work(tx, tracing);
   });
   return { tracing, value };
 }

@@ -1,5 +1,5 @@
 import { plainDateIn, plainTimeIn } from "@wellkin/core";
-import { migrateModules } from "@wellkin/core/server";
+import { findAdministratorGrant, migrateModules } from "@wellkin/core/server";
 import { createTestContext, createTestDatabase, sequentialIds } from "@wellkin/core/testing";
 import { measureList } from "@wellkin/biometrics/seed";
 import { PersonaKey, personas, personaUserId, seedPersonas } from "@wellkin/dev-seed";
@@ -59,8 +59,8 @@ async function allReadingsOf(key: PersonaKey): Promise<Reading[]> {
 const timeZoneOf = (key: PersonaKey) => personas.find((persona) => persona.key === key)?.timeZone;
 
 describe("seedPersonas", () => {
-  test("seeds the five scenarios in order", () => {
-    expect(ALL_KEYS).toEqual(["new", "sparse", "long-history", "imperial-far-tz", "edge"]);
+  test("seeds the six scenarios in order", () => {
+    expect(ALL_KEYS).toEqual(["new", "sparse", "long-history", "imperial-far-tz", "edge", "admin"]);
   });
 
   test("creates each persona's user, readable through core capabilities as that user", async () => {
@@ -71,7 +71,11 @@ describe("seedPersonas", () => {
       const as = ctx.as.user(personaUserId(persona.key));
       expect(await ctx.dispatcher.invoke("core.user.get", {}, as)).toEqual({
         ok: true,
-        value: { id: personaUserId(persona.key), displayName: persona.displayName },
+        value: {
+          id: personaUserId(persona.key),
+          displayName: persona.displayName,
+          administrator: expect.any(Boolean),
+        },
       });
     }
     expect(
@@ -81,6 +85,31 @@ describe("seedPersonas", () => {
         ctx.as.user(personaUserId(PersonaKey.ImperialFarTz)),
       ),
     ).toMatchObject({ ok: true, value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" } });
+  });
+
+  test("Admin is the only administrator, granted by the seed at the anchor", async () => {
+    const administrators = [];
+    for (const key of ALL_KEYS) {
+      const result = await ctx.dispatcher.invoke(
+        "core.user.get",
+        {},
+        ctx.as.user(personaUserId(key)),
+      );
+      if (result.ok && z.object({ administrator: z.boolean() }).parse(result.value).administrator) {
+        administrators.push(key);
+      }
+    }
+
+    expect(administrators).toEqual([PersonaKey.Admin]);
+    expect(await findAdministratorGrant(ctx.db, personaUserId(PersonaKey.Admin))).toEqual({
+      userId: personaUserId(PersonaKey.Admin),
+      grantedAt: ANCHOR,
+      grantedBy: { kind: "seed", id: "dev-seed" },
+    });
+  });
+
+  test("Admin has no wellness data", async () => {
+    expect(await allReadingsOf(PersonaKey.Admin)).toEqual([]);
   });
 
   test("every seeded reading reads back valid: within limits, not after the anchor", async () => {
@@ -253,6 +282,9 @@ describe("seedPersonas", () => {
     // are made on migrate, not seeded, so readings are compared by their definition's measure.
     const rows = async (db: typeof first.db) => ({
       users: (await db.execute("SELECT * FROM core.user ORDER BY id")).rows,
+      administratorGrants: (
+        await db.execute("SELECT * FROM core.administrator_grant ORDER BY user_id")
+      ).rows,
       recordings: (await db.execute("SELECT * FROM mod_biometrics.recording ORDER BY id")).rows,
       readings: (
         await db.execute(
@@ -284,7 +316,8 @@ describe("seedPersonas", () => {
     });
 
     const firstRows = await rows(first.db);
-    expect(firstRows.users).toHaveLength(5);
+    expect(firstRows.users).toHaveLength(6);
+    expect(firstRows.administratorGrants).toHaveLength(1);
     expect(firstRows.readings.length).toBeGreaterThan(500);
     expect(firstRows.goals.length).toBeGreaterThan(0);
     expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
@@ -312,6 +345,6 @@ describe("personaUserId", () => {
     expect(personaUserId(PersonaKey.New)).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
-    expect(new Set(ALL_KEYS.map(personaUserId)).size).toBe(5);
+    expect(new Set(ALL_KEYS.map(personaUserId)).size).toBe(6);
   });
 });

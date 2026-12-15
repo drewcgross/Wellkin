@@ -31,10 +31,10 @@ Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), 
 cp .env.example .env
 docker compose up -d --wait   # local Postgres
 pnpm db:migrate               # applies core migrations; safe to re-run
-pnpm db:seed                  # seeds the five dev personas; skips existing users
+pnpm db:seed                  # seeds the dev personas; skips existing users
 ```
 
-`pnpm db:seed --persona edge --anchor 2026-03-01T09:30:00Z` seeds chosen personas relative to a fixed instant (default: now). `pnpm db:reset` drops every Wellkin schema, migrates and seeds. Both refuse unless `WELLKIN_AUTH=dev`.
+`pnpm db:seed --persona edge --anchor 2026-03-01T09:30:00Z` seeds chosen personas relative to a fixed instant (default: now). `pnpm db:reset` drops every Wellkin schema, migrates and seeds. Both refuse unless `WELLKIN_AUTH=dev`. The seed makes Alex Admin an administrator; `pnpm admin:grant <user id> --by <operator>` makes any other user one, recording when and by whom.
 
 Integration tests (`*.int.test.ts`) and E2E start their own Postgres with Testcontainers, so `pnpm check` needs Docker running but not the Compose database.
 

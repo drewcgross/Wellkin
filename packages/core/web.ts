@@ -2,6 +2,11 @@
 // packages. Everything under src/ is internal.
 export { ActionMenu } from "./src/web/action-menu/action-menu.tsx";
 export type { ActionMenuItem, ActionMenuProps } from "./src/web/action-menu/action-menu.tsx";
+export { AdministrationMenu } from "./src/web/administration-menu/administration-menu.tsx";
+export type {
+  AdministrationMenuItem,
+  AdministrationMenuProps,
+} from "./src/web/administration-menu/administration-menu.tsx";
 export { Button } from "./src/web/button/button.tsx";
 export type { ButtonProps } from "./src/web/button/button.tsx";
 export { ButtonLink } from "./src/web/button/button-link.tsx";

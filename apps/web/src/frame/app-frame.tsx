@@ -1,8 +1,10 @@
-import { useText, type WebModuleNav } from "@wellkin/core/web";
+import { useQuery } from "@tanstack/react-query";
+import { AdministrationMenu, useText, type WebModuleNav } from "@wellkin/core/web";
 import { House, type LucideIcon, Settings } from "lucide-react";
 import { useRef } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { webModules } from "../../modules.ts";
+import { currentUserQuery } from "../user-query.ts";
 
 interface RailEntry {
   to: string;
@@ -27,6 +29,8 @@ const RAIL: readonly RailEntry[] = [
 export function AppFrame() {
   const text = useText();
   const main = useRef<HTMLElement>(null);
+  // Showing the menu is cosmetic: each administration capability enforces access itself.
+  const administrator = useQuery(currentUserQuery()).data?.administrator === true;
 
   return (
     <div className="flex h-dvh flex-col">
@@ -48,15 +52,18 @@ export function AppFrame() {
         >
           {text({ key: "core.frame.wordmark" })}
         </Link>
-        <NavLink
-          to="/settings"
-          aria-label={text({ key: "core.nav.settings" })}
-          className={({ isActive }) =>
-            `inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
-          }
-        >
-          <Settings aria-hidden size={24} />
-        </NavLink>
+        <div className="flex items-center gap-2">
+          {administrator && <AdministrationMenu items={[]} />}
+          <NavLink
+            to="/settings"
+            aria-label={text({ key: "core.nav.settings" })}
+            className={({ isActive }) =>
+              `inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
+            }
+          >
+            <Settings aria-hidden size={24} />
+          </NavLink>
+        </div>
       </header>
       <div className="flex min-h-0 flex-1">
         <nav

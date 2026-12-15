@@ -14,6 +14,8 @@ export const coreCatalogue = {
   "core.frame.navigation": "Main",
   "core.nav.home": "Home",
   "core.nav.settings": "Settings",
+  "core.administration.menu": "Administration",
+  "core.administration.noTools": "No administration tools yet",
   "core.home.greeting": "Hello, {displayName}",
   "core.pageLoad.loading": "Loading",
   "core.pageLoad.failed": "Couldn't load this page",

@@ -3,6 +3,7 @@ import { writeSeedGoals } from "@wellkin/goals/seed";
 import {
   type Database,
   fixedClock,
+  grantAdministrator,
   type IdGenerator,
   insertUserIfAbsent,
   randomIds,
@@ -33,15 +34,19 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
   const wanted = personas.filter(
     (persona) => options.personas === undefined || options.personas.includes(persona.key),
   );
-  const { tracing, value } = await runSeed(db, options.ids ?? randomIds, clock, async (tx) => {
+  const { tracing, value } = await runSeed(db, options.ids ?? randomIds, clock, async (tx, run) => {
     const created: PersonaKey[] = [];
     const skipped: PersonaKey[] = [];
     // Sequential: a handful of personas in the same transaction, each user before their data.
-    for (const { key, displayName, unitSystem, timeZone, prngSeed, readings, goals } of wanted) {
+    for (const persona of wanted) {
+      const { key, displayName, unitSystem, timeZone, prngSeed, readings, goals } = persona;
       const id = personaUserId(key);
       const isNew = await insertUserIfAbsent(tx, clock, { id, displayName, unitSystem, timeZone });
       (isNew ? created : skipped).push(key);
       if (!isNew) continue;
+      if (persona.administrator) {
+        await grantAdministrator(tx, { clock }, { userId: id, grantedBy: run.principal });
+      }
       const context = { anchor: options.anchor, timeZone, seed: prngSeed };
       if (readings) await writeSeedReadings(tx, id, readings(context), options.anchor);
       if (goals) {

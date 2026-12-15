@@ -9,7 +9,12 @@ export { systemClock } from "./src/time/clock.ts";
 export type { Transaction } from "./src/db/database.ts";
 export type { Logger } from "./src/log/logger.ts";
 export { createJsonLogger } from "./src/log/logger.ts";
-export type { Decision } from "./src/capability/authorize.ts";
+export type { AdministratorGrant } from "./src/administrator/administrator-grant.ts";
+export {
+  findAdministratorGrant,
+  grantAdministrator,
+} from "./src/administrator/administrator-grant.ts";
+export type { Decision, Standing } from "./src/capability/authorize.ts";
 export { authorize } from "./src/capability/authorize.ts";
 export type {
   Capability,

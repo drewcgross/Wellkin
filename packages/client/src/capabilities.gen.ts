@@ -60,12 +60,13 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Get the user's profile: their id, and the display name they chose, used to greet and address them. */
+  /** Get the user's profile: their id, the display name they chose, used to greet and address them, and whether they are an administrator. */
   "core.user.get": {
     input: Record<string, never>;
     output: {
       id: string;
       displayName: string;
+      administrator: boolean;
     };
   };
   /** Change how one of the user's custom measures is assessed (ADR 0007). For a scale, send its bounds and end labels as they should be: new bounds make a new current definition, and readings already recorded keep the definition they were rated under, never rescaled; from then on the measure's metric values, charts and goals use only readings under the new one, and a goal set on the old bounds becomes unavailable. New end labels alone reword the current definition in place. A quantity's dimension cannot change, nor can a quantity become a scale or a scale a quantity: make a new measure instead. Sending a quantity's own dimension changes nothing. Every change bumps the measure's version. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be changed), with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `scale` or `dimension` (`value_type_fixed`), `dimension` (`dimension_fixed`), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed). */

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { Database, Transaction } from "../db/database.ts";
+import { isAdministrator } from "../administrator/administrator-grant.ts";
+import type { Database, Queryable, Transaction } from "../db/database.ts";
 import type { IdGenerator } from "../ids/ids.ts";
 import type { Logger } from "../log/logger.ts";
 import { moduleSchemaOf } from "../module/module-ids.ts";
@@ -107,18 +108,22 @@ export function createDispatcher(deps: DispatcherDeps): Dispatcher {
 }
 
 /** The capability and its parsed input, once it is known, authorized and valid. */
-function admit(
+async function admit(
   deps: DispatcherDeps,
+  db: Queryable,
   capabilityId: string,
   input: unknown,
   subject: Subject,
   principal: Principal,
-): { capability: Capability; input: unknown } {
+): Promise<{ capability: Capability; input: unknown }> {
   const capability = deps.registry.get(capabilityId);
   // Unknown and dark capabilities are indistinguishable to callers (issue #21).
   if (!capability) throw new CapabilityError(ErrorCode.Unavailable, "Capability unavailable");
 
-  const decision = authorize(principal, subject, capability);
+  // Read from the grant on every invocation that needs it, never from the caller.
+  const administrator =
+    capability.requiresAdministrator === true && (await isAdministrator(db, principal));
+  const decision = authorize(principal, subject, capability, { administrator });
   if (!decision.allowed) throw new CapabilityError(ErrorCode.Forbidden, decision.reason);
 
   const parsed = capability.input.safeParse(input);
@@ -137,7 +142,7 @@ async function run(
   subject: Subject,
   tracing: Tracing,
 ): Promise<unknown> {
-  const admitted = admit(deps, capabilityId, input, subject, tracing.principal);
+  const admitted = await admit(deps, deps.db, capabilityId, input, subject, tracing.principal);
   return deps.db.transaction(
     async (tx) => {
       await setTracing(tx, tracing, deps.clock.now());
@@ -213,7 +218,7 @@ async function invokeNested(
     if (deps.registry.get(capabilityId)?.kind === CapabilityKind.Command) {
       throw new CapabilityError(ErrorCode.Forbidden, "Nested invocations are queries only");
     }
-    const admitted = admit(deps, capabilityId, input, subject, parent.principal);
+    const admitted = await admit(deps, tx, capabilityId, input, subject, parent.principal);
     const value = await execute(deps, tx, admitted, subject, tracing);
     deps.logger.info({ ...logFields, outcome: "ok" }, "capability.invoked");
     return { ok: true, value };
