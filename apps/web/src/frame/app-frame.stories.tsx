@@ -17,6 +17,7 @@ const LIST_TRACKING_GROUPS = "/api/capabilities/modules/biometrics/listTrackingG
 const LIST_CHECK_INS = "/api/capabilities/modules/biometrics/listCheckIns";
 const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
 const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
+const LIST_VERSIONS = "/api/capabilities/system/content/listVersions";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
 
@@ -78,7 +79,8 @@ export const OnHome = meta.story({
 });
 
 // An administrator gets the Administration menu in the banner, before Settings, listing the tools
-// system modules contribute. The Content Studio opens its owners overview.
+// system modules contribute. Edit this page opens the page editor dock beside the page; the
+// Content Studio opens its owners overview, where the page editor isn't offered.
 export const ForAnAdministrator = meta.story({
   args: { path: "/" },
   beforeEach: ({ msw }) => {
@@ -96,6 +98,9 @@ export const ForAnAdministrator = meta.story({
           },
         }),
       ),
+      http.post(LIST_VERSIONS, () =>
+        HttpResponse.json({ ok: true, value: { items: [], nextCursor: null } }),
+      ),
     );
   },
   play: async ({ canvas }) => {
@@ -111,7 +116,7 @@ export const ForAnAdministrator = meta.story({
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Content Studio"]);
+    ).toEqual(["Content Studio", "Edit this page"]);
 
     await userEvent.keyboard("{Escape}");
     await expect(administration).toHaveFocus();
@@ -119,9 +124,21 @@ export const ForAnAdministrator = meta.story({
     await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
 
     await userEvent.click(administration);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Edit this page" }));
+    const dock = await canvas.findByRole("complementary", { name: "Page editor" });
+    await expect(await within(dock).findByText("Owner: Core")).toBeVisible();
+
+    await userEvent.click(administration);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Content Studio" }));
     await canvas.findByRole("heading", { level: 1, name: "Content Studio" });
     await expect(canvas.getByRole("heading", { level: 2, name: /Core/ })).toBeVisible();
+    await expect(canvas.queryByRole("complementary", { name: "Page editor" })).toBeNull();
+    await userEvent.click(administration);
+    await expect(
+      within(await screen.findByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Content Studio"]);
   },
 });
 

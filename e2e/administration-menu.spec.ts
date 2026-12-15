@@ -18,7 +18,7 @@ test("only an administrator sees the Administration menu", async ({ page }) => {
 
   await switchTo(page, "Alex Admin");
   await administration.click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Content Studio"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Content Studio", "Edit this page"]);
   await expectNoAxeViolations(page);
   await page.keyboard.press("Escape");
 

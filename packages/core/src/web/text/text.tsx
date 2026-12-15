@@ -66,6 +66,41 @@ export function OwnerWordingProvider({
   return <TextContext value={value}>{children}</TextContext>;
 }
 
+/** Told each descriptor rendered below a `TextRecorder`, with the text it rendered to. */
+export type OnRendered = (key: string, output: string) => void;
+
+/**
+ * Tells `onRendered` about every descriptor rendered below it, as it renders, so the page editor
+ * can find which content entries are on the page by matching their text against it. With
+ * `onRendered` null it renders exactly as the enclosing provider does; it stays mounted either
+ * way, so starting or stopping recording never remounts the page. A nested
+ * `OwnerWordingProvider` renders past it, so it goes inside any wording replacement.
+ */
+export function TextRecorder({
+  onRendered,
+  children,
+}: {
+  onRendered: OnRendered | null;
+  children: ReactNode;
+}) {
+  const outer = useContext(TextContext);
+  const value = useMemo<TextContextValue>(
+    () =>
+      onRendered
+        ? {
+            ...outer,
+            render: (descriptor) => {
+              const output = outer.render(descriptor);
+              onRendered(descriptor.key, output);
+              return output;
+            },
+          }
+        : outer,
+    [outer, onRendered],
+  );
+  return <TextContext value={value}>{children}</TextContext>;
+}
+
 /** Returns the function that renders a descriptor to its string in the current locale. */
 export function useText(): RenderText {
   return useContext(TextContext).render;

@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { pageOwnerOf } from "@wellkin/core";
 import {
   AdministrationMenu,
+  type AdministrationMenuItem,
+  useAdministrationActions,
   useText,
   type WebModuleFrame,
   type WebModuleNav,
@@ -31,7 +33,8 @@ const RAIL: readonly RailEntry[] = [
 // Each system module's administration tools, in registry order.
 const ADMINISTRATION = webModules.flatMap(({ administration = [] }) => administration);
 
-// What system modules add around every page (content preview), in registry order.
+// What system modules add around every page (content preview, the page editor dock), in registry
+// order.
 const FRAMES: readonly (WebModuleFrame & { id: string })[] = webModules.flatMap(({ id, frame }) =>
   frame ? [{ id, ...frame }] : [],
 );
@@ -73,6 +76,12 @@ function Frame() {
   const navigate = useNavigate();
   // Showing the menu is cosmetic: each administration capability enforces access itself.
   const administrator = useQuery(currentUserQuery()).data?.administrator === true;
+  const actions = useAdministrationActions();
+  // An action item shows only while its module's frame offers it on this page.
+  const tools = ADMINISTRATION.flatMap(({ label, path, action }): AdministrationMenuItem[] => {
+    const onSelect = action === undefined ? () => void navigate(path) : actions[action];
+    return onSelect ? [{ label: { key: label }, onSelect }] : [];
+  });
 
   return (
     <div className="flex h-dvh flex-col">
@@ -95,14 +104,7 @@ function Frame() {
           {text({ key: "core.frame.wordmark" })}
         </Link>
         <div className="flex items-center gap-2">
-          {administrator && (
-            <AdministrationMenu
-              items={ADMINISTRATION.map(({ label, path }) => ({
-                label: { key: label },
-                onSelect: () => navigate(path),
-              }))}
-            />
-          )}
+          {administrator && <AdministrationMenu items={tools} />}
           <NavLink
             to="/settings"
             aria-label={text({ key: "core.nav.settings" })}
@@ -148,6 +150,7 @@ function Frame() {
             <Outlet />
           </div>
         </main>
+        {FRAMES.map(({ id, Dock }) => (Dock ? <Dock key={id} /> : null))}
       </div>
     </div>
   );

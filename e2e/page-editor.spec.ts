@@ -1,0 +1,106 @@
+import { expect, type Page, test } from "@playwright/test";
+import { expectNoAxeViolations } from "./axe.ts";
+
+async function switchTo(page: Page, name: string) {
+  await page.getByRole("button", { name: /^DEV · / }).click();
+  await page
+    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("button", { name: new RegExp(name) })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();
+}
+
+const rail = (page: Page) => page.getByRole("navigation", { name: "Main", exact: true });
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Biometrics" });
+const dockOf = (page: Page) => page.getByRole("complementary", { name: "Page editor" });
+
+async function administration(page: Page, item: string) {
+  await page.getByRole("banner").getByRole("button", { name: "Administration" }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
+/** In the dock, opens the editor for the page's content entry `key`. */
+async function edit(page: Page, key: string) {
+  await dockOf(page)
+    .getByRole("region", { name: "Page content" })
+    .getByRole("button")
+    .filter({ hasText: key })
+    .click();
+}
+
+// By keyboard: the dev user switcher's badge sits over the dock's bottom corner.
+const save = (page: Page) => dockOf(page).getByRole("button", { name: "Save" }).press("Enter");
+
+test("an administrator edits a page's text in place, in a draft of the page's owner", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await switchTo(page, "Alex Admin");
+  await rail(page).getByRole("link", { name: "Biometrics" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Biometrics" })).toBeVisible();
+
+  // The dock edits nothing until a draft is chosen or created.
+  await administration(page, "Edit this page");
+  const dock = dockOf(page);
+  await expect(dock.getByText("Owner: Biometrics")).toBeVisible();
+  await expect(dock.getByRole("region", { name: "Page content" })).toHaveCount(0);
+  await dock.getByRole("button", { name: "New draft" }).click();
+  const sheet = page.getByRole("dialog", { name: "New draft for Biometrics" });
+  await sheet.getByRole("textbox", { name: "Description (optional)" }).fill("Edited in place");
+  await sheet.getByRole("button", { name: "Create draft" }).click();
+  const editing = dock.getByText(/^Editing version \d+$/);
+  await expect(editing).toBeVisible();
+  const number = (await editing.textContent())?.replace("Editing version ", "") ?? "";
+  await expectNoAxeViolations(page);
+
+  // A saved edit shows on the page at once.
+  await edit(page, "modules.biometrics.tabs.history");
+  await dock.getByRole("textbox", { name: `Wording in version ${number}` }).fill("Past readings");
+  await save(page);
+  await expect(tabs(page).getByRole("link", { name: "Past readings" })).toBeVisible();
+
+  // The dock stays open on the owner's other pages.
+  await tabs(page).getByRole("link", { name: "Measurements" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Measurements" })).toBeVisible();
+  await expect(dock).toBeVisible();
+
+  // An unsaved edit asks before leaving; saving it doesn't.
+  await edit(page, "modules.biometrics.tabs.groups");
+  await dock.getByRole("textbox", { name: `Wording in version ${number}` }).fill("Groupings");
+  await rail(page).getByRole("link", { name: "Goals" }).click();
+  const warning = page.getByRole("alertdialog", { name: "Discard unsaved edit?" });
+  await warning.getByRole("button", { name: "Keep editing" }).click();
+  await expect(tabs(page)).toBeVisible();
+  await save(page);
+  await expect(tabs(page).getByRole("link", { name: "Groupings" })).toBeVisible();
+
+  // Another owner's page closes the dock, and its draft wording with it.
+  await rail(page).getByRole("link", { name: "Goals" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Goals" })).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  await expect(dock).toHaveCount(0);
+  await rail(page).getByRole("link", { name: "Biometrics" }).click();
+  await expect(tabs(page).getByRole("link", { name: "History" })).toBeVisible();
+
+  // The saved edit is in the draft in the Content Studio.
+  await administration(page, "Content Studio");
+  await page
+    .getByRole("list", { name: "Content owners" })
+    .getByRole("link", { name: "Biometrics", exact: true })
+    .click();
+  await page.getByRole("link", { name: `v${number}` }).click();
+  await page
+    .getByRole("searchbox", { name: "Search by wording or key" })
+    .fill("modules.biometrics.tabs.history");
+  await expect(page.getByRole("button", { name: "Past readings", exact: true })).toBeVisible();
+
+  // Discarding the draft leaves Biometrics' versions as the specs that follow expect.
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").nth(1).click();
+  await page.getByRole("button", { name: `Actions for version ${number}` }).click();
+  await page.getByRole("menuitem", { name: "Discard draft" }).click();
+  await page
+    .getByRole("alertdialog", { name: `Discard version ${number}?` })
+    .getByRole("button", { name: "Discard draft" })
+    .click();
+  await expect(page.getByRole("link", { name: `v${number}` })).toHaveCount(0);
+});

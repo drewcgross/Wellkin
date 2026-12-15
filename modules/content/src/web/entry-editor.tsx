@@ -3,7 +3,7 @@ import { useClient, valueOf } from "@wellkin/client";
 import type { DescriptorOf } from "@wellkin/core";
 import { Button, errorToastText, toast, useText } from "@wellkin/core/web";
 import { LoaderCircle, RotateCcw, TriangleAlert } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ContentMessages } from "../../messages.ts";
 import { checkWording, type WordingCheck, WordingRule } from "../wording.ts";
 import type { Entry } from "./entries-query.ts";
@@ -23,6 +23,11 @@ export interface EntryEditorProps {
   entry: Entry;
   /** The entry was saved or reset, or the edit cancelled; the owner stops showing the editor. */
   onDone: () => void;
+  /**
+   * Told whenever the wording starts or stops differing from the entry's saved wording, so the
+   * page editor dock can warn before an unsaved edit is lost.
+   */
+  onUnsavedChange?: ((unsaved: boolean) => void) | undefined;
 }
 
 /**
@@ -32,7 +37,14 @@ export interface EntryEditorProps {
  * one entry to the draft or resets it to its default.
  * Wording is always shown as plain text, never as markup.
  */
-export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: EntryEditorProps) {
+export function EntryEditor({
+  draft,
+  liveVersion,
+  ownerName,
+  entry,
+  onDone,
+  onUnsavedChange,
+}: EntryEditorProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const id = useId();
@@ -54,6 +66,8 @@ export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: En
     caret.current = start + token.length;
     setWording(wording.slice(0, start) + token + wording.slice(end));
   };
+  const unsaved = wording !== entry.wording;
+  useEffect(() => onUnsavedChange?.(unsaved), [onUnsavedChange, unsaved]);
   const check = checkWording(entry.parameters, wording);
   const number = String(draft.number);
 

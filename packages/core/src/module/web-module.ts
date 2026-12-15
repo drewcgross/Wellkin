@@ -53,17 +53,33 @@ export interface DashboardCard {
   component: ComponentType<{ userId: string }>;
 }
 
-/** A tool in the banner's Administration menu, which only administrators see (ADR 0008). */
-export interface AdministrationItem {
-  /** Key in `messages` of the item's label. */
-  label: string;
-  /** The page it opens, one of the module's routes. */
-  path: string;
-}
+/**
+ * A tool in the banner's Administration menu, which only administrators see (ADR 0008). It opens
+ * one of the module's pages, or runs an action its frame provider offers (`AdministrationActions`),
+ * such as opening the page editor over the current page.
+ */
+export type AdministrationItem =
+  | {
+      /** Key in `messages` of the item's label. */
+      label: string;
+      /** The page it opens, one of the module's routes. */
+      path: string;
+      action?: never;
+    }
+  | {
+      /** Key in `messages` of the item's label. */
+      label: string;
+      /**
+       * The action's name, unique across modules. The menu lists the item only while the module's
+       * frame provider offers the action, so a tool not available on a page isn't shown there.
+       */
+      action: string;
+      path?: never;
+    };
 
 /**
  * What a system module adds around every page, for state and UI that outlast one page: content
- * preview now, the page editor later. The frame gives it the owner of the page showing
+ * preview and the page editor dock. The frame gives it the owner of the page showing
  * (`pageOwnerOf`), so it can follow the administrator from owner to owner.
  */
 export interface WebModuleFrame {
@@ -71,6 +87,11 @@ export interface WebModuleFrame {
   Provider: ComponentType<{ pageOwner: string; children: ReactNode }>;
   /** Shown between the banner header and the page; renders nothing when it has nothing to say. */
   Banner?: ComponentType;
+  /**
+   * Shown beside the page, after it, for a tool that works on the page in view (the page editor
+   * dock); renders nothing while closed. It outlives navigation between pages.
+   */
+  Dock?: ComponentType;
 }
 
 /**
@@ -148,8 +169,15 @@ function kindProblems(module: WebModule): string[] {
 
 function administrationProblems(module: WebModule, prefix: string): string[] {
   const problems: string[] = [];
-  for (const { label, path } of module.administration ?? []) {
-    if (!isUnder(path, prefix)) problems.push(`administration item ${path} is not under ${prefix}`);
+  for (const { label, path, action } of module.administration ?? []) {
+    if (path !== undefined && !isUnder(path, prefix)) {
+      problems.push(`administration item ${path} is not under ${prefix}`);
+    }
+    if (action !== undefined && module.frame === undefined) {
+      problems.push(
+        `administration item ${action} runs an action, but the module adds nothing to the frame`,
+      );
+    }
     if (!(label in module.messages)) {
       problems.push(`administration item label ${label} is not a key of its messages`);
     }

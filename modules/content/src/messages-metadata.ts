@@ -196,6 +196,41 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
         },
       },
     },
+    "system.content.dock.close": { presentation: "screen-reader-text" },
+    "system.content.dock.owner": {
+      parameters: {
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
+    },
+    "system.content.dock.draftOption": {
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.dock.draftOptionDescribed": {
+      parameters: {
+        number: { description: "The draft's version number", sample: "7" },
+        description: { description: "The draft's description", sample: "Friendlier headings" },
+      },
+    },
+    "system.content.dock.editing": {
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.dock.loading": { presentation: "screen-reader-text" },
+    "system.content.dock.unsavedTitle": {
+      presentation: "dialog",
+      dialog: { group: "discard-unsaved-edit", part: "title" },
+    },
+    "system.content.dock.unsavedDescription": {
+      presentation: "dialog",
+      dialog: { group: "discard-unsaved-edit", part: "description" },
+    },
+    "system.content.dock.discard": {
+      presentation: "dialog",
+      dialog: { group: "discard-unsaved-edit", part: "action" },
+    },
+    "system.content.dock.keepEditing": {
+      presentation: "dialog",
+      dialog: { group: "discard-unsaved-edit", part: "action" },
+    },
     "system.content.versionState.draft": { runtime: { description: "A version's state: a draft" } },
     "system.content.versionState.live": { runtime: { description: "A version's state: live" } },
     "system.content.versionState.past": {
