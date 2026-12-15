@@ -208,6 +208,28 @@ export const LargeSpanNumberField = meta.story({
   },
 });
 
+// The latest reading as context reads "N / max", read aloud "N out of max": a screen reader
+// would say "slash".
+export const LatestAsContext = meta.story({
+  args: { path: "/biometrics/measures/energy?record=energy" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+    msw.use(
+      http.post(`${API}/modules/biometrics/listReadings`, () =>
+        ok(readingPage(readingOf("energy", 3, "2026-02-27T08:00:00.000Z"))),
+      ),
+    );
+  },
+  play: async () => {
+    const sheet = await screen.findByRole("dialog", { name: "Energy" });
+    const row = await within(sheet).findByRole("radiogroup", { name: "Energy" });
+    await waitFor(() =>
+      expect(row).toHaveAccessibleDescription(/^Last: 3 out of 10 · Feb 27(, \d{4})?$/),
+    );
+    await expect(within(row).getByText(/^Last: 3 \/ 10 · Feb 27/)).toBeVisible();
+  },
+});
+
 // A chosen value can be cleared, leaving the scale blank so it isn't recorded; focus returns to
 // the row's low end. Clear's label stays bare; a screen reader hears which scale it clears.
 export const ClearChoice = meta.story({

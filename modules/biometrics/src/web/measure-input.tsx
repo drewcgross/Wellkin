@@ -12,8 +12,8 @@ export interface MeasureInputProps {
   /** The value as typed, in the user's unit; blank means it isn't recorded. */
   value: string;
   error: TextDescriptor | undefined;
-  /** Shown with the input and read first in its description: the latest reading. */
-  context: string;
+  /** Shown with the input and read first in its description: the latest reading; none if null. */
+  context: ReactNode;
   onChange: (value: string) => void;
   /** A control for the measure itself (e.g. removing it from the sheet), level with the input. */
   action?: ReactNode;
@@ -49,7 +49,7 @@ export function MeasureInput({
         high={scale.high}
         value={value}
         error={error}
-        context={context === "" ? undefined : context}
+        context={context}
         onChange={onChange}
         action={action}
       />
@@ -60,7 +60,7 @@ export function MeasureInput({
       ref={ref}
       className="w-full"
       label={measureName(measure)}
-      context={context === "" ? undefined : context}
+      context={context}
       {...valueInput(measure, quantityDisplay(measure, unitSystem), text)}
       action={action}
       autoComplete="off"

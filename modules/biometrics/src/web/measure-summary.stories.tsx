@@ -275,7 +275,8 @@ export const Failed = meta.story({
 
 // A scale: the y-axis is fixed to 0–10 however the ratings fall, each end labelled with what it
 // means, and the labels repeated as text below the chart. The change is in the scale's own steps.
-// Each value reads "N / max", read aloud "N out of max": a screen reader would say "slash".
+// Each value reads "N / max", read aloud "N out of max": a screen reader would say "slash". A
+// change is a difference, not a value out of the top, so it is a bare signed number.
 export const Scale = meta.story({
   args: { measure: "pain" },
   beforeEach: ({ msw }) => {
@@ -292,9 +293,9 @@ export const Scale = meta.story({
     await expect(latest).toBeVisible();
     await expect(readAloud(latest.closest("p") ?? latest)).toBe("4 out of 10");
     const since = dateOf(daysAgo(40));
-    const change = await canvas.findByText(`+1 / 10 since ${since}`);
+    const change = await canvas.findByText(`+1 since ${since}`);
     await expect(change).toBeVisible();
-    await expect(readAloud(change.closest("p") ?? change)).toBe(`+1 out of 10 since ${since}`);
+    await expect(readAloud(change)).toBe(`+1 since ${since}`);
     await expect(canvas.getByText("0 = None, 10 = Worst imaginable")).toBeVisible();
     const yTicks = () =>
       [...canvasElement.querySelectorAll(".recharts-yAxis-tick-labels text, .yAxis text")].map(

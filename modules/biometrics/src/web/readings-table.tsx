@@ -16,7 +16,7 @@ import {
   useBiometricsText,
   useTakenOn,
 } from "./biometrics-text.ts";
-import { useValueWords, ValueText } from "./value-text.tsx";
+import { useValueWords, type ValueWords, ValueText } from "./value-text.tsx";
 
 /** Rows shown before View all: enough to see the recent trend at a glance. */
 const RECENT_READINGS = 5;
@@ -210,13 +210,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
           returnFocusTo={removeReturnsFocusTo}
           title={{ key: "modules.biometrics.recordings.removeTitle" } satisfies BiometricsText}
           description={
-            {
-              key: "modules.biometrics.readingsTable.removeDescription",
-              values: {
-                value: wordsOf(removing.reading).shown,
-                when: whenOf(removing),
-              },
-            } satisfies BiometricsText
+            <RemoveDescription value={wordsOf(removing.reading)} when={whenOf(removing)} />
           }
           confirmLabel={
             { key: "modules.biometrics.recordings.removeConfirm" } satisfies BiometricsText
@@ -257,4 +251,15 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
       )}
     </section>
   );
+}
+
+/** What Remove's confirm says of the reading: its value shown "4 / 5", read "4 out of 5". */
+function RemoveDescription({ value, when }: { value: ValueWords; when: string }) {
+  const say = useBiometricsText();
+  const sentence = (shown: string) =>
+    say({
+      key: "modules.biometrics.readingsTable.removeDescription",
+      values: { value: shown, when },
+    });
+  return <ValueText words={{ shown: sentence(value.shown), spoken: sentence(value.spoken) }} />;
 }

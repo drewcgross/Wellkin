@@ -15,7 +15,7 @@ export interface ScaleRowProps {
   value: string;
   error: TextDescriptor | undefined;
   /** Shown under the label and read first in the row's description. */
-  context: string | undefined;
+  context: ReactNode;
   onChange: (value: string) => void;
   /** A control for the scale itself (e.g. removing it from the sheet), at the row's end. */
   action?: ReactNode;
