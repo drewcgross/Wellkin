@@ -144,6 +144,15 @@ export const contentMessages = {
   "system.content.dock.loadFailed": "Couldn't load this owner's content.",
   "system.content.dock.pageContent": "Page content",
   "system.content.dock.noPageContent": "None of this owner's content entries are on this page.",
+  "system.content.dock.pick": "Select text on page",
+  "system.content.dock.picking":
+    "Click text on the page to select its content entry. Nothing on the page runs. Press Esc to stop.",
+  "system.content.dock.pickedNothing": "That text isn't a content entry. Try the text itself.",
+  "system.content.dock.picked": "Selected on the page",
+  "system.content.dock.otherOwners": "Other owners on this page",
+  "system.content.dock.otherOwnersReadOnly":
+    "Read-only here. Switch to an owner to edit its content entries in one of its drafts.",
+  "system.content.dock.switch": "Switch to this owner",
   "system.content.dock.unsavedTitle": "Discard unsaved edit?",
   "system.content.dock.unsavedDescription":
     "The wording you changed isn't saved to the draft. Discarding it keeps the draft as it is.",
