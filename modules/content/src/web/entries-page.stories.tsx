@@ -23,6 +23,7 @@ const entry = (key: string, defaultWording: string, wording = defaultWording): E
   defaultWording,
   wording,
   customized: wording !== defaultWording,
+  liveWording: defaultWording,
   parameters: [],
 });
 
@@ -45,7 +46,9 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(`${API}/listOwners`, () => ok({ items: [owner(SLEEP, "modules.sleep.name", 5)] })),
-      http.post(`${API}/listEntries`, () => ok({ version: DRAFT, items: ENTRIES })),
+      http.post(`${API}/listEntries`, () =>
+        ok({ version: DRAFT, liveVersion: null, items: ENTRIES }),
+      ),
     );
     return () => toast.dismissAll();
   },

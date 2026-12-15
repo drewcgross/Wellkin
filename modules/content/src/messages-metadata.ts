@@ -83,6 +83,31 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
         group: { description: "The entry's key group", sample: "checkIns" },
       },
     },
+    "system.content.editor.liveWording": {
+      parameters: { number: { description: "The live version's number", sample: "5" } },
+    },
+    "system.content.publish.title": {
+      parameters: {
+        number: { description: "The draft's version number", sample: "7" },
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
+    },
+    "system.content.publish.changes": {
+      parameters: {
+        count: { description: "How many content entries publishing changes", sample: 3 },
+      },
+    },
+    "system.content.publish.draftWording": {
+      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    },
+    "system.content.publish.loading": { presentation: "screen-reader-text" },
+    "system.content.publish.published": {
+      presentation: "notification",
+      parameters: {
+        number: { description: "The published version's number", sample: "7" },
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
+    },
     "system.content.editor.wording": {
       parameters: { number: { description: "The draft's version number", sample: "7" } },
     },

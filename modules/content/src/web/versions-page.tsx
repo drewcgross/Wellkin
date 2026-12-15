@@ -17,6 +17,7 @@ import { Link, useParams } from "react-router";
 import type { ContentMessages } from "../../messages.ts";
 import { DescribeDraftSheet, NewDraftSheet } from "./draft-sheets.tsx";
 import { ownersQuery } from "./owners-query.ts";
+import { PublishSheet } from "./publish-sheet.tsx";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import { failureCode, invalidateContent, type Version, versionsQuery } from "./versions-query.ts";
 
@@ -25,7 +26,7 @@ type ContentText = DescriptorOf<ContentMessages>;
 /**
  * An owner's content versions at `/system/content/<owner>`: its live version, then every draft
  * and past version newest first, with its number, description and state. Drafts are created only
- * from New draft, and each draft can be described or discarded from its ⋯ menu.
+ * from New draft, and each draft can be described, published or discarded from its ⋯ menu.
  */
 export function VersionsPage() {
   const owner = useParams().owner ?? "";
@@ -75,6 +76,7 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
   const ownerName = text({ key: ownerNameKey });
   const [creating, setCreating] = useState(false);
   const [describing, setDescribing] = useState<Version | null>(null);
+  const [publishing, setPublishing] = useState<Version | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const live = items.find((item) => item.state === "live");
   const failed = more.isError && !more.isFetching;
@@ -128,7 +130,12 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
       {items.length === 0 ? (
         <p className="text-text-muted">{say({ key: "system.content.versions.empty" })}</p>
       ) : (
-        <VersionsTable items={items} onDescribe={setDescribing} headingRef={headingRef} />
+        <VersionsTable
+          items={items}
+          onDescribe={setDescribing}
+          onPublish={setPublishing}
+          headingRef={headingRef}
+        />
       )}
       {failed && (
         <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -154,6 +161,14 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
         <NewDraftSheet owner={owner} ownerName={ownerName} onClose={() => setCreating(false)} />
       )}
       {describing && <DescribeDraftSheet draft={describing} onClose={() => setDescribing(null)} />}
+      {publishing && (
+        <PublishSheet
+          draft={publishing}
+          ownerName={ownerName}
+          onClose={() => setPublishing(null)}
+          onPublished={() => headingRef.current?.focus()}
+        />
+      )}
     </div>
   );
 }
@@ -161,11 +176,12 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
 interface VersionsTableProps {
   items: readonly Version[];
   onDescribe: (draft: Version) => void;
+  onPublish: (draft: Version) => void;
   /** Takes focus once a draft is discarded, as its row and ⋯ button are gone. */
   headingRef: RefObject<HTMLHeadingElement | null>;
 }
 
-function VersionsTable({ items, onDescribe, headingRef }: VersionsTableProps) {
+function VersionsTable({ items, onDescribe, onPublish, headingRef }: VersionsTableProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const client = useClient();
@@ -246,6 +262,10 @@ function VersionsTable({ items, onDescribe, headingRef }: VersionsTableProps) {
                         {
                           label: { key: "system.content.describe.action" } satisfies ContentText,
                           onSelect: () => onDescribe(version),
+                        },
+                        {
+                          label: { key: "system.content.publish.action" } satisfies ContentText,
+                          onSelect: () => onPublish(version),
                         },
                         {
                           label: { key: "system.content.discard.action" } satisfies ContentText,

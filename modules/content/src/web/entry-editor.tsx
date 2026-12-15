@@ -15,6 +15,8 @@ type ContentText = DescriptorOf<ContentMessages>;
 export interface EntryEditorProps {
   /** The draft the entry is saved to. */
   draft: { id: string; number: number };
+  /** The owner's live version's number; null while the default wording is live. */
+  liveVersion: number | null;
   /** The entry's owner's display name, already rendered. */
   ownerName: string;
   entry: Entry;
@@ -24,11 +26,11 @@ export interface EntryEditorProps {
 
 /**
  * The shared content entry editor, used by the Content Studio and the page editor dock. It shows
- * the default wording and the draft's, checks the draft wording as it is typed, previews it with
+ * the default wording, the live wording and the draft's, checks the draft wording as it is typed, previews it with
  * the parameters' sample values, and saves one entry to the draft or resets it to its default.
  * Wording is always shown as plain text, never as markup.
  */
-export function EntryEditor({ draft, ownerName, entry, onDone }: EntryEditorProps) {
+export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: EntryEditorProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const id = useId();
@@ -99,6 +101,19 @@ export function EntryEditor({ draft, ownerName, entry, onDone }: EntryEditorProp
           {entry.defaultWording}
         </p>
       </div>
+      {liveVersion !== null && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold">
+            {say({
+              key: "system.content.editor.liveWording",
+              values: { number: String(liveVersion) },
+            })}
+          </h3>
+          <p className="border-border bg-bg rounded-lg border px-3 py-2 whitespace-pre-wrap">
+            {entry.liveWording}
+          </p>
+        </div>
+      )}
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-wording`} className="font-semibold">
           {say({ key: "system.content.editor.wording", values: { number } })}
