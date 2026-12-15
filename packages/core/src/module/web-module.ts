@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { ContentMetadata } from "../text/content-metadata.ts";
 import { checkCatalogues } from "../text/conformance.ts";
 import type { Catalogue } from "../text/translator.ts";
 import { MODULE_ID, uniqueIds } from "./module-ids.ts";
@@ -57,6 +58,8 @@ export interface WebModule {
   cards?: readonly DashboardCard[];
   /** The same catalogue as the server manifest's, from the module's `/messages` entrypoint. */
   messages: Catalogue;
+  /** The same metadata as the server manifest's, from the module's `/messages` entrypoint. */
+  messageMetadata?: ContentMetadata | undefined;
 }
 
 function isUnder(path: string, prefix: string): boolean {
@@ -78,10 +81,14 @@ export function webModuleProblems(module: WebModule): string[] {
     problems.push(`nav label ${module.nav.label} is not a key of its messages`);
   }
   problems.push(...cardProblems(module));
-  for (const { key, problem } of checkCatalogues([
-    { owner: `modules.${module.id}`, catalogue: module.messages },
+  for (const { key, problem, detail } of checkCatalogues([
+    {
+      owner: `modules.${module.id}`,
+      catalogue: module.messages,
+      metadata: module.messageMetadata,
+    },
   ])) {
-    problems.push(`message ${key}: ${problem}`);
+    problems.push(`message ${key}: ${problem}${detail === undefined ? "" : ` ${detail}`}`);
   }
   return problems;
 }

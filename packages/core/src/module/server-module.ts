@@ -1,6 +1,7 @@
 import type { Capability } from "../capability/capability.ts";
 import type { Database } from "../db/database.ts";
 import type { DeclaredMetric } from "../metric/metric.ts";
+import type { ContentMetadata } from "../text/content-metadata.ts";
 import { checkCatalogues } from "../text/conformance.ts";
 import type { Catalogue } from "../text/translator.ts";
 import { dimensionOf } from "../units/convert.ts";
@@ -35,6 +36,8 @@ export interface ServerModule {
   userMetrics?: string;
   /** The module's UI text, every key under `modules.<id>.`. Shared with its web manifest. */
   messages: Catalogue;
+  /** Metadata for its messages' content entries, from the same entrypoint as `messages`. */
+  messageMetadata?: ContentMetadata | undefined;
 }
 
 /** Every way `module` breaks the contract; empty when it conforms. */
@@ -54,10 +57,14 @@ export function serverModuleProblems(module: ServerModule): string[] {
     problems.push(`name ${module.name} is not a key of its messages`);
   }
   problems.push(...moduleMetricProblems(module));
-  for (const { key, problem } of checkCatalogues([
-    { owner: `modules.${module.id}`, catalogue: module.messages },
+  for (const { key, problem, detail } of checkCatalogues([
+    {
+      owner: `modules.${module.id}`,
+      catalogue: module.messages,
+      metadata: module.messageMetadata,
+    },
   ])) {
-    problems.push(`message ${key}: ${problem}`);
+    problems.push(`message ${key}: ${problem}${detail === undefined ? "" : ` ${detail}`}`);
   }
   return problems;
 }
