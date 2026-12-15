@@ -120,7 +120,27 @@ export async function findDraft(ctx: CapabilityContext, id: string): Promise<Ver
   return row;
 }
 
+/**
+ * Makes version `id` `owner`'s live version. The one write that changes what users see; its
+ * history row records who made the version live. Call under `lockOwner`.
+ */
+export async function moveLivePointer(
+  ctx: CapabilityContext,
+  owner: string,
+  id: string,
+): Promise<void> {
+  const now = ctx.clock.now();
+  await ctx.db
+    .insert(liveVersion)
+    .values({ id: ctx.ids.next(), owner, versionId: id, createdAt: now, updatedAt: now })
+    .onConflictDoUpdate({ target: liveVersion.owner, set: { versionId: id, updatedAt: now } });
+}
+
 export const VersionRule = {
   /** The version has been published, so it is read-only. */
   Published: "published",
+  /** The version is a draft: publishing, not Make live, makes it live. */
+  Draft: "draft",
+  /** The version is already its owner's live version. */
+  Live: "live",
 } as const;

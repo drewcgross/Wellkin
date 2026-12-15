@@ -109,6 +109,22 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
         owner: { description: "The content owner's display name", sample: "Biometrics" },
       },
     },
+    "system.content.entries.viewOnly": {
+      parameters: { number: { description: "The published version's number", sample: "5" } },
+    },
+    "system.content.makeLive.title": {
+      parameters: {
+        number: { description: "The past version's number", sample: "4" },
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
+    },
+    "system.content.makeLive.done": {
+      presentation: "notification",
+      parameters: {
+        number: { description: "The version made live", sample: "4" },
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
+    },
     "system.content.editor.insertParameter": {
       presentation: "screen-reader-text",
       parameters: {

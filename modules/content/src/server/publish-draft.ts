@@ -8,11 +8,12 @@ import {
   findDraft,
   liveVersionOf,
   lockOwner,
+  moveLivePointer,
   presented,
   versionId,
   versionOutput,
 } from "./content-version.ts";
-import { liveVersion, version } from "./schema.ts";
+import { version } from "./schema.ts";
 
 /** `system.content.publishDraft`, for the content owners of the registered modules. */
 export function publishDraft(registered: readonly ServerModule[]) {
@@ -39,17 +40,7 @@ export function publishDraft(registered: readonly ServerModule[]) {
         .where(eq(version.id, id))
         .returning();
       if (!published) throw new Error(`Version ${id} vanished while it was published`);
-      // The one write that changes what users see; its history row records who published.
-      await ctx.db
-        .insert(liveVersion)
-        .values({
-          id: ctx.ids.next(),
-          owner: draft.owner,
-          versionId: id,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .onConflictDoUpdate({ target: liveVersion.owner, set: { versionId: id, updatedAt: now } });
+      await moveLivePointer(ctx, draft.owner, id);
       return { version: presented(published, published.id), changes };
     },
   });

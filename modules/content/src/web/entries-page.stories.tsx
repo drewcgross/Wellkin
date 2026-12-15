@@ -216,3 +216,32 @@ export const NoLongerUsedAndInvalid = meta.story({
     await expect(within(table).queryByText("Afternoon nap")).toBeNull();
   },
 });
+
+// A live or past version is view-only: its entries open to be read, never edited.
+export const ViewOnlyPastVersion = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(`${API}/listEntries`, () =>
+        ok({ version: { ...DRAFT, state: "past" }, liveVersion: 8, items: ENTRIES, unused: [] }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByText(
+        "Version 7 is view-only, as it has been published. To change its wording, create a draft.",
+      ),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Overnight" }));
+    const sheet = within(document.body).getByRole("dialog", { name: "Content entry" });
+    await expect(sheet).toHaveTextContent("Wording in version 7Overnight");
+    await expect(sheet).toHaveTextContent("Default wordingLast night");
+    await expect(sheet).toHaveTextContent("Currently live (version 8)Last night");
+    await expect(within(sheet).queryByRole("textbox")).toBeNull();
+    await expect(within(sheet).queryByRole("button", { name: "Save" })).toBeNull();
+    await expect(within(sheet).queryByRole("button", { name: "Reset to default" })).toBeNull();
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+  },
+});

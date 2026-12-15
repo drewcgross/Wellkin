@@ -7,9 +7,8 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { ContentMessages } from "../../messages.ts";
 import { checkWording, type WordingCheck, WordingRule } from "../wording.ts";
 import type { Entry } from "./entries-query.ts";
-import { EntryStatusLabel } from "./entry-status-label.tsx";
+import { EntryFacts } from "./entry-facts.tsx";
 import { ParameterTokens, tokenOf } from "./parameter-tokens.tsx";
-import { PRESENTATION_NAMES } from "./presentation-name.ts";
 import { failureCode, invalidateContent } from "./versions-query.ts";
 
 type ContentText = DescriptorOf<ContentMessages>;
@@ -101,54 +100,12 @@ export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: En
         if (check.ok) save.mutate(wording.trim());
       }}
     >
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
-          <EntryStatusLabel customized={entry.customized} />
-        </div>
-        <p className="text-text-muted text-sm">
-          {say({
-            key: "system.content.editor.where",
-            values: {
-              owner: ownerName,
-              group: entry.group,
-              presentation: say(PRESENTATION_NAMES[entry.presentation]),
-            },
-          })}
-        </p>
-        {entry.runtimeDescription && (
-          <p className="text-text-muted text-sm">
-            {say({
-              key: "system.content.runtime",
-              values: { description: entry.runtimeDescription },
-            })}
-          </p>
-        )}
-      </div>
+      <EntryFacts ownerName={ownerName} entry={entry} liveVersion={liveVersion} />
       {entry.invalid && (
         <p className="bg-warning-subtle text-text-strong flex items-start gap-2 rounded-lg px-3 py-2">
           <TriangleAlert aria-hidden className="mt-1 size-4 shrink-0" />
           {say({ key: "system.content.editor.invalid" })}
         </p>
-      )}
-      <div className="flex flex-col gap-1">
-        <h3 className="font-semibold">{say({ key: "system.content.editor.defaultWording" })}</h3>
-        <p className="border-border bg-bg rounded-lg border px-3 py-2 whitespace-pre-wrap">
-          {entry.defaultWording}
-        </p>
-      </div>
-      {liveVersion !== null && (
-        <div className="flex flex-col gap-1">
-          <h3 className="font-semibold">
-            {say({
-              key: "system.content.editor.liveWording",
-              values: { number: String(liveVersion) },
-            })}
-          </h3>
-          <p className="border-border bg-bg rounded-lg border px-3 py-2 whitespace-pre-wrap">
-            {entry.liveWording}
-          </p>
-        </div>
       )}
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-wording`} className="font-semibold">

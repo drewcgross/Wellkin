@@ -31,33 +31,105 @@ export interface PublishSheetProps {
  * then the draft's, and Publish. Publishing is never implicit.
  */
 export function PublishSheet({ draft, ownerName, onClose, onPublished }: PublishSheetProps) {
+  return (
+    <ChangesSheet
+      version={draft}
+      onClose={onClose}
+      onDone={onPublished}
+      capability="system.content.publishDraft"
+      text={{
+        title: {
+          key: "system.content.publish.title",
+          values: { number: String(draft.number), owner: ownerName },
+        },
+        description: { key: "system.content.publish.description" },
+        noChanges: { key: "system.content.publish.noChanges" },
+        action: { key: "system.content.publish.action" },
+        done: {
+          key: "system.content.publish.published",
+          values: { number: String(draft.number), owner: ownerName },
+        },
+      }}
+    />
+  );
+}
+
+export interface MakeLiveSheetProps {
+  version: Pick<Version, "id" | "number">;
+  /** The version's owner's display name, already rendered. */
+  ownerName: string;
+  /** Cancelled or closed: the owner stops rendering the sheet. */
+  onClose: () => void;
+  /** Made live, and the Content Studio has refetched: the version's row has no menu any more. */
+  onMadeLive: () => void;
+}
+
+/**
+ * The confirmation before making a past version live again: every content entry whose wording
+ * changes, live wording then the version's, and Make live.
+ */
+export function MakeLiveSheet({ version, ownerName, onClose, onMadeLive }: MakeLiveSheetProps) {
+  return (
+    <ChangesSheet
+      version={version}
+      onClose={onClose}
+      onDone={onMadeLive}
+      capability="system.content.makeLive"
+      text={{
+        title: {
+          key: "system.content.makeLive.title",
+          values: { number: String(version.number), owner: ownerName },
+        },
+        description: { key: "system.content.makeLive.description" },
+        noChanges: { key: "system.content.makeLive.noChanges" },
+        action: { key: "system.content.makeLive.action" },
+        done: {
+          key: "system.content.makeLive.done",
+          values: { number: String(version.number), owner: ownerName },
+        },
+      }}
+    />
+  );
+}
+
+interface ChangesSheetProps {
+  version: Pick<Version, "id" | "number">;
+  onClose: () => void;
+  onDone: () => void;
+  /** What confirming does: both make `version` its owner's live version. */
+  capability: "system.content.publishDraft" | "system.content.makeLive";
+  text: {
+    title: ContentText;
+    description: ContentText;
+    noChanges: ContentText;
+    action: ContentText;
+    /** The notification once done. */
+    done: ContentText;
+  };
+}
+
+/** Lists what making `version` live changes, and makes it live once confirmed. */
+function ChangesSheet({ version, onClose, onDone, capability, text: keys }: ChangesSheetProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const client = useClient();
   const queryClient = useQueryClient();
-  const changes = useQuery(changesQuery(client, draft.id));
-  const number = String(draft.number);
-  const publish = useMutation({
-    mutationFn: () => valueOf(client.invoke("system.content.publishDraft", { id: draft.id })),
+  const changes = useQuery(changesQuery(client, version.id));
+  const number = String(version.number);
+  const confirm = useMutation({
+    mutationFn: () => valueOf(client.invoke(capability, { id: version.id })),
     onSuccess: async () => {
-      toast.success({
-        key: "system.content.publish.published",
-        values: { number, owner: ownerName },
-      } satisfies ContentText);
+      toast.success(keys.done);
       onClose();
       await invalidateContent(queryClient);
-      onPublished();
+      onDone();
     },
     onError: (error) =>
-      toast.error(errorToastText(failureCode(error)), { onRetry: () => publish.mutate() }),
+      toast.error(errorToastText(failureCode(error)), { onRetry: () => confirm.mutate() }),
   });
 
   return (
-    <Sheet
-      title={say({ key: "system.content.publish.title", values: { number, owner: ownerName } })}
-      description={say({ key: "system.content.publish.description" })}
-      onClose={onClose}
-    >
+    <Sheet title={say(keys.title)} description={say(keys.description)} onClose={onClose}>
       <div className="flex flex-col gap-6">
         {changes.isPending && (
           <div role="status" aria-label={say({ key: "system.content.publish.loading" })}>
@@ -74,17 +146,19 @@ export function PublishSheet({ draft, ownerName, onClose, onPublished }: Publish
             </Button>
           </div>
         )}
-        {changes.isSuccess && <Changes number={number} items={changes.data.items} />}
+        {changes.isSuccess && (
+          <Changes number={number} items={changes.data.items} none={say(keys.noChanges)} />
+        )}
         <div className="flex flex-wrap justify-end gap-3">
           <Button variant="secondary" onClick={onClose}>
             {text({ key: "core.actions.cancel" })}
           </Button>
           <Button
-            disabled={!changes.isSuccess || publish.isPending}
-            onClick={() => publish.mutate()}
+            disabled={!changes.isSuccess || confirm.isPending}
+            onClick={() => confirm.mutate()}
           >
-            {publish.isPending && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-            {say({ key: "system.content.publish.action" })}
+            {confirm.isPending && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+            {say(keys.action)}
           </Button>
         </div>
       </div>
@@ -93,13 +167,15 @@ export function PublishSheet({ draft, ownerName, onClose, onPublished }: Publish
 }
 
 interface ChangesProps {
-  /** The draft's version number, as text. */
+  /** The version's number, as text. */
   number: string;
   items: readonly { key: string; liveWording: string; wording: string }[];
+  /** Said when nothing changes, already rendered. */
+  none: string;
 }
 
-/** Each changed entry's key, then its live wording and the draft's, as plain text. */
-function Changes({ number, items }: ChangesProps) {
+/** Each changed entry's key, then its live wording and the version's, as plain text. */
+function Changes({ number, items, none }: ChangesProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const heading = say({ key: "system.content.publish.changes", values: { count: items.length } });
@@ -109,7 +185,7 @@ function Changes({ number, items }: ChangesProps) {
     <div className="flex flex-col gap-3">
       <h3 className="text-xl font-semibold">{heading}</h3>
       {items.length === 0 ? (
-        <p className="text-text-muted">{say({ key: "system.content.publish.noChanges" })}</p>
+        <p className="text-text-muted">{none}</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {items.map((change) => (
