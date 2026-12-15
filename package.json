@@ -29,7 +29,8 @@
     "db:drop": "node --env-file-if-exists=.env scripts/db-drop.ts",
     "db:reset": "pnpm db:drop && pnpm db:migrate && pnpm db:seed",
     "bundle:check": "node scripts/check-prod-bundle.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "prototype:cms": "node scripts/prototype-cms-index.ts && pnpm --parallel --filter @wellkin/server --filter @wellkin/web run \"/^(start|dev)$/\""
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

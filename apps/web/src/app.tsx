@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider } from "@wellkin/client";
-import { createTextRenderer, systemClock } from "@wellkin/core";
-import { ClockProvider, TextProvider, Toaster } from "@wellkin/core/web";
+import { systemClock } from "@wellkin/core";
+import { ClockProvider, Toaster } from "@wellkin/core/web";
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { client } from "./api.ts";
-import { appCatalogue } from "../modules.ts";
+// PROTOTYPE (CMS): overrides from the in-memory CMS sit in front of the bundled catalogue.
+import { CmsTextProvider } from "./prototype-cms/cms-store.tsx";
+import { InPlaceDock } from "./prototype-cms/variant-in-place.tsx";
 import { routes } from "./routes.tsx";
 
 // Data mode for its route objects only: no loaders or actions (ADR 0004). TanStack Query owns
@@ -13,8 +15,6 @@ import { routes } from "./routes.tsx";
 const router = createBrowserRouter(routes);
 
 const queryClient = new QueryClient();
-
-const renderText = createTextRenderer({ bundled: appCatalogue });
 
 // Dev only: behind `import.meta.env.DEV` (false in a production build) the dynamic import is
 // dead code, so dev-tools never reaches the bundle; `pnpm bundle:check` proves it.
@@ -26,10 +26,11 @@ export function App() {
   const app = (
     <ClientProvider client={client}>
       <ClockProvider clock={systemClock}>
-        <TextProvider render={renderText}>
+        <CmsTextProvider>
           <RouterProvider router={router} />
           <Toaster />
-        </TextProvider>
+          <InPlaceDock />
+        </CmsTextProvider>
       </ClockProvider>
     </ClientProvider>
   );

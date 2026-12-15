@@ -96,10 +96,24 @@
         "**/*.test.ts",
         "**/*.test.tsx",
         ".storybook/**",
-        "packages/dev-tools/**"
+        "packages/dev-tools/**",
+        "apps/web/src/prototype-cms/**"
       ],
       "rules": {
         "react/jsx-no-literals": "off"
+      }
+    },
+    {
+      // PROTOTYPE (CMS, throwaway branch only): prototype code skips the polish (skill rule 4).
+      "files": ["apps/web/src/prototype-cms/**", "scripts/prototype-cms-index.ts"],
+      "rules": {
+        "no-console": "off",
+        "react/exhaustive-effect-dependencies": "off",
+        "unicorn/prefer-string-starts-ends-with": "off",
+        "typescript/unbound-method": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/consistent-return": "off",
+        "typescript/switch-exhaustiveness-check": "off"
       }
     }
   ]
