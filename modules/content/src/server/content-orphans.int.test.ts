@@ -3,13 +3,14 @@ import type { Invocation, ServerModule } from "@wellkin/core/server";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { contentServer } from "../../server.ts";
+import { changeOutput } from "./content-changes.ts";
 import { createContentTestKit } from "./testing/content-test-kit.ts";
 import { standInModule } from "./testing/stand-in-module.ts";
 
 // Customizations made against an earlier release of an owner's catalogue (ADR 0010): a key that
 // has since left it, or wording whose parameters it no longer passes. Neither is lost.
 
-const { ctx, createAdministrator, listEntries, entryIn } = await createContentTestKit();
+const { ctx, createAdministrator, administer, listEntries, entryIn } = await createContentTestKit();
 
 const OWNER = "modules.sleep";
 const NAP = "modules.sleep.nap";
@@ -82,6 +83,12 @@ async function renderedForAUser() {
   });
 }
 
+/** What publishing `version` would change, as the Publish and Make live sheets list it. */
+async function changesIn(version: string) {
+  const listed = await administer("system.content.listChanges", { version });
+  return z.object({ items: z.array(changeOutput) }).parse(listed).items;
+}
+
 describe("a customization whose key has left the catalogue", () => {
   test("is kept and listed as no longer used, apart from the entries", async () => {
     const draft = await draftFromEarlierRelease({ [NAP]: "Afternoon nap" });
@@ -130,6 +137,21 @@ describe("a customization whose parameters the entry no longer receives", () => 
       invalid: true,
       liveWording: standInModule.messages[HOURS],
     });
+  });
+
+  test("is no change to publish, as the default wording applies with it or without it", async () => {
+    const draft = await draftFromEarlierRelease({ [HOURS]: wording });
+    const publishing = await changesIn(draft.id);
+    await draft.run("system.content.publishDraft", { id: draft.id });
+    const next = await draftFromEarlierRelease({});
+    await administer("system.content.resetEntry", { version: next.id, key: HOURS });
+    const replacing = await draftFromEarlierRelease({ [HOURS]: "{count} hours" });
+
+    expect(publishing).toEqual([]);
+    expect(await changesIn(next.id)).toEqual([]);
+    expect(await changesIn(replacing.id)).toEqual([
+      { key: HOURS, liveWording: standInModule.messages[HOURS], wording: "{count} hours" },
+    ]);
   });
 
   test("a valid customization is not flagged", async () => {

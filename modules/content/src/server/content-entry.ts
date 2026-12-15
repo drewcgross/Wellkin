@@ -114,6 +114,20 @@ function metadataOf(content: OwnerContent, key: string): EntryMetadata | undefin
 }
 
 /**
+ * The wording `key` shows with customization `wording`: the customization if it still fits the
+ * entry's parameters, else the default, as users' apps render it.
+ */
+export function effectiveWording(
+  content: OwnerContent,
+  key: string,
+  wording: string | undefined,
+): string {
+  const fallback = defaultWording(content, key);
+  if (wording === undefined) return fallback;
+  return checkWording(parametersOfEntry(content, key), wording).ok ? wording : fallback;
+}
+
+/**
  * `key` as the version presents it, with `wording` its customization if it has one, and
  * `liveWording` the live version's.
  */
@@ -134,7 +148,7 @@ export function entryOf(
     wording: wording ?? fallback,
     customized: wording !== undefined,
     invalid: wording !== undefined && !fits(wording),
-    liveWording: liveWording !== undefined && fits(liveWording) ? liveWording : fallback,
+    liveWording: effectiveWording(content, key, liveWording),
     parameters,
     runtimeDescription: metadataOf(content, key)?.runtime?.description ?? null,
     dialog: metadataOf(content, key)?.dialog ?? null,

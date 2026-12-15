@@ -8931,11 +8931,11 @@
                               },
                               "liveWording": {
                                 "type": "string",
-                                "description": "The wording users see now: the live version's, or the default."
+                                "description": "The wording users see now: the live version's, or the default where it has none or its customization no longer fits."
                               },
                               "wording": {
                                 "type": "string",
-                                "description": "The version's wording: its customization, or the default."
+                                "description": "The wording users would see: the version's customization, or the default where it has none or its customization no longer fits."
                               }
                             },
                             "required": [
@@ -9083,11 +9083,11 @@
                               },
                               "liveWording": {
                                 "type": "string",
-                                "description": "The wording users see now: the live version's, or the default."
+                                "description": "The wording users see now: the live version's, or the default where it has none or its customization no longer fits."
                               },
                               "wording": {
                                 "type": "string",
-                                "description": "The version's wording: its customization, or the default."
+                                "description": "The wording users would see: the version's customization, or the default where it has none or its customization no longer fits."
                               }
                             },
                             "required": [
@@ -9234,11 +9234,11 @@
                               },
                               "liveWording": {
                                 "type": "string",
-                                "description": "The wording users see now: the live version's, or the default."
+                                "description": "The wording users see now: the live version's, or the default where it has none or its customization no longer fits."
                               },
                               "wording": {
                                 "type": "string",
-                                "description": "The version's wording: its customization, or the default."
+                                "description": "The wording users would see: the version's customization, or the default where it has none or its customization no longer fits."
                               }
                             },
                             "required": [
