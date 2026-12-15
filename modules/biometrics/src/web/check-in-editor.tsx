@@ -108,7 +108,7 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
       </h2>
       <fieldset disabled={saving} className="flex flex-col gap-6">
         <FormField
-          className="w-72"
+          className="w-full max-w-72"
           label={{ key: "modules.biometrics.checkIns.name" } satisfies BiometricsText}
           maxLength={100}
           autoComplete="off"
