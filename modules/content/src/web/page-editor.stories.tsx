@@ -47,6 +47,7 @@ const bundled = {
   ...contentMessages,
   "modules.sleep.name": "Sleep",
   "modules.sleep.nights": "Last nights",
+  "modules.sleep.logNight": "Log a night",
 };
 const render = createTextRenderer({ bundled });
 const withOwnerWording = (replaced: string, wording: Wording) =>
@@ -58,15 +59,22 @@ const withOwnerWording = (replaced: string, wording: Wording) =>
     warn: () => undefined,
   });
 
-const version = (number: number, state: Version["state"], description: string | null) => ({
+const version = (
+  number: number,
+  state: Version["state"],
+  description: string | null,
+  versionOwner = SLEEP,
+) => ({
   id: `0190a1b2-0000-7000-8000-00000000000${number}`,
-  owner: SLEEP,
+  owner: versionOwner,
   number,
   description,
   state,
 });
 const DRAFT = version(2, "draft", "Calmer wording");
 const CREATED = version(3, "draft", null);
+const CORE_DRAFT = version(4, "draft", "Shorter navigation", "core");
+const draftOf = (id: string) => [DRAFT, CORE_DRAFT].find((draft) => draft.id === id) ?? CREATED;
 
 const entry = (key: string, defaultWording: string, wording: string | undefined): Entry => ({
   key,
@@ -86,39 +94,57 @@ const entry = (key: string, defaultWording: string, wording: string | undefined)
 let customized: Record<string, Record<string, string>> = {};
 let created: unknown[] = [];
 let saved: unknown[] = [];
+/** How many times the stand-in page's action has run. */
+let logged = 0;
 
 const versionBody = z.object({ version: z.string() });
+const ownerBody = z.object({ owner: z.string() });
 const saveBody = z.object({ version: z.string(), key: z.string(), wording: z.string() });
 
 function api() {
-  customized = { [DRAFT.id]: { "modules.sleep.name": "Rest" }, [CREATED.id]: {} };
+  customized = {
+    [DRAFT.id]: { "modules.sleep.name": "Rest" },
+    [CREATED.id]: {},
+    [CORE_DRAFT.id]: { "core.nav.home": "Start" },
+  };
   created = [];
   saved = [];
-  const entriesOf = (id: string) => [
-    entry("modules.sleep.name", "Sleep", customized[id]?.["modules.sleep.name"]),
-    entry("modules.sleep.nights", "Last nights", customized[id]?.["modules.sleep.nights"]),
-  ];
+  logged = 0;
+  const entriesOf = (id: string) =>
+    id === CORE_DRAFT.id
+      ? [entry("core.nav.home", "Home", customized[id]?.["core.nav.home"])]
+      : [
+          entry("modules.sleep.name", "Sleep", customized[id]?.["modules.sleep.name"]),
+          entry("modules.sleep.nights", "Last nights", customized[id]?.["modules.sleep.nights"]),
+          entry(
+            "modules.sleep.logNight",
+            "Log a night",
+            customized[id]?.["modules.sleep.logNight"],
+          ),
+        ];
   return [
     http.post(`${API}/listOwners`, () =>
       ok({ items: [owner("core", "core.name", 60), owner(SLEEP, "modules.sleep.name", 2)] }),
     ),
-    http.post(`${API}/listVersions`, () =>
-      ok({
+    http.post(`${API}/listVersions`, async ({ request }) => {
+      const { owner: versionsOwner } = ownerBody.parse(await request.json());
+      if (versionsOwner === "core") return ok({ items: [CORE_DRAFT], nextCursor: null });
+      return ok({
         items: created.length > 0 ? [CREATED, DRAFT, version(1, "live", null)] : [DRAFT],
         nextCursor: null,
-      }),
-    ),
+      });
+    }),
     http.post(`${API}/versionCustomizations`, async ({ request }) => {
       const { version: id } = versionBody.parse(await request.json());
       return ok({
-        version: id === DRAFT.id ? DRAFT : CREATED,
+        version: draftOf(id),
         items: Object.entries(customized[id] ?? {}).map(([key, wording]) => ({ key, wording })),
       });
     }),
     http.post(`${API}/listEntries`, async ({ request }) => {
       const { version: id } = versionBody.parse(await request.json());
       return ok({
-        version: id === DRAFT.id ? DRAFT : CREATED,
+        version: draftOf(id),
         liveVersion: 1,
         items: entriesOf(id),
         unused: [],
@@ -186,7 +212,14 @@ function Page({ heading }: { heading: "core.nav.home" | "modules.sleep.name" }) 
   return (
     <>
       <h1>{text({ key: heading })}</h1>
-      {heading === "modules.sleep.name" && <p>{text({ key: "modules.sleep.nights" })}</p>}
+      {heading === "modules.sleep.name" && (
+        <>
+          <p>{text({ key: "modules.sleep.nights" })}</p>
+          <button type="button" onClick={() => (logged += 1)}>
+            {text({ key: "modules.sleep.logNight" })}
+          </button>
+        </>
+      )}
     </>
   );
 }
@@ -256,7 +289,9 @@ export const ChoosesADraftBeforeEditing = meta.story({
     await canvas.findByRole("heading", { level: 1, name: "Sleep" });
     const dock = await openDock(canvas);
     await expect(await within(dock).findByText("Owner: Sleep")).toBeVisible();
-    await expect(within(dock).getByRole("button", { name: "Edit this draft" })).toBeDisabled();
+    await expect(
+      await within(dock).findByRole("button", { name: "Edit this draft" }),
+    ).toBeDisabled();
     await expect(within(dock).queryByRole("region", { name: "Page content" })).toBeNull();
     await expect(created).toEqual([]);
 
@@ -269,7 +304,11 @@ export const ChoosesADraftBeforeEditing = meta.story({
         within(content)
           .getAllByRole("button")
           .map((item) => item.textContent),
-      ).toEqual(["Restmodules.sleep.name", "Last nightsmodules.sleep.nights"]),
+      ).toEqual([
+        "Restmodules.sleep.name",
+        "Last nightsmodules.sleep.nights",
+        "Log a nightmodules.sleep.logNight",
+      ]),
     );
     await expect(created).toEqual([]);
   },
@@ -306,6 +345,69 @@ export const SavesAnEditToTheDraft = meta.story({
       { version: DRAFT.id, key: "modules.sleep.nights", wording: "Recent nights" },
     ]);
     await within(dock).findByRole("region", { name: "Page content" });
+  },
+});
+
+// Picking a button's text on the page opens its content entry and never runs the button's action.
+export const PicksTextFromThePage = meta.story({
+  args: { path: "/sleep" },
+  play: async ({ canvas }) => {
+    const dock = await openDock(canvas);
+    await chooseDraft(dock);
+    await userEvent.click(within(dock).getByRole("button", { name: "Select text on page" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Log a night" }));
+
+    await expect(
+      await within(dock).findByRole("textbox", { name: "Wording in version 2" }),
+    ).toHaveValue("Log a night");
+    await expect(logged).toBe(0);
+    await userEvent.click(canvas.getByRole("button", { name: "Log a night" }));
+    await expect(logged).toBe(1);
+  },
+});
+
+// Core's text on a sleep page is listed read-only. Switching to core keeps the page and asks for
+// one of core's drafts before anything can be edited; core's text then shows that draft's wording.
+export const SwitchesToAnotherOwner = meta.story({
+  args: { path: "/sleep" },
+  play: async ({ canvas }) => {
+    const dock = await openDock(canvas);
+    await chooseDraft(dock);
+    const others = await within(dock).findByRole("region", { name: "Other owners on this page" });
+    const core = await within(others).findByRole("region", { name: "Core" });
+    await expect(await within(core).findByText("core.nav.home")).toBeVisible();
+    await expect(
+      within(core)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Switch to this owner"]);
+
+    await userEvent.click(within(dock).getByRole("button", { name: "Select text on page" }));
+    await userEvent.click(pages(canvas).getByRole("link", { name: "Home" }));
+    await expect(within(core).getByText("Selected on the page")).toBeVisible();
+    await expect(canvas.getByRole("heading", { level: 1, name: "Rest" })).toBeVisible();
+
+    await userEvent.click(within(core).getByRole("button", { name: "Switch to this owner" }));
+    await expect(await within(dock).findByText("Owner: Core")).toBeVisible();
+    await expect(within(dock).queryByRole("region", { name: "Page content" })).toBeNull();
+    await expect(canvas.getByRole("heading", { level: 1, name: "Sleep" })).toBeVisible();
+    await expect(pages(canvas).getByRole("link", { name: "Home" })).toBeVisible();
+
+    const select = await within(dock).findByRole("combobox", { name: "Draft" });
+    await userEvent.selectOptions(select, "Version 4: Shorter navigation");
+    await userEvent.click(within(dock).getByRole("button", { name: "Edit this draft" }));
+    await expect(await pages(canvas).findByRole("link", { name: "Start" })).toBeVisible();
+    const content = await within(dock).findByRole("region", { name: "Page content" });
+    await waitFor(() =>
+      expect(
+        within(content)
+          .getAllByRole("button")
+          .map((item) => item.textContent),
+      ).toEqual(["Startcore.nav.home"]),
+    );
+    await expect(within(dock).getByRole("region", { name: "Sleep" })).toHaveTextContent(
+      "modules.sleep.name",
+    );
   },
 });
 
