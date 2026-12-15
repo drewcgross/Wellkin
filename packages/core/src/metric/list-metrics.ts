@@ -2,7 +2,12 @@ import { z } from "zod";
 import { defineCapability } from "../capability/capability.ts";
 import type { CapabilityContext } from "../capability/capability.ts";
 import { metricProblems, type ServerModule } from "../module/server-module.ts";
-import { createTextRenderer } from "../text/translator.ts";
+import {
+  type Catalogue,
+  createTextRenderer,
+  type RenderText,
+  type TextSource,
+} from "../text/translator.ts";
 import { Dimension } from "../units/dimension.ts";
 import { type DeclaredMetric, MetricKind, scaleUnit, userMetricsOutput } from "./metric.ts";
 
@@ -36,65 +41,89 @@ export const metricOutput = z.object({
 
 export type MetricOutput = z.infer<typeof metricOutput>;
 
-/** `core.metrics.list` over the registered modules: the only way consumers find metrics. */
-export function listMetrics(modules: readonly ServerModule[]) {
-  const render = createTextRenderer({
-    bundled: Object.assign({}, ...modules.map(({ messages }) => messages)),
-  });
-  const project = (metric: DeclaredMetric): MetricOutput => {
-    const name = typeof metric.name === "string" ? render({ key: metric.name }) : metric.name.text;
-    if ("scale" in metric) {
-      const unit = scaleUnit(metric.scale);
-      return {
-        id: metric.id,
-        name,
-        dimension: null,
-        canonicalUnit: unit,
-        precision: { [unit]: 1 },
-        limits: {
-          min: { value: metric.scale.min, unit },
-          max: { value: metric.scale.max, unit },
-        },
-        kind: MetricKind.Level,
-        values: metric.values,
-      };
-    }
+/** One metric as the list returns it, its name rendered by `render` unless the user wrote it. */
+function project(render: RenderText, metric: DeclaredMetric): MetricOutput {
+  const name = typeof metric.name === "string" ? render({ key: metric.name }) : metric.name.text;
+  if ("scale" in metric) {
+    const unit = scaleUnit(metric.scale);
     return {
       id: metric.id,
       name,
-      dimension: metric.dimension,
-      canonicalUnit: metric.canonicalUnit,
-      precision: metric.precision,
-      limits: metric.limits
-        ? {
-            min: { value: metric.limits.min, unit: metric.canonicalUnit },
-            max: { value: metric.limits.max, unit: metric.canonicalUnit },
-          }
-        : null,
-      kind: metric.kind,
+      dimension: null,
+      canonicalUnit: unit,
+      precision: { [unit]: 1 },
+      limits: {
+        min: { value: metric.scale.min, unit },
+        max: { value: metric.scale.max, unit },
+      },
+      kind: MetricKind.Level,
       values: metric.values,
     };
+  }
+  return {
+    id: metric.id,
+    name,
+    dimension: metric.dimension,
+    canonicalUnit: metric.canonicalUnit,
+    precision: metric.precision,
+    limits: metric.limits
+      ? {
+          min: { value: metric.limits.min, unit: metric.canonicalUnit },
+          max: { value: metric.limits.max, unit: metric.canonicalUnit },
+        }
+      : null,
+    kind: metric.kind,
+    values: metric.values,
   };
+}
 
+/** `core.metrics.list` over the registered modules: the only way consumers find metrics. */
+export function listMetrics(modules: readonly ServerModule[]) {
+  const bundled: Catalogue = Object.assign({}, ...modules.map(({ messages }) => messages));
   return defineCapability({
     id: "core.metrics.list",
     kind: "query",
     description:
-      "List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`).",
+      "List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name (as administrators have published it, if they have), dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`).",
     input: z.strictObject({}),
     output: z.object({ items: z.array(metricOutput) }),
     async handler(ctx) {
+      const live = await liveWordingOf(ctx);
+      const render = createTextRenderer(
+        live ? { bundled, overrides: [live], warn: () => {} } : { bundled },
+      );
       const items: MetricOutput[] = [];
       // One nested read per module that declares metrics per user; modules are few and fixed.
       for (const module of modules) {
-        items.push(...(module.metrics ?? []).map(project));
+        items.push(...(module.metrics ?? []).map((metric) => project(render, metric)));
         if (module.userMetrics) {
-          items.push(...(await userMetricsOf(ctx, module, module.userMetrics)).map(project));
+          const userMetrics = await userMetricsOf(ctx, module, module.userMetrics);
+          items.push(...userMetrics.map((metric) => project(render, metric)));
         }
       }
       return { items };
     },
   });
+}
+
+const LIVE_CUSTOMIZATIONS = "system.content.liveCustomizations";
+const liveCustomizationsOutput = z.object({
+  items: z.array(z.object({ key: z.string(), wording: z.string() })),
+});
+
+/**
+ * The wording administrators have published, as web applies it (ADR 0010), read through the
+ * content module's capability. None while that module is dark: names render from the bundled
+ * catalogue. Invalid wording is the resolver's to skip, so no warning is needed here.
+ */
+async function liveWordingOf(ctx: CapabilityContext<"user">): Promise<TextSource | null> {
+  const result = await ctx.invoke(LIVE_CUSTOMIZATIONS, {});
+  if (!result.ok) return null;
+  const { items } = liveCustomizationsOutput.parse(result.value);
+  return {
+    id: LIVE_CUSTOMIZATIONS,
+    messages: Object.fromEntries(items.map(({ key, wording }) => [key, wording])),
+  };
 }
 
 /**
