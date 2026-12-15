@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { Button, useText } from "@wellkin/core/web";
-import { MousePointerClick } from "lucide-react";
+import { ChevronRight, MousePointerClick } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { ownersQuery } from "./owners-query.ts";
 import { CONTENT_OWNER } from "./page-editor.tsx";
@@ -18,8 +18,8 @@ export interface OtherOwnersProps {
 }
 
 /**
- * Other owners' content entries on the page, read-only, grouped by owner, each owner with a way to
- * switch the dock to it. The Content Studio's own text is left out: the dock never edits it.
+ * Other owners' content entries on the page, read-only, grouped by owner, each owner closed at
+ * first and with a way to switch the dock to it. The Content Studio's own text is left out: the dock never edits it.
  */
 export function OtherOwners({ owner, onPage, picked, onSwitch }: OtherOwnersProps) {
   const text = useText();
@@ -27,10 +27,6 @@ export function OtherOwners({ owner, onPage, picked, onSwitch }: OtherOwnersProp
   const client = useClient();
   const owners = useQuery(ownersQuery(client));
   const headingId = useId();
-  const pickedItem = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    if (picked) pickedItem.current?.scrollIntoView({ block: "nearest" });
-  }, [picked]);
 
   const groups = (owners.data?.items ?? []).flatMap((other) => {
     if (other.owner === owner || other.owner === CONTENT_OWNER) return [];
@@ -46,10 +42,10 @@ export function OtherOwners({ owner, onPage, picked, onSwitch }: OtherOwnersProp
   return (
     <section
       aria-labelledby={headingId}
-      className="border-border flex flex-col gap-4 border-t pt-6"
+      className="border-border flex flex-col gap-2 border-t pt-4"
     >
       <div className="flex flex-col gap-1">
-        <h3 id={headingId} className="font-semibold">
+        <h3 id={headingId} className="text-text-strong font-bold">
           {say({ key: "system.content.dock.otherOwners" })}
         </h3>
         <p className="text-text-muted text-sm">
@@ -57,43 +53,76 @@ export function OtherOwners({ owner, onPage, picked, onSwitch }: OtherOwnersProp
         </p>
       </div>
       {groups.map((group) => (
-        <section
-          key={group.owner}
-          aria-labelledby={`${headingId}-${group.owner}`}
-          className="flex flex-col gap-2"
-        >
-          <h4 id={`${headingId}-${group.owner}`} className="text-text-strong font-semibold">
-            {group.name}
-          </h4>
-          <ul className="flex flex-col gap-1">
-            {group.items.map(({ key, shown }) => (
-              <li
-                key={key}
-                ref={key === picked ? pickedItem : undefined}
-                aria-current={key === picked ? "true" : undefined}
-                className={`flex flex-col rounded-md px-3 py-2 ${key === picked ? "bg-selected" : ""}`}
-              >
-                <span>{shown}</span>
-                <span className="text-text-muted text-sm break-all">{key}</span>
-                {key === picked && (
-                  <span className="text-text-strong mt-1 flex items-center gap-2 text-sm font-semibold">
-                    <MousePointerClick aria-hidden className="size-4" />
-                    {say({ key: "system.content.dock.picked" })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <Button
-            variant="secondary"
-            className="self-start"
-            aria-describedby={`${headingId}-${group.owner}`}
-            onClick={() => onSwitch(group.owner)}
-          >
-            {say({ key: "system.content.dock.switch" })}
-          </Button>
-        </section>
+        <OwnerGroup key={group.owner} {...group} picked={picked} onSwitch={onSwitch} />
       ))}
     </section>
+  );
+}
+
+interface OwnerGroupProps {
+  owner: string;
+  /** The owner's display name, already rendered. */
+  name: string;
+  items: readonly { key: string; shown: string }[];
+  picked: string | null;
+  onSwitch: (owner: string) => void;
+}
+
+/** One other owner's entries on the page, closed at first; picking one of them opens it. */
+function OwnerGroup({ owner, name, items, picked, onSwitch }: OwnerGroupProps) {
+  const say = useContentText();
+  const id = useId();
+  const group = useRef<HTMLDetailsElement>(null);
+  const pickedItem = useRef<HTMLLIElement>(null);
+  const pickedHere = items.some(({ key }) => key === picked) ? picked : null;
+  useEffect(() => {
+    if (pickedHere === null || !group.current) return;
+    group.current.open = true;
+    pickedItem.current?.scrollIntoView({ block: "nearest" });
+  }, [pickedHere]);
+
+  return (
+    <details ref={group} aria-labelledby={id} className="group">
+      <summary className="hover:bg-selected/50 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-1 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden
+          className="size-4 shrink-0 transition-transform group-open:rotate-90"
+        />
+        <h4 id={id} className="text-text-strong font-bold">
+          {name}
+        </h4>
+      </summary>
+      <ul className="border-border ms-3 flex flex-col gap-1 border-s ps-2">
+        {items.map(({ key, shown }) => (
+          <li
+            key={key}
+            ref={key === picked ? pickedItem : undefined}
+            aria-current={key === picked ? "true" : undefined}
+            className={`flex min-w-0 flex-col rounded-md px-2 py-1 ${key === picked ? "bg-selected" : ""}`}
+          >
+            <span title={shown} className="line-clamp-2 text-sm">
+              {shown}
+            </span>
+            <span title={key} className="text-text-muted truncate text-xs">
+              {key}
+            </span>
+            {key === picked && (
+              <span className="text-text-strong mt-1 flex items-center gap-2 text-sm font-semibold">
+                <MousePointerClick aria-hidden className="size-4" />
+                {say({ key: "system.content.dock.picked" })}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Button
+        variant="secondary"
+        className="ms-5 mt-2 self-start text-sm"
+        aria-describedby={id}
+        onClick={() => onSwitch(owner)}
+      >
+        {say({ key: "system.content.dock.switch" })}
+      </Button>
+    </details>
   );
 }

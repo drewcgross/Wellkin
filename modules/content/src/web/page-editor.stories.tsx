@@ -276,7 +276,7 @@ async function chooseDraft(dock: HTMLElement) {
   const select = await within(dock).findByRole("combobox", { name: "Draft" });
   await userEvent.selectOptions(select, "Version 2: Calmer wording");
   await userEvent.click(within(dock).getByRole("button", { name: "Edit this draft" }));
-  return within(dock).findByRole("region", { name: "Page content" });
+  return within(dock).findByRole("group", { name: "Page content" });
 }
 
 const pages = (canvas: Canvas) => within(canvas.getByRole("navigation", { name: "Pages" }));
@@ -293,7 +293,7 @@ export const ChoosesADraftBeforeEditing = meta.story({
     await expect(
       await within(dock).findByRole("button", { name: "Edit this draft" }),
     ).toBeDisabled();
-    await expect(within(dock).queryByRole("region", { name: "Page content" })).toBeNull();
+    await expect(within(dock).queryByRole("group", { name: "Page content" })).toBeNull();
     await expect(created).toEqual([]);
 
     const content = await chooseDraft(dock);
@@ -345,7 +345,7 @@ export const SavesAnEditToTheDraft = meta.story({
     await expect(saved).toEqual([
       { version: DRAFT.id, key: "modules.sleep.nights", wording: "Recent nights" },
     ]);
-    await within(dock).findByRole("region", { name: "Page content" });
+    await within(dock).findByRole("group", { name: "Page content" });
   },
 });
 
@@ -367,16 +367,20 @@ export const PicksTextFromThePage = meta.story({
   },
 });
 
-// Core's text on a sleep page is listed read-only. Switching to core keeps the page and asks for
+// Core's text on a sleep page is listed read-only, closed until opened. Switching to core keeps the page and asks for
 // one of core's drafts before anything can be edited; core's text then shows that draft's wording.
 export const SwitchesToAnotherOwner = meta.story({
   args: { path: "/sleep" },
   play: async ({ canvas }) => {
     const dock = await openDock(canvas);
     await chooseDraft(dock);
-    const others = await within(dock).findByRole("region", { name: "Other owners on this page" });
-    const core = await within(others).findByRole("region", { name: "Core" });
-    await expect(await within(core).findByText("core.nav.home")).toBeVisible();
+    const others = await within(dock).findByRole("region", {
+      name: "Other content owners on this page",
+    });
+    const core = await within(others).findByRole("group", { name: "Core" });
+    await expect(within(core).getByText("core.nav.home")).not.toBeVisible();
+    await userEvent.click(within(core).getByText("Core"));
+    await expect(within(core).getByText("core.nav.home")).toBeVisible();
     await expect(
       within(core)
         .getAllByRole("button")
@@ -390,7 +394,7 @@ export const SwitchesToAnotherOwner = meta.story({
 
     await userEvent.click(within(core).getByRole("button", { name: "Switch to this owner" }));
     await expect(await within(dock).findByText("Owner: Core")).toBeVisible();
-    await expect(within(dock).queryByRole("region", { name: "Page content" })).toBeNull();
+    await expect(within(dock).queryByRole("group", { name: "Page content" })).toBeNull();
     await expect(canvas.getByRole("heading", { level: 1, name: "Sleep" })).toBeVisible();
     await expect(pages(canvas).getByRole("link", { name: "Home" })).toBeVisible();
 
@@ -398,7 +402,7 @@ export const SwitchesToAnotherOwner = meta.story({
     await userEvent.selectOptions(select, "Version 4: Shorter navigation");
     await userEvent.click(within(dock).getByRole("button", { name: "Edit this draft" }));
     await expect(await pages(canvas).findByRole("link", { name: "Start" })).toBeVisible();
-    const content = await within(dock).findByRole("region", { name: "Page content" });
+    const content = await within(dock).findByRole("group", { name: "Page content" });
     await waitFor(() =>
       expect(
         within(content)
@@ -406,7 +410,7 @@ export const SwitchesToAnotherOwner = meta.story({
           .map((item) => item.textContent),
       ).toEqual(["Startcore.nav.home"]),
     );
-    await expect(within(dock).getByRole("region", { name: "Sleep" })).toHaveTextContent(
+    await expect(within(dock).getByRole("group", { name: "Sleep" })).toHaveTextContent(
       "modules.sleep.name",
     );
   },

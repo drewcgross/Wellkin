@@ -20,8 +20,9 @@ import type { Entry } from "./entries-query.ts";
 import { EDIT_PAGE_ACTION } from "./page-editor.tsx";
 
 // The page editor dock over a stand-in wellness module's page (this module may not import
-// another module) whose catalogue has text of every presentation type. Its draft rewords the
-// notification and the dialog's title, so a story sees that Show it shows the draft's wording.
+// another module) whose catalogue has text of every presentation type. The page shows its name,
+// and its chart summary to screen readers only. The draft rewords the notification and the
+// dialog's title, so a story sees that Show it shows the draft's wording.
 
 const SLEEP = "modules.sleep";
 const DRAFT = { id: "0190a1b2-0000-7000-8000-000000000002", owner: SLEEP, number: 2 };
@@ -114,6 +115,8 @@ function api() {
       items: Object.entries(DRAFTED).map(([key, wording]) => ({ key, wording })),
     }),
     record("listEntries", { version, liveVersion: 1, items: ENTRIES, unused: [] }),
+    record("listChanges", { items: [] }),
+    record("publishDraft", { ...version, state: "live" }),
     http.post(`${API}/*`, ({ request }) => {
       invoked.push(new URL(request.url).pathname);
       return ok({});
@@ -150,7 +153,12 @@ function EditThisPage() {
 
 function SleepPage() {
   const text = useText();
-  return <h1>{text({ key: "modules.sleep.name" })}</h1>;
+  return (
+    <>
+      <h1>{text({ key: "modules.sleep.name" })}</h1>
+      <span className="sr-only">{text({ key: "modules.sleep.chartSummary" })}</span>
+    </>
+  );
 }
 
 function App() {
@@ -173,7 +181,7 @@ function App() {
 }
 
 const meta = preview.meta({
-  title: "Content/PageEditor/CanAlsoShow",
+  title: "Content/PageEditor/Dock",
   component: App,
   parameters: { layout: "fullscreen" },
   beforeEach: ({ msw }) => {
@@ -182,7 +190,7 @@ const meta = preview.meta({
   },
 });
 
-/** Opens the dock, edits the draft and returns the section listing what the owner can also show. */
+/** Opens the dock and edits the draft, returning the dock. */
 async function canAlsoShow(canvas: ReturnType<typeof within>) {
   await userEvent.click(await canvas.findByRole("button", { name: "Edit this page" }));
   const dock = await canvas.findByRole("complementary", { name: "Page editor" });
@@ -191,7 +199,8 @@ async function canAlsoShow(canvas: ReturnType<typeof within>) {
     "Version 2",
   );
   await userEvent.click(within(dock).getByRole("button", { name: "Edit this draft" }));
-  return within(await within(dock).findByRole("region", { name: "Can also show" }));
+  await within(dock).findByRole("group", { name: "Page content" });
+  return within(dock);
 }
 
 /** The summary that opens or closes a presentation type's list. */
@@ -212,27 +221,79 @@ async function showIt(section: ReturnType<typeof within>, key: string) {
     .getAllByRole("listitem")
     .find((candidate: HTMLElement) => candidate.textContent.includes(key));
   if (!item) throw new Error(`${key} isn't listed`);
-  return within(item).getByRole("button", { name: "Show it" });
+  return within(item).getByRole("button", { name: /^(Show|Hide) it$/ });
 }
 
-// Lists the owner's text that shows only in certain states, by presentation type, never its
-// page text, each in the draft's wording with its parameters' sample values.
-export const ListsWhatThePageCanAlsoShow = meta.story({
-  play: async ({ canvas }) => {
-    const section = await canAlsoShow(canvas);
+const highlighted = (element: HTMLElement) => element.hasAttribute("data-content-highlight");
 
-    const summaries = section.getAllByRole("group").map(summaryOf);
-    await expect(summaries.map((summary) => summary.textContent)).toEqual([
+// Lists the owner's content in one list grouped by presentation type: the page text the page
+// shows, open, then what the page can also show, closed. Text only a screen reader announces is
+// screen-reader text even when it is on the page. Each reads in the draft's wording with its
+// parameters' sample values, wording and key cut short where long, in full on hover.
+export const ListsThePagesContentByType = meta.story({
+  play: async ({ canvas }) => {
+    const dock = await canAlsoShow(canvas);
+
+    const groups = dock.getAllByRole("group");
+    await expect(groups.map((group: HTMLElement) => summaryOf(group).textContent)).toEqual([
+      "Page content",
       "Notifications",
       "Dialogs",
       "Validation messages",
       "Screen-reader text",
     ]);
-    for (const summary of summaries) await userEvent.click(summary);
-    await expect(section.getByText("Your night is in")).toBeVisible();
-    await expect(section.getByText("Forget the night of Dec 14?")).toBeVisible();
-    await expect(section.getByText("Use 8 words or fewer.")).toBeVisible();
-    await expect(section.queryByText("modules.sleep.name")).toBeNull();
+    await expect(
+      groups.map((group: HTMLElement) => group instanceof HTMLDetailsElement && group.open),
+    ).toEqual([true, false, false, false, false]);
+    const pageContent = dock.getByRole("group", { name: "Page content" });
+    await waitFor(() =>
+      expect(
+        within(pageContent)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual(["Sleepmodules.sleep.name"]),
+    );
+    for (const group of groups.slice(1)) await userEvent.click(summaryOf(group));
+    await expect(dock.getByText("Your night is in")).toBeVisible();
+    await expect(dock.getByText("Forget the night of Dec 14?")).toBeVisible();
+    await expect(dock.getByText("Use 8 words or fewer.")).toBeVisible();
+    await expect(dock.getByRole("group", { name: "Screen-reader text" })).toHaveTextContent(
+      "modules.sleep.chartSummary",
+    );
+    await expect(dock.getByText("modules.sleep.tooLong")).toHaveAttribute(
+      "title",
+      "modules.sleep.tooLong",
+    );
+    await expect(dock.getByText("Use 8 words or fewer.")).toHaveAttribute(
+      "title",
+      "Use 8 words or fewer.",
+    );
+  },
+});
+
+// Pointing at a listed entry outlines its text on the page, as does editing it; going back to
+// the list clears the outline.
+export const OutlinesTheEntryOnThePage = meta.story({
+  play: async ({ canvas }) => {
+    const dock = await canAlsoShow(canvas);
+    const heading = canvas.getByRole("heading", { level: 1, name: "Sleep" });
+    const item = await within(dock.getByRole("group", { name: "Page content" })).findByRole(
+      "button",
+      { name: /modules\.sleep\.name/ },
+    );
+    await expect(highlighted(heading)).toBe(false);
+
+    await userEvent.hover(item);
+    await waitFor(() => expect(highlighted(heading)).toBe(true));
+    await userEvent.unhover(item);
+    await waitFor(() => expect(highlighted(heading)).toBe(false));
+
+    await userEvent.click(item);
+    await expect(dock.getByRole("heading", { name: "Edit content" })).toBeVisible();
+    await waitFor(() => expect(highlighted(heading)).toBe(true));
+    await userEvent.click(dock.getByRole("button", { name: "Back to the content list" }));
+    await expect(dock.getByRole("group", { name: "Page content" })).toBeVisible();
+    await waitFor(() => expect(highlighted(heading)).toBe(false));
   },
 });
 
@@ -284,15 +345,22 @@ export const ShowsADialogThatOnlyCloses = meta.story({
   },
 });
 
-// A validation message shows on a real form field, marking it invalid.
+// A validation message shows on a real form field, marking it invalid; Hide it hides it again.
 export const ShowsAValidationMessage = meta.story({
   play: async ({ canvas }) => {
     const section = await canAlsoShow(canvas);
-    await userEvent.click(await showIt(section, "modules.sleep.tooLong"));
+    const toggle = await showIt(section, "modules.sleep.tooLong");
+    await userEvent.click(toggle);
 
     const field = section.getByRole("textbox", { name: "Example field" });
     await expect(field).toBeInvalid();
     await expect(field).toHaveAccessibleDescription("Use 8 words or fewer.");
+    await expect(toggle).toHaveAccessibleName("Hide it");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(toggle);
+    await expect(section.queryByRole("textbox", { name: "Example field" })).toBeNull();
+    await expect(toggle).toHaveAccessibleName("Show it");
   },
 });
 
@@ -310,5 +378,22 @@ export const ShowsScreenReaderText = meta.story({
       expect.objectContaining({ text: "Hours slept each night, as a bar chart" }),
     );
     speak.mockRestore();
+  },
+});
+
+// The draft can be published from the dock, through the same confirmation as the Content Studio;
+// the dock then asks for a draft again.
+export const PublishesTheDraft = meta.story({
+  play: async ({ canvas }) => {
+    const dock = await canAlsoShow(canvas);
+    await userEvent.click(dock.getByRole("button", { name: "Publish" }));
+    const sheet = await screen.findByRole("dialog", { name: "Publish version 2 for Sleep" });
+    await expect(invoked).not.toContain("publishDraft");
+    await userEvent.click(await within(sheet).findByRole("button", { name: "Publish" }));
+
+    await expect(
+      await dock.findByText("Choose a draft to save edits to, or create one.", { exact: false }),
+    ).toBeVisible();
+    await expect(invoked).toContain("publishDraft");
   },
 });

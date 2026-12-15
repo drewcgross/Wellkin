@@ -185,6 +185,7 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
       },
     },
     "system.content.dock.close": { presentation: "screen-reader-text" },
+    "system.content.dock.back": { presentation: "screen-reader-text" },
     "system.content.dock.owner": {
       parameters: {
         owner: { description: "The content owner's display name", sample: "Biometrics" },

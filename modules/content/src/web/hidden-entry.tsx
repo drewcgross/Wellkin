@@ -2,17 +2,9 @@ import { DialogPart, NotificationKind, Presentation, type TextDescriptor } from 
 import { Button, ConfirmDialog, FormField, toast, useText } from "@wellkin/core/web";
 import { Volume2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { EntryButton } from "./entry-button.tsx";
 import type { Entry } from "./entries-query.ts";
 import { type ContentText, useContentText } from "./content-text.ts";
-
-// Text that shows only in certain states, by presentation type, in this order. Page text is
-// what the page shows already.
-const SHOWN_LATER = [
-  [Presentation.Notification, { key: "system.content.alsoShow.notifications" }],
-  [Presentation.Dialog, { key: "system.content.alsoShow.dialogs" }],
-  [Presentation.ValidationMessage, { key: "system.content.alsoShow.validationMessages" }],
-  [Presentation.ScreenReaderText, { key: "system.content.alsoShow.screenReaderText" }],
-] as const satisfies readonly (readonly [Entry["presentation"], ContentText])[];
 
 /** `entry` with its parameters' sample values, as the page would render it. */
 const descriptorOf = (entry: Entry): TextDescriptor => ({
@@ -20,58 +12,22 @@ const descriptorOf = (entry: Entry): TextDescriptor => ({
   values: Object.fromEntries(entry.parameters.map(({ name, sample }) => [name, sample ?? name])),
 });
 
-/**
- * What the owner's pages can also show, listed from its content entries' metadata: its
- * notifications, dialogs, validation messages and screen-reader text, each in the dock's
- * wording, to edit or to show in its real presentation. Showing one never runs anything it
- * would follow from.
- */
-export function CanAlsoShow({
-  entries,
-  onEdit,
-}: {
-  entries: readonly Entry[];
-  onEdit: (key: string) => void;
-}) {
-  const say = useContentText();
-  const headingId = useId();
-  const groups = SHOWN_LATER.flatMap(([presentation, name]) => {
-    const items = entries.filter((entry) => entry.presentation === presentation);
-    return items.length === 0 ? [] : [{ presentation, name, items }];
-  });
-
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="font-semibold">
-        {say({ key: "system.content.alsoShow.title" })}
-      </h3>
-      {groups.length === 0 && (
-        <p className="text-text-muted">{say({ key: "system.content.alsoShow.none" })}</p>
-      )}
-      {groups.map(({ presentation, name, items }) => (
-        <details key={presentation} className="group">
-          <summary className="hover:bg-selected/50 flex min-h-11 cursor-pointer items-center rounded-md px-3">
-            {say(name)}
-          </summary>
-          <ul className="flex flex-col gap-2 pt-1">
-            {items.map((entry) => (
-              <HiddenEntry key={entry.key} entry={entry} entries={entries} onEdit={onEdit} />
-            ))}
-          </ul>
-        </details>
-      ))}
-    </section>
-  );
-}
-
 interface HiddenEntryProps {
   entry: Entry;
+  /** Every content entry of the owner, to assemble a dialog from its dialog group. */
   entries: readonly Entry[];
   onEdit: (key: string) => void;
+  /** Told the key while the entry is pointed at or focused, and null once it isn't. */
+  onPoint: (key: string | null) => void;
 }
 
-/** One entry as it reads, opening the editor, with Show it beside it. */
-function HiddenEntry({ entry, entries, onEdit }: HiddenEntryProps) {
+/**
+ * One content entry the owner's pages show only in certain states, as it reads in the dock's
+ * wording, opening the editor, with Show it beside it to show it in its real presentation.
+ * Showing one never runs anything it would follow from. A validation message or screen-reader
+ * text shows in the dock until Hide it.
+ */
+export function HiddenEntry({ entry, entries, onEdit, onPoint }: HiddenEntryProps) {
   const text = useText();
   const say = useContentText();
   const shownId = useId();
@@ -98,25 +54,27 @@ function HiddenEntry({ entry, entries, onEdit }: HiddenEntryProps) {
   return (
     <li className="flex flex-col gap-2">
       <div className="flex items-start gap-2">
-        <button
-          type="button"
-          onClick={() => onEdit(entry.key)}
-          className="hover:bg-selected/50 flex min-h-11 min-w-0 flex-1 flex-col items-start rounded-md px-3 py-2 text-left"
-        >
-          <span id={shownId} className="font-semibold">
-            {shown}
-          </span>
-          <span className="text-text-muted text-sm break-all">{entry.key}</span>
-        </button>
+        <EntryButton
+          entryKey={entry.key}
+          shown={shown}
+          shownId={shownId}
+          onEdit={onEdit}
+          onPoint={onPoint}
+        />
         <Button
           ref={showButton}
           variant="secondary"
           onClick={show}
           aria-describedby={shownId}
           {...(inline ? { "aria-expanded": revealed, "aria-controls": revealedId } : {})}
-          className="shrink-0 px-3"
+          className="shrink-0 px-3 text-sm"
         >
-          {say({ key: "system.content.alsoShow.showIt" })}
+          {say({
+            key:
+              inline && revealed
+                ? "system.content.alsoShow.hideIt"
+                : "system.content.alsoShow.showIt",
+          })}
         </Button>
       </div>
       {inline && (

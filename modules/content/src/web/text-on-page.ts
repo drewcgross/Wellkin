@@ -5,12 +5,22 @@ import type { RenderedText } from "./page-editor.tsx";
 export const PAGE_EDITOR_UI = "data-page-editor";
 
 // Text read aloud or shown in place of the element's content also counts as on the page.
-export const LABELS = ["aria-label", "title", "placeholder", "alt"] as const;
+const LABELS = ["aria-label", "title", "placeholder", "alt"] as const;
 // An element with more text than this is a container: its own text is a composition of others.
-export const MOST_TEXT = 300;
+const MOST_TEXT = 300;
 const SCAN_EVERY_MS = 500;
 
 export const normalized = (value: string) => value.replace(/\s+/g, " ").trim();
+
+/** The texts an element shows as a whole: its own text when short, and its labels. */
+export function textsOf(element: Element): string[] {
+  const texts = LABELS.flatMap((label) => {
+    const value = element.getAttribute(label);
+    return value ? [normalized(value)] : [];
+  });
+  const own = normalized(element.textContent ?? "");
+  return own.length <= MOST_TEXT ? [own, ...texts] : texts;
+}
 
 const outside = (node: Node) => !node.parentElement?.closest(`[${PAGE_EDITOR_UI}]`);
 
