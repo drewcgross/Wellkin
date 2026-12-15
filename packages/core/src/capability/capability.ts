@@ -60,6 +60,11 @@ export interface Capability<
   scope: S;
   /** Required: it becomes the future agent tool description. */
   description: string;
+  /**
+   * Only administrators may use it (ADR 0008). Global scope only, so it never takes a user
+   * subject and being an administrator never reaches another user's wellness data.
+   */
+  requiresAdministrator?: S extends "global" ? boolean : never;
   input: I;
   output: O;
   /** An idempotent create returns its value wrapped in an `Outcome` (`created`/`replayed`). */

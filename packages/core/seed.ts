@@ -13,3 +13,4 @@ export { runSeed } from "./src/seed/seed-run.ts";
 export type { NewUser } from "./src/user/user-store.ts";
 export { findUsersByIds, insertUserIfAbsent } from "./src/user/user-store.ts";
 export { UnitSystem } from "./src/user/user.ts";
+export { grantAdministrator } from "./src/administrator/administrator-grant.ts";
