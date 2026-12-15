@@ -7878,7 +7878,7 @@
         "tags": [
           "system.content"
         ],
-        "description": "Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only.",
+        "description": "Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -8005,7 +8005,7 @@
         "tags": [
           "system.content"
         ],
-        "description": "Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only.",
+        "description": "Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -8089,7 +8089,7 @@
         "tags": [
           "system.content"
         ],
-        "description": "List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "description": "List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Also lists the version's customizations of keys no longer in the owner's catalogue: kept, but used nowhere. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -8209,9 +8209,13 @@
                                 "type": "boolean",
                                 "description": "Whether the version customizes the entry."
                               },
+                              "invalid": {
+                                "type": "boolean",
+                                "description": "Whether the version's customization no longer fits the entry, such as by using a parameter the default wording no longer receives. It is kept, but the default wording applies in its place."
+                              },
                               "liveWording": {
                                 "type": "string",
-                                "description": "The wording users see now: the live version's customization, or the default when it has none or there is no live version."
+                                "description": "The wording users see now: the live version's customization, or the default when it has none, its customization is invalid, or there is no live version."
                               },
                               "parameters": {
                                 "type": "array",
@@ -8264,17 +8268,38 @@
                               "defaultWording",
                               "wording",
                               "customized",
+                              "invalid",
                               "liveWording",
                               "parameters",
                               "runtimeDescription"
                             ]
                           }
+                        },
+                        "unused": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "wording": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "wording"
+                            ]
+                          },
+                          "description": "The version's customizations of keys no longer in the owner's catalogue, by key: kept, but no text uses them."
                         }
                       },
                       "required": [
                         "version",
                         "liveVersion",
-                        "items"
+                        "items",
+                        "unused"
                       ]
                     },
                     "meta": {
@@ -8405,9 +8430,13 @@
                               "type": "boolean",
                               "description": "Whether the version customizes the entry."
                             },
+                            "invalid": {
+                              "type": "boolean",
+                              "description": "Whether the version's customization no longer fits the entry, such as by using a parameter the default wording no longer receives. It is kept, but the default wording applies in its place."
+                            },
                             "liveWording": {
                               "type": "string",
-                              "description": "The wording users see now: the live version's customization, or the default when it has none or there is no live version."
+                              "description": "The wording users see now: the live version's customization, or the default when it has none, its customization is invalid, or there is no live version."
                             },
                             "parameters": {
                               "type": "array",
@@ -8460,6 +8489,7 @@
                             "defaultWording",
                             "wording",
                             "customized",
+                            "invalid",
                             "liveWording",
                             "parameters",
                             "runtimeDescription"
@@ -8618,9 +8648,13 @@
                               "type": "boolean",
                               "description": "Whether the version customizes the entry."
                             },
+                            "invalid": {
+                              "type": "boolean",
+                              "description": "Whether the version's customization no longer fits the entry, such as by using a parameter the default wording no longer receives. It is kept, but the default wording applies in its place."
+                            },
                             "liveWording": {
                               "type": "string",
-                              "description": "The wording users see now: the live version's customization, or the default when it has none or there is no live version."
+                              "description": "The wording users see now: the live version's customization, or the default when it has none, its customization is invalid, or there is no live version."
                             },
                             "parameters": {
                               "type": "array",
@@ -8673,6 +8707,7 @@
                             "defaultWording",
                             "wording",
                             "customized",
+                            "invalid",
                             "liveWording",
                             "parameters",
                             "runtimeDescription"

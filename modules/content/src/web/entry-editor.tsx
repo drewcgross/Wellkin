@@ -125,6 +125,12 @@ export function EntryEditor({ draft, liveVersion, ownerName, entry, onDone }: En
           </p>
         )}
       </div>
+      {entry.invalid && (
+        <p className="bg-warning-subtle text-text-strong flex items-start gap-2 rounded-lg px-3 py-2">
+          <TriangleAlert aria-hidden className="mt-1 size-4 shrink-0" />
+          {say({ key: "system.content.editor.invalid" })}
+        </p>
+      )}
       <div className="flex flex-col gap-1">
         <h3 className="font-semibold">{say({ key: "system.content.editor.defaultWording" })}</h3>
         <p className="border-border bg-bg rounded-lg border px-3 py-2 whitespace-pre-wrap">

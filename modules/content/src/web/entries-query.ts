@@ -12,6 +12,8 @@ export interface Entry {
   /** The version's wording: its customization, or the default. */
   wording: string;
   customized: boolean;
+  /** The customization no longer fits the entry, so its default wording applies. */
+  invalid: boolean;
   /** What users see now: the live version's wording, or the default. */
   liveWording: string;
   parameters: readonly EntryParameter[];
@@ -19,7 +21,13 @@ export interface Entry {
   runtimeDescription: string | null;
 }
 
-/** The version and every content entry of its owner. */
+/** A customization of a key no longer in its owner's catalogue: kept, but used nowhere. */
+export interface UnusedCustomization {
+  key: string;
+  wording: string;
+}
+
+/** The version, every content entry of its owner, and its customizations no longer used. */
 export const entriesQuery = (client: WellkinClient, version: string) =>
   queryOptions({
     queryKey: ["system.content.listEntries", { version }],

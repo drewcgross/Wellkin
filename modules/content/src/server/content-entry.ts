@@ -11,7 +11,7 @@ import {
 import { type CapabilityContext, contentOwners, type ServerModule } from "@wellkin/core/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { type EntryParameter, keyGroupOf } from "../wording.ts";
+import { checkWording, type EntryParameter, keyGroupOf } from "../wording.ts";
 import { liveVersionOf, type VersionRow } from "./content-version.ts";
 import { customization } from "./schema.ts";
 
@@ -36,9 +36,13 @@ export const entryOutput = z.object({
     description: "The version's wording: its customization, or the default when it has none.",
   }),
   customized: z.boolean().meta({ description: "Whether the version customizes the entry." }),
+  invalid: z.boolean().meta({
+    description:
+      "Whether the version's customization no longer fits the entry, such as by using a parameter the default wording no longer receives. It is kept, but the default wording applies in its place.",
+  }),
   liveWording: z.string().meta({
     description:
-      "The wording users see now: the live version's customization, or the default when it has none or there is no live version.",
+      "The wording users see now: the live version's customization, or the default when it has none, its customization is invalid, or there is no live version.",
   }),
   parameters: z
     .array(
@@ -109,6 +113,8 @@ export function entryOf(
   liveWording: string | undefined,
 ) {
   const fallback = defaultWording(content, key);
+  const parameters = parametersOfEntry(content, key);
+  const fits = (customized: string) => checkWording(parameters, customized).ok;
   return {
     key,
     group: keyGroupOf(content.owner, key),
@@ -116,8 +122,9 @@ export function entryOf(
     defaultWording: fallback,
     wording: wording ?? fallback,
     customized: wording !== undefined,
-    liveWording: liveWording ?? fallback,
-    parameters: parametersOfEntry(content, key),
+    invalid: wording !== undefined && !fits(wording),
+    liveWording: liveWording !== undefined && fits(liveWording) ? liveWording : fallback,
+    parameters,
     runtimeDescription: metadataOf(content, key)?.runtime?.description ?? null,
   } satisfies EntryOutput;
 }

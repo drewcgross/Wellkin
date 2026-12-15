@@ -76,6 +76,10 @@ export const contentMessages = {
   "system.content.entries.noMatch": "No content entries match. Change the search or filters.",
   "system.content.entries.customized": "Customized",
   "system.content.entries.default": "Default wording",
+  "system.content.entries.invalid": "Invalid",
+  "system.content.unused.title": "No longer used",
+  "system.content.unused.description":
+    "This version customizes content entries Wellkin no longer has. The customizations are kept but have no effect.",
   "system.content.runtime": "Built at runtime: {description}",
   "system.content.presentation.pageText": "Page text",
   "system.content.presentation.notification": "Notification",
@@ -97,6 +101,8 @@ export const contentMessages = {
   "system.content.editor.reset": "Reset to default",
   "system.content.editor.saved": "Content entry saved to version {number}",
   "system.content.editor.removed": "Customization removed; default wording applies",
+  "system.content.editor.invalid":
+    "This customization no longer fits the content entry, so the default wording currently applies. Change the wording or reset it to default.",
   "system.content.editor.empty": "Enter the wording.",
   "system.content.editor.invalidIcu":
     "This wording can't be shown. Check that every brace is closed, that plural and select options are complete, and that it holds no markup.",
