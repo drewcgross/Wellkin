@@ -27,5 +27,9 @@ export function describeModuleConformance(manifests: { server: ServerModule; web
     test("both manifests declare the same message catalogue", () => {
       expect(web.messages).toEqual(server.messages);
     });
+
+    test("both manifests declare the same message metadata", () => {
+      expect(web.messageMetadata).toEqual(server.messageMetadata);
+    });
   });
 }

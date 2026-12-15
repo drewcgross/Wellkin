@@ -1,0 +1,69 @@
+import { type ContentMetadata, Presentation } from "./content-metadata.ts";
+import type { CoreCatalogue } from "./core-catalogue.ts";
+
+const notification = { presentation: Presentation.Notification } as const;
+const validationMessage = { presentation: Presentation.ValidationMessage } as const;
+const screenReaderText = { presentation: Presentation.ScreenReaderText } as const;
+
+const chartRange = {
+  runtime: { description: "A chart range button's label, chosen by the range it shows." },
+} as const;
+const lastRange = {
+  runtime: {
+    description: 'The range a chart shows, inside sentences such as "in the last month".',
+  },
+} as const;
+
+const count = { description: "How many readings the chart shows", sample: 12 } as const;
+const start = { description: "The date the chart starts, already formatted", sample: "3 Mar" };
+const end = { description: "The date the chart ends, already formatted", sample: "2 Apr" };
+const range = { description: "The chart's range, such as month", sample: "month" };
+const value = {
+  description: "A reading's value with its unit, already formatted",
+  sample: "82.4 kg",
+};
+const date = { description: "The date of the reading, already formatted", sample: "14 Mar" };
+const zone = { description: "A time zone's name", sample: "Pacific/Auckland" };
+
+/** Metadata for core's content entries, beside `coreCatalogue`. Core is strict. */
+export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
+  strict: true,
+  entries: {
+    "core.actions.dismiss": screenReaderText,
+    "core.frame.skipToMain": screenReaderText,
+    "core.frame.navigation": screenReaderText,
+    "core.home.greeting": {
+      parameters: { displayName: { description: "The user's display name", sample: "Ana" } },
+    },
+    "core.pageLoad.loading": screenReaderText,
+    "core.settings.timeZoneOption": {
+      parameters: {
+        zone,
+        offset: { description: "The zone's offset from UTC, already formatted", sample: "UTC+13" },
+      },
+    },
+    "core.settings.useDeviceTimeZone": { parameters: { zone } },
+    "core.settings.saved": notification,
+    "core.toast.region": screenReaderText,
+    "core.toast.conflict": notification,
+    "core.toast.unavailable": notification,
+    "core.toast.internal": notification,
+    "core.toast.failed": notification,
+    "core.fieldErrors.invalid": validationMessage,
+    "core.fieldErrors.tooSmall": validationMessage,
+    "core.fieldErrors.tooBig": validationMessage,
+    "core.fieldErrors.ruleViolation": validationMessage,
+    "core.chart.range": screenReaderText,
+    "core.chart.range.1M": chartRange,
+    "core.chart.range.3M": chartRange,
+    "core.chart.range.1Y": chartRange,
+    "core.chart.range.All": chartRange,
+    "core.chart.lastRange.1M": lastRange,
+    "core.chart.lastRange.3M": lastRange,
+    "core.chart.lastRange.1Y": lastRange,
+    "core.chart.summary.window": { parameters: { count, range, start, end } },
+    "core.chart.summary.all": { parameters: { count, start, end } },
+    "core.chart.valueOn": { parameters: { value, date } },
+    "core.chart.noneInRange": { parameters: { range, value, date } },
+  },
+};

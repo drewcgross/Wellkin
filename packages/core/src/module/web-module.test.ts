@@ -21,6 +21,16 @@ describe("webModuleProblems", () => {
     expect(webModuleProblems(webModule())).toEqual([]);
   });
 
+  test("reports metadata that disagrees with its messages", () => {
+    expect(
+      webModuleProblems(
+        webModule({
+          messageMetadata: { entries: { "modules.sleep.title": { presentation: "notification" } } },
+        }),
+      ),
+    ).toEqual(["message modules.sleep.title: unknown-key"]);
+  });
+
   test("reports routes and nav outside the module's URL prefix and text it does not own", () => {
     expect(
       webModuleProblems(

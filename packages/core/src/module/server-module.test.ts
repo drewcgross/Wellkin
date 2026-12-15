@@ -40,6 +40,23 @@ describe("serverModuleProblems", () => {
     expect(serverModuleProblems(serverModule())).toEqual([]);
   });
 
+  test("reports metadata that disagrees with its messages, by parameter where it has one", () => {
+    expect(
+      serverModuleProblems(
+        serverModule({
+          messages: { "modules.sleep.name": "Sleep", "modules.sleep.hours": "{hours} hours" },
+          messageMetadata: {
+            strict: true,
+            entries: { "modules.sleep.title": { presentation: "notification" } },
+          },
+        }),
+      ),
+    ).toEqual([
+      "message modules.sleep.title: unknown-key",
+      "message modules.sleep.hours: undescribed-parameter hours",
+    ]);
+  });
+
   test("reports each way a manifest breaks the contract", () => {
     expect(
       serverModuleProblems(
