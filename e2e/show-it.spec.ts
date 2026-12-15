@@ -44,7 +44,7 @@ test("Show it shows the remove-reading dialog, and confirming it removes nothing
   await expect(editing).toBeVisible();
   const number = (await editing.textContent())?.replace("Editing version ", "") ?? "";
 
-  const alsoShow = dock.getByRole("region", { name: "Can also show" });
+  const alsoShow = dock.getByRole("group", { name: "Dialogs" });
   await alsoShow.getByText("Dialogs", { exact: true }).click();
   await expectNoAxeViolations(page);
   const capabilities: string[] = [];

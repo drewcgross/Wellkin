@@ -23,7 +23,7 @@ async function administration(page: Page, item: string) {
 /** In the dock, opens the editor for the page's content entry `key`. */
 async function edit(page: Page, key: string) {
   await dockOf(page)
-    .getByRole("region", { name: "Page content" })
+    .getByRole("group", { name: "Page content" })
     .getByRole("button")
     .filter({ hasText: key })
     .click();
@@ -44,7 +44,7 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
   await administration(page, "Edit this page");
   const dock = dockOf(page);
   await expect(dock.getByText("Owner: Biometrics")).toBeVisible();
-  await expect(dock.getByRole("region", { name: "Page content" })).toHaveCount(0);
+  await expect(dock.getByRole("group", { name: "Page content" })).toHaveCount(0);
   await dock.getByRole("button", { name: "New draft" }).click();
   const sheet = page.getByRole("dialog", { name: "New draft for Biometrics" });
   await sheet.getByRole("textbox", { name: "Description (optional)" }).fill("Edited in place");
@@ -125,7 +125,7 @@ test("an administrator picks text from the page without acting, and switches to 
   const number = /^Version (\d+)/.exec(draft ?? "")?.[1] ?? "";
 
   // Picking the Record link opens its content entry; the link doesn't go anywhere.
-  await dock.getByRole("button", { name: "Select text on page" }).click();
+  await dock.getByRole("button", { name: "Select text on the page" }).click();
   await page.getByRole("main").getByRole("link", { name: "Record", exact: true }).click();
   await expect(dock.getByRole("textbox", { name: `Wording in version ${number}` })).toHaveValue(
     "Record",
@@ -137,13 +137,14 @@ test("an administrator picks text from the page without acting, and switches to 
 
   // Core's text on the page is read-only until the dock switches to core, on the same page.
   const core = dock
-    .getByRole("region", { name: "Other owners on this page" })
-    .getByRole("region", { name: "Core" });
+    .getByRole("region", { name: "Other content owners on this page" })
+    .getByRole("group", { name: "Core" });
+  await core.getByText("Core", { exact: true }).click();
   await expect(core.getByText("core.nav.home", { exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
   await core.getByRole("button", { name: "Switch to this owner" }).click();
   await expect(dock.getByText("Owner: Core")).toBeVisible();
-  await expect(dock.getByRole("region", { name: "Page content" })).toHaveCount(0);
+  await expect(dock.getByRole("group", { name: "Page content" })).toHaveCount(0);
   await expect(
     dock.getByText("Choose a draft to save edits to, or create one.", { exact: false }),
   ).toBeVisible();

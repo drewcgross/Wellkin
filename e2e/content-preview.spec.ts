@@ -39,7 +39,7 @@ async function customize(page: Page, number: string, key: string, from: string, 
   await openVersion(page, number);
   await page.getByRole("searchbox", { name: "Search by wording or key" }).fill(key);
   await page.getByRole("button", { name: from, exact: true }).click();
-  const editor = page.getByRole("dialog", { name: "Edit content entry" });
+  const editor = page.getByRole("dialog", { name: "Edit content" });
   if (to === null) {
     await editor.getByRole("button", { name: "Reset to default" }).click();
   } else {

@@ -79,7 +79,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
     .getByRole("searchbox", { name: "Search by wording or key" })
     .fill("core.home.greeting");
   await page.getByRole("button", { name: "Hello, {displayName}" }).click();
-  const editor = page.getByRole("dialog", { name: "Edit content entry" });
+  const editor = page.getByRole("dialog", { name: "Edit content" });
   await editor
     .getByRole("textbox", { name: `Wording in version ${number}` })
     .fill("Welcome back, {displayName}");
@@ -105,7 +105,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await page.getByRole("checkbox", { name: "Customized only" }).check();
   await page.getByRole("button", { name: "Welcome back, {displayName}" }).click();
   await page
-    .getByRole("dialog", { name: "Edit content entry" })
+    .getByRole("dialog", { name: "Edit content" })
     .getByRole("button", { name: "Reset to default" })
     .click();
   await expect(page.getByText("Customization removed; default wording applies")).toBeVisible();

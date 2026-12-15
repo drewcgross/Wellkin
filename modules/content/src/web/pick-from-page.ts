@@ -1,22 +1,12 @@
 import { useEffect, useEffectEvent } from "react";
 import type { RenderedText } from "./page-editor.tsx";
-import { LABELS, MOST_TEXT, normalized, PAGE_EDITOR_UI } from "./text-on-page.ts";
+import { normalized, PAGE_EDITOR_UI, textsOf } from "./text-on-page.ts";
 
 // Every event a control can act on, down to the press: a menu opens on pointerdown.
 const BLOCKED = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick"] as const;
 
 const inEditor = (target: EventTarget | null) =>
   target instanceof Element && target.closest(`[${PAGE_EDITOR_UI}]`) !== null;
-
-/** The texts an element shows as a whole: its own text when short, and its labels. */
-function textsOf(element: Element): string[] {
-  const texts = LABELS.flatMap((label) => {
-    const value = element.getAttribute(label);
-    return value ? [normalized(value)] : [];
-  });
-  const own = normalized(element.textContent ?? "");
-  return own.length <= MOST_TEXT ? [own, ...texts] : texts;
-}
 
 /**
  * The content entry whose text is the clicked element's, or the closest enclosing element's

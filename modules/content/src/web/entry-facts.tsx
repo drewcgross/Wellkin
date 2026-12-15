@@ -13,28 +13,26 @@ export interface EntryFactsProps {
 
 /**
  * What a content entry is and what it reads now, for the editor and the view-only entry: its key,
- * status, owner, key group and presentation type, then its default wording and live wording.
- * Wording is plain text, never markup.
+ * status, then its owner, key group and presentation type, each labelled; below a divider, its
+ * default wording and live wording. Wording is plain text, never markup.
  */
 export function EntryFacts({ ownerName, entry, liveVersion }: EntryFactsProps) {
   const say = useContentText();
   return (
     <>
-      <div className="flex flex-col gap-1">
+      <div className="border-border flex flex-col gap-2 border-b pb-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
           <EntryStatusLabel customized={entry.customized} />
         </div>
-        <p className="text-text-muted text-sm">
-          {say({
-            key: "system.content.editor.where",
-            values: {
-              owner: ownerName,
-              group: entry.group,
-              presentation: say(PRESENTATION_NAMES[entry.presentation]),
-            },
-          })}
-        </p>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-sm">
+          <dt className="text-text-muted">{say({ key: "system.content.editor.owner" })}</dt>
+          <dd>{ownerName}</dd>
+          <dt className="text-text-muted">{say({ key: "system.content.entries.keyGroup" })}</dt>
+          <dd className="break-all">{entry.group}</dd>
+          <dt className="text-text-muted">{say({ key: "system.content.entries.presentation" })}</dt>
+          <dd>{say(PRESENTATION_NAMES[entry.presentation])}</dd>
+        </dl>
         {entry.runtimeDescription && (
           <p className="text-text-muted text-sm">
             {say({

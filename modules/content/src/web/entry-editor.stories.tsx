@@ -69,6 +69,14 @@ function Editor(props: EntryEditorProps) {
   );
 }
 
+/** The entry's labelled facts, each as its label and value. */
+const facts = (canvas: ReturnType<typeof within>): (string | null | undefined)[][] => {
+  const values = canvas.getAllByRole("definition");
+  return canvas
+    .getAllByRole("term")
+    .map((term: HTMLElement, at: number) => [term.textContent, values[at]?.textContent]);
+};
+
 const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
 
 const meta = preview.meta({
@@ -87,7 +95,11 @@ export const Inherited = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Default wording", { selector: "span" })).toBeVisible();
     await expect(canvas.getByText("modules.sleep.summary.hours")).toBeVisible();
-    await expect(canvas.getByText("Sleep · summary · Page text")).toBeVisible();
+    await expect(facts(canvas)).toEqual([
+      ["Owner", "Sleep"],
+      ["Key group", "summary"],
+      ["Presentation type", "Page text"],
+    ]);
     const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
     await expect(field).toHaveValue(inherited.defaultWording);
     await expect(canvas.getByRole("region", { name: "Preview" })).toHaveTextContent(
@@ -203,6 +215,20 @@ export const DroppedParameter = meta.story({
   },
 });
 
+// Save stays off until the wording changes, so an unchanged save never claims to remove a
+// customization; whitespace the save would trim away is no change.
+export const SavesOnlyAChange = meta.story({
+  play: async ({ canvas }) => {
+    const save = canvas.getByRole("button", { name: "Save" });
+    await expect(save).toBeDisabled();
+    const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
+    await userEvent.type(field, "  ");
+    await expect(save).toBeDisabled();
+    await userEvent.type(field, "!");
+    await expect(save).toBeEnabled();
+  },
+});
+
 // Saving the default wording removes the customization.
 export const SavingTheDefault = meta.story({
   args: { entry: customized },
@@ -236,6 +262,10 @@ export const InsertsParameters = meta.story({
     await expect(parameters).toHaveTextContent("Sample: 7");
     await expect(parameters).toHaveTextContent("The night's date");
     await expect(parameters).toHaveTextContent("Sample: Dec 14");
+    const guide = canvas.getByRole("link", { name: /^Guide to plurals and selects/ });
+    await expect(guide).toHaveAccessibleName("Guide to plurals and selects (opens in a new tab)");
+    await expect(guide).toHaveAttribute("target", "_blank");
+    await expect(guide.getAttribute("href")).toMatch(/^https:\/\/unicode-org\.github\.io\/icu\//);
 
     const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
     await userEvent.clear(field);
@@ -310,10 +340,92 @@ export const RuntimeKey = meta.story({
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Sleep · quality · Notification")).toBeVisible();
+    await expect(facts(canvas)[2]).toEqual(["Presentation type", "Notification"]);
     await expect(
       canvas.getByText("Built at runtime: A night's sleep quality, by its id: restful"),
     ).toBeVisible();
     await expect(canvas.queryByRole("list", { name: "Parameters" })).toBeNull();
+  },
+});
+
+/** An entry without parameters, presented as `presentation`. */
+const presented = (presentation: Entry["presentation"], extra: Partial<Entry> = {}): Entry => ({
+  ...inherited,
+  key: "modules.sleep.log.nameNeeded",
+  group: "log",
+  presentation,
+  defaultWording: "Enter a name.",
+  wording: "Enter a name.",
+  liveWording: "Enter a name.",
+  parameters: [],
+  ...extra,
+});
+
+// A validation message previews as an example field's error.
+export const PreviewsAValidationMessage = meta.story({
+  args: { entry: presented("validation-message") },
+  play: async ({ canvas }) => {
+    const shownAs = within(canvas.getByRole("region", { name: "Preview" }));
+    const field = shownAs.getByRole("textbox", { name: "Example field" });
+    await expect(field).toBeInvalid();
+    await expect(field).toHaveAccessibleDescription("Enter a name.");
+  },
+});
+
+// A dialog's action previews as the dialog's button, its title as the dialog's heading.
+export const PreviewsADialogPart = meta.story({
+  args: {
+    entry: presented("dialog", {
+      wording: "Remove",
+      defaultWording: "Remove",
+      liveWording: "Remove",
+      dialog: { group: "remove", part: "action" },
+    }),
+  },
+  play: async ({ canvas }) => {
+    const shownAs = () => within(canvas.getByRole("region", { name: "Preview" }));
+    await expect(shownAs().getByRole("button", { name: "Remove" })).toBeDisabled();
+    const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "Delete");
+    await expect(shownAs().getByRole("button", { name: "Delete" })).toBeDisabled();
+  },
+});
+
+export const PreviewsADialogTitle = meta.story({
+  args: {
+    entry: presented("dialog", {
+      wording: "Remove this reading?",
+      dialog: { group: "remove", part: "title" },
+    }),
+  },
+  play: async ({ canvas }) => {
+    const shownAs = within(canvas.getByRole("region", { name: "Preview" }));
+    await expect(shownAs.getByRole("heading", { name: "Remove this reading?" })).toBeVisible();
+  },
+});
+
+// A notification previews as the notification, with its kind's icon.
+export const PreviewsANotification = meta.story({
+  args: {
+    entry: presented("notification", {
+      wording: "Couldn't save",
+      notification: { kind: "error" },
+    }),
+  },
+  play: async ({ canvas }) => {
+    const shownAs = canvas.getByRole("region", { name: "Preview" });
+    await expect(within(shownAs).getByText("Couldn't save")).toBeVisible();
+    await expect(within(shownAs).getByText("Error notification")).toBeVisible();
+  },
+});
+
+// Screen-reader text previews as what a screen reader announces.
+export const PreviewsScreenReaderText = meta.story({
+  args: { entry: presented("screen-reader-text", { wording: "Measurements" }) },
+  play: async ({ canvas }) => {
+    const shownAs = canvas.getByRole("region", { name: "Preview" });
+    await expect(within(shownAs).getByText("Read aloud by screen readers only")).toBeVisible();
+    await expect(within(shownAs).getByText("Measurements")).toBeVisible();
   },
 });
