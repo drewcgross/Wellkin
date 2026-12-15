@@ -15,8 +15,9 @@ const OFFSET = { top: 80, right: 16 };
 
 /**
  * Where mutation-outcome toasts appear: top-right under the top bar, in a polite live region.
- * Mount once in the app shell, inside the app's `TextProvider`: toasts render here, so a module's
- * /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
+ * Mount once in the app shell, inside the app's `TextProvider` and any wording it replaces for
+ * part of the app (content preview, the page editor): toasts render here, in that wording, so a
+ * module's /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
  * motion under `prefers-reduced-motion`.
  */
 export function Toaster() {

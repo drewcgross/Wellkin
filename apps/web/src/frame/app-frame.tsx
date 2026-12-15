@@ -3,6 +3,7 @@ import { pageOwnerOf } from "@wellkin/core";
 import {
   AdministrationMenu,
   type AdministrationMenuItem,
+  Toaster,
   useAdministrationActions,
   useText,
   type WebModuleFrame,
@@ -152,6 +153,8 @@ function Frame() {
         </main>
         {FRAMES.map(({ id, Dock }) => (Dock ? <Dock key={id} /> : null))}
       </div>
+      {/* Inside the module frames, so a toast reads in a preview's or the page editor's wording. */}
+      <Toaster />
     </div>
   );
 }
