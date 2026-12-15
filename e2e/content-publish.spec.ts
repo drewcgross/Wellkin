@@ -30,7 +30,7 @@ async function openNewCoreDraft(page: Page, description: string) {
     hasText: description,
   });
   const number = (await row.getByRole("rowheader").textContent())?.replace("v", "") ?? "";
-  await row.getByRole("link", { name: "Content entries" }).click();
+  await row.getByRole("link", { name: `v${number}`, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: `Version ${number}` })).toBeVisible();
   return number;
 }

@@ -16,6 +16,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { contentMessages } from "../../messages.ts";
 import { API, ok, owner } from "./content-studio-story.tsx";
 import { contentFrame } from "./content-frame.tsx";
+import { EntriesPage } from "./entries-page.tsx";
 import { VersionsPage } from "./versions-page.tsx";
 import type { Version } from "./versions-query.ts";
 
@@ -81,6 +82,10 @@ function api() {
       const { version: id } = versionBody.parse(await request.json());
       return ok(WORDING[id]);
     }),
+    http.post(`${API}/listEntries`, async ({ request }) => {
+      const { version: id } = versionBody.parse(await request.json());
+      return ok({ version: WORDING[id]?.version, liveVersion: 1, items: [], unused: [] });
+    }),
     http.post(`${API}/listChanges`, () =>
       ok({
         version: SLEEP_DRAFT,
@@ -134,6 +139,7 @@ function App({ path }: { path: string }) {
           { path: "/", element: <Page owner="core.nav.home" /> },
           { path: "/sleep", element: <Page owner="modules.sleep.name" /> },
           { path: "/system/content/:owner", Component: VersionsPage },
+          { path: "/system/content/:owner/:version", Component: EntriesPage },
         ],
       },
     ],
@@ -222,6 +228,18 @@ export const CorePreviewPersists = meta.story({
 });
 
 // A past version can't be published again, only looked at.
+// A version's content entries page previews that version.
+export const PreviewsFromTheEntriesPage = meta.story({
+  args: { path: `/system/content/${SLEEP}/${SLEEP_DRAFT.id}` },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Preview version" }));
+
+    await canvas.findByRole("heading", { level: 1, name: "Rest" });
+    const previewing = await banner(canvas);
+    await expect(await within(previewing).findByText("Previewing version 2")).toBeVisible();
+  },
+});
+
 export const PreviewsAPastVersion = meta.story({
   args: { path: `/system/content/${SLEEP}` },
   play: async ({ canvas }) => {

@@ -20,6 +20,9 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
         owner: { description: "The content owner's display name", sample: "Biometrics" },
       },
     },
+    "system.content.versions.liveNumber": {
+      parameters: { number: { description: "The live version's number", sample: "5" } },
+    },
     "system.content.versions.list": { presentation: "screen-reader-text" },
     "system.content.versions.versionNumber": {
       parameters: { number: { description: "The version's number", sample: "7" } },

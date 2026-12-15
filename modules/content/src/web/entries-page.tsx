@@ -1,16 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { Presentation, type PresentationType } from "@wellkin/core";
-import { FormField, PageLoad, type PageQuery, Select, Sheet, useText } from "@wellkin/core/web";
+import {
+  Button,
+  FormField,
+  PageLoad,
+  type PageQuery,
+  Select,
+  Sheet,
+  useText,
+} from "@wellkin/core/web";
 import { ChevronRight, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useParams } from "react-router";
 import { type Entry, entriesQuery, type UnusedCustomization } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
-import { EntryStatusLabel, InvalidLabel } from "./entry-status-label.tsx";
+import { InvalidLabel } from "./entry-status-label.tsx";
 import { EntryView } from "./entry-view.tsx";
 import { ownersQuery } from "./owners-query.ts";
 import { PRESENTATION_NAMES } from "./presentation-name.ts";
+import { usePreview } from "./preview.tsx";
 import { VersionState } from "../version-terms.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import type { Version } from "./versions-query.ts";
@@ -20,7 +29,8 @@ import { type ContentText, useContentText } from "./content-text.ts";
  * A version's content entries at `/system/content/<owner>/<version id>`: every entry of the owner,
  * wording first and key second, searchable by either and filtered by key group, presentation type
  * and customized only. Choosing an entry opens the shared entry editor in a draft; a live or past
- * version is view-only, so its entries open to be read.
+ * version is view-only, so its entries open to be read. Preview version shows the owner's pages
+ * with the version's wording.
  */
 export function EntriesPage() {
   const params = useParams();
@@ -104,6 +114,7 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
   const text = useText();
   const say = useContentText();
   const id = useId();
+  const preview = usePreview();
   const ownerName = text({ key: ownerNameKey });
   const number = String(version.number);
   const [filter, setFilter] = useState(NO_FILTER);
@@ -144,14 +155,19 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
           </li>
         </ol>
       </nav>
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-4">
-          <h1 className="text-3xl">
-            {say({ key: "system.content.entries.title", values: { number } })}
-          </h1>
-          <VersionStateLabel state={version.state} />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-4">
+            <h1 className="text-3xl">
+              {say({ key: "system.content.entries.title", values: { number } })}
+            </h1>
+            <VersionStateLabel state={version.state} />
+          </div>
+          {version.description && <p className="text-text-muted">{version.description}</p>}
         </div>
-        {version.description && <p className="text-text-muted">{version.description}</p>}
+        <Button onClick={() => preview.start({ owner: version.owner, version: version.id })}>
+          {say({ key: "system.content.entries.preview" })}
+        </Button>
       </div>
       {!editable && (
         <p className="bg-bg flex items-start gap-2 rounded-xl px-4 py-3">
@@ -271,37 +287,40 @@ function EntriesTable({
           {items.map((entry) => (
             <tr
               key={entry.key}
-              className={[
-                "border-border relative border-b last:border-b-0",
-                entry.customized ? "bg-selected/30" : "",
-              ].join(" ")}
+              className="border-border even:bg-selected/25 hover:bg-selected/50 relative border-b last:border-b-0"
             >
-              <th scope="row" className="px-3 py-3 text-start font-normal">
-                {/* The whole row opens the editor; the wording names it. */}
-                <button
-                  type="button"
-                  className="text-text-strong text-start font-bold after:absolute after:inset-0 hover:underline"
-                  onClick={() => onEdit(entry.key)}
-                >
-                  {entry.wording}
-                </button>
-                <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
-                {entry.runtimeDescription && (
-                  <p className="text-text-muted text-sm">
-                    {say({
-                      key: "system.content.runtime",
-                      values: { description: entry.runtimeDescription },
-                    })}
-                  </p>
-                )}
+              <th scope="row" className="px-3 py-4 text-start font-normal">
+                <div className="flex flex-col items-start gap-1.5">
+                  {/* The whole row opens the editor; the wording names it. */}
+                  <button
+                    type="button"
+                    className="text-text-strong text-start font-bold after:absolute after:inset-0 hover:underline"
+                    onClick={() => onEdit(entry.key)}
+                  >
+                    {entry.wording}
+                  </button>
+                  <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
+                  {entry.runtimeDescription && (
+                    <p className="text-text-muted text-sm">
+                      {say({
+                        key: "system.content.runtime",
+                        values: { description: entry.runtimeDescription },
+                      })}
+                    </p>
+                  )}
+                </div>
               </th>
-              <td className="px-3 py-3">
+              <td className="px-3 py-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-col items-start gap-1">
+                  <div className="flex flex-col items-start gap-1.5">
                     <span className="bg-bg text-text-muted inline-flex min-h-8 items-center rounded-md px-3 text-sm font-semibold">
                       {say(PRESENTATION_NAMES[entry.presentation])}
                     </span>
-                    {entry.customized && <EntryStatusLabel customized />}
+                    {entry.customized && (
+                      <span className="text-primary text-sm font-semibold">
+                        {say({ key: "system.content.entries.customized" })}
+                      </span>
+                    )}
                     {entry.invalid && <InvalidLabel />}
                   </div>
                   <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />

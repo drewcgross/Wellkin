@@ -14,6 +14,7 @@ export const contentMessages = {
   "system.content.breadcrumb": "Breadcrumb",
   "system.content.versions.title": "{owner} versions",
   "system.content.versions.liveHeading": "Live version",
+  "system.content.versions.liveNumber": "Version {number}",
   "system.content.versions.noLive": "No live version. Every content entry has its default wording.",
   "system.content.versions.list": "Versions",
   "system.content.versions.number": "Version",
@@ -21,7 +22,6 @@ export const contentMessages = {
   "system.content.versions.state": "State",
   "system.content.versions.versionNumber": "v{number}",
   "system.content.versions.noDescription": "No description",
-  "system.content.versions.open": "Content entries",
   "system.content.versions.empty":
     "No versions yet. Create a draft to customize this owner's wording.",
   "system.content.versions.actions": "Actions for version {number}",
@@ -79,6 +79,7 @@ export const contentMessages = {
   "system.content.entries.viewOnly":
     "Version {number} is view-only, as it has been published. To change its wording, create a draft.",
   "system.content.entries.view": "Content entry",
+  "system.content.entries.preview": "Preview version",
   "system.content.entries.search": "Search by wording or key",
   "system.content.entries.keyGroup": "Key group",
   "system.content.entries.allKeyGroups": "All key groups",

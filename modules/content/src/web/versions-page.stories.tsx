@@ -54,6 +54,9 @@ function api(items: readonly Version[], nextCursor: string | null = null) {
   return [
     http.post(`${API}/listOwners`, () => ok({ items: [owner(SLEEP, "modules.sleep.name", 2)] })),
     http.post(`${API}/listVersions`, () => ok({ items, nextCursor })),
+    http.post(`${API}/listEntries`, () =>
+      ok({ version: items[0], liveVersion: null, items: [], unused: [] }),
+    ),
     http.post(`${API}/createDraft`, recordAs("create", version(3, "draft", "Plainer wording"))),
     http.post(`${API}/describeDraft`, recordAs("describe", version(2, "draft", "Shortest labels"))),
     http.post(`${API}/discardDraft`, recordAs("discard", {})),
@@ -95,13 +98,40 @@ export const Drafts = meta.story({
     ).toBeVisible();
     const rows = within(canvas.getByRole("table", { name: "Versions" })).getAllByRole("row");
     await expect(rows.slice(1).map((row) => row.textContent)).toEqual([
-      "v2Shorter labelsDraftContent entries",
-      "v1No descriptionDraftContent entries",
+      "v2Shorter labelsDraft",
+      "v1No descriptionDraft",
     ]);
-    const links = canvas.getAllByRole("link", { name: "Content entries" });
-    await expect(links[0]).toHaveAccessibleDescription("v2");
-    await expect(links[1]).toHaveAccessibleDescription("v1");
+    await expect(canvas.getByRole("link", { name: "v2" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Actions for version 2" })).toBeVisible();
+  },
+});
+
+/** What a pointer at the middle of `element` lands on, as the row's stretched link covers it. */
+function hitAt(element: Element): Element {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+  if (!hit) throw new Error("Nothing under the pointer");
+  return hit;
+}
+
+// Anywhere on a version's row opens its content entries; its ⋯ menu stays on the page.
+export const OpensAVersion = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(twoDrafts));
+  },
+  play: async ({ canvas }) => {
+    const menu = await canvas.findByRole("button", { name: "Actions for version 2" });
+    await userEvent.click(hitAt(menu));
+    // The open menu sits above the rows below it, their links and ⋯ buttons.
+    for (const item of within(document.body).getAllByRole("menuitem")) {
+      await expect(item.contains(hitAt(item))).toBe(true);
+    }
+    await userEvent.keyboard("{Escape}");
+    await expect(canvas.getByRole("heading", { level: 1, name: "Sleep versions" })).toBeVisible();
+
+    await userEvent.click(hitAt(canvas.getByText("Shorter labels")));
+
+    await expect(await canvas.findByRole("heading", { level: 1, name: "Version 2" })).toBeVisible();
   },
 });
 
@@ -119,7 +149,8 @@ export const LiveAndPast = meta.story({
   },
   play: async ({ canvas }) => {
     const live = (await canvas.findByRole("heading", { name: "Live version" })).parentElement;
-    await expect(live).toHaveTextContent("v2Live");
+    await expect(live).toHaveTextContent("Version 2");
+    await expect(live).not.toHaveTextContent("v2");
     await expect(live).toHaveTextContent("Measurement terminology");
     await userEvent.click(canvas.getByRole("button", { name: "Actions for version 2" }));
     await expect(

@@ -9,4 +9,6 @@ export const versionRow = (page: Page, number: string) =>
 
 /** Opens version `number`'s content entries from its owner's versions page. */
 export const openVersion = (page: Page, number: string) =>
-  versionRow(page, number).getByRole("link", { name: "Content entries" }).click();
+  versionRow(page, number)
+    .getByRole("link", { name: `v${number}`, exact: true })
+    .click();

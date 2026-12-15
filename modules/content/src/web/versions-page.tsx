@@ -12,7 +12,7 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
-import { type RefObject, useId, useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { DescribeDraftSheet, NewDraftSheet } from "./draft-sheets.tsx";
 import { ownersQuery } from "./owners-query.ts";
@@ -26,8 +26,9 @@ import { type ContentText, useContentText } from "./content-text.ts";
 /**
  * An owner's content versions at `/system/content/<owner>`: its live version, then every draft
  * and past version newest first, with its number, description and state. Drafts are created only
- * from New draft. Every version can be previewed from its ⋯ menu; each draft can also be
- * described, published or discarded there, and a past version made live.
+ * from New draft. Each row opens its version's content entries. Every version can be previewed
+ * from its ⋯ menu; each draft can also be described, published or discarded there, and a past
+ * version made live.
  */
 export function VersionsPage() {
   const owner = useParams().owner ?? "";
@@ -116,12 +117,11 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
         </h2>
         {live ? (
           <>
-            <p className="flex items-center gap-3 text-2xl font-bold">
+            <p className="text-2xl font-bold">
               {say({
-                key: "system.content.versions.versionNumber",
+                key: "system.content.versions.liveNumber",
                 values: { number: String(live.number) },
               })}
-              <VersionStateLabel state={VersionState.Live} />
             </p>
             {live.description && <p>{live.description}</p>}
           </>
@@ -205,7 +205,6 @@ function VersionsTable({
   const queryClient = useQueryClient();
   const [discarding, setDiscarding] = useState<Version | null>(null);
   const preview = usePreview();
-  const rowId = useId();
   const menus = useRef(new Map<string, HTMLButtonElement>());
   const returnFocusTo = useRef<HTMLElement | null>(null);
   const discard = useMutation({
@@ -272,13 +271,18 @@ function VersionsTable({
           {items.map((version) => {
             const number = String(version.number);
             return (
-              <tr key={version.id} className="border-border border-b last:border-b-0">
-                <th
-                  scope="row"
-                  id={`${rowId}-${version.id}`}
-                  className="px-3 py-3 text-start font-bold"
-                >
-                  {say({ key: "system.content.versions.versionNumber", values: { number } })}
+              <tr
+                key={version.id}
+                className="border-border hover:bg-selected/30 relative border-b last:border-b-0"
+              >
+                <th scope="row" className="px-3 py-3 text-start font-bold">
+                  {/* The whole row opens the version's content entries; its number names it. */}
+                  <Link
+                    to={`/system/content/${version.owner}/${version.id}`}
+                    className="after:absolute after:inset-0 hover:underline"
+                  >
+                    {say({ key: "system.content.versions.versionNumber", values: { number } })}
+                  </Link>
                 </th>
                 <td className="px-3 py-3">
                   {version.description ?? (
@@ -290,14 +294,8 @@ function VersionsTable({
                 <td className="px-3 py-3">
                   <VersionStateLabel state={version.state} />
                 </td>
-                <td className="py-1 text-end whitespace-nowrap">
-                  <Link
-                    to={`/system/content/${version.owner}/${version.id}`}
-                    aria-describedby={`${rowId}-${version.id}`}
-                    className="text-primary inline-flex min-h-11 items-center px-3 font-semibold hover:underline"
-                  >
-                    {say({ key: "system.content.versions.open" })}
-                  </Link>
+                {/* Positioned after the row's link, so the ⋯ menu paints above it. */}
+                <td className="relative py-1 text-end whitespace-nowrap">
                   <ActionMenu
                     ref={(button) => {
                       if (button) menus.current.set(version.id, button);
