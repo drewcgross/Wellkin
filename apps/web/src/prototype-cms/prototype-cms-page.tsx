@@ -25,10 +25,6 @@ export function PrototypeCmsPage() {
   const raw = params.get("variant") ?? "A";
   const variant: Key = raw in VARIANTS ? (raw as Key) : "A";
   const { Component } = VARIANTS[variant];
-  // Only B docks the editor; leaving B closes it.
-  useEffect(() => {
-    if (variant !== "B") cms.setDockOpen(false);
-  }, [variant]);
   return (
     <>
       <Component />

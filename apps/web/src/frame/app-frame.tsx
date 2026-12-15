@@ -3,6 +3,8 @@ import { House, type LucideIcon, Settings } from "lucide-react";
 import { useRef } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { webModules } from "../../modules.ts";
+// PROTOTYPE (CMS): admin banner with the Tools menu.
+import { AdminBanner } from "../prototype-cms/admin-banner.tsx";
 
 interface RailEntry {
   to: string;
@@ -30,6 +32,7 @@ export function AppFrame() {
 
   return (
     <div className="flex h-dvh flex-col">
+      <AdminBanner />
       {/* Focuses main directly rather than via #main, so it works under any router history. */}
       <a
         href="#main"
