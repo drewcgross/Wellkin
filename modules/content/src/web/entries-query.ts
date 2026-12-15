@@ -13,6 +13,8 @@ export interface Entry {
   wording: string;
   customized: boolean;
   parameters: readonly EntryParameter[];
+  /** Where a key built at runtime shows; null for any other key. */
+  runtimeDescription: string | null;
 }
 
 /** The version and every content entry of its owner. */

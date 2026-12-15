@@ -81,8 +81,46 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
       parameters: {
         owner: { description: "The content owner's display name", sample: "Biometrics" },
         group: { description: "The entry's key group", sample: "checkIns" },
+        presentation: { description: "The entry's presentation type", sample: "Page text" },
       },
     },
+    "system.content.editor.insertParameter": {
+      presentation: "screen-reader-text",
+      parameters: {
+        parameter: { description: "The parameter's token, in braces", sample: "{count}" },
+      },
+    },
+    "system.content.editor.sample": {
+      parameters: {
+        sample: { description: "The value previews give the parameter", sample: "7" },
+      },
+    },
+    "system.content.runtime": {
+      parameters: {
+        description: {
+          description:
+            "Where a key the application builds at runtime shows, as its owner explains it",
+          sample: "A measurement's name, by its id",
+        },
+      },
+    },
+    "system.content.presentation.pageText": {
+      runtime: { description: "A presentation type: text on a page" },
+    },
+    "system.content.presentation.notification": {
+      runtime: { description: "A presentation type: a notification" },
+    },
+    "system.content.presentation.dialog": {
+      runtime: { description: "A presentation type: a confirm dialog" },
+    },
+    "system.content.presentation.validationMessage": {
+      runtime: { description: "A presentation type: a field's validation message" },
+    },
+    "system.content.presentation.screenReaderText": {
+      runtime: { description: "A presentation type: text only screen readers announce" },
+    },
+    "system.content.entries.keyGroup": { presentation: "screen-reader-text" },
+    "system.content.entries.presentation": { presentation: "screen-reader-text" },
     "system.content.editor.wording": {
       parameters: { number: { description: "The draft's version number", sample: "7" } },
     },

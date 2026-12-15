@@ -16,7 +16,12 @@ const DRAFT: Version = {
   state: "draft",
 };
 
-const entry = (key: string, defaultWording: string, wording = defaultWording): Entry => ({
+const entry = (
+  key: string,
+  defaultWording: string,
+  wording = defaultWording,
+  more: Partial<Entry> = {},
+): Entry => ({
   key: `${SLEEP}.${key}`,
   group: key.split(".")[0] ?? key,
   presentation: "page-text",
@@ -24,6 +29,8 @@ const entry = (key: string, defaultWording: string, wording = defaultWording): E
   wording,
   customized: wording !== defaultWording,
   parameters: [],
+  runtimeDescription: null,
+  ...more,
 });
 
 const ENTRIES = [
@@ -31,7 +38,13 @@ const ENTRIES = [
   entry("summary.lastNight", "Last night", "Overnight"),
   entry("summary.average", "Weekly average"),
   entry("log.title", "Record last night"),
-  entry("log.saved", "Night recorded", "Your night is recorded"),
+  entry("log.saved", "Night recorded", "Your night is recorded", { presentation: "notification" }),
+  entry("log.tooLong", "Use 8 words or fewer for the night", undefined, {
+    presentation: "validation-message",
+  }),
+  entry("quality.restful", "Restful", undefined, {
+    runtimeDescription: "A night's sleep quality, by its id: restful",
+  }),
 ];
 
 function Page() {
@@ -64,24 +77,33 @@ export const Lists = meta.story({
       "Content Studio/Sleep/Version 7",
     );
     await expect(canvas.getByText("Simpler sleep wording")).toBeVisible();
-    await expect(canvas.getByRole("status")).toHaveTextContent("5 content entries shown");
+    await expect(canvas.getByRole("status")).toHaveTextContent("7 content entries shown");
     await expect(rowNames(canvas)).toEqual([
       "Sleep",
       "Overnight",
       "Weekly average",
       "Record last night",
       "Your night is recorded",
+      "Use 8 words or fewer for the night",
+      "Restful",
     ]);
     const overnight = canvas.getByRole("row", { name: /Overnight/ });
     await expect(overnight).toHaveTextContent("modules.sleep.summary.lastNight");
     await expect(overnight).toHaveTextContent("Customized");
+    await expect(overnight).toHaveTextContent("Page text");
+    await expect(canvas.getByRole("row", { name: /Your night is recorded/ })).toHaveTextContent(
+      "Notification",
+    );
+    await expect(canvas.getByRole("row", { name: /Restful/ })).toHaveTextContent(
+      "Built at runtime: A night's sleep quality, by its id: restful",
+    );
     await expect(canvas.getByRole("row", { name: /Weekly average/ })).not.toHaveTextContent(
       "Customized",
     );
   },
 });
 
-// Search by wording or key, the key group and customized only all apply together.
+// Search by wording or key, the key group, the presentation type and customized only all apply together.
 export const SearchesAndFilters = meta.story({
   play: async ({ canvas }) => {
     const search = await canvas.findByRole("searchbox", { name: "Search by wording or key" });
@@ -90,14 +112,33 @@ export const SearchesAndFilters = meta.story({
       "Overnight",
       "Record last night",
       "Your night is recorded",
+      "Use 8 words or fewer for the night",
     ]);
 
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Key group" }), "log");
-    await expect(rowNames(canvas)).toEqual(["Record last night", "Your night is recorded"]);
+    await expect(rowNames(canvas)).toEqual([
+      "Record last night",
+      "Your night is recorded",
+      "Use 8 words or fewer for the night",
+    ]);
+
+    const types = canvas.getByRole("combobox", { name: "Presentation type" });
+    await userEvent.selectOptions(types, "Page text");
+    await expect(rowNames(canvas)).toEqual(["Record last night"]);
+    await userEvent.selectOptions(types, "All presentation types");
+    await expect(rowNames(canvas)).toHaveLength(3);
 
     await userEvent.click(canvas.getByRole("checkbox", { name: "Customized only" }));
     await expect(rowNames(canvas)).toEqual(["Your night is recorded"]);
+    await userEvent.selectOptions(types, "Notification");
+    await expect(rowNames(canvas)).toEqual(["Your night is recorded"]);
 
+    await userEvent.selectOptions(types, "Validation message");
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "No content entries match. Change the search or filters.",
+    );
+
+    await userEvent.selectOptions(types, "All presentation types");
     await userEvent.clear(search);
     await userEvent.type(search, "SUMMARY.LAST");
     await expect(canvas.getByRole("status")).toHaveTextContent(
@@ -119,5 +160,26 @@ export const OpensTheEditor = meta.story({
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+  },
+});
+
+// The presentation-type filter alone lists every entry of that type.
+export const FiltersByPresentationType = meta.story({
+  play: async ({ canvas }) => {
+    const types = await canvas.findByRole("combobox", { name: "Presentation type" });
+    await expect(
+      within(types)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([
+      "All presentation types",
+      "Page text",
+      "Notification",
+      "Dialog",
+      "Validation message",
+      "Screen-reader text",
+    ]);
+    await userEvent.selectOptions(types, "Validation message");
+    await expect(rowNames(canvas)).toEqual(["Use 8 words or fewer for the night"]);
   },
 });
