@@ -107,7 +107,7 @@ export interface MeasureSetOrder {
 interface MeasureSetRowProps {
   kind: MeasureSetKind;
   name: string;
-  /** What the set is for, in the user's words; without one, its measurements are listed instead. */
+  /** What the set is for, in the user's words, shown above its measurements. */
   description: string | null;
   /** The set's measures, in its order (`namedMembers`). */
   members: readonly { id: string; name: string }[];
@@ -124,7 +124,7 @@ interface MeasureSetRowProps {
 
 /**
  * A group in a panel: its name and ⋯ menu (Edit, Move up, Move down, Delete), its
- * description or else its measurements as a list, then its main action. Delete asks first; cancelling returns focus to the ⋯ button.
+ * description (if any) and its measurements as a list, then its main action. Delete asks first; cancelling returns focus to the ⋯ button.
  */
 export function MeasureSetRow({
   kind,
@@ -173,9 +173,8 @@ export function MeasureSetRow({
           items={items}
         />
       </div>
-      {description !== null ? (
-        <p className="text-text-muted">{description}</p>
-      ) : members.length === 0 ? (
+      {description !== null && <p className="text-text-muted">{description}</p>}
+      {members.length === 0 ? (
         <p className="text-text-muted">{text({ key: keys.noMembers })}</p>
       ) : (
         <ul

@@ -156,7 +156,7 @@ export const NoMembers = meta.story({
   },
 });
 
-// A set's description stands in place of its list of measurements.
+// A set's description sits above its list of measurements; both show.
 export const Described = meta.story({
   args: {
     sets: [
@@ -169,7 +169,12 @@ export const Described = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Everyday measurements")).toBeVisible();
-    await expect(canvas.queryByRole("list", { name: "Measurements in Daily" })).toBeNull();
+    const daily = canvas.getByRole("list", { name: "Measurements in Daily" });
+    await expect(
+      within(daily)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Weight"]);
   },
 });
 

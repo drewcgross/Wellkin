@@ -51,7 +51,7 @@ test.describe("tracking group", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("a description stands in for its measurements until it is cleared", async ({ page }) => {
+  test("a description shows above its measurements until it is cleared", async ({ page }) => {
     const name = `Described ${randomUUID().slice(0, 8)}`;
     await page.goto("/biometrics/tracking-groups/new");
     const form = page.getByRole("form", { name: "New tracking group" });
@@ -67,7 +67,7 @@ test.describe("tracking group", () => {
 
     const members = page.getByRole("list", { name: `Measurements in ${name}` });
     await expect(page.getByText("How my shape changes")).toBeVisible();
-    await expect(members).toHaveCount(0);
+    await expect(members.getByRole("listitem")).toHaveText(["Waist"]);
     await expectNoAxeViolations(page);
 
     await groupAction(page, name, "Edit");

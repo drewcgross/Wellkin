@@ -215,8 +215,7 @@ export const Edit = meta.story({
   },
 });
 
-// A description, up to its limit, stands in for the group's measurements; clearing it brings them
-// back.
+// A description, up to its limit, shows above the group's measurements; clearing it leaves them.
 export const Describe = meta.story({
   args: { path: "/biometrics/tracking-groups" },
   beforeEach: ({ msw }) => {
@@ -234,13 +233,14 @@ export const Describe = meta.story({
     await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
 
     await expect(await canvas.findByText("How my shape changes")).toBeVisible();
-    await expect(canvas.queryByRole("list", { name: "Measurements in Shape" })).toBeNull();
+    await expect(canvas.getByRole("list", { name: "Measurements in Shape" })).toBeVisible();
 
     await chooseAction(canvas, "Shape", "Edit");
     form = await canvas.findByRole("form", { name: "Edit tracking group" });
     await userEvent.clear(within(form).getByRole("textbox", { name: "Description (optional)" }));
     await userEvent.click(within(form).getByRole("button", { name: "Save tracking group" }));
     await expect(await canvas.findByRole("list", { name: "Measurements in Shape" })).toBeVisible();
+    await waitFor(() => expect(canvas.queryByText("How my shape changes")).toBeNull());
   },
 });
 

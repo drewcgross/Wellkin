@@ -106,9 +106,10 @@ export const Provided = meta.story({
     ]) {
       await expect(canvas.getByText(description)).toBeVisible();
     }
+    // A description sits above the check-in's measurements, never in place of them.
     await expect(
-      canvas.queryByRole("list", { name: "Measurements in Weekly check-in" }),
-    ).toBeNull();
+      canvas.getByRole("list", { name: "Measurements in Weekly check-in" }),
+    ).toBeVisible();
     // Each check-in's actions sit in its ⋯ menu; the first can't move up, the last can't move down.
     await userEvent.click(canvas.getByRole("button", { name: "Actions for Daily check-in" }));
     await expect(menuItems(await screen.findByRole("menu"))).toEqual([
@@ -202,8 +203,8 @@ export const Empty = meta.story({
   },
 });
 
-// The user's own check-ins: one described in the user's words, one listing its measurements as it
-// has no description, and one with neither.
+// The user's own check-ins: one described in the user's words above its measurements, one listing
+// its measurements without a description, and one with neither.
 export const Renamed = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
@@ -217,7 +218,12 @@ export const Renamed = meta.story({
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "After a run" })).toBeVisible();
     await expect(canvas.getByText("Winding down")).toBeVisible();
-    await expect(canvas.queryByRole("list", { name: "Measurements in Before bed" })).toBeNull();
+    const beforeBed = canvas.getByRole("list", { name: "Measurements in Before bed" });
+    await expect(
+      within(beforeBed)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Weight"]);
     const afterARun = canvas.getByRole("list", { name: "Measurements in After a run" });
     await expect(
       within(afterARun)
