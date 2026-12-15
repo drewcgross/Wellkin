@@ -12,7 +12,7 @@ import { type CapabilityContext, contentOwners, type ServerModule } from "@wellk
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { type EntryParameter, keyGroupOf } from "../wording.ts";
-import type { VersionRow } from "./content-version.ts";
+import { liveVersionOf, type VersionRow } from "./content-version.ts";
 import { customization } from "./schema.ts";
 
 // How the entry capabilities find and present one version's content entries (ADR 0010): the
@@ -36,6 +36,10 @@ export const entryOutput = z.object({
     description: "The version's wording: its customization, or the default when it has none.",
   }),
   customized: z.boolean().meta({ description: "Whether the version customizes the entry." }),
+  liveWording: z.string().meta({
+    description:
+      "The wording users see now: the live version's customization, or the default when it has none or there is no live version.",
+  }),
   parameters: z
     .array(
       z.object({
@@ -86,8 +90,16 @@ export function parametersOfEntry(content: OwnerContent, key: string): EntryPara
   }));
 }
 
-/** `key` as the version presents it, with `wording` its customization if it has one. */
-export function entryOf(content: OwnerContent, key: string, wording: string | undefined) {
+/**
+ * `key` as the version presents it, with `wording` its customization if it has one, and
+ * `liveWording` the live version's.
+ */
+export function entryOf(
+  content: OwnerContent,
+  key: string,
+  wording: string | undefined,
+  liveWording: string | undefined,
+) {
   const fallback = defaultWording(content, key);
   return {
     key,
@@ -96,6 +108,7 @@ export function entryOf(content: OwnerContent, key: string, wording: string | un
     defaultWording: fallback,
     wording: wording ?? fallback,
     customized: wording !== undefined,
+    liveWording: liveWording ?? fallback,
     parameters: parametersOfEntry(content, key),
   } satisfies EntryOutput;
 }
@@ -117,6 +130,16 @@ export async function customizationsOf(
       ),
     );
   return new Map(rows.map((row) => [row.key, row.wording]));
+}
+
+/** The customizations of `owner`'s live version by key, as `customizationsOf`; none without one. */
+export async function liveCustomizationsOf(
+  ctx: CapabilityContext,
+  owner: string,
+  key?: string,
+): Promise<Map<string, string>> {
+  const live = await liveVersionOf(ctx, owner);
+  return live ? customizationsOf(ctx, live.id, key) : new Map();
 }
 
 /**

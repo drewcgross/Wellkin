@@ -1,7 +1,7 @@
 import { defineCapability } from "@wellkin/core/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { assertDraft, findVersion, versionId } from "./content-version.ts";
+import { findDraft, versionId } from "./content-version.ts";
 import { version } from "./schema.ts";
 
 export const discardDraft = defineCapability({
@@ -14,7 +14,7 @@ export const discardDraft = defineCapability({
   input: z.strictObject({ id: versionId }),
   output: z.object({}),
   async handler(ctx, { id }) {
-    assertDraft(await findVersion(ctx, id));
+    await findDraft(ctx, id);
     const now = ctx.clock.now();
     await ctx.db.update(version).set({ deletedAt: now, updatedAt: now }).where(eq(version.id, id));
     return {};

@@ -62,3 +62,20 @@ export const customization = contentSchema.table(
   },
   (table) => [unique("customization_version_key_unique").on(table.versionId, table.key)],
 );
+
+/**
+ * The live pointer: one row per owner naming its live version (ADR 0010). Publishing and Make
+ * live move it in their transaction, so an owner's wording changes all at once, and core's
+ * history trigger (`live_version_history`) records who moved it and when. An owner with no row
+ * has no live version: every entry has its default wording.
+ */
+export const liveVersion = contentSchema.table("live_version", {
+  // The history trigger keys history rows by a uuid `id`.
+  id: uuid("id").primaryKey(),
+  owner: text("owner").notNull().unique("live_version_owner_unique"),
+  versionId: uuid("version_id")
+    .notNull()
+    .references(() => version.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+});

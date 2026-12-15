@@ -140,8 +140,15 @@ describe("system.content.discardDraft", () => {
   });
 });
 
-describe("every system.content capability", () => {
-  const ids = capabilitiesOf(contentServer, [standInModule, contentServer]).map(({ id }) => id);
+describe("every system.content capability for administrators", () => {
+  const ids = capabilitiesOf(contentServer, [standInModule, contentServer])
+    .filter(({ requiresAdministrator }) => requiresAdministrator)
+    .map(({ id }) => id);
+
+  test("covers everything but the read for every user", () => {
+    expect(ids).toHaveLength(capabilitiesOf(contentServer, [contentServer]).length - 1);
+    expect(ids).not.toContain("system.content.liveCustomizations");
+  });
 
   test.each(ids)("%s is refused to a user without an administrator grant", async (id) => {
     const user = await ctx.createUser();

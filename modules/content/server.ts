@@ -7,9 +7,12 @@ import { contentMetadata } from "./src/messages-metadata.ts";
 import { createDraft } from "./src/server/create-draft.ts";
 import { describeDraft } from "./src/server/describe-draft.ts";
 import { discardDraft } from "./src/server/discard-draft.ts";
+import { listChanges } from "./src/server/list-changes.ts";
 import { listEntries } from "./src/server/list-entries.ts";
 import { listOwners } from "./src/server/list-owners.ts";
 import { listVersions } from "./src/server/list-versions.ts";
+import { liveCustomizations } from "./src/server/live-customizations.ts";
+import { publishDraft } from "./src/server/publish-draft.ts";
 import { resetEntry } from "./src/server/reset-entry.ts";
 import { saveEntry } from "./src/server/save-entry.ts";
 
@@ -29,6 +32,9 @@ export const contentServer: ServerModule = {
     listEntries(registered),
     saveEntry(registered),
     resetEntry(registered),
+    listChanges(registered),
+    publishDraft(registered),
+    liveCustomizations(registered),
   ],
   messages: contentMessages,
   messageMetadata: contentMetadata,

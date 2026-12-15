@@ -2,9 +2,8 @@ import { defineCapability } from "@wellkin/core/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import {
-  assertDraft,
   descriptionField,
-  findVersion,
+  findDraft,
   presented,
   versionId,
   versionOutput,
@@ -21,15 +20,14 @@ export const describeDraft = defineCapability({
   input: z.strictObject({ id: versionId, description: descriptionField }),
   output: versionOutput,
   async handler(ctx, { id, description }) {
-    const row = await findVersion(ctx, id);
-    assertDraft(row);
-    if (row.description === description) return presented(row);
+    const row = await findDraft(ctx, id);
+    if (row.description === description) return presented(row, null);
     const [updated] = await ctx.db
       .update(version)
       .set({ description, updatedAt: ctx.clock.now() })
       .where(eq(version.id, id))
       .returning();
     if (!updated) throw new Error(`Version ${id} vanished while it was described`);
-    return presented(updated);
+    return presented(updated, null);
   },
 });

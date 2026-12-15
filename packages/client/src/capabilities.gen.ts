@@ -1073,7 +1073,7 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
-  /** Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. With no live version it starts with no customizations, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only. */
+  /** Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only. */
   "system.content.createDraft": {
     input: {
       id: string;
@@ -1109,7 +1109,28 @@ export interface Capabilities {
     };
     output: Record<string, never>;
   };
-  /** List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  /** List what publishing a content version would change: each content entry of its owner whose wording in the version differs from the live version's, with both wordings, in catalogue order, and the live version's number (null with none, when the defaults are live). The confirmation before publishing shows it. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  "system.content.listChanges": {
+    input: {
+      version: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      liveVersion: number | null;
+      items: {
+        key: string;
+        liveWording: string;
+        wording: string;
+      }[];
+    };
+  };
+  /** List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
   "system.content.listEntries": {
     input: {
       version: string;
@@ -1122,6 +1143,7 @@ export interface Capabilities {
         description: string | null;
         state: "draft" | "live" | "past";
       };
+      liveVersion: number | null;
       items: {
         key: string;
         group: string;
@@ -1129,6 +1151,7 @@ export interface Capabilities {
         defaultWording: string;
         wording: string;
         customized: boolean;
+        liveWording: string;
         parameters: {
           name: string;
           description: string | null;
@@ -1168,6 +1191,36 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** The wording administrators have published: every registered content owner's live customizations, each a content entry's key and its ICU wording, which replaces the default. Entries not listed use their default wording. Never includes a draft's wording. The app loads it once at startup, so a publish shows on the next load. Unpaged: bounded by the owners' catalogues, which are fixed in code. Available to every user. */
+  "system.content.liveCustomizations": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        key: string;
+        wording: string;
+      }[];
+    };
+  };
+  /** Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only. */
+  "system.content.publishDraft": {
+    input: {
+      id: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      changes: {
+        key: string;
+        liveWording: string;
+        wording: string;
+      }[];
+    };
+  };
   /** Remove a draft's customization of one content entry, so it has its default wording and follows later changes to the default; other versions are unaffected. An entry that isn't customized is left as it is. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only. */
   "system.content.resetEntry": {
     input: {
@@ -1182,6 +1235,7 @@ export interface Capabilities {
         defaultWording: string;
         wording: string;
         customized: boolean;
+        liveWording: string;
         parameters: {
           name: string;
           description: string | null;
@@ -1205,6 +1259,7 @@ export interface Capabilities {
         defaultWording: string;
         wording: string;
         customized: boolean;
+        liveWording: string;
         parameters: {
           name: string;
           description: string | null;
@@ -1380,6 +1435,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/system/content/discardDraft",
     kind: "command",
   },
+  "system.content.listChanges": {
+    path: "/api/capabilities/system/content/listChanges",
+    kind: "query",
+  },
   "system.content.listEntries": {
     path: "/api/capabilities/system/content/listEntries",
     kind: "query",
@@ -1391,6 +1450,14 @@ export const capabilityRoutes = {
   "system.content.listVersions": {
     path: "/api/capabilities/system/content/listVersions",
     kind: "query",
+  },
+  "system.content.liveCustomizations": {
+    path: "/api/capabilities/system/content/liveCustomizations",
+    kind: "query",
+  },
+  "system.content.publishDraft": {
+    path: "/api/capabilities/system/content/publishDraft",
+    kind: "command",
   },
   "system.content.resetEntry": {
     path: "/api/capabilities/system/content/resetEntry",

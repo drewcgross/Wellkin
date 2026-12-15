@@ -7,11 +7,12 @@ import {
   entryOf,
   entryOutput,
   keyField,
+  liveCustomizationsOf,
   ownerContent,
   parametersOfEntry,
   storeWording,
 } from "./content-entry.ts";
-import { assertDraft, findVersion, versionId } from "./content-version.ts";
+import { findDraft, versionId } from "./content-version.ts";
 
 const input = z.strictObject({
   version: versionId,
@@ -45,8 +46,7 @@ export function saveEntry(registered: readonly ServerModule[]) {
     input,
     output: z.object({ entry: entryOutput, warnings: z.array(warning) }),
     async handler(ctx, request) {
-      const row = await findVersion(ctx, request.version);
-      assertDraft(row);
+      const row = await findDraft(ctx, request.version);
       const content = ownerContent(registered, row);
       const fallback = defaultWording(content, request.key);
       const check = checkWording(parametersOfEntry(content, request.key), request.wording);
@@ -65,7 +65,12 @@ export function saveEntry(registered: readonly ServerModule[]) {
       const wording = request.wording === fallback ? null : request.wording;
       await storeWording(ctx, row.id, request.key, wording);
       return {
-        entry: entryOf(content, request.key, wording ?? undefined),
+        entry: entryOf(
+          content,
+          request.key,
+          wording ?? undefined,
+          (await liveCustomizationsOf(ctx, row.owner, request.key)).get(request.key),
+        ),
         warnings:
           check.dropped.length > 0
             ? [{ rule: "dropped_parameter" as const, parameters: check.dropped }]

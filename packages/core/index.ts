@@ -14,7 +14,7 @@ export type {
 export { coreCatalogue } from "./src/text/core-catalogue.ts";
 export type { CoreCatalogue } from "./src/text/core-catalogue.ts";
 export { coreMetadata } from "./src/text/core-metadata.ts";
-export { parametersOf } from "./src/text/metadata-conformance.ts";
+export { parametersOf } from "./src/text/parameters.ts";
 export { createTextRenderer, createTranslator } from "./src/text/translator.ts";
 export type {
   Catalogue,

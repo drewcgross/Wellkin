@@ -1,5 +1,6 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
 import {
+  type CapabilityContext,
   CreateOutcome,
   defineCapability,
   outcome,
@@ -12,12 +13,15 @@ import { StoredVersionState } from "../version-terms.ts";
 import {
   assertOwner,
   descriptionField,
+  liveVersionOf,
+  lockOwner,
   ownerField,
   presented,
   type VersionRow,
   versionOutput,
 } from "./content-version.ts";
-import { version } from "./schema.ts";
+import { customizationsOf } from "./content-entry.ts";
+import { customization, version } from "./schema.ts";
 
 const input = z.strictObject({
   id: z.uuidv7().meta({
@@ -36,19 +40,17 @@ export function createDraft(registered: readonly ServerModule[]) {
     scope: "global",
     requiresAdministrator: true,
     description:
-      "Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. With no live version it starts with no customizations, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only.",
+      "Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only.",
     input,
     output: versionOutput,
     async handler(ctx, request) {
       const description = request.description ?? null;
       const existing = await findById(ctx.db, request.id);
-      if (existing) return replayOrConflict(existing, request.owner, description);
+      if (existing) return replayOrConflict(ctx, existing, request.owner, description);
       assertOwner(registered, request.owner);
 
-      // Serializes creates for one owner, so two never take the same number.
-      await ctx.db.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtext(${`sys_content.version:${request.owner}`}))`,
-      );
+      // Two creates never take the same number, and the live version can't move mid-copy.
+      await lockOwner(ctx, request.owner);
       // Discarded drafts count, so their numbers are never reused.
       const [last] = await ctx.db
         .select({ number: sql<number | null>`max(${version.number})` })
@@ -68,11 +70,14 @@ export function createDraft(registered: readonly ServerModule[]) {
         })
         .onConflictDoNothing({ target: version.id })
         .returning();
-      if (inserted) return outcome(CreateOutcome.Created, presented(inserted));
+      if (inserted) {
+        await copyLiveCustomizations(ctx, request.owner, inserted.id);
+        return outcome(CreateOutcome.Created, presented(inserted, null));
+      }
       // A concurrent call stored this id first.
       const raced = await findById(ctx.db, request.id);
       if (!raced) throw new Error(`Version ${request.id} conflicted on insert for no known reason`);
-      return replayOrConflict(raced, request.owner, description);
+      return replayOrConflict(ctx, raced, request.owner, description);
     },
   });
 }
@@ -82,9 +87,32 @@ async function findById(db: Transaction, id: string) {
   return row;
 }
 
-function replayOrConflict(row: VersionRow, owner: string, description: string | null) {
+/** Gives the new draft a copy of each of the live version's customizations, removed ones excluded. */
+async function copyLiveCustomizations(ctx: CapabilityContext, owner: string, draftId: string) {
+  const live = await liveVersionOf(ctx, owner);
+  if (!live) return;
+  const now = ctx.clock.now();
+  const copies = [...(await customizationsOf(ctx, live.id))].map(([key, wording]) => ({
+    id: ctx.ids.next(),
+    versionId: draftId,
+    key,
+    wording,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  if (copies.length > 0) await ctx.db.insert(customization).values(copies);
+}
+
+async function replayOrConflict(
+  ctx: CapabilityContext,
+  row: VersionRow,
+  owner: string,
+  description: string | null,
+) {
   if (row.owner !== owner || row.description !== description || row.deletedAt !== null) {
     throw new CapabilityError(ErrorCode.Conflict, "A different version already has this id");
   }
-  return outcome(CreateOutcome.Replayed, presented(row));
+  // The draft may have been published since it was created.
+  const live = await liveVersionOf(ctx, owner);
+  return outcome(CreateOutcome.Replayed, presented(row, live?.id ?? null));
 }

@@ -2,7 +2,7 @@ import { contentOwners, defineCapability, type ServerModule } from "@wellkin/cor
 import { and, count, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { StoredVersionState } from "../version-terms.ts";
-import { version } from "./schema.ts";
+import { liveVersion, version } from "./schema.ts";
 
 const listedOwner = z.object({
   owner: z.string().meta({
@@ -37,13 +37,17 @@ export function listOwners(registered: readonly ServerModule[]) {
         .where(and(eq(version.state, StoredVersionState.Draft), isNull(version.deletedAt)))
         .groupBy(version.owner);
       const draftsOf = new Map(draftCounts.map(({ owner, drafts }) => [owner, drafts]));
+      const lives = await ctx.db
+        .select({ owner: liveVersion.owner, number: version.number })
+        .from(liveVersion)
+        .innerJoin(version, eq(version.id, liveVersion.versionId));
+      const liveOf = new Map(lives.map(({ owner, number }) => [owner, number]));
       return {
         items: contentOwners(registered).map(({ owner, name, catalogue }) => ({
           owner,
           name,
           entries: Object.keys(catalogue).length,
-          // The live pointer doesn't exist yet, so no owner has a live version.
-          liveVersion: null,
+          liveVersion: liveOf.get(owner) ?? null,
           drafts: draftsOf.get(owner) ?? 0,
         })),
       };
