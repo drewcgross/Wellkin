@@ -61,7 +61,17 @@ export const contentMessages = {
   "system.content.publish.loading": "Loading the changes",
   "system.content.publish.loadFailed": "Couldn't load the changes.",
   "system.content.publish.published": "Version {number} is live for {owner}",
+  "system.content.makeLive.action": "Make live",
+  "system.content.makeLive.title": "Make version {number} live for {owner}",
+  "system.content.makeLive.description":
+    "Its wording replaces the live version's for every user, all at once, from their next load. Content entries it doesn't customize show today's default wording.",
+  "system.content.makeLive.noChanges":
+    "This version's wording matches the live version. Making it live still makes it the live version.",
+  "system.content.makeLive.done": "Version {number} is live for {owner}",
   "system.content.entries.title": "Version {number}",
+  "system.content.entries.viewOnly":
+    "Version {number} is view-only, as it has been published. To change its wording, create a draft.",
+  "system.content.entries.view": "Content entry",
   "system.content.entries.search": "Search by wording or key",
   "system.content.entries.keyGroup": "Key group",
   "system.content.entries.allKeyGroups": "All key groups",

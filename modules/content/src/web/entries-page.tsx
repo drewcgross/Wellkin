@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type DescriptorOf, Presentation, type PresentationType } from "@wellkin/core";
 import { FormField, PageLoad, type PageQuery, Select, Sheet, useText } from "@wellkin/core/web";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Lock } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { ContentMessages } from "../../messages.ts";
 import { type Entry, entriesQuery } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
 import { EntryStatusLabel } from "./entry-status-label.tsx";
+import { EntryView } from "./entry-view.tsx";
 import { ownersQuery } from "./owners-query.ts";
 import { PRESENTATION_NAMES } from "./presentation-name.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
@@ -19,7 +20,8 @@ type ContentText = DescriptorOf<ContentMessages>;
 /**
  * A version's content entries at `/system/content/<owner>/<version id>`: every entry of the owner,
  * wording first and key second, searchable by either and filtered by key group, presentation type
- * and customized only. Choosing an entry opens the shared entry editor.
+ * and customized only. Choosing an entry opens the shared entry editor in a draft; a live or past
+ * version is view-only, so its entries open to be read.
  */
 export function EntriesPage() {
   const params = useParams();
@@ -108,6 +110,8 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items }: EntriesPr
   const shown = filtered(items, filter);
   const edited = items.find((entry) => entry.key === editing);
   const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
+  // Published wording never changes: only a draft's entries can be edited.
+  const editable = version.state === "draft";
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -147,6 +151,12 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items }: EntriesPr
         </div>
         {version.description && <p className="text-text-muted">{version.description}</p>}
       </div>
+      {!editable && (
+        <p className="bg-bg flex items-start gap-2 rounded-xl px-4 py-3">
+          <Lock aria-hidden className="text-text-muted mt-0.5 size-5 shrink-0" />
+          {say({ key: "system.content.entries.viewOnly", values: { number } })}
+        </p>
+      )}
       <div role="search" className="flex flex-col gap-3">
         <FormField
           type="search"
@@ -206,7 +216,7 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items }: EntriesPr
           : say({ key: "system.content.entries.shown", values: { count: shown.length } })}
       </p>
       {shown.length > 0 && <EntriesTable items={shown} onEdit={setEditing} />}
-      {edited && (
+      {edited && editable && (
         <Sheet title={say({ key: "system.content.editor.title" })} onClose={() => setEditing(null)}>
           <EntryEditor
             draft={version}
@@ -214,6 +224,16 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items }: EntriesPr
             ownerName={ownerName}
             entry={edited}
             onDone={() => setEditing(null)}
+          />
+        </Sheet>
+      )}
+      {edited && !editable && (
+        <Sheet title={say({ key: "system.content.entries.view" })} onClose={() => setEditing(null)}>
+          <EntryView
+            version={version}
+            liveVersion={liveVersion}
+            ownerName={ownerName}
+            entry={edited}
           />
         </Sheet>
       )}

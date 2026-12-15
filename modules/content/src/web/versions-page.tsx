@@ -17,7 +17,7 @@ import { Link, useParams } from "react-router";
 import type { ContentMessages } from "../../messages.ts";
 import { DescribeDraftSheet, NewDraftSheet } from "./draft-sheets.tsx";
 import { ownersQuery } from "./owners-query.ts";
-import { PublishSheet } from "./publish-sheet.tsx";
+import { MakeLiveSheet, PublishSheet } from "./publish-sheet.tsx";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import { failureCode, invalidateContent, type Version, versionsQuery } from "./versions-query.ts";
 
@@ -26,7 +26,8 @@ type ContentText = DescriptorOf<ContentMessages>;
 /**
  * An owner's content versions at `/system/content/<owner>`: its live version, then every draft
  * and past version newest first, with its number, description and state. Drafts are created only
- * from New draft, and each draft can be described, published or discarded from its ⋯ menu.
+ * from New draft, and each draft can be described, published or discarded from its ⋯ menu; a
+ * past version can be made live from its own. The live version has no menu: nothing changes it.
  */
 export function VersionsPage() {
   const owner = useParams().owner ?? "";
@@ -77,6 +78,7 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
   const [creating, setCreating] = useState(false);
   const [describing, setDescribing] = useState<Version | null>(null);
   const [publishing, setPublishing] = useState<Version | null>(null);
+  const [makingLive, setMakingLive] = useState<Version | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const live = items.find((item) => item.state === "live");
   const failed = more.isError && !more.isFetching;
@@ -134,6 +136,7 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
           items={items}
           onDescribe={setDescribing}
           onPublish={setPublishing}
+          onMakeLive={setMakingLive}
           headingRef={headingRef}
         />
       )}
@@ -169,6 +172,14 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
           onPublished={() => headingRef.current?.focus()}
         />
       )}
+      {makingLive && (
+        <MakeLiveSheet
+          version={makingLive}
+          ownerName={ownerName}
+          onClose={() => setMakingLive(null)}
+          onMadeLive={() => headingRef.current?.focus()}
+        />
+      )}
     </div>
   );
 }
@@ -177,11 +188,18 @@ interface VersionsTableProps {
   items: readonly Version[];
   onDescribe: (draft: Version) => void;
   onPublish: (draft: Version) => void;
+  onMakeLive: (past: Version) => void;
   /** Takes focus once a draft is discarded, as its row and ⋯ button are gone. */
   headingRef: RefObject<HTMLHeadingElement | null>;
 }
 
-function VersionsTable({ items, onDescribe, onPublish, headingRef }: VersionsTableProps) {
+function VersionsTable({
+  items,
+  onDescribe,
+  onPublish,
+  onMakeLive,
+  headingRef,
+}: VersionsTableProps) {
   const text = useText();
   const say = (descriptor: ContentText) => text(descriptor);
   const client = useClient();
@@ -246,7 +264,7 @@ function VersionsTable({ items, onDescribe, onPublish, headingRef }: VersionsTab
                   <VersionStateLabel state={version.state} />
                 </td>
                 <td className="w-11 py-1 text-end">
-                  {version.state === "draft" && (
+                  {version.state !== "live" && (
                     <ActionMenu
                       ref={(button) => {
                         if (button) menus.current.set(version.id, button);
@@ -258,23 +276,40 @@ function VersionsTable({ items, onDescribe, onPublish, headingRef }: VersionsTab
                           values: { number },
                         } satisfies ContentText
                       }
-                      items={[
-                        {
-                          label: { key: "system.content.describe.action" } satisfies ContentText,
-                          onSelect: () => onDescribe(version),
-                        },
-                        {
-                          label: { key: "system.content.publish.action" } satisfies ContentText,
-                          onSelect: () => onPublish(version),
-                        },
-                        {
-                          label: { key: "system.content.discard.action" } satisfies ContentText,
-                          onSelect: () => {
-                            returnFocusTo.current = menus.current.get(version.id) ?? null;
-                            setDiscarding(version);
-                          },
-                        },
-                      ]}
+                      items={
+                        version.state === "past"
+                          ? [
+                              {
+                                label: {
+                                  key: "system.content.makeLive.action",
+                                } satisfies ContentText,
+                                onSelect: () => onMakeLive(version),
+                              },
+                            ]
+                          : [
+                              {
+                                label: {
+                                  key: "system.content.describe.action",
+                                } satisfies ContentText,
+                                onSelect: () => onDescribe(version),
+                              },
+                              {
+                                label: {
+                                  key: "system.content.publish.action",
+                                } satisfies ContentText,
+                                onSelect: () => onPublish(version),
+                              },
+                              {
+                                label: {
+                                  key: "system.content.discard.action",
+                                } satisfies ContentText,
+                                onSelect: () => {
+                                  returnFocusTo.current = menus.current.get(version.id) ?? null;
+                                  setDiscarding(version);
+                                },
+                              },
+                            ]
+                      }
                     />
                   )}
                 </td>

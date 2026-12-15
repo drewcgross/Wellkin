@@ -26,11 +26,12 @@ const version = (
 const twoDrafts = [version(2, "draft", "Shorter labels"), version(1, "draft")];
 
 /** What the stories' API received, reset by `api` before each story. */
-const sent: Record<"create" | "describe" | "discard" | "publish", unknown[]> = {
+const sent: Record<"create" | "describe" | "discard" | "publish" | "makeLive", unknown[]> = {
   create: [],
   describe: [],
   discard: [],
   publish: [],
+  makeLive: [],
 };
 
 const CHANGES = [
@@ -43,6 +44,7 @@ function api(items: readonly Version[], nextCursor: string | null = null) {
   sent.describe = [];
   sent.discard = [];
   sent.publish = [];
+  sent.makeLive = [];
   const recordAs =
     (key: keyof typeof sent, value: unknown) =>
     async ({ request }: { request: Request }) => {
@@ -61,6 +63,10 @@ function api(items: readonly Version[], nextCursor: string | null = null) {
     http.post(
       `${API}/publishDraft`,
       recordAs("publish", { version: version(2, "live"), changes: CHANGES }),
+    ),
+    http.post(
+      `${API}/makeLive`,
+      recordAs("makeLive", { version: version(1, "live"), changes: CHANGES }),
     ),
   ];
 }
@@ -96,22 +102,71 @@ export const Drafts = meta.story({
   },
 });
 
-// The live version heads the page; only drafts can change.
+const liveAndPast = [
+  version(3, "draft", "Alternative headings"),
+  version(2, "live", "Measurement terminology"),
+  version(1, "past", "Initial customization"),
+];
+
+// The live version heads the page; drafts can change, and a past version can be made live.
 export const LiveAndPast = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(
-      ...api([
-        version(3, "draft", "Alternative headings"),
-        version(2, "live", "Measurement terminology"),
-        version(1, "past", "Initial customization"),
-      ]),
-    );
+    msw.use(...api(liveAndPast));
   },
   play: async ({ canvas }) => {
     const live = (await canvas.findByRole("heading", { name: "Live version" })).parentElement;
     await expect(live).toHaveTextContent("v2Live");
     await expect(live).toHaveTextContent("Measurement terminology");
-    await expect(canvas.getAllByRole("button", { name: /Actions for version/ })).toHaveLength(1);
+    await expect(canvas.queryByRole("button", { name: "Actions for version 2" })).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for version 1" }));
+    await expect(
+      within(canvas.getByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Make live"]);
+  },
+});
+
+// Make live confirms against each changed entry's live wording and the past version's, then
+// focus moves to the heading, as the version's row has no ⋯ menu any more.
+export const MakesAPastVersionLive = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(liveAndPast));
+    msw.use(
+      http.post(`${API}/listChanges`, () =>
+        ok({ version: version(1, "past"), liveVersion: 2, items: CHANGES }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for version 1" }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Make live" }));
+    const sheet = within(document.body).getByRole("dialog", {
+      name: "Make version 1 live for Sleep",
+    });
+    await expect(
+      await within(sheet).findByRole("heading", { name: "2 content entries changed" }),
+    ).toBeVisible();
+    await expect(
+      within(sheet)
+        .getAllByRole("listitem")
+        .map((change) => change.textContent),
+    ).toEqual([
+      "modules.sleep.nameLiveSleepVersion 1Rest",
+      "modules.sleep.lastNightLiveOvernightVersion 1Last night",
+    ]);
+    await expect(sent.makeLive).toEqual([]);
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Make live" }));
+
+    await expect(
+      await within(toastRegion()).findByText("Version 1 is live for Sleep"),
+    ).toBeVisible();
+    await expect(sent.makeLive).toEqual([{ id: liveAndPast[2]?.id }]);
+    await expect(sent.publish).toEqual([]);
+    await waitFor(() =>
+      expect(canvas.getByRole("heading", { level: 1, name: "Sleep versions" })).toHaveFocus(),
+    );
   },
 });
 
