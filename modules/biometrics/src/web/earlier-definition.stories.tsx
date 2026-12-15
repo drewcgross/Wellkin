@@ -5,6 +5,7 @@ import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
@@ -80,6 +81,19 @@ export const Default = meta.story({
     const label = await within(readings).findByText("Earlier scale, 0 to 5");
     await expect(label).toBeVisible();
     await expect(within(readings).getAllByText(/Earlier scale/)).toHaveLength(1);
+    // Each value reads "N / max" on the scale it was rated on, read aloud "N out of max".
+    const values = within(readings)
+      .getAllByRole("cell")
+      .filter((_, index) => index % 4 === 2);
+    await expect(values.map((cell) => readAloud(cell))).toEqual([
+      "6 out of 10",
+      "7 out of 10",
+      expect.stringMatching(/^4 out of 5\s*Earlier scale, 0 to 5$/),
+    ]);
+    await expect(within(values[2] ?? readings).getByText("4 / 5")).toBeVisible();
+    await expect(
+      within(readings).getByRole("button", { name: "Actions for 6 out of 10 on Feb 28" }),
+    ).toBeVisible();
 
     // An earlier reading is corrected on the scale it was rated on.
     const row = label.closest("tr");

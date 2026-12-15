@@ -1,5 +1,6 @@
 import { expect } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { BigValue } from "./big-value.tsx";
 
 const meta = preview.meta({
@@ -43,5 +44,15 @@ export const UnspacedUnit = meta.story({
     await expect(
       unit.getBoundingClientRect().left - number.getBoundingClientRect().right,
     ).toBeLessThan(2);
+  },
+});
+
+// A scale's value is shown "7 / 10" but read aloud "7 out of 10": a screen reader would say "slash".
+export const Scale = meta.story({
+  args: { number: "7 / 10", spoken: "7 out of 10", unit: "", spaced: false },
+  play: async ({ canvas }) => {
+    const shown = canvas.getByText("7 / 10");
+    await expect(shown).toBeVisible();
+    await expect(readAloud(shown.closest("p") ?? shown)).toBe("7 out of 10");
   },
 });

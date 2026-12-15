@@ -5,6 +5,7 @@ import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type Measure, measureName } from "./display.ts";
 import type { Recording } from "./recordings-query.ts";
 import type { Prefs } from "./biometrics-text.ts";
+import { useValueWords, ValueText } from "./value-text.tsx";
 
 interface RecordingRowProps {
   recording: Recording;
@@ -23,6 +24,11 @@ interface RecordingRowProps {
  */
 export function RecordingRow({ recording, measures, prefs, when, action }: RecordingRowProps) {
   const text = useText();
+  const valueWords = useValueWords();
+  const words = (measure: Measure, reading: Recording["readings"][number]) => {
+    const display = quantityDisplay(asAssessed(measure, reading), prefs.unitSystem);
+    return valueWords(display.format(reading.value), display.bounds);
+  };
   const readings = recording.readings.flatMap((reading) => {
     const measure = measures.get(reading.measure);
     return measure ? [{ reading, measure }] : [];
@@ -45,9 +51,7 @@ export function RecordingRow({ recording, measures, prefs, when, action }: Recor
             <span className="flex flex-wrap items-baseline justify-end gap-x-2 text-right">
               <DefinitionLabel label={definitionLabel(measure, reading)} />
               <span className="text-text-strong font-bold whitespace-nowrap tabular-nums">
-                {quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
-                  reading.value,
-                )}
+                <ValueText words={words(measure, reading)} />
               </span>
             </span>
           </div>

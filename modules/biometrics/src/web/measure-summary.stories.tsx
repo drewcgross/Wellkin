@@ -6,6 +6,7 @@ import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
@@ -274,6 +275,7 @@ export const Failed = meta.story({
 
 // A scale: the y-axis is fixed to 0–10 however the ratings fall, each end labelled with what it
 // means, and the labels repeated as text below the chart. The change is in the scale's own steps.
+// Each value reads "N / max", read aloud "N out of max": a screen reader would say "slash".
 export const Scale = meta.story({
   args: { measure: "pain" },
   beforeEach: ({ msw }) => {
@@ -286,7 +288,13 @@ export const Scale = meta.story({
     );
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByText(`+1 since ${dateOf(daysAgo(40))}`)).toBeVisible();
+    const latest = await canvas.findByText("4 / 10");
+    await expect(latest).toBeVisible();
+    await expect(readAloud(latest.closest("p") ?? latest)).toBe("4 out of 10");
+    const since = dateOf(daysAgo(40));
+    const change = await canvas.findByText(`+1 / 10 since ${since}`);
+    await expect(change).toBeVisible();
+    await expect(readAloud(change.closest("p") ?? change)).toBe(`+1 out of 10 since ${since}`);
     await expect(canvas.getByText("0 = None, 10 = Worst imaginable")).toBeVisible();
     const yTicks = () =>
       [...canvasElement.querySelectorAll(".recharts-yAxis-tick-labels text, .yAxis text")].map(
@@ -295,7 +303,12 @@ export const Scale = meta.story({
     await waitFor(() => expect(yTicks()).toEqual(["0", "2", "4", "6", "8", "10"]));
     await expect(canvas.getByText("None")).toBeInTheDocument();
     await expect(canvas.getByText("Worst imaginable")).toBeInTheDocument();
-    const facts = canvas.getAllByRole("definition").map((item: HTMLElement) => item.textContent);
-    await expect(facts[0]).toBe(`3 on ${dateOf(daysAgo(40))}`);
+    const facts = canvas.getAllByRole("definition");
+    await expect(facts.map((fact) => readAloud(fact))).toEqual([
+      `3 out of 10 on ${since}`,
+      `3 out of 10 on ${dateOf(daysAgo(40))}`,
+      `5 out of 10 on ${dateOf(daysAgo(20))}`,
+    ]);
+    await expect(within(facts[0] ?? canvasElement).getByText("3 / 10")).toBeVisible();
   },
 });

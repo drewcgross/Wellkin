@@ -51,6 +51,9 @@ export const biometricsMessages = {
   "modules.biometrics.scale.veryHigh": "Very high",
   "modules.biometrics.scale.worstImaginable": "Worst imaginable",
   "modules.biometrics.scale.ends": "{min} = {low}, {max} = {high}",
+  // A value on a scale, or a change in one: shown with a slash, read aloud in words.
+  "modules.biometrics.scale.value": "{value} / {max}",
+  "modules.biometrics.scale.valueSpoken": "{value} out of {max}",
   "modules.biometrics.measure.bmi": "BMI",
   "modules.biometrics.measure.bmi.description":
     "Body mass index: your weight in kilograms divided by the square of your height in metres.",

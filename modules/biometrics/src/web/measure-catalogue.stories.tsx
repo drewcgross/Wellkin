@@ -131,6 +131,26 @@ export const Browse = meta.story({
   },
 });
 
+// A scale's latest value reads "N / max", read aloud "N out of max".
+export const ScaleLatest = meta.story({
+  args: { recorded: ["pain"] },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(LIST_READINGS, () =>
+        HttpResponse.json({
+          ok: true,
+          value: readingPage(readingOf("pain", 3, "2026-02-27T08:00:00.000Z")),
+        }),
+      ),
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const nav = catalogue(canvasElement);
+    const pain = await nav.findByRole("link", { name: /^Pain\s*3 out of 10$/ });
+    await expect(within(pain).getByText("3 / 10")).toBeVisible();
+  },
+});
+
 const follows = (first: HTMLElement, then: HTMLElement) =>
   Boolean(first.compareDocumentPosition(then) & Node.DOCUMENT_POSITION_FOLLOWING);
 
