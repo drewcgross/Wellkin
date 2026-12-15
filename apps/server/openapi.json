@@ -7475,6 +7475,123 @@
           }
         }
       }
+    },
+    "/api/capabilities/system/content/listOwners": {
+      "post": {
+        "operationId": "system.content.listOwners",
+        "summary": "system.content.listOwners",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "owner": {
+                                "type": "string",
+                                "description": "The owner id: `core`, `modules.<id>` or `system.<id>`."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Key of the owner's display name in its catalogue."
+                              },
+                              "entries": {
+                                "type": "integer",
+                                "description": "How many content entries the owner has."
+                              },
+                              "liveVersion": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "The number of the owner's live version; null while it has none."
+                              },
+                              "drafts": {
+                                "type": "integer",
+                                "description": "How many drafts the owner has."
+                              }
+                            },
+                            "required": [
+                              "owner",
+                              "name",
+                              "entries",
+                              "liveVersion",
+                              "drafts"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}

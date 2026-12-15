@@ -12,6 +12,7 @@ export const coreCatalogue = {
   "core.frame.skipToMain": "Skip to main content",
   "core.frame.wordmark": "Wellkin",
   "core.frame.navigation": "Main",
+  "core.name": "Core",
   "core.nav.home": "Home",
   "core.nav.settings": "Settings",
   "core.administration.menu": "Administration",

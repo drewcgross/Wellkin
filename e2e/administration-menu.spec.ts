@@ -18,13 +18,30 @@ test("only an administrator sees the Administration menu", async ({ page }) => {
 
   await switchTo(page, "Alex Admin");
   await administration.click();
-  await expect(page.getByRole("menuitem", { name: "No administration tools yet" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  await expect(page.getByRole("menuitem")).toHaveText(["Content Studio"]);
   await expectNoAxeViolations(page);
   await page.keyboard.press("Escape");
 
   await switchTo(page, "Sam Sparse");
   await expect(administration).toHaveCount(0);
+});
+
+test("the Content Studio lists every content owner from the registry", async ({ page }) => {
+  await page.goto("/");
+  await switchTo(page, "Alex Admin");
+
+  await page.getByRole("banner").getByRole("button", { name: "Administration" }).click();
+  await page.getByRole("menuitem", { name: "Content Studio" }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Content Studio" })).toBeVisible();
+  const owners = page.getByRole("list", { name: "Content owners" }).getByRole("listitem");
+  await expect(owners.getByRole("heading", { level: 2 })).toHaveText([
+    "Core",
+    "Biometrics",
+    "Goals",
+    "Content management",
+  ]);
+  await expect(owners.first()).toContainText("Live version: none");
+  await expect(owners.first()).toContainText("No drafts");
+  await expectNoAxeViolations(page);
 });

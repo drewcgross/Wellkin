@@ -45,6 +45,7 @@ export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";
 export type {
+  AdministrationItem,
   DashboardCard,
   WebModule,
   WebModuleNav,
