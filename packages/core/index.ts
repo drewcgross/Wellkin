@@ -3,8 +3,17 @@ export { ruleViolationDetails } from "./src/capability/rule-violation.ts";
 export type { RuleViolationDetails } from "./src/capability/rule-violation.ts";
 export { checkCatalogues } from "./src/text/conformance.ts";
 export type { CatalogueProblem, OwnedCatalogue } from "./src/text/conformance.ts";
+export { Presentation, presentationOf } from "./src/text/content-metadata.ts";
+export type {
+  ContentMetadata,
+  DialogPart,
+  EntryMetadata,
+  ParameterMetadata,
+  PresentationType,
+} from "./src/text/content-metadata.ts";
 export { coreCatalogue } from "./src/text/core-catalogue.ts";
 export type { CoreCatalogue } from "./src/text/core-catalogue.ts";
+export { coreMetadata } from "./src/text/core-metadata.ts";
 export { createTextRenderer, createTranslator } from "./src/text/translator.ts";
 export type {
   Catalogue,
