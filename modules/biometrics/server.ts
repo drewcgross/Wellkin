@@ -3,6 +3,7 @@
 import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { biometricsMessages } from "./messages.ts";
+import { biometricsMetadata } from "./src/messages-metadata.ts";
 import { type BiometricsConfig, configuredMeasures } from "./src/catalogue.ts";
 import { changeMeasureDefinition } from "./src/server/change-measure-definition.ts";
 import { createMeasure } from "./src/server/create-measure.ts";
@@ -74,6 +75,7 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
     metrics: biometricsMetrics(measures),
     userMetrics: listUserMetrics.id,
     messages: biometricsMessages,
+    messageMetadata: biometricsMetadata,
   };
 }
 
