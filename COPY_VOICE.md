@@ -1,6 +1,6 @@
 # Copy voice
 
-How Wellkin's on-screen text reads: labels, headings, empty states, errors, toasts, dialogs. Vocabulary follows `GLOSSARY.md`; how text is stored follows the button and link label rule in `CODING_STANDARDS.md`.
+How Wellkin's on-screen text reads: labels, headings, empty states, errors, toasts, dialogs. Vocabulary follows `GLOSSARY.md`; how text is stored follows the button and link label rule in `CODING_STANDARDS.md`. Administration screens follow `ADMIN_COPY_VOICE.md`, which builds on this file.
 
 ## Tone
 
