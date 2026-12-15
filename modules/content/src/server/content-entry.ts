@@ -4,6 +4,7 @@ import {
   DialogPart,
   type EntryMetadata,
   ErrorCode,
+  NotificationKind,
   type ParameterMetadata,
   Presentation,
   parametersOf,
@@ -68,6 +69,13 @@ export const entryOutput = z.object({
       description:
         "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry.",
     }),
+  notification: z
+    .object({ kind: z.enum(Object.values(NotificationKind)) })
+    .nullable()
+    .meta({
+      description:
+        "For a notification, whether it shows as a success or an error. Null for any other entry.",
+    }),
 });
 export type EntryOutput = z.infer<typeof entryOutput>;
 
@@ -105,6 +113,12 @@ export function parametersOfEntry(content: OwnerContent, key: string): EntryPara
     description: declared[name]?.description ?? null,
     sample: declared[name]?.sample ?? null,
   }));
+}
+
+/** A notification's kind, a success unless its metadata says otherwise; null for other entries. */
+function notificationOf(content: OwnerContent, key: string): { kind: NotificationKind } | null {
+  if (presentationOf(content.metadata, key) !== Presentation.Notification) return null;
+  return { kind: metadataOf(content, key)?.notification?.kind ?? NotificationKind.Success };
 }
 
 function metadataOf(content: OwnerContent, key: string): EntryMetadata | undefined {
@@ -152,6 +166,7 @@ export function entryOf(
     parameters,
     runtimeDescription: metadataOf(content, key)?.runtime?.description ?? null,
     dialog: metadataOf(content, key)?.dialog ?? null,
+    notification: notificationOf(content, key),
   } satisfies EntryOutput;
 }
 

@@ -88,6 +88,7 @@ const entry = (key: string, defaultWording: string, wording: string | undefined)
   parameters: [],
   runtimeDescription: null,
   dialog: null,
+  notification: null,
 });
 
 /** Each draft's customizations, as the stories' API holds them; reset by `api` before each story. */

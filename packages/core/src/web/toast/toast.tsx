@@ -32,6 +32,8 @@ export function Toaster() {
 }
 
 export interface ErrorToastOptions {
+  /** Renders the text in place of the Toaster's renderer, as for `toast.success`. */
+  render?: RenderText;
   /** Offers a Retry button that dismisses the toast and calls this. */
   onRetry?: () => void;
   /** Offers a Reload button instead, for a `conflict`: dismisses the toast and calls this. */
@@ -54,7 +56,15 @@ export const toast = {
   },
   error(text: TextDescriptor, options: ErrorToastOptions = {}): void {
     sonner.custom(
-      (id) => <ToastCard id={id} kind="error" text={text} action={actionFrom(options)} />,
+      (id) => (
+        <ToastCard
+          id={id}
+          kind="error"
+          text={text}
+          action={actionFrom(options)}
+          render={options.render}
+        />
+      ),
       {
         duration: Number.POSITIVE_INFINITY,
       },

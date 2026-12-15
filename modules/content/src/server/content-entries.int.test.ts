@@ -30,6 +30,7 @@ describe("system.content.listEntries", () => {
         parameters: [],
         runtimeDescription: null,
         dialog: null,
+        notification: null,
       },
       {
         key: "modules.sleep.lastNight",
@@ -43,6 +44,7 @@ describe("system.content.listEntries", () => {
         parameters: [],
         runtimeDescription: null,
         dialog: null,
+        notification: null,
       },
       {
         key: HOURS,
@@ -59,6 +61,7 @@ describe("system.content.listEntries", () => {
         ],
         runtimeDescription: null,
         dialog: null,
+        notification: null,
       },
       {
         key: "modules.sleep.quality.restful",
@@ -72,9 +75,22 @@ describe("system.content.listEntries", () => {
         parameters: [],
         runtimeDescription: "A night's sleep quality, by its id: restful",
         dialog: null,
+        notification: null,
       },
     ]);
     expect(listed.unused).toEqual([]);
+  });
+
+  test("says whether each notification shows as a success or an error", async () => {
+    const draft = await createDraft("core");
+
+    const { items } = await listEntries(draft.id);
+
+    const kinds = Object.fromEntries(items.map(({ key, notification }) => [key, notification]));
+    expect(kinds["core.settings.saved"]).toEqual({ kind: "success" });
+    expect(kinds["core.toast.failed"]).toEqual({ kind: "error" });
+    expect(kinds["core.toast.conflict"]).toEqual({ kind: "error" });
+    expect(kinds["core.toast.region"]).toBeNull();
   });
 
   test("places each dialog entry in its dialog group, so a dialog can be shown whole", async () => {

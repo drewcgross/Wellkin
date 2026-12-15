@@ -26,6 +26,11 @@ export const DialogPart = {
 
 export type DialogPart = (typeof DialogPart)[keyof typeof DialogPart];
 
+/** How a notification shows: as the outcome of a change that worked, or of one that failed. */
+export const NotificationKind = { Success: "success", Error: "error" } as const;
+
+export type NotificationKind = (typeof NotificationKind)[keyof typeof NotificationKind];
+
 interface EntryMetadataBase {
   /** By parameter name; describes every parameter the default wording uses. */
   parameters?: Readonly<Record<string, ParameterMetadata>>;
@@ -38,12 +43,18 @@ interface EntryMetadataBase {
 
 /**
  * Metadata next to one entry's default wording. A dialog entry names its dialog group, which
- * links the title, description and action keys one dialog shows together.
+ * links the title, description and action keys one dialog shows together. A notification
+ * shows as a success unless it declares itself an error.
  */
 export type EntryMetadata = EntryMetadataBase &
   (
-    | { presentation?: Exclude<PresentationType, "dialog">; dialog?: never }
-    | { presentation: "dialog"; dialog: { group: string; part: DialogPart } }
+    | {
+        presentation?: Exclude<PresentationType, "dialog" | "notification">;
+        dialog?: never;
+        notification?: never;
+      }
+    | { presentation: "notification"; notification?: { kind: NotificationKind }; dialog?: never }
+    | { presentation: "dialog"; dialog: { group: string; part: DialogPart }; notification?: never }
   );
 
 /**

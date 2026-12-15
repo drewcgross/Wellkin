@@ -1,7 +1,11 @@
-import { type ContentMetadata, Presentation } from "./content-metadata.ts";
+import { type ContentMetadata, NotificationKind, Presentation } from "./content-metadata.ts";
 import type { CoreCatalogue } from "./core-catalogue.ts";
 
 const notification = { presentation: Presentation.Notification } as const;
+const errorNotification = {
+  presentation: Presentation.Notification,
+  notification: { kind: NotificationKind.Error },
+} as const;
 const validationMessage = { presentation: Presentation.ValidationMessage } as const;
 const screenReaderText = { presentation: Presentation.ScreenReaderText } as const;
 
@@ -44,10 +48,10 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.settings.useDeviceTimeZone": { parameters: { zone } },
     "core.settings.saved": notification,
     "core.toast.region": screenReaderText,
-    "core.toast.conflict": notification,
-    "core.toast.unavailable": notification,
-    "core.toast.internal": notification,
-    "core.toast.failed": notification,
+    "core.toast.conflict": errorNotification,
+    "core.toast.unavailable": errorNotification,
+    "core.toast.internal": errorNotification,
+    "core.toast.failed": errorNotification,
     "core.fieldErrors.invalid": validationMessage,
     "core.fieldErrors.tooSmall": validationMessage,
     "core.fieldErrors.tooBig": validationMessage,

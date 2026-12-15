@@ -8283,6 +8283,25 @@
                                   "part"
                                 ],
                                 "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
+                              },
+                              "notification": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "success",
+                                      "error"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "description": "For a notification, whether it shows as a success or an error. Null for any other entry."
                               }
                             },
                             "required": [
@@ -8296,7 +8315,8 @@
                               "liveWording",
                               "parameters",
                               "runtimeDescription",
-                              "dialog"
+                              "dialog",
+                              "notification"
                             ]
                           }
                         },
@@ -8529,6 +8549,25 @@
                                 "part"
                               ],
                               "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
+                            },
+                            "notification": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "success",
+                                    "error"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "description": "For a notification, whether it shows as a success or an error. Null for any other entry."
                             }
                           },
                           "required": [
@@ -8542,7 +8581,8 @@
                             "liveWording",
                             "parameters",
                             "runtimeDescription",
-                            "dialog"
+                            "dialog",
+                            "notification"
                           ]
                         },
                         "warnings": {
@@ -8772,6 +8812,25 @@
                                 "part"
                               ],
                               "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
+                            },
+                            "notification": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "success",
+                                    "error"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "description": "For a notification, whether it shows as a success or an error. Null for any other entry."
                             }
                           },
                           "required": [
@@ -8785,7 +8844,8 @@
                             "liveWording",
                             "parameters",
                             "runtimeDescription",
-                            "dialog"
+                            "dialog",
+                            "notification"
                           ]
                         }
                       },

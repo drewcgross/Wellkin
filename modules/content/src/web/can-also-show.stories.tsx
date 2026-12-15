@@ -3,6 +3,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import {
   coreCatalogue,
   createTextRenderer,
+  NotificationKind,
   Presentation,
   replaceOwnerWording,
   type Wording,
@@ -32,6 +33,7 @@ const DRAFTED = {
 const defaults = {
   "modules.sleep.name": "Sleep",
   "modules.sleep.saved": "Night recorded",
+  "modules.sleep.notSaved": "Your night couldn't be recorded.",
   "modules.sleep.forgetTitle": "Forget {night}?",
   "modules.sleep.forgetDescription": "It leaves your sleep history.",
   "modules.sleep.forget": "Forget night",
@@ -65,6 +67,7 @@ const entry = (key: Key, more: Partial<Entry> = {}): Entry => {
     parameters: [],
     runtimeDescription: null,
     dialog: null,
+    notification: null,
     ...more,
   };
 };
@@ -74,7 +77,14 @@ const dialog = (group: string, part: "title" | "description" | "action") => ({
 });
 const ENTRIES = [
   entry("modules.sleep.name"),
-  entry("modules.sleep.saved", { presentation: Presentation.Notification }),
+  entry("modules.sleep.saved", {
+    presentation: Presentation.Notification,
+    notification: { kind: NotificationKind.Success },
+  }),
+  entry("modules.sleep.notSaved", {
+    presentation: Presentation.Notification,
+    notification: { kind: NotificationKind.Error },
+  }),
   entry("modules.sleep.forgetTitle", { ...dialog("forget-night", "title"), parameters: [night] }),
   entry("modules.sleep.forgetDescription", dialog("forget-night", "description")),
   entry("modules.sleep.forget", dialog("forget-night", "action")),
@@ -235,6 +245,24 @@ export const ShowsANotification = meta.story({
     const toasts = await screen.findByRole("region", { name: /Notifications/ });
     await expect(await within(toasts).findByText("Your night is in")).toBeVisible();
     await expect(invoked.every((capability) => READS.includes(capability))).toBe(true);
+  },
+});
+
+// An error notification shows as an error toast, the way the app raises it on a failure.
+export const ShowsAnErrorNotification = meta.story({
+  play: async ({ canvas }) => {
+    const success = spyOn(toast, "success");
+    const error = spyOn(toast, "error");
+    const section = await canAlsoShow(canvas);
+    await userEvent.click(await showIt(section, "modules.sleep.notSaved"));
+
+    const toasts = await screen.findByRole("region", { name: /Notifications/ });
+    await expect(await within(toasts).findByText("Your night couldn't be recorded.")).toBeVisible();
+    await expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({ key: "modules.sleep.notSaved" }),
+      expect.anything(),
+    );
+    await expect(success).not.toHaveBeenCalled();
   },
 });
 

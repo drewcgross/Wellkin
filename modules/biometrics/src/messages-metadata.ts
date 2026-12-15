@@ -1,10 +1,14 @@
-import { type ContentMetadata, Presentation } from "@wellkin/core";
+import { type ContentMetadata, NotificationKind, Presentation } from "@wellkin/core";
 import type { BiometricsMessages } from "../messages.ts";
 
 // Metadata for Biometrics' content entries, beside `biometricsMessages`. Entries not listed are
 // page text with no parameters.
 
 const notification = { presentation: Presentation.Notification } as const;
+const errorNotification = {
+  presentation: Presentation.Notification,
+  notification: { kind: NotificationKind.Error },
+} as const;
 const validationMessage = { presentation: Presentation.ValidationMessage } as const;
 const screenReaderText = { presentation: Presentation.ScreenReaderText } as const;
 
@@ -232,7 +236,7 @@ export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
     },
     "modules.biometrics.trackingGroups.saved": notification,
     "modules.biometrics.trackingGroups.tooMany": {
-      ...notification,
+      ...errorNotification,
       parameters: { limit: limit("tracking groups", "50") },
     },
     // Also the row menu's Delete item, which opens the dialog.
@@ -322,7 +326,7 @@ export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
     "modules.biometrics.customMeasure.changeRange": dialog("change-scale-range", "action"),
     "modules.biometrics.customMeasure.created": notification,
     "modules.biometrics.customMeasure.tooMany": {
-      ...notification,
+      ...errorNotification,
       parameters: { limit: limit("custom measurements", "100") },
     },
     "modules.biometrics.customMeasure.saved": notification,
@@ -349,7 +353,7 @@ export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
     "modules.biometrics.checkIns.moveMemberDown": { ...screenReaderText, parameters: { measure } },
     "modules.biometrics.checkIns.saved": notification,
     "modules.biometrics.checkIns.tooMany": {
-      ...notification,
+      ...errorNotification,
       parameters: { limit: limit("check-ins", "50") },
     },
   },
