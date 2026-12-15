@@ -112,6 +112,12 @@ const meta = preview.meta({
   component: Cards,
 });
 
+/** The element a pointer at the centre of `element` would land on, what is drawn over it included. */
+const hitAt = (element: Element) => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  return document.elementFromPoint(left + width / 2, top + height / 2);
+};
+
 const cardOf = async (canvas: ReturnType<typeof within>, name: string) => {
   const cards = await canvas.findByRole("region", { name: "Your measurements" });
   return within(cards).getByRole("link", { name: new RegExp(`^${name}`) });
@@ -186,9 +192,55 @@ export const DerivedAvailable = meta.story({
   },
   play: async ({ canvas }) => {
     const card = await cardOf(canvas, "BMI");
-    await expect(card).toHaveTextContent(/^BMI25\.2Calculated from/);
-    await expect(within(card).getByText("Weight 81.6 kg")).toBeVisible();
-    await expect(within(card).getByText("Height 180.0 cm")).toBeVisible();
+    await expect(card).toHaveAccessibleName("BMI 25.2");
+    const item = card.closest("li");
+    if (!item) throw new Error("The BMI card is not in the list");
+    await expect(item).toHaveTextContent(
+      /^BMI25\.2Calculated fromWeight 81\.6 kg·Height 180\.0 cm$/,
+    );
+    // Each input is its own link beside the card's, never nested in it.
+    const weight = within(item).getByRole("link", { name: "Weight" });
+    await expect(weight).toHaveAttribute("href", "/biometrics/measures/weight");
+    await expect(within(item).getByRole("link", { name: "Height" })).toHaveAttribute(
+      "href",
+      "/biometrics/measures/height",
+    );
+    await expect(card.querySelector("a")).toBeNull();
+    await expect(weight.closest("a")?.parentElement?.closest("a")).toBeNull();
+  },
+});
+
+// An input's link leads to its measurement, not to BMI, though the card's link covers the card.
+export const DerivedInputOpensItsMeasurement = meta.story({
+  args: { readings: bmiInputs },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(bmiInputs));
+  },
+  play: async ({ canvas }) => {
+    const item = (await cardOf(canvas, "BMI")).closest("li");
+    if (!item) throw new Error("The BMI card is not in the list");
+    const heightLink = within(item).getByRole("link", { name: "Height" });
+    // Drawn over the card's link, so a pointer reaches it.
+    await expect(hitAt(heightLink)).toBe(heightLink);
+    await userEvent.click(heightLink);
+    await expect(await canvas.findByText("Opened /biometrics/measures/height")).toBeVisible();
+  },
+});
+
+// Anywhere else on the BMI card, even its inputs' text, opens BMI.
+export const DerivedCardOpensItsMeasurement = meta.story({
+  args: { readings: bmiInputs },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(bmiInputs));
+  },
+  play: async ({ canvas }) => {
+    const item = (await cardOf(canvas, "BMI")).closest("li");
+    if (!item) throw new Error("The BMI card is not in the list");
+    const card = await cardOf(canvas, "BMI");
+    const hit = hitAt(within(item).getByText("Calculated from"));
+    await expect(hit).toBe(card);
+    if (hit) await userEvent.click(hit);
+    await expect(await canvas.findByText("Opened /biometrics/measures/bmi")).toBeVisible();
   },
 });
 
