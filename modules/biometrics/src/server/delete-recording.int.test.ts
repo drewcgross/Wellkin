@@ -17,8 +17,8 @@ async function recordBoth(userId: string) {
     id: ctx.ids.next(),
     takenAt: "2026-03-01T07:15:00.000Z",
     readings: [
-      { id: ctx.ids.next(), measure: "weight", value: { value: 82.4, unit: "kg" } },
-      { id: ctx.ids.next(), measure: "waist", value: { value: 90, unit: "cm" } },
+      { id: ctx.ids.next(), measurement: "weight", value: { value: 82.4, unit: "kg" } },
+      { id: ctx.ids.next(), measurement: "waist", value: { value: 90, unit: "cm" } },
     ],
   };
   const result = await ctx.dispatcher.invoke(RECORD, input, ctx.as.user(userId));
@@ -26,8 +26,8 @@ async function recordBoth(userId: string) {
   return input;
 }
 
-async function countOf(userId: string, measure: string) {
-  const result = await ctx.dispatcher.invoke(LIST_READINGS, { measure }, ctx.as.user(userId));
+async function countOf(userId: string, measurement: string) {
+  const result = await ctx.dispatcher.invoke(LIST_READINGS, { measurement }, ctx.as.user(userId));
   if (!result.ok) throw new Error(`listReadings failed: ${result.error.code}`);
   return z.object({ items: z.array(z.unknown()) }).parse(result.value).items.length;
 }

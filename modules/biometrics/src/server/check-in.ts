@@ -6,17 +6,23 @@ import {
 } from "@wellkin/core/server";
 import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import {
   providedCheckIns,
   providedDescriptionKey,
   providedNameKey,
 } from "../provided-check-ins.ts";
-import { descriptionOf, setDescription, type SetKind, setMembers, setName } from "./measure-set.ts";
+import {
+  descriptionOf,
+  setDescription,
+  type SetKind,
+  setMembers,
+  setName,
+} from "./measurement-set.ts";
 import { checkIn } from "./schema.ts";
 
 // What the check-in capabilities share: their output and the provided check-ins. How a user's
-// check-ins are found and changed is shared with tracking groups (`measure-set.ts`).
+// check-ins are found and changed is shared with tracking groups (`measurement-set.ts`).
 
 export type CheckInRow = typeof checkIn.$inferSelect;
 
@@ -44,7 +50,7 @@ export const checkInOutput = z.object({
   }),
   members: z
     .array(z.string())
-    .meta({ description: "The ids of the measures it records, in the user's order." }),
+    .meta({ description: "The ids of the measurements it records, in the user's order." }),
   version: z.number().int().meta({ description: "Pass back as `expectedVersion` to change it." }),
 });
 export type CheckInOutput = z.infer<typeof checkInOutput>;
@@ -54,7 +60,7 @@ export const expectedCheckInVersion = expectedVersionField("check-in");
 export const checkInName = setName;
 export const checkInDescription = setDescription;
 export const checkInMembers = setMembers(
-  "Measure ids in the order the check-in records them. Each must be a measure the user can record.",
+  "Measurement ids in the order the check-in records them. Each must be a measurement the user can record.",
 );
 
 export function checkInFrom(row: CheckInRow): CheckInOutput {
@@ -75,7 +81,7 @@ export function checkInFrom(row: CheckInRow): CheckInOutput {
 
 /** The provided check-ins `userId` has never had stored, as they would be stored now. */
 function unstoredProvided(
-  catalogue: readonly ConfiguredMeasure[],
+  catalogue: readonly ConfiguredMeasurement[],
   userId: string,
   stored: readonly Pick<CheckInRow, "provided">[],
   now: Date,
@@ -110,7 +116,7 @@ function unstoredProvided(
  */
 export async function liveCheckIns(
   ctx: CapabilityContext<"user">,
-  catalogue: readonly ConfiguredMeasure[],
+  catalogue: readonly ConfiguredMeasurement[],
 ): Promise<CheckInRow[]> {
   const rows = await ctx.db
     .select()
@@ -132,7 +138,7 @@ export async function liveCheckIns(
 /** Stores the provided check-ins the user has never had, so a command can change them. */
 export function storeProvided(
   ctx: CapabilityContext<"user">,
-  catalogue: readonly ConfiguredMeasure[],
+  catalogue: readonly ConfiguredMeasurement[],
 ): Promise<void> {
   return storeProvidedFor(ctx.db, catalogue, ctx.userId, ctx.clock.now());
 }
@@ -140,7 +146,7 @@ export function storeProvided(
 /** `storeProvided` for `userId` in `db`, at `now`; the seed stores them before a user's own. */
 export async function storeProvidedFor(
   db: Transaction,
-  catalogue: readonly ConfiguredMeasure[],
+  catalogue: readonly ConfiguredMeasurement[],
   userId: string,
   now: Date,
 ): Promise<void> {

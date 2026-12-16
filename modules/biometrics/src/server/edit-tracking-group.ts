@@ -1,7 +1,7 @@
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
-import { editSet } from "./measure-set.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
+import { editSet } from "./measurement-set.ts";
 import { MemberRule } from "./rules.ts";
 import {
   expectedTrackingGroupVersion,
@@ -15,11 +15,11 @@ import {
 } from "./tracking-group.ts";
 
 /** `modules.biometrics.editTrackingGroup`, over the catalogue as configured for this deployment. */
-export function editTrackingGroup(measures: readonly ConfiguredMeasure[]) {
+export function editTrackingGroup(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.editTrackingGroup",
     kind: "command",
-    description: `Rename or describe one of the user's tracking groups and/or set its members: the measurements in it, in order, replacing the ones it had. Fields left out keep their value; an empty description removes it. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation \`${MemberRule.UnknownMeasure}\` on \`members.<index>\` for a measurement the user cannot see.`,
+    description: `Rename or describe one of the user's tracking groups and/or set its members: the measurements in it, in order, replacing the ones it had. Fields left out keep their value; an empty description removes it. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation \`${MemberRule.UnknownMeasurement}\` on \`members.<index>\` for a measurement the user cannot see.`,
     input: z
       .strictObject({
         id: trackingGroupId,
@@ -35,7 +35,13 @@ export function editTrackingGroup(measures: readonly ConfiguredMeasure[]) {
       ),
     output: trackingGroupOutput,
     async handler(ctx, input) {
-      const edited = await editSet(ctx, TRACKING_GROUP, input, measures, MemberRule.UnknownMeasure);
+      const edited = await editSet(
+        ctx,
+        TRACKING_GROUP,
+        input,
+        measurements,
+        MemberRule.UnknownMeasurement,
+      );
       return trackingGroupFrom(edited);
     },
   });

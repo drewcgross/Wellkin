@@ -8,10 +8,10 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { customScaleOf, measureList, readingOf, readingPage, recordingOf } from "../../seed.ts";
+import { customScaleOf, measurementList, readingOf, readingPage, recordingOf } from "../../seed.ts";
 import { BiometricsLayout } from "./biometrics-layout.tsx";
 
-// A scale measure's input in the recording sheet: a row of its values to choose from, its ends'
+// A scale measurement's input in the recording sheet: a row of its values to choose from, its ends'
 // meanings under the ends, when it has at most 11 steps; a number field when it has more.
 
 const API = "/api/capabilities";
@@ -33,8 +33,8 @@ const sent: { recordReadings: unknown[] } = { recordReadings: [] };
 function api(answerRecord?: () => Response) {
   sent.recordReadings = [];
   return [
-    http.post(`${API}/modules/biometrics/listMeasures`, () =>
-      ok({ items: [...measureList().items, ALERTNESS] }),
+    http.post(`${API}/modules/biometrics/listMeasurements`, () =>
+      ok({ items: [...measurementList().items, ALERTNESS] }),
     ),
     http.post(`${API}/core/prefs/get`, () => ok(metric)),
     http.post(`${API}/modules/biometrics/listReadings`, () => ok(readingPage())),
@@ -79,7 +79,7 @@ function Record({ path }: { path: string }) {
 const meta = preview.meta({
   title: "Biometrics/Scale input",
   component: Record,
-  args: { path: "/biometrics/measures/energy?record=" },
+  args: { path: "/biometrics/measurements/energy?record=" },
   beforeEach: () => () => toast.dismissAll(),
 });
 
@@ -126,17 +126,17 @@ export const ZeroToTenRow = meta.story({
     await userEvent.click(within(row).getByRole("radio", { name: "7" }));
     await userEvent.click(within(form).getByRole("button", { name: "Save" }));
 
-    await expect(await canvas.findByText("Showing /biometrics/measures/energy")).toBeVisible();
+    await expect(await canvas.findByText("Showing /biometrics/measurements/energy")).toBeVisible();
     await expect(sent.recordReadings).toMatchObject([
-      { readings: [{ measure: "energy", value: { value: 7, unit: "scale:0-10" } }] },
+      { readings: [{ measurement: "energy", value: { value: 7, unit: "scale:0-10" } }] },
     ]);
   },
 });
 
-// Opened for the measure, it rates the same way; the server's not_whole_number is shown with the
+// Opened for the measurement, it rates the same way; the server's not_whole_number is shown with the
 // row and marks it invalid.
-export const ForTheMeasure = meta.story({
-  args: { path: "/biometrics/measures/energy?record=energy" },
+export const ForTheMeasurement = meta.story({
+  args: { path: "/biometrics/measurements/energy?record=energy" },
   beforeEach: ({ msw }) => {
     msw.use(
       ...api(() =>
@@ -167,7 +167,7 @@ export const ForTheMeasure = meta.story({
     await expect(row).toBeInvalid();
     await expect(row).toHaveAccessibleDescription(/Enter a whole number from 0 to 10\./);
     await expect(sent.recordReadings).toMatchObject([
-      { readings: [{ measure: "energy", value: { value: 4, unit: "scale:0-10" } }] },
+      { readings: [{ measurement: "energy", value: { value: 4, unit: "scale:0-10" } }] },
     ]);
   },
 });
@@ -175,7 +175,7 @@ export const ForTheMeasure = meta.story({
 // A scale with more than 11 steps is typed as a whole number, its ends' meanings as the field's
 // hint; a fraction or a number past an end is caught inline and nothing is sent.
 export const LargeSpanNumberField = meta.story({
-  args: { path: `/biometrics/measures/${ALERTNESS.id}?record=${ALERTNESS.id}` },
+  args: { path: `/biometrics/measurements/${ALERTNESS.id}?record=${ALERTNESS.id}` },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
@@ -202,7 +202,7 @@ export const LargeSpanNumberField = meta.story({
 
     await waitFor(() =>
       expect(sent.recordReadings).toMatchObject([
-        { readings: [{ measure: ALERTNESS.id, value: { value: 64, unit: "scale:1-100" } }] },
+        { readings: [{ measurement: ALERTNESS.id, value: { value: 64, unit: "scale:1-100" } }] },
       ]),
     );
   },
@@ -211,7 +211,7 @@ export const LargeSpanNumberField = meta.story({
 // The latest reading as context reads "N / max", read aloud "N out of max": a screen reader
 // would say "slash".
 export const LatestAsContext = meta.story({
-  args: { path: "/biometrics/measures/energy?record=energy" },
+  args: { path: "/biometrics/measurements/energy?record=energy" },
   beforeEach: ({ msw }) => {
     msw.use(...api());
     msw.use(
@@ -233,7 +233,7 @@ export const LatestAsContext = meta.story({
 // A chosen value can be cleared, leaving the scale blank so it isn't recorded; focus returns to
 // the row's low end. Clear's label stays bare; a screen reader hears which scale it clears.
 export const ClearChoice = meta.story({
-  args: { path: "/biometrics/measures/energy?record=energy" },
+  args: { path: "/biometrics/measurements/energy?record=energy" },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },

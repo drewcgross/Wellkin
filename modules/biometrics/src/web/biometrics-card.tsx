@@ -3,16 +3,16 @@ import { useClient } from "@wellkin/client";
 import { quantityDisplay, sparklineWindow } from "@wellkin/core";
 import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
-import { isRecorded, measureName } from "./display.ts";
-import { measuresQuery } from "./measures-query.ts";
+import { isRecorded, measurementName } from "./display.ts";
+import { measurementsQuery } from "./measurements-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { latestReadingQuery, prefsQuery } from "./readings-query.ts";
-import { measurePath } from "./paths.ts";
+import { measurementPath } from "./paths.ts";
 import { type BiometricsText, useTakenOn } from "./biometrics-text.ts";
 
-// These measures, in this order, however the catalogue grows: which measures a user sees on
+// These measurements, in this order, however the catalogue grows: which measurements a user sees on
 // Home is for a configurable dashboard to decide.
-const CARD_MEASURES = ["weight", "body-fat", "waist"];
+const CARD_MEASUREMENTS = ["weight", "body-fat", "waist"];
 
 /**
  * Biometrics' dashboard card on Home: a row per card measurement with its latest value and date and
@@ -27,44 +27,44 @@ export function BiometricsCard(_props: { userId: string }) {
   const client = useClient();
   const clock = useClock();
   const [{ data: catalogue }, { data: prefs }] = useSuspenseQueries({
-    queries: [measuresQuery(client), prefsQuery(client)],
+    queries: [measurementsQuery(client), prefsQuery(client)],
   });
-  const measures = {
-    items: CARD_MEASURES.flatMap((id) =>
-      catalogue.items.filter(isRecorded).filter((measure) => measure.id === id),
+  const measurements = {
+    items: CARD_MEASUREMENTS.flatMap((id) =>
+      catalogue.items.filter(isRecorded).filter((measurement) => measurement.id === id),
     ),
   };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);
   const takenOn = useTakenOn(prefs.timeZone);
   const latests = useSuspenseQueries({
-    queries: measures.items.map((measure) => latestReadingQuery(client, measure.id)),
+    queries: measurements.items.map((measurement) => latestReadingQuery(client, measurement.id)),
   });
   const series = useSuspenseQueries({
-    queries: measures.items.map((measure) =>
-      metricValuesQuery(client, measure, window.from.toISOString()),
+    queries: measurements.items.map((measurement) =>
+      metricValuesQuery(client, measurement, window.from.toISOString()),
     ),
   });
 
   return (
     <ul className="flex flex-col gap-1">
-      {measures.items.map((measure, index) => {
+      {measurements.items.map((measurement, index) => {
         const latest = latests[index]?.data;
         const points = series[index]?.data ?? [];
-        const display = quantityDisplay(measure, prefs.unitSystem);
+        const display = quantityDisplay(measurement, prefs.unitSystem);
         const scale: ChartScale = {
           unit: display.unit,
           step: display.step,
-          minSpan: measure.minChartSpan,
+          minSpan: measurement.minChartSpan,
         };
         return (
-          <li key={measure.id}>
+          <li key={measurement.id}>
             <Link
-              to={measurePath(measure.id)}
+              to={measurementPath(measurement.id)}
               className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
             >
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-bold">{text(measureName(measure))}</span>
+                <span className="font-bold">{text(measurementName(measurement))}</span>
                 {latest && (
                   <span className="text-sm tabular-nums">
                     {display.format(latest.value)}

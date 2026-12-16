@@ -1,19 +1,19 @@
 import { UNITS_BY_DIMENSION } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
 import { biometricsMessages } from "../messages.ts";
-import { MEASURES, MeasureCategory } from "./catalogue.ts";
+import { MEASUREMENTS, MeasurementCategory } from "./catalogue.ts";
 import {
-  DERIVED_MEASURES,
-  type AnyDerivedMeasure,
+  DERIVED_MEASUREMENTS,
+  type AnyDerivedMeasurement,
   derivedSeries,
   derivedValueAt,
   type InputReading,
   isRecordable,
 } from "./derived.ts";
 
-const derived = (id: string): AnyDerivedMeasure => {
-  const found = DERIVED_MEASURES.find((entry) => entry.id === id);
-  if (!found) throw new Error(`No derived measure ${id}`);
+const derived = (id: string): AnyDerivedMeasurement => {
+  const found = DERIVED_MEASUREMENTS.find((entry) => entry.id === id);
+  if (!found) throw new Error(`No derived measurement ${id}`);
   return found;
 };
 const bmi = derived("bmi");
@@ -27,18 +27,18 @@ const at = (takenAt: string, value: number): InputReading => {
 };
 const inputs = (entries: Record<string, InputReading[]>) => new Map(Object.entries(entries));
 
-describe("the derived measures", () => {
+describe("the derived measurements", () => {
   test("are BMI, waist-to-height and waist-to-hip, in the Derived category", () => {
-    expect(DERIVED_MEASURES.map((entry) => [entry.id, entry.inputs, entry.category])).toEqual([
-      ["bmi", ["weight", "height"], MeasureCategory.Derived],
-      ["waist-to-height", ["waist", "height"], MeasureCategory.Derived],
-      ["waist-to-hip", ["waist", "hips"], MeasureCategory.Derived],
+    expect(DERIVED_MEASUREMENTS.map((entry) => [entry.id, entry.inputs, entry.category])).toEqual([
+      ["bmi", ["weight", "height"], MeasurementCategory.Derived],
+      ["waist-to-height", ["waist", "height"], MeasurementCategory.Derived],
+      ["waist-to-hip", ["waist", "hips"], MeasurementCategory.Derived],
     ]);
   });
 
-  test("never share an id with a recorded measure, and are calculated from recorded ones", () => {
-    const recorded = new Set<string>(MEASURES.map(({ id }) => id));
-    for (const entry of DERIVED_MEASURES) {
+  test("never share an id with a recorded measurement, and are calculated from recorded ones", () => {
+    const recorded = new Set<string>(MEASUREMENTS.map(({ id }) => id));
+    for (const entry of DERIVED_MEASUREMENTS) {
       expect(recorded.has(entry.id)).toBe(false);
       for (const input of entry.inputs) expect(recorded.has(input)).toBe(true);
     }
@@ -51,7 +51,7 @@ describe("the derived measures", () => {
       dimension,
       canonicalUnit,
       precision,
-    } of DERIVED_MEASURES) {
+    } of DERIVED_MEASUREMENTS) {
       expect(biometricsMessages).toHaveProperty([nameKey]);
       expect(biometricsMessages).toHaveProperty([descriptionKey]);
       const units: readonly string[] = UNITS_BY_DIMENSION[dimension];
@@ -60,9 +60,9 @@ describe("the derived measures", () => {
     }
   });
 
-  test("can't be recorded; every recorded measure can", () => {
-    for (const { id } of DERIVED_MEASURES) expect(isRecordable(id)).toBe(false);
-    for (const { id } of MEASURES) expect(isRecordable(id)).toBe(true);
+  test("can't be recorded; every recorded measurement can", () => {
+    for (const { id } of DERIVED_MEASUREMENTS) expect(isRecordable(id)).toBe(false);
+    for (const { id } of MEASUREMENTS) expect(isRecordable(id)).toBe(true);
   });
 });
 
@@ -91,8 +91,8 @@ describe("derivedValueAt", () => {
     expect(value?.value).toBeCloseTo(24.691358, 6);
     expect(value?.takenAt).toEqual(new Date("2026-02-20T08:00:00Z"));
     expect(value?.inputs).toEqual([
-      { measure: "weight", takenAt: new Date("2026-02-20T08:00:00Z") },
-      { measure: "height", takenAt: new Date("2020-01-01T08:00:00Z") },
+      { measurement: "weight", takenAt: new Date("2026-02-20T08:00:00Z") },
+      { measurement: "height", takenAt: new Date("2020-01-01T08:00:00Z") },
     ]);
   });
 
@@ -170,8 +170,8 @@ describe("derivedSeries", () => {
         takenAt: new Date("2026-01-01T08:00:00Z"),
         value: 0.5,
         inputs: [
-          { measure: "waist", takenAt: new Date("2026-01-01T08:00:00Z") },
-          { measure: "height", takenAt: new Date("2026-01-01T08:00:00Z") },
+          { measurement: "waist", takenAt: new Date("2026-01-01T08:00:00Z") },
+          { measurement: "height", takenAt: new Date("2026-01-01T08:00:00Z") },
         ],
       },
     ]);

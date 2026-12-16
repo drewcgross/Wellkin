@@ -1,5 +1,5 @@
 import { convertible, convertQuantity, normalizeNote, type Quantity } from "@wellkin/core";
-import { catalogueUnit, type ConfiguredMeasure, type MeasureId } from "../catalogue.ts";
+import { catalogueUnit, type ConfiguredMeasurement, type MeasurementId } from "../catalogue.ts";
 import { recordingViolations, valueRuleOf, valueViolation } from "../server/rules.ts";
 
 /**
@@ -21,8 +21,8 @@ export interface SeedEdit {
 export interface SeedReading {
   /** A UUIDv7 stamped with `loggedAt`; also its recording's id. */
   id: string;
-  measure: MeasureId;
-  /** What the user typed, in any unit of the measure's dimension. */
+  measurement: MeasurementId;
+  /** What the user typed, in any unit of the measurement's dimension. */
   entered: Quantity;
   takenAt: Date;
   note: string | null;
@@ -58,7 +58,7 @@ export interface SeedVersions {
 }
 
 function brokenSeed(reading: SeedReading, why: string): Error {
-  return new Error(`Seed reading ${reading.id} (${reading.measure}) ${why}`);
+  return new Error(`Seed reading ${reading.id} (${reading.measurement}) ${why}`);
 }
 
 function next<T>(versions: SeedRowVersion<T>[], fields: T, at: Date, deletedAt: Date | null) {
@@ -74,13 +74,13 @@ function next<T>(versions: SeedRowVersion<T>[], fields: T, at: Date, deletedAt: 
  */
 export function versionsOf(
   reading: SeedReading,
-  entry: ConfiguredMeasure,
+  entry: ConfiguredMeasurement,
   now: Date,
 ): SeedVersions {
   const unit = catalogueUnit(entry);
   const valueOf = (entered: Quantity): SeedReadingFields => {
     if (!convertible(entered.unit, unit)) {
-      throw brokenSeed(reading, `is entered in ${entered.unit}, not a unit of its measure`);
+      throw brokenSeed(reading, `is entered in ${entered.unit}, not a unit of its measurement`);
     }
     const value = convertQuantity(entered, unit).value;
     const rule = valueViolation(value, valueRuleOf(entry));

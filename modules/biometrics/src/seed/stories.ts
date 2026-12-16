@@ -65,7 +65,7 @@ function longestNote(): string {
 }
 
 /**
- * Edge: every measure at both limits, readings on the exact first and last instants of a local
+ * Edge: every measurement at both limits, readings on the exact first and last instants of a local
  * day, one taken exactly at the anchor, and notes at the length limit.
  */
 export function edgeReadings(context: StoryContext): SeedReading[] {
@@ -75,9 +75,9 @@ export function edgeReadings(context: StoryContext): SeedReading[] {
     ["body-fat", "percent", 0, 100],
     ["waist", "cm", 40, 250],
   ] as const;
-  for (const [index, [measure, unit, min, max]] of limits.entries()) {
-    story.log(measure, { value: min, unit }, story.at(story.dayAgo(10 + index), "12:00"));
-    story.log(measure, { value: max, unit }, story.at(story.dayAgo(7 + index), "12:00"));
+  for (const [index, [measurement, unit, min, max]] of limits.entries()) {
+    story.log(measurement, { value: min, unit }, story.at(story.dayAgo(10 + index), "12:00"));
+    story.log(measurement, { value: max, unit }, story.at(story.dayAgo(7 + index), "12:00"));
   }
   // The first instant of a local day, and the last millisecond of the one before.
   const midnight = story.at(story.dayAgo(3), "00:00");

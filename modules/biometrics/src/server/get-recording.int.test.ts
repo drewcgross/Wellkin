@@ -14,8 +14,8 @@ async function recordBoth(userId: string) {
     takenAt: "2026-03-01T07:15:00.000Z",
     note: "Fasted",
     readings: [
-      { id: ctx.ids.next(), measure: "weight", value: { value: 82.4, unit: "kg" } },
-      { id: ctx.ids.next(), measure: "waist", value: { value: 90, unit: "cm" } },
+      { id: ctx.ids.next(), measurement: "weight", value: { value: 82.4, unit: "kg" } },
+      { id: ctx.ids.next(), measurement: "waist", value: { value: 90, unit: "cm" } },
     ],
   };
   const result = await ctx.dispatcher.invoke(
@@ -47,8 +47,13 @@ describe("modules.biometrics.getRecording", () => {
         note: "Fasted",
         version: 1,
         readings: [
-          { id: readings[0], measure: "weight", value: { value: 82.4, unit: "kg" }, version: 1 },
-          { id: readings[1], measure: "waist", value: { value: 90, unit: "cm" }, version: 1 },
+          {
+            id: readings[0],
+            measurement: "weight",
+            value: { value: 82.4, unit: "kg" },
+            version: 1,
+          },
+          { id: readings[1], measurement: "waist", value: { value: 90, unit: "cm" }, version: 1 },
         ],
       },
     });

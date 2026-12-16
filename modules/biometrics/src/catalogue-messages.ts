@@ -10,6 +10,6 @@ export const catalogueMessages = {
     "{count, plural, one {# filter on} other {# filters on}}",
   "modules.biometrics.catalogue.noRecordedMatch": "None of your recorded measurements match.",
   "modules.biometrics.catalogue.searchAll": "Search all measurements",
-  "modules.biometrics.measures.backToList": "All measurements",
-  "modules.biometrics.measures.choose": "Choose a measurement to see its readings.",
+  "modules.biometrics.measurements.backToList": "All measurements",
+  "modules.biometrics.measurements.choose": "Choose a measurement to see its readings.",
 } as const;

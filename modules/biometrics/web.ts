@@ -9,11 +9,11 @@ import {
   CHECK_INS_PATH,
   checkInPath,
   editCheckInPath,
-  editMeasurePath,
+  editMeasurementPath,
   editTrackingGroupPath,
-  measurePath,
+  measurementPath,
   NEW_CHECK_IN_PATH,
-  NEW_MEASURE_PATH,
+  NEW_MEASUREMENT_PATH,
   NEW_TRACKING_GROUP_PATH,
   OVERVIEW_PATH,
   RECORDINGS_PATH,
@@ -38,22 +38,22 @@ export const biometricsWeb: WebModule = {
           }),
         },
         {
-          path: NEW_MEASURE_PATH,
+          path: NEW_MEASUREMENT_PATH,
           lazy: async () => ({
-            Component: (await import("./src/web/measure-page.tsx")).NewMeasurePage,
+            Component: (await import("./src/web/measurement-page.tsx")).NewMeasurementPage,
           }),
         },
         {
-          path: editMeasurePath(":measure"),
+          path: editMeasurementPath(":measurement"),
           lazy: async () => ({
-            Component: (await import("./src/web/measure-page.tsx")).EditMeasurePage,
+            Component: (await import("./src/web/measurement-page.tsx")).EditMeasurementPage,
           }),
         },
         {
-          // Ranks below `measures/new`, so no measure may have the id `new`.
-          path: measurePath(":measure?"),
+          // Ranks below `measurements/new`, so no measurement may have the id `new`.
+          path: measurementPath(":measurement?"),
           lazy: async () => ({
-            Component: (await import("./src/web/measures-page.tsx")).MeasuresPage,
+            Component: (await import("./src/web/measurements-page.tsx")).MeasurementsPage,
           }),
         },
         {
@@ -111,7 +111,7 @@ export const biometricsWeb: WebModule = {
   ],
   cards: [
     {
-      id: "measures",
+      id: "measurements",
       title: "modules.biometrics.name",
       component: lazy(async () => ({
         default: (await import("./src/web/biometrics-card.tsx")).BiometricsCard,

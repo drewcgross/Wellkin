@@ -1,8 +1,8 @@
-import { catalogueUnit, MEASURES } from "../catalogue.ts";
+import { catalogueUnit, MEASUREMENTS } from "../catalogue.ts";
 import { valueRuleOf } from "../server/rules.ts";
 import { type tellStory, typed } from "./story.ts";
 
-// Every measure beyond weight, body fat and waist, told after a persona's readings of those so
+// Every measurement beyond weight, body fat and waist, told after a persona's readings of those so
 // they stay exactly as they were.
 
 type Story = ReturnType<typeof tellStory>;
@@ -62,7 +62,7 @@ export function logLongHistoryVitals(story: Story, days: number): void {
     story.log("body-water", { value: around(story, 55, 1, 0.1), unit: "percent" }, scale);
     if (daysAgo % 28 === 0) {
       const evening = story.at(day, "21:15");
-      for (const [measure, centre] of [
+      for (const [measurement, centre] of [
         ["neck", 39],
         ["chest", 102],
         ["hips", 100],
@@ -71,7 +71,7 @@ export function logLongHistoryVitals(story: Story, days: number): void {
         ["thigh", 57],
         ["calf", 38],
       ] as const) {
-        story.log(measure, { value: around(story, centre, 0.8, 0.5), unit: "cm" }, evening);
+        story.log(measurement, { value: around(story, centre, 0.8, 0.5), unit: "cm" }, evening);
       }
     }
   }
@@ -87,7 +87,7 @@ function logLongHistoryRatings(story: Story): void {
   for (let daysAgo = 26 * 7 + 3; daysAgo >= 0; daysAgo -= 7) {
     const evening = story.at(story.dayAgo(daysAgo), story.time(20, story.between(0, 45)));
     const flare = daysAgo >= 60 && daysAgo < 75 ? 4 : 0;
-    for (const [measure, centre] of [
+    for (const [measurement, centre] of [
       ["energy", 6],
       ["fatigue", 4],
       ["soreness", 2 + flare],
@@ -95,7 +95,7 @@ function logLongHistoryRatings(story: Story): void {
       ["perceived-stress", 4],
     ] as const) {
       const value = Math.min(10, Math.max(0, around(story, centre, 2, 1)));
-      story.log(measure, { value, unit }, evening);
+      story.log(measurement, { value, unit }, evening);
     }
   }
 }
@@ -126,9 +126,9 @@ export function logImperialVitals(story: Story): void {
 /** Edge's own story puts these at their limits. */
 const AT_LIMITS_ALREADY: ReadonlySet<string> = new Set(["weight", "body-fat", "waist"]);
 
-/** Edge: every other measure at both of its default limits (a scale's bounds). */
+/** Edge: every other measurement at both of its default limits (a scale's bounds). */
 export function logEdgeVitals(story: Story): void {
-  const added = MEASURES.filter(({ id }) => !AT_LIMITS_ALREADY.has(id));
+  const added = MEASUREMENTS.filter(({ id }) => !AT_LIMITS_ALREADY.has(id));
   for (const [index, entry] of added.entries()) {
     const day = story.dayAgo(20 + index);
     const unit = catalogueUnit(entry);

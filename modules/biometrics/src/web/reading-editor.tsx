@@ -20,7 +20,7 @@ import {
 } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { asAssessed, type Measure, measureName, type Reading } from "./display.ts";
+import { asAssessed, type Measurement, measurementName, type Reading } from "./display.ts";
 import {
   checkNote,
   checkValue,
@@ -55,7 +55,7 @@ interface Draft {
 
 export interface ReadingEditorProps {
   reading: Reading;
-  measure: Measure;
+  measurement: Measurement;
   prefs: Prefs;
   /** The correction is over: cancelled, saved, or the reading reloaded after a conflict. */
   onClose: () => void;
@@ -70,18 +70,18 @@ export interface ReadingEditorProps {
  */
 export function ReadingEditor({
   reading,
-  measure: currentMeasure,
+  measurement: currentMeasurement,
   prefs,
   onClose,
 }: ReadingEditorProps) {
   // A reading under an earlier definition is corrected on the scale it was rated on.
-  const measure = asAssessed(currentMeasure, reading);
+  const measurement = asAssessed(currentMeasurement, reading);
   const text = useText();
   const say = useBiometricsText();
   const client = useClient();
   const queryClient = useQueryClient();
   const id = useId();
-  const display = quantityDisplay(measure, prefs.unitSystem);
+  const display = quantityDisplay(measurement, prefs.unitSystem);
   const [initial] = useState(() => draftOf(reading, display, prefs.timeZone));
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -89,7 +89,7 @@ export function ReadingEditor({
   const reportFailure = (error: Error, retry: () => void) => {
     const failure = error instanceof FailedResult ? error.failure : null;
     const fieldErrors = failure
-      ? fieldErrorsFromFailure(failure, readingRuleMessages(measure, display))
+      ? fieldErrorsFromFailure(failure, readingRuleMessages(measurement, display))
       : {};
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(onFormFields(fieldErrors));
@@ -141,7 +141,7 @@ export function ReadingEditor({
   });
 
   const submit = () => {
-    const checked = checkEdit(draft, initial, { measure, display, timeZone: prefs.timeZone });
+    const checked = checkEdit(draft, initial, { measurement, display, timeZone: prefs.timeZone });
     if ("errors" in checked) {
       setErrors(checked.errors);
       return;
@@ -178,8 +178,8 @@ export function ReadingEditor({
         <div className="flex flex-wrap items-start gap-3">
           <FormField
             className="w-40"
-            label={measureName(measure)}
-            {...valueInput(measure, display, text)}
+            label={measurementName(measurement)}
+            {...valueInput(measurement, display, text)}
             autoComplete="off"
             // Opening the editor moves focus into it; Esc returns it to the reading.
             autoFocus
@@ -236,7 +236,7 @@ function draftOf(reading: Reading, display: QuantityDisplay, timeZone: string) {
 }
 
 interface CheckOptions {
-  measure: Measure;
+  measurement: Measurement;
   display: QuantityDisplay;
   timeZone: string;
 }
@@ -245,13 +245,13 @@ interface CheckOptions {
 function checkEdit(
   draft: Draft,
   initial: Draft,
-  { measure, display, timeZone }: CheckOptions,
+  { measurement, display, timeZone }: CheckOptions,
 ): { changes: Changes } | { errors: Record<string, BiometricsText> } {
   const errors: Record<string, BiometricsText> = {};
   const changes: Changes = {};
   const recording: RecordingChanges = {};
   if (draft.value !== initial.value) {
-    const value = checkValue(draft.value, measure, display);
+    const value = checkValue(draft.value, measurement, display);
     if ("error" in value) errors.value = value.error;
     else changes.reading = { value: { value: value.value, unit: display.unit } };
   }

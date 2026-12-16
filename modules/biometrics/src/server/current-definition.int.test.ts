@@ -14,7 +14,7 @@ async function recordWaist(userId: string, value: number, takenAt: string) {
     {
       id: ctx.ids.next(),
       takenAt,
-      readings: [{ id: ctx.ids.next(), measure: "waist", value: { value, unit: "cm" } }],
+      readings: [{ id: ctx.ids.next(), measurement: "waist", value: { value, unit: "cm" } }],
     },
     ctx.as.user(userId),
   );
@@ -38,8 +38,8 @@ async function asSystem(work: (tx: Transaction) => Promise<void>) {
 }
 
 /**
- * Gives waist a new current definition. No capability changes a standard measure's definition
- * (custom measures come later), so this writes the tables directly.
+ * Gives waist a new current definition. No capability changes a standard measurement's definition
+ * (custom measurements come later), so this writes the tables directly.
  */
 async function redefineWaist() {
   const id = ctx.ids.next();
@@ -57,8 +57,8 @@ async function redefineWaist() {
   return id;
 }
 
-describe("readings under a measure's earlier definition", () => {
-  test("are kept and listed with their definition, but are not the measure's metric values", async () => {
+describe("readings under a measurement's earlier definition", () => {
+  test("are kept and listed with their definition, but are not the measurement's metric values", async () => {
     const user = await ctx.createUser();
     const as = ctx.as.user(user.id);
     const earlier = await recordWaist(user.id, 92, "2026-02-01T08:00:00.000Z");
@@ -67,7 +67,7 @@ describe("readings under a measure's earlier definition", () => {
 
     const listed = await ctx.dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: "waist" },
+      { measurement: "waist" },
       as,
     );
     const values = await ctx.dispatcher.invoke(

@@ -1,7 +1,7 @@
 import { instantAt, plainDateIn } from "@wellkin/core";
 import type { Reading } from "./display.ts";
 
-/** A `listReadings` call for one measure: only readings taken before `to`, paged by `cursor`. */
+/** A `listReadings` call for one measurement: only readings taken before `to`, paged by `cursor`. */
 export interface ReadingsRequest {
   to?: string;
   cursor?: string;

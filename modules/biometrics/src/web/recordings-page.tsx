@@ -1,8 +1,8 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { PageLoad, type PageQuery } from "@wellkin/core/web";
-import type { Measure } from "./display.ts";
-import { measuresQuery } from "./measures-query.ts";
+import type { Measurement } from "./display.ts";
+import { measurementsQuery } from "./measurements-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingHistory } from "./recording-history.tsx";
 
@@ -10,28 +10,28 @@ import { RecordingHistory } from "./recording-history.tsx";
 export function RecordingsPage() {
   const client = useClient();
   const page = useQueries({
-    queries: [measuresQuery(client), prefsQuery(client)],
-    combine: ([measures, prefs]): PageQuery<{
-      measures: Measure[];
+    queries: [measurementsQuery(client), prefsQuery(client)],
+    combine: ([measurements, prefs]): PageQuery<{
+      measurements: Measurement[];
       prefs: NonNullable<typeof prefs.data>;
     }> => {
-      const refetch = () => Promise.all([measures.refetch(), prefs.refetch()]);
-      if (measures.isSuccess && prefs.isSuccess) {
+      const refetch = () => Promise.all([measurements.refetch(), prefs.refetch()]);
+      if (measurements.isSuccess && prefs.isSuccess) {
         return {
           status: "success",
-          data: { measures: measures.data.items, prefs: prefs.data },
+          data: { measurements: measurements.data.items, prefs: prefs.data },
           refetch,
         };
       }
-      return { status: measures.isError || prefs.isError ? "error" : "pending", refetch };
+      return { status: measurements.isError || prefs.isError ? "error" : "pending", refetch };
     },
   });
 
   return (
     <PageLoad query={page}>
-      {({ measures, prefs }) => (
+      {({ measurements, prefs }) => (
         <div className="flex flex-col gap-6">
-          <RecordingHistory measures={measures} prefs={prefs} />
+          <RecordingHistory measurements={measurements} prefs={prefs} />
         </div>
       )}
     </PageLoad>

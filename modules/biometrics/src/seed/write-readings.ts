@@ -1,7 +1,7 @@
 import type { Transaction } from "@wellkin/core/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { BiometricsConfig } from "../catalogue.ts";
-import { measureDefinition, reading, recording } from "../server/schema.ts";
+import { measurementDefinition, reading, recording } from "../server/schema.ts";
 import { readingRowOf, recordingRowOf, versionedReadings } from "./reading-outputs.ts";
 import type { SeedReading } from "./seed-reading.ts";
 
@@ -11,7 +11,7 @@ const INSERT_BATCH = 1_000;
 /**
  * Writes `readings` for `userId` straight to the module's tables, as the dev seed's transaction
  * (which carries the seed principal for history): each is inserted as recorded, under its
- * measure's current definition, then every correction and deletion is applied as its own update,
+ * measurement's current definition, then every correction and deletion is applied as its own update,
  * so history holds one entry per change. Throws, so the seed rolls back, if any version breaks a
  * rule or is changed after `now`.
  */
@@ -25,18 +25,20 @@ export async function writeSeedReadings(
   const stories = versionedReadings(readings, now, config);
   if (stories.length === 0) return;
   const definitions = await tx
-    .select({ id: measureDefinition.id, measureId: measureDefinition.measureId })
-    .from(measureDefinition)
+    .select({ id: measurementDefinition.id, measurementId: measurementDefinition.measurementId })
+    .from(measurementDefinition)
     .where(
       and(
-        inArray(measureDefinition.measureId, [...new Set(readings.map(({ measure }) => measure))]),
-        eq(measureDefinition.current, true),
-        isNull(measureDefinition.deletedAt),
+        inArray(measurementDefinition.measurementId, [
+          ...new Set(readings.map(({ measurement }) => measurement)),
+        ]),
+        eq(measurementDefinition.current, true),
+        isNull(measurementDefinition.deletedAt),
       ),
     );
   const definitionOf = (seeded: SeedReading) => {
-    const found = definitions.find(({ measureId }) => measureId === seeded.measure);
-    if (!found) throw new Error(`Measure ${seeded.measure} has no current definition`);
+    const found = definitions.find(({ measurementId }) => measurementId === seeded.measurement);
+    if (!found) throw new Error(`Measurement ${seeded.measurement} has no current definition`);
     return found.id;
   };
 

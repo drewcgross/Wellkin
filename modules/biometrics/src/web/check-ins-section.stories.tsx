@@ -8,7 +8,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { checkInOf, measureList, providedCheckIns } from "../../seed.ts";
+import { checkInOf, measurementList, providedCheckIns } from "../../seed.ts";
 import { CheckInsSection } from "./check-ins-section.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
@@ -55,7 +55,7 @@ function api(checkIns = provided) {
   sent.reorder = [];
   sent.delete = [];
   return [
-    http.post(`${API}/listMeasures`, () => ok(measureList())),
+    http.post(`${API}/listMeasurements`, () => ok(measurementList())),
     http.post(`${API}/listCheckIns`, () => ok({ items: checkIns })),
     http.post(`${API}/reorderCheckIns`, async ({ request }) => {
       sent.reorder.push(await request.json());

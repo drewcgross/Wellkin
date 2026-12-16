@@ -8,7 +8,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, trackingGroupOf } from "../../seed.ts";
+import { measurementList, trackingGroupOf } from "../../seed.ts";
 import { TrackingGroupPage } from "./tracking-group-page.tsx";
 import { TrackingGroupsSection } from "./tracking-groups-section.tsx";
 
@@ -62,7 +62,7 @@ function api(initial: Group[]): HttpHandler[] {
   let groups = [...initial];
   const bump = (group: Group): Group => ({ ...group, version: group.version + 1 });
   return [
-    http.post(`${API}/listMeasures`, () => ok(measureList())),
+    http.post(`${API}/listMeasurements`, () => ok(measurementList())),
     http.post(`${API}/listTrackingGroups`, () => ok({ items: groups })),
     http.post(`${API}/createTrackingGroup`, async ({ request }) => {
       const { id, name, description, members } = createBody.parse(await request.json());

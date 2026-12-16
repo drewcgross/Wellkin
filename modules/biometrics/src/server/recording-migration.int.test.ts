@@ -70,11 +70,11 @@ await migrateModules(ctx.db, [biometricsServer]);
 const { dispatcher } = ctx.registering([biometricsServer]);
 const as = ctx.as.user(user.id);
 
-describe("migrating readings to recordings and measure definitions", () => {
+describe("migrating readings to recordings and measurement definitions", () => {
   test("keeps every reading's value, entered value, time, note and version, each in its own recording", async () => {
     const result = await dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: "weight" },
+      { measurement: "weight" },
       as,
     );
 
@@ -104,10 +104,10 @@ describe("migrating readings to recordings and measure definitions", () => {
     });
   });
 
-  test("puts each measure's readings under its one current definition, which its metric values use", async () => {
+  test("puts each measurement's readings under its one current definition, which its metric values use", async () => {
     const listed = await dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: "weight" },
+      { measurement: "weight" },
       as,
     );
     const values = await dispatcher.invoke(
@@ -129,7 +129,7 @@ describe("migrating readings to recordings and measure definitions", () => {
   test("deletes the recording of a deleted reading with it", async () => {
     const waist = await dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: "waist" },
+      { measurement: "waist" },
       as,
     );
     const correct = await dispatcher.invoke(

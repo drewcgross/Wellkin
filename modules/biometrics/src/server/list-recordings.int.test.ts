@@ -15,8 +15,8 @@ const cm = (value: number) => ({ value, unit: "cm" });
 async function record(
   userId: string,
   takenAt: string,
-  readings: { measure: string; value: { value: number; unit: string } }[] = [
-    { measure: "weight", value: kg(82) },
+  readings: { measurement: string; value: { value: number; unit: string } }[] = [
+    { measurement: "weight", value: kg(82) },
   ],
   note?: string,
 ) {
@@ -60,8 +60,8 @@ describe("modules.biometrics.listRecordings", () => {
       user.id,
       "2026-02-28T08:00:00.000Z",
       [
-        { measure: "weight", value: kg(81.5) },
-        { measure: "waist", value: cm(90) },
+        { measurement: "weight", value: kg(81.5) },
+        { measurement: "waist", value: cm(90) },
       ],
       "Fasted",
     );
@@ -79,8 +79,8 @@ describe("modules.biometrics.listRecordings", () => {
             note: "Fasted",
             version: 1,
             readings: [
-              expect.objectContaining({ measure: "weight", value: kg(81.5) }),
-              expect.objectContaining({ measure: "waist", value: cm(90) }),
+              expect.objectContaining({ measurement: "weight", value: kg(81.5) }),
+              expect.objectContaining({ measurement: "waist", value: cm(90) }),
             ],
           }),
           expect.objectContaining({
@@ -106,8 +106,8 @@ describe("modules.biometrics.listRecordings", () => {
   test("shows only live readings, and drops a recording once its last reading is removed", async () => {
     const user = await ctx.createUser();
     const both = await record(user.id, "2026-02-28T08:00:00.000Z", [
-      { measure: "weight", value: kg(82) },
-      { measure: "waist", value: cm(90) },
+      { measurement: "weight", value: kg(82) },
+      { measurement: "waist", value: cm(90) },
     ]);
     const single = await record(user.id, "2026-02-27T08:00:00.000Z");
     for (const id of [both.readings[0], single.readings[0]]) {

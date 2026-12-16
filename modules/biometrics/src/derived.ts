@@ -3,63 +3,65 @@ import type { BiometricsMessages } from "../messages.ts";
 import {
   catalogueUnit,
   type Limits,
-  MEASURES,
-  MeasureCategory,
-  type MeasureDescription,
-  type MeasureId,
-  MeasureOrigin,
+  MEASUREMENTS,
+  MeasurementCategory,
+  type MeasurementDescription,
+  type MeasurementId,
+  MeasurementOrigin,
 } from "./catalogue.ts";
 
-// Derived measures (glossary): calculated on demand from other measures' readings, never stored and
+// Derived measurements (glossary): calculated on demand from other measurements' readings, never stored and
 // never recorded. There is no health classification.
 
-export type DerivedMeasureId = "bmi" | "waist-to-height" | "waist-to-hip";
+export type DerivedMeasurementId = "bmi" | "waist-to-height" | "waist-to-hip";
 
-/** A derived measure's entry in the code catalogue. */
-export interface DerivedMeasure<D extends Dimension = Dimension> {
-  /** Stable, kebab-case, distinct from every recorded measure's id. */
-  id: DerivedMeasureId;
+/** A derived measurement's entry in the code catalogue. */
+export interface DerivedMeasurement<D extends Dimension = Dimension> {
+  /** Stable, kebab-case, distinct from every recorded measurement's id. */
+  id: DerivedMeasurementId;
   nameKey: keyof BiometricsMessages;
-  /** What the measure is, descriptively: never what a value of it means for the user. */
+  /** What the measurement is, descriptively: never what a value of it means for the user. */
   descriptionKey: keyof BiometricsMessages;
-  category: typeof MeasureCategory.Derived;
+  category: typeof MeasurementCategory.Derived;
   dimension: D;
   canonicalUnit: UnitOf<D>;
-  /** Display step per unit the measure is shown in; never applied to values. */
+  /** Display step per unit the measurement is shown in; never applied to values. */
   precision: Readonly<Record<UnitOf<D>, number>>;
   /** The range a goal's target must fall within; values themselves are never checked. */
   limits: Limits;
-  /** The smallest y-axis span a chart of the measure shows, in the canonical unit. */
+  /** The smallest y-axis span a chart of the measurement shows, in the canonical unit. */
   minChartSpan: number;
-  /** The recorded measures it is calculated from, in `calculate`'s argument order. */
-  inputs: readonly MeasureId[];
+  /** The recorded measurements it is calculated from, in `calculate`'s argument order. */
+  inputs: readonly MeasurementId[];
   /** The value from one reading of each input, each in its canonical unit, in `inputs` order. */
   calculate: (values: readonly number[]) => number;
 }
 
-/** A derived measure of any dimension, its precision keyed by that dimension's units. */
-export type AnyDerivedMeasure = { [D in Dimension]: DerivedMeasure<D> }[Dimension];
+/** A derived measurement of any dimension, its precision keyed by that dimension's units. */
+export type AnyDerivedMeasurement = { [D in Dimension]: DerivedMeasurement<D> }[Dimension];
 
-function derivedMeasure<D extends Dimension>(entry: DerivedMeasure<D>): DerivedMeasure<D> {
+function derivedMeasurement<D extends Dimension>(
+  entry: DerivedMeasurement<D>,
+): DerivedMeasurement<D> {
   return entry;
 }
 
 const at = (values: readonly number[], index: number): number => {
   const value = values[index];
-  if (value === undefined) throw new Error(`A derived measure is missing input ${index}`);
+  if (value === undefined) throw new Error(`A derived measurement is missing input ${index}`);
   return value;
 };
 
 /**
- * The derived measures. Inputs' limits keep every divisor positive, so a value always exists once
+ * The derived measurements. Inputs' limits keep every divisor positive, so a value always exists once
  * every input has a reading.
  */
-export const DERIVED_MEASURES: readonly AnyDerivedMeasure[] = [
-  derivedMeasure({
+export const DERIVED_MEASUREMENTS: readonly AnyDerivedMeasurement[] = [
+  derivedMeasurement({
     id: "bmi",
-    nameKey: "modules.biometrics.measure.bmi",
-    descriptionKey: "modules.biometrics.measure.bmi.description",
-    category: MeasureCategory.Derived,
+    nameKey: "modules.biometrics.measurement.bmi",
+    descriptionKey: "modules.biometrics.measurement.bmi.description",
+    category: MeasurementCategory.Derived,
     dimension: Dimension.BodyMassIndex,
     canonicalUnit: "kg-per-m2",
     precision: { "kg-per-m2": 0.1 },
@@ -69,11 +71,11 @@ export const DERIVED_MEASURES: readonly AnyDerivedMeasure[] = [
     // Weight in kg over height in metres squared; height is stored in centimetres.
     calculate: (values) => at(values, 0) / (at(values, 1) / 100) ** 2,
   }),
-  derivedMeasure({
+  derivedMeasurement({
     id: "waist-to-height",
-    nameKey: "modules.biometrics.measure.waist-to-height",
-    descriptionKey: "modules.biometrics.measure.waist-to-height.description",
-    category: MeasureCategory.Derived,
+    nameKey: "modules.biometrics.measurement.waist-to-height",
+    descriptionKey: "modules.biometrics.measurement.waist-to-height.description",
+    category: MeasurementCategory.Derived,
     dimension: Dimension.Ratio,
     canonicalUnit: "ratio",
     precision: { ratio: 0.01 },
@@ -82,11 +84,11 @@ export const DERIVED_MEASURES: readonly AnyDerivedMeasure[] = [
     inputs: ["waist", "height"],
     calculate: (values) => at(values, 0) / at(values, 1),
   }),
-  derivedMeasure({
+  derivedMeasurement({
     id: "waist-to-hip",
-    nameKey: "modules.biometrics.measure.waist-to-hip",
-    descriptionKey: "modules.biometrics.measure.waist-to-hip.description",
-    category: MeasureCategory.Derived,
+    nameKey: "modules.biometrics.measurement.waist-to-hip",
+    descriptionKey: "modules.biometrics.measurement.waist-to-hip.description",
+    category: MeasurementCategory.Derived,
     dimension: Dimension.Ratio,
     canonicalUnit: "ratio",
     precision: { ratio: 0.01 },
@@ -97,51 +99,51 @@ export const DERIVED_MEASURES: readonly AnyDerivedMeasure[] = [
   }),
 ];
 
-const DERIVED_IDS = new Set<string>(DERIVED_MEASURES.map(({ id }) => id));
+const DERIVED_IDS = new Set<string>(DERIVED_MEASUREMENTS.map(({ id }) => id));
 
-/** The derived measure with `id`, if it is one. */
-export function derivedMeasureOf(id: string): AnyDerivedMeasure | undefined {
-  return DERIVED_MEASURES.find((entry) => entry.id === id);
+/** The derived measurement with `id`, if it is one. */
+export function derivedMeasurementOf(id: string): AnyDerivedMeasurement | undefined {
+  return DERIVED_MEASUREMENTS.find((entry) => entry.id === id);
 }
 
 /**
- * Whether a measure can have readings recorded, in a recording or a check-in: every measure but a
- * derived one. A recordable measure has a current definition; a derived measure has none.
+ * Whether a measurement can have readings recorded, in a recording or a check-in: every measurement but a
+ * derived one. A recordable measurement has a current definition; a derived measurement has none.
  */
-export function isRecordable(measureId: string): boolean {
-  return !DERIVED_IDS.has(measureId);
+export function isRecordable(measurementId: string): boolean {
+  return !DERIVED_IDS.has(measurementId);
 }
 
 /**
- * How `listMeasures` tells recorded and derived measures apart: whether readings of it can be
- * recorded, and the measures it is calculated from (none for a recorded measure).
+ * How `listMeasurements` tells recorded and derived measurements apart: whether readings of it can be
+ * recorded, and the measurements it is calculated from (none for a recorded measurement).
  */
 export interface Derivation {
   recordable: boolean;
-  inputs: MeasureId[];
+  inputs: MeasurementId[];
 }
 
-/** A recorded measure's derivation: recordable, from nothing. */
+/** A recorded measurement's derivation: recordable, from nothing. */
 export const RECORDED: Readonly<Derivation> = { recordable: true, inputs: [] };
 
 /**
- * How `listMeasures` describes a derived measure: as a standard one, plus its inputs.
- * `hasReadings` says the user has a reading of every input, so the measure has a value. It has
+ * How `listMeasurements` describes a derived measurement: as a standard one, plus its inputs.
+ * `hasReadings` says the user has a reading of every input, so the measurement has a value. It has
  * no definition of its own: it is calculated, never recorded under one.
  */
-export function describeDerivedMeasure(
-  entry: AnyDerivedMeasure,
+export function describeDerivedMeasurement(
+  entry: AnyDerivedMeasurement,
   hasReadings: boolean,
-): Omit<MeasureDescription, "id" | "category" | "definition"> &
+): Omit<MeasurementDescription, "id" | "category" | "definition"> &
   Derivation & {
-    id: DerivedMeasureId;
-    category: typeof MeasureCategory.Derived;
+    id: DerivedMeasurementId;
+    category: typeof MeasurementCategory.Derived;
     definition: null;
   } {
   const inCanonical = (value: number): Quantity => ({ value, unit: entry.canonicalUnit });
   return {
     id: entry.id,
-    origin: MeasureOrigin.Standard,
+    origin: MeasurementOrigin.Standard,
     category: entry.category,
     nameKey: entry.nameKey,
     descriptionKey: entry.descriptionKey,
@@ -171,7 +173,7 @@ export interface DerivedValue {
   /** When the value came to be: its newest input reading's time. */
   takenAt: Date;
   value: number;
-  inputs: { measure: MeasureId; takenAt: Date }[];
+  inputs: { measurement: MeasurementId; takenAt: Date }[];
 }
 
 /** Readings are ordered by collection time, then id, as "latest" is everywhere. */
@@ -179,60 +181,60 @@ const byTime = (a: InputReading, b: InputReading) =>
   a.takenAt.getTime() - b.takenAt.getTime() || a.id.localeCompare(b.id);
 
 function valueOf(
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   latest: readonly (InputReading | undefined)[],
 ): DerivedValue | undefined {
-  const used: { measure: MeasureId; reading: InputReading }[] = [];
-  for (const [index, input] of measure.inputs.entries()) {
+  const used: { measurement: MeasurementId; reading: InputReading }[] = [];
+  for (const [index, input] of measurement.inputs.entries()) {
     const reading = latest[index];
     // Missing input information is never assumed: no value, rather than zero.
     if (!reading) return undefined;
-    used.push({ measure: input, reading });
+    used.push({ measurement: input, reading });
   }
   return {
     takenAt: new Date(Math.max(...used.map(({ reading }) => reading.takenAt.getTime()))),
-    value: measure.calculate(used.map(({ reading }) => reading.value)),
-    inputs: used.map(({ measure: input, reading }) => ({
-      measure: input,
+    value: measurement.calculate(used.map(({ reading }) => reading.value)),
+    inputs: used.map(({ measurement: input, reading }) => ({
+      measurement: input,
       takenAt: reading.takenAt,
     })),
   };
 }
 
 /**
- * `measure`'s value at `time`: each input's latest reading at or before it, however old. Without
+ * `measurement`'s value at `time`: each input's latest reading at or before it, however old. Without
  * `time`, each input's latest reading. Undefined while an input has no such reading.
  */
 export function derivedValueAt(
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   readingsByInput: ReadonlyMap<string, readonly InputReading[]>,
   time?: Date,
 ): DerivedValue | undefined {
-  return valueOf(measure, latestAt(measure, readingsByInput, time));
+  return valueOf(measurement, latestAt(measurement, readingsByInput, time));
 }
 
 /** An input of a derived value: its latest reading's value and time, or null for both. */
 export interface DerivedInput {
-  measure: MeasureId;
+  measurement: MeasurementId;
   /** In the input's canonical unit. */
   value: { value: number; unit: ValueUnit } | null;
   takenAt: Date | null;
 }
 
 /**
- * Each of `measure`'s inputs, in order, with its latest reading at or before `time` (or its latest),
+ * Each of `measurement`'s inputs, in order, with its latest reading at or before `time` (or its latest),
  * however old: what a derived value at that time is calculated from.
  */
 export function derivedInputsAt(
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   readingsByInput: ReadonlyMap<string, readonly InputReading[]>,
   time?: Date,
 ): DerivedInput[] {
-  const latest = latestAt(measure, readingsByInput, time);
-  return measure.inputs.map((input, index) => {
+  const latest = latestAt(measurement, readingsByInput, time);
+  return measurement.inputs.map((input, index) => {
     const reading = latest[index];
     return {
-      measure: input,
+      measurement: input,
       value: reading ? { value: reading.value, unit: inputUnit(input) } : null,
       takenAt: reading?.takenAt ?? null,
     };
@@ -240,43 +242,43 @@ export function derivedInputsAt(
 }
 
 const latestAt = (
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   readingsByInput: ReadonlyMap<string, readonly InputReading[]>,
   time: Date | undefined,
 ) =>
-  measure.inputs.map((input) =>
+  measurement.inputs.map((input) =>
     (readingsByInput.get(input) ?? [])
       .filter(({ takenAt }) => time === undefined || takenAt.getTime() <= time.getTime())
       .toSorted(byTime)
       .at(-1),
   );
 
-function inputUnit(input: MeasureId): ValueUnit {
-  const entry = MEASURES.find(({ id }) => id === input);
+function inputUnit(input: MeasurementId): ValueUnit {
+  const entry = MEASUREMENTS.find(({ id }) => id === input);
   if (!entry) throw new Error(`A derived measurement's input ${input} is not in the catalogue`);
   return catalogueUnit(entry);
 }
 
 /**
- * `measure`'s values over time, oldest first: a point at each input reading's time, once every
+ * `measurement`'s values over time, oldest first: a point at each input reading's time, once every
  * input has a reading. Readings at one instant make one point.
  */
 export function derivedSeries(
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   readingsByInput: ReadonlyMap<string, readonly InputReading[]>,
 ): DerivedValue[] {
-  const events = measure.inputs
+  const events = measurement.inputs
     .flatMap((input, index) =>
       (readingsByInput.get(input) ?? []).map((reading) => ({ index, reading })),
     )
     .toSorted((a, b) => byTime(a.reading, b.reading));
-  const latest: (InputReading | undefined)[] = measure.inputs.map(() => undefined);
+  const latest: (InputReading | undefined)[] = measurement.inputs.map(() => undefined);
   const series: DerivedValue[] = [];
   events.forEach(({ index, reading }, position) => {
     latest[index] = reading;
     // Every reading at this instant counts before its point is made.
     if (events[position + 1]?.reading.takenAt.getTime() === reading.takenAt.getTime()) return;
-    const point = valueOf(measure, latest);
+    const point = valueOf(measurement, latest);
     if (point) series.push(point);
   });
   return series;

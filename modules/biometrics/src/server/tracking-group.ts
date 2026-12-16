@@ -1,11 +1,17 @@
 import { type CapabilityContext, expectedVersionField } from "@wellkin/core/server";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { descriptionOf, setDescription, type SetKind, setMembers, setName } from "./measure-set.ts";
+import {
+  descriptionOf,
+  setDescription,
+  type SetKind,
+  setMembers,
+  setName,
+} from "./measurement-set.ts";
 import { trackingGroup } from "./schema.ts";
 
 // What the tracking-group capabilities share: their output. How a user's tracking groups are
-// found and changed is shared with check-ins (`measure-set.ts`), but nothing here touches
+// found and changed is shared with check-ins (`measurement-set.ts`), but nothing here touches
 // check-ins: the two are independent.
 
 export type TrackingGroupRow = typeof trackingGroup.$inferSelect;
@@ -22,9 +28,9 @@ export const trackingGroupOutput = z.object({
     .string()
     .nullable()
     .meta({ description: "The user's description of the tracking group; null for none." }),
-  members: z
-    .array(z.string())
-    .meta({ description: "The ids of the measures in the tracking group, in the user's order." }),
+  members: z.array(z.string()).meta({
+    description: "The ids of the measurements in the tracking group, in the user's order.",
+  }),
   version: z.number().int().meta({ description: "Pass back as `expectedVersion` to change it." }),
 });
 export type TrackingGroupOutput = z.infer<typeof trackingGroupOutput>;
@@ -34,7 +40,7 @@ export const expectedTrackingGroupVersion = expectedVersionField("tracking group
 export const trackingGroupName = setName;
 export const trackingGroupDescription = setDescription;
 export const trackingGroupMembers = setMembers(
-  "Measure ids in the user's order. Each must be a measure the user can see, derived ones included.",
+  "Measurement ids in the user's order. Each must be a measurement the user can see, derived ones included.",
 );
 
 export function trackingGroupFrom(row: TrackingGroupRow): TrackingGroupOutput {

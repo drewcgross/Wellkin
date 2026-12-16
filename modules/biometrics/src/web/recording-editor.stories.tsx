@@ -8,14 +8,14 @@ import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf, recordingOf } from "../../seed.ts";
+import { measurementList, readingOf, recordingOf } from "../../seed.ts";
 import { RecordingHistory } from "./recording-history.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
 
 // Kathmandu (UTC+5:45, no DST): 02:15 UTC is 08:00 there.
 const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
-const { items: measures } = measureList();
+const { items: measurements } = measurementList();
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 
@@ -26,7 +26,7 @@ function History() {
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <RecordingHistory measures={measures} prefs={prefs} />
+          <RecordingHistory measurements={measurements} prefs={prefs} />
           <Toaster />
         </TextProvider>
       </ClientProvider>
@@ -104,9 +104,12 @@ async function openEditor(canvas: ReturnType<typeof within>) {
   return canvas.findByRole("form", { name: "Correct recording" });
 }
 
-async function removeReading(form: HTMLElement, measure: string) {
+async function removeReading(form: HTMLElement, measurement: string) {
   // Every reading's Remove reads the same; the measurement it removes describes it.
-  const remove = within(form).getByRole("button", { name: "Remove reading", description: measure });
+  const remove = within(form).getByRole("button", {
+    name: "Remove reading",
+    description: measurement,
+  });
   await userEvent.click(remove);
   const dialog = await within(document.body).findByRole("alertdialog", {
     name: "Remove this reading?",
@@ -145,7 +148,7 @@ export const Correct = meta.story({
   },
 });
 
-// A value is checked against the measure's limits before anything is sent.
+// A value is checked against the measurement's limits before anything is sent.
 export const ValueOutsideLimits = meta.story({
   beforeEach: ({ msw }) => {
     api = fakeApi();

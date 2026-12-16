@@ -13,7 +13,7 @@ function recordingInput() {
     id: ctx.ids.next(),
     takenAt: "2026-03-01T07:15:00.000Z",
     note: "Fasted",
-    readings: [{ id: ctx.ids.next(), measure: "weight", value: { value: 82.4, unit: "kg" } }],
+    readings: [{ id: ctx.ids.next(), measurement: "weight", value: { value: 82.4, unit: "kg" } }],
   };
 }
 

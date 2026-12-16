@@ -2,7 +2,7 @@ import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { type CapabilityContext, CreateOutcome, outcome } from "@wellkin/core/server";
 
 // How every Biometrics create answers an id already stored: its creates are idempotent on the
-// id the client makes (recordings, custom measures, check-ins, tracking groups).
+// id the client makes (recordings, custom measurements, check-ins, tracking groups).
 
 /**
  * The answer to a create whose id `stored` already has, owned by `ownerId`. Another user's is
@@ -24,6 +24,6 @@ export async function replayOrConflict<T>(
   return outcome(CreateOutcome.Replayed, await output());
 }
 
-/** Whether two lists of measure ids hold the same ids in the same order. */
+/** Whether two lists of measurement ids hold the same ids in the same order. */
 export const sameMembers = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((member, index) => member === b[index]);

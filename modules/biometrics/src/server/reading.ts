@@ -2,7 +2,7 @@ import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, isNull, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { type DefinitionRow, unitOf } from "./definitions.ts";
-import { measureDefinition, reading, recording } from "./schema.ts";
+import { measurementDefinition, reading, recording } from "./schema.ts";
 
 /**
  * A reading as capabilities return it: the value in its definition's canonical unit, as stored,
@@ -10,10 +10,10 @@ import { measureDefinition, reading, recording } from "./schema.ts";
  */
 export const readingOutput = z.object({
   id: z.string(),
-  measure: z.string().meta({ description: "The measure id, e.g. `weight`." }),
+  measurement: z.string().meta({ description: "The measurement id, e.g. `weight`." }),
   definition: z
     .string()
-    .meta({ description: "The id of the measure definition the reading was assessed under." }),
+    .meta({ description: "The id of the measurement definition the reading was assessed under." }),
   recording: z.object({ id: z.string(), version: z.number().int() }).meta({
     description:
       "The recording the reading belongs to, with the version to pass back as `expectedVersion` to correct its time or note.",
@@ -42,7 +42,7 @@ export interface ReadingInContext {
 export function readingFrom({ reading: row, recording: of, definition }: ReadingInContext) {
   return {
     id: row.id,
-    measure: row.measureId,
+    measurement: row.measurementId,
     definition: row.definitionId,
     recording: { id: of.id, version: of.version },
     value: { value: row.value, unit: unitOf(definition) },
@@ -68,11 +68,11 @@ export function selectReadings(ctx: CapabilityContext<"user">, where?: SQL) {
         note: recording.note,
         version: recording.version,
       },
-      definition: measureDefinition,
+      definition: measurementDefinition,
     })
     .from(reading)
     .innerJoin(recording, eq(recording.id, reading.recordingId))
-    .innerJoin(measureDefinition, eq(measureDefinition.id, reading.definitionId))
+    .innerJoin(measurementDefinition, eq(measurementDefinition.id, reading.definitionId))
     .where(and(eq(reading.userId, ctx.userId), isNull(reading.deletedAt), where))
     .$dynamic();
 }

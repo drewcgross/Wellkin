@@ -7,9 +7,9 @@ import {
 } from "@wellkin/core/server";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import { currentDefinitions } from "./definitions.ts";
-import { noSuchMeasure, usableMeasures } from "./measures.ts";
+import { noSuchMeasurement, usableMeasurements } from "./measurements.ts";
 import type { RecordingRow } from "./reading.ts";
 import { recordingFrom, recordingOutput } from "./recording.ts";
 import { type CheckedReading, checkReadings, type ReadingInput } from "./reading-candidates.ts";
@@ -21,15 +21,15 @@ import { reading, recording } from "./schema.ts";
 const MAX_READINGS = 100;
 
 /** `modules.biometrics.recordReadings`, over the catalogue as configured for this deployment. */
-export function recordReadings(measures: readonly ConfiguredMeasure[]) {
+export function recordReadings(measurements: readonly ConfiguredMeasurement[]) {
   const readingInput = z.strictObject({
     id: z.uuidv7().meta({ description: "A UUIDv7 the client makes for the new reading." }),
-    measure: z.string().meta({
-      description: "The measure id: a standard one (e.g. `weight`) or one of the user's own.",
+    measurement: z.string().meta({
+      description: "The measurement id: a standard one (e.g. `weight`) or one of the user's own.",
     }),
     value: z.strictObject({ value: z.number(), unit: z.string() }).meta({
       description:
-        "In any unit of the measure's dimension, stored converted to its canonical unit; for a measure rated on a scale, a whole number in the scale's unit, `scale:<min>-<max>`.",
+        "In any unit of the measurement's dimension, stored converted to its canonical unit; for a measurement rated on a scale, a whole number in the scale's unit, `scale:<min>-<max>`.",
     }),
   });
 
@@ -50,8 +50,8 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
       readings: z.array(readingInput).min(1).max(MAX_READINGS),
     })
     .superRefine(({ readings }, issues) => {
-      const seen = { ids: new Set<string>(), measures: new Set<string>() };
-      readings.forEach(({ id, measure }, index) => {
+      const seen = { ids: new Set<string>(), measurements: new Set<string>() };
+      readings.forEach(({ id, measurement }, index) => {
         if (seen.ids.has(id)) {
           issues.addIssue({
             code: "custom",
@@ -59,15 +59,15 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
             message: "Repeated reading id",
           });
         }
-        if (seen.measures.has(measure)) {
+        if (seen.measurements.has(measurement)) {
           issues.addIssue({
             code: "custom",
-            path: ["readings", index, "measure"],
-            message: "Measure already in this recording",
+            path: ["readings", index, "measurement"],
+            message: "Measurement already in this recording",
           });
         }
         seen.ids.add(id);
-        seen.measures.add(measure);
+        seen.measurements.add(measurement);
       });
     });
 
@@ -75,18 +75,22 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
     id: "modules.biometrics.recordReadings",
     kind: "command",
     description:
-      "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale or count value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
+      "Record one or more readings of the user's measurements together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measurement's dimension. Each value is validated against its measurement's current definition and stored under it. Idempotent on the recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measurement's plausible range or its scale's bounds (`outside_limits`), a scale or count value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measurement` for a measurement that does not exist or is another user's.",
     input,
     output: recordingOutput,
     async handler(ctx, { id, takenAt, note, readings }) {
       const notRecordable = recordableViolations(
-        readings.map(({ measure }) => measure),
-        (index) => `readings.${index}.measure`,
+        readings.map(({ measurement }) => measurement),
+        (index) => `readings.${index}.measurement`,
       );
       if (notRecordable.length > 0) {
-        throw new CapabilityError(ErrorCode.RuleViolation, "A derived measure can't be recorded", {
-          violations: notRecordable,
-        });
+        throw new CapabilityError(
+          ErrorCode.RuleViolation,
+          "A derived measurement can't be recorded",
+          {
+            violations: notRecordable,
+          },
+        );
       }
       const candidate = {
         userId: ctx.userId,
@@ -96,18 +100,18 @@ export function recordReadings(measures: readonly ConfiguredMeasure[]) {
       const existing = await findRecording(ctx, id);
       if (existing) return replayed(ctx, existing, candidate, readings);
 
-      const usable = await usableMeasures(
+      const usable = await usableMeasurements(
         ctx,
-        measures,
-        readings.map(({ measure }) => measure),
+        measurements,
+        readings.map(({ measurement }) => measurement),
       );
-      const unknown = readings.flatMap(({ measure }, index) =>
-        usable.has(measure) ? [] : [["readings", index, "measure"]],
+      const unknown = readings.flatMap(({ measurement }, index) =>
+        usable.has(measurement) ? [] : [["readings", index, "measurement"]],
       );
-      if (unknown.length > 0) throw noSuchMeasure(unknown);
+      if (unknown.length > 0) throw noSuchMeasurement(unknown);
       const definitions = await currentDefinitions(ctx, [...usable.keys()]);
       const checked = checkReadings(readings, {
-        byId: new Map([...usable].map(([measureId, { rule }]) => [measureId, rule])),
+        byId: new Map([...usable].map(([measurementId, { rule }]) => [measurementId, rule])),
         definitions,
         recording: candidate,
         now: ctx.clock.now(),
@@ -181,7 +185,7 @@ function replayed(
           (storedReading, index) =>
             storedReading.deletedAt === null &&
             storedReading.id === sent[index]?.id &&
-            storedReading.measureId === sent[index].measure &&
+            storedReading.measurementId === sent[index].measurement &&
             storedReading.enteredValue === sent[index].value.value &&
             storedReading.enteredUnit === sent[index].value.unit,
         )

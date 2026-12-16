@@ -2,7 +2,7 @@ import { newEntityId } from "@wellkin/core";
 import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
-import { MeasureMembers } from "./measure-members.tsx";
+import { MeasurementMembers } from "./measurement-members.tsx";
 import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
 import {
   type CheckIn,
@@ -11,7 +11,7 @@ import {
   useCheckInCommand,
 } from "./check-ins-query.ts";
 import { knownMembers } from "./set-command.ts";
-import type { Measure } from "./display.ts";
+import type { Measurement } from "./display.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 type CreateInput = { id: string; name: string; description: string; members: string[] };
@@ -19,8 +19,8 @@ type CreateInput = { id: string; name: string; description: string; members: str
 export interface CheckInEditorProps {
   /** The check-in to edit; a new one is created without it. */
   checkIn?: CheckIn | undefined;
-  /** The measures the user can make members. */
-  measures: readonly Measure[];
+  /** The measurements the user can make members. */
+  measurements: readonly Measurement[];
   onSaved: (checkIn: CheckIn) => void;
 }
 
@@ -29,7 +29,7 @@ export interface CheckInEditorProps {
  * translated name and default description unless the user types different ones; clearing the
  * description leaves it with none.
  */
-export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps) {
+export function CheckInEditor({ checkIn, measurements, onSaved }: CheckInEditorProps) {
   const text = useText();
   const say = useBiometricsText();
   const clock = useClock();
@@ -38,8 +38,8 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
   const [name, setName] = useState(shownName);
   const shownDescription = checkIn ? (checkInDescription(checkIn, text) ?? "") : "";
   const [description, setDescription] = useState(shownDescription);
-  const [members, setMembers] = useState<Measure["id"][]>(() =>
-    checkIn ? knownMembers(checkIn.members, measures) : [],
+  const [members, setMembers] = useState<Measurement["id"][]>(() =>
+    checkIn ? knownMembers(checkIn.members, measurements) : [],
   );
   const [nameError, setNameError] = useState<BiometricsText | undefined>();
   // The create sent without a confirmed outcome: sending again resends it, id included, until
@@ -129,9 +129,9 @@ export function CheckInEditor({ checkIn, measures, onSaved }: CheckInEditorProps
           }
           onChange={(event) => change(() => setDescription(event.target.value))}
         />
-        <MeasureMembers
+        <MeasurementMembers
           of="checkIn"
-          measures={measures}
+          measurements={measurements}
           members={members}
           onChange={(next) => change(() => setMembers(next))}
         />

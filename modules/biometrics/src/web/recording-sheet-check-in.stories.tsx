@@ -2,7 +2,7 @@ import { toast } from "@wellkin/core/web";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import {
-  addMeasure,
+  addMeasurement,
   api,
   Routed,
   sent,
@@ -58,15 +58,15 @@ export const Prefilled = meta.story({
     await expect(sent.recordReadings).toMatchObject([
       {
         readings: [
-          { measure: "weight", value: { value: 81.2, unit: "kg" } },
-          { measure: "waist", value: { value: 84, unit: "cm" } },
+          { measurement: "weight", value: { value: 81.2, unit: "kg" } },
+          { measurement: "waist", value: { value: 84, unit: "cm" } },
         ],
       },
     ]);
   },
 });
 
-// For this recording only, a check-in's measure can be removed and another added; the check-in
+// For this recording only, a check-in's measurement can be removed and another added; the check-in
 // itself is not changed.
 export const AddAndRemove = meta.story({
   args: { path: `/biometrics?checkIn=${weekly?.id}` },
@@ -77,7 +77,7 @@ export const AddAndRemove = meta.story({
     const sheet = await sheetNamed("Weekly check-in");
     await userEvent.click(within(sheet).getByRole("button", { name: "Remove Hips" }));
     await expect(within(sheet).queryByRole("textbox", { name: "Hips" })).toBeNull();
-    await addMeasure(sheet, "Resting heart rate");
+    await addMeasurement(sheet, "Resting heart rate");
     const heartRate = within(sheet).getByRole("textbox", { name: "Resting heart rate" });
     await expect(heartRate).toHaveFocus();
 
@@ -86,7 +86,7 @@ export const AddAndRemove = meta.story({
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await within(toastRegion()).findByText("1 reading saved");
     await expect(sent.recordReadings).toMatchObject([
-      { readings: [{ measure: "resting-heart-rate", value: { value: 58 } }] },
+      { readings: [{ measurement: "resting-heart-rate", value: { value: 58 } }] },
     ]);
   },
 });

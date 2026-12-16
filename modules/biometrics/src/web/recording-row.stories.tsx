@@ -4,11 +4,13 @@ import type { ReactNode } from "react";
 import { expect, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, readingOf, recordingOf } from "../../seed.ts";
+import { measurementList, readingOf, recordingOf } from "../../seed.ts";
 import { RecordingRow } from "./recording-row.tsx";
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
-const measures = new Map(measureList().items.map((measure) => [measure.id, measure]));
+const measurements = new Map(
+  measurementList().items.map((measurement) => [measurement.id, measurement]),
+);
 const prefs = { unitSystem: "metric", timeZone: "UTC" } as const;
 const WHEN = "Feb 28, 2026, 8:00 AM";
 
@@ -32,7 +34,7 @@ function Row({
       <div style={{ width }}>
         <RecordingRow
           recording={recording}
-          measures={measures}
+          measurements={measurements}
           prefs={prefs}
           when={WHEN}
           action={action}
@@ -51,7 +53,7 @@ const meta = preview.meta({
 const leftOf = (element: HTMLElement) => element.getBoundingClientRect().left;
 const topOf = (element: HTMLElement) => element.getBoundingClientRect().top;
 
-// One reading: its measure leads, when follows, and the value sits at the far end.
+// One reading: its measurement leads, when follows, and the value sits at the far end.
 export const Default = meta.story({
   play: async ({ canvas }) => {
     const name = canvas.getByText("Weight");
@@ -85,7 +87,7 @@ export const WithAction = meta.story({
   },
 });
 
-// In a narrow container the time drops below the measure; the value stays on the right.
+// In a narrow container the time drops below the measurement; the value stays on the right.
 export const Narrow = meta.story({
   args: { width: 320 },
   play: async ({ canvas }) => {
@@ -97,14 +99,14 @@ export const Narrow = meta.story({
   },
 });
 
-// A reading of a measure no longer in the catalogue is left out; the rest still show.
-export const UnknownMeasure = meta.story({
+// A reading of a measurement no longer in the catalogue is left out; the rest still show.
+export const UnknownMeasurement = meta.story({
   args: {
     recording: recordingOf([
       readingOf("weight", 81.64, "2026-02-28T08:00:00.000Z", {
         recording: { id: "r2", version: 1 },
       }),
-      { ...readingOf("waist", 87.5, "2026-02-28T08:00:00.000Z"), measure: "gone" },
+      { ...readingOf("waist", 87.5, "2026-02-28T08:00:00.000Z"), measurement: "gone" },
     ]),
   },
   play: async ({ canvasElement }) => {

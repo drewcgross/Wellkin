@@ -5,7 +5,7 @@ import { ActionMenu, Button, ConfirmDialog, toast, useText } from "@wellkin/core
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { DefinitionLabel } from "./definition-label.tsx";
-import { asAssessed, definitionLabel, type Reading, type RecordedMeasure } from "./display.ts";
+import { asAssessed, definitionLabel, type Reading, type RecordedMeasurement } from "./display.ts";
 import { type ReadingRow, readingRows } from "./reading-days.ts";
 import { ReadingEditor } from "./reading-editor.tsx";
 import { readingDaysQuery } from "./readings-query.ts";
@@ -22,23 +22,23 @@ import { useValueWords, type ValueWords, ValueText } from "./value-text.tsx";
 const RECENT_READINGS = 5;
 
 interface ReadingsTableProps {
-  measure: RecordedMeasure;
+  measurement: RecordedMeasurement;
   prefs: Prefs;
 }
 
 /**
- * The measure's readings as a compact table in a card, newest first: the recent few, then View all
+ * The measurement's readings as a compact table in a card, newest first: the recent few, then View all
  * shows the rest in place and pages through earlier ones. A time is shown only on a day (in the
  * user's timezone) with more than one reading. Each reading's ⋯ menu, older ones' too, corrects it
  * in place or removes it after a confirm.
  */
-export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
+export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
   const text = useText();
   const say = useBiometricsText();
   const titleId = useId();
   const { timeZone } = prefs;
   const takenOn = useTakenOn(timeZone);
-  const readings = useInfiniteQuery(readingDaysQuery(useClient(), measure.id, timeZone));
+  const readings = useInfiniteQuery(readingDaysQuery(useClient(), measurement.id, timeZone));
   const allRows = readingRows(
     readings.data?.pages.flatMap((page) => page.readings) ?? [],
     timeZone,
@@ -65,7 +65,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
 
   const valueWords = useValueWords();
   const wordsOf = (reading: Reading) => {
-    const display = quantityDisplay(asAssessed(measure, reading), prefs.unitSystem);
+    const display = quantityDisplay(asAssessed(measurement, reading), prefs.unitSystem);
     return valueWords(display.format(reading.value), display.bounds);
   };
   const whenOf = ({ reading, showTime }: ReadingRow) => {
@@ -135,7 +135,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                       <td colSpan={4} className="py-2">
                         <ReadingEditor
                           reading={reading}
-                          measure={measure}
+                          measurement={measurement}
                           prefs={prefs}
                           onClose={() => {
                             setCorrecting(null);
@@ -167,7 +167,7 @@ export function ReadingsTable({ measure, prefs }: ReadingsTableProps) {
                         <span className="font-semibold whitespace-nowrap tabular-nums">
                           <ValueText words={value} />
                         </span>
-                        <DefinitionLabel label={definitionLabel(measure, reading)} />
+                        <DefinitionLabel label={definitionLabel(measurement, reading)} />
                       </span>
                     </td>
                     <td className="w-11 py-0.5 text-right">

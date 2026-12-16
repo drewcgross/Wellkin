@@ -8,7 +8,7 @@ import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, providedCheckIns } from "../../seed.ts";
+import { measurementList, providedCheckIns } from "../../seed.ts";
 import { EditCheckInPage, NewCheckInPage, OpenCheckIn } from "./check-in-page.tsx";
 
 const API = "/api/capabilities";
@@ -66,7 +66,7 @@ function api() {
       return ok(value);
     };
   return [
-    http.post(`${BIOMETRICS}/listMeasures`, () => ok(measureList())),
+    http.post(`${BIOMETRICS}/listMeasurements`, () => ok(measurementList())),
     http.post(`${BIOMETRICS}/listCheckIns`, () => ok({ items: provided })),
     http.post(`${API}/core/prefs/get`, () => ok(metric)),
     http.post(`${BIOMETRICS}/createCheckIn`, recordAs("create", weekly)),

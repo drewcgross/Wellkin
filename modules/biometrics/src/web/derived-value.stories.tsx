@@ -8,7 +8,7 @@ import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { derivedPointsOf, derivedValueOf, measureList, readingOf } from "../../seed.ts";
+import { derivedPointsOf, derivedValueOf, measurementList, readingOf } from "../../seed.ts";
 import { DerivedDetail } from "./derived-value.tsx";
 import type { Prefs } from "./biometrics-text.ts";
 import { isDerived } from "./display.ts";
@@ -16,9 +16,9 @@ import { isDerived } from "./display.ts";
 const API = "/api/capabilities";
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
-const measures = measureList().items;
+const measurements = measurementList().items;
 const bmi = (() => {
-  const found = measures.filter(isDerived).find(({ id }) => id === "bmi");
+  const found = measurements.filter(isDerived).find(({ id }) => id === "bmi");
   if (!found) throw new Error("The catalogue has no BMI");
   return found;
 })();
@@ -53,12 +53,12 @@ function Detail({ prefs = metric }: { prefs?: Prefs }) {
   const router = createMemoryRouter(
     [
       {
-        path: "/biometrics/measures/bmi",
-        element: <DerivedDetail measure={bmi} prefs={prefs} measures={measures} />,
+        path: "/biometrics/measurements/bmi",
+        element: <DerivedDetail measurement={bmi} prefs={prefs} measurements={measurements} />,
       },
       { path: "*", Component: Elsewhere },
     ],
-    { initialEntries: ["/biometrics/measures/bmi"] },
+    { initialEntries: ["/biometrics/measurements/bmi"] },
   );
   return (
     <QueryClientProvider
@@ -89,7 +89,7 @@ const inputOf = async (canvas: ReturnType<typeof within>, measurement: string) =
 };
 
 // Every input has a reading: the value, the value of each input it came from, then the change, chart
-// and facts of the range, as for a recorded measure.
+// and facts of the range, as for a recorded measurement.
 export const Available = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api([height, ...weights]));
@@ -125,7 +125,7 @@ export const Unavailable = meta.story({
     // A missing input still leads to its measurement, where its first reading can be recorded.
     await expect(canvas.getByRole("link", { name: "Height" })).toHaveAttribute(
       "href",
-      "/biometrics/measures/height",
+      "/biometrics/measurements/height",
     );
     await expect(canvas.queryByRole("region", { name: "BMI over time" })).toBeNull();
     await expect(canvas.queryByText(/ since /)).toBeNull();
@@ -151,12 +151,12 @@ export const InputsLinkToTheirMeasurement = meta.story({
   },
   play: async ({ canvas }) => {
     const weight = await canvas.findByRole("link", { name: "Weight" });
-    await expect(weight).toHaveAttribute("href", "/biometrics/measures/weight");
+    await expect(weight).toHaveAttribute("href", "/biometrics/measurements/weight");
     await expect(canvas.getByRole("link", { name: "Height" })).toHaveAttribute(
       "href",
-      "/biometrics/measures/height",
+      "/biometrics/measurements/height",
     );
     await userEvent.click(weight);
-    await expect(await canvas.findByText("Opened /biometrics/measures/weight")).toBeVisible();
+    await expect(await canvas.findByText("Opened /biometrics/measurements/weight")).toBeVisible();
   },
 });

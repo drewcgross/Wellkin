@@ -1,19 +1,19 @@
-import type { Measure } from "./display.ts";
+import type { Measurement } from "./display.ts";
 
 /** "Any" leaves that facet unfiltered. */
 export const ANY = "any";
 
-/** A standard measure's category, or `custom`: custom measures have none and are listed apart. */
-export type CatalogueSection = Extract<Measure, { origin: "standard" }>["category"] | "custom";
+/** A standard measurement's category, or `custom`: custom measurements have none and are listed apart. */
+export type CatalogueSection = Extract<Measurement, { origin: "standard" }>["category"] | "custom";
 
-export const sectionOf = (measure: Measure): CatalogueSection =>
-  measure.origin === "standard" ? measure.category : "custom";
+export const sectionOf = (measurement: Measurement): CatalogueSection =>
+  measurement.origin === "standard" ? measurement.category : "custom";
 
-/** What the measure list shows: every facet combines with the others and with the search. */
+/** What the measurement list shows: every facet combines with the others and with the search. */
 export interface CatalogueFilter {
   search: string;
-  category: Extract<Measure, { origin: "standard" }>["category"] | typeof ANY;
-  origin: Measure["origin"] | typeof ANY;
+  category: Extract<Measurement, { origin: "standard" }>["category"] | typeof ANY;
+  origin: Measurement["origin"] | typeof ANY;
   withReadingsOnly: boolean;
   /** A tracking group's id: only its members, in the group's order. */
   group: string;
@@ -41,8 +41,8 @@ const folded = (value: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLocaleLowerCase();
 
-/** A measure's text as the user reads it, which is what search matches. */
-export interface MeasureText {
+/** A measurement's text as the user reads it, which is what search matches. */
+export interface MeasurementText {
   name: string;
   description: string;
 }
@@ -54,40 +54,40 @@ export interface GroupMembers {
 }
 
 /**
- * The measures `filter` keeps, in catalogue order, or in the tracking group's order when it picks one of
+ * The measurements `filter` keeps, in catalogue order, or in the tracking group's order when it picks one of
  * `groups`. Search matches the name or the description.
  */
-export function filterMeasures(
-  measures: readonly Measure[],
+export function filterMeasurements(
+  measurements: readonly Measurement[],
   filter: CatalogueFilter,
-  textOf: (measure: Measure) => MeasureText,
+  textOf: (measurement: Measurement) => MeasurementText,
   groups: readonly GroupMembers[] = [],
-): Measure[] {
+): Measurement[] {
   const words = folded(filter.search).split(/\s+/).filter(Boolean);
   const group = groups.find(({ id }) => id === filter.group);
   const candidates = group
-    ? group.members.flatMap((member) => measures.filter(({ id }) => id === member))
-    : measures;
-  return candidates.filter((measure) => {
-    if (filter.category !== ANY && sectionOf(measure) !== filter.category) return false;
-    if (filter.origin !== ANY && measure.origin !== filter.origin) return false;
-    if (filter.withReadingsOnly && !measure.hasReadings) return false;
+    ? group.members.flatMap((member) => measurements.filter(({ id }) => id === member))
+    : measurements;
+  return candidates.filter((measurement) => {
+    if (filter.category !== ANY && sectionOf(measurement) !== filter.category) return false;
+    if (filter.origin !== ANY && measurement.origin !== filter.origin) return false;
+    if (filter.withReadingsOnly && !measurement.hasReadings) return false;
     if (words.length === 0) return true;
-    const { name, description } = textOf(measure);
+    const { name, description } = textOf(measurement);
     const haystack = folded(`${name} ${description}`);
     return words.every((word) => haystack.includes(word));
   });
 }
 
 /**
- * Measures grouped by category, custom measures together, tracking groups in order of each one's first
- * measure (custom measures are listed last).
+ * Measurements grouped by category, custom measurements together, tracking groups in order of each one's first
+ * measurement (custom measurements are listed last).
  */
-export function byCategory(measures: readonly Measure[]) {
-  const sections = new Map<CatalogueSection, Measure[]>();
-  for (const measure of measures) {
-    const section = sectionOf(measure);
-    sections.set(section, [...(sections.get(section) ?? []), measure]);
+export function byCategory(measurements: readonly Measurement[]) {
+  const sections = new Map<CatalogueSection, Measurement[]>();
+  for (const measurement of measurements) {
+    const section = sectionOf(measurement);
+    sections.set(section, [...(sections.get(section) ?? []), measurement]);
   }
   return [...sections].map(([category, items]) => ({ category, items }));
 }

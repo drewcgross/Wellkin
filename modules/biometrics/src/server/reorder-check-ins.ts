@@ -1,12 +1,12 @@
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import { MAX_CHECK_INS } from "../limits.ts";
 import { CHECK_IN, checkInFrom, checkInOutput, liveCheckIns, storeProvided } from "./check-in.ts";
-import { reorder } from "./measure-set.ts";
+import { reorder } from "./measurement-set.ts";
 
 /** `modules.biometrics.reorderCheckIns`, over the catalogue as configured for this deployment. */
-export function reorderCheckIns(measures: readonly ConfiguredMeasure[]) {
+export function reorderCheckIns(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.reorderCheckIns",
     kind: "command",
@@ -20,9 +20,9 @@ export function reorderCheckIns(measures: readonly ConfiguredMeasure[]) {
     }),
     output: z.object({ items: z.array(checkInOutput) }),
     async handler(ctx, { ids }) {
-      await storeProvided(ctx, measures);
-      await reorder(ctx, CHECK_IN, ids, await liveCheckIns(ctx, measures));
-      return { items: (await liveCheckIns(ctx, measures)).map(checkInFrom) };
+      await storeProvided(ctx, measurements);
+      await reorder(ctx, CHECK_IN, ids, await liveCheckIns(ctx, measurements));
+      return { items: (await liveCheckIns(ctx, measurements)).map(checkInFrom) };
     },
   });
 }

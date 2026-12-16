@@ -1,7 +1,7 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import { definitionRule, storedValue } from "./definitions.ts";
 import { readingFrom, readingOutput } from "./reading.ts";
 import {
@@ -17,23 +17,23 @@ const input = z.strictObject({
   id: readingId,
   value: z.strictObject({ value: z.number(), unit: z.string() }).meta({
     description:
-      "In any unit of the measure's dimension, or a scale's unit for a scale; stored converted.",
+      "In any unit of the measurement's dimension, or a scale's unit for a scale; stored converted.",
   }),
   expectedVersion,
 });
 
 /** `modules.biometrics.editReading`, over the catalogue as configured for this deployment. */
-export function editReading(measures: readonly ConfiguredMeasure[]) {
+export function editReading(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.editReading",
     kind: "command",
     description:
-      "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale or a count (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
+      "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measurement and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measurement's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale or a count (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
     input,
     output: readingOutput,
     async handler(ctx, { id, value, expectedVersion: expected }) {
-      const found = await findOwnReading(ctx, id, measures);
-      const { reading: row, definition, measure } = found;
+      const found = await findOwnReading(ctx, id, measurements);
+      const { reading: row, definition, measurement } = found;
       assertVersion(row, expected);
       const stored = storedValue(definition, value, ["value"]);
       if ("issue" in stored) {
@@ -48,7 +48,7 @@ export function editReading(measures: readonly ConfiguredMeasure[]) {
       const unchanged = canonical === row.value;
       const rule = unchanged
         ? undefined
-        : valueViolation(canonical, definitionRule(definition, measure.rule));
+        : valueViolation(canonical, definitionRule(definition, measurement.rule));
       if (rule) {
         throw new CapabilityError(ErrorCode.RuleViolation, "The reading breaks a rule", {
           violations: [{ field: "value", rule }],

@@ -17,7 +17,7 @@ async function logWeight(userId: string, note: string | null = null) {
       id: ctx.ids.next(),
       takenAt: "2026-03-01T07:15:00.000Z",
       note,
-      readings: [{ id, measure: "weight", value: { value: 82.4, unit: "kg" } }],
+      readings: [{ id, measurement: "weight", value: { value: 82.4, unit: "kg" } }],
     },
     ctx.as.user(userId),
   );
@@ -36,7 +36,7 @@ describe("modules.biometrics.getReading", () => {
       ok: true,
       value: {
         id,
-        measure: "weight",
+        measurement: "weight",
         definition: expect.any(String),
         recording: { id: expect.any(String), version: 1 },
         value: { value: 82.4, unit: "kg" },

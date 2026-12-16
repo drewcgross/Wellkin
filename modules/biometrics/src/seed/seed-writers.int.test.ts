@@ -4,7 +4,7 @@ import { z } from "zod";
 import { biometricsServer } from "../../server.ts";
 import {
   writeSeedCheckIns,
-  writeSeedMeasures,
+  writeSeedMeasurements,
   writeSeedTrackingGroups,
 } from "../../seed-server.ts";
 
@@ -26,13 +26,13 @@ const named = (count: number, name: string) =>
 describe("seed writers for what a user makes", () => {
   test("store what the module then lists as the user's own", async () => {
     const user = await ctx.createUser();
-    const measureId = ctx.ids.next();
+    const measurementId = ctx.ids.next();
 
     await ctx.seed(async (tx) => {
-      await writeSeedMeasures(
+      await writeSeedMeasurements(
         tx,
         user.id,
-        [{ id: measureId, name: " Shoulder reach ", description: "", dimension: "length" }],
+        [{ id: measurementId, name: " Shoulder reach ", description: "", dimension: "length" }],
         ctx.clock.now(),
         ctx.ids,
       );
@@ -50,8 +50,8 @@ describe("seed writers for what a user makes", () => {
       );
     });
 
-    expect(await listed("modules.biometrics.listMeasures", user.id)).toContainEqual(
-      expect.objectContaining({ id: measureId, name: "Shoulder reach", canonicalUnit: "cm" }),
+    expect(await listed("modules.biometrics.listMeasurements", user.id)).toContainEqual(
+      expect.objectContaining({ id: measurementId, name: "Shoulder reach", canonicalUnit: "cm" }),
     );
     expect((await listed("modules.biometrics.listCheckIns", user.id)).at(-1)).toMatchObject({
       name: "After a run",
@@ -64,15 +64,15 @@ describe("seed writers for what a user makes", () => {
 
   test("refuse to take a user past a limit, storing nothing", async () => {
     const user = await ctx.createUser();
-    const measures = Array.from({ length: 101 }, (_, index) => ({
+    const measurements = Array.from({ length: 101 }, (_, index) => ({
       id: ctx.ids.next(),
-      name: `Measure ${index}`,
+      name: `Measurement ${index}`,
       description: "",
       dimension: "length" as const,
     }));
 
     await expect(
-      ctx.seed((tx) => writeSeedMeasures(tx, user.id, measures, ctx.clock.now(), ctx.ids)),
+      ctx.seed((tx) => writeSeedMeasurements(tx, user.id, measurements, ctx.clock.now(), ctx.ids)),
     ).rejects.toThrow(/past 100/);
     // Three provided check-ins plus 48 is one too many.
     await expect(
@@ -89,7 +89,7 @@ describe("seed writers for what a user makes", () => {
 
     await expect(
       ctx.seed((tx) =>
-        writeSeedMeasures(
+        writeSeedMeasurements(
           tx,
           user.id,
           [{ id: ctx.ids.next(), name: "  ", description: "", dimension: "length" }],

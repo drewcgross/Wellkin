@@ -3,15 +3,15 @@ import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import { type DescriptorOf, ErrorCode } from "@wellkin/core";
 import { errorToastText, toast } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
-import type { Measure } from "./display.ts";
+import type { Measurement } from "./display.ts";
 import { limitReached } from "./limit-reached.ts";
 
-/** The members `measures` still holds, in order, as measure ids: the rest the user cannot use. */
+/** The members `measurements` still holds, in order, as measurement ids: the rest the user cannot use. */
 export const knownMembers = (
   members: readonly string[],
-  measures: readonly Measure[],
-): Measure["id"][] =>
-  members.flatMap((member) => measures.filter(({ id }) => id === member).map(({ id }) => id));
+  measurements: readonly Measurement[],
+): Measurement["id"][] =>
+  members.flatMap((member) => measurements.filter(({ id }) => id === member).map(({ id }) => id));
 
 /** The check-ins or the tracking groups: the list a command refreshes, and what says it is full. */
 export interface SetCommands {

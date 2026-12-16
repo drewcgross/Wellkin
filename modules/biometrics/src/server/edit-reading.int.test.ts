@@ -24,7 +24,7 @@ function recordWeight(userId: string, value = 82.4, dispatcher = ctx.dispatcher,
         id: ids.next(),
         takenAt: TAKEN_AT,
         note: "Fasted",
-        readings: [{ id, measure: "weight", value: { value, unit: "kg" } }],
+        readings: [{ id, measurement: "weight", value: { value, unit: "kg" } }],
       },
       { principal: { kind: "user", id: userId }, subject: { kind: "user", userId } },
     )
@@ -145,7 +145,7 @@ describe("modules.biometrics.editReading", () => {
     ["a unit of another dimension", { value: { value: 80, unit: "cm" } }, ["value", "unit"]],
     ["a time, which is its recording's", { value: kg(83), takenAt: TAKEN_AT }, []],
     ["a note, which is its recording's", { value: kg(83), note: "x" }, []],
-    ["a change of measure", { value: kg(83), measure: "waist" }, []],
+    ["a change of measurement", { value: kg(83), measurement: "waist" }, []],
   ])("rejects %s as invalid_input", async (_, overrides, path) => {
     const user = await ctx.createUser();
     const id = await recordWeight(user.id);

@@ -1,63 +1,65 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
-import type { ConfiguredMeasure } from "../catalogue.ts";
-import { derivedMeasureOf, isRecordable } from "../derived.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
+import { derivedMeasurementOf, isRecordable } from "../derived.ts";
 import { currentDefinitions } from "./definitions.ts";
-import { usableMeasures } from "./measures.ts";
+import { usableMeasurements } from "./measurements.ts";
 import { MemberRule } from "./rules.ts";
 
-// Which measures a check-in or tracking group may hold. The one place that answers it for
-// anything that only names measures, so it grows with what a measure can be.
+// Which measurements a check-in or tracking group may hold. The one place that answers it for
+// anything that only names measurements, so it grows with what a measurement can be.
 
 /**
- * Which of `measureIds` the user can record: measures they can see (standard ones and their own
- * custom ones) that are recordable (never a derived measure: `isRecordable`) and have a current
+ * Which of `measurementIds` the user can record: measurements they can see (standard ones and their own
+ * custom ones) that are recordable (never a derived measurement: `isRecordable`) and have a current
  * definition. A check-in's members.
  */
-async function recordableMeasures(
+async function recordableMeasurements(
   ctx: CapabilityContext<"user">,
-  catalogue: readonly ConfiguredMeasure[],
-  measureIds: readonly string[],
+  catalogue: readonly ConfiguredMeasurement[],
+  measurementIds: readonly string[],
 ): Promise<Set<string>> {
-  const known = [...(await usableMeasures(ctx, catalogue, measureIds.filter(isRecordable))).keys()];
+  const known = [
+    ...(await usableMeasurements(ctx, catalogue, measurementIds.filter(isRecordable))).keys(),
+  ];
   const definitions = await currentDefinitions(ctx, known);
   return new Set(known.filter((id) => definitions.has(id)));
 }
 
-const isDerived = (id: string) => derivedMeasureOf(id) !== undefined;
+const isDerived = (id: string) => derivedMeasurementOf(id) !== undefined;
 
 /**
- * Which of `measureIds` the user can see: the measures `listMeasures` lists to them, the
- * configured and their own custom ones (`usableMeasures`) and the derived ones. A tracking
+ * Which of `measurementIds` the user can see: the measurements `listMeasurements` lists to them, the
+ * configured and their own custom ones (`usableMeasurements`) and the derived ones. A tracking
  * group's members.
  */
-async function visibleMeasures(
+async function visibleMeasurements(
   ctx: CapabilityContext<"user">,
-  catalogue: readonly ConfiguredMeasure[],
-  measureIds: readonly string[],
+  catalogue: readonly ConfiguredMeasurement[],
+  measurementIds: readonly string[],
 ): Promise<Set<string>> {
-  const usable = await usableMeasures(
+  const usable = await usableMeasurements(
     ctx,
     catalogue,
-    measureIds.filter((id) => !isDerived(id)),
+    measurementIds.filter((id) => !isDerived(id)),
   );
-  return new Set([...usable.keys(), ...measureIds.filter(isDerived)]);
+  return new Set([...usable.keys(), ...measurementIds.filter(isDerived)]);
 }
 
 /**
  * Fails with rule_violation `rule` on `members.<index>`, in member order, for each member the set
- * may not hold: one the user cannot record (`not_recordable`) or cannot see (`unknown_measure`).
+ * may not hold: one the user cannot record (`not_recordable`) or cannot see (`unknown_measurement`).
  */
 export async function assertMembers(
   ctx: CapabilityContext<"user">,
-  catalogue: readonly ConfiguredMeasure[],
+  catalogue: readonly ConfiguredMeasurement[],
   members: readonly string[],
   rule: MemberRule,
 ): Promise<void> {
   const allowed =
     rule === MemberRule.NotRecordable
-      ? await recordableMeasures(ctx, catalogue, members)
-      : await visibleMeasures(ctx, catalogue, members);
+      ? await recordableMeasurements(ctx, catalogue, members)
+      : await visibleMeasurements(ctx, catalogue, members);
   const violations = members.flatMap((member, index) =>
     allowed.has(member) ? [] : [{ field: `members.${index}`, rule }],
   );

@@ -3,7 +3,7 @@ import { Button, FormField, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle, Plus } from "lucide-react";
 import { useRef, useState } from "react";
 import { WhenField } from "./when-field.tsx";
-import type { Measure, RecordedMeasure } from "./display.ts";
+import type { Measurement, RecordedMeasurement } from "./display.ts";
 import { type Recording, useRecordReadings } from "./record-mutation.ts";
 import { type Draft, emptyDraft, READINGS_FIELD } from "./recording-draft.ts";
 import { SheetReadings } from "./sheet-readings.tsx";
@@ -15,9 +15,9 @@ export interface SheetSetup {
   title: string;
   /** A line under the heading, inviting the user to record what they have. */
   description?: string;
-  /** The measures the form starts with, in order. */
-  initial: readonly Measure["id"][];
-  /** Whether the user can add and remove measures, or the form's are fixed. */
+  /** The measurements the form starts with, in order. */
+  initial: readonly Measurement["id"][];
+  /** Whether the user can add and remove measurements, or the form's are fixed. */
   changeable: boolean;
   /**
    * Whether the foot counts the readings entered and says blank ones aren't recorded; with one
@@ -28,8 +28,8 @@ export interface SheetSetup {
 
 export interface RecordingSheetFormProps {
   setup: SheetSetup;
-  /** The recordable measures. */
-  measures: readonly RecordedMeasure[];
+  /** The recordable measurements. */
+  measurements: readonly RecordedMeasurement[];
   prefs: Prefs;
   /** Called once the server confirms. */
   onRecorded: (recording: Recording) => void;
@@ -45,7 +45,7 @@ export interface RecordingSheetFormProps {
  */
 export function RecordingSheetForm({
   setup,
-  measures,
+  measurements,
   prefs,
   onRecorded,
   onCancel,
@@ -59,7 +59,7 @@ export function RecordingSheetForm({
   const [noteShown, setNoteShown] = useState(false);
   const focusNote = useRef(false);
   const { errors, saving, submit, changed } = useRecordReadings({
-    measures,
+    measurements,
     prefs,
     onRecorded,
   });
@@ -81,7 +81,7 @@ export function RecordingSheetForm({
     >
       <fieldset disabled={saving} className="flex flex-col gap-6">
         <SheetReadings
-          measures={measures}
+          measurements={measurements}
           prefs={prefs}
           readings={draft.readings}
           changeable={setup.changeable}

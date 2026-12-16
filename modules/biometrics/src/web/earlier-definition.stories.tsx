@@ -9,7 +9,7 @@ import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
-import { RecordedSummary } from "./measure-summary.tsx";
+import { RecordedSummary } from "./measurement-summary.tsx";
 import { ReadingsTable } from "./readings-table.tsx";
 
 // A custom scale whose bounds changed from 0–5 to 0–10 (spec #51, ADR 0007): the chart shows only
@@ -42,8 +42,8 @@ function Detail() {
         <ClockProvider clock={clock}>
           <TextProvider render={renderText}>
             <div className="flex flex-col gap-6">
-              <RecordedSummary measure={SHOULDER} prefs={prefs} />
-              <ReadingsTable measure={SHOULDER} prefs={prefs} />
+              <RecordedSummary measurement={SHOULDER} prefs={prefs} />
+              <ReadingsTable measurement={SHOULDER} prefs={prefs} />
             </div>
           </TextProvider>
         </ClockProvider>
@@ -62,7 +62,7 @@ const meta = preview.meta({
       http.post("/api/capabilities/modules/biometrics/listReadings", () =>
         ok(readingPage(...newestFirst)),
       ),
-      // Only readings under the current definition are the measure's values.
+      // Only readings under the current definition are the measurement's values.
       http.post("/api/capabilities/modules/biometrics/metricValues", () =>
         ok(metricPointsOf(...current)),
       ),

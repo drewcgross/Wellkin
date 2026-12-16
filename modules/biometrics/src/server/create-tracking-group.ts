@@ -6,9 +6,9 @@ import {
 } from "@wellkin/core/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import { MAX_TRACKING_GROUPS, TOO_MANY } from "../limits.ts";
-import { type CreatedSet, holdsCreated, nextPosition } from "./measure-set.ts";
+import { type CreatedSet, holdsCreated, nextPosition } from "./measurement-set.ts";
 import { assertMembers } from "./members.ts";
 import { replayOrConflict } from "./replay.ts";
 import { MemberRule } from "./rules.ts";
@@ -24,11 +24,11 @@ import {
 } from "./tracking-group.ts";
 
 /** `modules.biometrics.createTrackingGroup`, over the catalogue as configured for this deployment. */
-export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
+export function createTrackingGroup(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.createTrackingGroup",
     kind: "command",
-    description: `Create a tracking group for the user: a name, an optional description and the measurements in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome \`replayed\`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation \`${MemberRule.UnknownMeasure}\` on \`members.<index>\` for a measurement the user cannot see, and \`${TOO_MANY}\` on \`id\` when the user already has ${MAX_TRACKING_GROUPS} tracking groups.`,
+    description: `Create a tracking group for the user: a name, an optional description and the measurements in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome \`replayed\`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation \`${MemberRule.UnknownMeasurement}\` on \`members.<index>\` for a measurement the user cannot see, and \`${TOO_MANY}\` on \`id\` when the user already has ${MAX_TRACKING_GROUPS} tracking groups.`,
     input: z.strictObject({
       id: z.uuidv7().meta({ description: "A UUIDv7 the client makes for the new tracking group." }),
       name: trackingGroupName,
@@ -40,7 +40,7 @@ export function createTrackingGroup(measures: readonly ConfiguredMeasure[]) {
       const [existing] = await ctx.db.select().from(trackingGroup).where(eq(trackingGroup.id, id));
       if (existing) return replayed(ctx, existing, { name, description, members });
 
-      await assertMembers(ctx, measures, members, MemberRule.UnknownMeasure);
+      await assertMembers(ctx, measurements, members, MemberRule.UnknownMeasurement);
       const position = await nextPosition(ctx, TRACKING_GROUP, MAX_TRACKING_GROUPS);
       const now = ctx.clock.now();
       const [inserted] = await ctx.db

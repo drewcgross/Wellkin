@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { Outlet } from "react-router";
 import {
   CHECK_INS_PATH,
-  MEASURES_PATH,
+  MEASUREMENTS_PATH,
   OVERVIEW_PATH,
   RECORDINGS_PATH,
   TRACKING_GROUPS_PATH,
@@ -20,7 +20,7 @@ const tab = (to: string, label: BiometricsText, options: Partial<ModuleTab> = {}
 
 const TABS: readonly ModuleTab[] = [
   tab(OVERVIEW_PATH, { key: "modules.biometrics.tabs.overview" }, { end: true }),
-  tab(MEASURES_PATH, { key: "modules.biometrics.tabs.measures" }),
+  tab(MEASUREMENTS_PATH, { key: "modules.biometrics.tabs.measurements" }),
   tab(RECORDINGS_PATH, { key: "modules.biometrics.tabs.history" }),
   tab(CHECK_INS_PATH, { key: "modules.biometrics.tabs.groups" }, { also: [TRACKING_GROUPS_PATH] }),
 ];

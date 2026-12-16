@@ -5,14 +5,14 @@ import type { Capabilities } from "@wellkin/client";
 import {
   type BiometricsConfig,
   catalogueUnit,
-  configuredMeasures,
-  describeMeasure,
+  configuredMeasurements,
+  describeMeasurement,
   isScale,
-  MEASURES,
-  type MeasureId,
+  MEASUREMENTS,
+  type MeasurementId,
   metricIdOf,
 } from "./src/catalogue.ts";
-import { type CustomAssessment, describeCustomMeasure } from "./src/custom-measure.ts";
+import { type CustomAssessment, describeCustomMeasurement } from "./src/custom-measurement.ts";
 import { normalizeScale } from "./src/custom-scale.ts";
 import { type CustomDimension, customQuantity } from "./src/custom-quantity.ts";
 import {
@@ -22,17 +22,17 @@ import {
 } from "./src/provided-check-ins.ts";
 import { valueRuleOf } from "./src/server/rules.ts";
 import {
-  DERIVED_MEASURES,
-  type DerivedMeasureId,
-  derivedMeasureOf,
+  DERIVED_MEASUREMENTS,
+  type DerivedMeasurementId,
+  derivedMeasurementOf,
   derivedSeries,
   derivedInputsAt,
   derivedValueAt,
-  describeDerivedMeasure,
+  describeDerivedMeasurement,
   RECORDED,
 } from "./src/derived.ts";
 
-type MeasureList = Capabilities["modules.biometrics.listMeasures"]["output"];
+type MeasurementList = Capabilities["modules.biometrics.listMeasurements"]["output"];
 type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
 type Recording = Capabilities["modules.biometrics.recordReadings"]["output"];
 type ReadingPage = Capabilities["modules.biometrics.listReadings"]["output"];
@@ -43,25 +43,25 @@ type TrackingGroup =
   Capabilities["modules.biometrics.listTrackingGroups"]["output"]["items"][number];
 
 /**
- * What `listMeasures` returns for a deployment with `config`, to a user who has readings of
+ * What `listMeasurements` returns for a deployment with `config`, to a user who has readings of
  * `withReadings` only.
  */
-export function measureList(
+export function measurementList(
   config: BiometricsConfig = {},
   withReadings: readonly string[] = [],
-): MeasureList {
+): MeasurementList {
   return {
     items: [
-      ...configuredMeasures(config).map((entry) => ({
-        ...describeMeasure(
+      ...configuredMeasurements(config).map((entry) => ({
+        ...describeMeasurement(
           entry,
           { hasReadings: withReadings.includes(entry.id), hasEarlierReadings: false },
           fixtureDefinitionId(entry.id),
         ),
         ...RECORDED,
       })),
-      ...DERIVED_MEASURES.map((entry) =>
-        describeDerivedMeasure(
+      ...DERIVED_MEASUREMENTS.map((entry) =>
+        describeDerivedMeasurement(
           entry,
           entry.inputs.every((input) => withReadings.includes(input)),
         ),
@@ -71,26 +71,26 @@ export function measureList(
 }
 
 /**
- * A custom measure as `listMeasures` returns it: the user's own `name` measured in `dimension`,
+ * A custom measurement as `listMeasurements` returns it: the user's own `name` measured in `dimension`,
  * at version 1 unless `overrides` say otherwise.
  */
-export function customMeasureOf(
+export function customMeasurementOf(
   name: string,
   dimension: CustomDimension,
   overrides: CustomOverrides = {},
-): MeasureList["items"][number] {
+): MeasurementList["items"][number] {
   return customOf(name, { quantity: customQuantity(dimension), scale: null }, overrides);
 }
 
 /**
- * A custom scale as `listMeasures` returns it: the user's own `name` rated from `scale.min` to
+ * A custom scale as `listMeasurements` returns it: the user's own `name` rated from `scale.min` to
  * `scale.max`, at version 1 unless `overrides` say otherwise.
  */
 export function customScaleOf(
   name: string,
   scale: { min: number; max: number; lowLabel?: string | null; highLabel?: string | null },
   overrides: CustomOverrides = {},
-): MeasureList["items"][number] {
+): MeasurementList["items"][number] {
   return customOf(name, { quantity: null, scale: normalizeScale(scale) }, overrides);
 }
 
@@ -107,7 +107,7 @@ const CUSTOM_FIXTURE_ID = "019ca8bb-b5c0-7000-8000-00000000c057";
 
 function customOf(name: string, assessment: CustomAssessment, overrides: CustomOverrides) {
   const id = overrides.id ?? CUSTOM_FIXTURE_ID;
-  return describeCustomMeasure(
+  return describeCustomMeasurement(
     {
       id,
       name,
@@ -128,7 +128,7 @@ function customOf(name: string, assessment: CustomAssessment, overrides: CustomO
  * scale's with no dimension, its unit `scale:<min>-<max>` and its bounds as limits.
  */
 export function seedMetrics(config: BiometricsConfig = {}) {
-  return configuredMeasures(config).map((entry) => ({
+  return configuredMeasurements(config).map((entry) => ({
     id: metricIdOf(entry.id),
     dimension: isScale(entry) ? null : entry.dimension,
     canonicalUnit: catalogueUnit(entry),
@@ -139,23 +139,23 @@ export function seedMetrics(config: BiometricsConfig = {}) {
 let fixtureCount = 0;
 
 /**
- * A reading as `listReadings` returns it, alone in its recording: `value` is in the measure's
+ * A reading as `listReadings` returns it, alone in its recording: `value` is in the measurement's
  * canonical unit, and the id (shared by its recording) is a valid, distinct UUIDv7.
  */
 export function readingOf(
-  measure: MeasureId,
+  measurement: MeasurementId,
   value: number,
   takenAt: string,
-  overrides: Partial<Omit<Reading, "measure" | "definition" | "value" | "takenAt">> = {},
+  overrides: Partial<Omit<Reading, "measurement" | "definition" | "value" | "takenAt">> = {},
 ): Reading {
   fixtureCount += 1;
-  const entry = MEASURES.find(({ id }) => id === measure);
+  const entry = MEASUREMENTS.find(({ id }) => id === measurement);
   const canonicalUnit = entry ? catalogueUnit(entry) : "";
   const id = `019ca8bb-b5c0-7000-8000-${fixtureCount.toString(16).padStart(12, "0")}`;
   return {
     id,
-    measure,
-    definition: fixtureDefinitionId(measure),
+    measurement,
+    definition: fixtureDefinitionId(measurement),
     recording: { id: overrides.id ?? id, version: 1 },
     value: { value, unit: canonicalUnit },
     takenAt,
@@ -168,26 +168,26 @@ export function readingOf(
 }
 
 /**
- * A reading of `measure` (any, custom ones included) as `listReadings` returns it, alone in its
+ * A reading of `measurement` (any, custom ones included) as `listReadings` returns it, alone in its
  * recording: under its current definition, or under `earlier`, a definition since replaced, with
  * that definition's unit.
  */
 export function readingUnder(
-  measure: { id: string; definition: string | null; canonicalUnit: string },
+  measurement: { id: string; definition: string | null; canonicalUnit: string },
   value: number,
   takenAt: string,
   earlier?: { definition: string; unit: string },
 ): Reading {
-  const definition = earlier?.definition ?? measure.definition;
-  if (definition === null) throw new Error(`${measure.id} is derived: it has no readings`);
+  const definition = earlier?.definition ?? measurement.definition;
+  if (definition === null) throw new Error(`${measurement.id} is derived: it has no readings`);
   fixtureCount += 1;
   const id = `019ca8bb-b5c0-7000-8000-${fixtureCount.toString(16).padStart(12, "0")}`;
   return {
     id,
-    measure: measure.id,
+    measurement: measurement.id,
     definition,
     recording: { id, version: 1 },
-    value: { value, unit: earlier?.unit ?? measure.canonicalUnit },
+    value: { value, unit: earlier?.unit ?? measurement.canonicalUnit },
     takenAt,
     note: null,
     version: 1,
@@ -250,7 +250,7 @@ export function metricPointsOf(...readings: Reading[]): MetricPoints {
  */
 export function checkInOf(
   name: string,
-  members: readonly MeasureId[],
+  members: readonly MeasurementId[],
   description: string | null = null,
 ): CheckIn {
   fixtureCount += 1;
@@ -283,26 +283,29 @@ export function providedCheckIns(): CheckIn[] {
   });
 }
 
-const inputsOf = (measure: DerivedMeasureId, readings: readonly Reading[]) => {
-  const entry = derivedMeasureOf(measure);
-  if (!entry) throw new Error(`No derived measure ${measure}`);
+const inputsOf = (measurement: DerivedMeasurementId, readings: readonly Reading[]) => {
+  const entry = derivedMeasurementOf(measurement);
+  if (!entry) throw new Error(`No derived measurement ${measurement}`);
   const byInput = new Map(
     entry.inputs.map((input) => [
       input,
       readings
-        .filter((reading) => reading.measure === input)
+        .filter((reading) => reading.measurement === input)
         .map(({ id, takenAt, value }) => ({ id, takenAt: new Date(takenAt), value: value.value })),
     ]),
   );
   return { entry, byInput };
 };
 
-/** What `getDerivedValue` returns for `measure` from the user's input `readings`. */
-export function derivedValueOf(measure: DerivedMeasureId, ...readings: Reading[]): DerivedValue {
-  const { entry, byInput } = inputsOf(measure, readings);
+/** What `getDerivedValue` returns for `measurement` from the user's input `readings`. */
+export function derivedValueOf(
+  measurement: DerivedMeasurementId,
+  ...readings: Reading[]
+): DerivedValue {
+  const { entry, byInput } = inputsOf(measurement, readings);
   const value = derivedValueAt(entry, byInput);
   return {
-    measure,
+    measurement,
     value: value ? { value: value.value, unit: entry.canonicalUnit } : null,
     takenAt: value?.takenAt.toISOString() ?? null,
     inputs: derivedInputsAt(entry, byInput).map((input) => ({
@@ -312,9 +315,12 @@ export function derivedValueOf(measure: DerivedMeasureId, ...readings: Reading[]
   };
 }
 
-/** What `metricValues` returns for `measure`'s metric from the user's input `readings`. */
-export function derivedPointsOf(measure: DerivedMeasureId, ...readings: Reading[]): MetricPoints {
-  const { entry, byInput } = inputsOf(measure, readings);
+/** What `metricValues` returns for `measurement`'s metric from the user's input `readings`. */
+export function derivedPointsOf(
+  measurement: DerivedMeasurementId,
+  ...readings: Reading[]
+): MetricPoints {
+  const { entry, byInput } = inputsOf(measurement, readings);
   return derivedSeries(entry, byInput).map(({ takenAt, value }) => ({
     takenAt: takenAt.toISOString(),
     value: { value, unit: entry.canonicalUnit },

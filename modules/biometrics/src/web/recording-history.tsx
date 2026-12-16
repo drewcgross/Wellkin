@@ -4,7 +4,7 @@ import { formatTime } from "@wellkin/core";
 import { Button, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, Pencil } from "lucide-react";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
-import type { Measure } from "./display.ts";
+import type { Measurement } from "./display.ts";
 import { recordingDays } from "./recording-days.ts";
 import { RecordingEditor } from "./recording-editor.tsx";
 import { RecordingRow } from "./recording-row.tsx";
@@ -17,7 +17,7 @@ import {
 } from "./biometrics-text.ts";
 
 interface RecordingHistoryProps {
-  measures: readonly Measure[];
+  measurements: readonly Measurement[];
   prefs: Prefs;
 }
 
@@ -25,12 +25,15 @@ interface RecordingHistoryProps {
  * The user's recordings, newest collected first, grouped under the day each was collected, each
  * with its readings, time and note, with "Show earlier recordings" paging older ones in. Correct opens a recording's form in place, one at a time.
  */
-export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
+export function RecordingHistory({ measurements, prefs }: RecordingHistoryProps) {
   const text = useText();
   const say = useBiometricsText();
   const titleId = useId();
   const recordings = useInfiniteQuery(recordingsQuery(useClient()));
-  const byId = useMemo(() => new Map(measures.map((measure) => [measure.id, measure])), [measures]);
+  const byId = useMemo(
+    () => new Map(measurements.map((measurement) => [measurement.id, measurement])),
+    [measurements],
+  );
   const items = recordings.data?.pages.flatMap((page) => page.items) ?? [];
   const failed = recordings.isError && !recordings.isFetching;
   // Closing an editor returns focus to its recording's Correct; a removed recording, to the heading.
@@ -61,7 +64,7 @@ export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
                 <div className="p-2">
                   <RecordingEditor
                     recording={recording}
-                    measures={byId}
+                    measurements={byId}
                     prefs={prefs}
                     onClose={() => {
                       setCorrecting(null);
@@ -76,7 +79,7 @@ export function RecordingHistory({ measures, prefs }: RecordingHistoryProps) {
               ) : (
                 <RecordingSummary
                   recording={recording}
-                  measures={byId}
+                  measurements={byId}
                   prefs={prefs}
                   correctRef={focusOn === recording.id ? focusOnMount : undefined}
                   onCorrect={() => setCorrecting(recording.id)}
@@ -142,7 +145,7 @@ function RecordingDay({ when, prefs, children }: RecordingDayProps) {
 
 interface RecordingSummaryProps {
   recording: Recording;
-  measures: ReadonlyMap<string, Measure>;
+  measurements: ReadonlyMap<string, Measurement>;
   prefs: Prefs;
   correctRef: ((element: HTMLButtonElement | null) => void) | undefined;
   onCorrect: () => void;
@@ -151,7 +154,7 @@ interface RecordingSummaryProps {
 /** One recording as listed under its day: its readings, its time and Correct, then its note. */
 function RecordingSummary({
   recording,
-  measures,
+  measurements,
   prefs,
   correctRef,
   onCorrect,
@@ -174,7 +177,7 @@ function RecordingSummary({
       </span>
       <RecordingRow
         recording={recording}
-        measures={measures}
+        measurements={measurements}
         prefs={prefs}
         when={<span aria-hidden>{formatTime(takenAt, prefs.timeZone)}</span>}
         action={

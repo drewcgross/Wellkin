@@ -3,8 +3,8 @@ import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
-import type { Measure } from "./display.ts";
-import { MeasureMembers } from "./measure-members.tsx";
+import type { Measurement } from "./display.ts";
+import { MeasurementMembers } from "./measurement-members.tsx";
 import { knownMembers } from "./set-command.ts";
 import { type TrackingGroup, useTrackingGroupCommand } from "./tracking-groups-query.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
@@ -14,13 +14,13 @@ type CreateInput = { id: string; name: string; description: string; members: str
 export interface TrackingGroupEditorProps {
   /** The tracking group to edit; a new one is created without it. */
   group?: TrackingGroup | undefined;
-  /** The measures the user can make members: every measure they can see. */
-  measures: readonly Measure[];
+  /** The measurements the user can make members: every measurement they can see. */
+  measurements: readonly Measurement[];
   onSaved: (group: TrackingGroup) => void;
 }
 
 /** Creates a tracking group or changes one's name, description and members. */
-export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupEditorProps) {
+export function TrackingGroupEditor({ group, measurements, onSaved }: TrackingGroupEditorProps) {
   const text = useText();
   const say = useBiometricsText();
   const clock = useClock();
@@ -28,8 +28,8 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
   const [name, setName] = useState(group?.name ?? "");
   const [description, setDescription] = useState(group?.description ?? "");
   // Members the user can no longer see are left out: saving keeps only those listed.
-  const [members, setMembers] = useState<Measure["id"][]>(() =>
-    group ? knownMembers(group.members, measures) : [],
+  const [members, setMembers] = useState<Measurement["id"][]>(() =>
+    group ? knownMembers(group.members, measurements) : [],
   );
   const [nameError, setNameError] = useState<BiometricsText | undefined>();
   // The create sent without a confirmed outcome: sending again resends it, id included, until
@@ -119,9 +119,9 @@ export function TrackingGroupEditor({ group, measures, onSaved }: TrackingGroupE
           }
           onChange={(event) => change(() => setDescription(event.target.value))}
         />
-        <MeasureMembers
+        <MeasurementMembers
           of="group"
-          measures={measures}
+          measurements={measurements}
           members={members}
           onChange={(next) => change(() => setMembers(next))}
         />

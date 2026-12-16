@@ -2,24 +2,24 @@
 // and web manifests. English is the source of truth and, through `as const`, the key type.
 import { catalogueMessages } from "./src/catalogue-messages.ts";
 import { checkInsTabMessages } from "./src/check-ins-tab-messages.ts";
-import { measureCardMessages } from "./src/measure-card-messages.ts";
-import { measureDetailMessages } from "./src/measure-detail-messages.ts";
-import { measureMessages } from "./src/measure-messages.ts";
+import { measurementCardMessages } from "./src/measurement-card-messages.ts";
+import { measurementDetailMessages } from "./src/measurement-detail-messages.ts";
+import { measurementMessages } from "./src/measurement-messages.ts";
 import { readingsTableMessages } from "./src/readings-table-messages.ts";
 import { sheetMessages } from "./src/sheet-messages.ts";
 
 export const biometricsMessages = {
-  ...measureMessages,
+  ...measurementMessages,
   ...catalogueMessages,
   ...sheetMessages,
-  ...measureDetailMessages,
+  ...measurementDetailMessages,
   ...checkInsTabMessages,
-  ...measureCardMessages,
+  ...measurementCardMessages,
   ...readingsTableMessages,
   "modules.biometrics.name": "Biometrics",
-  "modules.biometrics.measures": "Measurements",
+  "modules.biometrics.measurements": "Measurements",
   "modules.biometrics.tabs.overview": "Overview",
-  "modules.biometrics.tabs.measures": "Measurements",
+  "modules.biometrics.tabs.measurements": "Measurements",
   "modules.biometrics.tabs.history": "History",
   "modules.biometrics.tabs.groups": "Groups",
   "modules.biometrics.overview.checkInTitle": "A moment to check in",
@@ -37,16 +37,16 @@ export const biometricsMessages = {
   "modules.biometrics.overview.recordFirst": "Record a reading",
   // A custom measurement's name or description: the user's own text, shown as typed.
   "modules.biometrics.userText": "{text}",
-  "modules.biometrics.measure.energy": "Energy",
-  "modules.biometrics.measure.energy.description": "How much energy you feel you have.",
-  "modules.biometrics.measure.fatigue": "Fatigue",
-  "modules.biometrics.measure.fatigue.description": "How tired you feel.",
-  "modules.biometrics.measure.soreness": "Soreness",
-  "modules.biometrics.measure.soreness.description": "How sore your muscles feel.",
-  "modules.biometrics.measure.pain": "Pain",
-  "modules.biometrics.measure.pain.description": "How much pain you feel.",
-  "modules.biometrics.measure.perceived-stress": "Perceived stress",
-  "modules.biometrics.measure.perceived-stress.description": "How stressed you feel.",
+  "modules.biometrics.measurement.energy": "Energy",
+  "modules.biometrics.measurement.energy.description": "How much energy you feel you have.",
+  "modules.biometrics.measurement.fatigue": "Fatigue",
+  "modules.biometrics.measurement.fatigue.description": "How tired you feel.",
+  "modules.biometrics.measurement.soreness": "Soreness",
+  "modules.biometrics.measurement.soreness.description": "How sore your muscles feel.",
+  "modules.biometrics.measurement.pain": "Pain",
+  "modules.biometrics.measurement.pain.description": "How much pain you feel.",
+  "modules.biometrics.measurement.perceived-stress": "Perceived stress",
+  "modules.biometrics.measurement.perceived-stress.description": "How stressed you feel.",
   "modules.biometrics.scale.none": "None",
   "modules.biometrics.scale.veryHigh": "Very high",
   "modules.biometrics.scale.worstImaginable": "Worst imaginable",
@@ -54,14 +54,14 @@ export const biometricsMessages = {
   // A value on a scale, or a change in one: shown with a slash, read aloud in words.
   "modules.biometrics.scale.value": "{value} / {max}",
   "modules.biometrics.scale.valueSpoken": "{value} out of {max}",
-  "modules.biometrics.measure.bmi": "BMI",
-  "modules.biometrics.measure.bmi.description":
+  "modules.biometrics.measurement.bmi": "BMI",
+  "modules.biometrics.measurement.bmi.description":
     "Body mass index: your weight in kilograms divided by the square of your height in metres.",
-  "modules.biometrics.measure.waist-to-height": "Waist-to-height ratio",
-  "modules.biometrics.measure.waist-to-height.description":
+  "modules.biometrics.measurement.waist-to-height": "Waist-to-height ratio",
+  "modules.biometrics.measurement.waist-to-height.description":
     "Your waist circumference divided by your height.",
-  "modules.biometrics.measure.waist-to-hip": "Waist-to-hip ratio",
-  "modules.biometrics.measure.waist-to-hip.description":
+  "modules.biometrics.measurement.waist-to-hip": "Waist-to-hip ratio",
+  "modules.biometrics.measurement.waist-to-hip.description":
     "Your waist circumference divided by your hip circumference.",
   "modules.biometrics.category.general": "General",
   "modules.biometrics.category.body-circumference": "Body circumference",
@@ -103,8 +103,8 @@ export const biometricsMessages = {
   "modules.biometrics.trackingGroups.noMembers": "No measurements yet",
   "modules.biometrics.trackingGroups.membersHint": "In the order you want to review them.",
   "modules.biometrics.trackingGroups.membersOf": "Measurements in {name}",
-  "modules.biometrics.trackingGroups.moveMemberUp": "Move {measure} up",
-  "modules.biometrics.trackingGroups.moveMemberDown": "Move {measure} down",
+  "modules.biometrics.trackingGroups.moveMemberUp": "Move {measurement} up",
+  "modules.biometrics.trackingGroups.moveMemberDown": "Move {measurement} down",
   "modules.biometrics.trackingGroups.save": "Save tracking group",
   "modules.biometrics.trackingGroups.saved": "Tracking group saved",
   "modules.biometrics.trackingGroups.tooMany":
@@ -153,9 +153,9 @@ export const biometricsMessages = {
   "modules.biometrics.recordings.remove": "Remove reading",
   "modules.biometrics.recordings.removeTitle": "Remove this reading?",
   "modules.biometrics.recordings.removeDescription":
-    "{measure} {value} leaves this recording. This can't be undone.",
+    "{measurement} {value} leaves this recording. This can't be undone.",
   "modules.biometrics.recordings.removeLastDescription":
-    "{measure} {value} is this recording's only reading, so the recording goes too. This can't be undone.",
+    "{measurement} {value} is this recording's only reading, so the recording goes too. This can't be undone.",
   "modules.biometrics.recordings.removeConfirm": "Remove",
   "modules.biometrics.recordings.removed": "Reading removed",
   "modules.biometrics.recordings.recordingRemoved": "Recording removed",
@@ -171,60 +171,62 @@ export const biometricsMessages = {
   "modules.biometrics.record": "Record",
   "modules.biometrics.recording.title": "New recording",
   "modules.biometrics.recording.add": "Add",
-  "modules.biometrics.recording.remove": "Remove {measure}",
+  "modules.biometrics.recording.remove": "Remove {measurement}",
   "modules.biometrics.recording.enterValue": "Enter at least one value.",
-  "modules.biometrics.customMeasure.new": "New measurement",
-  "modules.biometrics.customMeasure.newTitle": "New measurement",
-  "modules.biometrics.customMeasure.intro":
+  "modules.biometrics.customMeasurement.new": "New measurement",
+  "modules.biometrics.customMeasurement.newTitle": "New measurement",
+  "modules.biometrics.customMeasurement.intro":
     "Track something the standard measurements don't cover. Only you can see the measurements you make.",
-  "modules.biometrics.customMeasure.edit": "Edit measurement",
-  "modules.biometrics.customMeasure.editTitle": "Edit measurement",
-  "modules.biometrics.customMeasure.name": "Name",
-  "modules.biometrics.customMeasure.description": "Description (optional)",
-  "modules.biometrics.customMeasure.descriptionHint": "What it tracks and why it matters to you.",
-  "modules.biometrics.customMeasure.dimension": "Measured as",
-  "modules.biometrics.customMeasure.dimensionHint":
+  "modules.biometrics.customMeasurement.edit": "Edit measurement",
+  "modules.biometrics.customMeasurement.editTitle": "Edit measurement",
+  "modules.biometrics.customMeasurement.name": "Name",
+  "modules.biometrics.customMeasurement.description": "Description (optional)",
+  "modules.biometrics.customMeasurement.descriptionHint":
+    "What it tracks and why it matters to you.",
+  "modules.biometrics.customMeasurement.dimension": "Measured as",
+  "modules.biometrics.customMeasurement.dimensionHint":
     "This can't be changed later. To track it another way, make a new measurement.",
-  "modules.biometrics.customMeasure.dimensionFixed":
+  "modules.biometrics.customMeasurement.dimensionFixed":
     "Measured as {dimension}. This can't be changed.",
-  "modules.biometrics.customMeasure.dimension.mass": "Mass (kg or lb)",
-  "modules.biometrics.customMeasure.dimension.length": "Length (cm or in)",
-  "modules.biometrics.customMeasure.dimension.percent": "Percentage",
-  "modules.biometrics.customMeasure.dimension.heart-rate": "Heart rate (bpm)",
-  "modules.biometrics.customMeasure.dimension.pressure": "Pressure (mmHg)",
-  "modules.biometrics.customMeasure.dimension.time": "Time (ms)",
-  "modules.biometrics.customMeasure.dimension.respiratory-rate": "Breathing rate (breaths/min)",
-  "modules.biometrics.customMeasure.dimension.temperature": "Temperature (°C or °F)",
-  "modules.biometrics.customMeasure.dimension.count": "Count (a number of things)",
-  "modules.biometrics.customMeasure.dimension.scale": "Scale (a whole-number rating)",
-  "modules.biometrics.customMeasure.scale": "Scale",
-  "modules.biometrics.customMeasure.scaleFixed":
+  "modules.biometrics.customMeasurement.dimension.mass": "Mass (kg or lb)",
+  "modules.biometrics.customMeasurement.dimension.length": "Length (cm or in)",
+  "modules.biometrics.customMeasurement.dimension.percent": "Percentage",
+  "modules.biometrics.customMeasurement.dimension.heart-rate": "Heart rate (bpm)",
+  "modules.biometrics.customMeasurement.dimension.pressure": "Pressure (mmHg)",
+  "modules.biometrics.customMeasurement.dimension.time": "Time (ms)",
+  "modules.biometrics.customMeasurement.dimension.respiratory-rate": "Breathing rate (breaths/min)",
+  "modules.biometrics.customMeasurement.dimension.temperature": "Temperature (°C or °F)",
+  "modules.biometrics.customMeasurement.dimension.count": "Count (a number of things)",
+  "modules.biometrics.customMeasurement.dimension.scale": "Scale (a whole-number rating)",
+  "modules.biometrics.customMeasurement.scale": "Scale",
+  "modules.biometrics.customMeasurement.scaleFixed":
     "Rated on a scale. It can't become a quantity; to track it another way, make a new measurement.",
-  "modules.biometrics.customMeasure.scaleMin": "Lowest value",
-  "modules.biometrics.customMeasure.scaleMax": "Highest value",
-  "modules.biometrics.customMeasure.lowLabel": "Lowest means (optional)",
-  "modules.biometrics.customMeasure.highLabel": "Highest means (optional)",
-  "modules.biometrics.customMeasure.labelHint": 'For example, "None" or "Worst imaginable".',
-  "modules.biometrics.customMeasure.boundsHint":
+  "modules.biometrics.customMeasurement.scaleMin": "Lowest value",
+  "modules.biometrics.customMeasurement.scaleMax": "Highest value",
+  "modules.biometrics.customMeasurement.lowLabel": "Lowest means (optional)",
+  "modules.biometrics.customMeasurement.highLabel": "Highest means (optional)",
+  "modules.biometrics.customMeasurement.labelHint": 'For example, "None" or "Worst imaginable".',
+  "modules.biometrics.customMeasurement.boundsHint":
     "Changing the range starts a new definition. Readings you've already recorded keep the scale they were rated on and aren't charted with new ones.",
-  "modules.biometrics.customMeasure.enterWholeNumber": "Enter a whole number.",
-  "modules.biometrics.customMeasure.maxNotAboveMin": "Make the highest value more than the lowest.",
-  "modules.biometrics.customMeasure.labelTooLong": "Keep the label to 40 characters or fewer.",
-  "modules.biometrics.customMeasure.goalWarning":
+  "modules.biometrics.customMeasurement.enterWholeNumber": "Enter a whole number.",
+  "modules.biometrics.customMeasurement.maxNotAboveMin":
+    "Make the highest value more than the lowest.",
+  "modules.biometrics.customMeasurement.labelTooLong": "Keep the label to 40 characters or fewer.",
+  "modules.biometrics.customMeasurement.goalWarning":
     "{count, plural, one {A goal uses} other {# goals use}} this measurement. Once the range changes, {count, plural, one {it becomes} other {they become}} unavailable, because {count, plural, one {its target is} other {their targets are}} on the old scale.",
-  "modules.biometrics.customMeasure.goalWarningTitle": "Change the range?",
-  "modules.biometrics.customMeasure.changeRange": "Change range",
-  "modules.biometrics.customMeasure.create": "Create measurement",
-  "modules.biometrics.customMeasure.created": "Measurement created",
-  "modules.biometrics.customMeasure.tooMany":
+  "modules.biometrics.customMeasurement.goalWarningTitle": "Change the range?",
+  "modules.biometrics.customMeasurement.changeRange": "Change range",
+  "modules.biometrics.customMeasurement.create": "Create measurement",
+  "modules.biometrics.customMeasurement.created": "Measurement created",
+  "modules.biometrics.customMeasurement.tooMany":
     "You've reached the limit of {limit} custom measurements. Delete one to add another.",
-  "modules.biometrics.customMeasure.save": "Save changes",
-  "modules.biometrics.customMeasure.saved": "Measurement updated",
-  "modules.biometrics.customMeasure.nameRequired": "Enter a name.",
-  "modules.biometrics.customMeasure.nameTooLong": "Keep the name to 80 characters or fewer.",
-  "modules.biometrics.customMeasure.descriptionTooLong":
+  "modules.biometrics.customMeasurement.save": "Save changes",
+  "modules.biometrics.customMeasurement.saved": "Measurement updated",
+  "modules.biometrics.customMeasurement.nameRequired": "Enter a name.",
+  "modules.biometrics.customMeasurement.nameTooLong": "Keep the name to 80 characters or fewer.",
+  "modules.biometrics.customMeasurement.descriptionTooLong":
     "Keep the description to 500 characters or fewer.",
-  "modules.biometrics.customMeasure.notFound": "There's no such measurement of yours.",
+  "modules.biometrics.customMeasurement.notFound": "There's no such measurement of yours.",
   "modules.biometrics.checkIn.daily": "Daily check-in",
   "modules.biometrics.checkIn.weekly": "Weekly check-in",
   "modules.biometrics.checkIn.recovery": "Recovery check-in",
@@ -253,8 +255,8 @@ export const biometricsMessages = {
   "modules.biometrics.checkIns.membersOf": "Measurements in {name}",
   "modules.biometrics.checkIns.membersHint": "Shown in this order when you check in.",
   "modules.biometrics.checkIns.noMembers": "No measurements yet",
-  "modules.biometrics.checkIns.moveMemberUp": "Move {measure} up",
-  "modules.biometrics.checkIns.moveMemberDown": "Move {measure} down",
+  "modules.biometrics.checkIns.moveMemberUp": "Move {measurement} up",
+  "modules.biometrics.checkIns.moveMemberDown": "Move {measurement} down",
   "modules.biometrics.checkIns.save": "Save check-in",
   "modules.biometrics.checkIns.saved": "Check-in saved",
   "modules.biometrics.checkIns.tooMany":

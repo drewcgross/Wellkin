@@ -23,8 +23,8 @@ async function recordBoth(userId: string, takenAt = TAKEN_AT) {
       takenAt,
       note: "Fasted",
       readings: [
-        { id: ctx.ids.next(), measure: "weight", value: { value: 82.4, unit: "kg" } },
-        { id: ctx.ids.next(), measure: "waist", value: { value: 90, unit: "cm" } },
+        { id: ctx.ids.next(), measurement: "weight", value: { value: 82.4, unit: "kg" } },
+        { id: ctx.ids.next(), measurement: "waist", value: { value: 90, unit: "cm" } },
       ],
     },
     ctx.as.user(userId),
@@ -33,10 +33,10 @@ async function recordBoth(userId: string, takenAt = TAKEN_AT) {
   return id;
 }
 
-async function readingsOf(userId: string, measure: string, limit?: number) {
+async function readingsOf(userId: string, measurement: string, limit?: number) {
   const result = await ctx.dispatcher.invoke(
     LIST_READINGS,
-    { measure, limit },
+    { measurement, limit },
     ctx.as.user(userId),
   );
   if (!result.ok) throw new Error(`listReadings failed: ${result.error.code}`);

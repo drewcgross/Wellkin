@@ -4,7 +4,7 @@ import { type To, useLocation } from "react-router";
 // parameter on that page's URL rather than a route of its own: closing it leaves the user where
 // they were, and a link or bookmark with the parameter opens it again.
 
-/** `?record=` opens the sheet empty; `?record=<measure>` opens it with that measure. */
+/** `?record=` opens the sheet empty; `?record=<measurement>` opens it with that measurement. */
 const RECORD_PARAM = "record";
 /** `?checkIn=<check-in>` opens the sheet to perform that check-in. */
 const CHECK_IN_PARAM = "checkIn";
@@ -12,13 +12,14 @@ const CHECK_IN_PARAM = "checkIn";
 /** What the sheet was opened for. */
 export type SheetRequest =
   | { mode: "empty" }
-  | { mode: "measure"; measure: string }
+  | { mode: "measurement"; measurement: string }
   | { mode: "checkIn"; checkIn: string };
 
 /** The sheet the URL asks for, or `null` when it asks for none. */
 export function sheetRequestOf(params: URLSearchParams): SheetRequest | null {
   const value = params.get(RECORD_PARAM);
-  if (value !== null) return value === "" ? { mode: "empty" } : { mode: "measure", measure: value };
+  if (value !== null)
+    return value === "" ? { mode: "empty" } : { mode: "measurement", measurement: value };
   const checkIn = params.get(CHECK_IN_PARAM);
   return checkIn ? { mode: "checkIn", checkIn } : null;
 }
@@ -27,7 +28,7 @@ export function sheetRequestOf(params: URLSearchParams): SheetRequest | null {
 export function withSheet(search: string, request: SheetRequest): string {
   const params = new URLSearchParams(withoutSheet(search));
   if (request.mode === "checkIn") params.set(CHECK_IN_PARAM, request.checkIn);
-  else params.set(RECORD_PARAM, request.mode === "measure" ? request.measure : "");
+  else params.set(RECORD_PARAM, request.mode === "measurement" ? request.measurement : "");
   return `?${params.toString()}`;
 }
 
