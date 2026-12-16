@@ -45,12 +45,12 @@ async function redefineWaist() {
   const id = ctx.ids.next();
   await asSystem(async (tx) => {
     await tx.execute(sql`
-      UPDATE mod_biometrics.measure_definition SET current = false, version = version + 1
-      WHERE measure_id = 'waist' AND current
+      UPDATE mod_biometrics.measurement_definition SET current = false, version = version + 1
+      WHERE measurement_id = 'waist' AND current
     `);
     await tx.execute(sql`
-      INSERT INTO mod_biometrics.measure_definition
-        (id, measure_id, value_type, canonical_unit, current, created_at, updated_at)
+      INSERT INTO mod_biometrics.measurement_definition
+        (id, measurement_id, value_type, canonical_unit, current, created_at, updated_at)
       VALUES (${id}, 'waist', 'quantity', 'cm', true, ${ctx.clock.now()}, ${ctx.clock.now()})
     `);
   });

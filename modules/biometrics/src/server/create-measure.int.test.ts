@@ -206,11 +206,17 @@ describe("modules.biometrics.createMeasure", () => {
     // History has no read capability in v1: the history table is its only observable outcome.
     const history = await ctx.db.execute(sql`
       SELECT op, principal_id, snapshot ->> 'name' AS name
-      FROM mod_biometrics.measure_history WHERE entity_id = ${input.id}
+      FROM mod_biometrics.measurement_history WHERE entity_id = ${input.id}
     `);
     expect(history.rows).toEqual([
       { op: "insert", principal_id: user.id, name: "Left shoulder discomfort" },
     ]);
+    const definitionHistory = await ctx.db.execute(sql`
+      SELECT op, principal_id, snapshot ->> 'canonical_unit' AS unit
+      FROM mod_biometrics.measurement_definition_history
+      WHERE snapshot ->> 'measurement_id' = ${input.id}
+    `);
+    expect(definitionHistory.rows).toEqual([{ op: "insert", principal_id: user.id, unit: "cm" }]);
   });
 
   test("denies an agent principal, even for the user", async () => {

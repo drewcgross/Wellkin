@@ -302,18 +302,18 @@ describe("seedPersonas", () => {
 
   test("Imperial far-TZ entered its readings in pounds, inches and °F", async () => {
     const { rows } = await ctx.db.execute(
-      `SELECT DISTINCT measure_id, entered_unit FROM mod_biometrics.reading
-        WHERE user_id = '${personaUserId(PersonaKey.ImperialFarTz)}' ORDER BY measure_id`,
+      `SELECT DISTINCT measurement_id, entered_unit FROM mod_biometrics.reading
+        WHERE user_id = '${personaUserId(PersonaKey.ImperialFarTz)}' ORDER BY measurement_id`,
     );
 
     expect(rows).toEqual([
-      { measure_id: "body-fat", entered_unit: "percent" },
-      { measure_id: "body-temperature", entered_unit: "fahrenheit" },
-      { measure_id: "chest", entered_unit: "in" },
-      { measure_id: "height", entered_unit: "in" },
-      { measure_id: "hips", entered_unit: "in" },
-      { measure_id: "waist", entered_unit: "in" },
-      { measure_id: "weight", entered_unit: "lb" },
+      { measurement_id: "body-fat", entered_unit: "percent" },
+      { measurement_id: "body-temperature", entered_unit: "fahrenheit" },
+      { measurement_id: "chest", entered_unit: "in" },
+      { measurement_id: "height", entered_unit: "in" },
+      { measurement_id: "hips", entered_unit: "in" },
+      { measurement_id: "waist", entered_unit: "in" },
+      { measurement_id: "weight", entered_unit: "lb" },
     ]);
   });
 
@@ -392,9 +392,9 @@ describe("seedPersonas", () => {
       recordings: (await db.execute("SELECT * FROM mod_biometrics.recording ORDER BY id")).rows,
       readings: (
         await db.execute(
-          `SELECT r.*, NULL AS definition_id, d.measure_id AS definition_measure
+          `SELECT r.*, NULL AS definition_id, d.measurement_id AS definition_measure
              FROM mod_biometrics.reading r
-             JOIN mod_biometrics.measure_definition d ON d.id = r.definition_id ORDER BY r.id`,
+             JOIN mod_biometrics.measurement_definition d ON d.id = r.definition_id ORDER BY r.id`,
         )
       ).rows,
       history: (

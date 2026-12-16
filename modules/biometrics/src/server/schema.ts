@@ -26,7 +26,7 @@ export const biometricsSchema = pgSchema("mod_biometrics");
  * lives in its definitions, not here. Custom measures' history is kept by core's trigger.
  */
 export const measure = biometricsSchema.table(
-  "measure",
+  "measurement",
   {
     id: text("id").primaryKey(),
     // A FK to core's user, for integrity only, is added in the migration.
@@ -39,9 +39,9 @@ export const measure = biometricsSchema.table(
   },
   (table) => [
     // Serves "the user's custom measures".
-    index("measure_owner_idx").on(table.ownerId).where(sql`${table.ownerId} IS NOT NULL`),
+    index("measurement_owner_idx").on(table.ownerId).where(sql`${table.ownerId} IS NOT NULL`),
     check(
-      "measure_origin_check",
+      "measurement_origin_check",
       sql`(${table.ownerId} IS NULL AND ${table.name} IS NULL AND ${table.description} IS NULL AND ${table.createdAt} IS NULL AND ${table.updatedAt} IS NULL) OR (${table.ownerId} IS NOT NULL AND ${table.name} IS NOT NULL AND ${table.description} IS NOT NULL AND ${table.createdAt} IS NOT NULL AND ${table.updatedAt} IS NOT NULL)`,
     ),
   ],
@@ -58,10 +58,10 @@ export type ValueType = (typeof ValueType)[keyof typeof ValueType];
  * so a new definition never reinterprets them. History is kept by core's trigger.
  */
 export const measureDefinition = biometricsSchema.table(
-  "measure_definition",
+  "measurement_definition",
   {
     id: uuid("id").primaryKey(),
-    measureId: text("measure_id")
+    measureId: text("measurement_id")
       .notNull()
       .references(() => measure.id),
     valueType: text("value_type").$type<ValueType>().notNull(),
@@ -78,12 +78,12 @@ export const measureDefinition = biometricsSchema.table(
   },
   (table) => [
     // The target of a reading's (definition, measure) FK, so a reading's measure is its definition's.
-    unique("measure_definition_id_measure_unique").on(table.id, table.measureId),
-    uniqueIndex("measure_definition_current_idx")
+    unique("measurement_definition_id_measurement_unique").on(table.id, table.measureId),
+    uniqueIndex("measurement_definition_current_idx")
       .on(table.measureId)
       .where(sql`${table.current} AND ${table.deletedAt} IS NULL`),
     check(
-      "measure_definition_value_type_check",
+      "measurement_definition_value_type_check",
       sql`(${table.valueType} = 'quantity' AND ${table.canonicalUnit} IS NOT NULL AND ${table.scaleMin} IS NULL AND ${table.scaleMax} IS NULL AND ${table.lowLabel} IS NULL AND ${table.highLabel} IS NULL) OR (${table.valueType} = 'scale' AND ${table.canonicalUnit} IS NULL AND ${table.scaleMin} < ${table.scaleMax})`,
     ),
   ],
@@ -130,7 +130,7 @@ export const reading = biometricsSchema.table(
     id: uuid("id").primaryKey(),
     userId: uuid("user_id").notNull(),
     recordingId: uuid("recording_id").notNull(),
-    measureId: text("measure_id").notNull(),
+    measureId: text("measurement_id").notNull(),
     definitionId: uuid("definition_id").notNull(),
     value: doublePrecision("value").notNull(),
     enteredValue: doublePrecision("entered_value").notNull(),
@@ -152,7 +152,7 @@ export const reading = biometricsSchema.table(
       foreignColumns: [measureDefinition.id, measureDefinition.measureId],
     }),
     // Serves a measure's readings, joined to their recordings for time order.
-    index("reading_user_measure_idx")
+    index("reading_user_measurement_idx")
       .on(table.userId, table.measureId)
       .where(sql`${table.deletedAt} IS NULL`),
     index("reading_recording_idx").on(table.recordingId),

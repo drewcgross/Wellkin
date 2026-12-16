@@ -84,7 +84,7 @@ describe("recording and reading history", () => {
       ),
     ).rejects.toMatchObject(noPrincipal);
     await expect(
-      ctx.db.execute(sql`UPDATE mod_biometrics.measure_definition SET current = false`),
+      ctx.db.execute(sql`UPDATE mod_biometrics.measurement_definition SET current = false`),
     ).rejects.toMatchObject(noPrincipal);
   });
 });

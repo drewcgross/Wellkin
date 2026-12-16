@@ -93,7 +93,7 @@ describe("modules.biometrics.editMeasure", () => {
 
     // History has no read capability in v1: the history table is its only observable outcome.
     const history = await ctx.db.execute(sql`
-      SELECT op, snapshot ->> 'name' AS name FROM mod_biometrics.measure_history
+      SELECT op, snapshot ->> 'name' AS name FROM mod_biometrics.measurement_history
       WHERE entity_id = ${id} ORDER BY history_id
     `);
     expect(history.rows).toEqual([
