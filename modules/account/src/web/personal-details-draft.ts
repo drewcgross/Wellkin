@@ -1,16 +1,14 @@
 import type { Capabilities } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
 import {
   type FieldErrors,
   fieldErrorsFromIssues,
   type FieldErrorMessages,
 } from "@wellkin/core/web";
-import type { AccountMessages } from "../../messages.ts";
 import { DateOfBirthRule, dateOfBirthViolation } from "../date-of-birth.ts";
 import { personalDetailsInput } from "../personal-details-input.ts";
+import type { PersonalDetails } from "./account-queries.ts";
+import type { AccountText } from "./account-text.ts";
 
-type AccountText = DescriptorOf<AccountMessages>;
-type PersonalDetails = Capabilities["system.account.getPersonalDetails"]["output"];
 export type PersonalDetailsChange = Omit<
   Capabilities["system.account.updatePersonalDetails"]["input"],
   "expectedVersion"

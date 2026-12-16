@@ -9,8 +9,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { accountMessages } from "../../messages.ts";
 import { AvatarChooser } from "./avatar-chooser.tsx";
-import type { Avatar } from "./avatar-draft.ts";
-import { avatarQuery } from "./avatar-queries.ts";
+import { type Avatar, avatarQuery } from "./account-queries.ts";
 
 const API = "/api/capabilities/system/account";
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...accountMessages } });
@@ -153,14 +152,17 @@ const fileInput = (canvas: Canvas) => {
   if (!(input instanceof HTMLInputElement)) throw new Error("No file input");
   return input;
 };
-const previewAvatar = (canvas: Canvas) => canvas.getByRole("img", { name: "Your avatar" });
-/** The picture the preview draws, as a URL; undefined when it draws none. */
-const previewPicture = (canvas: Canvas) =>
-  /^url\("(.*)"\)$/.exec(getComputedStyle(previewAvatar(canvas)).backgroundImage)?.[1];
-const saveButton = (canvas: Canvas) => canvas.getByRole("button", { name: "Save avatar" });
+const shownAvatar = (canvas: Canvas) => canvas.getByRole("img", { name: "Your avatar" });
+/** The picture the avatar draws, as a URL; undefined when it draws none. */
+const shownPicture = (canvas: Canvas) =>
+  /^url\("(.*)"\)$/.exec(getComputedStyle(shownAvatar(canvas)).backgroundImage)?.[1];
 const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
+const savedToast = () =>
+  waitFor(() => expect(within(toastRegion()).getByText("Avatar saved")).toBeVisible());
+const commands = () => api.sent.map(({ command }) => command);
 
-// A new user sees their initials; the picture can't be chosen until there is one.
+// A new user sees their initials; the picture can't be chosen until there is one. Nothing waits
+// to be saved: every change applies at once.
 export const Initials = meta.story({
   beforeEach: opening(INITIALS),
   play: async ({ canvas }) => {
@@ -168,11 +170,12 @@ export const Initials = meta.story({
     await expect(canvas.getByRole("radio", { name: "Use a picture" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Upload a picture" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Remove picture" })).toBeNull();
-    await expect(saveButton(canvas)).toBeDisabled();
+    await expect(canvas.queryByRole("button", { name: "Save avatar" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
   },
 });
 
-// Any image is cropped to its centre and resized to a 256×256 WebP; saving uploads it, which
+// Any image is cropped to its centre and resized to a 256×256 WebP, and uploaded at once, which
 // selects it.
 export const Upload = meta.story({
   beforeEach: opening(INITIALS),
@@ -180,19 +183,20 @@ export const Upload = meta.story({
     await canvas.findByRole("group", { name: "Your avatar" });
     await userEvent.upload(fileInput(canvas), await imageFile(600, 300));
 
-    await waitFor(() => expect(previewPicture(canvas)).toMatch(/^data:image\/webp;base64,/));
+    await savedToast();
+    await expect(commands()).toEqual(["uploadPicture"]);
+    await waitFor(() => expect(shownPicture(canvas)).toMatch(/^data:image\/webp;base64,/));
+    await expect(`data:image/webp;base64,${String(api.sent[0]?.input.image)}`).toBe(
+      shownPicture(canvas),
+    );
     await expect(canvas.getByRole("radio", { name: "Use a picture" })).toBeChecked();
     await expect(canvas.getByRole("button", { name: "Replace picture" })).toBeVisible();
-    const shown = await pictureAt(previewPicture(canvas) ?? "");
+    const shown = await pictureAt(shownPicture(canvas) ?? "");
     await expect(shown).toEqual({ width: 256, height: 256, cornerAlpha: 255 });
 
-    await userEvent.click(saveButton(canvas));
-    await waitFor(() => expect(within(toastRegion()).getByText("Avatar saved")).toBeVisible());
-    await expect(api.sent.map(({ command }) => command)).toEqual(["uploadPicture"]);
-    await expect(`data:image/webp;base64,${String(api.sent[0]?.input.image)}`).toBe(
-      previewPicture(canvas),
-    );
-    await expect(saveButton(canvas)).toBeDisabled();
+    // A second picture replaces the first, as the first upload did.
+    await userEvent.upload(fileInput(canvas), await imageFile(300, 600));
+    await waitFor(() => expect(commands()).toEqual(["uploadPicture", "uploadPicture"]));
   },
 });
 
@@ -209,8 +213,8 @@ export const Unreadable = meta.story({
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "Choose an image file, such as a photo.",
     );
-    await expect(previewPicture(canvas)).toBe(SAVED_PICTURE);
-    await expect(saveButton(canvas)).toBeDisabled();
+    await expect(shownPicture(canvas)).toBe(SAVED_PICTURE);
+    await expect(commands()).toEqual([]);
   },
 });
 
@@ -220,61 +224,53 @@ export const Refused = meta.story({
   play: async ({ canvas }) => {
     await canvas.findByRole("group", { name: "Your avatar" });
     await userEvent.upload(fileInput(canvas), await imageFile(64, 64));
-    await waitFor(() => expect(previewPicture(canvas)).not.toBe(SAVED_PICTURE));
-
-    await userEvent.click(saveButton(canvas));
 
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       "Wellkin couldn't use that picture. Try another one.",
     );
-    await expect(previewPicture(canvas)).toBe(SAVED_PICTURE);
-    await expect(saveButton(canvas)).toBeDisabled();
+    await expect(commands()).toEqual(["uploadPicture"]);
+    await expect(shownPicture(canvas)).toBe(SAVED_PICTURE);
+    await expect(canvas.getByRole("radio", { name: "Use a picture" })).toBeChecked();
   },
 });
 
-// Removing the picture returns the preview to the initials; saving removes it.
+// Removing the picture returns the avatar to the initials at once.
 export const Remove = meta.story({
   beforeEach: opening(PICTURE),
   play: async ({ canvas }) => {
     await canvas.findByRole("group", { name: "Your avatar" });
-    await expect(previewPicture(canvas)).toBe(SAVED_PICTURE);
+    await expect(shownPicture(canvas)).toBe(SAVED_PICTURE);
 
     await userEvent.click(canvas.getByRole("button", { name: "Remove picture" }));
 
-    await expect(previewPicture(canvas)).toBeUndefined();
+    await savedToast();
+    await expect(commands()).toEqual(["removePicture"]);
+    await waitFor(() => expect(shownPicture(canvas)).toBeUndefined());
     await expect(canvas.getByRole("radio", { name: "Use my initials" })).toBeChecked();
     await expect(canvas.getByRole("radio", { name: "Use a picture" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Upload a picture" })).toBeVisible();
-    await userEvent.click(saveButton(canvas));
-    await waitFor(() => expect(within(toastRegion()).getByText("Avatar saved")).toBeVisible());
-    await expect(api.sent.map(({ command }) => command)).toEqual(["removePicture"]);
-    await expect(saveButton(canvas)).toBeDisabled();
   },
 });
 
-// Choosing the initials keeps the picture to choose again; Cancel puts back what is saved, and
-// a second change saves as the first did.
+// Choosing the initials applies at once and keeps the picture to choose again; choosing it again
+// applies as the first choice did.
 export const Choose = meta.story({
   beforeEach: opening(PICTURE),
   play: async ({ canvas }) => {
     const initials = await canvas.findByRole("radio", { name: "Use my initials" });
     const picture = canvas.getByRole("radio", { name: "Use a picture" });
-    const cancel = canvas.getByRole("button", { name: "Cancel" });
 
     await userEvent.click(initials);
-    await expect(previewPicture(canvas)).toBeUndefined();
-    await expect(cancel).toBeEnabled();
-    await userEvent.click(cancel);
-    await expect(picture).toBeChecked();
-    await expect(previewPicture(canvas)).toBe(SAVED_PICTURE);
-    await expect(cancel).toBeDisabled();
+    await savedToast();
+    await waitFor(() => expect(shownPicture(canvas)).toBeUndefined());
+    await expect(initials).toBeChecked();
+    await waitFor(() => expect(picture).toBeEnabled());
+    toast.dismissAll();
 
-    await userEvent.click(initials);
-    await userEvent.click(saveButton(canvas));
-    await waitFor(() => expect(saveButton(canvas)).toBeDisabled());
     await userEvent.click(picture);
-    await userEvent.click(saveButton(canvas));
-    await waitFor(() => expect(saveButton(canvas)).toBeDisabled());
+    await savedToast();
+    await waitFor(() => expect(shownPicture(canvas)).toBe(SAVED_PICTURE));
+    await expect(picture).toBeChecked();
 
     await expect(api.sent).toEqual([
       { command: "chooseAvatar", input: { choice: "initials" } },

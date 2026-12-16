@@ -1,5 +1,3 @@
-import type { DraftPicture } from "./avatar-draft.ts";
-
 /** The side of the square every avatar picture is stored at, in pixels. */
 const SIDE = 256;
 const WEBP = "image/webp";
@@ -50,11 +48,11 @@ function dataUrlOf(blob: Blob): Promise<string> {
 }
 
 /**
- * `file` as an avatar picture: its centre cropped to a square and drawn at 256×256 as WebP, ready
- * to preview and upload. Throws a PrepareError when the browser can't decode the file or can't
+ * `file` as an avatar picture: its centre cropped to a square and drawn at 256×256 as WebP, returned
+ * base64-encoded, ready to upload. Throws a PrepareError when the browser can't decode the file or can't
  * encode WebP.
  */
-export async function preparePicture(file: Blob): Promise<DraftPicture> {
+export async function preparePicture(file: Blob): Promise<string> {
   const image = await decoded(file);
   const side = Math.min(image.naturalWidth, image.naturalHeight);
   const canvas = document.createElement("canvas");
@@ -78,5 +76,5 @@ export async function preparePicture(file: Blob): Promise<DraftPicture> {
   // A browser that can't encode WebP hands back a PNG instead.
   if (blob?.type !== WEBP) throw new PrepareError(PrepareFailure.NoWebp);
   const url = await dataUrlOf(blob);
-  return { url, upload: url.slice(url.indexOf(",") + 1) };
+  return url.slice(url.indexOf(",") + 1);
 }
