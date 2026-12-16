@@ -2,15 +2,15 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { serverModules } from "./modules.ts";
 
-// A custom measure is usable in goals like a standard one, through core's per-user metrics: Goals
+// A custom measurement is usable in goals like a standard one, through core's per-user metrics: Goals
 // knows nothing of Biometrics. Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: serverModules });
 
-async function customMeasureWithReading(userId: string) {
+async function customMeasurementWithReading(userId: string) {
   const as = ctx.as.user(userId);
   const id = ctx.ids.next();
   await ctx.dispatcher.invoke(
-    "modules.biometrics.createMeasure",
+    "modules.biometrics.createMeasurement",
     { id, name: "Glasses of water", description: "", dimension: "count" },
     as,
   );
@@ -19,7 +19,7 @@ async function customMeasureWithReading(userId: string) {
     {
       id: ctx.ids.next(),
       takenAt: "2026-03-01T07:15:00.000Z",
-      readings: [{ id: ctx.ids.next(), measure: id, value: { value: 6, unit: "count" } }],
+      readings: [{ id: ctx.ids.next(), measurement: id, value: { value: 6, unit: "count" } }],
     },
     as,
   );
@@ -34,10 +34,10 @@ const goalOn = (metricId: string) => ({
   target: { value: 8, unit: "count" },
 });
 
-describe("a goal on a custom measure", () => {
-  test("is created for its owner, with progress from the measure's readings", async () => {
+describe("a goal on a custom measurement", () => {
+  test("is created for its owner, with progress from the measurement's readings", async () => {
     const user = await ctx.createUser();
-    const metricId = await customMeasureWithReading(user.id);
+    const metricId = await customMeasurementWithReading(user.id);
 
     const result = await ctx.dispatcher.invoke(
       "modules.goals.createGoal",
@@ -54,7 +54,7 @@ describe("a goal on a custom measure", () => {
   test("cannot be created by another user", async () => {
     const owner = await ctx.createUser();
     const other = await ctx.createUser();
-    const metricId = await customMeasureWithReading(owner.id);
+    const metricId = await customMeasurementWithReading(owner.id);
 
     const result = await ctx.dispatcher.invoke(
       "modules.goals.createGoal",
@@ -73,7 +73,7 @@ describe("a goal on a custom scale", () => {
     const as = ctx.as.user(user.id);
     const id = ctx.ids.next();
     await ctx.dispatcher.invoke(
-      "modules.biometrics.createMeasure",
+      "modules.biometrics.createMeasurement",
       { id, name: "Shoulder discomfort", description: "", scale: { min: 0, max: 5 } },
       as,
     );
@@ -82,7 +82,7 @@ describe("a goal on a custom scale", () => {
       {
         id: ctx.ids.next(),
         takenAt: "2026-03-01T07:15:00.000Z",
-        readings: [{ id: ctx.ids.next(), measure: id, value: { value: 3, unit: "scale:0-5" } }],
+        readings: [{ id: ctx.ids.next(), measurement: id, value: { value: 3, unit: "scale:0-5" } }],
       },
       as,
     );
@@ -99,7 +99,7 @@ describe("a goal on a custom scale", () => {
     );
 
     await ctx.dispatcher.invoke(
-      "modules.biometrics.changeMeasureDefinition",
+      "modules.biometrics.changeMeasurementDefinition",
       { id, expectedVersion: 1, scale: { min: 0, max: 10 } },
       as,
     );

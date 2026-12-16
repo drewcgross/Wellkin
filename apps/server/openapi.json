@@ -78,7 +78,7 @@
         "tags": [
           "core"
         ],
-        "description": "Get the user's preferences: the unit system they see and enter measures in, and their IANA timezone, which sets their day boundaries.",
+        "description": "Get the user's preferences: the unit system they see and enter measurements in, and their IANA timezone, which sets their day boundaries.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -172,7 +172,7 @@
         "tags": [
           "core"
         ],
-        "description": "Change the user's preferences: the unit system they see and enter measures in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version.",
+        "description": "Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -441,7 +441,7 @@
                                   "ratio",
                                   null
                                 ],
-                                "description": "What the values measure; null for a scale metric, whose values are whole numbers within its limits."
+                                "description": "What the values measurement; null for a scale metric, whose values are whole numbers within its limits."
                               },
                               "canonicalUnit": {
                                 "type": "string",
@@ -563,14 +563,14 @@
         }
       }
     },
-    "/api/capabilities/modules/biometrics/listMeasures": {
+    "/api/capabilities/modules/biometrics/listMeasurements": {
       "post": {
-        "operationId": "modules.biometrics.listMeasures",
-        "summary": "modules.biometrics.listMeasures",
+        "operationId": "modules.biometrics.listMeasurements",
+        "summary": "modules.biometrics.listMeasurements",
         "tags": [
           "biometrics"
         ],
-        "description": "List the measures the user can see: the standard measures Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measures Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios), then the user's own custom measures, oldest first. For each: its id, origin, whether the user has any reading of it (for a derived measure: of each of its inputs, so it has a value) and any under an earlier definition, its current definition's id, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measures a derived measure is calculated from. A standard measure has a category and the UI text keys of its name and description; a custom measure has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measure never means it is recommended.",
+        "description": "List the measurements the user can see: the standard measurements Wellkin tracks (body size and composition, cardiovascular, respiratory, body temperature, and subjective ratings such as pain on a 0–10 scale), in catalogue order, grouped by category, then the derived measurements Wellkin calculates from them (BMI, waist-to-height and waist-to-hip ratios), then the user's own custom measurements, oldest first. For each: its id, origin, whether the user has any reading of it (for a derived measurement: of each of its inputs, so it has a value) and any under an earlier definition, its current definition's id, its dimension and canonical unit, its display precision per unit, the plausible range a reading must fall within, the smallest y-axis span a chart of it shows, for a scale its bounds and end labels, whether it can be recorded, and the measurements a derived measurement is calculated from. A standard measurement has a category and the UI text keys of its name and description; a custom measurement has no category, the user's own name and description, and a version. Values are in the canonical unit. Listing a measurement never means it is recommended.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -613,7 +613,7 @@
                                     "enum": [
                                       "standard"
                                     ],
-                                    "description": "A catalogue measure, recorded or derived."
+                                    "description": "A catalogue measurement, recorded or derived."
                                   },
                                   "category": {
                                     "type": "string",
@@ -630,11 +630,11 @@
                                   },
                                   "nameKey": {
                                     "type": "string",
-                                    "description": "UI text catalogue key of the measure's name."
+                                    "description": "UI text catalogue key of the measurement's name."
                                   },
                                   "descriptionKey": {
                                     "type": "string",
-                                    "description": "UI text catalogue key of what the measure is."
+                                    "description": "UI text catalogue key of what the measurement is."
                                   },
                                   "dimension": {
                                     "type": [
@@ -655,7 +655,7 @@
                                       "ratio",
                                       null
                                     ],
-                                    "description": "What the values measure; null for a measure rated on a scale, whose values are whole numbers within its limits."
+                                    "description": "What the values measurement; null for a measurement rated on a scale, whose values are whole numbers within its limits."
                                   },
                                   "scale": {
                                     "type": [
@@ -688,26 +688,26 @@
                                       "lowLabelKey",
                                       "highLabelKey"
                                     ],
-                                    "description": "For a measure rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity."
+                                    "description": "For a measurement rated on a scale: its bounds, inclusive, and the UI text keys of the labels saying what its low and high ends mean; null for a quantity."
                                   },
                                   "id": {
                                     "type": "string",
-                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                                    "description": "Stable measurement id: kebab-case for a standard measurement (`body-fat`), a UUID for a custom one."
                                   },
                                   "hasReadings": {
                                     "type": "boolean",
-                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                                    "description": "Whether the user has a reading of the measurement (deleted ones aside)."
                                   },
                                   "hasEarlierReadings": {
                                     "type": "boolean",
-                                    "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                                    "description": "Whether the user has readings of the measurement under an earlier definition: kept and listed, but left out of its metric values and charts."
                                   },
                                   "definition": {
                                     "type": [
                                       "string",
                                       "null"
                                     ],
-                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
+                                    "description": "The id of the measurement's current definition; a reading under another was assessed under an earlier one. Null for a derived measurement, which is calculated, never recorded."
                                   },
                                   "canonicalUnit": {
                                     "type": "string",
@@ -718,7 +718,7 @@
                                     "additionalProperties": {
                                       "type": "number"
                                     },
-                                    "description": "Display step per unit the measure can be shown in."
+                                    "description": "Display step per unit the measurement can be shown in."
                                   },
                                   "limits": {
                                     "type": "object",
@@ -776,14 +776,14 @@
                                   },
                                   "recordable": {
                                     "type": "boolean",
-                                    "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                                    "description": "False for a derived measurement: Wellkin calculates it, so it can't be recorded."
                                   },
                                   "inputs": {
                                     "type": "array",
                                     "items": {
                                       "type": "string"
                                     },
-                                    "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                                    "description": "The measurements a derived measurement is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measurement."
                                   }
                                 },
                                 "required": [
@@ -813,7 +813,7 @@
                                     "enum": [
                                       "custom"
                                     ],
-                                    "description": "A measure the user made."
+                                    "description": "A measurement the user made."
                                   },
                                   "name": {
                                     "type": "string",
@@ -844,7 +844,7 @@
                                       "count",
                                       null
                                     ],
-                                    "description": "What the values measure; null for a measure rated on a scale."
+                                    "description": "What the values measurement; null for a measurement rated on a scale."
                                   },
                                   "scale": {
                                     "type": [
@@ -877,26 +877,26 @@
                                       "lowLabel",
                                       "highLabel"
                                     ],
-                                    "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
+                                    "description": "For a measurement rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
                                   },
                                   "id": {
                                     "type": "string",
-                                    "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                                    "description": "Stable measurement id: kebab-case for a standard measurement (`body-fat`), a UUID for a custom one."
                                   },
                                   "hasReadings": {
                                     "type": "boolean",
-                                    "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                                    "description": "Whether the user has a reading of the measurement (deleted ones aside)."
                                   },
                                   "hasEarlierReadings": {
                                     "type": "boolean",
-                                    "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                                    "description": "Whether the user has readings of the measurement under an earlier definition: kept and listed, but left out of its metric values and charts."
                                   },
                                   "definition": {
                                     "type": [
                                       "string",
                                       "null"
                                     ],
-                                    "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
+                                    "description": "The id of the measurement's current definition; a reading under another was assessed under an earlier one. Null for a derived measurement, which is calculated, never recorded."
                                   },
                                   "canonicalUnit": {
                                     "type": "string",
@@ -907,7 +907,7 @@
                                     "additionalProperties": {
                                       "type": "number"
                                     },
-                                    "description": "Display step per unit the measure can be shown in."
+                                    "description": "Display step per unit the measurement can be shown in."
                                   },
                                   "limits": {
                                     "type": "object",
@@ -965,14 +965,14 @@
                                   },
                                   "recordable": {
                                     "type": "boolean",
-                                    "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                                    "description": "False for a derived measurement: Wellkin calculates it, so it can't be recorded."
                                   },
                                   "inputs": {
                                     "type": "array",
                                     "items": {
                                       "type": "string"
                                     },
-                                    "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                                    "description": "The measurements a derived measurement is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measurement."
                                   }
                                 },
                                 "required": [
@@ -1038,14 +1038,14 @@
         }
       }
     },
-    "/api/capabilities/modules/biometrics/createMeasure": {
+    "/api/capabilities/modules/biometrics/createMeasurement": {
       "post": {
-        "operationId": "modules.biometrics.createMeasure",
-        "summary": "modules.biometrics.createMeasure",
+        "operationId": "modules.biometrics.createMeasurement",
+        "summary": "modules.biometrics.createMeasurement",
         "tags": [
           "biometrics"
         ],
-        "description": "Create a custom measure (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measures and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is a whole number, never negative); a scale's must be whole numbers within its bounds. Idempotent on its id: a retry with the same input returns the stored measure (outcome `replayed`); different input under the same id fails with conflict, and an id another user's measure has fails with not_found. Fails with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `name` (blank, or over 80 characters trimmed), `description` (over 500 characters trimmed), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed), and with rule_violation `too_many` on `id` when the user already has 100 custom measures.",
+        "description": "Create a custom measurement (e.g. discomfort in the left shoulder) that only the user sees: a name, one description, and how it is assessed: either a quantity of one dimension or a bounded scale of whole numbers with optional end labels. It is listed with the standard measurements and recorded, charted and used in goals like them, as the metric `modules.biometrics.<id>`. A quantity's readings must be finite and within broad sanity bounds for the dimension (a count is a whole number, never negative); a scale's must be whole numbers within its bounds. Idempotent on its id: a retry with the same input returns the stored measurement (outcome `replayed`); different input under the same id fails with conflict, and an id another user's measurement has fails with not_found. Fails with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `name` (blank, or over 80 characters trimmed), `description` (over 500 characters trimmed), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed), and with rule_violation `too_many` on `id` when the user already has 100 custom measurements.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -1057,7 +1057,7 @@
                   "id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "A UUIDv7 the client makes for the new measure. Retrying with the same id and input is safe: it creates the measure once."
+                    "description": "A UUIDv7 the client makes for the new measurement. Retrying with the same id and input is safe: it creates the measurement once."
                   },
                   "name": {
                     "type": "string",
@@ -1080,7 +1080,7 @@
                       "temperature",
                       "count"
                     ],
-                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`."
+                    "description": "For a quantity: what its values measurement; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measurements have those. Send this or `scale`."
                   },
                   "scale": {
                     "type": "object",
@@ -1152,7 +1152,7 @@
                           "enum": [
                             "custom"
                           ],
-                          "description": "A measure the user made."
+                          "description": "A measurement the user made."
                         },
                         "name": {
                           "type": "string",
@@ -1183,7 +1183,7 @@
                             "count",
                             null
                           ],
-                          "description": "What the values measure; null for a measure rated on a scale."
+                          "description": "What the values measurement; null for a measurement rated on a scale."
                         },
                         "scale": {
                           "type": [
@@ -1216,26 +1216,26 @@
                             "lowLabel",
                             "highLabel"
                           ],
-                          "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
+                          "description": "For a measurement rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
                         },
                         "id": {
                           "type": "string",
-                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                          "description": "Stable measurement id: kebab-case for a standard measurement (`body-fat`), a UUID for a custom one."
                         },
                         "hasReadings": {
                           "type": "boolean",
-                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                          "description": "Whether the user has a reading of the measurement (deleted ones aside)."
                         },
                         "hasEarlierReadings": {
                           "type": "boolean",
-                          "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                          "description": "Whether the user has readings of the measurement under an earlier definition: kept and listed, but left out of its metric values and charts."
                         },
                         "definition": {
                           "type": [
                             "string",
                             "null"
                           ],
-                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
+                          "description": "The id of the measurement's current definition; a reading under another was assessed under an earlier one. Null for a derived measurement, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1246,7 +1246,7 @@
                           "additionalProperties": {
                             "type": "number"
                           },
-                          "description": "Display step per unit the measure can be shown in."
+                          "description": "Display step per unit the measurement can be shown in."
                         },
                         "limits": {
                           "type": "object",
@@ -1304,14 +1304,14 @@
                         },
                         "recordable": {
                           "type": "boolean",
-                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                          "description": "False for a derived measurement: Wellkin calculates it, so it can't be recorded."
                         },
                         "inputs": {
                           "type": "array",
                           "items": {
                             "type": "string"
                           },
-                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                          "description": "The measurements a derived measurement is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measurement."
                         }
                       },
                       "required": [
@@ -1369,14 +1369,14 @@
         }
       }
     },
-    "/api/capabilities/modules/biometrics/editMeasure": {
+    "/api/capabilities/modules/biometrics/editMeasurement": {
       "post": {
-        "operationId": "modules.biometrics.editMeasure",
-        "summary": "modules.biometrics.editMeasure",
+        "operationId": "modules.biometrics.editMeasurement",
+        "summary": "modules.biometrics.editMeasurement",
         "tags": [
           "biometrics"
         ],
-        "description": "Rename one of the user's custom measures and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: how a measure is assessed changes only through `changeMeasureDefinition`. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
+        "description": "Rename one of the user's custom measurements and/or change its description. Fields left out keep their value. Its readings, definition and metric are unchanged: how a measurement is assessed changes only through `changeMeasurementDefinition`. Fails with conflict if expectedVersion is not the measurement's current version, with not_found if the user has no such custom measurement (standard measurements cannot be edited), and with rule_violation on `name` (blank, or over 80 characters trimmed) or `description` (over 500 characters trimmed).",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -1387,7 +1387,7 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "description": "The custom measure's id."
+                    "description": "The custom measurement's id."
                   },
                   "name": {
                     "type": "string",
@@ -1400,7 +1400,7 @@
                   "expectedVersion": {
                     "type": "integer",
                     "exclusiveMinimum": 0,
-                    "description": "The measure's `version` as last read; a stale one fails with conflict."
+                    "description": "The measurement's `version` as last read; a stale one fails with conflict."
                   }
                 },
                 "required": [
@@ -1434,7 +1434,7 @@
                           "enum": [
                             "custom"
                           ],
-                          "description": "A measure the user made."
+                          "description": "A measurement the user made."
                         },
                         "name": {
                           "type": "string",
@@ -1465,7 +1465,7 @@
                             "count",
                             null
                           ],
-                          "description": "What the values measure; null for a measure rated on a scale."
+                          "description": "What the values measurement; null for a measurement rated on a scale."
                         },
                         "scale": {
                           "type": [
@@ -1498,26 +1498,26 @@
                             "lowLabel",
                             "highLabel"
                           ],
-                          "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
+                          "description": "For a measurement rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
                         },
                         "id": {
                           "type": "string",
-                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                          "description": "Stable measurement id: kebab-case for a standard measurement (`body-fat`), a UUID for a custom one."
                         },
                         "hasReadings": {
                           "type": "boolean",
-                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                          "description": "Whether the user has a reading of the measurement (deleted ones aside)."
                         },
                         "hasEarlierReadings": {
                           "type": "boolean",
-                          "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                          "description": "Whether the user has readings of the measurement under an earlier definition: kept and listed, but left out of its metric values and charts."
                         },
                         "definition": {
                           "type": [
                             "string",
                             "null"
                           ],
-                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
+                          "description": "The id of the measurement's current definition; a reading under another was assessed under an earlier one. Null for a derived measurement, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1528,7 +1528,7 @@
                           "additionalProperties": {
                             "type": "number"
                           },
-                          "description": "Display step per unit the measure can be shown in."
+                          "description": "Display step per unit the measurement can be shown in."
                         },
                         "limits": {
                           "type": "object",
@@ -1586,14 +1586,14 @@
                         },
                         "recordable": {
                           "type": "boolean",
-                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                          "description": "False for a derived measurement: Wellkin calculates it, so it can't be recorded."
                         },
                         "inputs": {
                           "type": "array",
                           "items": {
                             "type": "string"
                           },
-                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                          "description": "The measurements a derived measurement is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measurement."
                         }
                       },
                       "required": [
@@ -1651,14 +1651,14 @@
         }
       }
     },
-    "/api/capabilities/modules/biometrics/changeMeasureDefinition": {
+    "/api/capabilities/modules/biometrics/changeMeasurementDefinition": {
       "post": {
-        "operationId": "modules.biometrics.changeMeasureDefinition",
-        "summary": "modules.biometrics.changeMeasureDefinition",
+        "operationId": "modules.biometrics.changeMeasurementDefinition",
+        "summary": "modules.biometrics.changeMeasurementDefinition",
         "tags": [
           "biometrics"
         ],
-        "description": "Change how one of the user's custom measures is assessed (ADR 0007). For a scale, send its bounds and end labels as they should be: new bounds make a new current definition, and readings already recorded keep the definition they were rated under, never rescaled; from then on the measure's metric values, charts and goals use only readings under the new one, and a goal set on the old bounds becomes unavailable. New end labels alone reword the current definition in place. A quantity's dimension cannot change, nor can a quantity become a scale or a scale a quantity: make a new measure instead. Sending a quantity's own dimension changes nothing. Every change bumps the measure's version. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be changed), with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `scale` or `dimension` (`value_type_fixed`), `dimension` (`dimension_fixed`), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed).",
+        "description": "Change how one of the user's custom measurements is assessed (ADR 0007). For a scale, send its bounds and end labels as they should be: new bounds make a new current definition, and readings already recorded keep the definition they were rated under, never rescaled; from then on the measurement's metric values, charts and goals use only readings under the new one, and a goal set on the old bounds becomes unavailable. New end labels alone reword the current definition in place. A quantity's dimension cannot change, nor can a quantity become a scale or a scale a quantity: make a new measurement instead. Sending a quantity's own dimension changes nothing. Every change bumps the measurement's version. Fails with conflict if expectedVersion is not the measurement's current version, with not_found if the user has no such custom measurement (standard measurements cannot be changed), with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `scale` or `dimension` (`value_type_fixed`), `dimension` (`dimension_fixed`), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed).",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -1669,7 +1669,7 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "description": "The custom measure's id."
+                    "description": "The custom measurement's id."
                   },
                   "dimension": {
                     "type": "string",
@@ -1684,7 +1684,7 @@
                       "temperature",
                       "count"
                     ],
-                    "description": "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`."
+                    "description": "For a quantity: what its values measurement; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measurements have those. Send this or `scale`."
                   },
                   "scale": {
                     "type": "object",
@@ -1726,7 +1726,7 @@
                   "expectedVersion": {
                     "type": "integer",
                     "exclusiveMinimum": 0,
-                    "description": "The measure's `version` as last read; a stale one fails with conflict."
+                    "description": "The measurement's `version` as last read; a stale one fails with conflict."
                   }
                 },
                 "required": [
@@ -1760,7 +1760,7 @@
                           "enum": [
                             "custom"
                           ],
-                          "description": "A measure the user made."
+                          "description": "A measurement the user made."
                         },
                         "name": {
                           "type": "string",
@@ -1791,7 +1791,7 @@
                             "count",
                             null
                           ],
-                          "description": "What the values measure; null for a measure rated on a scale."
+                          "description": "What the values measurement; null for a measurement rated on a scale."
                         },
                         "scale": {
                           "type": [
@@ -1824,26 +1824,26 @@
                             "lowLabel",
                             "highLabel"
                           ],
-                          "description": "For a measure rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
+                          "description": "For a measurement rated on a scale: its current bounds, inclusive, and the user's own labels for its low and high ends, if any; null for a quantity."
                         },
                         "id": {
                           "type": "string",
-                          "description": "Stable measure id: kebab-case for a standard measure (`body-fat`), a UUID for a custom one."
+                          "description": "Stable measurement id: kebab-case for a standard measurement (`body-fat`), a UUID for a custom one."
                         },
                         "hasReadings": {
                           "type": "boolean",
-                          "description": "Whether the user has a reading of the measure (deleted ones aside)."
+                          "description": "Whether the user has a reading of the measurement (deleted ones aside)."
                         },
                         "hasEarlierReadings": {
                           "type": "boolean",
-                          "description": "Whether the user has readings of the measure under an earlier definition: kept and listed, but left out of its metric values and charts."
+                          "description": "Whether the user has readings of the measurement under an earlier definition: kept and listed, but left out of its metric values and charts."
                         },
                         "definition": {
                           "type": [
                             "string",
                             "null"
                           ],
-                          "description": "The id of the measure's current definition; a reading under another was assessed under an earlier one. Null for a derived measure, which is calculated, never recorded."
+                          "description": "The id of the measurement's current definition; a reading under another was assessed under an earlier one. Null for a derived measurement, which is calculated, never recorded."
                         },
                         "canonicalUnit": {
                           "type": "string",
@@ -1854,7 +1854,7 @@
                           "additionalProperties": {
                             "type": "number"
                           },
-                          "description": "Display step per unit the measure can be shown in."
+                          "description": "Display step per unit the measurement can be shown in."
                         },
                         "limits": {
                           "type": "object",
@@ -1912,14 +1912,14 @@
                         },
                         "recordable": {
                           "type": "boolean",
-                          "description": "False for a derived measure: Wellkin calculates it, so it can't be recorded."
+                          "description": "False for a derived measurement: Wellkin calculates it, so it can't be recorded."
                         },
                         "inputs": {
                           "type": "array",
                           "items": {
                             "type": "string"
                           },
-                          "description": "The measures a derived measure is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measure."
+                          "description": "The measurements a derived measurement is calculated from, e.g. `weight` and `height` for `bmi`; empty for a recorded measurement."
                         }
                       },
                       "required": [
@@ -1984,7 +1984,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Record one or more readings of the user's measures together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measure's dimension. Each value is validated against its measure's current definition and stored under it. Idempotent on the recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measure's plausible range or its scale's bounds (`outside_limits`), a scale or count value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measure` for a measure that does not exist or is another user's.",
+        "description": "Record one or more readings of the user's measurements together as one recording: the instant they were collected, an optional note, and for each reading a value in any unit of its measurement's dimension. Each value is validated against its measurement's current definition and stored under it. Idempotent on the recording id: a retry with the same input returns the stored recording (outcome `replayed`), different input under the same id fails with conflict, as does a reading id already in use. Fails with rule_violation, naming each field (e.g. `readings.0.value`), when a value is outside its measurement's plausible range or its scale's bounds (`outside_limits`), a scale or count value is not a whole number (`not_whole_number`), the time is more than 5 minutes in the future, or the trimmed note is longer than 500 characters. Fails with invalid_input on `readings.<i>.measurement` for a measurement that does not exist or is another user's.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -2020,9 +2020,9 @@
                           "format": "uuid",
                           "description": "A UUIDv7 the client makes for the new reading."
                         },
-                        "measure": {
+                        "measurement": {
                           "type": "string",
-                          "description": "The measure id: a standard one (e.g. `weight`) or one of the user's own."
+                          "description": "The measurement id: a standard one (e.g. `weight`) or one of the user's own."
                         },
                         "value": {
                           "type": "object",
@@ -2039,12 +2039,12 @@
                             "unit"
                           ],
                           "additionalProperties": false,
-                          "description": "In any unit of the measure's dimension, stored converted to its canonical unit; for a measure rated on a scale, a whole number in the scale's unit, `scale:<min>-<max>`."
+                          "description": "In any unit of the measurement's dimension, stored converted to its canonical unit; for a measurement rated on a scale, a whole number in the scale's unit, `scale:<min>-<max>`."
                         }
                       },
                       "required": [
                         "id",
-                        "measure",
+                        "measurement",
                         "value"
                       ],
                       "additionalProperties": false
@@ -2111,13 +2111,13 @@
                               "id": {
                                 "type": "string"
                               },
-                              "measure": {
+                              "measurement": {
                                 "type": "string",
-                                "description": "The measure id, e.g. `weight`."
+                                "description": "The measurement id, e.g. `weight`."
                               },
                               "definition": {
                                 "type": "string",
-                                "description": "The id of the measure definition the reading was assessed under."
+                                "description": "The id of the measurement definition the reading was assessed under."
                               },
                               "recording": {
                                 "type": "object",
@@ -2175,7 +2175,7 @@
                             },
                             "required": [
                               "id",
-                              "measure",
+                              "measurement",
                               "definition",
                               "recording",
                               "value",
@@ -2242,7 +2242,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the user's readings of one measure, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. Fails with invalid_input on `measure` for a measure that does not exist or is another user's.",
+        "description": "List the user's readings of one measurement, newest first (by when their recording was collected, then id), optionally only those collected from `from` (inclusive) to `to` (exclusive). Each carries the definition it was assessed under, its value in that definition's canonical unit, and its recording's time and note. Deleted readings are excluded. Paged: pass `nextCursor` back as `cursor`; `limit: 1` gives the latest reading. Fails with invalid_input on `measurement` for a measurement that does not exist or is another user's.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -2251,9 +2251,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "measure": {
+                  "measurement": {
                     "type": "string",
-                    "description": "The measure id: a standard one (e.g. `weight`) or one of the user's own."
+                    "description": "The measurement id: a standard one (e.g. `weight`) or one of the user's own."
                   },
                   "from": {
                     "type": "string",
@@ -2276,7 +2276,7 @@
                   }
                 },
                 "required": [
-                  "measure"
+                  "measurement"
                 ],
                 "additionalProperties": false
               }
@@ -2308,13 +2308,13 @@
                               "id": {
                                 "type": "string"
                               },
-                              "measure": {
+                              "measurement": {
                                 "type": "string",
-                                "description": "The measure id, e.g. `weight`."
+                                "description": "The measurement id, e.g. `weight`."
                               },
                               "definition": {
                                 "type": "string",
-                                "description": "The id of the measure definition the reading was assessed under."
+                                "description": "The id of the measurement definition the reading was assessed under."
                               },
                               "recording": {
                                 "type": "object",
@@ -2372,7 +2372,7 @@
                             },
                             "required": [
                               "id",
-                              "measure",
+                              "measurement",
                               "definition",
                               "recording",
                               "value",
@@ -2483,13 +2483,13 @@
                         "id": {
                           "type": "string"
                         },
-                        "measure": {
+                        "measurement": {
                           "type": "string",
-                          "description": "The measure id, e.g. `weight`."
+                          "description": "The measurement id, e.g. `weight`."
                         },
                         "definition": {
                           "type": "string",
-                          "description": "The id of the measure definition the reading was assessed under."
+                          "description": "The id of the measurement definition the reading was assessed under."
                         },
                         "recording": {
                           "type": "object",
@@ -2547,7 +2547,7 @@
                       },
                       "required": [
                         "id",
-                        "measure",
+                        "measurement",
                         "definition",
                         "recording",
                         "value",
@@ -2688,13 +2688,13 @@
                                     "id": {
                                       "type": "string"
                                     },
-                                    "measure": {
+                                    "measurement": {
                                       "type": "string",
-                                      "description": "The measure id, e.g. `weight`."
+                                      "description": "The measurement id, e.g. `weight`."
                                     },
                                     "definition": {
                                       "type": "string",
-                                      "description": "The id of the measure definition the reading was assessed under."
+                                      "description": "The id of the measurement definition the reading was assessed under."
                                     },
                                     "recording": {
                                       "type": "object",
@@ -2752,7 +2752,7 @@
                                   },
                                   "required": [
                                     "id",
-                                    "measure",
+                                    "measurement",
                                     "definition",
                                     "recording",
                                     "value",
@@ -2904,13 +2904,13 @@
                               "id": {
                                 "type": "string"
                               },
-                              "measure": {
+                              "measurement": {
                                 "type": "string",
-                                "description": "The measure id, e.g. `weight`."
+                                "description": "The measurement id, e.g. `weight`."
                               },
                               "definition": {
                                 "type": "string",
-                                "description": "The id of the measure definition the reading was assessed under."
+                                "description": "The id of the measurement definition the reading was assessed under."
                               },
                               "recording": {
                                 "type": "object",
@@ -2968,7 +2968,7 @@
                             },
                             "required": [
                               "id",
-                              "measure",
+                              "measurement",
                               "definition",
                               "recording",
                               "value",
@@ -3035,7 +3035,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measure and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measure's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale or a count (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
+        "description": "Correct the value of one of the user's readings, in any unit of its definition's dimension (a scale reading in its scale's unit, `scale:<min>-<max>`). Its time and note are its recording's: correct those with editRecording. The measurement and definition never change. Fails with conflict if expectedVersion is not the reading's current version, with not_found if there is no such reading, and with rule_violation on `value` for a value outside the measurement's plausible range or its scale's bounds (`outside_limits`), or not a whole number on a scale or a count (`not_whole_number`). Re-entering the stored value, even in another unit, changes nothing.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -3064,7 +3064,7 @@
                       "unit"
                     ],
                     "additionalProperties": false,
-                    "description": "In any unit of the measure's dimension, or a scale's unit for a scale; stored converted."
+                    "description": "In any unit of the measurement's dimension, or a scale's unit for a scale; stored converted."
                   },
                   "expectedVersion": {
                     "type": "integer",
@@ -3102,13 +3102,13 @@
                         "id": {
                           "type": "string"
                         },
-                        "measure": {
+                        "measurement": {
                           "type": "string",
-                          "description": "The measure id, e.g. `weight`."
+                          "description": "The measurement id, e.g. `weight`."
                         },
                         "definition": {
                           "type": "string",
-                          "description": "The id of the measure definition the reading was assessed under."
+                          "description": "The id of the measurement definition the reading was assessed under."
                         },
                         "recording": {
                           "type": "object",
@@ -3166,7 +3166,7 @@
                       },
                       "required": [
                         "id",
-                        "measure",
+                        "measurement",
                         "definition",
                         "recording",
                         "value",
@@ -3309,13 +3309,13 @@
                               "id": {
                                 "type": "string"
                               },
-                              "measure": {
+                              "measurement": {
                                 "type": "string",
-                                "description": "The measure id, e.g. `weight`."
+                                "description": "The measurement id, e.g. `weight`."
                               },
                               "definition": {
                                 "type": "string",
-                                "description": "The id of the measure definition the reading was assessed under."
+                                "description": "The id of the measurement definition the reading was assessed under."
                               },
                               "recording": {
                                 "type": "object",
@@ -3373,7 +3373,7 @@
                             },
                             "required": [
                               "id",
-                              "measure",
+                              "measurement",
                               "definition",
                               "recording",
                               "value",
@@ -3649,7 +3649,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Return the user's readings of a Biometrics metric (one per measure, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measure's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measure rated on a scale), by when their recordings were collected. Only readings under the measure's current definition count. A derived measure's metric (e.g. `modules.biometrics.bmi`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measure.",
+        "description": "Return the user's readings of a Biometrics metric (one per measurement, standard or the user's own, e.g. `modules.biometrics.weight`) collected from `from` (inclusive) to `to` (exclusive), oldest first (only the newest `last` if given), as raw points in the measurement's canonical unit (a scale's unit, `scale:<min>-<max>`, for a measurement rated on a scale), by when their recordings were collected. Only readings under the measurement's current definition count. A derived measurement's metric (e.g. `modules.biometrics.bmi`) has a point at each of its inputs' readings' times once every input has a reading, calculated from each input's latest reading at or before it, however old. Unpaged: a window holding more than 5000 points fails with `rule_violation` (`too_many_points`); narrow it. Deleted readings are excluded. Fails with invalid_input on `metricId` for a metric that is not Biometrics' or is of another user's measurement.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -3776,7 +3776,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the metrics Biometrics offers only the user: one per custom measure they made, oldest first, named with their own text; a scale metric on its current bounds for a custom scale. Values come from `modules.biometrics.metricValues`.",
+        "description": "List the metrics Biometrics offers only the user: one per custom measurement they made, oldest first, named with their own text; a scale metric on its current bounds for a custom scale. Values come from `modules.biometrics.metricValues`.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -4065,7 +4065,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the user's check-ins in their order: named sets of measures the user records together, each with its measure ids in order. A check-in has no schedule; nothing is ever due or missed. A user starts with daily, weekly and recovery check-ins (named by `nameKey` until renamed); each is provided once, and one the user deletes is never provided again.",
+        "description": "List the user's check-ins in their order: named sets of measurements the user records together, each with its measurement ids in order. A check-in has no schedule; nothing is ever due or missed. A user starts with daily, weekly and recovery check-ins (named by `nameKey` until renamed); each is provided once, and one the user deletes is never provided again.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -4137,7 +4137,7 @@
                                 "items": {
                                   "type": "string"
                                 },
-                                "description": "The ids of the measures it records, in the user's order."
+                                "description": "The ids of the measurements it records, in the user's order."
                               },
                               "version": {
                                 "type": "integer",
@@ -4235,7 +4235,7 @@
                       "minLength": 1
                     },
                     "maxItems": 100,
-                    "description": "Measure ids in the order the check-in records them. Each must be a measure the user can record."
+                    "description": "Measurement ids in the order the check-in records them. Each must be a measurement the user can record."
                   }
                 },
                 "required": [
@@ -4301,7 +4301,7 @@
                           "items": {
                             "type": "string"
                           },
-                          "description": "The ids of the measures it records, in the user's order."
+                          "description": "The ids of the measurements it records, in the user's order."
                         },
                         "version": {
                           "type": "integer",
@@ -4393,7 +4393,7 @@
                       "minLength": 1
                     },
                     "maxItems": 100,
-                    "description": "Measure ids in the order the check-in records them. Each must be a measure the user can record."
+                    "description": "Measurement ids in the order the check-in records them. Each must be a measurement the user can record."
                   },
                   "expectedVersion": {
                     "type": "integer",
@@ -4463,7 +4463,7 @@
                           "items": {
                             "type": "string"
                           },
-                          "description": "The ids of the measures it records, in the user's order."
+                          "description": "The ids of the measurements it records, in the user's order."
                         },
                         "version": {
                           "type": "integer",
@@ -4608,7 +4608,7 @@
                                 "items": {
                                   "type": "string"
                                 },
-                                "description": "The ids of the measures it records, in the user's order."
+                                "description": "The ids of the measurements it records, in the user's order."
                               },
                               "version": {
                                 "type": "integer",
@@ -4776,7 +4776,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Calculate one of the user's derived measurements (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measurement's canonical unit, never rounded, with each input reading's value (in the input's canonical unit) and when it was taken; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's value and time are null. There is no health classification. Its values over time are the metric `modules.biometrics.<measure>`.",
+        "description": "Calculate one of the user's derived measurements (`bmi`, `waist-to-height`, `waist-to-hip`) from each of its inputs' latest reading, or latest at or before `at`, however old. Returns the value in the measurement's canonical unit, never rounded, with each input reading's value (in the input's canonical unit) and when it was taken; the value is calculated on demand and never stored. While an input has no reading the value is null (unavailable, never zero) and that input's value and time are null. There is no health classification. Its values over time are the metric `modules.biometrics.<measurement>`.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -4785,14 +4785,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "measure": {
+                  "measurement": {
                     "type": "string",
                     "enum": [
                       "bmi",
                       "waist-to-height",
                       "waist-to-hip"
                     ],
-                    "description": "The derived measure id, e.g. `bmi`."
+                    "description": "The derived measurement id, e.g. `bmi`."
                   },
                   "at": {
                     "type": "string",
@@ -4801,7 +4801,7 @@
                   }
                 },
                 "required": [
-                  "measure"
+                  "measurement"
                 ],
                 "additionalProperties": false
               }
@@ -4825,7 +4825,7 @@
                     "value": {
                       "type": "object",
                       "properties": {
-                        "measure": {
+                        "measurement": {
                           "type": "string"
                         },
                         "value": {
@@ -4859,7 +4859,7 @@
                           "items": {
                             "type": "object",
                             "properties": {
-                              "measure": {
+                              "measurement": {
                                 "type": "string"
                               },
                               "value": {
@@ -4890,7 +4890,7 @@
                               }
                             },
                             "required": [
-                              "measure",
+                              "measurement",
                               "value",
                               "takenAt"
                             ]
@@ -4898,7 +4898,7 @@
                         }
                       },
                       "required": [
-                        "measure",
+                        "measurement",
                         "value",
                         "takenAt",
                         "inputs"
@@ -4947,7 +4947,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "List the user's tracking groups in their order: named sets of measures the user organises for review, each with its measure ids in order. A tracking group is independent of check-ins: being in one never means a measure is collected, and it implies no schedule.",
+        "description": "List the user's tracking groups in their order: named sets of measurements the user organises for review, each with its measurement ids in order. A tracking group is independent of check-ins: being in one never means a measurement is collected, and it implies no schedule.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -5002,7 +5002,7 @@
                                 "items": {
                                   "type": "string"
                                 },
-                                "description": "The ids of the measures in the tracking group, in the user's order."
+                                "description": "The ids of the measurements in the tracking group, in the user's order."
                               },
                               "version": {
                                 "type": "integer",
@@ -5066,7 +5066,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Create a tracking group for the user: a name, an optional description and the measurements in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome `replayed`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation `unknown_measure` on `members.<index>` for a measurement the user cannot see, and `too_many` on `id` when the user already has 50 tracking groups.",
+        "description": "Create a tracking group for the user: a name, an optional description and the measurements in it, in order. It is listed after the user's other tracking groups. Idempotent on its id: a retry with the same input returns the stored tracking group (outcome `replayed`), different input under the same id fails with conflict, and an id another user's tracking group has fails with not_found. Fails with rule_violation `unknown_measurement` on `members.<index>` for a measurement the user cannot see, and `too_many` on `id` when the user already has 50 tracking groups.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -5098,7 +5098,7 @@
                       "minLength": 1
                     },
                     "maxItems": 100,
-                    "description": "Measure ids in the user's order. Each must be a measure the user can see, derived ones included."
+                    "description": "Measurement ids in the user's order. Each must be a measurement the user can see, derived ones included."
                   }
                 },
                 "required": [
@@ -5147,7 +5147,7 @@
                           "items": {
                             "type": "string"
                           },
-                          "description": "The ids of the measures in the tracking group, in the user's order."
+                          "description": "The ids of the measurements in the tracking group, in the user's order."
                         },
                         "version": {
                           "type": "integer",
@@ -5205,7 +5205,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Rename or describe one of the user's tracking groups and/or set its members: the measurements in it, in order, replacing the ones it had. Fields left out keep their value; an empty description removes it. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation `unknown_measure` on `members.<index>` for a measurement the user cannot see.",
+        "description": "Rename or describe one of the user's tracking groups and/or set its members: the measurements in it, in order, replacing the ones it had. Fields left out keep their value; an empty description removes it. Check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, with not_found if there is no such tracking group, and with rule_violation `unknown_measurement` on `members.<index>` for a measurement the user cannot see.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -5237,7 +5237,7 @@
                       "minLength": 1
                     },
                     "maxItems": 100,
-                    "description": "Measure ids in the user's order. Each must be a measure the user can see, derived ones included."
+                    "description": "Measurement ids in the user's order. Each must be a measurement the user can see, derived ones included."
                   },
                   "expectedVersion": {
                     "type": "integer",
@@ -5290,7 +5290,7 @@
                           "items": {
                             "type": "string"
                           },
-                          "description": "The ids of the measures in the tracking group, in the user's order."
+                          "description": "The ids of the measurements in the tracking group, in the user's order."
                         },
                         "version": {
                           "type": "integer",
@@ -5416,7 +5416,7 @@
                                 "items": {
                                   "type": "string"
                                 },
-                                "description": "The ids of the measures in the tracking group, in the user's order."
+                                "description": "The ids of the measurements in the tracking group, in the user's order."
                               },
                               "version": {
                                 "type": "integer",
@@ -5480,7 +5480,7 @@
         "tags": [
           "biometrics"
         ],
-        "description": "Delete one of the user's tracking groups. Its measures, their readings and check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, and with not_found if there is no such tracking group or it was already deleted.",
+        "description": "Delete one of the user's tracking groups. Its measurements, their readings and check-ins are unchanged. Fails with conflict if expectedVersion is not the tracking group's current version, and with not_found if there is no such tracking group or it was already deleted.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,

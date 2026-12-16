@@ -11,7 +11,7 @@ const ctx = await createTestContext({ modules: serverModules });
 const CUSTOM_NAME = "Glasses of water";
 const CUSTOM_DESCRIPTION = "Water I drink in a day";
 
-const measures = z.object({
+const measurements = z.object({
   items: z.array(
     z.object({
       origin: z.string(),
@@ -43,13 +43,13 @@ test("Biometrics entries hold every standard measurement's name and description,
   const asUser = ctx.as.user(administrator.id);
   await invokeOk(
     z.unknown(),
-    "modules.biometrics.createMeasure",
+    "modules.biometrics.createMeasurement",
     { id: ctx.ids.next(), name: CUSTOM_NAME, description: CUSTOM_DESCRIPTION, dimension: "count" },
     asUser,
   );
-  const { items: listedMeasures } = await invokeOk(
-    measures,
-    "modules.biometrics.listMeasures",
+  const { items: listedMeasurements } = await invokeOk(
+    measurements,
+    "modules.biometrics.listMeasurements",
     {},
     asUser,
   );
@@ -72,12 +72,12 @@ test("Biometrics entries hold every standard measurement's name and description,
   );
 
   const keys = new Set(items.map(({ key }) => key));
-  const standardKeys = listedMeasures
+  const standardKeys = listedMeasurements
     .filter(({ origin }) => origin === "standard")
     .flatMap(({ nameKey, descriptionKey }) => [nameKey, descriptionKey]);
   expect(standardKeys.length).toBeGreaterThan(0);
   expect(standardKeys.filter((key) => key === undefined || !keys.has(key))).toEqual([]);
-  expect(listedMeasures.some(({ origin }) => origin === "custom")).toBe(true);
+  expect(listedMeasurements.some(({ origin }) => origin === "custom")).toBe(true);
   const wordings = items.map(({ wording }) => wording);
   expect(wordings).not.toContain(CUSTOM_NAME);
   expect(wordings).not.toContain(CUSTOM_DESCRIPTION);

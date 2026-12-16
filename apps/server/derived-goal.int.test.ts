@@ -2,7 +2,7 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { serverModules } from "./modules.ts";
 
-// A goal on a derived measure: Goals reads BMI through core's metrics like any measure, knowing
+// A goal on a derived measurement: Goals reads BMI through core's metrics like any measurement, knowing
 // nothing of Biometrics.
 const ctx = await createTestContext({
   now: new Date("2026-03-01T09:30:00Z"),
@@ -21,9 +21,9 @@ const record = (userId: string, takenAt: string, readings: [string, number, stri
     {
       id: ctx.ids.next(),
       takenAt,
-      readings: readings.map(([measure, value, unit]) => ({
+      readings: readings.map(([measurement, value, unit]) => ({
         id: ctx.ids.next(),
-        measure,
+        measurement,
         value: { value, unit },
       })),
     },
