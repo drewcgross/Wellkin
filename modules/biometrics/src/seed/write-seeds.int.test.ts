@@ -1,4 +1,3 @@
-import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
@@ -7,8 +6,6 @@ import { writeSeedMeasures } from "./write-measures.ts";
 import { writeSeedCheckIns, writeSeedTrackingGroups } from "./write-sets.ts";
 
 const ctx = await createTestContext({ modules: [biometricsServer] });
-
-const seed = (work: Parameters<typeof runSeed>[3]) => runSeed(ctx.db, ctx.ids, ctx.clock, work);
 
 const listed = async (capability: string, userId: string) => {
   const result = await ctx.dispatcher.invoke(capability, {}, ctx.as.user(userId));
@@ -28,7 +25,7 @@ describe("seed writers for what a user makes", () => {
     const user = await ctx.createUser();
     const measureId = ctx.ids.next();
 
-    await seed(async (tx) => {
+    await ctx.seed(async (tx) => {
       await writeSeedMeasures(
         tx,
         user.id,
@@ -72,14 +69,14 @@ describe("seed writers for what a user makes", () => {
     }));
 
     await expect(
-      seed((tx) => writeSeedMeasures(tx, user.id, measures, ctx.clock.now(), ctx.ids)),
+      ctx.seed((tx) => writeSeedMeasures(tx, user.id, measures, ctx.clock.now(), ctx.ids)),
     ).rejects.toThrow(/past 100/);
     // Three provided check-ins plus 48 is one too many.
     await expect(
-      seed((tx) => writeSeedCheckIns(tx, user.id, named(48, "Check-in"), ctx.clock.now())),
+      ctx.seed((tx) => writeSeedCheckIns(tx, user.id, named(48, "Check-in"), ctx.clock.now())),
     ).rejects.toThrow(/past 50/);
     await expect(
-      seed((tx) => writeSeedTrackingGroups(tx, user.id, named(51, "Group"), ctx.clock.now())),
+      ctx.seed((tx) => writeSeedTrackingGroups(tx, user.id, named(51, "Group"), ctx.clock.now())),
     ).rejects.toThrow(/past 50/);
     expect(await listed("modules.biometrics.listTrackingGroups", user.id)).toEqual([]);
   });
@@ -88,7 +85,7 @@ describe("seed writers for what a user makes", () => {
     const user = await ctx.createUser();
 
     await expect(
-      seed((tx) =>
+      ctx.seed((tx) =>
         writeSeedMeasures(
           tx,
           user.id,
@@ -99,7 +96,7 @@ describe("seed writers for what a user makes", () => {
       ),
     ).rejects.toThrow(/breaks a rule/);
     await expect(
-      seed((tx) =>
+      ctx.seed((tx) =>
         writeSeedTrackingGroups(
           tx,
           user.id,

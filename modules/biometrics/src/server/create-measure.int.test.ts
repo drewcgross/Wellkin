@@ -1,4 +1,3 @@
-import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
@@ -86,7 +85,7 @@ describe("modules.biometrics.createMeasure", () => {
     const user = await ctx.createUser();
     const otherUser = await ctx.createUser();
     // The first 99 seeded, so only the last two creates go through the capability.
-    await runSeed(ctx.db, ctx.ids, ctx.clock, (tx) =>
+    await ctx.seed((tx) =>
       writeSeedMeasures(
         tx,
         user.id,

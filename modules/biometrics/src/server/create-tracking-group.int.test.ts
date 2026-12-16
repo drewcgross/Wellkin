@@ -1,4 +1,3 @@
-import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
@@ -136,7 +135,7 @@ describe("modules.biometrics.createTrackingGroup", () => {
     const user = await ctx.createUser();
     const otherUser = await ctx.createUser();
     // The first 49 seeded, so only the last two creates go through the capability.
-    await runSeed(ctx.db, ctx.ids, ctx.clock, (tx) =>
+    await ctx.seed((tx) =>
       writeSeedTrackingGroups(
         tx,
         user.id,

@@ -1,5 +1,4 @@
 import { seededRandom, seededUuidV7 } from "@wellkin/core";
-import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { type SeedReading, writeSeedReadings } from "../../seed.ts";
@@ -248,9 +247,7 @@ describe("modules.biometrics.metricValues", () => {
         deletedAt: null,
       };
     });
-    await runSeed(ctx.db, ctx.ids, ctx.clock, (tx) =>
-      writeSeedReadings(tx, user.id, readings, ctx.clock.now()),
-    );
+    await ctx.seed((tx) => writeSeedReadings(tx, user.id, readings, ctx.clock.now()));
     const input = { metricId: "modules.biometrics.weight" };
 
     const atCap = await ctx.dispatcher.invoke(METRIC_VALUES, input, ctx.as.user(user.id));

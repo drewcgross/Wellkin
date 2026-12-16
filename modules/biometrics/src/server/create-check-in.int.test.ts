@@ -1,4 +1,3 @@
-import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
@@ -118,7 +117,7 @@ describe("modules.biometrics.createCheckIn", () => {
     const user = await ctx.createUser();
     const otherUser = await ctx.createUser();
     // The user starts with three provided check-ins; 46 more seeded leave room for one.
-    await runSeed(ctx.db, ctx.ids, ctx.clock, (tx) =>
+    await ctx.seed((tx) =>
       writeSeedCheckIns(
         tx,
         user.id,
