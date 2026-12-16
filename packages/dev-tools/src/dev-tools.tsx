@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
 import { DEV_USERS_PATH, type DevUser, devUsersSchema } from "@wellkin/core/dev";
-import { type ReactNode, useId, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { DEV_TOOLS_MARKER } from "../marker.ts";
+import { ReportTab } from "./report-tab.tsx";
 
 export interface DevToolsProps {
   /** The app's cache: switching users clears it, so no data crosses from one persona to another. */
@@ -14,8 +15,9 @@ export interface DevToolsProps {
 }
 
 /**
- * The dev user-switcher (issue #21, "Toolbar"): a dashed-amber DEV pill, bottom-right, listing
- * every seeded persona. Dev only; the SPA wraps itself in it behind `import.meta.env.DEV`.
+ * The DEV toolbar (issue #21, "Toolbar"): a dashed-amber DEV pill, bottom-right, opening a panel
+ * with two tabs: Users, the persona switcher, and Report, which files a Finding as a GitHub issue.
+ * Dev only; the SPA wraps itself in it behind `import.meta.env.DEV`.
  */
 export function DevTools(props: DevToolsProps) {
   // Its own cache, so clearing the app's never drops the persona list.
@@ -91,15 +93,22 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
         {...{ [DEV_TOOLS_MARKER]: "" }}
         className="fixed right-4 bottom-4 z-50 font-mono text-sm"
       >
-        {open && (
-          <section
-            id={panelId}
-            aria-label="Dev user switcher"
-            className="border-warning bg-surface absolute right-0 bottom-full mb-2 w-96 rounded-md border-2 border-dashed p-2 shadow-lg"
-          >
-            <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
-          </section>
-        )}
+        {/* Hidden, not unmounted, so a Finding's draft survives closing the panel. */}
+        <section
+          id={panelId}
+          hidden={!open}
+          aria-label="Dev tools"
+          className="border-warning bg-surface absolute right-0 bottom-full mb-2 w-96 rounded-md border-2 border-dashed p-2 shadow-lg"
+        >
+          <Tabs
+            users={
+              <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
+            }
+            report={
+              <ReportTab persona={current ? { id: current.id, name: current.displayName } : null} />
+            }
+          />
+        </section>
         <button
           type="button"
           aria-expanded={open}
@@ -155,5 +164,61 @@ function Panel({ users, currentId, onSwitch }: PanelProps) {
         );
       })}
     </ul>
+  );
+}
+
+const TAB_NAMES = ["Users", "Report"] as const;
+type TabName = (typeof TAB_NAMES)[number];
+
+/** The panel's tabs, with arrow keys moving between them (WAI-ARIA tabs pattern). */
+function Tabs(panels: { users: ReactNode; report: ReactNode }) {
+  const [selected, setSelected] = useState<TabName>("Users");
+  const tabRefs = useRef(new Map<TabName, HTMLButtonElement>());
+  const id = useId();
+  const content: Record<TabName, ReactNode> = { Users: panels.users, Report: panels.report };
+
+  function onKeyDown(event: KeyboardEvent) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    const next = TAB_NAMES.at((TAB_NAMES.indexOf(selected) + step) % TAB_NAMES.length) ?? "Users";
+    setSelected(next);
+    tabRefs.current.get(next)?.focus();
+  }
+
+  return (
+    <>
+      <div role="tablist" aria-label="Dev tools" className="mb-2 flex gap-1" onKeyDown={onKeyDown}>
+        {TAB_NAMES.map((name) => (
+          <button
+            key={name}
+            ref={(tab) => {
+              if (tab) tabRefs.current.set(name, tab);
+            }}
+            type="button"
+            role="tab"
+            id={`${id}-${name}-tab`}
+            aria-selected={selected === name}
+            aria-controls={`${id}-${name}-panel`}
+            tabIndex={selected === name ? 0 : -1}
+            onClick={() => setSelected(name)}
+            className={`text-text rounded-md px-3 py-1 ${selected === name ? "bg-selected/50 font-bold" : "hover:bg-selected/50"}`}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {TAB_NAMES.map((name) => (
+        <div
+          key={name}
+          role="tabpanel"
+          id={`${id}-${name}-panel`}
+          aria-labelledby={`${id}-${name}-tab`}
+          hidden={selected !== name}
+        >
+          {content[name]}
+        </div>
+      ))}
+    </>
   );
 }

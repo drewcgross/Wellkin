@@ -19,7 +19,7 @@ test.describe("switch user", () => {
     await expectNoAxeViolations(page);
 
     await page.getByRole("button", { name: "DEV · Nova New" }).click();
-    const switcher = page.getByRole("region", { name: "Dev user switcher" });
+    const switcher = page.getByRole("tabpanel", { name: "Users" });
     await expect(switcher.getByRole("button")).toHaveCount(6);
     await expectNoAxeViolations(page);
     await switcher.getByRole("button", { name: /Ike Imperial/ }).click();
@@ -37,7 +37,7 @@ test.describe("switch user", () => {
 
     await page.getByRole("button", { name: "DEV · Nova New" }).click();
     await page
-      .getByRole("region", { name: "Dev user switcher" })
+      .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Lena Long/ })
       .click();
 

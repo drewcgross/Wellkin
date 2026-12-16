@@ -40,7 +40,7 @@ Integration tests (`*.int.test.ts`) and E2E start their own Postgres with Testco
 
 ## Run
 
-With the database up, `pnpm server` starts the capability API (Hono, port 3000) and `pnpm web` starts the SPA (Vite), which proxies `/api` to it. The DEV pill bottom-right switches between the seeded personas; a fresh browser gets the first. `pnpm storybook` serves the component stories at http://localhost:6006. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
+With the database up, `pnpm server` starts the capability API (Hono, port 3000) and `pnpm web` starts the SPA (Vite), which proxies `/api` to it. The DEV pill bottom-right switches between the seeded personas (a fresh browser gets the first) and files Findings as GitHub issues through your `gh` login; see `packages/dev-tools/README.md`. `pnpm storybook` serves the component stories at http://localhost:6006. The v1 app is specified in [Spec: Wellkin v1 core framework + Biometrics and Goals modules](https://github.com/drewcgross/Wellkin/issues/21).
 
 ## Docs
 

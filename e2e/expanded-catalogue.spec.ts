@@ -42,7 +42,7 @@ test.describe("expanded standard catalogue", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "DEV · Nova New" }).click();
     await page
-      .getByRole("region", { name: "Dev user switcher" })
+      .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Ike Imperial/ })
       .click();
     await expect(

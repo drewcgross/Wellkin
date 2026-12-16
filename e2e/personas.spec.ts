@@ -19,7 +19,7 @@ test.describe("the dashboard loads for each persona", () => {
       await page.goto("/");
       await page.getByRole("button", { name: /^DEV · / }).click();
       await page
-        .getByRole("region", { name: "Dev user switcher" })
+        .getByRole("tabpanel", { name: "Users" })
         .getByRole("button", { name: new RegExp(name) })
         .click();
 
@@ -50,7 +50,7 @@ test("Long history's goals show as active and past, met and past their deadline"
   await page.goto("/");
   await page.getByRole("button", { name: /^DEV · / }).click();
   await page
-    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: /Lena Long/ })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena Long" })).toBeVisible();
@@ -76,7 +76,7 @@ test("Long history's weight shows its recent readings, then pages through the re
   await page.goto("/");
   await page.getByRole("button", { name: /^DEV · / }).click();
   await page
-    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: /Lena Long/ })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena Long" })).toBeVisible();

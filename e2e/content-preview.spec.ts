@@ -5,7 +5,7 @@ import { openVersion } from "./content-studio.ts";
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
   await page
-    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: new RegExp(name) })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();

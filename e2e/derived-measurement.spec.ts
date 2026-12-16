@@ -12,7 +12,7 @@ test.describe("derived measurement", () => {
     await page.goto("/");
     await page.getByRole("button", { name: /^DEV · / }).click();
     await page
-      .getByRole("region", { name: "Dev user switcher" })
+      .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Sam Sparse/ })
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
