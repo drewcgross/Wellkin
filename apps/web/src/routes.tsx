@@ -5,7 +5,7 @@ import { MODULE_ACCOUNT_TABS } from "./account/account-tabs.ts";
 import { AppFrame } from "./frame/app-frame.tsx";
 import { Home } from "./home/home.tsx";
 import { webModules } from "../modules.ts";
-import { Preferences } from "./settings/settings.tsx";
+import { Preferences } from "./preferences/preferences.tsx";
 
 const routeOf = ({ path, lazy, children }: WebModuleRoute): RouteObject =>
   children ? { path, lazy, children: children.map(routeOf) } : { path, lazy };

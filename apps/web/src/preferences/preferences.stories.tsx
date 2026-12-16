@@ -6,7 +6,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
-import { Preferences } from "./settings.tsx";
+import { Preferences } from "./preferences.tsx";
 
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 const PREFS_UPDATE = "/api/capabilities/core/prefs/update";
