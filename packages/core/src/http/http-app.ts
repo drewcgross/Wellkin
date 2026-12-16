@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { CapabilityScope } from "../capability/capability.ts";
 import type { Dispatcher, Invocation } from "../capability/dispatcher.ts";
 import type { CapabilityRegistry } from "../capability/registry.ts";
 import { ErrorCode, type Result } from "../capability/result.ts";
@@ -41,14 +42,25 @@ export interface HttpAppDeps {
 export function createHttpApp(deps: HttpAppDeps): Hono {
   const app = new Hono();
 
-  const serve = async (capabilityId: string, request: Request): Promise<Response> => {
+  const serve = async (
+    capabilityId: string,
+    request: Request,
+    scope: CapabilityScope = CapabilityScope.User,
+  ): Promise<Response> => {
     const principal = await deps.resolvePrincipal(request);
     const correlationId = request.headers.get(TracingHeader.Correlation) ?? undefined;
     const invocation: Invocation = {
-      // HTTP callers act on their own data; v1 has no way to name another subject.
+      // HTTP callers act on their own data, or on nobody's through a global capability; v1 has
+      // no way to name another subject.
       ...(principal === null
         ? { principal: null }
-        : { principal, subject: { kind: "user", userId: principal.id } }),
+        : {
+            principal,
+            subject:
+              scope === CapabilityScope.Global
+                ? { kind: "global" }
+                : { kind: "user", userId: principal.id },
+          }),
       ...(correlationId !== undefined && CORRELATION_ID.test(correlationId)
         ? { correlationId }
         : {}),
@@ -69,7 +81,9 @@ export function createHttpApp(deps: HttpAppDeps): Hono {
 
   for (const capability of deps.registry.list()) {
     // The documented route, served unvalidated: validation is the dispatcher's.
-    app.post(capabilityRoute(capability).path, (c) => serve(capability.id, c.req.raw));
+    app.post(capabilityRoute(capability).path, (c) =>
+      serve(capability.id, c.req.raw, capability.scope),
+    );
   }
   // Registered routes match first, so this only sees ids the registry lacks; the dispatcher
   // answers `unavailable`, indistinguishable from a dark module.

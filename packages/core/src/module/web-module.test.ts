@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { describe, expect, test } from "vitest";
 import { assertWebModules, type WebModule, webModuleProblems } from "./web-module.ts";
 
@@ -16,9 +17,30 @@ function webModule(overrides: Partial<WebModule> = {}): WebModule {
   };
 }
 
+function systemWebModule(overrides: Partial<WebModule> = {}): WebModule {
+  return {
+    kind: "system",
+    id: "content",
+    routes: [{ path: "/system/content", lazy }],
+    administration: [{ label: "system.content.studio", path: "/system/content" }],
+    messages: { "system.content.studio": "Content Studio" },
+    ...overrides,
+  };
+}
+
 describe("webModuleProblems", () => {
   test("a manifest following the contract has none", () => {
     expect(webModuleProblems(webModule())).toEqual([]);
+  });
+
+  test("reports metadata that disagrees with its messages", () => {
+    expect(
+      webModuleProblems(
+        webModule({
+          messageMetadata: { entries: { "modules.sleep.title": { presentation: "notification" } } },
+        }),
+      ),
+    ).toEqual(["message modules.sleep.title: unknown-key"]);
   });
 
   test("reports routes and nav outside the module's URL prefix and text it does not own", () => {
@@ -75,6 +97,68 @@ describe("webModuleProblems", () => {
 
   test("reports an id that is not kebab-case", () => {
     expect(webModuleProblems(webModule({ id: "Sleep" }))).toContain("id Sleep is not kebab-case");
+  });
+});
+
+describe("webModuleProblems for a system module", () => {
+  test("a system module keeps its routes under /system/<id> and its text under system.<id>", () => {
+    expect(webModuleProblems(systemWebModule())).toEqual([]);
+  });
+
+  test("reports a rail entry or dashboard cards", () => {
+    expect(
+      webModuleProblems(
+        systemWebModule({
+          nav: { path: "/system/content", icon: Icon, label: "system.content.studio" },
+          cards: [{ id: "drafts", title: "system.content.studio", component: Page }],
+        }),
+      ),
+    ).toEqual(["a system module has no rail entry", "a system module has no dashboard cards"]);
+  });
+
+  test("reports routes and administration items outside its URL prefix or text it does not own", () => {
+    expect(
+      webModuleProblems(
+        systemWebModule({
+          routes: [{ path: "/content", lazy }],
+          administration: [{ label: "system.content.versions", path: "/goals" }],
+        }),
+      ),
+    ).toEqual([
+      "route /content is not under /system/content",
+      "administration item /goals is not under /system/content",
+      "administration item label system.content.versions is not a key of its messages",
+    ]);
+  });
+
+  test("an administration item that runs an action needs the module's frame to carry it out", () => {
+    const frame = { Provider: ({ children }: { children: ReactNode }) => children };
+    const editPage = { label: "system.content.studio", action: "edit-page" };
+    expect(webModuleProblems(systemWebModule({ administration: [editPage], frame }))).toEqual([]);
+    expect(webModuleProblems(systemWebModule({ administration: [editPage] }))).toEqual([
+      "administration item edit-page runs an action, but the module adds nothing to the frame",
+    ]);
+  });
+
+  test("a wellness module needs a rail entry and contributes no administration items", () => {
+    const { nav: _nav, ...withoutNav } = webModule();
+    expect(
+      webModuleProblems({
+        ...withoutNav,
+        administration: [{ label: "modules.sleep.name", path: "/sleep" }],
+      }),
+    ).toEqual([
+      "a wellness module has a rail entry",
+      "a wellness module contributes no administration items",
+    ]);
+  });
+
+  test("only a system module adds to the frame around every page", () => {
+    const frame = { Provider: ({ children }: { children: ReactNode }) => children };
+    expect(webModuleProblems(systemWebModule({ frame }))).toEqual([]);
+    expect(webModuleProblems(webModule({ frame }))).toEqual([
+      "a wellness module adds nothing to the frame",
+    ]);
   });
 });
 

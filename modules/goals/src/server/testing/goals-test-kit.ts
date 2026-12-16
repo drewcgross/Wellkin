@@ -12,7 +12,7 @@ import { createScaleModule } from "./scale-module.ts";
 // Test only: one integration test file's context for Goals, with the stand-in metric module and
 // dispatchers over the same database at another time or with the metric's module gone dark.
 
-const silent = { info: () => {}, error: () => {} };
+const silent = { info: () => {}, warn: () => {}, error: () => {} };
 
 export async function createGoalsTestKit() {
   const scale = createScaleModule();

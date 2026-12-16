@@ -15,6 +15,13 @@
       "when": 1797031721567,
       "tag": "0001_history",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797354497393,
+      "tag": "0002_administrator_grant",
+      "breakpoints": true
     }
   ]
 }

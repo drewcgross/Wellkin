@@ -20,7 +20,7 @@ test.describe("switch user", () => {
 
     await page.getByRole("button", { name: "DEV · Nova New" }).click();
     const switcher = page.getByRole("region", { name: "Dev user switcher" });
-    await expect(switcher.getByRole("button")).toHaveCount(5);
+    await expect(switcher.getByRole("button")).toHaveCount(6);
     await expectNoAxeViolations(page);
     await switcher.getByRole("button", { name: /Ike Imperial/ }).click();
 

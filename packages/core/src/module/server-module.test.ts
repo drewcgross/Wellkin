@@ -26,6 +26,19 @@ function serverModule(overrides: Partial<ServerModule> = {}): ServerModule {
   };
 }
 
+function systemModule(overrides: Partial<ServerModule> = {}): ServerModule {
+  return {
+    kind: "system",
+    id: "content",
+    name: "system.content.name",
+    schema: "sys_content",
+    migrations: "/migrations",
+    capabilities: [capability("system.content.listOwners")],
+    messages: { "system.content.name": "Content" },
+    ...overrides,
+  };
+}
+
 function scale(min: number, max: number) {
   return {
     id: "modules.sleep.restfulness",
@@ -38,6 +51,32 @@ function scale(min: number, max: number) {
 describe("serverModuleProblems", () => {
   test("a manifest following the contract has none", () => {
     expect(serverModuleProblems(serverModule())).toEqual([]);
+  });
+
+  test("reports metadata that disagrees with its messages, by parameter where it has one", () => {
+    expect(
+      serverModuleProblems(
+        serverModule({
+          messages: { "modules.sleep.name": "Sleep", "modules.sleep.hours": "{hours} hours" },
+          messageMetadata: {
+            entries: { "modules.sleep.title": { presentation: "notification" } },
+          },
+        }),
+      ),
+    ).toEqual([
+      "message modules.sleep.title: unknown-key",
+      "message modules.sleep.hours: undescribed-parameter hours",
+    ]);
+  });
+
+  test("reports each parameter of a module that declares no metadata", () => {
+    expect(
+      serverModuleProblems(
+        serverModule({
+          messages: { "modules.sleep.name": "Sleep", "modules.sleep.hours": "{hours} hours" },
+        }),
+      ),
+    ).toEqual(["message modules.sleep.hours: undescribed-parameter hours"]);
   });
 
   test("reports each way a manifest breaks the contract", () => {
@@ -145,7 +184,61 @@ describe("serverModuleProblems", () => {
   });
 });
 
+describe("serverModuleProblems for a system module", () => {
+  test("a system module keeps its schema, capabilities and messages under system.<id>", () => {
+    expect(serverModuleProblems(systemModule())).toEqual([]);
+  });
+
+  test("reports a schema, capabilities or messages of a wellness module's form", () => {
+    expect(
+      serverModuleProblems(
+        systemModule({
+          schema: "mod_content",
+          capabilities: [capability("modules.content.listOwners")],
+          name: "modules.content.name",
+          messages: { "modules.content.name": "Content" },
+        }),
+      ),
+    ).toEqual([
+      "schema mod_content is not sys_content",
+      "capability modules.content.listOwners is not under system.content.",
+      "message modules.content.name: wrong-owner",
+    ]);
+  });
+
+  test("offers no metrics, since it owns no wellness data", () => {
+    expect(
+      serverModuleProblems(
+        systemModule({
+          metrics: [
+            {
+              id: "system.content.edits",
+              name: "system.content.name",
+              scale: { min: 0, max: 5 },
+              values: "system.content.listOwners",
+            },
+          ],
+          userMetrics: "system.content.listOwners",
+        }),
+      ),
+    ).toEqual(["a system module offers no metrics", "a system module offers no user metrics"]);
+  });
+});
+
 describe("moduleCapabilities", () => {
+  test("gives capabilities that depend on the registry every registered module", () => {
+    const overRegistry = systemModule({
+      capabilities: (registered) => [
+        capability(`system.content.${registered.map(({ id }) => id).join("And")}`),
+      ],
+    });
+
+    expect(moduleCapabilities([serverModule(), overRegistry]).map(({ id }) => id)).toEqual([
+      "modules.sleep.listNights",
+      "system.content.sleepAndcontent",
+    ]);
+  });
+
   test("returns every module's capabilities in registry order", () => {
     const sleep = serverModule();
     const mood = serverModule({

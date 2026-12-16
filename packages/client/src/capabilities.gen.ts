@@ -11,7 +11,7 @@ export type Failure = {
 };
 
 export interface Capabilities {
-  /** List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`). */
+  /** List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name (as administrators have published it, if they have), dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`). */
   "core.metrics.list": {
     input: Record<string, never>;
     output: {
@@ -60,12 +60,13 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Get the user's profile: their id, and the display name they chose, used to greet and address them. */
+  /** Get the user's profile: their id, the display name they chose, used to greet and address them, and whether they are an administrator. */
   "core.user.get": {
     input: Record<string, never>;
     output: {
       id: string;
       displayName: string;
+      administrator: boolean;
     };
   };
   /** Change how one of the user's custom measures is assessed (ADR 0007). For a scale, send its bounds and end labels as they should be: new bounds make a new current definition, and readings already recorded keep the definition they were rated under, never rescaled; from then on the measure's metric values, charts and goals use only readings under the new one, and a goal set on the old bounds becomes unavailable. New end labels alone reword the current definition in place. A quantity's dimension cannot change, nor can a quantity become a scale or a scale a quantity: make a new measure instead. Sending a quantity's own dimension changes nothing. Every change bumps the measure's version. Fails with conflict if expectedVersion is not the measure's current version, with not_found if the user has no such custom measure (standard measures cannot be changed), with invalid_input unless exactly one of `dimension` and `scale` is sent, and with rule_violation on `scale` or `dimension` (`value_type_fixed`), `dimension` (`dimension_fixed`), `scale.max` (`not_above_min`) or `scale.lowLabel`/`scale.highLabel` (over 40 characters trimmed). */
@@ -1072,6 +1073,275 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only. */
+  "system.content.createDraft": {
+    input: {
+      id: string;
+      owner: string;
+      description?: string | null;
+    };
+    output: {
+      id: string;
+      owner: string;
+      number: number;
+      description: string | null;
+      state: "draft" | "live" | "past";
+    };
+  };
+  /** Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only. */
+  "system.content.describeDraft": {
+    input: {
+      id: string;
+      description: string | null;
+    };
+    output: {
+      id: string;
+      owner: string;
+      number: number;
+      description: string | null;
+      state: "draft" | "live" | "past";
+    };
+  };
+  /** Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only. */
+  "system.content.discardDraft": {
+    input: {
+      id: string;
+    };
+    output: Record<string, never>;
+  };
+  /** List what publishing a content version would change: each content entry of its owner whose wording in the version differs from the live version's, with both wordings, in catalogue order, and the live version's number (null with none, when the defaults are live). The confirmation before publishing shows it. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  "system.content.listChanges": {
+    input: {
+      version: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      liveVersion: number | null;
+      items: {
+        key: string;
+        liveWording: string;
+        wording: string;
+      }[];
+    };
+  };
+  /** List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Also lists the version's customizations of keys no longer in the owner's catalogue: kept, but used nowhere. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  "system.content.listEntries": {
+    input: {
+      version: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      liveVersion: number | null;
+      items: {
+        key: string;
+        group: string;
+        presentation: "page-text" | "notification" | "dialog" | "validation-message" | "screen-reader-text";
+        defaultWording: string;
+        wording: string;
+        customized: boolean;
+        invalid: boolean;
+        liveWording: string;
+        parameters: {
+          name: string;
+          description: string | null;
+          sample: string | number | null;
+        }[];
+        runtimeDescription: string | null;
+        dialog: {
+          group: string;
+          part: "title" | "description" | "action";
+        } | null;
+        notification: {
+          kind: "success" | "error";
+        } | null;
+      }[];
+      unused: {
+        key: string;
+        wording: string;
+      }[];
+    };
+  };
+  /** List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only. */
+  "system.content.listOwners": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        owner: string;
+        name: string;
+        entries: number;
+        liveVersion: number | null;
+        drafts: number;
+      }[];
+    };
+  };
+  /** List a content owner's versions, newest number first, each with its number, description and state (draft, live or past). Discarded drafts are not listed. Paged: pass `nextCursor` back as `cursor`. Fails with not_found for an owner that isn't registered. Administrators only. */
+  "system.content.listVersions": {
+    input: {
+      owner: string;
+      cursor?: string;
+      limit?: number;
+    };
+    output: {
+      items: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      }[];
+      nextCursor: string | null;
+    };
+  };
+  /** The wording administrators have published: every registered content owner's live customizations, each a content entry's key and its ICU wording, which replaces the default. Entries not listed use their default wording. Never includes a draft's wording. The app loads it once at startup, so a publish shows on the next load. Unpaged: bounded by the owners' catalogues, which are fixed in code. Available to every user. */
+  "system.content.liveCustomizations": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        key: string;
+        wording: string;
+      }[];
+    };
+  };
+  /** Make a past version its owner's live version again: that exact version, not a copy, so no new version is created and the version list stays as it was. The live version becomes a past version; other owners are untouched. It brings back wording only: entries the version doesn't customize show today's default wording. Users see the wording the next time they load the app. Returns the version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` for a draft (`draft`: publish it instead) or the version already live (`live`). Administrators only. */
+  "system.content.makeLive": {
+    input: {
+      id: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      changes: {
+        key: string;
+        liveWording: string;
+        wording: string;
+      }[];
+    };
+  };
+  /** Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only. */
+  "system.content.publishDraft": {
+    input: {
+      id: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      changes: {
+        key: string;
+        liveWording: string;
+        wording: string;
+      }[];
+    };
+  };
+  /** Remove a draft's customization of one content entry, so it has its default wording and follows later changes to the default; other versions are unaffected. An entry that isn't customized is left as it is. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only. */
+  "system.content.resetEntry": {
+    input: {
+      version: string;
+      key: string;
+    };
+    output: {
+      entry: {
+        key: string;
+        group: string;
+        presentation: "page-text" | "notification" | "dialog" | "validation-message" | "screen-reader-text";
+        defaultWording: string;
+        wording: string;
+        customized: boolean;
+        invalid: boolean;
+        liveWording: string;
+        parameters: {
+          name: string;
+          description: string | null;
+          sample: string | number | null;
+        }[];
+        runtimeDescription: string | null;
+        dialog: {
+          group: string;
+          part: "title" | "description" | "action";
+        } | null;
+        notification: {
+          kind: "success" | "error";
+        } | null;
+      };
+    };
+  };
+  /** Save one content entry's wording to a draft; other versions are unaffected. Wording identical to the default removes the customization instead. Refused with rule_violation on `wording`: `empty` for blank wording, `invalid_icu` for wording that isn't valid ICU or holds markup, `unknown_parameter` (with `parameters`) for parameters the default wording never receives. Wording that leaves out a parameter the default uses is saved with a `dropped_parameter` warning. The last save wins. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only. */
+  "system.content.saveEntry": {
+    input: {
+      version: string;
+      key: string;
+      wording: string;
+    };
+    output: {
+      entry: {
+        key: string;
+        group: string;
+        presentation: "page-text" | "notification" | "dialog" | "validation-message" | "screen-reader-text";
+        defaultWording: string;
+        wording: string;
+        customized: boolean;
+        invalid: boolean;
+        liveWording: string;
+        parameters: {
+          name: string;
+          description: string | null;
+          sample: string | number | null;
+        }[];
+        runtimeDescription: string | null;
+        dialog: {
+          group: string;
+          part: "title" | "description" | "action";
+        } | null;
+        notification: {
+          kind: "success" | "error";
+        } | null;
+      };
+      warnings: {
+        rule: "dropped_parameter";
+        parameters: string[];
+      }[];
+    };
+  };
+  /** Get one content version's customizations: each customized content entry's key and its ICU wording, in catalogue order, with the version itself. Entries not listed use their default wording. Previewing a version replaces its owner's live customizations with these on the administrator's client only. Unpaged: bounded by the owner's catalogue, which is fixed in code; customizations of keys no longer in it are left out. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  "system.content.versionCustomizations": {
+    input: {
+      version: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      items: {
+        key: string;
+        wording: string;
+      }[];
+    };
+  };
 }
 
 export const capabilityRoutes = {
@@ -1221,6 +1491,58 @@ export const capabilityRoutes = {
   },
   "modules.goals.listGoals": {
     path: "/api/capabilities/modules/goals/listGoals",
+    kind: "query",
+  },
+  "system.content.createDraft": {
+    path: "/api/capabilities/system/content/createDraft",
+    kind: "command",
+  },
+  "system.content.describeDraft": {
+    path: "/api/capabilities/system/content/describeDraft",
+    kind: "command",
+  },
+  "system.content.discardDraft": {
+    path: "/api/capabilities/system/content/discardDraft",
+    kind: "command",
+  },
+  "system.content.listChanges": {
+    path: "/api/capabilities/system/content/listChanges",
+    kind: "query",
+  },
+  "system.content.listEntries": {
+    path: "/api/capabilities/system/content/listEntries",
+    kind: "query",
+  },
+  "system.content.listOwners": {
+    path: "/api/capabilities/system/content/listOwners",
+    kind: "query",
+  },
+  "system.content.listVersions": {
+    path: "/api/capabilities/system/content/listVersions",
+    kind: "query",
+  },
+  "system.content.liveCustomizations": {
+    path: "/api/capabilities/system/content/liveCustomizations",
+    kind: "query",
+  },
+  "system.content.makeLive": {
+    path: "/api/capabilities/system/content/makeLive",
+    kind: "command",
+  },
+  "system.content.publishDraft": {
+    path: "/api/capabilities/system/content/publishDraft",
+    kind: "command",
+  },
+  "system.content.resetEntry": {
+    path: "/api/capabilities/system/content/resetEntry",
+    kind: "command",
+  },
+  "system.content.saveEntry": {
+    path: "/api/capabilities/system/content/saveEntry",
+    kind: "command",
+  },
+  "system.content.versionCustomizations": {
+    path: "/api/capabilities/system/content/versionCustomizations",
     kind: "query",
   },
 } as const;

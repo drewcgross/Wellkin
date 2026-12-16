@@ -398,7 +398,7 @@ Each reusable component has Storybook stories covering its meaningful states (de
 </button>
 ```
 
-Use semantic elements, accessible names, keyboard navigation, visible focus, and correct interaction semantics. Colour is never the only signal: status is always icon plus text. An accessible component library does not discharge the application's responsibility.
+Use semantic elements, accessible names, keyboard navigation, visible focus, and correct interaction semantics. Colour is never the only signal: status always has text; an icon is optional. An accessible component library does not discharge the application's responsibility.
 
 ### A button or link label holds no computed values
 
@@ -407,7 +407,7 @@ Use semantic elements, accessible names, keyboard navigation, visible focus, and
 // not: "modules.biometrics.checkIns.startNamed": "Start {name}"
 ```
 
-Names, counts and other computed values go in a heading or nearby text, never in a button or link label. A fixed label stays editable as one catalogue entry, later from a CMS, without breaking the code that fills it. An icon-only control's accessible name may name its target. How text reads follows `COPY_VOICE.md`.
+Names, counts and other computed values go in a heading or nearby text, never in a button or link label. A fixed label stays editable as one catalogue entry, later from a CMS, without breaking the code that fills it. An icon-only control's accessible name may name its target. A link whose text is the name of the item it opens, such as a row's version number, is that item's name, not a label. How text reads follows `COPY_VOICE.md`.
 
 ### Client-side persistence must earn its place
 

@@ -1,12 +1,20 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
+import type { ContentMetadata } from "../text/content-metadata.ts";
 import { checkCatalogues } from "../text/conformance.ts";
 import type { Catalogue } from "../text/translator.ts";
-import { MODULE_ID, uniqueIds } from "./module-ids.ts";
+import {
+  MODULE_ID,
+  type ModuleIdentity,
+  ModuleKind,
+  ownerOf,
+  uniqueIds,
+  urlPrefixOf,
+} from "./module-ids.ts";
 
 /** A route the module contributes; its page loads only when first visited. */
 export interface WebModuleRoute {
   /**
-   * Under the module's URL prefix `/<id>`. Always the full path, also for a child route, which
+   * Under the module's URL prefix: `/<id>`, or `/system/<id>` for a system module. Always the full path, also for a child route, which
    * starts with its parent's path; a child with exactly its parent's path is the parent's index.
    */
   path: string;
@@ -46,17 +54,67 @@ export interface DashboardCard {
 }
 
 /**
- * The web half of the wellness module contract (spec #21), exported by a module's `/web`
- * entrypoint. Its id matches the module's server manifest.
+ * A tool in the banner's Administration menu, which only administrators see (ADR 0008). It opens
+ * one of the module's pages, or runs an action its frame provider offers (`AdministrationActions`),
+ * such as opening the page editor over the current page.
  */
-export interface WebModule {
+export type AdministrationItem =
+  | {
+      /** Key in `messages` of the item's label. */
+      label: string;
+      /** The page it opens, one of the module's routes. */
+      path: string;
+      action?: never;
+    }
+  | {
+      /** Key in `messages` of the item's label. */
+      label: string;
+      /**
+       * The action's name, unique across modules. The menu lists the item only while the module's
+       * frame provider offers the action, so a tool not available on a page isn't shown there.
+       */
+      action: string;
+      path?: never;
+    };
+
+/**
+ * What a system module adds around every page, for state and UI that outlast one page: content
+ * preview and the page editor dock. The frame gives it the owner of the page showing
+ * (`pageOwnerOf`), so it can follow the administrator from owner to owner.
+ */
+export interface WebModuleFrame {
+  /** Wraps the whole frame, the banner header included, so it can change how text renders. */
+  Provider: ComponentType<{ pageOwner: string; children: ReactNode }>;
+  /** Shown between the banner header and the page; renders nothing when it has nothing to say. */
+  Banner?: ComponentType;
+  /**
+   * Shown beside the page, after it, for a tool that works on the page in view (the page editor
+   * dock); renders nothing while closed. It outlives navigation between pages.
+   */
+  Dock?: ComponentType;
+}
+
+/**
+ * The web half of the module contract (ADR 0009), exported by a module's `/web`
+ * entrypoint. Its id and kind match the module's server manifest. A wellness module has a rail
+ * entry and may put cards on Home; a system module has neither and contributes administration
+ * items instead.
+ */
+export interface WebModule extends ModuleIdentity {
   id: string;
-  nav: WebModuleNav;
+  /** The module's rail entry. Every wellness module has one; a system module never does. */
+  nav?: WebModuleNav;
   routes: readonly WebModuleRoute[];
-  /** Home shows these in this order, after earlier-registered modules' cards. */
+  /** Home shows these in this order, after earlier-registered modules' cards. Wellness only. */
   cards?: readonly DashboardCard[];
+  /** The Administration menu lists these in this order, by registry order. System only. */
+  administration?: readonly AdministrationItem[];
+  /** What the module adds around every page. System only. */
+  frame?: WebModuleFrame;
   /** The same catalogue as the server manifest's, from the module's `/messages` entrypoint. */
   messages: Catalogue;
+  /** The same metadata as the server manifest's, from the module's `/messages` entrypoint. */
+  messageMetadata?: ContentMetadata | undefined;
 }
 
 function isUnder(path: string, prefix: string): boolean {
@@ -67,21 +125,62 @@ function isUnder(path: string, prefix: string): boolean {
 export function webModuleProblems(module: WebModule): string[] {
   const problems: string[] = [];
   if (!MODULE_ID.test(module.id)) problems.push(`id ${module.id} is not kebab-case`);
-  const prefix = `/${module.id}`;
-  if (!isUnder(module.nav.path, prefix)) {
+  const prefix = urlPrefixOf(module);
+  problems.push(...kindProblems(module));
+  if (module.nav && !isUnder(module.nav.path, prefix)) {
     problems.push(`nav path ${module.nav.path} is not under ${prefix}`);
   }
   for (const path of routePaths(module.routes)) {
     if (!isUnder(path, prefix)) problems.push(`route ${path} is not under ${prefix}`);
   }
-  if (!(module.nav.label in module.messages)) {
+  if (module.nav && !(module.nav.label in module.messages)) {
     problems.push(`nav label ${module.nav.label} is not a key of its messages`);
   }
-  problems.push(...cardProblems(module));
-  for (const { key, problem } of checkCatalogues([
-    { owner: `modules.${module.id}`, catalogue: module.messages },
+  problems.push(...cardProblems(module), ...administrationProblems(module, prefix));
+  for (const { key, problem, detail } of checkCatalogues([
+    {
+      owner: ownerOf(module),
+      catalogue: module.messages,
+      metadata: module.messageMetadata,
+    },
   ])) {
-    problems.push(`message ${key}: ${problem}`);
+    problems.push(`message ${key}: ${problem}${detail === undefined ? "" : ` ${detail}`}`);
+  }
+  return problems;
+}
+
+// What each kind contributes to the frame: wellness modules the rail and Home, system modules the
+// Administration menu (ADR 0009).
+function kindProblems(module: WebModule): string[] {
+  if (module.kind === ModuleKind.System) {
+    return [
+      ...(module.nav === undefined ? [] : ["a system module has no rail entry"]),
+      ...(module.cards === undefined ? [] : ["a system module has no dashboard cards"]),
+    ];
+  }
+  return [
+    ...(module.nav === undefined ? ["a wellness module has a rail entry"] : []),
+    ...(module.administration === undefined
+      ? []
+      : ["a wellness module contributes no administration items"]),
+    ...(module.frame === undefined ? [] : ["a wellness module adds nothing to the frame"]),
+  ];
+}
+
+function administrationProblems(module: WebModule, prefix: string): string[] {
+  const problems: string[] = [];
+  for (const { label, path, action } of module.administration ?? []) {
+    if (path !== undefined && !isUnder(path, prefix)) {
+      problems.push(`administration item ${path} is not under ${prefix}`);
+    }
+    if (action !== undefined && module.frame === undefined) {
+      problems.push(
+        `administration item ${action} runs an action, but the module adds nothing to the frame`,
+      );
+    }
+    if (!(label in module.messages)) {
+      problems.push(`administration item label ${label} is not a key of its messages`);
+    }
   }
   return problems;
 }

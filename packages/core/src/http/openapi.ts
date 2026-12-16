@@ -11,13 +11,18 @@ export function capabilityPath(capabilityId: string): string {
   return `${CAPABILITY_PREFIX}/${capabilityId.replaceAll(".", "/")}`;
 }
 
-const MODULE_PREFIX = "modules.";
 const CORE_TAG = "core";
 
-/** `modules.biometrics.logReading` → `biometrics`; anything outside a module is `core`. */
+/**
+ * `modules.biometrics.logReading` → `biometrics`, `system.content.listOwners` →
+ * `system.content`; anything outside a module is `core`.
+ */
 function tagOf(capabilityId: string): string {
-  if (!capabilityId.startsWith(MODULE_PREFIX)) return CORE_TAG;
-  return capabilityId.slice(MODULE_PREFIX.length).split(".")[0] ?? CORE_TAG;
+  const [prefix, moduleId] = capabilityId.split(".");
+  if (moduleId === undefined) return CORE_TAG;
+  if (prefix === "modules") return moduleId;
+  if (prefix === "system") return `system.${moduleId}`;
+  return CORE_TAG;
 }
 
 const failure = z

@@ -1,13 +1,15 @@
 import { biometricsWeb } from "@wellkin/biometrics/web";
+import { contentWeb } from "@wellkin/content/web";
 import { type Catalogue, coreCatalogue } from "@wellkin/core";
 import { assertWebModules, type WebModule } from "@wellkin/core/web";
 import { goalsWeb } from "@wellkin/goals/web";
 
 /**
- * The module registry's web half: every wellness module the SPA shows, in registry order (rail
- * order). Must match `apps/server/modules.ts`. Validated when the SPA starts.
+ * The module registry's web half: every wellness and system module the SPA shows, in registry
+ * order (rail and Administration menu order). Must match `apps/server/modules.ts`. Validated when
+ * the SPA starts.
  */
-export const webModules: readonly WebModule[] = [biometricsWeb, goalsWeb];
+export const webModules: readonly WebModule[] = [biometricsWeb, goalsWeb, contentWeb];
 assertWebModules(webModules);
 
 /** Core's UI text and every registered module's: the bundled catalogue the SPA renders from. */

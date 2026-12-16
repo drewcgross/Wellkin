@@ -16,6 +16,8 @@ const demoCatalogue = {
   "demo.readingActions": "Actions for {value}",
   "demo.correct": "Correct",
   "demo.remove": "Remove",
+  "demo.contentStudio": "Content Studio",
+  "demo.editThisPage": "Edit this page",
   "demo.tabs": "Sleep",
   "demo.tabs.overview": "Overview",
   "demo.tabs.nights": "Nights",

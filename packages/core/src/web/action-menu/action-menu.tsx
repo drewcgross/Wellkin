@@ -22,7 +22,8 @@ export interface ActionMenuProps {
 /**
  * A ⋯ button opening a menu of actions on one thing. Enter, Space or ↓ opens it on the first
  * item, arrows move, Enter chooses, and Esc closes it with focus back on the button. The menu
- * renders in place (not in a portal), so it stays inside the page's landmarks.
+ * renders in place (not in a portal), so it stays inside the page's landmarks, stacked above
+ * the positioned content around it (a table row's stretched link and later rows' ⋯ buttons).
  */
 export function ActionMenu({ label, items, ref, className }: ActionMenuProps) {
   const text = useText();
@@ -41,7 +42,7 @@ export function ActionMenu({ label, items, ref, className }: ActionMenuProps) {
       <DropdownMenu.Content
         align="end"
         sideOffset={4}
-        className="border-border bg-surface text-text flex min-w-40 flex-col rounded-lg border p-1 shadow-lg"
+        className="border-border bg-surface text-text z-10 flex min-w-40 flex-col rounded-lg border p-1 shadow-lg"
       >
         {items.map((item) => (
           <DropdownMenu.Item

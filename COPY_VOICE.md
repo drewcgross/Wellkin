@@ -74,7 +74,7 @@ A list of recordings shows the date only, with no time.
 
 ## Labels
 
-A button or link label holds no names, counts or other computed values; they go in a heading or nearby text (see `CODING_STANDARDS.md`).
+A button or link label holds no names, counts or other computed values; they go in a heading or nearby text (see `CODING_STANDARDS.md`). A link that is the name of the item it opens may show that name.
 
 | Write | Not |
 |---|---|

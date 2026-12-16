@@ -3,3 +3,11 @@
 @source "../../packages";
 @source "../../modules";
 @source ".";
+
+/* The page editor dock marks the page's text of the content entry pointed at or edited
+   (HIGHLIGHT in @wellkin/content's page editor). */
+[data-content-highlight] {
+  outline: 3px solid var(--wk-warning);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

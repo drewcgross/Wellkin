@@ -3,8 +3,24 @@ export { ruleViolationDetails } from "./src/capability/rule-violation.ts";
 export type { RuleViolationDetails } from "./src/capability/rule-violation.ts";
 export { checkCatalogues } from "./src/text/conformance.ts";
 export type { CatalogueProblem, OwnedCatalogue } from "./src/text/conformance.ts";
+export {
+  DialogPart,
+  NotificationKind,
+  Presentation,
+  presentationOf,
+} from "./src/text/content-metadata.ts";
+export type {
+  ContentMetadata,
+  EntryMetadata,
+  ParameterMetadata,
+  PresentationType,
+} from "./src/text/content-metadata.ts";
 export { coreCatalogue } from "./src/text/core-catalogue.ts";
 export type { CoreCatalogue } from "./src/text/core-catalogue.ts";
+export { coreMetadata } from "./src/text/core-metadata.ts";
+export { replaceOwnerWording } from "./src/text/owner-wording.ts";
+export type { Wording } from "./src/text/owner-wording.ts";
+export { parametersOf } from "./src/text/parameters.ts";
 export { createTextRenderer, createTranslator } from "./src/text/translator.ts";
 export type {
   Catalogue,
@@ -74,6 +90,8 @@ export type {
   InvokeOptions,
 } from "./src/client/capability-client.ts";
 export { createCapabilityClient, DEV_USER_STORAGE_KEY } from "./src/client/capability-client.ts";
-export { assertModuleIds, moduleSchema } from "./src/module/module-ids.ts";
+export { assertModuleIds, ModuleKind, moduleSchema, ownerOf } from "./src/module/module-ids.ts";
+export type { ModuleIdentity } from "./src/module/module-ids.ts";
+export { CORE_OWNER, ownerPagesPath, pageOwnerOf } from "./src/module/page-owner.ts";
 export { Dimension, UNITS_BY_DIMENSION } from "./src/units/dimension.ts";
 export type { Unit, UnitOf } from "./src/units/dimension.ts";

@@ -1,8 +1,19 @@
-import { useText, type WebModuleNav } from "@wellkin/core/web";
+import { useQuery } from "@tanstack/react-query";
+import { pageOwnerOf } from "@wellkin/core";
+import {
+  AdministrationMenu,
+  type AdministrationMenuItem,
+  Toaster,
+  useAdministrationActions,
+  useText,
+  type WebModuleFrame,
+  type WebModuleNav,
+} from "@wellkin/core/web";
 import { House, type LucideIcon, Settings } from "lucide-react";
-import { useRef } from "react";
-import { Link, NavLink, Outlet } from "react-router";
+import { type ReactNode, useRef } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { webModules } from "../../modules.ts";
+import { currentUserQuery } from "../user-query.ts";
 
 interface RailEntry {
   to: string;
@@ -15,18 +26,63 @@ interface RailEntry {
 // Home, then each wellness module's entry in registry order.
 const RAIL: readonly RailEntry[] = [
   { to: "/", icon: House, label: "core.nav.home", end: true },
-  ...webModules.map(({ nav }) => ({ to: nav.path, icon: nav.icon, label: nav.label, end: false })),
+  ...webModules.flatMap(({ nav }) =>
+    nav ? [{ to: nav.path, icon: nav.icon, label: nav.label, end: false }] : [],
+  ),
 ];
 
+// Each system module's administration tools, in registry order.
+const ADMINISTRATION = webModules.flatMap(({ administration = [] }) => administration);
+
+// What system modules add around every page (content preview, the page editor dock), in registry
+// order.
+const FRAMES: readonly (WebModuleFrame & { id: string })[] = webModules.flatMap(({ id, frame }) =>
+  frame ? [{ id, ...frame }] : [],
+);
+
 /**
- * The fixed frame every page renders in (spec #21 "App frame"): a top bar, the icon rail and the
+ * Wraps `children` in each system module's frame provider, the earliest registered outermost,
+ * telling each whose page is showing.
+ */
+function ModuleFrames({ pageOwner, children }: { pageOwner: string; children: ReactNode }) {
+  return FRAMES.reduceRight<ReactNode>(
+    (inner, { Provider }) => <Provider pageOwner={pageOwner}>{inner}</Provider>,
+    children,
+  );
+}
+
+/**
+ * The fixed frame every page renders in, inside what system modules add around it, which follow
+ * the page owner (`pageOwnerOf`): each module owns its routes, core owns home and settings.
+ */
+export function AppFrame() {
+  const { pathname } = useLocation();
+  const pageOwner = pageOwnerOf(pathname, webModules);
+  return (
+    <ModuleFrames pageOwner={pageOwner}>
+      <Frame />
+    </ModuleFrames>
+  );
+}
+
+/**
+ * The frame itself: a top bar, the icon rail and the
  * one scrolling content area. It owns the skip link and the header, nav and main landmarks; the
  * routed page supplies its single h1. Heights grow with text rather than clip, so the frame
  * survives 200% zoom and text-spacing overrides.
  */
-export function AppFrame() {
+function Frame() {
   const text = useText();
   const main = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
+  // Showing the menu is cosmetic: each administration capability enforces access itself.
+  const administrator = useQuery(currentUserQuery()).data?.administrator === true;
+  const actions = useAdministrationActions();
+  // An action item shows only while its module's frame offers it on this page.
+  const tools = ADMINISTRATION.flatMap(({ label, path, action }): AdministrationMenuItem[] => {
+    const onSelect = action === undefined ? () => void navigate(path) : actions[action];
+    return onSelect ? [{ label: { key: label }, onSelect }] : [];
+  });
 
   return (
     <div className="flex h-dvh flex-col">
@@ -48,16 +104,20 @@ export function AppFrame() {
         >
           {text({ key: "core.frame.wordmark" })}
         </Link>
-        <NavLink
-          to="/settings"
-          aria-label={text({ key: "core.nav.settings" })}
-          className={({ isActive }) =>
-            `inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
-          }
-        >
-          <Settings aria-hidden size={24} />
-        </NavLink>
+        <div className="flex items-center gap-2">
+          {administrator && <AdministrationMenu items={tools} />}
+          <NavLink
+            to="/settings"
+            aria-label={text({ key: "core.nav.settings" })}
+            className={({ isActive }) =>
+              `inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
+            }
+          >
+            <Settings aria-hidden size={24} />
+          </NavLink>
+        </div>
       </header>
+      {FRAMES.map(({ id, Banner }) => (Banner ? <Banner key={id} /> : null))}
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={text({ key: "core.frame.navigation" })}
@@ -86,13 +146,15 @@ export function AppFrame() {
             ))}
           </ul>
         </nav>
-        {/* tabIndex lets the skip link land here and keyboard users scroll it. */}
         <main id="main" ref={main} tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto">
           <div className="max-w-360 p-4 sm:p-8">
             <Outlet />
           </div>
         </main>
+        {FRAMES.map(({ id, Dock }) => (Dock ? <Dock key={id} /> : null))}
       </div>
+      {/* Inside the module frames, so a toast reads in a preview's or the page editor's wording. */}
+      <Toaster />
     </div>
   );
 }
