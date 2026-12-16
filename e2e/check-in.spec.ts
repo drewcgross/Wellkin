@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, groupMainAction, recordingSheet } from "./biometrics.ts";
 
-// A user configures the daily check-in, records only some of its measures with one note, and
-// reviews the recording later; nothing is ever due or missed. Other specs share Nova's measures, so
+// A user configures the daily check-in, records only some of its measurements with one note, and
+// reviews the recording later; nothing is ever due or missed. Other specs share Nova's measurements, so
 // this one finds its readings by their note.
 test.describe("check-in", () => {
   test("a partly filled daily check-in records only what was filled in", async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe("check-in", () => {
     ).toHaveText(["Weight", "Resting heart rate", "Body fat", "Waist"]);
 
     // Perform it with only body fat filled in, and one note. Start opens the recording sheet over
-    // this page, with the check-in's measures; saving leaves the user here.
+    // this page, with the check-in's measurements; saving leaves the user here.
     await groupMainAction(page, "Daily check-in", "Start check-in").click();
     const sheet = recordingSheet(page, "Daily check-in");
     for (const name of ["Weight", "Resting heart rate", "Body fat", "Waist"]) {

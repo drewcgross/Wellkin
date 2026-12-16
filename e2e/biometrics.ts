@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
- * The Measures catalogue, browsing every measure: it opens on Recorded for a user with readings,
+ * The Measurements catalogue, browsing every measurement: it opens on Recorded for a user with readings,
  * and specs share Nova's data, so whether Nova has any depends on which specs ran first.
  */
 export async function catalogueOfAll(page: Page) {
@@ -10,8 +10,8 @@ export async function catalogueOfAll(page: Page) {
   return catalogue;
 }
 
-/** Opens a measure's detail from the catalogue: the Measures tab chooses none for the user. */
-export async function openMeasure(page: Page, name: string) {
+/** Opens a measurement's detail from the catalogue: the Measurements tab chooses none for the user. */
+export async function openMeasurement(page: Page, name: string) {
   const catalogue = await catalogueOfAll(page);
   await catalogue.getByRole("link", { name: new RegExp(`^${name}`) }).click();
 }
@@ -33,15 +33,15 @@ export const dated = (rest: RegExp) =>
  */
 export const scaleValue = (value: number, max: number) => `${value} / ${max}${value} out of ${max}`;
 
-/** A measure detail's headline row: "Latest reading", with the day it was taken across from it. */
+/** A measurement detail's headline row: "Latest reading", with the day it was taken across from it. */
 const latestRow = (detail: Locator) =>
   detail.getByText("Latest reading", { exact: true }).locator("xpath=..");
 
-/** The day a measure detail's latest reading was taken, as its headline shows it. */
+/** The day a measurement detail's latest reading was taken, as its headline shows it. */
 export const latestDate = (detail: Locator) => latestRow(detail).locator("time");
 
 /**
- * A measure detail's headline value, under "Latest reading": its number and unit, set apart, read
+ * A measurement detail's headline value, under "Latest reading": its number and unit, set apart, read
  * as one ("81.6 kg", "99.1°F").
  */
 export const latestValue = (detail: Locator) =>
@@ -72,13 +72,13 @@ export const recordingSheet = (page: Page, name: string) => page.getByRole("dial
  */
 export async function recordFromDetail(
   page: Page,
-  measure: string,
+  measurement: string,
   value: string,
   options: { note?: string; date?: string } = {},
 ) {
   await page.getByRole("link", { name: "Record reading", exact: true }).click();
-  const sheet = recordingSheet(page, measure);
-  await sheet.getByRole("textbox", { name: measure, exact: true }).fill(value);
+  const sheet = recordingSheet(page, measurement);
+  await sheet.getByRole("textbox", { name: measurement, exact: true }).fill(value);
   if (options.note !== undefined) {
     await sheet.getByRole("button", { name: "Add a note" }).click();
     await sheet.getByRole("textbox", { name: "Note (optional)" }).fill(options.note);
@@ -92,7 +92,7 @@ export async function recordFromDetail(
 }
 
 /**
- * The reading rows (not the header row) of a measure's readings table. A row's text runs date
+ * The reading rows (not the header row) of a measurement's readings table. A row's text runs date
  * (with its time on a day of several readings), value, then note.
  */
 export const readingRows = (readings: Locator) =>

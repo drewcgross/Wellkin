@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 
 test.describe("dashboard", () => {
-  test("Home shows the Biometrics then the Goals card; a row opens its measure", async ({
+  test("Home shows the Biometrics then the Goals card; a row opens its measurement", async ({
     page,
   }) => {
     await page.goto("/");
@@ -29,7 +29,7 @@ test.describe("dashboard", () => {
     await expectNoAxeViolations(page);
 
     await rows.nth(1).click();
-    await expect(page).toHaveURL("/biometrics/measures/body-fat");
+    await expect(page).toHaveURL("/biometrics/measurements/body-fat");
   });
 
   test("a dark module shows unavailable and the rest of Home still works", async ({ page }) => {

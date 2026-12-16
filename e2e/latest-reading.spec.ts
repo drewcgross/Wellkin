@@ -4,20 +4,20 @@ import {
   biometricsTab,
   dated,
   latestValue,
-  openMeasure,
+  openMeasurement,
   readingRows,
   recordingSheet,
   latestDate,
 } from "./biometrics.ts";
 
 test.describe("record a reading", () => {
-  test("a reading recorded from the measure's detail becomes its latest", async ({ page }) => {
+  test("a reading recorded from the measurement's detail becomes its latest", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
-    await openMeasure(page, "Weight");
+    await openMeasurement(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
     await expectNoAxeViolations(page);
@@ -31,7 +31,7 @@ test.describe("record a reading", () => {
 
     // The sheet closes on the detail it was opened from.
     await expect(sheet).toBeHidden();
-    await expect(page).toHaveURL(/\/biometrics\/measures\/weight$/);
+    await expect(page).toHaveURL(/\/biometrics\/measurements\/weight$/);
     // The success toast fades in; check contrast once it has settled.
     const toast = page.getByRole("region", { name: /Notifications/ }).getByRole("listitem");
     await expect(toast).toContainText("1 reading saved");

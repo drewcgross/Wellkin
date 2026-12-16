@@ -13,11 +13,11 @@ import {
   recordingSheet,
 } from "./biometrics.ts";
 
-// A user makes a measure of their own, records it and reviews its history like any other, and adds
-// it to a check-in and a tracking group. Custom measures cannot be deleted and specs share Nova's
+// A user makes a measurement of their own, records it and reviews its history like any other, and adds
+// it to a check-in and a tracking group. Custom measurements cannot be deleted and specs share Nova's
 // data, so no other spec makes or looks for one.
-test.describe("custom measure", () => {
-  test("create a custom measure, record it, rename it, then check in and group with it", async ({
+test.describe("custom measurement", () => {
+  test("create a custom measurement, record it, rename it, then check in and group with it", async ({
     page,
   }) => {
     await page.goto("/biometrics");
@@ -77,7 +77,7 @@ test.describe("custom measure", () => {
       /Water \(glasses\).*6/,
     );
 
-    // It joins a check-in and a tracking group like any standard measure. Both are named for this
+    // It joins a check-in and a tracking group like any standard measurement. Both are named for this
     // run; the check-in is deleted again, as the check-in spec expects only the provided ones.
     const own = `Water ${randomUUID().slice(0, 8)}`;
     const addWater = async (editor: Locator) => {

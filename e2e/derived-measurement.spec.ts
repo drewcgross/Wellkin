@@ -5,7 +5,7 @@ import { biometricsTab, catalogueOfAll, recordFromDetail } from "./biometrics.ts
 // A derived value is unavailable while an input is missing, appears with its inputs' values once
 // they exist, and can be a goal. Sam Sparse has weights and waists but no height, and no other spec
 // records one for Sam.
-test.describe("derived measure", () => {
+test.describe("derived measurement", () => {
   test("BMI is unavailable without a height, then calculated, and usable in a goal", async ({
     page,
   }) => {
@@ -19,8 +19,8 @@ test.describe("derived measure", () => {
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
-    const measures = await catalogueOfAll(page);
-    await measures.getByRole("link", { name: /^BMI/ }).click();
+    const measurements = await catalogueOfAll(page);
+    await measurements.getByRole("link", { name: /^BMI/ }).click();
     const bmi = page.getByRole("region", { name: "BMI" });
     await expect(bmi.getByText("Unavailable")).toBeVisible();
     await expect(bmi.getByRole("listitem").filter({ hasText: /^Height/ })).toHaveText(
@@ -35,20 +35,20 @@ test.describe("derived measure", () => {
 
     // Each input leads to its measurement, a missing one included, to record its first reading.
     await bmi.getByRole("link", { name: "Height", exact: true }).click();
-    await expect(page).toHaveURL(/\/biometrics\/measures\/height$/);
+    await expect(page).toHaveURL(/\/biometrics\/measurements\/height$/);
     const height = page.getByRole("region", { name: "Height" });
     await expect(height.getByRole("heading", { level: 2, name: "Height" })).toBeVisible();
     await recordFromDetail(page, "Height", "175");
 
     // Reached by a link rather than the catalogue, which shows All only when asked.
     await catalogueOfAll(page);
-    await measures.getByRole("link", { name: /^BMI/ }).click();
+    await measurements.getByRole("link", { name: /^BMI/ }).click();
     // BMI is shown bare, with no unit. The first match is the value; the chart axis labels follow.
     await expect(bmi.getByText(/^\d+\.\d$/).first()).toBeVisible();
     await expect(bmi.getByText("Height 175.0 cm")).toBeVisible();
     await expect(bmi.getByText("Unavailable")).toHaveCount(0);
     await expect(bmi.getByRole("region", { name: "BMI over time" })).toBeVisible();
-    await expect(measures.getByRole("link", { name: /^BMI/ })).toHaveText(/^BMI\s*\d+\.\d$/);
+    await expect(measurements.getByRole("link", { name: /^BMI/ })).toHaveText(/^BMI\s*\d+\.\d$/);
     await expectNoAxeViolations(page);
 
     // Its Overview card lists the values it was calculated from, each leading to its measurement.
@@ -61,7 +61,7 @@ test.describe("derived measure", () => {
     await expect(card).toContainText(/Weight \d+\.\d kg/);
     await expectNoAxeViolations(page);
     await card.getByRole("link", { name: "Weight", exact: true }).click();
-    await expect(page).toHaveURL(/\/biometrics\/measures\/weight$/);
+    await expect(page).toHaveURL(/\/biometrics\/measurements\/weight$/);
 
     await page.getByRole("link", { name: "Goals" }).click();
     await page.getByRole("link", { name: "New goal" }).click();
