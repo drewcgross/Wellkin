@@ -122,6 +122,10 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await sheet.getByRole("button", { name: "Publish" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Aims" })).toBeVisible();
+  // The publish toast covers the Administration menu's first item; close it as a user would.
+  const toasts = page.getByRole("region", { name: /Notifications/ });
+  await toasts.getByRole("button", { name: "Dismiss" }).click();
+  await expect(toasts.getByRole("listitem")).toHaveCount(0);
 
   // Publishing a reset leaves Goals' wording as it was for the specs that follow.
   await openVersions(page, "Aims");
