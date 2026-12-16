@@ -1,5 +1,7 @@
 -- Hand-written: the schema says Measurement, as the glossary does. Every rename keeps its
 -- data; history rows already written keep their snapshots' old keys, such as `measure_id`.
+-- Not generated: drizzle-kit generate would drop and recreate each renamed object, losing its data,
+-- or stop to ask interactively whether each one was renamed.
 -- Core's history trigger writes to `<table>_history`, so each history table is renamed with its table.
 ALTER TABLE "mod_biometrics"."measure" RENAME TO "measurement";--> statement-breakpoint
 ALTER TABLE "mod_biometrics"."measure_definition" RENAME TO "measurement_definition";--> statement-breakpoint

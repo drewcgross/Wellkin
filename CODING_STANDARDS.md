@@ -72,7 +72,7 @@ export const GoalState = { Active: "active", Closed: "closed" } as const;
 if (goal.state === GoalState.Closed) return;
 ```
 
-Enumerations, constants, reference data (the measure catalogue), and contracts each have one authoritative definition. Behaviour keys on stable identifiers (`body-fat`), not display values ("Body fat").
+Enumerations, constants, reference data (the measurement catalogue), and contracts each have one authoritative definition. Behaviour keys on stable identifiers (`body-fat`), not display values ("Body fat").
 
 ### Do not manually modify generated artifacts
 
@@ -109,7 +109,7 @@ Parse with Zod once per trust boundary (the dispatcher validates every capabilit
 ### Enforce invariants at the appropriate layer
 
 ```ts
-// boundary: Zod (shape) → module: value within the measure's limits → database: FK reading.measure_id
+// boundary: Zod (shape) → module: value within the measurement's limits → database: FK reading.measurement_id
 ```
 
 Structural validation sits at trust boundaries, business invariants in their owning module, persistence invariants in database constraints. One layer's check does not discharge another's.
@@ -186,8 +186,8 @@ Arrange and assert through capabilities and public entrypoints. When state must 
 ### Test a path across all the data it handles
 
 ```ts
-test("Long history has readings of every recordable measure", async () => { /* … */ });
-// not: test("Long history has readings of every measure spec #51 adds", …)
+test("Long history has readings of every recordable measurement", async () => { /* … */ });
+// not: test("Long history has readings of every measurement spec #51 adds", …)
 ```
 
 Derive the inputs from the authoritative source (the catalogue, the registry), not the subset one change added. One test then covers what later changes add, and its title stays true.
@@ -310,8 +310,8 @@ Writes that succeed or fail together share one transaction. One command is one t
 ### Do not perform avoidable queries in a loop
 
 ```ts
-const latest = await tx.select().from(reading).where(inArray(reading.measureId, measureIds));
-// not: for (const id of measureIds) await tx.select()…
+const latest = await tx.select().from(reading).where(inArray(reading.measurementId, measurementIds));
+// not: for (const id of measurementIds) await tx.select()…
 ```
 
 Use joins, set-based queries, or bounded batches. Per-item queries in a loop need a stated reason.
@@ -319,7 +319,7 @@ Use joins, set-based queries, or bounded batches. Per-item queries in a loop nee
 ### Limit retrieval from growing datasets
 
 ```ts
-const page = await listReadings({ measure: "weight", cursor, limit: 50 }); // { items, nextCursor }
+const page = await listReadings({ measurement: "weight", cursor, limit: 50 }); // { items, nextCursor }
 ```
 
 Bound every read of a dataset that grows: cursor lists with a core-capped `limit`, or capped range queries (`metricValues`). An unbounded read needs a stated reason.
@@ -340,7 +340,7 @@ CREATE TRIGGER reading_history AFTER INSERT OR UPDATE OR DELETE ON mod_biometric
 -- history row: full snapshot, op, changed_at, principal, invocation_id, correlation_id
 ```
 
-Mutable primary records get a history table filled by triggers in the same transaction as the change, recording time and responsible principal. History is append-only; changing current definitions (the measure catalogue) never reinterprets history.
+Mutable primary records get a history table filled by triggers in the same transaction as the change, recording time and responsible principal. History is append-only; changing current definitions (the measurement catalogue) never reinterprets history.
 
 ### Permanent erasure is an explicit operation
 
@@ -387,7 +387,7 @@ Rendering only determines output. Capability calls, writes, and state mutation b
 ### Server state is not component state
 
 ```tsx
-const readings = useQuery(listReadingsQuery({ measure })); // not: copied into useState
+const readings = useQuery(listReadingsQuery({ measurement })); // not: copied into useState
 ```
 
 Manage capability data and its lifecycle with TanStack Query. Never mirror query results into independent component state; an editable draft (a React Hook Form form) has a defined relationship to its source.
