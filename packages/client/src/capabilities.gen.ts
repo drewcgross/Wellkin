@@ -1089,13 +1089,36 @@ export interface Capabilities {
       email: string;
     };
   };
-  /** Get the user's personal details: their first, last and preferred name, each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account. */
+  /** Get the user's personal details: their first, last and preferred name, pronouns and date of birth (YYYY-MM-DD), each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account. */
   "system.account.getPersonalDetails": {
     input: Record<string, never>;
     output: {
       firstName: string | null;
       lastName: string | null;
       preferredName: string | null;
+      pronouns: string | null;
+      dateOfBirth: string | null;
+      shortName: string | null;
+      fullName: string | null;
+      version: number;
+    };
+  };
+  /** Replace the user's personal details: first, last and preferred name (each up to 100 characters), pronouns (up to 40) and date of birth. Every field is optional; one left out, null or blank is cleared. Text is normalized (NFC, trimmed) and refused with invalid_input if it holds control or bidirectional control characters. Returns the details as getPersonalDetails does. Fails with conflict if expectedVersion is not the current version, and with rule_violation on `dateOfBirth` when it is after today in the user's timezone (`in_future`) or more than 130 years before it (`too_long_ago`). */
+  "system.account.updatePersonalDetails": {
+    input: {
+      firstName?: string | null;
+      lastName?: string | null;
+      preferredName?: string | null;
+      pronouns?: string | null;
+      dateOfBirth?: string | null;
+      expectedVersion: number;
+    };
+    output: {
+      firstName: string | null;
+      lastName: string | null;
+      preferredName: string | null;
+      pronouns: string | null;
+      dateOfBirth: string | null;
       shortName: string | null;
       fullName: string | null;
       version: number;
@@ -1528,6 +1551,10 @@ export const capabilityRoutes = {
   "system.account.getPersonalDetails": {
     path: "/api/capabilities/system/account/getPersonalDetails",
     kind: "query",
+  },
+  "system.account.updatePersonalDetails": {
+    path: "/api/capabilities/system/account/updatePersonalDetails",
+    kind: "command",
   },
   "system.content.createDraft": {
     path: "/api/capabilities/system/content/createDraft",

@@ -43,6 +43,8 @@ describe("the module's first migration", () => {
       firstName: "Ada Lovelace",
       lastName: null,
       preferredName: null,
+      pronouns: null,
+      dateOfBirth: null,
       shortName: "Ada Lovelace",
       fullName: "Ada Lovelace",
       version: 1,

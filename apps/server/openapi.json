@@ -9771,7 +9771,7 @@
         "tags": [
           "system.account"
         ],
-        "description": "Get the user's personal details: their first, last and preferred name, each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account.",
+        "description": "Get the user's personal details: their first, last and preferred name, pronouns and date of birth (YYYY-MM-DD), each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -9820,6 +9820,18 @@
                             "null"
                           ]
                         },
+                        "pronouns": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "dateOfBirth": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "shortName": {
                           "type": [
                             "string",
@@ -9841,6 +9853,184 @@
                         "firstName",
                         "lastName",
                         "preferredName",
+                        "pronouns",
+                        "dateOfBirth",
+                        "shortName",
+                        "fullName",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/updatePersonalDetails": {
+      "post": {
+        "operationId": "system.account.updatePersonalDetails",
+        "summary": "system.account.updatePersonalDetails",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Replace the user's personal details: first, last and preferred name (each up to 100 characters), pronouns (up to 40) and date of birth. Every field is optional; one left out, null or blank is cleared. Text is normalized (NFC, trimmed) and refused with invalid_input if it holds control or bidirectional control characters. Returns the details as getPersonalDetails does. Fails with conflict if expectedVersion is not the current version, and with rule_violation on `dateOfBirth` when it is after today in the user's timezone (`in_future`) or more than 130 years before it (`too_long_ago`).",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "firstName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Up to 100 characters."
+                  },
+                  "lastName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Up to 100 characters."
+                  },
+                  "preferredName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the user likes to be called; it greets them. Up to 100 characters."
+                  },
+                  "pronouns": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Free text, up to 40 characters."
+                  },
+                  "dateOfBirth": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "description": "A calendar date (YYYY-MM-DD): not after today in the user's timezone, nor more than 130 years before it."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "preferredName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pronouns": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "dateOfBirth": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "shortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fullName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "firstName",
+                        "lastName",
+                        "preferredName",
+                        "pronouns",
+                        "dateOfBirth",
                         "shortName",
                         "fullName",
                         "version"
