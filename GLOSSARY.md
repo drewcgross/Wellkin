@@ -18,7 +18,23 @@ _Avoid_: Platform core, kernel, shell
 
 **User**:
 The person whose wellness data is being viewed and recorded.
-_Avoid_: Account, profile, member
+_Avoid_: Account (for the person), profile, member
+
+**Account**:
+How a user is known to Wellkin and, later, signs in: their username and email address. Each user has exactly one account.
+_Avoid_: Login, identity, credentials
+
+**Personal details**:
+What a user chooses to tell Wellkin about themselves: first, last and preferred name, pronouns and date of birth. All are optional and never verified. Wellness data, such as height, stays in the wellness module that records it.
+_Avoid_: Profile, demographics, identity
+
+**Avatar**:
+The image that represents a user in Wellkin: their initials, or a picture they upload.
+_Avoid_: Profile picture, icon, photo
+
+**Preferences**:
+A user's choices for how all of Wellkin presents things to them: unit system, time zone, date format, time format and first day of week. Preferences never change what is recorded. A choice that only one module uses is that module's own setting, not a preference.
+_Avoid_: Settings, user settings, options, configuration
 
 **Measurement**:
 A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measurements; a user can also create their own custom measurements, which belong only to them. A measurement is the kind, never one recorded value: that is a reading.

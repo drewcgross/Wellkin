@@ -10,6 +10,7 @@ Each design PDF has its pages rendered as PNGs in a folder beside it. Read the P
 | --- | --- |
 | `Wellkin_Biometrics_UI_UX_Design_Concept.pdf` | `biometrics-design/` (overview, measurement detail, recording sheet, components, groups, visual language) |
 | `Wellkin_CMS_UI_UX_Design_Concept.pdf` | `cms-mockups/` (Content Studio, entry editor, page editor dock, preview, Show it, lifecycle). Its `README.md` lists where the build deliberately differs. |
+| `user-account-design/Wellkin_Account_UI_UX_Design_Concept.pdf` | `user-account-design/` (user menu, personal details, account and avatar, preferences, security, handoff). Its `README.md` lists where the build deliberately differs. |
 
 A new PDF gets its own folder of PNGs in the same change that adds it:
 

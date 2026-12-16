@@ -11,3 +11,4 @@ Content management needs Wellkin's first role: an administrator, a user who may 
 ## Consequences
 
 - Extraction trigger: when user management UI or roles beyond administrator arrive, identity and grants move to a `system.users` system module (ADR 0009). The wider scope of core is to be reviewed separately.
+- Identity moved to `system.account` under ADR 0011; the grant stays in core until roles beyond administrator arrive.
