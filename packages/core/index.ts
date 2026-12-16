@@ -70,6 +70,8 @@ export type { ScaleBounds, ScaleUnit, ValueUnit } from "./src/units/scale.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
 export { quantityDisplay } from "./src/units/display.ts";
 export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
+export { userText } from "./src/user-text/user-text.ts";
+export type { UserTextOptions } from "./src/user-text/user-text.ts";
 // Pure schemas of the metric projection, so a consumer's code that also runs in seeds and
 // stories can parse nested reads without the server entrypoint.
 export { metricOutput } from "./src/metric/list-metrics.ts";
