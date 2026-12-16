@@ -332,3 +332,8 @@ export {
   seedReadingOutputs,
   writeSeedReadings,
 } from "./src/seed/write-readings.ts";
+// Seed writers for what a user makes, e.g. to arrange a user at a limit before its last create.
+export type { SeedMeasure } from "./src/seed/write-measures.ts";
+export { writeSeedMeasures } from "./src/seed/write-measures.ts";
+export type { SeedSet } from "./src/seed/write-sets.ts";
+export { writeSeedCheckIns, writeSeedTrackingGroups } from "./src/seed/write-sets.ts";

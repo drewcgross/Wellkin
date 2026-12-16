@@ -1,6 +1,8 @@
+import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
+import { writeSeedTrackingGroups } from "../../seed.ts";
 import { biometricsServer } from "../../server.ts";
 
 const ctx = await createTestContext({ modules: [biometricsServer] });
@@ -132,19 +134,35 @@ describe("modules.biometrics.createTrackingGroup", () => {
 
   test("a user has at most 50 groups", async () => {
     const user = await ctx.createUser();
-    for (let index = 0; index < 50; index += 1) {
-      await create(user.id, { name: `Group ${index}`, members: [] });
-    }
+    const otherUser = await ctx.createUser();
+    // The first 49 seeded, so only the last two creates go through the capability.
+    await runSeed(ctx.db, ctx.ids, ctx.clock, (tx) =>
+      writeSeedTrackingGroups(
+        tx,
+        user.id,
+        Array.from({ length: 49 }, (_, index) => ({
+          id: ctx.ids.next(),
+          name: `Group ${index}`,
+          members: [],
+        })),
+        ctx.clock.now(),
+      ),
+    );
 
-    const result = await create(user.id, { name: "One more", members: [] });
+    const last = await create(user.id, { name: "The fiftieth", members: [] });
+    const beyond = await create(user.id, { name: "One more", members: [] });
+    const theirs = await create(otherUser.id, { name: "Body", members: [] });
 
-    expect(result).toMatchObject({
+    expect(last).toMatchObject({ ok: true });
+    expect(beyond).toMatchObject({
       ok: false,
       error: {
         code: "rule_violation",
         details: { violations: [{ field: "id", rule: "too_many" }] },
       },
     });
+    expect(theirs).toMatchObject({ ok: true });
+    expect(await groupsOf(user.id)).toHaveLength(50);
   });
 
   test("groups are the user's own", async () => {

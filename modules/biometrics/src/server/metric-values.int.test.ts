@@ -1,5 +1,8 @@
+import { seededRandom, seededUuidV7 } from "@wellkin/core";
+import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
+import { type SeedReading, writeSeedReadings } from "../../seed.ts";
 import { biometricsServer } from "../../server.ts";
 
 // Now is 2026-03-01T09:30:00Z.
@@ -221,21 +224,29 @@ describe("modules.biometrics.metricValues", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } });
   });
 
-  test("returns 5,000 points but fails with too_many_points above that", {
-    timeout: 120_000,
-  }, async () => {
+  test("returns 5,000 points but fails with too_many_points above that", async () => {
     const user = await ctx.createUser();
     const start = Date.parse("2020-01-01T00:00:00.000Z");
     const hour = 60 * 60 * 1000;
     const takenAt = (index: number) => new Date(start + index * hour).toISOString();
-    // In batches: each recordReadings is its own transaction.
-    for (let batch = 0; batch < 5_000; batch += 100) {
-      await Promise.all(
-        Array.from({ length: 100 }, (_, offset) =>
-          log(user.id, "weight", 80, "kg", takenAt(batch + offset)),
-        ),
-      );
-    }
+    // The first 5,000 seeded, so only the one past the cap goes through recordReadings.
+    const random = seededRandom(1);
+    const readings = Array.from({ length: 5_000 }, (_, index): SeedReading => {
+      const at = new Date(takenAt(index));
+      return {
+        id: seededUuidV7(at, random),
+        measure: "weight",
+        entered: { value: 80, unit: "kg" },
+        takenAt: at,
+        note: null,
+        loggedAt: at,
+        edits: [],
+        deletedAt: null,
+      };
+    });
+    await runSeed(ctx.db, ctx.ids, ctx.clock, (tx) =>
+      writeSeedReadings(tx, user.id, readings, ctx.clock.now()),
+    );
     const input = { metricId: "modules.biometrics.weight" };
 
     const atCap = await ctx.dispatcher.invoke(METRIC_VALUES, input, ctx.as.user(user.id));
