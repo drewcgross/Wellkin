@@ -156,6 +156,10 @@ function SleepPage() {
   return (
     <>
       <h1>{text({ key: "modules.sleep.name" })}</h1>
+      {/* Named for a screen reader by the same entry as the heading, as a module's tabs are. */}
+      <nav aria-label={text({ key: "modules.sleep.name" })}>
+        <a href="#tonight">Tonight</a>
+      </nav>
       <span className="sr-only">{text({ key: "modules.sleep.chartSummary" })}</span>
     </>
   );
@@ -272,11 +276,13 @@ export const ListsThePagesContentByType = meta.story({
 });
 
 // Pointing at a listed entry outlines its text on the page, as does editing it; going back to
-// the list clears the outline.
+// the list clears the outline. An element showing other text, named by the entry only for a
+// screen reader, isn't outlined.
 export const OutlinesTheEntryOnThePage = meta.story({
   play: async ({ canvas }) => {
     const dock = await canAlsoShow(canvas);
     const heading = canvas.getByRole("heading", { level: 1, name: "Sleep" });
+    const tabs = canvas.getByRole("navigation", { name: "Sleep" });
     const item = await within(dock.getByRole("group", { name: "Page content" })).findByRole(
       "button",
       { name: /modules\.sleep\.name/ },
@@ -285,6 +291,7 @@ export const OutlinesTheEntryOnThePage = meta.story({
 
     await userEvent.hover(item);
     await waitFor(() => expect(highlighted(heading)).toBe(true));
+    await expect(highlighted(tabs)).toBe(false);
     await userEvent.unhover(item);
     await waitFor(() => expect(highlighted(heading)).toBe(false));
 

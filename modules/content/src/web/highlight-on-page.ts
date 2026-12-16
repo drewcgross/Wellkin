@@ -11,12 +11,21 @@ export const HIGHLIGHT = "data-content-highlight";
 // The page renders again as it likes, so the marks are put back as often as the dock rescans.
 const MARK_EVERY_MS = 500;
 
+/**
+ * Whether an element shows one of `texts`: as its text, or as a label standing in for text it
+ * hasn't (an icon button's name, a field's placeholder). A label on an element showing other text
+ * (tabs named for a screen reader by the page's title) is that text's name, not the text itself.
+ */
+function shows(element: Element, texts: ReadonlySet<string>): boolean {
+  const own = normalized(element.textContent ?? "");
+  if (own !== "") return texts.has(own);
+  return textsOf(element).some((label) => label !== "" && texts.has(label));
+}
+
 /** The innermost elements outside the page editor showing one of `texts` as a whole. */
 function elementsShowing(texts: ReadonlySet<string>): Element[] {
   const showing = [...document.body.querySelectorAll("*")].filter(
-    (element) =>
-      !element.closest(`[${PAGE_EDITOR_UI}]`) &&
-      textsOf(element).some((text) => text !== "" && texts.has(text)),
+    (element) => !element.closest(`[${PAGE_EDITOR_UI}]`) && shows(element, texts),
   );
   return showing.filter(
     (element) => !showing.some((other) => other !== element && element.contains(other)),
