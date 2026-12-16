@@ -9,7 +9,10 @@ describe("core.user.get", () => {
 
     const result = await ctx.dispatcher.invoke("core.user.get", {}, ctx.as.user(user.id));
 
-    expect(result).toEqual({ ok: true, value: { id: user.id, displayName: "Ada Lovelace" } });
+    expect(result).toEqual({
+      ok: true,
+      value: { id: user.id, displayName: "Ada Lovelace", administrator: false },
+    });
   });
 
   test("denies an agent principal, even on a user's own record", async () => {

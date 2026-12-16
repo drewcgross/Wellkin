@@ -76,7 +76,7 @@ describe("override sources", () => {
     expect(warnings).toEqual([]);
   });
 
-  test("falls back to bundled per key with a warning when no override has it", () => {
+  test("a key no override has renders from bundled without a warning: sources are partial", () => {
     const { warnings, warn } = recordingWarn();
     const t = createTranslator({
       bundled,
@@ -85,10 +85,10 @@ describe("override sources", () => {
     });
     expect(t("core.home.greeting", { name: "Ana" })).toBe("Hello, Ana");
     expect(t("core.actions.dismiss")).toBe("Close");
-    expect(warnings).toEqual([{ key: "core.home.greeting", reason: "missing" }]);
+    expect(warnings).toEqual([]);
   });
 
-  test("falls back to bundled with a warning when an override message is broken", () => {
+  test("falls back to bundled with an invalid warning when an override message is broken", () => {
     const { warnings, warn } = recordingWarn();
     const t = createTranslator({
       bundled,
@@ -103,6 +103,37 @@ describe("override sources", () => {
       { key: "core.home.greeting", reason: "invalid", sourceId: "custom" },
       { key: "core.home.greeting", reason: "invalid", sourceId: "other" },
     ]);
+  });
+
+  test("an override using a parameter the key isn't given falls back even when the caller passes it", () => {
+    const { warnings, warn } = recordingWarn();
+    const t = createTranslator({
+      bundled,
+      overrides: [{ id: "custom", messages: { "core.actions.dismiss": "Dismiss {name}" } }],
+      warn,
+    });
+    const render = createTextRenderer({
+      bundled,
+      overrides: [{ id: "custom", messages: { "core.actions.dismiss": "Dismiss {name}" } }],
+      warn,
+    });
+    expect(t("core.actions.dismiss")).toBe("Dismiss");
+    expect(render({ key: "core.actions.dismiss", values: { name: "Ana" } })).toBe("Dismiss");
+    expect(warnings).toEqual([
+      { key: "core.actions.dismiss", reason: "invalid", sourceId: "custom" },
+      { key: "core.actions.dismiss", reason: "invalid", sourceId: "custom" },
+    ]);
+  });
+
+  test("an override may leave out a parameter the default uses", () => {
+    const { warnings, warn } = recordingWarn();
+    const t = createTranslator({
+      bundled,
+      overrides: [{ id: "custom", messages: { "core.home.greeting": "Welcome back" } }],
+      warn,
+    });
+    expect(t("core.home.greeting", { name: "Ana" })).toBe("Welcome back");
+    expect(warnings).toEqual([]);
   });
 });
 

@@ -3,6 +3,7 @@
 import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { goalsMessages } from "./messages.ts";
+import { goalsMetadata } from "./src/messages-metadata.ts";
 import { closeGoal } from "./src/server/close-goal.ts";
 import { createGoal } from "./src/server/create-goal.ts";
 import { editGoal } from "./src/server/edit-goal.ts";
@@ -18,4 +19,5 @@ export const goalsServer: ServerModule = {
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
   capabilities: [createGoal, listGoals, getGoal, goalHistory, goalValues, editGoal, closeGoal],
   messages: goalsMessages,
+  messageMetadata: goalsMetadata,
 };

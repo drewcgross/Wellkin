@@ -286,7 +286,7 @@
         "tags": [
           "core"
         ],
-        "description": "Get the user's profile: their id, and the display name they chose, used to greet and address them.",
+        "description": "Get the user's profile: their id, the display name they chose, used to greet and address them, and whether they are an administrator.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -323,11 +323,16 @@
                         },
                         "displayName": {
                           "type": "string"
+                        },
+                        "administrator": {
+                          "type": "boolean",
+                          "description": "Whether the user may use administration tools. Grants no access to other users' data."
                         }
                       },
                       "required": [
                         "id",
-                        "displayName"
+                        "displayName",
+                        "administrator"
                       ]
                     },
                     "meta": {
@@ -373,7 +378,7 @@
         "tags": [
           "core"
         ],
-        "description": "List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name, dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`).",
+        "description": "List every metric the user's wellness modules offer them: a numeric series (e.g. weight) with its display name (as administrators have published it, if they have), dimension, canonical unit, display precision, plausible range (if any; a scale metric's bounds, its unit `scale:<min>-<max>` and its dimension null), kind, and the id of the capability that returns its values (`{metricId, from, to, last}` → `[{takenAt, value}]`).",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -7433,6 +7438,2122 @@
                         "updatedAt",
                         "deadlinePassed",
                         "progress"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/listOwners": {
+      "post": {
+        "operationId": "system.content.listOwners",
+        "summary": "system.content.listOwners",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List every content owner (core, then each registered wellness and system module in registry order) with its content entry count, live version and number of drafts. A module that has gone dark is not listed. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "owner": {
+                                "type": "string",
+                                "description": "The owner id: `core`, `modules.<id>` or `system.<id>`."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Key of the owner's display name in its catalogue."
+                              },
+                              "entries": {
+                                "type": "integer",
+                                "description": "How many content entries the owner has."
+                              },
+                              "liveVersion": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "The number of the owner's live version; null while it has none."
+                              },
+                              "drafts": {
+                                "type": "integer",
+                                "description": "How many drafts the owner has."
+                              }
+                            },
+                            "required": [
+                              "owner",
+                              "name",
+                              "entries",
+                              "liveVersion",
+                              "drafts"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/listVersions": {
+      "post": {
+        "operationId": "system.content.listVersions",
+        "summary": "system.content.listVersions",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List a content owner's versions, newest number first, each with its number, description and state (draft, live or past). Discarded drafts are not listed. Paged: pass `nextCursor` back as `cursor`. Fails with not_found for an owner that isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A content owner id from `system.content.listOwners`: `core`, `modules.<id>` or `system.<id>`."
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "description": "The `nextCursor` of the previous page; omit for the first page."
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "Items per page; defaults to 50, capped at 100."
+                  }
+                },
+                "required": [
+                  "owner"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "owner": {
+                                "type": "string",
+                                "description": "The content owner id."
+                              },
+                              "number": {
+                                "type": "integer",
+                                "description": "Counts up per owner from 1; never given to a second version."
+                              },
+                              "description": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "draft",
+                                  "live",
+                                  "past"
+                                ],
+                                "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "owner",
+                              "number",
+                              "description",
+                              "state"
+                            ]
+                          }
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Pass as `cursor` for the next page; null on the last page."
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "nextCursor"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/createDraft": {
+      "post": {
+        "operationId": "system.content.createDraft",
+        "summary": "system.content.createDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the client makes for the new draft. Retrying with the same id and input is safe: it creates the draft once."
+                  },
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "A content owner id from `system.content.listOwners`: `core`, `modules.<id>` or `system.<id>`."
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200,
+                    "description": "What the version is for, up to 200 characters; null or blank for none."
+                  }
+                },
+                "required": [
+                  "id",
+                  "owner"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "owner": {
+                          "type": "string",
+                          "description": "The content owner id."
+                        },
+                        "number": {
+                          "type": "integer",
+                          "description": "Counts up per owner from 1; never given to a second version."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "live",
+                            "past"
+                          ],
+                          "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "owner",
+                        "number",
+                        "description",
+                        "state"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/describeDraft": {
+      "post": {
+        "operationId": "system.content.describeDraft",
+        "summary": "system.content.describeDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Change a draft's description; null or blank clears it. The last change wins. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which never changes. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 200,
+                    "description": "What the version is for, up to 200 characters; null or blank for none."
+                  }
+                },
+                "required": [
+                  "id",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "owner": {
+                          "type": "string",
+                          "description": "The content owner id."
+                        },
+                        "number": {
+                          "type": "integer",
+                          "description": "Counts up per owner from 1; never given to a second version."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "live",
+                            "past"
+                          ],
+                          "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "owner",
+                        "number",
+                        "description",
+                        "state"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/discardDraft": {
+      "post": {
+        "operationId": "system.content.discardDraft",
+        "summary": "system.content.discardDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Discard a draft: it is no longer listed or editable, and its number is never given to another version. Fails with not_found for a version that doesn't exist or was already discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a published version, which is kept so it can be made live again. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {}
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/listEntries": {
+      "post": {
+        "operationId": "system.content.listEntries",
+        "summary": "system.content.listEntries",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Also lists the version's customizations of keys no longer in the owner's catalogue: kept, but used nowhere. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "liveVersion": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "The number of the owner's live version; null while it has none."
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "group": {
+                                "type": "string",
+                                "description": "The key group: the key's first segment after the owner, such as `tabs`."
+                              },
+                              "presentation": {
+                                "type": "string",
+                                "enum": [
+                                  "page-text",
+                                  "notification",
+                                  "dialog",
+                                  "validation-message",
+                                  "screen-reader-text"
+                                ],
+                                "description": "How the entry reaches the user; page text unless its owner declares otherwise."
+                              },
+                              "defaultWording": {
+                                "type": "string",
+                                "description": "The wording Wellkin supplies, as ICU."
+                              },
+                              "wording": {
+                                "type": "string",
+                                "description": "The version's wording: its customization, or the default when it has none."
+                              },
+                              "customized": {
+                                "type": "boolean",
+                                "description": "Whether the version customizes the entry."
+                              },
+                              "invalid": {
+                                "type": "boolean",
+                                "description": "Whether the version's customization no longer fits the entry, such as by using a parameter the default wording no longer receives. It is kept, but the default wording applies in its place."
+                              },
+                              "liveWording": {
+                                "type": "string",
+                                "description": "The wording users see now: the live version's customization, or the default when it has none, its customization is invalid, or there is no live version."
+                              },
+                              "parameters": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "description": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ]
+                                    },
+                                    "sample": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "name",
+                                    "description",
+                                    "sample"
+                                  ]
+                                },
+                                "description": "The ICU parameters the default wording uses, in order, explained."
+                              },
+                              "runtimeDescription": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
+                              },
+                              "dialog": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "group": {
+                                    "type": "string"
+                                  },
+                                  "part": {
+                                    "type": "string",
+                                    "enum": [
+                                      "title",
+                                      "description",
+                                      "action"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "group",
+                                  "part"
+                                ],
+                                "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
+                              },
+                              "notification": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "success",
+                                      "error"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind"
+                                ],
+                                "description": "For a notification, whether it shows as a success or an error. Null for any other entry."
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "group",
+                              "presentation",
+                              "defaultWording",
+                              "wording",
+                              "customized",
+                              "invalid",
+                              "liveWording",
+                              "parameters",
+                              "runtimeDescription",
+                              "dialog",
+                              "notification"
+                            ]
+                          }
+                        },
+                        "unused": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "wording": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "wording"
+                            ]
+                          },
+                          "description": "The version's customizations of keys no longer in the owner's catalogue, by key: kept, but no text uses them."
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "liveVersion",
+                        "items",
+                        "unused"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/saveEntry": {
+      "post": {
+        "operationId": "system.content.saveEntry",
+        "summary": "system.content.saveEntry",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Save one content entry's wording to a draft; other versions are unaffected. Wording identical to the default removes the customization instead. Refused with rule_violation on `wording`: `empty` for blank wording, `invalid_icu` for wording that isn't valid ICU or holds markup, `unknown_parameter` (with `parameters`) for parameters the default wording never receives. Wording that leaves out a parameter the default uses is saved with a `dropped_parameter` warning. The last save wins. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The content entry's key, such as `modules.biometrics.tabs.overview`."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "The entry's new wording as ICU, trimmed, up to 2000 characters. Plain text only: markup is refused."
+                  }
+                },
+                "required": [
+                  "version",
+                  "key",
+                  "wording"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "entry": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "group": {
+                              "type": "string",
+                              "description": "The key group: the key's first segment after the owner, such as `tabs`."
+                            },
+                            "presentation": {
+                              "type": "string",
+                              "enum": [
+                                "page-text",
+                                "notification",
+                                "dialog",
+                                "validation-message",
+                                "screen-reader-text"
+                              ],
+                              "description": "How the entry reaches the user; page text unless its owner declares otherwise."
+                            },
+                            "defaultWording": {
+                              "type": "string",
+                              "description": "The wording Wellkin supplies, as ICU."
+                            },
+                            "wording": {
+                              "type": "string",
+                              "description": "The version's wording: its customization, or the default when it has none."
+                            },
+                            "customized": {
+                              "type": "boolean",
+                              "description": "Whether the version customizes the entry."
+                            },
+                            "invalid": {
+                              "type": "boolean",
+                              "description": "Whether the version's customization no longer fits the entry, such as by using a parameter the default wording no longer receives. It is kept, but the default wording applies in its place."
+                            },
+                            "liveWording": {
+                              "type": "string",
+                              "description": "The wording users see now: the live version's customization, or the default when it has none, its customization is invalid, or there is no live version."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "sample": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "description",
+                                  "sample"
+                                ]
+                              },
+                              "description": "The ICU parameters the default wording uses, in order, explained."
+                            },
+                            "runtimeDescription": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
+                            },
+                            "dialog": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "group": {
+                                  "type": "string"
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "description",
+                                    "action"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "group",
+                                "part"
+                              ],
+                              "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
+                            },
+                            "notification": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "success",
+                                    "error"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "description": "For a notification, whether it shows as a success or an error. Null for any other entry."
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "group",
+                            "presentation",
+                            "defaultWording",
+                            "wording",
+                            "customized",
+                            "invalid",
+                            "liveWording",
+                            "parameters",
+                            "runtimeDescription",
+                            "dialog",
+                            "notification"
+                          ]
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rule": {
+                                "type": "string",
+                                "enum": [
+                                  "dropped_parameter"
+                                ]
+                              },
+                              "parameters": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "Parameters the default wording uses that the saved wording leaves out."
+                              }
+                            },
+                            "required": [
+                              "rule",
+                              "parameters"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "entry",
+                        "warnings"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/resetEntry": {
+      "post": {
+        "operationId": "system.content.resetEntry",
+        "summary": "system.content.resetEntry",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Remove a draft's customization of one content entry, so it has its default wording and follows later changes to the default; other versions are unaffected. An entry that isn't customized is left as it is. Fails with not_found for a version that doesn't exist or was discarded, an owner that isn't registered, or a key the owner doesn't have; with rule_violation on `id` (`published`) for a published version. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  },
+                  "key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The content entry's key, such as `modules.biometrics.tabs.overview`."
+                  }
+                },
+                "required": [
+                  "version",
+                  "key"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "entry": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string"
+                            },
+                            "group": {
+                              "type": "string",
+                              "description": "The key group: the key's first segment after the owner, such as `tabs`."
+                            },
+                            "presentation": {
+                              "type": "string",
+                              "enum": [
+                                "page-text",
+                                "notification",
+                                "dialog",
+                                "validation-message",
+                                "screen-reader-text"
+                              ],
+                              "description": "How the entry reaches the user; page text unless its owner declares otherwise."
+                            },
+                            "defaultWording": {
+                              "type": "string",
+                              "description": "The wording Wellkin supplies, as ICU."
+                            },
+                            "wording": {
+                              "type": "string",
+                              "description": "The version's wording: its customization, or the default when it has none."
+                            },
+                            "customized": {
+                              "type": "boolean",
+                              "description": "Whether the version customizes the entry."
+                            },
+                            "invalid": {
+                              "type": "boolean",
+                              "description": "Whether the version's customization no longer fits the entry, such as by using a parameter the default wording no longer receives. It is kept, but the default wording applies in its place."
+                            },
+                            "liveWording": {
+                              "type": "string",
+                              "description": "The wording users see now: the live version's customization, or the default when it has none, its customization is invalid, or there is no live version."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "sample": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "description",
+                                  "sample"
+                                ]
+                              },
+                              "description": "The ICU parameters the default wording uses, in order, explained."
+                            },
+                            "runtimeDescription": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Where the entry shows, for a key the application builds at runtime (such as a measurement's name by its id); null for any other key."
+                            },
+                            "dialog": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "group": {
+                                  "type": "string"
+                                },
+                                "part": {
+                                  "type": "string",
+                                  "enum": [
+                                    "title",
+                                    "description",
+                                    "action"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "group",
+                                "part"
+                              ],
+                              "description": "For a dialog entry, its dialog group and its part there (title, description or action): the group's entries make up one dialog. Null for any other entry."
+                            },
+                            "notification": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "success",
+                                    "error"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "description": "For a notification, whether it shows as a success or an error. Null for any other entry."
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "group",
+                            "presentation",
+                            "defaultWording",
+                            "wording",
+                            "customized",
+                            "invalid",
+                            "liveWording",
+                            "parameters",
+                            "runtimeDescription",
+                            "dialog",
+                            "notification"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "entry"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/listChanges": {
+      "post": {
+        "operationId": "system.content.listChanges",
+        "summary": "system.content.listChanges",
+        "tags": [
+          "system.content"
+        ],
+        "description": "List what publishing a content version would change: each content entry of its owner whose wording in the version differs from the live version's, with both wordings, in catalogue order, and the live version's number (null with none, when the defaults are live). The confirmation before publishing shows it. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "liveVersion": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "The number of the owner's live version; null while it has none."
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "liveWording": {
+                                "type": "string",
+                                "description": "The wording users see now: the live version's, or the default where it has none or its customization no longer fits."
+                              },
+                              "wording": {
+                                "type": "string",
+                                "description": "The wording users would see: the version's customization, or the default where it has none or its customization no longer fits."
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "liveWording",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "liveVersion",
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/publishDraft": {
+      "post": {
+        "operationId": "system.content.publishDraft",
+        "summary": "system.content.publishDraft",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "liveWording": {
+                                "type": "string",
+                                "description": "The wording users see now: the live version's, or the default where it has none or its customization no longer fits."
+                              },
+                              "wording": {
+                                "type": "string",
+                                "description": "The wording users would see: the version's customization, or the default where it has none or its customization no longer fits."
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "liveWording",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "changes"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/makeLive": {
+      "post": {
+        "operationId": "system.content.makeLive",
+        "summary": "system.content.makeLive",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Make a past version its owner's live version again: that exact version, not a copy, so no new version is created and the version list stays as it was. The live version becomes a past version; other owners are untouched. It brings back wording only: entries the version doesn't customize show today's default wording. Users see the wording the next time they load the app. Returns the version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` for a draft (`draft`: publish it instead) or the version already live (`live`). Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "changes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "liveWording": {
+                                "type": "string",
+                                "description": "The wording users see now: the live version's, or the default where it has none or its customization no longer fits."
+                              },
+                              "wording": {
+                                "type": "string",
+                                "description": "The wording users would see: the version's customization, or the default where it has none or its customization no longer fits."
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "liveWording",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "changes"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/versionCustomizations": {
+      "post": {
+        "operationId": "system.content.versionCustomizations",
+        "summary": "system.content.versionCustomizations",
+        "tags": [
+          "system.content"
+        ],
+        "description": "Get one content version's customizations: each customized content entry's key and its ICU wording, in catalogue order, with the version itself. Entries not listed use their default wording. Previewing a version replaces its owner's live customizations with these on the administrator's client only. Unpaged: bounded by the owner's catalogue, which is fixed in code; customizations of keys no longer in it are left out. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The content version's id."
+                  }
+                },
+                "required": [
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "owner": {
+                              "type": "string",
+                              "description": "The content owner id."
+                            },
+                            "number": {
+                              "type": "integer",
+                              "description": "Counts up per owner from 1; never given to a second version."
+                            },
+                            "description": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "draft",
+                                "live",
+                                "past"
+                              ],
+                              "description": "`draft`: can change; `live`: the owner's published wording; `past`: published before, can be made live again."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "owner",
+                            "number",
+                            "description",
+                            "state"
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "wording": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/content/liveCustomizations": {
+      "post": {
+        "operationId": "system.content.liveCustomizations",
+        "summary": "system.content.liveCustomizations",
+        "tags": [
+          "system.content"
+        ],
+        "description": "The wording administrators have published: every registered content owner's live customizations, each a content entry's key and its ICU wording, which replaces the default. Entries not listed use their default wording. Never includes a draft's wording. The app loads it once at startup, so a publish shows on the next load. Unpaged: bounded by the owners' catalogues, which are fixed in code. Available to every user.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "wording": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "wording"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
                       ]
                     },
                     "meta": {

@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, X } from "lucide-react";
 import { Toaster as SonnerToaster, toast as sonner } from "sonner";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
-import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
+import type { DescriptorOf, RenderText, TextDescriptor } from "../../text/translator.ts";
 import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
 
@@ -15,8 +15,9 @@ const OFFSET = { top: 80, right: 16 };
 
 /**
  * Where mutation-outcome toasts appear: top-right under the top bar, in a polite live region.
- * Mount once in the app shell, inside the app's `TextProvider`: toasts render here, so a module's
- * /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
+ * Mount once in the app shell, inside the app's `TextProvider` and any wording it replaces for
+ * part of the app (content preview, the page editor): toasts render here, in that wording, so a
+ * module's /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
  * motion under `prefers-reduced-motion`.
  */
 export function Toaster() {
@@ -32,6 +33,8 @@ export function Toaster() {
 }
 
 export interface ErrorToastOptions {
+  /** Renders the text in place of the Toaster's renderer, as for `toast.success`. */
+  render?: RenderText;
   /** Offers a Retry button that dismisses the toast and calls this. */
   onRetry?: () => void;
   /** Offers a Reload button instead, for a `conflict`: dismisses the toast and calls this. */
@@ -43,14 +46,26 @@ export interface ErrorToastOptions {
  * `DescriptorOf<typeof catalogue>` where it is created.
  */
 export const toast = {
-  success(text: TextDescriptor): void {
-    sonner.custom((id) => <ToastCard id={id} kind="success" text={text} />, {
+  /**
+   * `render` renders `text` in place of the Toaster's renderer, which sits outside any wording
+   * replaced for part of the app: the page editor shows a notification in its draft's wording.
+   */
+  success(text: TextDescriptor, { render }: { render?: RenderText } = {}): void {
+    sonner.custom((id) => <ToastCard id={id} kind="success" text={text} render={render} />, {
       duration: SUCCESS_DURATION_MS,
     });
   },
   error(text: TextDescriptor, options: ErrorToastOptions = {}): void {
     sonner.custom(
-      (id) => <ToastCard id={id} kind="error" text={text} action={actionFrom(options)} />,
+      (id) => (
+        <ToastCard
+          id={id}
+          kind="error"
+          text={text}
+          action={actionFrom(options)}
+          render={options.render}
+        />
+      ),
       {
         duration: Number.POSITIVE_INFINITY,
       },
@@ -77,6 +92,7 @@ interface ToastCardProps {
   kind: "success" | "error";
   text: TextDescriptor;
   action?: ToastAction | undefined;
+  render?: RenderText | undefined;
 }
 
 // Status is never colour alone: each kind has its own icon shape beside the text.
@@ -89,7 +105,7 @@ const KIND = {
   error: { Icon: CircleAlert, className: "border-error bg-error-subtle", icon: "text-error" },
 } as const;
 
-function ToastCard({ id, kind, text, action }: ToastCardProps) {
+function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProps) {
   const render = useText();
   const say = (coreText: CoreText) => render(coreText);
   const { Icon, className, icon } = KIND[kind];
@@ -101,7 +117,7 @@ function ToastCard({ id, kind, text, action }: ToastCardProps) {
       )}
     >
       <Icon aria-hidden className={cn("mt-2.5 size-6 shrink-0", icon)} />
-      <p className="flex-1 py-2.5">{render(text)}</p>
+      <p className="flex-1 py-2.5">{(renderText ?? render)(text)}</p>
       {action && (
         <button
           type="button"

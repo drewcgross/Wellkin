@@ -8,8 +8,12 @@ Wellkin is an extensible personal wellness platform: a core framework to which w
 A self-contained wellness capability (e.g. the Biometrics module, the Workouts module) that plugs into the core framework.
 _Avoid_: Domain, plugin, feature, pillar
 
+**System module**:
+A self-contained capability that is not about wellness, such as content management, and plugs into the core framework the same way a wellness module does.
+_Avoid_: Admin module, core module, plugin
+
 **Core framework**:
-The module-agnostic foundation every wellness module plugs into.
+The module-agnostic foundation every wellness module and system module plugs into.
 _Avoid_: Platform core, kernel, shell
 
 **User**:
@@ -75,3 +79,19 @@ _Avoid_: Widget, tile, panel
 **Agent**:
 An AI participant that acts within Wellkin through the same authorized capabilities available to the application.
 _Avoid_: Bot, chatbot, assistant (as a generic term)
+
+**Administrator**:
+A user who may use Wellkin's administration tools, such as content management. Being an administrator never grants access to another user's wellness data.
+_Avoid_: Admin role, superuser, staff, standard user (for everyone else, just "user")
+
+**Content owner**:
+The core framework, a wellness module or a system module, as the owner of the application text it shows. Identical wording under two owners is two separate content entries.
+_Avoid_: Module (when core is meant), namespace
+
+**Content entry**:
+One piece of application-authored text, such as a heading, button label, notification or screen-reader text, identified by a stable key and belonging to one content owner. Wellkin supplies its default wording; an administrator may customize it. Never user-authored text.
+_Avoid_: Key (the identifier, not the entry), string, message, copy
+
+**Content version**:
+A numbered set of customizations to one content owner's content entries. Entries it does not customize use their default wording. A version is a draft until published; once published it never changes. Each owner has exactly one live version at a time, and any earlier published version can be made live again.
+_Avoid_: Working version, release, revision, snapshot

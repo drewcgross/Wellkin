@@ -9,7 +9,12 @@ export { systemClock } from "./src/time/clock.ts";
 export type { Transaction } from "./src/db/database.ts";
 export type { Logger } from "./src/log/logger.ts";
 export { createJsonLogger } from "./src/log/logger.ts";
-export type { Decision } from "./src/capability/authorize.ts";
+export type { AdministratorGrant } from "./src/administrator/administrator-grant.ts";
+export {
+  findAdministratorGrant,
+  grantAdministrator,
+} from "./src/administrator/administrator-grant.ts";
+export type { Decision, Standing } from "./src/capability/authorize.ts";
 export { authorize } from "./src/capability/authorize.ts";
 export type {
   Capability,
@@ -67,13 +72,16 @@ export {
 } from "./src/http/openapi.ts";
 export type { PrincipalResolver } from "./src/http/principal.ts";
 export { devPrincipalResolver } from "./src/http/principal.ts";
-export type { ServerModule } from "./src/module/server-module.ts";
+export type { ModuleCapabilities, ServerModule } from "./src/module/server-module.ts";
 export {
   assertServerModules,
+  capabilitiesOf,
   moduleCapabilities,
   serverModuleProblems,
 } from "./src/module/server-module.ts";
 export { migrateModules } from "./src/module/migrate-modules.ts";
+export type { ContentOwner } from "./src/module/content-owners.ts";
+export { contentOwners } from "./src/module/content-owners.ts";
 export type {
   DeclaredMetric,
   MetricDeclaration,

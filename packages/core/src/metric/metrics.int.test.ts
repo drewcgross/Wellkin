@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
+import { defineCapability } from "../capability/capability.ts";
 import { createTestContext } from "../../testing.ts";
 import { fixtureModule } from "../module/fixture-module.ts";
 
@@ -244,5 +246,47 @@ describe("a module reading another's metric through ctx.invoke", () => {
       outcome: "ok",
     });
     expect(parent).toMatchObject({ capabilityId: "modules.fixture.probe", outcome: "ok" });
+  });
+});
+
+// Stands in for the content module: a published name that uses a parameter it is never given.
+const liveCustomizations = defineCapability({
+  id: "system.content.liveCustomizations",
+  kind: "query",
+  description: "Published wording.",
+  input: z.strictObject({}),
+  output: z.object({ items: z.array(z.object({ key: z.string(), wording: z.string() })) }),
+  handler: async () => ({
+    items: [{ key: "modules.fixture.weight", wording: "Weight on {night}" }],
+  }),
+});
+const published = await createTestContext({
+  modules: [fixtureModule],
+  capabilities: [liveCustomizations],
+});
+
+describe("core.metrics.list with published wording", () => {
+  test("names a metric by its default when the published name doesn't fit, and logs why", async () => {
+    const user = await published.createUser();
+
+    const result = await published.dispatcher.invoke(
+      "core.metrics.list",
+      {},
+      published.as.user(user.id),
+    );
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { items: [{ id: "modules.fixture.weight", name: "Fixture weight" }] },
+    });
+    expect(published.logs).toContainEqual({
+      level: "warn",
+      message: "text.fallback",
+      fields: expect.objectContaining({
+        key: "modules.fixture.weight",
+        reason: "invalid",
+        sourceId: "system.content.liveCustomizations",
+      }),
+    });
   });
 });

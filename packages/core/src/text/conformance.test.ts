@@ -1,5 +1,19 @@
 import { describe, expect, test } from "vitest";
-import { checkCatalogues } from "../../index.ts";
+import { type ContentMetadata, checkCatalogues } from "../../index.ts";
+
+/** Metadata describing each named parameter of each key, so only the catalogue rules apply. */
+const describing = (parameters: Record<string, readonly string[]>): ContentMetadata => ({
+  entries: Object.fromEntries(
+    Object.entries(parameters).map(([key, names]) => [
+      key,
+      {
+        parameters: Object.fromEntries(
+          names.map((name) => [name, { description: `The ${name}`, sample: 1 }]),
+        ),
+      },
+    ]),
+  ),
+});
 
 describe("checkCatalogues", () => {
   test("accepts well-formed catalogues from several owners", () => {
@@ -11,8 +25,13 @@ describe("checkCatalogues", () => {
           catalogue: {
             "modules.biometrics.count": "{count, plural, one {# reading} other {# readings}}",
           },
+          metadata: describing({ "modules.biometrics.count": ["count"] }),
         },
-        { owner: "system.settings", catalogue: { "system.settings.title": "Settings for {name}" } },
+        {
+          owner: "system.settings",
+          catalogue: { "system.settings.title": "Settings for {name}" },
+          metadata: describing({ "system.settings.title": ["name"] }),
+        },
       ]),
     ).toEqual([]);
   });
@@ -68,6 +87,12 @@ describe("checkCatalogues", () => {
             "core.c": "{n, plural, one {at {at, time}} other {never}}",
             "core.d": "<b>{v, number, ::percent}</b>",
           },
+          metadata: describing({
+            "core.a": ["weight"],
+            "core.b": ["takenAt"],
+            "core.c": ["n", "at"],
+            "core.d": ["v"],
+          }),
         },
       ]),
     ).toEqual([

@@ -4,6 +4,7 @@ import type { WebModule } from "@wellkin/core/web";
 import { Target } from "lucide-react";
 import { lazy } from "react";
 import { goalsMessages } from "./messages.ts";
+import { goalsMetadata } from "./src/messages-metadata.ts";
 
 export const goalsWeb: WebModule = {
   id: "goals",
@@ -40,4 +41,5 @@ export const goalsWeb: WebModule = {
     },
   ],
   messages: goalsMessages,
+  messageMetadata: goalsMetadata,
 };

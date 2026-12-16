@@ -1,15 +1,20 @@
 import { seedMetrics, writeSeedReadings } from "@wellkin/biometrics/seed";
+import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
 import {
   type Database,
   fixedClock,
+  grantAdministrator,
   type IdGenerator,
   insertUserIfAbsent,
+  PrincipalKind,
   randomIds,
   runSeed,
+  setTracing,
   type Tracing,
 } from "@wellkin/core/seed";
-import { type PersonaKey, personas, personaUserId } from "./personas.ts";
+import { BIOMETRICS_OWNER, biometricsVersions } from "./content-versions.ts";
+import { PersonaKey, personas, personaUserId } from "./personas.ts";
 
 export interface SeedOptions {
   /** Every seeded instant is relative to it, so one anchor always yields the same rows. */
@@ -27,21 +32,28 @@ export interface SeedReport {
   tracing: Tracing;
 }
 
-/** Seeds personas in one transaction as the seed principal. Existing users are skipped. */
+/**
+ * Seeds personas in one transaction as the seed principal. Existing users are skipped. With Admin,
+ * also Biometrics' sample content versions, unless Biometrics already has versions.
+ */
 export async function seedPersonas(db: Database, options: SeedOptions): Promise<SeedReport> {
   const clock = fixedClock(options.anchor);
   const wanted = personas.filter(
     (persona) => options.personas === undefined || options.personas.includes(persona.key),
   );
-  const { tracing, value } = await runSeed(db, options.ids ?? randomIds, clock, async (tx) => {
+  const { tracing, value } = await runSeed(db, options.ids ?? randomIds, clock, async (tx, run) => {
     const created: PersonaKey[] = [];
     const skipped: PersonaKey[] = [];
     // Sequential: a handful of personas in the same transaction, each user before their data.
-    for (const { key, displayName, unitSystem, timeZone, prngSeed, readings, goals } of wanted) {
+    for (const persona of wanted) {
+      const { key, displayName, unitSystem, timeZone, prngSeed, readings, goals } = persona;
       const id = personaUserId(key);
       const isNew = await insertUserIfAbsent(tx, clock, { id, displayName, unitSystem, timeZone });
       (isNew ? created : skipped).push(key);
       if (!isNew) continue;
+      if (persona.administrator) {
+        await grantAdministrator(tx, { clock }, { userId: id, grantedBy: run.principal });
+      }
       const context = { anchor: options.anchor, timeZone, seed: prngSeed };
       if (readings) await writeSeedReadings(tx, id, readings(context), options.anchor);
       if (goals) {
@@ -51,6 +63,18 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
           metrics: seedMetrics(),
         });
       }
+    }
+    const admin = wanted.find(({ key }) => key === PersonaKey.Admin);
+    if (admin) {
+      // Attributed to the administrator, as if made in the Content Studio; skipped once seeded.
+      const principal = { kind: PrincipalKind.User, id: personaUserId(admin.key) };
+      await setTracing(tx, { ...run, principal }, clock.now());
+      await writeSeedVersions(
+        tx,
+        BIOMETRICS_OWNER,
+        biometricsVersions(options.anchor, admin.timeZone),
+      );
+      await setTracing(tx, run, clock.now());
     }
     return { created, skipped };
   });

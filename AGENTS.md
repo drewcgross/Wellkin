@@ -20,6 +20,7 @@ Run `pnpm check`. A change is complete only when it passes; the pre-commit hook 
 
 - `CODING_STANDARDS.md`: rules every change follows. Read before writing or reviewing code.
 - `COPY_VOICE.md`: how on-screen text reads. Read before writing or reviewing UI text.
+- `ADMIN_COPY_VOICE.md`: how administration screens read, where they differ from `COPY_VOICE.md`. Read before writing or reviewing administration UI text.
 - `docs/agents/visual-check.md`: screenshot a UI change and compare it to its mockup. Read before building or reviewing UI that has a design in `docs/reference/`.
 - `GLOSSARY.md`: domain vocabulary. Use its terms in code, docs and tickets.
 - `docs/adr/`: hard-to-reverse decisions and why. Read before changing architecture, boundaries or tooling.

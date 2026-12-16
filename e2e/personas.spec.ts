@@ -10,6 +10,7 @@ const personas = [
   { name: "Ike Imperial", weight: / lb$/ },
   // Edge's latest weight is the one taken exactly at the anchor.
   { name: "Edie Edge", weight: /^69\.8 kg$/ },
+  { name: "Alex Admin", weight: null },
 ];
 
 test.describe("the dashboard loads for each persona", () => {

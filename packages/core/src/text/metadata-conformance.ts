@@ -1,0 +1,92 @@
+import { parametersOf } from "./parameters.ts";
+import type {
+  ContentMetadata,
+  DialogPart,
+  EntryMetadata,
+  ParameterMetadata,
+} from "./content-metadata.ts";
+import type { Catalogue } from "./translator.ts";
+
+export type MetadataProblem =
+  | "unknown-key"
+  | "undescribed-parameter"
+  | "unknown-parameter"
+  | "undescribed-runtime-key"
+  | "incomplete-dialog-group";
+
+export interface KeyedMetadataProblem {
+  key: string;
+  problem: MetadataProblem;
+  /** The parameter or dialog group the problem is about. */
+  detail?: string;
+}
+
+/**
+ * Every way an owner's metadata disagrees with its catalogue; empty when it conforms. Every
+ * parameter the default wording uses must be described.
+ */
+export function metadataProblems(
+  catalogue: Catalogue,
+  metadata: ContentMetadata,
+): KeyedMetadataProblem[] {
+  const problems: KeyedMetadataProblem[] = [];
+  const entries: Readonly<Record<string, EntryMetadata | undefined>> = metadata.entries;
+  for (const [key, entry] of Object.entries(entries)) {
+    if (!(key in catalogue)) problems.push({ key, problem: "unknown-key" });
+    else if (entry?.runtime && isBlank(entry.runtime.description)) {
+      problems.push({ key, problem: "undescribed-runtime-key" });
+    }
+  }
+  for (const [key, message] of Object.entries(catalogue)) {
+    problems.push(...parameterProblems(key, message, entries[key]));
+  }
+  problems.push(...dialogGroupProblems(entries));
+  return problems;
+}
+
+const DIALOG_PARTS: readonly DialogPart[] = ["title", "description", "action"];
+
+/** A dialog can only be shown whole: each group needs a title, a description and an action. */
+function dialogGroupProblems(
+  entries: Readonly<Record<string, EntryMetadata | undefined>>,
+): KeyedMetadataProblem[] {
+  const groups = new Map<string, { keys: string[]; parts: Set<DialogPart> }>();
+  for (const [key, entry] of Object.entries(entries)) {
+    if (!entry?.dialog) continue;
+    const group = groups.get(entry.dialog.group) ?? { keys: [], parts: new Set() };
+    group.keys.push(key);
+    group.parts.add(entry.dialog.part);
+    groups.set(entry.dialog.group, group);
+  }
+  return [...groups].flatMap(([id, { keys, parts }]) =>
+    DIALOG_PARTS.every((part) => parts.has(part))
+      ? []
+      : keys.map((key) => ({ key, problem: "incomplete-dialog-group" as const, detail: id })),
+  );
+}
+
+function parameterProblems(
+  key: string,
+  message: string,
+  entry: EntryMetadata | undefined,
+): KeyedMetadataProblem[] {
+  const used = parametersOf(message);
+  const declared: Readonly<Record<string, ParameterMetadata | undefined>> = entry?.parameters ?? {};
+  const problems: KeyedMetadataProblem[] = [];
+  for (const parameter of used) {
+    const described = declared[parameter];
+    if (described === undefined || !isDescribed(described)) {
+      problems.push({ key, problem: "undescribed-parameter", detail: parameter });
+    }
+  }
+  for (const parameter of Object.keys(declared)) {
+    if (!used.has(parameter))
+      problems.push({ key, problem: "unknown-parameter", detail: parameter });
+  }
+  return problems;
+}
+
+const isBlank = (text: string | undefined) => (text?.trim() ?? "") === "";
+
+const isDescribed = ({ description, sample }: ParameterMetadata) =>
+  !isBlank(description) && sample !== undefined && sample !== "";

@@ -1,6 +1,6 @@
 # Copy voice
 
-How Wellkin's on-screen text reads: labels, headings, empty states, errors, toasts, dialogs. Vocabulary follows `GLOSSARY.md`; how text is stored follows the button and link label rule in `CODING_STANDARDS.md`.
+How Wellkin's on-screen text reads: labels, headings, empty states, errors, toasts, dialogs. Vocabulary follows `GLOSSARY.md`; how text is stored follows the button and link label rule in `CODING_STANDARDS.md`. Administration screens follow `ADMIN_COPY_VOICE.md`, which builds on this file.
 
 ## Tone
 
@@ -74,7 +74,7 @@ A list of recordings shows the date only, with no time.
 
 ## Labels
 
-A button or link label holds no names, counts or other computed values; they go in a heading or nearby text (see `CODING_STANDARDS.md`).
+A button or link label holds no names, counts or other computed values; they go in a heading or nearby text (see `CODING_STANDARDS.md`). A link that is the name of the item it opens may show that name.
 
 | Write | Not |
 |---|---|

@@ -1,0 +1,1 @@
+ALTER TABLE "sys_content"."customization" ADD COLUMN "deleted_at" timestamp with time zone;

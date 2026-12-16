@@ -1,5 +1,5 @@
 import { plainDateIn, plainTimeIn } from "@wellkin/core";
-import { migrateModules } from "@wellkin/core/server";
+import { findAdministratorGrant, migrateModules } from "@wellkin/core/server";
 import { createTestContext, createTestDatabase, sequentialIds } from "@wellkin/core/testing";
 import { measureList } from "@wellkin/biometrics/seed";
 import { PersonaKey, personas, personaUserId, seedPersonas } from "@wellkin/dev-seed";
@@ -56,11 +56,45 @@ async function allReadingsOf(key: PersonaKey): Promise<Reading[]> {
   return (await Promise.all(MEASURES.map((measure) => readingsOf(key, measure)))).flat();
 }
 
+/** Invokes `capabilityId` as Admin on the global subject, as the Content Studio does. */
+async function administer(capabilityId: string, input: unknown): Promise<unknown> {
+  const result = await ctx.dispatcher.invoke(capabilityId, input, {
+    principal: { kind: "user", id: personaUserId(PersonaKey.Admin) },
+    subject: { kind: "global" },
+  });
+  if (!result.ok) throw new Error(`${capabilityId} failed: ${result.error.code}`);
+  return result.value;
+}
+
+const version = z.object({
+  id: z.string(),
+  number: z.number(),
+  description: z.string().nullable(),
+  state: z.string(),
+});
+
+/** Every Biometrics content version, newest first. */
+async function biometricsVersions() {
+  const listed = await administer("system.content.listVersions", {
+    owner: "modules.biometrics",
+  });
+  return z.object({ items: z.array(version) }).parse(listed).items;
+}
+
+/** A Biometrics version's customizations as [measure key, wording], in catalogue order. */
+async function customizationsOf(id: string) {
+  const listed = await administer("system.content.versionCustomizations", { version: id });
+  return z
+    .object({ items: z.array(z.object({ key: z.string(), wording: z.string() })) })
+    .parse(listed)
+    .items.map(({ key, wording }) => [key.replace("modules.biometrics.measure.", ""), wording]);
+}
+
 const timeZoneOf = (key: PersonaKey) => personas.find((persona) => persona.key === key)?.timeZone;
 
 describe("seedPersonas", () => {
-  test("seeds the five scenarios in order", () => {
-    expect(ALL_KEYS).toEqual(["new", "sparse", "long-history", "imperial-far-tz", "edge"]);
+  test("seeds the six scenarios in order", () => {
+    expect(ALL_KEYS).toEqual(["new", "sparse", "long-history", "imperial-far-tz", "edge", "admin"]);
   });
 
   test("creates each persona's user, readable through core capabilities as that user", async () => {
@@ -71,7 +105,11 @@ describe("seedPersonas", () => {
       const as = ctx.as.user(personaUserId(persona.key));
       expect(await ctx.dispatcher.invoke("core.user.get", {}, as)).toEqual({
         ok: true,
-        value: { id: personaUserId(persona.key), displayName: persona.displayName },
+        value: {
+          id: personaUserId(persona.key),
+          displayName: persona.displayName,
+          administrator: expect.any(Boolean),
+        },
       });
     }
     expect(
@@ -81,6 +119,99 @@ describe("seedPersonas", () => {
         ctx.as.user(personaUserId(PersonaKey.ImperialFarTz)),
       ),
     ).toMatchObject({ ok: true, value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" } });
+  });
+
+  test("Admin is the only administrator, granted by the seed at the anchor", async () => {
+    const administrators = [];
+    for (const key of ALL_KEYS) {
+      const result = await ctx.dispatcher.invoke(
+        "core.user.get",
+        {},
+        ctx.as.user(personaUserId(key)),
+      );
+      if (result.ok && z.object({ administrator: z.boolean() }).parse(result.value).administrator) {
+        administrators.push(key);
+      }
+    }
+
+    expect(administrators).toEqual([PersonaKey.Admin]);
+    expect(await findAdministratorGrant(ctx.db, personaUserId(PersonaKey.Admin))).toEqual({
+      userId: personaUserId(PersonaKey.Admin),
+      grantedAt: ANCHOR,
+      grantedBy: { kind: "seed", id: "dev-seed" },
+    });
+  });
+
+  test("Biometrics has a past, a live and two draft versions, newest first", async () => {
+    expect(await biometricsVersions()).toEqual([
+      expect.objectContaining({ number: 4, state: "draft", description: "Clearer pain wording" }),
+      expect.objectContaining({ number: 3, state: "draft", description: "Gentler soreness" }),
+      expect.objectContaining({ number: 2, state: "live", description: "Plainer check-in scales" }),
+      expect.objectContaining({ number: 1, state: "past", description: "First wording pass" }),
+    ]);
+  });
+
+  test("each Biometrics version has its own customizations; drafts build on the live one", async () => {
+    const [fourth, third, live, past] = await biometricsVersions();
+
+    expect(await customizationsOf(past?.id ?? "")).toEqual([
+      ["energy.description", "How much energy you have today."],
+    ]);
+    expect(await customizationsOf(live?.id ?? "")).toEqual([
+      ["energy.description", "How energetic you feel."],
+      ["fatigue.description", "How worn out you feel."],
+    ]);
+    expect(await customizationsOf(third?.id ?? "")).toEqual([
+      ["energy.description", "How energetic you feel."],
+      ["fatigue.description", "How worn out you feel."],
+      ["soreness.description", "How achy your muscles feel."],
+    ]);
+    expect(await customizationsOf(fourth?.id ?? "")).toEqual([
+      ["energy.description", "How energetic you feel."],
+      ["fatigue.description", "How worn out you feel."],
+      ["pain.description", "How much it hurts right now."],
+    ]);
+  });
+
+  test("every user sees the live Biometrics wording", async () => {
+    const result = await ctx.dispatcher.invoke(
+      "system.content.liveCustomizations",
+      {},
+      ctx.as.user(personaUserId(PersonaKey.New)),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        items: [
+          {
+            key: "modules.biometrics.measure.energy.description",
+            wording: "How energetic you feel.",
+          },
+          {
+            key: "modules.biometrics.measure.fatigue.description",
+            wording: "How worn out you feel.",
+          },
+        ],
+      },
+    });
+  });
+
+  test("the sample versions and live pointer are attributed to Admin", async () => {
+    const { rows } = await ctx.db.execute(
+      `SELECT DISTINCT principal_kind, principal_id FROM (
+         SELECT principal_kind, principal_id FROM sys_content.version_history
+         UNION ALL SELECT principal_kind, principal_id FROM sys_content.customization_history
+         UNION ALL SELECT principal_kind, principal_id FROM sys_content.live_version_history) h`,
+    );
+
+    expect(rows).toEqual([
+      { principal_kind: "user", principal_id: personaUserId(PersonaKey.Admin) },
+    ]);
+  });
+
+  test("Admin has no wellness data", async () => {
+    expect(await allReadingsOf(PersonaKey.Admin)).toEqual([]);
   });
 
   test("every seeded reading reads back valid: within limits, not after the anchor", async () => {
@@ -210,11 +341,13 @@ describe("seedPersonas", () => {
 
   test("skips personas whose users already exist, leaving their data as it was", async () => {
     const before = await allReadingsOf(PersonaKey.LongHistory);
+    const versionsBefore = await biometricsVersions();
 
     const report = await seedPersonas(ctx.db, { anchor: ANCHOR });
 
     expect(report).toMatchObject({ created: [], skipped: ALL_KEYS });
     expect(await allReadingsOf(PersonaKey.LongHistory)).toEqual(before);
+    expect(await biometricsVersions()).toEqual(versionsBefore);
   });
 
   test("writes as the seed principal with fresh invocation and correlation ids", async () => {
@@ -253,6 +386,9 @@ describe("seedPersonas", () => {
     // are made on migrate, not seeded, so readings are compared by their definition's measure.
     const rows = async (db: typeof first.db) => ({
       users: (await db.execute("SELECT * FROM core.user ORDER BY id")).rows,
+      administratorGrants: (
+        await db.execute("SELECT * FROM core.administrator_grant ORDER BY user_id")
+      ).rows,
       recordings: (await db.execute("SELECT * FROM mod_biometrics.recording ORDER BY id")).rows,
       readings: (
         await db.execute(
@@ -275,6 +411,10 @@ describe("seedPersonas", () => {
         )
       ).rows,
       goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
+      versions: (await db.execute("SELECT * FROM sys_content.version ORDER BY id")).rows,
+      customizations: (await db.execute("SELECT * FROM sys_content.customization ORDER BY id"))
+        .rows,
+      liveVersions: (await db.execute("SELECT * FROM sys_content.live_version ORDER BY id")).rows,
       goalHistory: (
         await db.execute(
           `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
@@ -284,10 +424,13 @@ describe("seedPersonas", () => {
     });
 
     const firstRows = await rows(first.db);
-    expect(firstRows.users).toHaveLength(5);
+    expect(firstRows.users).toHaveLength(6);
+    expect(firstRows.administratorGrants).toHaveLength(1);
     expect(firstRows.readings.length).toBeGreaterThan(500);
     expect(firstRows.goals.length).toBeGreaterThan(0);
     expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
+    expect(firstRows.versions).toHaveLength(4);
+    expect(firstRows.liveVersions).toHaveLength(1);
     expect(await rows(second.db)).toEqual(firstRows);
   }, 30_000);
 
@@ -312,6 +455,6 @@ describe("personaUserId", () => {
     expect(personaUserId(PersonaKey.New)).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
-    expect(new Set(ALL_KEYS.map(personaUserId)).size).toBe(5);
+    expect(new Set(ALL_KEYS.map(personaUserId)).size).toBe(6);
   });
 });

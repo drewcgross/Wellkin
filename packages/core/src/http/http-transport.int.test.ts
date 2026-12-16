@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createTestContext } from "../../testing.ts";
+import { grantAdministrator } from "../administrator/administrator-grant.ts";
 import { defineCapability } from "../capability/capability.ts";
 import { CapabilityError, ErrorCode } from "../capability/result.ts";
 
@@ -46,7 +47,20 @@ const globalOnly = defineCapability({
   handler: () => Promise.resolve({}),
 });
 
-const ctx = await createTestContext({ capabilities: [failsWith, explodes, counts, globalOnly] });
+const administration = defineCapability({
+  id: "test.http.administration",
+  kind: "query",
+  scope: "global",
+  requiresAdministrator: true,
+  description: "A global capability for administrators.",
+  input: z.object({}),
+  output: z.object({ used: z.literal(true) }),
+  handler: () => Promise.resolve({ used: true as const }),
+});
+
+const ctx = await createTestContext({
+  capabilities: [failsWith, explodes, counts, globalOnly, administration],
+});
 
 function post(path: string, body: unknown, headers: Record<string, string> = {}) {
   return ctx.app.request(path, {
@@ -123,6 +137,19 @@ describe("HTTP transport", () => {
 
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+
+  test("an administrator calling a global administrator capability gets its value", async () => {
+    const { user, headers } = await asNewUser();
+    await grantAdministrator(ctx.db, ctx, {
+      userId: user.id,
+      grantedBy: { kind: "system", id: "operator" },
+    });
+
+    const response = await post("/api/capabilities/test/http/administration", {}, headers);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, value: { used: true } });
   });
 
   test("an unknown capability path answers 503 unavailable", async () => {

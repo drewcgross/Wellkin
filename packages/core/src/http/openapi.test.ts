@@ -53,6 +53,24 @@ describe("openApiDocument", () => {
     });
   });
 
+  test("tags a system module's capabilities with its owner id", () => {
+    const listOwners = defineCapability({
+      id: "system.content.listOwners",
+      kind: "query",
+      scope: "global",
+      description: "List content owners.",
+      input: z.strictObject({}),
+      output: z.object({}),
+      handler: () => Promise.resolve({}),
+    });
+
+    const operation = openApiDocument(createRegistry([listOwners])).paths?.[
+      "/api/capabilities/system/content/listOwners"
+    ]?.post;
+
+    expect(operation).toMatchObject({ tags: ["system.content"] });
+  });
+
   test("takes the capability's input schema as the required JSON body", () => {
     const body =
       document.paths?.["/api/capabilities/modules/biometrics/logReading"]?.post?.requestBody;

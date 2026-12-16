@@ -9,6 +9,7 @@ Each design PDF has its pages rendered as PNGs in a folder beside it. Read the P
 | Design | Pages |
 | --- | --- |
 | `Wellkin_Biometrics_UI_UX_Design_Concept.pdf` | `biometrics-design/` (overview, measurement detail, recording sheet, components, groups, visual language) |
+| `Wellkin_CMS_UI_UX_Design_Concept.pdf` | `cms-mockups/` (Content Studio, entry editor, page editor dock, preview, Show it, lifecycle). Its `README.md` lists where the build deliberately differs. |
 
 A new PDF gets its own folder of PNGs in the same change that adds it:
 
@@ -28,7 +29,7 @@ pnpm shoot biometrics "biometrics?record=" biometrics/measures
 
 - Write routes without the leading slash: Git Bash rewrites `/biometrics` into a Windows path.
 - Open a sheet or dialog through its URL (`?record=`, `?record=<measure>`, `?checkIn=<id>`), so one route is one screenshot.
-- Pick the persona whose data fills the screen. The default, `long-history` (Lena Long), has the most readings; `sparse`, `new` and `edge` show the thin and empty states.
+- Pick the persona whose data fills the screen. The default, `long-history` (Lena Long), has the most readings; `sparse`, `new` and `edge` show the thin and empty states. Administration screens (`system/content`, `system/content/modules.biometrics`) need `--persona admin` (Alex Admin).
 
 ## Comparing
 
@@ -41,3 +42,7 @@ Read each screenshot beside its mockup page and list every difference in:
 - the 390 layout: nothing clipped, squeezed or wrapped mid-word
 
 Fix and shoot again until the list holds only wording and data differences. Report the screenshot paths and any layout difference you kept, with the reason.
+
+## Reviewing
+
+A review of a diff that changes a screen with a mockup shoots that screen and makes the same comparison. Each layout difference that the implementer didn't report, or that the mockup's known deviations don't cover, is a finding.

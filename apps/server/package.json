@@ -9,12 +9,14 @@
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "@wellkin/biometrics": "workspace:*",
+    "@wellkin/content": "workspace:*",
     "@wellkin/core": "workspace:*",
     "@wellkin/dev-seed": "workspace:*",
     "@wellkin/goals": "workspace:*",
     "hono": "5.0.1"
   },
   "devDependencies": {
+    "drizzle-orm": "0.45.4",
     "zod": "4.6.7"
   }
 }

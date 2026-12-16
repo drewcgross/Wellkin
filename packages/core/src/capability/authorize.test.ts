@@ -7,6 +7,8 @@ const bob = "019ca8bb-b5c0-7000-8000-000000000002";
 const onUser = (userId: string): Subject => ({ kind: "user", userId });
 const global: Subject = { kind: "global" };
 const as = (kind: Principal["kind"], id = alice): Principal => ({ kind, id });
+const plain = { administrator: false };
+const granted = { administrator: true };
 
 describe("authorize (v1 policy)", () => {
   test.each([
@@ -26,6 +28,27 @@ describe("authorize (v1 policy)", () => {
       false,
     ],
   ] as const)("%s → allowed: %s", (_, principal, subject, scope, allowed) => {
-    expect(authorize(principal, subject, { scope }).allowed).toBe(allowed);
+    expect(authorize(principal, subject, { scope }, plain).allowed).toBe(allowed);
+  });
+});
+
+describe("authorize (capabilities that need an administrator)", () => {
+  const administration = { scope: "global", requiresAdministrator: true } as const;
+
+  test.each([
+    ["an administrator", as("user"), granted, true],
+    ["a user without a grant", as("user"), plain, false],
+    ["an agent, even one reported as granted", as("agent", "agent-1"), granted, false],
+    ["system", as("system", "system"), plain, true],
+  ] as const)("%s → allowed: %s", (_, principal, standing, allowed) => {
+    expect(authorize(principal, global, administration, standing).allowed).toBe(allowed);
+  });
+
+  test("an administrator still acts only on their own wellness data", () => {
+    expect(authorize(as("user"), onUser(bob), { scope: "user" }, granted).allowed).toBe(false);
+  });
+
+  test("an administrator gets no other global capability", () => {
+    expect(authorize(as("user"), global, { scope: "global" }, granted).allowed).toBe(false);
   });
 });
