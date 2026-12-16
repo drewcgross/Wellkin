@@ -6,6 +6,20 @@ import { DEV_API_PREFIX } from "./dev-api.ts";
 // server-side.
 
 export const DEV_FINDINGS_PATH = `${DEV_API_PREFIX}/findings`;
+export const DEV_TICKETS_PATH = `${DEV_API_PREFIX}/tickets`;
+
+const issueNumber = z.int().positive();
+
+/** An issue a Finding can be linked to: the ticket the developer was testing. */
+export const ticketSchema = z.object({
+  number: issueNumber,
+  title: z.string(),
+  state: z.enum(["open", "closed"]),
+});
+export type Ticket = z.infer<typeof ticketSchema>;
+
+/** `GET /api/dev/tickets`: open issues, then issues closed in the last 30 days. */
+export const ticketsSchema = z.array(ticketSchema);
 
 /** Defect becomes a `bug` issue, Enhancement an `enhancement` one. */
 export const FindingKind = { Defect: "defect", Enhancement: "enhancement" } as const;
@@ -69,11 +83,36 @@ export type RuntimeEvidence = z.infer<typeof runtimeEvidenceSchema>;
 // Checked, not trimmed: a title and note reach the issue exactly as typed.
 const notBlank = (max: number) => z.string().max(max).regex(/\S/, { error: "Must not be blank" });
 
+// gh attaches at most 50 files to an issue, and GitHub takes images up to 10 MB; a handful of
+// captures is plenty for one Finding.
+const SCREENSHOTS_MAX = 10;
+const PNG_BASE64_MAX = Math.ceil((10 * 1024 * 1024) / 3) * 4;
+const ALT_MAX = 500;
+
+/** Base64 that starts with the PNG signature. */
+const PNG_BASE64 = /^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/;
+
+/** A capture of the tab, attached to the issue. */
+export const findingScreenshotSchema = z.object({
+  /** The PNG's bytes, base64-encoded with no `data:` prefix. */
+  png: z.string().max(PNG_BASE64_MAX).regex(PNG_BASE64, { error: "Must be a base64 PNG" }),
+  /** One line: it becomes the image's alt text in Markdown. */
+  alt: z
+    .string()
+    .max(ALT_MAX)
+    .regex(/^[^\r\n]*\S[^\r\n]*$/, { error: "Must be one line, not blank" }),
+});
+export type FindingScreenshot = z.infer<typeof findingScreenshotSchema>;
+
 /** `POST /api/dev/findings`. */
 export const findingRequestSchema = z.object({
   kind: z.enum([FindingKind.Defect, FindingKind.Enhancement]),
+  /** The ticket being tested; the Finding becomes its sub-issue. Absent for an old defect or a new idea. */
+  ticket: issueNumber.optional(),
   title: notBlank(TITLE_MAX),
   note: notBlank(NOTE_MAX),
+  /** In the order captured; none is fine, for a Finding that isn't visual. */
+  screenshots: z.array(findingScreenshotSchema).max(SCREENSHOTS_MAX).default([]),
   context: findingContextSchema,
   /** Recent console errors and failed API calls, oldest first. */
   evidence: z.array(runtimeEvidenceSchema).max(RUNTIME_EVIDENCE_LIMIT),
@@ -82,7 +121,7 @@ export type FindingRequest = z.infer<typeof findingRequestSchema>;
 
 /** The issue a Finding became. A warning names something filed incompletely, to fix by hand. */
 export const filedFindingSchema = z.object({
-  number: z.int().positive(),
+  number: issueNumber,
   url: z.url(),
   warnings: z.array(z.string()),
 });

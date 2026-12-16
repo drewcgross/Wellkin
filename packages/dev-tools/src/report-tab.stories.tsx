@@ -5,7 +5,7 @@ import { HttpResponse, http } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { storyClock } from "../../../.storybook/story-clock.ts";
 import preview from "../../../.storybook/preview.tsx";
-import { App, appQueryClient, devUsers, IKE } from "./dev-tools.fixtures.tsx";
+import { App, appQueryClient, devUsers, IKE, tickets } from "./dev-tools.fixtures.tsx";
 import { DevTools } from "./dev-tools.tsx";
 
 const FILED = {
@@ -16,6 +16,8 @@ const FILED = {
 
 /** The Finding bodies the stubbed server received, newest last. */
 let received: unknown[] = [];
+/** How many times the stubbed server was asked for tickets. */
+let ticketRequests = 0;
 
 /** The page's console.error as the toolbar found it, in stories that watch it. */
 let pageConsoleError = fn();
@@ -33,8 +35,13 @@ const meta = preview.meta({
   ],
   beforeEach: ({ msw }) => {
     received = [];
+    ticketRequests = 0;
     msw.use(
       http.get("/api/dev/users", () => HttpResponse.json(devUsers)),
+      http.get("/api/dev/tickets", () => {
+        ticketRequests += 1;
+        return HttpResponse.json(tickets);
+      }),
       http.post("/api/dev/findings", async ({ request }) => {
         received.push(await request.json());
         return HttpResponse.json(FILED, { status: 201 });
@@ -71,6 +78,7 @@ export const FilesDefect = meta.story({
         kind: "defect",
         title: "Weight chart overlaps the legend",
         note: "The legend sits on the last point.",
+        screenshots: [],
         context: {
           url: window.location.href,
           persona: { id: IKE, name: "Ike Imperial" },
@@ -155,6 +163,64 @@ export const CarriesRuntimeEvidence = meta.story({
   },
 });
 
+/** The ticket numbers on offer, by radio value; "" is No ticket. */
+function ticketsShown(canvas: Canvas) {
+  return within(canvas.getByRole("group", { name: "Ticket being tested" }))
+    .getAllByRole("radio")
+    .map((radio) => radio.getAttribute("value"));
+}
+
+// Tickets load only once the Report tab opens; the search narrows them by number or title, and
+// recently closed tickets are there too.
+export const SearchesTickets = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "DEV · Ike Imperial" }));
+    await expect(ticketRequests).toBe(0);
+    await userEvent.click(canvas.getByRole("tab", { name: "Report" }));
+
+    await expect(
+      await canvas.findByRole("radio", { name: "#135 Finding: link the ticket being tested" }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("radio", { name: "No ticket" })).toBeChecked();
+    await expect(
+      canvas.getByRole("radio", { name: "#120 Weight chart shows the goal line (closed)" }),
+    ).toBeVisible();
+
+    const search = canvas.getByRole("searchbox", { name: "Search tickets" });
+    await userEvent.type(search, "WEIGHT");
+    await expect(ticketsShown(canvas)).toEqual(["", "120"]);
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "#134");
+    await expect(ticketsShown(canvas)).toEqual(["", "134"]);
+  },
+});
+
+// A linked Finding names its ticket; the chosen ticket stays shown when the search moves on.
+export const FilesLinkedDefect = meta.story({
+  play: async ({ canvas }) => {
+    await openReport(canvas);
+    const search = canvas.getByRole("searchbox", { name: "Search tickets" });
+    await userEvent.type(search, "weight");
+    await userEvent.click(
+      await canvas.findByRole("radio", { name: "#120 Weight chart shows the goal line (closed)" }),
+    );
+    await userEvent.clear(search);
+    await userEvent.type(search, "nothing matches this");
+    await expect(
+      canvas.getByRole("radio", { name: "#120 Weight chart shows the goal line (closed)" }),
+    ).toBeChecked();
+
+    await draft(canvas, "Goal line hides the last point", "The line covers it.");
+    await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
+
+    await expect(await canvas.findByText("Filed as issue #412.")).toBeVisible();
+    await expect(received).toMatchObject([
+      { kind: "defect", ticket: 120, title: "Goal line hides the last point" },
+    ]);
+  },
+});
+
 // Only the most recent entries travel, each cut short, so a noisy page can't overflow the issue.
 export const KeepsRecentEvidence = meta.story({
   beforeEach: () => {
@@ -180,6 +246,58 @@ export const KeepsRecentEvidence = meta.story({
     await expect(messages).toHaveLength(20);
     await expect(messages[0]).toBe("Error 7");
     await expect(messages.at(-1)).toHaveLength(500);
+  },
+});
+
+// An Enhancement can be linked too; "Report another" clears the ticket and the search.
+export const FilesLinkedEnhancement = meta.story({
+  play: async ({ canvas }) => {
+    await openReport(canvas);
+    await userEvent.click(canvas.getByRole("radio", { name: "Enhancement" }));
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search tickets" }), "135");
+    await userEvent.click(
+      await canvas.findByRole("radio", { name: "#135 Finding: link the ticket being tested" }),
+    );
+    await draft(canvas, "Remember the last ticket", "Saves picking it each time.");
+    await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
+    await expect(await canvas.findByText("Filed as issue #412.")).toBeVisible();
+    await expect(received).toMatchObject([{ kind: "enhancement", ticket: 135 }]);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Report another" }));
+    await expect(canvas.getByRole("searchbox", { name: "Search tickets" })).toHaveValue("");
+    await expect(canvas.getByRole("radio", { name: "No ticket" })).toBeChecked();
+  },
+});
+
+// When tickets can't load, the toolbar says why and a Finding still files with no ticket.
+export const TicketsFailToLoad = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/dev/tickets", () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "gh_unavailable",
+              message: "gh isn't logged in. Run gh auth login, then try again.",
+            },
+          },
+          { status: 503 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await openReport(canvas);
+    await expect(
+      await canvas.findByText(
+        "Couldn't load tickets: gh isn't logged in. Run gh auth login, then try again.",
+      ),
+    ).toBeVisible();
+    await draft(canvas, "Weight chart overlaps the legend", "The legend sits on the last point.");
+    await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
+
+    await expect(await canvas.findByText("Filed as issue #412.")).toBeVisible();
+    await expect(received).toEqual([expect.not.objectContaining({ ticket: expect.anything() })]);
   },
 });
 
@@ -219,13 +337,19 @@ export const ReportAnother = meta.story({
   },
 });
 
-// A filed issue with warnings lists them beside the link, so they can be fixed by hand.
-export const FiledWithWarnings = meta.story({
+// A linked Finding whose sub-issue link failed is still filed: the link plus the warning, so it
+// can be linked by hand.
+export const FiledWithLinkWarning = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post("/api/dev/findings", () =>
         HttpResponse.json(
-          { ...FILED, warnings: ["The sub-issue link failed; link it to #120 by hand."] },
+          {
+            ...FILED,
+            warnings: [
+              "Filed, but not linked as a sub-issue of #120 (gh said: sub-issues are not enabled). Link it by hand.",
+            ],
+          },
           { status: 201 },
         ),
       ),
@@ -233,11 +357,17 @@ export const FiledWithWarnings = meta.story({
   },
   play: async ({ canvas }) => {
     await openReport(canvas);
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search tickets" }), "120");
+    await userEvent.click(
+      await canvas.findByRole("radio", { name: "#120 Weight chart shows the goal line (closed)" }),
+    );
     await draft(canvas, "Weight chart overlaps the legend", "The legend sits on the last point.");
     await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
 
     await expect(
-      await canvas.findByText("The sub-issue link failed; link it to #120 by hand."),
+      await canvas.findByText(
+        "Filed, but not linked as a sub-issue of #120 (gh said: sub-issues are not enabled). Link it by hand.",
+      ),
     ).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Open issue" })).toBeVisible();
   },
@@ -263,6 +393,9 @@ export const FailureKeepsDraft = meta.story({
   play: async ({ canvas }) => {
     await openReport(canvas);
     await userEvent.click(canvas.getByRole("radio", { name: "Enhancement" }));
+    await userEvent.click(
+      await canvas.findByRole("radio", { name: "#135 Finding: link the ticket being tested" }),
+    );
     await draft(canvas, "Show the goal line", "It would help.");
     await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
 
@@ -274,6 +407,9 @@ export const FailureKeepsDraft = meta.story({
       "It would help.",
     );
     await expect(canvas.getByRole("radio", { name: "Enhancement" })).toBeChecked();
+    await expect(
+      canvas.getByRole("radio", { name: "#135 Finding: link the ticket being tested" }),
+    ).toBeChecked();
     await expect(canvas.getByRole("button", { name: "File issue" })).toBeEnabled();
   },
 });

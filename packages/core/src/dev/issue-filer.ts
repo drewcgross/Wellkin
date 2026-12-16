@@ -1,4 +1,9 @@
-import { type FiledFinding, FindingErrorCode, type FindingRequest } from "./findings-api.ts";
+import {
+  type FiledFinding,
+  FindingErrorCode,
+  type FindingRequest,
+  type Ticket,
+} from "./findings-api.ts";
 
 /** The commit and branch the server runs from; null where git can't say (e.g. a detached HEAD). */
 export interface SourceRevision {
@@ -12,10 +17,12 @@ export interface Finding extends FindingRequest {
 }
 
 /**
- * The port that turns a Finding into a GitHub issue. Fails by throwing `IssueFilerError` with a
+ * The port that turns a Finding into a GitHub issue, and lists the tickets it can be linked to. Fails by throwing `IssueFilerError` with a
  * reason the toolbar shows as it is; any other error is a defect in the filer.
  */
 export interface IssueFiler {
+  /** Open issues, then issues closed in the last 30 days: what a Finding can be linked to. */
+  listTickets(): Promise<Ticket[]>;
   fileFinding(finding: Finding): Promise<FiledFinding>;
 }
 

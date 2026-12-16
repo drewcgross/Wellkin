@@ -8,6 +8,7 @@ import {
   IssueFilerError,
   IssueFilerErrorCode,
   type SourceRevision,
+  type Ticket,
 } from "@wellkin/core/server";
 import { describe, expect, test } from "vitest";
 
@@ -52,6 +53,15 @@ const finding = {
   ],
 };
 
+// A 1×1 PNG: the smallest screenshot the contract accepts.
+const PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+const TICKETS: Ticket[] = [
+  { number: 135, title: "Finding: link the ticket being tested", state: "open" },
+  { number: 120, title: "Weight chart", state: "closed" },
+];
+
 /** A filer that records each Finding it is asked to file and answers with `filed`. */
 function recordingFiler(
   filed: Awaited<ReturnType<IssueFiler["fileFinding"]>> = {
@@ -62,6 +72,7 @@ function recordingFiler(
 ) {
   const findings: Finding[] = [];
   const filer: IssueFiler = {
+    listTickets: async () => TICKETS,
     fileFinding: async (received) => {
       findings.push(received);
       return filed;
@@ -72,6 +83,9 @@ function recordingFiler(
 
 function failingFiler(error: Error): IssueFiler {
   return {
+    listTickets: async () => {
+      throw error;
+    },
     fileFinding: async () => {
       throw error;
     },
@@ -96,6 +110,10 @@ function post(app: ReturnType<typeof api>, body: unknown) {
   });
 }
 
+function getTickets(app: ReturnType<typeof api>) {
+  return app.request("/api/dev/tickets");
+}
+
 describe("POST /api/dev/findings", () => {
   test("files the Finding with the server's commit and branch, and answers with the issue", async () => {
     const { filer, findings } = recordingFiler();
@@ -108,7 +126,39 @@ describe("POST /api/dev/findings", () => {
       url: "https://github.com/drewcgross/Wellkin/issues/412",
       warnings: [],
     });
-    expect(findings).toEqual([{ ...finding, revision: REVISION }]);
+    expect(findings).toEqual([{ ...finding, screenshots: [], revision: REVISION }]);
+  });
+
+  test("passes the screenshots to the filer in the order captured", async () => {
+    const { filer, findings } = recordingFiler();
+    const screenshots = [
+      { png: PNG, alt: "Screenshot of /biometrics/measurements/weight as Ike Imperial" },
+      { png: PNG, alt: "Screenshot of /biometrics as Ike Imperial" },
+    ];
+
+    const response = await post(api(filer), { ...finding, screenshots });
+
+    expect(response.status).toBe(201);
+    expect(findings.map((filed) => filed.screenshots)).toEqual([screenshots]);
+  });
+
+  test("passes a linked ticket to the filer", async () => {
+    const { filer, findings } = recordingFiler();
+
+    const response = await post(api(filer), { ...finding, ticket: 120 });
+
+    expect(response.status).toBe(201);
+    expect(findings[0]?.ticket).toBe(120);
+  });
+
+  test("refuses a ticket that is not an issue number", async () => {
+    const { filer, findings } = recordingFiler();
+
+    const response = await post(api(filer), { ...finding, ticket: "#120" });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.message).toContain("ticket");
+    expect(findings).toEqual([]);
   });
 
   test("ignores a revision the caller sends; the server's own wins", async () => {
@@ -188,6 +238,24 @@ describe("POST /api/dev/findings", () => {
       { ...finding, evidence: [{ ...finding.evidence[1], method: undefined }] },
       "evidence[0].method",
     ],
+    [
+      "a screenshot that is not a PNG",
+      { ...finding, screenshots: [{ png: "R0lGODlhAQABAAAAACw=", alt: "A GIF" }] },
+      "screenshots[0].png",
+    ],
+    [
+      "a screenshot whose alt text runs over two lines",
+      { ...finding, screenshots: [{ png: PNG, alt: "Line one\nline two" }] },
+      "screenshots[0].alt",
+    ],
+    [
+      "more screenshots than an issue takes",
+      {
+        ...finding,
+        screenshots: Array.from({ length: 11 }, () => ({ png: PNG, alt: "Screenshot" })),
+      },
+      "screenshots",
+    ],
   ])("refuses %s, naming the field, and files nothing", async (_case, body, field) => {
     const { filer, findings } = recordingFiler();
 
@@ -232,6 +300,33 @@ describe("POST /api/dev/findings", () => {
 
   test("is not served when the composition root mounts no filer", async () => {
     const response = await post(api(), finding);
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe("GET /api/dev/tickets", () => {
+  test("lists the tickets the filer finds, with number, title and state", async () => {
+    const { filer } = recordingFiler();
+
+    const response = await getTickets(api(filer));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(TICKETS);
+  });
+
+  test("says gh is unavailable, with the filer's reason, when it can't list tickets", async () => {
+    const reason = "gh isn't logged in. Run gh auth login, then try again.";
+    const filer = failingFiler(new IssueFilerError(IssueFilerErrorCode.GhUnavailable, reason));
+
+    const response = await getTickets(api(filer));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: { code: "gh_unavailable", message: reason } });
+  });
+
+  test("is not served when the composition root mounts no filer", async () => {
+    const response = await getTickets(api());
 
     expect(response.status).toBe(404);
   });

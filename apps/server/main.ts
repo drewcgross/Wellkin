@@ -33,7 +33,10 @@ async function loadIssueFiling() {
     import("./gh-issue-filer.ts"),
     import("./git-revision.ts"),
   ]);
-  return { filer: ghIssueFiler(spawnCommand), revision: gitRevision(spawnCommand) };
+  return {
+    filer: ghIssueFiler({ run: spawnCommand, clock: systemClock }),
+    revision: gitRevision(spawnCommand),
+  };
 }
 // Throws before listening when the auth configuration is unsafe.
 const app = createApi({

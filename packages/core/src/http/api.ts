@@ -21,8 +21,8 @@ export interface ApiDeps {
   devUsers?: () => Promise<readonly DevUser[]>;
   /**
    * Dev only: files Findings from the DEV toolbar as GitHub issues, served at
-   * `POST /api/dev/findings` under `WELLKIN_AUTH=dev` and never otherwise. Omitted, nothing is
-   * served there.
+   * `POST /api/dev/findings` and `GET /api/dev/tickets` under `WELLKIN_AUTH=dev` and never
+   * otherwise. Omitted, nothing is served there.
    */
   issueFiling?: IssueFiling;
 }

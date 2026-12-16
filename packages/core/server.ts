@@ -63,6 +63,8 @@ export type {
   FindingContext,
   FindingKind,
   RuntimeEvidence,
+  FindingScreenshot,
+  Ticket,
 } from "./src/dev/findings-api.ts";
 export type {
   Finding,
