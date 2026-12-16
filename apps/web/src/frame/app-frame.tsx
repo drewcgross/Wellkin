@@ -3,6 +3,7 @@ import { House, type LucideIcon, Settings } from "lucide-react";
 import { useRef } from "react";
 import { Link, NavLink, Outlet } from "react-router";
 import { webModules } from "../../modules.ts";
+import { AvatarMenu } from "../settings/prototype/avatar-menu.tsx";
 
 interface RailEntry {
   to: string;
@@ -48,15 +49,20 @@ export function AppFrame() {
         >
           {text({ key: "core.frame.wordmark" })}
         </Link>
-        <NavLink
-          to="/settings"
-          aria-label={text({ key: "core.nav.settings" })}
-          className={({ isActive }) =>
-            `inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
-          }
-        >
-          <Settings aria-hidden size={24} />
-        </NavLink>
+        {/* PROTOTYPE: the avatar menu replaces the gear in dev builds. */}
+        {import.meta.env.DEV ? (
+          <AvatarMenu />
+        ) : (
+          <NavLink
+            to="/settings"
+            aria-label={text({ key: "core.nav.settings" })}
+            className={({ isActive }) =>
+              `inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
+            }
+          >
+            <Settings aria-hidden size={24} />
+          </NavLink>
+        )}
       </header>
       <div className="flex min-h-0 flex-1">
         <nav

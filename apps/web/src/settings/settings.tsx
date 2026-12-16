@@ -36,7 +36,7 @@ export function Settings() {
  * One form over the saved prefs. Edits live in a draft until Save; with no draft the form shows
  * the saved values, so a refetch is reflected unless the user is mid-edit.
  */
-function SettingsForm({ saved }: { saved: Prefs }) {
+export function SettingsForm({ saved }: { saved: Prefs }) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
   const queryClient = useQueryClient();
