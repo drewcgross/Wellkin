@@ -78,7 +78,60 @@ const storyTimeZone = {
   },
 };
 
+// A control: a native button or link, or a component named like one (Button, ButtonLink, NavLink).
+const CONTROL = /^(?:a|button|\w*Button|\w*Link)$/;
+const TEXT_CALLS = new Set(["say", "text"]);
+
+const elementName = (opening) => (opening.name.type === "JSXIdentifier" ? opening.name.name : "");
+
+/** `say({ key, values })`: catalogue text filled with computed values. */
+const isFilledText = (node) =>
+  node.type === "CallExpression" &&
+  node.callee.type === "Identifier" &&
+  TEXT_CALLS.has(node.callee.name) &&
+  node.arguments[0]?.type === "ObjectExpression" &&
+  node.arguments[0].properties.some(
+    (property) =>
+      property.type === "Property" &&
+      property.key.type === "Identifier" &&
+      property.key.name === "values",
+  );
+
+/** A button or link label is one fixed catalogue entry (CODING_STANDARDS: A button or link label holds no computed values). */
+const fixedControlLabel = {
+  meta: {
+    type: "problem",
+    messages: {
+      computed:
+        "A {{control}} label holds no computed values: use a fixed catalogue entry and put the name or count in a heading or nearby text. A link whose text is the name of the item it opens may disable this rule with that reason.",
+    },
+  },
+  create(context) {
+    // Visible children only: an icon-only control's accessible name (an attribute) may name its target.
+    const check = (node, control) => {
+      if (node.type === "JSXExpressionContainer") {
+        if (isFilledText(node.expression) || node.expression.type === "TemplateLiteral") {
+          context.report({ node, messageId: "computed", data: { control } });
+        }
+      } else if (node.type === "JSXElement" || node.type === "JSXFragment") {
+        for (const child of node.children) check(child, control);
+      }
+    };
+    return {
+      JSXElement(node) {
+        const name = elementName(node.openingElement);
+        if (!CONTROL.test(name)) return;
+        for (const child of node.children) check(child, name);
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "wellkin" },
-  rules: { "no-direct-clock": noDirectClock, "story-time-zone": storyTimeZone },
+  rules: {
+    "no-direct-clock": noDirectClock,
+    "story-time-zone": storyTimeZone,
+    "fixed-control-label": fixedControlLabel,
+  },
 };

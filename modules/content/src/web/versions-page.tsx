@@ -282,6 +282,7 @@ function VersionsTable({
                     to={`/system/content/${version.owner}/${version.id}`}
                     className="after:absolute after:inset-0 hover:underline"
                   >
+                    {/* oxlint-disable-next-line wellkin/fixed-control-label -- the version's name */}
                     {say({ key: "system.content.versions.versionNumber", values: { number } })}
                   </Link>
                 </th>
