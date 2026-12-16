@@ -3,6 +3,7 @@
 import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { accountMessages } from "./messages.ts";
+import { accountMetadata } from "./src/messages-metadata.ts";
 import { getAccount } from "./src/server/get-account.ts";
 import { getPersonalDetails } from "./src/server/get-personal-details.ts";
 import { updatePersonalDetails } from "./src/server/update-personal-details.ts";
@@ -15,4 +16,5 @@ export const accountServer: ServerModule = {
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
   capabilities: [getAccount, getPersonalDetails, updatePersonalDetails],
   messages: accountMessages,
+  messageMetadata: accountMetadata,
 };

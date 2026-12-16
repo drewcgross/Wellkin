@@ -1,29 +1,15 @@
-import { CapabilityError, ErrorCode, plainDateIn, userText } from "@wellkin/core";
+import { CapabilityError, ErrorCode, plainDateIn } from "@wellkin/core";
 import { type CapabilityContext, defineCapability } from "@wellkin/core/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { NAME_MAX, PRONOUNS_MAX } from "../account-terms.ts";
 import { dateOfBirthViolation } from "../date-of-birth.ts";
+import { personalDetailsFields } from "../personal-details-input.ts";
 import { accountOf } from "./account-row.ts";
 import { personalDetailsOf, personalDetailsOutput } from "./personal-details.ts";
 import { account } from "./schema.ts";
 
-// Every field is replaced: one left out, null or blank is cleared, stored as absent.
-const optionalText = (max: number, description: string) =>
-  userText({ max }).nullable().optional().meta({ description });
-
 const input = z.strictObject({
-  firstName: optionalText(NAME_MAX, "Up to 100 characters."),
-  lastName: optionalText(NAME_MAX, "Up to 100 characters."),
-  preferredName: optionalText(
-    NAME_MAX,
-    "What the user likes to be called; it greets them. Up to 100 characters.",
-  ),
-  pronouns: optionalText(PRONOUNS_MAX, "Free text, up to 40 characters."),
-  dateOfBirth: z.iso.date().nullable().optional().meta({
-    description:
-      "A calendar date (YYYY-MM-DD): not after today in the user's timezone, nor more than 130 years before it.",
-  }),
+  ...personalDetailsFields,
   expectedVersion: z.number().int().positive(),
 });
 

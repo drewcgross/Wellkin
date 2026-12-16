@@ -10,7 +10,7 @@ test.describe("My account", () => {
     const account = page.getByRole("banner").getByRole("button", { name: "My account" });
     await account.click();
     const menu = page.getByRole("menu", { name: "My account" });
-    await expect(menu.getByRole("menuitem")).toHaveText(["Preferences"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Personal details", "Preferences"]);
     await expectNoAxeViolations(page);
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
@@ -48,8 +48,8 @@ test.describe("My account", () => {
 
   test("/account opens the first tab and /settings opens Preferences", async ({ page }) => {
     await page.goto("/account");
-    await expect(page).toHaveURL("/account/preferences");
-    await expect(page.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
+    await expect(page).toHaveURL("/account/personal");
+    await expect(page.getByRole("heading", { level: 2, name: "Personal details" })).toBeVisible();
 
     await page.goto("/settings");
     await expect(page).toHaveURL("/account/preferences");

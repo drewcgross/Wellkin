@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CoreCatalogue, DescriptorOf, ErrorCode } from "@wellkin/core";
-import { Button, errorToastText, PageLoad, toast, useClock, useText } from "@wellkin/core/web";
+import { errorToastText, PageLoad, SaveBar, toast, useClock, useText } from "@wellkin/core/web";
 import type { Capabilities } from "@wellkin/client";
-import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { client, FailedResult, valueOf } from "../api.ts";
 import { prefsQuery } from "../prefs-query.ts";
@@ -47,8 +46,6 @@ export function Preferences() {
  * the saved values, so a refetch is reflected unless the user is mid-edit.
  */
 function SettingsForm({ saved }: { saved: Prefs }) {
-  const text = useText();
-  const say = (descriptor: CoreText) => text(descriptor);
   const queryClient = useQueryClient();
   const clock = useClock();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -116,20 +113,7 @@ function SettingsForm({ saved }: { saved: Prefs }) {
           />
         </div>
       </fieldset>
-      <div
-        className={`flex items-center justify-end gap-3 rounded-b-lg p-4 ${dirty ? "bg-warning-subtle" : "bg-bg"}`}
-      >
-        <p role="status" className="mr-auto font-semibold">
-          {dirty && say({ key: "core.preferences.unsaved" })}
-        </p>
-        <Button variant="secondary" disabled={!dirty || saving} onClick={() => setDraft(null)}>
-          {say({ key: "core.actions.discard" })}
-        </Button>
-        <Button type="submit" disabled={!dirty || saving}>
-          {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-          {say({ key: saving ? "core.actions.saving" : "core.actions.save" })}
-        </Button>
-      </div>
+      <SaveBar dirty={dirty} saving={saving} onDiscard={() => setDraft(null)} />
     </form>
   );
 }
