@@ -2,7 +2,7 @@ import { runSeed } from "@wellkin/core/seed";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { writeSeedCheckIns } from "../../seed.ts";
+import { writeSeedCheckIns } from "../seed/write-sets.ts";
 import { biometricsServer } from "../../server.ts";
 
 const ctx = await createTestContext({ modules: [biometricsServer] });
