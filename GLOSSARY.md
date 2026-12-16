@@ -22,7 +22,7 @@ _Avoid_: Account, profile, member
 
 **Measurement**:
 A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measurements; a user can also create their own custom measurements, which belong only to them. A measurement is the kind, never one recorded value: that is a reading.
-_Avoid_: Measure, metric, biometric, stat, concept
+_Avoid_: Measure, metric (when the measurement itself is meant), biometric, stat, concept
 
 **Measurement definition**:
 How a measurement is assessed: its value type and what gives a value meaning, such as its unit or a scale's bounds. A measurement has one or more definitions over time; changing how it is assessed adds a new definition instead of changing the meaning of earlier readings.
@@ -31,6 +31,10 @@ _Avoid_: Version, methodology
 **Derived measurement**:
 A measurement Wellkin calculates from other measurements' readings, such as BMI. It has no readings of its own and cannot be entered.
 _Avoid_: Calculated metric, computed field
+
+**Metric**:
+One module's series of numbers that other modules, such as Goals, can find and read. Biometrics offers one metric for each measurement; another module might offer one for weekly workout distance. A metric is how a number is shared between modules, never what is tracked: in Biometrics, that is a measurement.
+_Avoid_: Series, feed, measurement (when another module's numbers are meant)
 
 **Reading**:
 One recorded value of a measurement for a user, assessed under one of its measurement definitions. Every reading belongs to a recording.
