@@ -12,7 +12,6 @@ test("re-running core migrations on a migrated database changes nothing", async 
     database.db,
     { clock, ids: sequentialIds(clock) },
     {
-      displayName: "Sam",
       unitSystem: UnitSystem.Metric,
       timeZone: "Europe/London",
     },
@@ -21,5 +20,5 @@ test("re-running core migrations on a migrated database changes nothing", async 
   await migrateCore(database.db);
   await migrateCore(database.db);
 
-  expect(await findUserById(database.db, id)).toMatchObject({ id, displayName: "Sam" });
+  expect(await findUserById(database.db, id)).toMatchObject({ id, timeZone: "Europe/London" });
 });

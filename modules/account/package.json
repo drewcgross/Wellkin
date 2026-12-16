@@ -1,0 +1,24 @@
+{
+  "name": "@wellkin/account",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./messages": "./messages.ts",
+    "./seed": "./seed.ts",
+    "./seed/server": "./seed-server.ts",
+    "./server": "./server.ts",
+    "./web": "./web.ts"
+  },
+  "dependencies": {
+    "@wellkin/core": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate"
+  }
+}

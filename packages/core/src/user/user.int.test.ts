@@ -15,7 +15,6 @@ describe("core user", () => {
       database.db,
       { clock, ids },
       {
-        displayName: "Aroha",
         unitSystem: UnitSystem.Imperial,
         timeZone: "Pacific/Auckland",
       },
@@ -23,7 +22,6 @@ describe("core user", () => {
 
     expect(await findUserById(database.db, id)).toEqual({
       id,
-      displayName: "Aroha",
       unitSystem: "imperial",
       timeZone: "Pacific/Auckland",
       version: 1,
@@ -39,8 +37,8 @@ describe("core user", () => {
   test("the database rejects a unit system outside metric and imperial", async () => {
     // Raw SQL: the typed insert cannot express an invalid unit system.
     const insert = database.db.execute(sql`
-      INSERT INTO core.user (id, display_name, unit_system, time_zone, created_at, updated_at)
-      VALUES ('019ca8bb-b5c0-7000-8000-00000000abcd', 'Typo', 'furlongs', 'UTC', now(), now())
+      INSERT INTO core.user (id, unit_system, time_zone, created_at, updated_at)
+      VALUES ('019ca8bb-b5c0-7000-8000-00000000abcd', 'furlongs', 'UTC', now(), now())
     `);
     await expect(insert).rejects.toMatchObject({ cause: { constraint: "user_unit_system_check" } });
   });

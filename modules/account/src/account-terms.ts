@@ -1,0 +1,26 @@
+import { z } from "zod";
+
+// What an account and personal details may hold, shared by the module's capabilities, its seed
+// writer and its migration's database checks, which repeat these rules.
+
+/** 3–32 characters from a–z, 0–9, `.`, `_` and `-`, in either case. Unique ignoring case. */
+export const USERNAME = /^[A-Za-z0-9._-]{3,32}$/;
+
+/** A basic format check: one `@`, a dot in the domain, no whitespace. */
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The longest first, last or preferred name, in characters. */
+export const NAME_MAX = 100;
+
+export const username = z.string().regex(USERNAME);
+
+/** Stored lowercase, so uniqueness ignores case. */
+export const email = z.string().trim().toLowerCase().max(254).regex(EMAIL);
+
+/** Optional: blank is stored as absent (null). */
+export const name = z
+  .string()
+  .trim()
+  .max(NAME_MAX)
+  .nullable()
+  .transform((value) => (value === "" ? null : value));

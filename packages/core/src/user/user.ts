@@ -5,7 +5,6 @@ export type UnitSystem = (typeof UnitSystem)[keyof typeof UnitSystem];
 export interface User {
   /** UUIDv7. */
   id: string;
-  displayName: string;
   unitSystem: UnitSystem;
   /** IANA timezone name, e.g. "Pacific/Auckland"; day boundaries use it. */
   timeZone: string;

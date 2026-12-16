@@ -36,7 +36,12 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.frame.skipToMain": screenReaderText,
     "core.frame.navigation": screenReaderText,
     "core.home.greeting": {
-      parameters: { displayName: { description: "The user's display name", sample: "Ana" } },
+      parameters: {
+        name: {
+          description: "The user's short name: their preferred name, else their first name",
+          sample: "Ana",
+        },
+      },
     },
     "core.pageLoad.loading": screenReaderText,
     "core.settings.timeZoneOption": {

@@ -4,14 +4,14 @@ import { createTestContext } from "../../testing.ts";
 const ctx = await createTestContext();
 
 describe("core.user.get", () => {
-  test("returns the acting user's id and display name", async () => {
-    const user = await ctx.createUser({ displayName: "Ada Lovelace" });
+  test("returns the acting user's id and whether they are an administrator, and no name", async () => {
+    const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke("core.user.get", {}, ctx.as.user(user.id));
 
     expect(result).toEqual({
       ok: true,
-      value: { id: user.id, displayName: "Ada Lovelace", administrator: false },
+      value: { id: user.id, administrator: false },
     });
   });
 
