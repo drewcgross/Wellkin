@@ -26,6 +26,13 @@ const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
 
+/** How the server answers a dark module's capability. */
+const unavailable = () =>
+  HttpResponse.json(
+    { ok: false, error: { code: "unavailable", message: "Capability unavailable" } },
+    { status: 503 },
+  );
+
 // The app's real route tree in memory, so the frame is exercised exactly as the SPA mounts it.
 function RoutedApp({ path }: { path: string }) {
   return (
@@ -272,6 +279,36 @@ export const AccountOpensFirstTab = meta.story({
         .getAllByRole("link")
         .map((link) => link.textContent),
     ).toEqual(["Personal details", "Preferences"]);
+  },
+});
+
+// With the account module dark (its server half unregistered, so its capabilities answer
+// unavailable), its tab and user menu item disappear and My account opens Preferences.
+export const AccountModuleDark = meta.story({
+  args: { path: "/account" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(PERSONAL_DETAILS_GET, unavailable),
+      http.post(AVATAR_GET, unavailable),
+      http.post(ACCOUNT_GET, unavailable),
+    );
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" }, { timeout: 5000 });
+    const tabs = canvas.getByRole("navigation", { name: "My account" });
+    await expect(
+      within(tabs)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Preferences"]);
+
+    await userEvent.click(canvas.getByRole("button", { name: "My account" }));
+    const menu = await screen.findByRole("menu", { name: "My account" });
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Preferences"]);
   },
 });
 

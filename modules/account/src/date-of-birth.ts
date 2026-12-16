@@ -8,7 +8,7 @@ export const DATE_OF_BIRTH_MAX_YEARS = 130;
 export const DateOfBirthRule = {
   /** After today in the user's timezone. */
   InFuture: "in_future",
-  /** More than 130 years before today. */
+  /** More than `DATE_OF_BIRTH_MAX_YEARS` years before today. */
   TooLongAgo: "too_long_ago",
 } as const;
 export type DateOfBirthRule = (typeof DateOfBirthRule)[keyof typeof DateOfBirthRule];

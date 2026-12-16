@@ -34,7 +34,6 @@ export const accountMessages = {
   "system.account.avatar.upload": "Upload a picture",
   "system.account.avatar.replace": "Replace picture",
   "system.account.avatar.remove": "Remove picture",
-  "system.account.avatar.save": "Save avatar",
   "system.account.avatar.saved": "Avatar saved",
   "system.account.avatar.error.unreadable": "Choose an image file, such as a photo.",
   "system.account.avatar.error.noWebp": "This browser can't prepare pictures. Try another browser.",

@@ -11,7 +11,7 @@ export interface SaveBarProps {
 }
 
 /**
- * The foot of a form that edits saved settings, such as a My account tab: "Unsaved changes" while
+ * The foot of a form that edits what is saved, such as a My account tab: "Unsaved changes" while
  * the form differs from what is saved, then Discard and Save, each enabled only then. Save submits
  * the form it sits in.
  */

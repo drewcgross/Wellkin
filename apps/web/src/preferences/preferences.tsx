@@ -33,7 +33,7 @@ export function Preferences() {
             <h2 className="mb-6 text-3xl">
               {text({ key: "core.preferences.title" } satisfies CoreText)}
             </h2>
-            <SettingsForm saved={saved} />
+            <PreferencesForm saved={saved} />
           </>
         )}
       </PageLoad>
@@ -45,7 +45,7 @@ export function Preferences() {
  * One form over the saved prefs. Edits live in a draft until Save; with no draft the form shows
  * the saved values, so a refetch is reflected unless the user is mid-edit.
  */
-function SettingsForm({ saved }: { saved: Prefs }) {
+function PreferencesForm({ saved }: { saved: Prefs }) {
   const queryClient = useQueryClient();
   const clock = useClock();
   const [draft, setDraft] = useState<Draft | null>(null);

@@ -2,11 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type AvatarPlacement, AvatarCircle, NeutralAvatar } from "@wellkin/core/web";
 import { AvatarChoice } from "../account-terms.ts";
-import { avatarQuery, personalDetailsQuery } from "./avatar-queries.ts";
+import { type Avatar as AvatarData, avatarQuery, personalDetailsQuery } from "./account-queries.ts";
 
 export interface AvatarImageProps {
   /** What the avatar shows: a choice, the user's initials and their picture as a data URL. */
-  avatar: { choice: AvatarChoice; initials: string | null; picture: string | null } | null;
+  avatar: AvatarData | null;
   decorative?: boolean;
   large?: boolean;
 }

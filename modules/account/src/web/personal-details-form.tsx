@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type Capabilities, FailedResult, useClient, valueOf } from "@wellkin/client";
-import { type DescriptorOf, ErrorCode, plainDateIn } from "@wellkin/core";
+import { FailedResult, useClient, valueOf } from "@wellkin/client";
+import { ErrorCode, plainDateIn } from "@wellkin/core";
 import {
   errorToastText,
   type FieldErrors,
@@ -12,9 +12,13 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { useId, useState } from "react";
-import type { AccountMessages } from "../../messages.ts";
 import { ageOn } from "../date-of-birth.ts";
-import { invalidateAccount, personalDetailsQuery } from "./account-queries.ts";
+import {
+  invalidateAccount,
+  type PersonalDetails,
+  personalDetailsQuery,
+} from "./account-queries.ts";
+import type { AccountText } from "./account-text.ts";
 import {
   checkDraft,
   DRAFT_FIELDS,
@@ -24,9 +28,6 @@ import {
   type PersonalDetailsChange,
   validDateOfBirth,
 } from "./personal-details-draft.ts";
-
-type AccountText = DescriptorOf<AccountMessages>;
-type PersonalDetails = Capabilities["system.account.getPersonalDetails"]["output"];
 
 export interface PersonalDetailsFormProps {
   saved: PersonalDetails;

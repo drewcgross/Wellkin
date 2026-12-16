@@ -3,7 +3,7 @@ import { expect, fn, userEvent } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { SaveBar } from "./save-bar.tsx";
 
-/** A one-field form over a saved value, as a settings tab holds it. */
+/** A one-field form over a saved value, as a My account tab holds it. */
 function Form({ saving = false, onSave }: { saving?: boolean; onSave: (value: string) => void }) {
   const [saved, setSaved] = useState("Ada");
   const [draft, setDraft] = useState<string | null>(null);

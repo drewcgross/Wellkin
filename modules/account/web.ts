@@ -3,13 +3,14 @@
 import type { WebModule } from "@wellkin/core/web";
 import { accountMessages } from "./messages.ts";
 import { accountFrame } from "./src/web/account-frame.tsx";
+import { ACCOUNT_MODULE_ID } from "./src/account-terms.ts";
 import { accountMetadata } from "./src/messages-metadata.ts";
 
 const PERSONAL_DETAILS = "/account/personal";
 
 export const accountWeb: WebModule = {
   kind: "system",
-  id: "account",
+  id: ACCOUNT_MODULE_ID,
   routes: [],
   frame: accountFrame,
   accountTabs: [

@@ -1,17 +1,18 @@
 import { useQueries } from "@tanstack/react-query";
-import { type Capabilities, useClient } from "@wellkin/client";
-import type { DescriptorOf } from "@wellkin/core";
+import { useClient } from "@wellkin/client";
 import { FormField, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import type { AccountMessages } from "../../messages.ts";
-import { accountQuery, personalDetailsQuery, prefsQuery } from "./account-queries.ts";
+import {
+  type Account,
+  type Avatar,
+  accountQuery,
+  avatarQuery,
+  type PersonalDetails,
+  personalDetailsQuery,
+  prefsQuery,
+} from "./account-queries.ts";
+import type { AccountText } from "./account-text.ts";
 import { AvatarChooser } from "./avatar-chooser.tsx";
-import type { Avatar } from "./avatar-draft.ts";
-import { avatarQuery } from "./avatar-queries.ts";
 import { PersonalDetailsForm } from "./personal-details-form.tsx";
-
-type AccountText = DescriptorOf<AccountMessages>;
-type Account = Capabilities["system.account.getAccount"]["output"];
-type PersonalDetails = Capabilities["system.account.getPersonalDetails"]["output"];
 
 interface PageData {
   account: Account;

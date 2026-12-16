@@ -3,7 +3,7 @@ import { DateFormat, TimeFormat, Weekday } from "../time/date-time-format.ts";
 import type { User } from "../user/user.ts";
 import { UnitSystem } from "../user/user.ts";
 
-export const unitSystemSchema = z.enum([UnitSystem.Metric, UnitSystem.Imperial]);
+export const unitSystemSchema = z.enum(Object.values(UnitSystem));
 export const dateFormatSchema = z.enum(Object.values(DateFormat));
 export const timeFormatSchema = z.enum(Object.values(TimeFormat));
 export const weekdaySchema = z.enum(Object.values(Weekday));

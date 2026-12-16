@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FailedResult, useClient, valueOf, type WellkinClient } from "@wellkin/client";
-import { type DescriptorOf, ErrorCode, type TextDescriptor } from "@wellkin/core";
+import { ErrorCode, type TextDescriptor } from "@wellkin/core";
 import {
   Button,
   errorToastText,
@@ -10,15 +10,11 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { type ComponentProps, useId, useRef, useState } from "react";
-import type { AccountMessages } from "../../messages.ts";
 import { AvatarChoice, PictureRule } from "../account-terms.ts";
-import { invalidateAccount } from "./account-queries.ts";
-import { type Avatar, type AvatarDraft, changesFrom, draftOf } from "./avatar-draft.ts";
+import { type Avatar, avatarQuery, invalidateAccount } from "./account-queries.ts";
+import type { AccountText } from "./account-text.ts";
 import { AvatarImage } from "./avatar.tsx";
-import { avatarQuery } from "./avatar-queries.ts";
 import { PrepareError, PrepareFailure, preparePicture } from "./prepare-picture.ts";
-
-type AccountText = DescriptorOf<AccountMessages>;
 
 const prepareMessages: Record<PrepareFailure, AccountText> = {
   [PrepareFailure.Unreadable]: { key: "system.account.avatar.error.unreadable" },
@@ -32,14 +28,14 @@ const serverMessages: FieldErrorMessages = {
   },
 };
 
-/** Sends the draft's commands in order; the last one's avatar is the saved one. */
-async function send(client: WellkinClient, saved: Avatar, draft: AvatarDraft): Promise<Avatar> {
-  let avatar = saved;
-  for (const change of changesFrom(saved, draft)) {
-    avatar = await valueOf(client.invoke(change.id, change.input));
-  }
-  return avatar;
-}
+/** One avatar command; each returns the avatar as it now is. */
+type AvatarChange =
+  | { id: "system.account.uploadPicture"; input: { image: string } }
+  | { id: "system.account.chooseAvatar"; input: { choice: AvatarChoice } }
+  | { id: "system.account.removePicture"; input: Record<string, never> };
+
+const send = (client: WellkinClient, { id, input }: AvatarChange): Promise<Avatar> =>
+  valueOf(client.invoke(id, input));
 
 interface OptionProps {
   id: string;
@@ -76,9 +72,10 @@ function Option({ id, input, label, hint }: OptionProps) {
 }
 
 /**
- * Where the user chooses their avatar: their initials or a picture they upload, previewed before
- * they save. A picked file is cropped and resized in the browser; a picture the server refuses says
- * why and leaves the saved one in place.
+ * Where the user chooses their avatar: their initials or a picture they upload. Every change applies
+ * at once, one command each: uploading selects the new picture, removing it returns to the
+ * initials. A picked file is cropped and resized in the browser; a picture the server refuses says
+ * why and leaves the previous one in place.
  */
 export function AvatarChooser({ saved }: { saved: Avatar }) {
   const text = useText();
@@ -87,63 +84,57 @@ export function AvatarChooser({ saved }: { saved: Avatar }) {
   const queryClient = useQueryClient();
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState(() => draftOf(saved));
   const [error, setError] = useState<TextDescriptor | null>(null);
-  const dirty = changesFrom(saved, draft).length > 0;
 
-  const save = useMutation({
-    mutationFn: (change: AvatarDraft) => send(client, saved, change),
+  const change = useMutation({
+    mutationFn: (avatarChange: AvatarChange) => send(client, avatarChange),
+    onMutate: () => setError(null),
     onSuccess: async (avatar) => {
       toast.success({ key: "system.account.avatar.saved" } satisfies AccountText);
       queryClient.setQueryData(avatarQuery(client).queryKey, avatar);
-      setDraft(draftOf(avatar));
       await invalidateAccount(queryClient);
     },
-    onError: (failure, change) => {
+    onError: (failure, avatarChange) => {
       const refused =
         failure instanceof FailedResult
           ? fieldErrorsFromFailure(failure.failure, serverMessages).image
           : undefined;
       if (refused) {
-        setDraft(draftOf(saved));
         setError(refused);
         return;
       }
       const code = failure instanceof FailedResult ? failure.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => save.mutate(change) });
+      toast.error(errorToastText(code), { onRetry: () => change.mutate(avatarChange) });
     },
   });
 
-  async function pick(file: File | undefined) {
+  async function upload(file: File | undefined) {
     if (!file) return;
     try {
-      const picture = await preparePicture(file);
-      setDraft({ choice: AvatarChoice.Picture, picture });
-      setError(null);
+      const image = await preparePicture(file);
+      change.mutate({ id: "system.account.uploadPicture", input: { image } });
     } catch (failure) {
       if (!(failure instanceof PrepareError)) throw failure;
       setError(prepareMessages[failure.failure]);
     }
   }
 
+  // While a choice is being saved, its radio stays checked rather than springing back.
+  const pending = change.isPending ? change.variables : undefined;
+  const chosen =
+    pending?.id === "system.account.chooseAvatar" ? pending.input.choice : saved.choice;
   const option = (choice: AvatarChoice) => ({
     type: "radio" as const,
     name: `${id}-choice`,
     value: choice,
-    checked: draft.choice === choice,
-    onChange: () => setDraft((current) => ({ ...current, choice })),
+    checked: chosen === choice,
+    onChange: () => change.mutate({ id: "system.account.chooseAvatar", input: { choice } }),
   });
 
   return (
-    <form
-      noValidate
+    <section
       aria-labelledby={`${id}-title`}
       className="border-border bg-surface flex flex-col gap-6 rounded-lg border p-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setError(null);
-        save.mutate(draft);
-      }}
     >
       <div className="flex flex-col gap-1">
         <h3 id={`${id}-title`} className="text-xl">
@@ -152,12 +143,9 @@ export function AvatarChooser({ saved }: { saved: Avatar }) {
         <p className="text-text-muted">{say({ key: "system.account.avatar.note" })}</p>
       </div>
       <div className="flex justify-center">
-        <AvatarImage
-          avatar={{ ...draft, initials: saved.initials, picture: draft.picture?.url ?? null }}
-          large
-        />
+        <AvatarImage avatar={saved} large />
       </div>
-      <fieldset disabled={save.isPending} className="flex min-w-0 flex-col gap-3">
+      <fieldset disabled={change.isPending} className="flex min-w-0 flex-col gap-3">
         <legend className="sr-only">{say({ key: "system.account.avatar.title" })}</legend>
         <Option
           id={`${id}-initials`}
@@ -167,7 +155,7 @@ export function AvatarChooser({ saved }: { saved: Avatar }) {
         />
         <Option
           id={`${id}-picture`}
-          input={{ ...option(AvatarChoice.Picture), disabled: draft.picture === null }}
+          input={{ ...option(AvatarChoice.Picture), disabled: saved.picture === null }}
           label={{ key: "system.account.avatar.picture" }}
           hint={{ key: "system.account.avatar.pictureHint" }}
         />
@@ -175,18 +163,15 @@ export function AvatarChooser({ saved }: { saved: Avatar }) {
           <Button variant="secondary" onClick={() => fileInput.current?.click()}>
             {say({
               key:
-                draft.picture === null
+                saved.picture === null
                   ? "system.account.avatar.upload"
                   : "system.account.avatar.replace",
             })}
           </Button>
-          {draft.picture !== null && (
+          {saved.picture !== null && (
             <Button
               variant="link"
-              onClick={() => {
-                setDraft({ choice: AvatarChoice.Initials, picture: null });
-                setError(null);
-              }}
+              onClick={() => change.mutate({ id: "system.account.removePicture", input: {} })}
             >
               {say({ key: "system.account.avatar.remove" })}
             </Button>
@@ -197,8 +182,8 @@ export function AvatarChooser({ saved }: { saved: Avatar }) {
             accept="image/*"
             hidden
             onChange={(event) => {
-              void pick(event.target.files?.[0]);
-              // Cleared, so picking the same file again still counts as a change.
+              void upload(event.target.files?.[0]);
+              // Cleared, so picking the same file again still uploads it.
               event.target.value = "";
             }}
           />
@@ -207,21 +192,6 @@ export function AvatarChooser({ saved }: { saved: Avatar }) {
           {error && text(error)}
         </p>
       </fieldset>
-      <div className="flex flex-wrap justify-end gap-3">
-        <Button
-          variant="secondary"
-          disabled={!dirty || save.isPending}
-          onClick={() => {
-            setDraft(draftOf(saved));
-            setError(null);
-          }}
-        >
-          {text({ key: "core.actions.cancel" })}
-        </Button>
-        <Button type="submit" disabled={!dirty || save.isPending}>
-          {say({ key: "system.account.avatar.save" })}
-        </Button>
-      </div>
-    </form>
+    </section>
   );
 }
