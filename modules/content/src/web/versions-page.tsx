@@ -261,7 +261,8 @@ function VersionsTable({
             <th scope="col" className={th}>
               {say({ key: "system.content.versions.description" })}
             </th>
-            <th scope="col" className={th}>
+            {/* As wide as the widest state label, so every row's label is the same width. */}
+            <th scope="col" className={`${th} w-px whitespace-nowrap`}>
               {say({ key: "system.content.versions.state" })}
             </th>
             <td />
@@ -292,7 +293,7 @@ function VersionsTable({
                   )}
                 </td>
                 <td className="px-3 py-3">
-                  <VersionStateLabel state={version.state} />
+                  <VersionStateLabel state={version.state} fill />
                 </td>
                 {/* Positioned after the row's link, so the ⋯ menu paints above it. */}
                 <td className="relative py-1 text-end whitespace-nowrap">

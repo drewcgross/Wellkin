@@ -278,7 +278,8 @@ function EntriesTable({
             <th scope="col" className={th}>
               {say({ key: "system.content.entries.content" })}
             </th>
-            <th scope="col" className={th}>
+            {/* As wide as the widest type label, so every row's label is the same width. */}
+            <th scope="col" className={`${th} w-px whitespace-nowrap`}>
               {say({ key: "system.content.entries.status" })}
             </th>
           </tr>
@@ -312,8 +313,8 @@ function EntriesTable({
               </th>
               <td className="px-3 py-4">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-col items-start gap-1.5">
-                    <span className="bg-bg text-text-muted inline-flex min-h-8 items-center rounded-md px-3 text-sm font-semibold">
+                  <div className="flex flex-1 flex-col items-start gap-1.5">
+                    <span className="bg-bg text-text-muted inline-flex min-h-8 w-full items-center justify-center rounded-md px-3 text-sm font-semibold whitespace-nowrap">
                       {say(PRESENTATION_NAMES[entry.presentation])}
                     </span>
                     {entry.customized && (
