@@ -1,4 +1,4 @@
-import { CapabilityError, ErrorCode, normalizeNote } from "@wellkin/core";
+import { CapabilityError, ErrorCode, normalizeNote, userText } from "@wellkin/core";
 import {
   type CapabilityContext,
   CreateOutcome,
@@ -42,11 +42,10 @@ export function recordReadings(measurements: readonly ConfiguredMeasurement[]) {
       takenAt: z.iso
         .datetime()
         .meta({ description: "ISO UTC instant the readings were collected at." }),
-      note: z
-        .string()
-        .nullable()
-        .optional()
-        .meta({ description: "Up to 500 characters; trimmed." }),
+      note: userText().nullable().optional().meta({
+        description:
+          "Up to 500 characters; one line; normalized to NFC and trimmed. Control and bidirectional control characters fail with invalid_input.",
+      }),
       readings: z.array(readingInput).min(1).max(MAX_READINGS),
     })
     .superRefine(({ readings }, issues) => {

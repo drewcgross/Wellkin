@@ -336,6 +336,8 @@ describe("modules.biometrics.recordReadings", () => {
       { readings: [weight({ value: { value: "82", unit: "kg" } })] },
       ["readings", 0, "value", "value"],
     ],
+    ["a note with a control character", { note: "Fasted\u0007" }, ["note"]],
+    ["a note with a bidirectional override", { note: "Fasted\u202e" }, ["note"]],
   ])("rejects %s as invalid_input on that field", async (_, overrides, path) => {
     const user = await ctx.createUser();
 
