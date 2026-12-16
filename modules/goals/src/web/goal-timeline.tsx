@@ -1,5 +1,11 @@
 import type { Capabilities } from "@wellkin/client";
-import { type DescriptorOf, formatDate, instantAt, type QuantityDisplay } from "@wellkin/core";
+import {
+  type DateDisplay,
+  type DescriptorOf,
+  formatDate,
+  instantAt,
+  type QuantityDisplay,
+} from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { useId } from "react";
 import type { GoalsMessages } from "../../messages.ts";
@@ -11,18 +17,19 @@ export interface GoalTimelineProps {
   /** Newest first, as `goalHistory` returns them. */
   events: readonly GoalEvent[];
   display: QuantityDisplay;
-  timeZone: string;
+  /** The user's calendar and date format. */
+  prefs: DateDisplay;
 }
 
 /** How the goal evolved, newest first: created, each target or deadline change, closed. */
-export function GoalTimeline({ events, display, timeZone }: GoalTimelineProps) {
+export function GoalTimeline({ events, display, prefs }: GoalTimelineProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
   const titleId = useId();
   const deadline = (date: string | null) =>
     date === null
       ? say({ key: "modules.goals.tile.none" })
-      : formatDate(instantAt(date, null, timeZone), timeZone);
+      : formatDate(instantAt(date, null, prefs.timeZone), prefs);
 
   function describe(event: GoalEvent): { title: string; detail: string | null } {
     switch (event.kind) {
@@ -64,7 +71,7 @@ export function GoalTimeline({ events, display, timeZone }: GoalTimelineProps) {
             <li key={`${event.at}-${event.kind}`}>
               <p className="font-semibold">{title}</p>
               {detail !== null && <p>{detail}</p>}
-              <p className="text-text-muted">{formatDate(new Date(event.at), timeZone)}</p>
+              <p className="text-text-muted">{formatDate(new Date(event.at), prefs)}</p>
             </li>
           );
         })}

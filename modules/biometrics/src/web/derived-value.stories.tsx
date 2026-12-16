@@ -12,6 +12,7 @@ import { derivedPointsOf, derivedValueOf, measurementList, readingOf } from "../
 import { DerivedDetail } from "./derived-value.tsx";
 import type { Prefs } from "./biometrics-text.ts";
 import { isDerived } from "./display.ts";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 
@@ -23,12 +24,12 @@ const bmi = (() => {
   return found;
 })();
 const TIME_ZONE = StoryTimeZone.London;
-const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
+const metric = { unitSystem: "metric", timeZone: TIME_ZONE, ...StoryFormats.Default } as const;
 
 const NOW = new Date("2026-03-01T09:30:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) => formatDateAsOf(new Date(iso), TIME_ZONE, NOW);
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), metric, NOW);
 
 type Reading = ReturnType<typeof readingOf>;
 
@@ -134,7 +135,7 @@ export const Unavailable = meta.story({
 
 // Imperial: each input in the user's units, as they'd enter it, though BMI stays kg/m².
 export const Imperial = meta.story({
-  args: { prefs: { unitSystem: "imperial", timeZone: TIME_ZONE } },
+  args: { prefs: { unitSystem: "imperial", timeZone: TIME_ZONE, ...StoryFormats.Default } },
   beforeEach: ({ msw }) => {
     msw.use(...api([height, ...weights]));
   },

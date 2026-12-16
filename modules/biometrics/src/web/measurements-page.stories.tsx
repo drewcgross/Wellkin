@@ -20,6 +20,7 @@ import {
 } from "../../seed.ts";
 import { BiometricsLayout } from "./biometrics-layout.tsx";
 import { MeasurementsPage } from "./measurements-page.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 const LIST_MEASUREMENTS = `${API}/modules/biometrics/listMeasurements`;
@@ -47,7 +48,12 @@ const recordBody = z.object({
   ]),
 });
 
-const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });

@@ -47,7 +47,7 @@ export function GoalsCard(_props: { userId: string }) {
                 <span className="text-sm tabular-nums">
                   {text(targetText(goal, goalDisplay(goal, metric, prefs)))}
                   {" · "}
-                  {text(deadlineText(goal, prefs.timeZone))}
+                  {text(deadlineText(goal, prefs))}
                 </span>
               </span>
               <GoalProgress goal={goal} display={goalDisplay(goal, metric, prefs)} prefs={prefs} />
@@ -86,7 +86,7 @@ function GoalProgress({
               key: "modules.goals.current",
               values: {
                 value: display.format(progress.current.value),
-                date: formatDate(new Date(progress.current.takenAt), prefs.timeZone),
+                date: formatDate(new Date(progress.current.takenAt), prefs),
               },
             })}
       </span>

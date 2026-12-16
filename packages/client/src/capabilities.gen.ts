@@ -38,25 +38,34 @@ export interface Capabilities {
       }[];
     };
   };
-  /** Get the user's preferences: the unit system they see and enter measurements in, and their IANA timezone, which sets their day boundaries. */
+  /** Get the user's preferences: the unit system they see and enter measurements in, their IANA timezone, which sets their day boundaries, how dates and times are written, and the first day of their week. */
   "core.prefs.get": {
     input: Record<string, never>;
     output: {
       unitSystem: "metric" | "imperial";
       timeZone: string;
+      dateFormat: "month-first" | "day-first" | "iso";
+      timeFormat: "12h" | "24h";
+      firstDayOfWeek: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
       version: number;
     };
   };
-  /** Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version. */
+  /** Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) their IANA timezone, which sets their day boundaries, how dates and times are written (display only), and the first day of their week. Fails with conflict if expectedVersion is not the current version. */
   "core.prefs.update": {
     input: {
       unitSystem: "metric" | "imperial";
       timeZone: string;
+      dateFormat: "month-first" | "day-first" | "iso";
+      timeFormat: "12h" | "24h";
+      firstDayOfWeek: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
       expectedVersion: number;
     };
     output: {
       unitSystem: "metric" | "imperial";
       timeZone: string;
+      dateFormat: "month-first" | "day-first" | "iso";
+      timeFormat: "12h" | "24h";
+      firstDayOfWeek: "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
       version: number;
     };
   };

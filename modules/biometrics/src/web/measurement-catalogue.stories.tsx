@@ -18,10 +18,15 @@ import {
 } from "../../seed.ts";
 import type { Measurement } from "./display.ts";
 import { MeasurementCatalogue } from "./measurement-catalogue.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const LIST_READINGS = "/api/capabilities/modules/biometrics/listReadings";
 
-const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.London } as const;
+const prefs = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.London,
+  ...StoryFormats.Default,
+} as const;
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 
 const LATEST = [

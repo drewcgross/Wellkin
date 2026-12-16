@@ -189,7 +189,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
                           key: "modules.goals.new.latest",
                           values: {
                             value: optionDisplay.format(option.latest.value),
-                            date: formatDate(new Date(option.latest.takenAt), prefs.timeZone),
+                            date: formatDate(new Date(option.latest.takenAt), prefs),
                           },
                         })
                       : say({ key: "modules.goals.new.noReadings" })

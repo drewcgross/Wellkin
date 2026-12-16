@@ -137,7 +137,7 @@ function Headline({ value }: { value: string }) {
 
 function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
   const text = useText();
-  const takenOn = useTakenOn(prefs.timeZone);
+  const takenOn = useTakenOn(prefs);
   return (
     <p className="text-text-muted group-hover:text-text text-sm">
       {text({

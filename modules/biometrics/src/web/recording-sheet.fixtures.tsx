@@ -19,11 +19,17 @@ import {
   recordingOf,
 } from "../../seed.ts";
 import { BiometricsLayout } from "./biometrics-layout.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 export const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
 
-const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 export const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

@@ -36,7 +36,7 @@ export function BiometricsCard(_props: { userId: string }) {
   };
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(clock.now(), prefs.timeZone);
-  const takenOn = useTakenOn(prefs.timeZone);
+  const takenOn = useTakenOn(prefs);
   const latests = useSuspenseQueries({
     queries: measurements.items.map((measurement) => latestReadingQuery(client, measurement.id)),
   });

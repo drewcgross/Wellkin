@@ -37,7 +37,7 @@ export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
   const say = useBiometricsText();
   const titleId = useId();
   const { timeZone } = prefs;
-  const takenOn = useTakenOn(timeZone);
+  const takenOn = useTakenOn(prefs);
   const readings = useInfiniteQuery(readingDaysQuery(useClient(), measurement.id, timeZone));
   const allRows = readingRows(
     readings.data?.pages.flatMap((page) => page.readings) ?? [],
@@ -74,7 +74,7 @@ export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
     if (!showTime) return date;
     return say({
       key: "modules.biometrics.readingsTable.when",
-      values: { date, time: formatTime(takenAt, timeZone) },
+      values: { date, time: formatTime(takenAt, prefs) },
     });
   };
   // Each row's ⋯ button by reading id; focused as it mounts when it is `menuToFocus`.

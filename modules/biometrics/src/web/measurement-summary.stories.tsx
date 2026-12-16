@@ -12,6 +12,7 @@ import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
 import { measurementList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
 import { RecordedSummary } from "./measurement-summary.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 const metricBody = z.object({ metricId: z.string(), from: z.string().optional() });
@@ -25,15 +26,15 @@ const measurementOf = (measurementId: string) => {
   return found;
 };
 const TIME_ZONE = StoryTimeZone.London;
-const metric = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
-const imperial = { unitSystem: "imperial", timeZone: TIME_ZONE } as const;
+const metric = { unitSystem: "metric", timeZone: TIME_ZONE, ...StoryFormats.Default } as const;
+const imperial = { unitSystem: "imperial", timeZone: TIME_ZONE, ...StoryFormats.Default } as const;
 
 // The chart ranges end at the injected now, so fixtures are placed relative to it.
 const NOW = new Date("2026-03-01T09:30:00Z");
 const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) => formatDateAsOf(new Date(iso), TIME_ZONE, NOW);
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), metric, NOW);
 
 type Reading = ReturnType<typeof readingOf>;
 

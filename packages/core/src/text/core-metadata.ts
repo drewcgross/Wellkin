@@ -28,6 +28,17 @@ const value = {
 };
 const date = { description: "The date of the reading, already formatted", sample: "14 Mar" };
 const zone = { description: "A time zone's name", sample: "Pacific/Auckland" };
+/** A time format option, chosen by the format it names, showing the time now in it. */
+const timeFormat = (sample: string) =>
+  ({
+    runtime: { description: "A time format option, chosen by the format it names." },
+    parameters: {
+      example: { description: "The time now, already written in this format", sample },
+    },
+  }) as const;
+const weekday = {
+  runtime: { description: "A day of the week, chosen by the first day of week setting." },
+} as const;
 
 /** Metadata for core's content entries, beside `coreCatalogue`. */
 export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
@@ -51,6 +62,15 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
       },
     },
     "core.settings.useDeviceTimeZone": { parameters: { zone } },
+    "core.settings.timeFormat.12h": timeFormat("7:15 PM"),
+    "core.settings.timeFormat.24h": timeFormat("19:15"),
+    "core.settings.weekday.monday": weekday,
+    "core.settings.weekday.tuesday": weekday,
+    "core.settings.weekday.wednesday": weekday,
+    "core.settings.weekday.thursday": weekday,
+    "core.settings.weekday.friday": weekday,
+    "core.settings.weekday.saturday": weekday,
+    "core.settings.weekday.sunday": weekday,
     "core.settings.saved": notification,
     "core.toast.region": screenReaderText,
     "core.toast.conflict": errorNotification,

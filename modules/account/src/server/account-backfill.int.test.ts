@@ -10,13 +10,24 @@ const ctx = await createTestContext();
 const ADA = "019ca8bb-b5c0-7000-8000-0000000000a1";
 const TWIN = "019ca8bb-b5c0-7000-8000-0000000000a2";
 const BLANK = "019ca8bb-b5c0-7000-8000-0000000000a3";
-// Raw SQL: core no longer writes a display name.
-await ctx.db.execute(sql`
-  INSERT INTO core.user (id, display_name, unit_system, time_zone, created_at, updated_at) VALUES
-    (${ADA}, '  Ada Lovelace ', 'metric', 'UTC', now(), now()),
-    (${TWIN}, 'Ada Lovelace', 'metric', 'UTC', now(), now()),
-    (${BLANK}, '   ', 'metric', 'UTC', now(), now())
-`);
+// Raw SQL: core no longer writes a display name. Users have history, so the insert is attributed,
+// as the dev seed's are.
+await ctx.db.transaction(async (tx) => {
+  await tx.execute(sql`
+    SELECT
+      set_config('wellkin.principal_kind', 'seed', true),
+      set_config('wellkin.principal_id', 'dev-seed', true),
+      set_config('wellkin.invocation_id', 'account-backfill-test', true),
+      set_config('wellkin.correlation_id', 'account-backfill-test', true),
+      set_config('wellkin.now', now()::text, true)
+  `);
+  await tx.execute(sql`
+    INSERT INTO core.user (id, display_name, unit_system, time_zone, created_at, updated_at) VALUES
+      (${ADA}, '  Ada Lovelace ', 'metric', 'UTC', now(), now()),
+      (${TWIN}, 'Ada Lovelace', 'metric', 'UTC', now(), now()),
+      (${BLANK}, '   ', 'metric', 'UTC', now(), now())
+  `);
+});
 await migrateModules(ctx.db, [accountServer]);
 const { dispatcher } = ctx.registering([accountServer]);
 

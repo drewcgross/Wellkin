@@ -116,7 +116,7 @@ function GoalDetail({ goal, metric, display, events, prefs }: GoalDetailData) {
       )}
       {progress.available ? (
         <>
-          <GoalTiles goal={goal} progress={progress} display={display} timeZone={prefs.timeZone} />
+          <GoalTiles goal={goal} progress={progress} display={display} prefs={prefs} />
           {progress.current !== null && (
             <GoalChart goal={goal} latest={progress.current} display={display} prefs={prefs} />
           )}
@@ -126,7 +126,7 @@ function GoalDetail({ goal, metric, display, events, prefs }: GoalDetailData) {
           {say({ key: "modules.goals.unavailable" })}
         </p>
       )}
-      <GoalTimeline events={events} display={display} timeZone={prefs.timeZone} />
+      <GoalTimeline events={events} display={display} prefs={prefs} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { appCatalogue } from "../../modules.ts";
 import { routes } from "../routes.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const USER_GET = "/api/capabilities/core/user/get";
 const PREFS_GET = "/api/capabilities/core/prefs/get";
@@ -63,7 +64,7 @@ const meta = preview.meta({
       http.post(PREFS_GET, () =>
         HttpResponse.json({
           ok: true,
-          value: { unitSystem: "metric", timeZone: "UTC", version: 1 },
+          value: { unitSystem: "metric", timeZone: "UTC", ...StoryFormats.Default, version: 1 },
         }),
       ),
       http.post(LIST_MEASUREMENTS, () => HttpResponse.json({ ok: true, value: measurementList() })),

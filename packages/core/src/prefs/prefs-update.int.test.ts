@@ -1,9 +1,23 @@
+import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { createTestContext } from "../../testing.ts";
 
 const ctx = await createTestContext();
 
-const imperialAuckland = { unitSystem: "imperial", timeZone: "Pacific/Auckland" } as const;
+const imperialAuckland = {
+  unitSystem: "imperial",
+  timeZone: "Pacific/Auckland",
+  dateFormat: "day-first",
+  timeFormat: "24h",
+  firstDayOfWeek: "sunday",
+} as const;
+const metricLondon = {
+  unitSystem: "metric",
+  timeZone: "Europe/London",
+  dateFormat: "iso",
+  timeFormat: "12h",
+  firstDayOfWeek: "saturday",
+} as const;
 
 function post(body: unknown, headers: Record<string, string>) {
   return ctx.app.request("/api/capabilities/core/prefs/update", {
@@ -14,7 +28,7 @@ function post(body: unknown, headers: Record<string, string>) {
 }
 
 describe("core.prefs.update", () => {
-  test("saves the unit system and timezone and bumps the version", async () => {
+  test("saves every preference and bumps the version", async () => {
     const user = await ctx.createUser({ unitSystem: "metric", timeZone: "UTC" });
     const as = ctx.as.user(user.id);
 
@@ -34,11 +48,7 @@ describe("core.prefs.update", () => {
   test("returns conflict for a stale expectedVersion and leaves the prefs unchanged", async () => {
     const user = await ctx.createUser({ unitSystem: "metric", timeZone: "UTC" });
     const as = ctx.as.user(user.id);
-    await ctx.dispatcher.invoke(
-      "core.prefs.update",
-      { unitSystem: "metric", timeZone: "Europe/London", expectedVersion: 1 },
-      as,
-    );
+    await ctx.dispatcher.invoke("core.prefs.update", { ...metricLondon, expectedVersion: 1 }, as);
 
     const result = await ctx.dispatcher.invoke(
       "core.prefs.update",
@@ -52,21 +62,24 @@ describe("core.prefs.update", () => {
     });
     expect(await ctx.dispatcher.invoke("core.prefs.get", {}, as)).toEqual({
       ok: true,
-      value: { unitSystem: "metric", timeZone: "Europe/London", version: 2 },
+      value: { ...metricLondon, version: 2 },
     });
   });
 
   test.each([
-    ["an unknown unit system", { unitSystem: "stones", timeZone: "UTC" }, "unitSystem"],
-    ["a timezone that is not IANA", { unitSystem: "metric", timeZone: "Mars/Olympus" }, "timeZone"],
-    ["a UTC offset as the timezone", { unitSystem: "metric", timeZone: "+05:00" }, "timeZone"],
-    ["an empty timezone", { unitSystem: "metric", timeZone: "" }, "timeZone"],
-  ])("rejects %s as invalid_input on that field", async (_, prefs, field) => {
+    ["an unknown unit system", { unitSystem: "stones" }, "unitSystem"],
+    ["a timezone that is not IANA", { timeZone: "Mars/Olympus" }, "timeZone"],
+    ["a UTC offset as the timezone", { timeZone: "+05:00" }, "timeZone"],
+    ["an empty timezone", { timeZone: "" }, "timeZone"],
+    ["an unknown date format", { dateFormat: "year-first" }, "dateFormat"],
+    ["an unknown time format", { timeFormat: "36h" }, "timeFormat"],
+    ["a day that is not a weekday name", { firstDayOfWeek: "Mon" }, "firstDayOfWeek"],
+  ])("rejects %s as invalid_input on that field", async (_, change, field) => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke(
       "core.prefs.update",
-      { ...prefs, expectedVersion: 1 },
+      { ...metricLondon, ...change, expectedVersion: 1 },
       ctx.as.user(user.id),
     );
 
@@ -86,6 +99,79 @@ describe("core.prefs.update", () => {
     const result = await ctx.dispatcher.invoke("core.prefs.update", input, ctx.as.user(user.id));
 
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+  });
+
+  test.each([
+    ["the date format", "dateFormat"],
+    ["the time format", "timeFormat"],
+    ["the first day of week", "firstDayOfWeek"],
+  ])("rejects an update missing %s as invalid_input", async (_, field) => {
+    const user = await ctx.createUser();
+    const without = Object.fromEntries(
+      Object.entries(metricLondon).filter(([key]) => key !== field),
+    );
+
+    const result = await ctx.dispatcher.invoke(
+      "core.prefs.update",
+      { ...without, expectedVersion: 1 },
+      ctx.as.user(user.id),
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "invalid_input", details: { issues: [{ path: [field] }] } },
+    });
+  });
+
+  // History has no read capability, so this reads the history table directly: it is the
+  // pattern's only observable outcome.
+  test("records each change in the user's history with the principal who made it", async () => {
+    const user = await ctx.createUser();
+
+    await ctx.dispatcher.invoke(
+      "core.prefs.update",
+      { ...imperialAuckland, expectedVersion: 1 },
+      { ...ctx.as.user(user.id), correlationId: "prefs-1" },
+    );
+
+    const history = await ctx.db.execute(sql`
+      SELECT op, principal_kind, principal_id, correlation_id,
+             snapshot ->> 'date_format' AS date_format, snapshot ->> 'version' AS version
+      FROM core.user_history WHERE entity_id = ${user.id} ORDER BY history_id
+    `);
+    expect(history.rows).toEqual([
+      {
+        op: "insert",
+        principal_kind: "seed",
+        principal_id: expect.any(String),
+        correlation_id: expect.any(String),
+        date_format: "month-first",
+        version: "1",
+      },
+      {
+        op: "update",
+        principal_kind: "user",
+        principal_id: user.id,
+        correlation_id: "prefs-1",
+        date_format: "day-first",
+        version: "2",
+      },
+    ]);
+  });
+
+  test("a stale update adds nothing to the user's history", async () => {
+    const user = await ctx.createUser();
+
+    await ctx.dispatcher.invoke(
+      "core.prefs.update",
+      { ...imperialAuckland, expectedVersion: 5 },
+      ctx.as.user(user.id),
+    );
+
+    const history = await ctx.db.execute(sql`
+      SELECT op FROM core.user_history WHERE entity_id = ${user.id}
+    `);
+    expect(history.rows).toEqual([{ op: "insert" }]);
   });
 
   test("forbids a user changing another user's preferences", async () => {
