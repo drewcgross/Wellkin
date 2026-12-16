@@ -4,7 +4,7 @@ import { dated, latestValue, readingAction, readingRows, recordFromDetail } from
 
 test.describe("correct and remove a reading", () => {
   test("a reading corrected in place keeps the change; a removed one is gone", async ({ page }) => {
-    await page.goto("/biometrics/measures/waist");
+    await page.goto("/biometrics/measurements/waist");
     const detail = page.getByRole("region", { name: "Waist" });
     const readings = detail.getByRole("region", { name: "Readings" });
     await expect(detail.getByText("No readings yet")).toBeVisible();

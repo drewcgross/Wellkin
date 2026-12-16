@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { CheckInEditor } from "./check-in-editor.tsx";
 import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
-import { isRecorded, type RecordedMeasure } from "./display.ts";
-import { measuresQuery } from "./measures-query.ts";
+import { isRecorded, type RecordedMeasurement } from "./display.ts";
+import { measurementsQuery } from "./measurements-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { CHECK_INS_PATH } from "./paths.ts";
 import { withSheet } from "./sheet-request.ts";
@@ -14,30 +14,31 @@ import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface CheckInData {
   checkIns: CheckIn[];
-  /** The measures a check-in can have as members: the recordable ones, never a derived measure. */
-  measures: RecordedMeasure[];
+  /** The measurements a check-in can have as members: the recordable ones, never a derived measurement. */
+  measurements: RecordedMeasurement[];
   prefs: Prefs;
 }
 
-/** The user's check-ins, measures and prefs, which every check-in page needs. */
+/** The user's check-ins, measurements and prefs, which every check-in page needs. */
 function useCheckInData(): PageQuery<CheckInData> {
   const client = useClient();
   return useQueries({
-    queries: [checkInsQuery(client), measuresQuery(client), prefsQuery(client)],
-    combine: ([checkIns, measures, prefs]): PageQuery<CheckInData> => {
-      const refetch = () => Promise.all([checkIns.refetch(), measures.refetch(), prefs.refetch()]);
-      if (checkIns.isSuccess && measures.isSuccess && prefs.isSuccess) {
+    queries: [checkInsQuery(client), measurementsQuery(client), prefsQuery(client)],
+    combine: ([checkIns, measurements, prefs]): PageQuery<CheckInData> => {
+      const refetch = () =>
+        Promise.all([checkIns.refetch(), measurements.refetch(), prefs.refetch()]);
+      if (checkIns.isSuccess && measurements.isSuccess && prefs.isSuccess) {
         return {
           status: "success",
           data: {
             checkIns: checkIns.data.items,
-            measures: measures.data.items.filter(isRecorded),
+            measurements: measurements.data.items.filter(isRecorded),
             prefs: prefs.data,
           },
           refetch,
         };
       }
-      const failed = checkIns.isError || measures.isError || prefs.isError;
+      const failed = checkIns.isError || measurements.isError || prefs.isError;
       return { status: failed ? "error" : "pending", refetch };
     },
   });
@@ -82,8 +83,8 @@ export function NewCheckInPage() {
   const navigate = useNavigate();
   return (
     <PageLoad query={useCheckInData()}>
-      {({ measures }) => (
-        <CheckInEditor measures={measures} onSaved={() => void navigate(CHECK_INS_PATH)} />
+      {({ measurements }) => (
+        <CheckInEditor measurements={measurements} onSaved={() => void navigate(CHECK_INS_PATH)} />
       )}
     </PageLoad>
   );
@@ -100,7 +101,7 @@ export function EditCheckInPage() {
             <CheckInEditor
               key={checkIn.id}
               checkIn={checkIn}
-              measures={data.measures}
+              measurements={data.measurements}
               onSaved={() => void navigate(CHECK_INS_PATH)}
             />
           )}

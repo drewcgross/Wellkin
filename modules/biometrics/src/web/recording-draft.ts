@@ -1,7 +1,7 @@
 import type { Capabilities } from "@wellkin/client";
 import { instantAt, quantityDisplay, type UnitSystem } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
-import type { Measure } from "./display.ts";
+import type { Measurement } from "./display.ts";
 import { checkNote, checkValue, valueRuleMessages } from "./reading-fields.ts";
 import type { BiometricsText } from "./biometrics-text.ts";
 
@@ -17,8 +17,8 @@ export type CheckedRecording = Omit<RecordInput, "id" | "readings"> & {
 };
 
 export interface Draft {
-  /** The measures in the form, in the order added, each with the value typed in the user's unit. */
-  readings: { measure: Measure["id"]; value: string }[];
+  /** The measurements in the form, in the order added, each with the value typed in the user's unit. */
+  readings: { measurement: Measurement["id"]; value: string }[];
   /** Off: the recording is collected now. On: at `date` and the optional `time`. */
   setWhen: boolean;
   date: string;
@@ -26,9 +26,9 @@ export interface Draft {
   note: string;
 }
 
-export function emptyDraft(measures: readonly Measure["id"][], date: string): Draft {
+export function emptyDraft(measurements: readonly Measurement["id"][], date: string): Draft {
   return {
-    readings: measures.map((measure) => ({ measure, value: "" })),
+    readings: measurements.map((measurement) => ({ measurement, value: "" })),
     setWhen: false,
     date,
     time: "",
@@ -36,14 +36,14 @@ export function emptyDraft(measures: readonly Measure["id"][], date: string): Dr
   };
 }
 
-/** The form field showing a measure's value and its errors. */
-export const valueField = (measure: Measure["id"]) => `value.${measure}`;
+/** The form field showing a measurement's value and its errors. */
+export const valueField = (measurement: Measurement["id"]) => `value.${measurement}`;
 
 /** The field for errors about the recording's readings as a whole (none filled in). */
 export const READINGS_FIELD = "readings";
 
 interface CheckOptions {
-  measures: readonly Measure[];
+  measurements: readonly Measurement[];
   unitSystem: UnitSystem;
   timeZone: string;
   /** When the recording is collected unless the draft sets a date. */
@@ -56,18 +56,21 @@ interface CheckOptions {
  */
 export function checkDraft(
   draft: Draft,
-  { measures, unitSystem, timeZone, now }: CheckOptions,
+  { measurements, unitSystem, timeZone, now }: CheckOptions,
 ): { recording: CheckedRecording } | { errors: Record<string, BiometricsText> } {
   const errors: Record<string, BiometricsText> = {};
   const readings: CheckedRecording["readings"] = [];
   for (const reading of draft.readings) {
-    const measure = measures.find(({ id }) => id === reading.measure);
-    if (!measure || reading.value.trim() === "") continue;
-    const display = quantityDisplay(measure, unitSystem);
-    const checked = checkValue(reading.value, measure, display);
-    if ("error" in checked) errors[valueField(measure.id)] = checked.error;
+    const measurement = measurements.find(({ id }) => id === reading.measurement);
+    if (!measurement || reading.value.trim() === "") continue;
+    const display = quantityDisplay(measurement, unitSystem);
+    const checked = checkValue(reading.value, measurement, display);
+    if ("error" in checked) errors[valueField(measurement.id)] = checked.error;
     else
-      readings.push({ measure: measure.id, value: { value: checked.value, unit: display.unit } });
+      readings.push({
+        measurement: measurement.id,
+        value: { value: checked.value, unit: display.unit },
+      });
   }
   if (readings.length === 0 && Object.keys(errors).length === 0) {
     errors[READINGS_FIELD] = { key: "modules.biometrics.recording.enterValue" };
@@ -93,7 +96,7 @@ export function checkDraft(
 /** The inline copy for each rule the server reports on `sent`, keyed by the server's fields. */
 export function recordingRuleMessages(
   sent: RecordInput,
-  measures: readonly Measure[],
+  measurements: readonly Measurement[],
   unitSystem: UnitSystem,
 ): FieldErrorMessages {
   const messages: Record<string, FieldErrorMessages[string]> = {
@@ -103,10 +106,10 @@ export function recordingRuleMessages(
     note: { too_long: { key: "modules.biometrics.fields.noteTooLong" } satisfies BiometricsText },
   };
   sent.readings.forEach((reading, index) => {
-    const measure = measures.find(({ id }) => id === reading.measure);
-    if (measure) {
-      const display = quantityDisplay(measure, unitSystem);
-      messages[`readings.${index}.value`] = valueRuleMessages(measure, display);
+    const measurement = measurements.find(({ id }) => id === reading.measurement);
+    if (measurement) {
+      const display = quantityDisplay(measurement, unitSystem);
+      messages[`readings.${index}.value`] = valueRuleMessages(measurement, display);
     }
   });
   return messages;
@@ -114,18 +117,18 @@ export function recordingRuleMessages(
 
 /**
  * The server names a reading by its place in what was sent (`readings.1.value`) and the time as
- * `takenAt`; the form shows them on the measure's value field and the date field. Anything else
- * about the readings is shown on the measures as a whole.
+ * `takenAt`; the form shows them on the measurement's value field and the date field. Anything else
+ * about the readings is shown on the measurements as a whole.
  */
 export function onRecordingFields(errors: FieldErrors, sent: RecordInput): FieldErrors {
   const mapped: Record<string, NonNullable<FieldErrors[string]>> = {};
   for (const [field, error] of Object.entries(errors)) {
     if (!error) continue;
     const [head, index, leaf] = field.split(".");
-    const measure = sent.readings[Number(index)]?.measure;
+    const measurement = sent.readings[Number(index)]?.measurement;
     if (field === "takenAt") mapped.date ??= error;
-    else if (head === "readings" && leaf === "value" && measure)
-      mapped[valueField(measure)] ??= error;
+    else if (head === "readings" && leaf === "value" && measurement)
+      mapped[valueField(measurement)] ??= error;
     else if (head === "readings") mapped[READINGS_FIELD] ??= error;
     else mapped[field] ??= error;
   }

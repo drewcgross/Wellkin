@@ -7,7 +7,7 @@ export const listTrackingGroups = defineCapability({
   id: "modules.biometrics.listTrackingGroups",
   kind: "query",
   description:
-    "List the user's tracking groups in their order: named sets of measures the user organises for review, each with its measure ids in order. A tracking group is independent of check-ins: being in one never means a measure is collected, and it implies no schedule.",
+    "List the user's tracking groups in their order: named sets of measurements the user organises for review, each with its measurement ids in order. A tracking group is independent of check-ins: being in one never means a measurement is collected, and it implies no schedule.",
   input: z.strictObject({}),
   output: z.object({ items: z.array(trackingGroupOutput) }),
   async handler(ctx) {

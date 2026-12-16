@@ -7,8 +7,8 @@ import {
 } from "@wellkin/core/server";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
-import { type UsableMeasure, usableMeasures } from "./measures.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
+import { type UsableMeasurement, usableMeasurements } from "./measurements.ts";
 import { type ReadingInContext, type ReadingRow, selectReadings } from "./reading.ts";
 import { reading } from "./schema.ts";
 
@@ -19,25 +19,25 @@ export const readingId = z.uuid().meta({ description: "The reading's id." });
 export const expectedVersion = expectedVersionField("reading");
 
 /**
- * The user's reading `id` in context, with its measure, or `not_found`: a reading that does not
- * exist, is another user's, is deleted, or is of a measure no longer in the catalogue is hidden
+ * The user's reading `id` in context, with its measurement, or `not_found`: a reading that does not
+ * exist, is another user's, is deleted, or is of a measurement no longer in the catalogue is hidden
  * alike, so the answer never reveals which.
  */
 export async function findOwnReading(
   ctx: CapabilityContext<"user">,
   id: string,
-  catalogue: readonly ConfiguredMeasure[],
-): Promise<ReadingInContext & { measure: UsableMeasure }> {
+  catalogue: readonly ConfiguredMeasurement[],
+): Promise<ReadingInContext & { measurement: UsableMeasurement }> {
   const [found] = await selectReadings(ctx, eq(reading.id, id));
-  const measureId = found?.reading.measureId;
-  const measure =
-    measureId === undefined
+  const measurementId = found?.reading.measurementId;
+  const measurement =
+    measurementId === undefined
       ? undefined
-      : (await usableMeasures(ctx, catalogue, [measureId])).get(measureId);
-  if (!found || !measure) {
+      : (await usableMeasurements(ctx, catalogue, [measurementId])).get(measurementId);
+  if (!found || !measurement) {
     throw new CapabilityError(ErrorCode.NotFound, "No such reading", { id });
   }
-  return { ...found, measure };
+  return { ...found, measurement };
 }
 
 /** Fails with `conflict` unless `row` is still at the version it was last read at. */

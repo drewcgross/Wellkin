@@ -9,7 +9,7 @@ test.describe("recording history", () => {
   test("a recording is reviewed, corrected and removed from recording history", async ({
     page,
   }) => {
-    await page.goto("/biometrics/measures/waist");
+    await page.goto("/biometrics/measurements/waist");
     const detail = page.getByRole("region", { name: "Waist" });
     const readings = detail.getByRole("region", { name: "Readings" });
     await recordFromDetail(page, "Waist", "88", { note: "Before review" });
@@ -40,7 +40,7 @@ test.describe("recording history", () => {
     await page.reload();
     await expect(reviewed).toContainText(/Waist.*87\.5 cm/);
 
-    // The measure's own view shows the correction.
+    // The measurement's own view shows the correction.
     await biometricsTab(page, "Measurements").click();
     await page
       .getByRole("navigation", { name: "Measurements" })
@@ -65,7 +65,7 @@ test.describe("recording history", () => {
       "Recording removed",
     );
     await expect(page.getByRole("article").filter({ hasText: "Reviewed" })).toHaveCount(0);
-    await page.goto("/biometrics/measures/waist");
+    await page.goto("/biometrics/measurements/waist");
     await expect(detail.getByText("No readings yet")).toBeVisible();
   });
 });

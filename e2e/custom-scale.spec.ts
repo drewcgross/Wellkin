@@ -4,11 +4,11 @@ import { dated, readingRows, recordingSheet, scaleValue } from "./biometrics.ts"
 
 // A user makes a bounded scale of their own, records it, sets a goal on it, then changes its
 // bounds. Readings keep the scale they were rated on, the chart says earlier readings exist, and
-// the goal becomes unavailable after a warning. Custom measures cannot be deleted and specs share
+// the goal becomes unavailable after a warning. Custom measurements cannot be deleted and specs share
 // Nova's data, so no other spec uses this one.
 test.describe("custom scale", () => {
   test("create a bounded scale, record it, set a goal and change its bounds", async ({ page }) => {
-    await page.goto("/biometrics/measures/new");
+    await page.goto("/biometrics/measurements/new");
     const form = page.getByRole("form", { name: "New measurement" });
     await form.getByRole("textbox", { name: "Name" }).fill("Shoulder discomfort");
     await form
@@ -52,7 +52,7 @@ test.describe("custom scale", () => {
     await expect(page.getByRole("link", { name: "Shoulder discomfort" })).toBeVisible();
 
     // New bounds: the user is warned of the goal before the change.
-    await page.goto("/biometrics/measures");
+    await page.goto("/biometrics/measurements");
     await page
       .getByRole("navigation", { name: "Measurements" })
       .getByRole("link", { name: /^Shoulder discomfort/ })

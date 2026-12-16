@@ -13,13 +13,17 @@ const EDIT_READING = "modules.biometrics.editReading";
 const DELETE_READING = "modules.biometrics.deleteReading";
 const LIST_READINGS = "modules.biometrics.listReadings";
 
-/** Records a recording of `measures`, each with a typical value; resolves to its ids. */
-async function record(userId: string, measures: ("weight" | "waist")[] = ["weight"]) {
+/** Records a recording of `measurements`, each with a typical value; resolves to its ids. */
+async function record(userId: string, measurements: ("weight" | "waist")[] = ["weight"]) {
   const value = { weight: { value: 82.4, unit: "kg" }, waist: { value: 90, unit: "cm" } };
   const input = {
     id: ctx.ids.next(),
     takenAt: "2026-03-01T07:15:00Z",
-    readings: measures.map((measure) => ({ id: ctx.ids.next(), measure, value: value[measure] })),
+    readings: measurements.map((measurement) => ({
+      id: ctx.ids.next(),
+      measurement,
+      value: value[measurement],
+    })),
   };
   const result = await ctx.dispatcher.invoke(RECORD, input, ctx.as.user(userId));
   if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
@@ -35,7 +39,7 @@ const kg83 = { value: 83, unit: "kg" };
 async function readingIdsOf(userId: string) {
   const result = await ctx.dispatcher.invoke(
     LIST_READINGS,
-    { measure: "weight" },
+    { measurement: "weight" },
     ctx.as.user(userId),
   );
   if (!result.ok) throw new Error(`listReadings failed: ${result.error.code}`);

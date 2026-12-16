@@ -11,7 +11,7 @@ import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
-import { edgeReadings, measureList, readingOf, seedReadingOutputs } from "../../seed.ts";
+import { edgeReadings, measurementList, readingOf, seedReadingOutputs } from "../../seed.ts";
 import { ReadingsTable } from "./readings-table.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
@@ -24,11 +24,11 @@ const listBody = z.object({
 
 const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
 const weight = (() => {
-  const measure = measureList()
+  const measurement = measurementList()
     .items.filter(isRecorded)
     .find(({ id }) => id === "weight");
-  if (!measure) throw new Error("The catalogue has no weight measure");
-  return measure;
+  if (!measurement) throw new Error("The catalogue has no weight measurement");
+  return measurement;
 })();
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
@@ -42,7 +42,7 @@ function Readings() {
         <ClockProvider clock={storyClock}>
           <TextProvider render={renderText}>
             <MemoryRouter>
-              <ReadingsTable measure={weight} prefs={prefs} />
+              <ReadingsTable measurement={weight} prefs={prefs} />
             </MemoryRouter>
             <Toaster />
           </TextProvider>
@@ -278,7 +278,9 @@ export const EdgePersona = meta.story({
     const anchor = new Date("2026-03-01T09:30:00Z");
     const story = edgeReadings({ anchor, timeZone: StoryTimeZone.StJohns, seed: 5 });
     msw.use(
-      listReadings(seedReadingOutputs(story, anchor).filter(({ measure }) => measure === "weight")),
+      listReadings(
+        seedReadingOutputs(story, anchor).filter(({ measurement }) => measurement === "weight"),
+      ),
     );
   },
   play: async ({ canvas }) => {

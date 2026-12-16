@@ -9,11 +9,11 @@ import {
   latestDate,
 } from "./biometrics.ts";
 
-// With no readings of a measure, a user finds it in the catalogue, records it once and sees its
+// With no readings of a measurement, a user finds it in the catalogue, records it once and sees its
 // value and date, with no onboarding first. Specs share one seeded database, so Nova New starts
 // from forearm, which no other spec records.
 test.describe("start tracking", () => {
-  test("find a measure in the catalogue, record it once, see its value and date", async ({
+  test("find a measurement in the catalogue, record it once, see its value and date", async ({
     page,
   }) => {
     await page.goto("/");
@@ -34,7 +34,7 @@ test.describe("start tracking", () => {
     await expectNoAxeViolations(page);
     await catalogue.getByRole("button", { name: "Clear search and filters" }).click();
 
-    // Among recorded measures, forearm is not found; the catalogue offers to search them all.
+    // Among recorded measurements, forearm is not found; the catalogue offers to search them all.
     await search.fill("forearm");
     await expect(catalogue.getByText("None of your recorded measurements match.")).toBeVisible();
     await catalogue.getByRole("button", { name: "Search all measurements" }).click();

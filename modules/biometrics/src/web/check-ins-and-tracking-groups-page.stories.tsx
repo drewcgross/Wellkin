@@ -8,7 +8,7 @@ import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, providedCheckIns, trackingGroupOf } from "../../seed.ts";
+import { measurementList, providedCheckIns, trackingGroupOf } from "../../seed.ts";
 import { CheckInsAndTrackingGroupsPage } from "./check-ins-and-tracking-groups-page.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
@@ -46,7 +46,7 @@ function RoutedPage({ path }: { path: string }) {
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 
 const api = (checkIns: unknown[], groups: unknown[]) => [
-  http.post(`${API}/listMeasures`, () => ok(measureList())),
+  http.post(`${API}/listMeasurements`, () => ok(measurementList())),
   http.post(`${API}/listCheckIns`, () => ok({ items: checkIns })),
   http.post(`${API}/listTrackingGroups`, () => ok({ items: groups })),
 ];
@@ -63,7 +63,7 @@ const section = (canvas: ReturnType<typeof within>, name: string) =>
   canvas.getByRole("region", { name });
 
 // Check-ins (what I record together) and tracking groups (what I review together) are two
-// separate sections of one page, each listing its own with their measures.
+// separate sections of one page, each listing its own with their measurements.
 export const Both = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(providedCheckIns(), [SHAPE]));
@@ -99,7 +99,7 @@ export const Both = meta.story({
     await expect(view).toHaveAccessibleDescription("Shape");
     await userEvent.click(view);
     await expect(
-      await canvas.findByText(`Opened /biometrics/measures?trackingGroup=${SHAPE.id}`),
+      await canvas.findByText(`Opened /biometrics/measurements?trackingGroup=${SHAPE.id}`),
     ).toBeVisible();
   },
 });

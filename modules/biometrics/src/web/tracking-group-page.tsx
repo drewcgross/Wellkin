@@ -4,8 +4,8 @@ import { PageLoad, type PageQuery } from "@wellkin/core/web";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
 import { TRACKING_GROUPS_PATH } from "./paths.ts";
-import type { Measure } from "./display.ts";
-import { measuresQuery } from "./measures-query.ts";
+import type { Measurement } from "./display.ts";
+import { measurementsQuery } from "./measurements-query.ts";
 import { TrackingGroupEditor } from "./tracking-group-editor.tsx";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
 import { useBiometricsText } from "./biometrics-text.ts";
@@ -20,20 +20,20 @@ export function TrackingGroupPage() {
   const navigate = useNavigate();
   const client = useClient();
   const page = useQueries({
-    queries: [trackingGroupsQuery(client), measuresQuery(client)],
-    combine: ([groups, measures]): PageQuery<{
+    queries: [trackingGroupsQuery(client), measurementsQuery(client)],
+    combine: ([groups, measurements]): PageQuery<{
       groups: TrackingGroup[];
-      measures: Measure[];
+      measurements: Measurement[];
     }> => {
-      const refetch = () => Promise.all([groups.refetch(), measures.refetch()]);
-      if (groups.isSuccess && measures.isSuccess) {
+      const refetch = () => Promise.all([groups.refetch(), measurements.refetch()]);
+      if (groups.isSuccess && measurements.isSuccess) {
         return {
           status: "success",
-          data: { groups: groups.data.items, measures: measures.data.items },
+          data: { groups: groups.data.items, measurements: measurements.data.items },
           refetch,
         };
       }
-      return { status: groups.isError || measures.isError ? "error" : "pending", refetch };
+      return { status: groups.isError || measurements.isError ? "error" : "pending", refetch };
     },
   });
 
@@ -44,7 +44,7 @@ export function TrackingGroupPage() {
         {say({ key: "modules.biometrics.trackingGroups.title" })}
       </Link>
       <PageLoad query={page}>
-        {({ groups, measures }) => {
+        {({ groups, measurements }) => {
           const group = groups.find(({ id }) => id === groupId);
           if (groupId !== undefined && !group) {
             return <p>{say({ key: "modules.biometrics.trackingGroups.notFound" })}</p>;
@@ -54,7 +54,7 @@ export function TrackingGroupPage() {
               // Keyed so a different tracking group starts a fresh draft.
               key={group?.id ?? "new"}
               group={group}
-              measures={measures}
+              measurements={measurements}
               onSaved={() => void navigate(TRACKING_GROUPS_PATH)}
             />
           );

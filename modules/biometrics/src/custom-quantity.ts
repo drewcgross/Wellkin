@@ -1,10 +1,10 @@
 import { Dimension, type UnitOf } from "@wellkin/core";
 import type { Limits } from "./catalogue.ts";
 
-/** What a quantity measure of one dimension is stored, shown and checked with. */
+/** What a quantity measurement of one dimension is stored, shown and checked with. */
 export interface QuantitySpec<D extends Dimension> {
   dimension: D;
-  /** What its readings are stored in: the dimension's canonical unit, as for standard measures. */
+  /** What its readings are stored in: the dimension's canonical unit, as for standard measurements. */
   canonicalUnit: UnitOf<D>;
   precision: Readonly<Record<UnitOf<D>, number>>;
   /** The plausible range of a value, in the canonical unit. */
@@ -13,8 +13,8 @@ export interface QuantitySpec<D extends Dimension> {
 }
 
 /**
- * The dimensions a custom quantity measure can have: every dimension but those of the derived
- * measures (body mass index and ratio), whose values are only ever calculated.
+ * The dimensions a custom quantity measurement can have: every dimension but those of the derived
+ * measurements (body mass index and ratio), whose values are only ever calculated.
  */
 export const CUSTOM_DIMENSIONS = [
   Dimension.Mass,
@@ -35,9 +35,9 @@ export const isCustomDimension = (dimension: Dimension): dimension is CustomDime
 type CustomQuantities = { [D in CustomDimension]: QuantitySpec<D> };
 
 /**
- * Every dimension a custom quantity measure can have, a unitless count among them. Precision and
- * chart spans follow the standard measures of the same dimension. Limits are broad sanity bounds:
- * they reject only values no measure of the dimension could take, never unusual ones. Users
+ * Every dimension a custom quantity measurement can have, a unitless count among them. Precision and
+ * chart spans follow the standard measurements of the same dimension. Limits are broad sanity bounds:
+ * they reject only values no measurement of the dimension could take, never unusual ones. Users
  * cannot set limits.
  */
 export const CUSTOM_QUANTITIES: CustomQuantities = {
@@ -112,6 +112,6 @@ export const CUSTOM_QUANTITIES: CustomQuantities = {
 /** A quantity spec of any dimension, its precision keyed by that dimension's units. */
 export type AnyQuantitySpec = CustomQuantities[CustomDimension];
 
-/** How a custom quantity measure of `dimension` is stored, shown and checked. */
+/** How a custom quantity measurement of `dimension` is stored, shown and checked. */
 export const customQuantity = (dimension: CustomDimension): AnyQuantitySpec =>
   CUSTOM_QUANTITIES[dimension];

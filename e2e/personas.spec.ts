@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
-import { biometricsTab, openMeasure, readingRows, latestDate } from "./biometrics.ts";
+import { biometricsTab, openMeasurement, readingRows, latestDate } from "./biometrics.ts";
 
 // Each seeded persona's data loads: Home greets them and Biometrics shows their latest weight.
 const personas = [
@@ -28,7 +28,7 @@ test.describe("the dashboard loads for each persona", () => {
 
       await page.getByRole("link", { name: "Biometrics" }).click();
       await biometricsTab(page, "Measurements").click();
-      await openMeasure(page, "Weight");
+      await openMeasurement(page, "Weight");
       const detail = page.getByRole("region", { name: "Weight" });
       await expect(detail.getByRole("link", { name: "Record reading" })).toBeVisible();
       // Other journeys log readings as New, so its seeded emptiness is not asserted here.
@@ -83,7 +83,7 @@ test("Long history's weight shows its recent readings, then pages through the re
 
   await page.getByRole("link", { name: "Biometrics" }).click();
   await biometricsTab(page, "Measurements").click();
-  await openMeasure(page, "Weight");
+  await openMeasurement(page, "Weight");
   const detail = page.getByRole("region", { name: "Weight" });
   // The chart is captioned with the span it covers and how many readings that is.
   const chart = detail.getByRole("region", { name: "Weight over time" });

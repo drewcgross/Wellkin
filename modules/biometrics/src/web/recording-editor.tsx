@@ -21,7 +21,7 @@ import {
 import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { DefinitionLabel } from "./definition-label.tsx";
-import { asAssessed, definitionLabel, type Measure, measureName } from "./display.ts";
+import { asAssessed, definitionLabel, type Measurement, measurementName } from "./display.ts";
 import { checkNote, checkValue, onFormFields, readingRuleMessages } from "./reading-fields.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
@@ -49,8 +49,8 @@ interface Changes {
 
 export interface RecordingEditorProps {
   recording: Recording;
-  /** The measures its readings are of, by id. */
-  measures: ReadonlyMap<string, Measure>;
+  /** The measurements its readings are of, by id. */
+  measurements: ReadonlyMap<string, Measurement>;
   prefs: Prefs;
   /** The edit is over: cancelled, saved, or the history reloaded after a conflict. */
   onClose: () => void;
@@ -65,7 +65,7 @@ export interface RecordingEditorProps {
  */
 export function RecordingEditor({
   recording,
-  measures,
+  measurements,
   prefs,
   onClose,
   onDeleted,
@@ -75,8 +75,8 @@ export function RecordingEditor({
   const client = useClient();
   const queryClient = useQueryClient();
   const id = useId();
-  const displayOf = (measure: Measure) => quantityDisplay(measure, prefs.unitSystem);
-  const [initial] = useState(() => draftOf(recording, measures, prefs));
+  const displayOf = (measurement: Measurement) => quantityDisplay(measurement, prefs.unitSystem);
+  const [initial] = useState(() => draftOf(recording, measurements, prefs));
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -135,18 +135,18 @@ export function RecordingEditor({
   /** A failed part's rule violations, on the form's fields: a reading's value on its own field. */
   const fieldErrorsOf = (part: string, failure: FailedResult["failure"]): FieldErrors => {
     const reading = recording.readings.find(({ id: readingId }) => readingId === part);
-    const current = reading && measures.get(reading.measure);
-    const measure = current && asAssessed(current, reading);
-    if (!measure) return onFormFields(fieldErrorsFromFailure(failure, RECORDING_RULES));
+    const current = reading && measurements.get(reading.measurement);
+    const measurement = current && asAssessed(current, reading);
+    if (!measurement) return onFormFields(fieldErrorsFromFailure(failure, RECORDING_RULES));
     const { value, ...rest } = fieldErrorsFromFailure(
       failure,
-      readingRuleMessages(measure, displayOf(measure)),
+      readingRuleMessages(measurement, displayOf(measurement)),
     );
     return value ? { ...rest, [part]: value } : rest;
   };
 
   const submit = () => {
-    const checked = checkEdit(draft, initial, recording, measures, prefs);
+    const checked = checkEdit(draft, initial, recording, measurements, prefs);
     if ("errors" in checked) {
       setErrors(checked.errors);
       return;
@@ -210,15 +210,15 @@ export function RecordingEditor({
         />
         <ul className="flex flex-col gap-3">
           {recording.readings.map((reading) => {
-            const current = measures.get(reading.measure);
+            const current = measurements.get(reading.measurement);
             if (!current) return null;
-            const measure = asAssessed(current, reading);
+            const measurement = asAssessed(current, reading);
             return (
               <li key={reading.id} className="flex flex-wrap items-end gap-3">
                 <FormField
                   className="w-40"
-                  label={measureName(measure)}
-                  unit={displayOf(measure).symbol}
+                  label={measurementName(measurement)}
+                  unit={displayOf(measurement).symbol}
                   inputMode="decimal"
                   autoComplete="off"
                   value={draft.values[reading.id] ?? ""}
@@ -230,7 +230,7 @@ export function RecordingEditor({
                 <DefinitionLabel label={definitionLabel(current, reading)} />
                 <RemoveReading
                   reading={reading}
-                  measure={current}
+                  measurement={current}
                   prefs={prefs}
                   last={recording.readings.length === 1}
                   onRecordingDeleted={onDeleted}
@@ -272,13 +272,13 @@ const RECORDING_RULES: FieldErrorMessages = {
 /** The form as it opens: the recording as the user sees it, in their unit and timezone. */
 function draftOf(
   recording: Recording,
-  measures: ReadonlyMap<string, Measure>,
+  measurements: ReadonlyMap<string, Measurement>,
   { unitSystem, timeZone }: Prefs,
 ): Draft {
   const takenAt = new Date(recording.takenAt);
   const values: Record<string, string> = {};
   for (const reading of recording.readings) {
-    const current = measures.get(reading.measure);
+    const current = measurements.get(reading.measurement);
     if (!current) continue;
     const display = quantityDisplay(asAssessed(current, reading), unitSystem);
     values[reading.id] = String(roundToStep(display.convert(reading.value), display.step));
@@ -296,18 +296,18 @@ function checkEdit(
   draft: Draft,
   initial: Draft,
   recording: Recording,
-  measures: ReadonlyMap<string, Measure>,
+  measurements: ReadonlyMap<string, Measurement>,
   { unitSystem, timeZone }: Prefs,
 ): { changes: Changes } | { errors: Record<string, BiometricsText> } {
   const errors: Record<string, BiometricsText> = {};
   const changes: Changes = { readings: [] };
   for (const reading of recording.readings) {
-    const current = measures.get(reading.measure);
+    const current = measurements.get(reading.measurement);
     const typed = draft.values[reading.id];
     if (!current || typed === undefined || typed === initial.values[reading.id]) continue;
-    const measure = asAssessed(current, reading);
-    const display = quantityDisplay(measure, unitSystem);
-    const value = checkValue(typed, measure, display);
+    const measurement = asAssessed(current, reading);
+    const display = quantityDisplay(measurement, unitSystem);
+    const value = checkValue(typed, measurement, display);
     if ("error" in value) errors[reading.id] = value.error;
     else {
       changes.readings.push({

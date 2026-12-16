@@ -11,7 +11,7 @@ const METRIC_VALUES = "modules.biometrics.metricValues";
 const TAKEN_AT = "2026-03-01T07:15:00.000Z";
 
 // The quantities beyond weight, body fat and waist, with a typical value each.
-const ADDED: [measure: string, value: number, unit: string][] = [
+const ADDED: [measurement: string, value: number, unit: string][] = [
   ["height", 178, "cm"],
   ["neck", 38, "cm"],
   ["chest", 100, "cm"],
@@ -32,9 +32,9 @@ const ADDED: [measure: string, value: number, unit: string][] = [
   ["body-temperature", 36.8, "celsius"],
 ];
 
-const reading = (measure: string, value: number, unit: string) => ({
+const reading = (measurement: string, value: number, unit: string) => ({
   id: ctx.ids.next(),
-  measure,
+  measurement,
   value: { value, unit },
 });
 
@@ -46,10 +46,10 @@ async function record(userId: string, readings: ReturnType<typeof reading>[]) {
   );
 }
 
-async function valuesOf(userId: string, measure: string) {
+async function valuesOf(userId: string, measurement: string) {
   const result = await ctx.dispatcher.invoke(
     METRIC_VALUES,
-    { metricId: `modules.biometrics.${measure}` },
+    { metricId: `modules.biometrics.${measurement}` },
     ctx.as.user(userId),
   );
   if (!result.ok) throw new Error(`metricValues failed: ${result.error.code}`);
@@ -61,7 +61,7 @@ async function valuesOf(userId: string, measure: string) {
 }
 
 describe("the expanded standard catalogue", () => {
-  test("publishes every standard measure as a level metric, in catalogue order", async () => {
+  test("publishes every standard measurement as a level metric, in catalogue order", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
@@ -97,14 +97,14 @@ describe("the expanded standard catalogue", () => {
       "modules.biometrics.soreness scale:0-10",
       "modules.biometrics.pain scale:0-10",
       "modules.biometrics.perceived-stress scale:0-10",
-      // Then the derived measures' (derived-measures.int.test.ts).
+      // Then the derived measurements' (derived-measurements.int.test.ts).
       "modules.biometrics.bmi kg-per-m2",
       "modules.biometrics.waist-to-height ratio",
       "modules.biometrics.waist-to-hip ratio",
     ]);
   });
 
-  test("describes a new measure's metric with its name, precision and limits", async () => {
+  test("describes a new measurement's metric with its name, precision and limits", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
@@ -131,17 +131,17 @@ describe("the expanded standard catalogue", () => {
     });
   });
 
-  test("records every new measure in one recording, each read back as its own metric", async () => {
+  test("records every new measurement in one recording, each read back as its own metric", async () => {
     const user = await ctx.createUser();
 
     const result = await record(
       user.id,
-      ADDED.map(([measure, value, unit]) => reading(measure, value, unit)),
+      ADDED.map(([measurement, value, unit]) => reading(measurement, value, unit)),
     );
 
     expect(result).toMatchObject({ ok: true });
-    for (const [measure, value, unit] of ADDED) {
-      expect(await valuesOf(user.id, measure)).toEqual([
+    for (const [measurement, value, unit] of ADDED) {
+      expect(await valuesOf(user.id, measurement)).toEqual([
         { takenAt: TAKEN_AT, value: { value, unit } },
       ]);
     }
@@ -162,10 +162,10 @@ describe("the expanded standard catalogue", () => {
     ["resting-heart-rate", 400, "bpm"],
     ["body-temperature", 120, "fahrenheit"],
     ["diastolic-blood-pressure", 0, "mmHg"],
-  ])("rejects an impossible %s of %d %s", async (measure, value, unit) => {
+  ])("rejects an impossible %s of %d %s", async (measurement, value, unit) => {
     const user = await ctx.createUser();
 
-    const result = await record(user.id, [reading(measure, value, unit)]);
+    const result = await record(user.id, [reading(measurement, value, unit)]);
 
     expect(result).toMatchObject({
       ok: false,
@@ -174,7 +174,7 @@ describe("the expanded standard catalogue", () => {
         details: { violations: [{ field: "readings.0.value", rule: "outside_limits" }] },
       },
     });
-    expect(await valuesOf(user.id, measure)).toEqual([]);
+    expect(await valuesOf(user.id, measurement)).toEqual([]);
   });
 
   test("rejects a value in another dimension's unit", async () => {

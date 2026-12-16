@@ -5,7 +5,7 @@ import { displayUnit, formatQuantity, quantityParts, unitSymbol } from "./format
 import { type ScaleBounds, scaleBoundsOf, scaleUnit, type ValueUnit } from "./scale.ts";
 
 /**
- * What a measure or metric declares about display: a quantity's dimension and step per unit, or,
+ * What a measurement or metric declares about display: a quantity's dimension and step per unit, or,
  * with no dimension, a bounded scale's unit (`scale:<min>-<max>`), whose values are whole numbers.
  */
 export type DisplaySpec =
@@ -13,7 +13,7 @@ export type DisplaySpec =
   | { dimension: null; canonicalUnit: string };
 
 /**
- * How a user with `unitSystem` sees and enters a measure or metric: its unit, display step and
+ * How a user with `unitSystem` sees and enters a measurement or metric: its unit, display step and
  * symbol, and conversions of canonical-unit quantities from the API into that unit. A scale is
  * shown in its own unit, a step of 1, with its `bounds`; a quantity has no bounds.
  */
@@ -45,6 +45,6 @@ function shownIn(
     return { unit: scaleUnit(bounds), step: 1, bounds };
   }
   const unit = displayUnit(spec.dimension, unitSystem);
-  // Every catalogue measure declares a step for each unit it can be shown in.
+  // Every catalogue measurement declares a step for each unit it can be shown in.
   return { unit, step: spec.precision[unit] ?? 0.1, bounds: null };
 }

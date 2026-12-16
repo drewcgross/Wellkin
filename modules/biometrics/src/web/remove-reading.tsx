@@ -3,7 +3,7 @@ import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, quantityDisplay } from "@wellkin/core";
 import { Button, ConfirmDialog, errorToastText, toast, useText } from "@wellkin/core/web";
 import { useId } from "react";
-import { asAssessed, type Measure, measureName, type Reading } from "./display.ts";
+import { asAssessed, type Measurement, measurementName, type Reading } from "./display.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import type { Recording } from "./recordings-query.ts";
 import type { BiometricsText } from "./biometrics-text.ts";
@@ -12,7 +12,7 @@ type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem">;
 
 export interface RemoveReadingProps {
   reading: Recording["readings"][number];
-  measure: Measure;
+  measurement: Measurement;
   prefs: Prefs;
   /** It is the recording's only reading, so removing it removes the recording. */
   last: boolean;
@@ -25,15 +25,15 @@ export interface RemoveReadingProps {
  */
 export function RemoveReading({
   reading,
-  measure,
+  measurement,
   prefs,
   last,
   onRecordingDeleted,
 }: RemoveReadingProps) {
   const text = useText();
   const nameId = useId();
-  const name = text(measureName(measure));
-  const value = quantityDisplay(asAssessed(measure, reading), prefs.unitSystem).format(
+  const name = text(measurementName(measurement));
+  const value = quantityDisplay(asAssessed(measurement, reading), prefs.unitSystem).format(
     reading.value,
   );
 
@@ -64,7 +64,7 @@ export function RemoveReading({
           key: last
             ? "modules.biometrics.recordings.removeLastDescription"
             : "modules.biometrics.recordings.removeDescription",
-          values: { measure: name, value },
+          values: { measurement: name, value },
         } satisfies BiometricsText
       }
       confirmLabel={{ key: "modules.biometrics.recordings.removeConfirm" } satisfies BiometricsText}

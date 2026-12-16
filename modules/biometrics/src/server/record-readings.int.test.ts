@@ -13,7 +13,7 @@ const NOW = "2026-03-01T09:30:00.000Z";
 
 const weight = (overrides: Record<string, unknown> = {}) => ({
   id: ctx.ids.next(),
-  measure: "weight",
+  measurement: "weight",
   value: { value: 82.4, unit: "kg" },
   ...overrides,
 });
@@ -22,8 +22,8 @@ function recordingInput(overrides: Record<string, unknown> = {}) {
   return { id: ctx.ids.next(), takenAt: TAKEN_AT, readings: [weight()], ...overrides };
 }
 
-async function readingsOf(userId: string, measure = "weight") {
-  const result = await ctx.dispatcher.invoke(LIST_READINGS, { measure }, ctx.as.user(userId));
+async function readingsOf(userId: string, measurement = "weight") {
+  const result = await ctx.dispatcher.invoke(LIST_READINGS, { measurement }, ctx.as.user(userId));
   if (!result.ok) throw new Error(`listReadings failed: ${result.error.code}`);
   return z.object({ items: z.array(z.unknown()) }).parse(result.value).items;
 }
@@ -43,7 +43,7 @@ describe("modules.biometrics.recordReadings", () => {
     const user = await ctx.createUser();
     const [w, f] = [
       weight(),
-      weight({ measure: "body-fat", value: { value: 21.5, unit: "percent" } }),
+      weight({ measurement: "body-fat", value: { value: 21.5, unit: "percent" } }),
     ];
     const input = recordingInput({ note: "After the run", readings: [w, f] });
 
@@ -61,13 +61,13 @@ describe("modules.biometrics.recordReadings", () => {
     };
     const weightReading = {
       id: w.id,
-      measure: "weight",
+      measurement: "weight",
       value: { value: 82.4, unit: "kg" },
       ...shared,
     };
     const fatReading = {
       id: f.id,
-      measure: "body-fat",
+      measurement: "body-fat",
       value: { value: 21.5, unit: "percent" },
       ...shared,
     };
@@ -88,7 +88,7 @@ describe("modules.biometrics.recordReadings", () => {
     expect(await readingsOf(user.id, "body-fat")).toEqual([fatReading]);
   });
 
-  test("records only the measures sent: no reading for a measure left out", async () => {
+  test("records only the measurements sent: no reading for a measurement left out", async () => {
     const user = await ctx.createUser();
 
     await ctx.dispatcher.invoke(RECORD, recordingInput(), ctx.as.user(user.id));
@@ -96,7 +96,7 @@ describe("modules.biometrics.recordReadings", () => {
     expect(await readingsOf(user.id, "waist")).toEqual([]);
   });
 
-  test("converts a value in any unit of the measure's dimension to the canonical unit, unrounded", async () => {
+  test("converts a value in any unit of the measurement's dimension to the canonical unit, unrounded", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke(
@@ -170,7 +170,7 @@ describe("modules.biometrics.recordReadings", () => {
         ...input,
         readings: [
           ...input.readings,
-          weight({ measure: "waist", value: { value: 90, unit: "cm" } }),
+          weight({ measurement: "waist", value: { value: 90, unit: "cm" } }),
         ],
       }),
     ],
@@ -226,7 +226,7 @@ describe("modules.biometrics.recordReadings", () => {
     async (_, value) => {
       const user = await ctx.createUser();
       const readings = [
-        weight({ measure: "waist", value: { value: 90, unit: "cm" } }),
+        weight({ measurement: "waist", value: { value: 90, unit: "cm" } }),
         weight({ value }),
       ];
 
@@ -323,12 +323,12 @@ describe("modules.biometrics.recordReadings", () => {
       ["readings", 0, "value", "unit"],
     ],
     [
-      "an unknown measure",
-      { readings: [weight({ measure: "shoe-size" })] },
-      ["readings", 0, "measure"],
+      "an unknown measurement",
+      { readings: [weight({ measurement: "shoe-size" })] },
+      ["readings", 0, "measurement"],
     ],
     ["no readings", { readings: [] }, ["readings"]],
-    ["a measure twice", { readings: [weight(), weight()] }, ["readings", 1, "measure"]],
+    ["a measurement twice", { readings: [weight(), weight()] }, ["readings", 1, "measurement"]],
     ["an id that is not a UUIDv7", { id: "019ca8bb-b5c0-4000-8000-000000000001" }, ["id"]],
     ["a time that is not an ISO UTC instant", { takenAt: "1 March 2026" }, ["takenAt"]],
     [

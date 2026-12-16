@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, groupAction, groupMainAction } from "./biometrics.ts";
 
-// A user configures a tracking group, then views its measures in Measures, filtered to it.
+// A user configures a tracking group, then views its measurements in Measurements, filtered to it.
 // Specs share one seeded database, so the tracking group's name is this run's own.
 test.describe("tracking group", () => {
-  test("create a tracking group, then view its measures in its order", async ({ page }) => {
+  test("create a tracking group, then view its measurements in its order", async ({ page }) => {
     const name = `Review ${randomUUID().slice(0, 8)}`;
     await page.goto("/biometrics");
     await biometricsTab(page, "Groups").click();
@@ -17,8 +17,8 @@ test.describe("tracking group", () => {
     const form = page.getByRole("form", { name: "New tracking group" });
     await form.getByRole("textbox", { name: "Name" }).fill(name);
     const picker = form.getByRole("combobox", { name: "Add a measurement" });
-    for (const measure of ["Waist", "Resting heart rate", "Hips"]) {
-      await picker.selectOption(measure);
+    for (const measurement of ["Waist", "Resting heart rate", "Hips"]) {
+      await picker.selectOption(measurement);
       await form.getByRole("button", { name: "Add", exact: true }).click();
     }
     await form.getByRole("button", { name: "Move Hips up" }).click();

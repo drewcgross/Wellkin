@@ -1,41 +1,46 @@
 import type { Capabilities } from "@wellkin/client";
 import { scaleBoundsOf, type TextDescriptor } from "@wellkin/core";
 
-export type Measure = Capabilities["modules.biometrics.listMeasures"]["output"]["items"][number];
-export type CustomMeasure = Extract<Measure, { origin: "custom" }>;
+export type Measurement =
+  Capabilities["modules.biometrics.listMeasurements"]["output"]["items"][number];
+export type CustomMeasurement = Extract<Measurement, { origin: "custom" }>;
 export type Reading = Capabilities["modules.biometrics.listReadings"]["output"]["items"][number];
 export type DerivedValue = Capabilities["modules.biometrics.getDerivedValue"]["output"];
 
-/** A measure readings can be recorded for: every measure but a derived one. */
-export type RecordedMeasure = Measure & {
-  id: Capabilities["modules.biometrics.listReadings"]["input"]["measure"];
+/** A measurement readings can be recorded for: every measurement but a derived one. */
+export type RecordedMeasurement = Measurement & {
+  id: Capabilities["modules.biometrics.listReadings"]["input"]["measurement"];
 };
-/** A measure Wellkin calculates from other measures' readings; it has none of its own. */
-export type DerivedMeasure = Measure & {
-  id: Capabilities["modules.biometrics.getDerivedValue"]["input"]["measure"];
+/** A measurement Wellkin calculates from other measurements' readings; it has none of its own. */
+export type DerivedMeasurement = Measurement & {
+  id: Capabilities["modules.biometrics.getDerivedValue"]["input"]["measurement"];
 };
 
-export const isRecorded = (measure: Measure): measure is RecordedMeasure => measure.recordable;
-export const isDerived = (measure: Measure): measure is DerivedMeasure => !measure.recordable;
+export const isRecorded = (measurement: Measurement): measurement is RecordedMeasurement =>
+  measurement.recordable;
+export const isDerived = (measurement: Measurement): measurement is DerivedMeasurement =>
+  !measurement.recordable;
 
-// A custom measure's name and description are the user's own text: shown as typed, never looked up
+// A custom measurement's name and description are the user's own text: shown as typed, never looked up
 // in the catalogue, through a message that is only that text.
 const asTyped = (text: string): TextDescriptor => ({
   key: "modules.biometrics.userText",
   values: { text },
 });
 
-/** A measure's name as UI text. */
-export const measureName = (measure: Measure): TextDescriptor =>
-  measure.origin === "standard" ? { key: measure.nameKey } : asTyped(measure.name);
+/** A measurement's name as UI text. */
+export const measurementName = (measurement: Measurement): TextDescriptor =>
+  measurement.origin === "standard" ? { key: measurement.nameKey } : asTyped(measurement.name);
 
-/** What a measure is, as UI text; a custom measure's may be empty. */
-export const measureDescription = (measure: Measure): TextDescriptor =>
-  measure.origin === "standard" ? { key: measure.descriptionKey } : asTyped(measure.description);
+/** What a measurement is, as UI text; a custom measurement's may be empty. */
+export const measurementDescription = (measurement: Measurement): TextDescriptor =>
+  measurement.origin === "standard"
+    ? { key: measurement.descriptionKey }
+    : asTyped(measurement.description);
 
-/** A measure's scale with its end labels as UI text, or null for a quantity. */
-export function scaleOf(measure: Measure) {
-  const { scale } = measure;
+/** A measurement's scale with its end labels as UI text, or null for a quantity. */
+export function scaleOf(measurement: Measurement) {
+  const { scale } = measurement;
   if (!scale) return null;
   const ends =
     "lowLabelKey" in scale
@@ -49,23 +54,25 @@ export function scaleOf(measure: Measure) {
 
 const keyText = (key: string | null): TextDescriptor | null => (key === null ? null : { key });
 
-/** Whether `reading` was assessed under a definition of its measure other than the current one. */
-export const isEarlierDefinition = (measure: Measure, reading: Pick<Reading, "definition">) =>
-  reading.definition !== measure.definition;
+/** Whether `reading` was assessed under a definition of its measurement other than the current one. */
+export const isEarlierDefinition = (
+  measurement: Measurement,
+  reading: Pick<Reading, "definition">,
+) => reading.definition !== measurement.definition;
 
 /**
- * `measure` as `reading` was assessed (ADR 0007): a reading under an earlier scale keeps that
+ * `measurement` as `reading` was assessed (ADR 0007): a reading under an earlier scale keeps that
  * scale's bounds, so it is shown, checked and corrected on them, never rescaled. Its end labels
  * are not known, so it has none.
  */
 export function asAssessed(
-  measure: Measure,
+  measurement: Measurement,
   reading: Pick<Reading, "definition" | "value">,
-): Measure {
+): Measurement {
   const { unit } = reading.value;
   const bounds = scaleBoundsOf(unit);
-  if (!isEarlierDefinition(measure, reading) || unit === measure.canonicalUnit || !bounds) {
-    return measure;
+  if (!isEarlierDefinition(measurement, reading) || unit === measurement.canonicalUnit || !bounds) {
+    return measurement;
   }
   const inUnit = (value: number) => ({ value, unit });
   const assessed = {
@@ -75,9 +82,9 @@ export function asAssessed(
     limits: { min: inUnit(bounds.min), max: inUnit(bounds.max) },
     minChartSpan: inUnit(bounds.max - bounds.min),
   };
-  return measure.origin === "standard"
-    ? { ...measure, ...assessed, scale: { ...bounds, lowLabelKey: null, highLabelKey: null } }
-    : { ...measure, ...assessed, scale: { ...bounds, lowLabel: null, highLabel: null } };
+  return measurement.origin === "standard"
+    ? { ...measurement, ...assessed, scale: { ...bounds, lowLabelKey: null, highLabelKey: null } }
+    : { ...measurement, ...assessed, scale: { ...bounds, lowLabel: null, highLabel: null } };
 }
 
 /**
@@ -85,10 +92,10 @@ export function asAssessed(
  * reading under the current definition.
  */
 export function definitionLabel(
-  measure: Measure,
+  measurement: Measurement,
   reading: Pick<Reading, "definition" | "value">,
 ): TextDescriptor | null {
-  if (!isEarlierDefinition(measure, reading)) return null;
+  if (!isEarlierDefinition(measurement, reading)) return null;
   const bounds = scaleBoundsOf(reading.value.unit);
   return bounds
     ? {
@@ -99,15 +106,15 @@ export function definitionLabel(
 }
 
 /**
- * A check-in's or tracking group's measures by name, in its order. A member the catalogue no
+ * A check-in's or tracking group's measurements by name, in its order. A member the catalogue no
  * longer has is left out.
  */
 export const namedMembers = (
   ids: readonly string[],
-  measures: readonly Measure[],
+  measurements: readonly Measurement[],
   text: (descriptor: TextDescriptor) => string,
 ): { id: string; name: string }[] =>
   ids.flatMap((id) => {
-    const measure = measures.find((known) => known.id === id);
-    return measure ? [{ id, name: text(measureName(measure)) }] : [];
+    const measurement = measurements.find((known) => known.id === id);
+    return measurement ? [{ id, name: text(measurementName(measurement)) }] : [];
   });

@@ -37,7 +37,7 @@ export function deadlineText(goal: Goal, timeZone: string): GoalsText {
 }
 
 /**
- * An active goal's row: the measure, the target, the deadline fact, a sparkline since the goal
+ * An active goal's row: the measurement, the target, the deadline fact, a sparkline since the goal
  * started, the current value and what remains or "Target met". Facts only: no percentages and no
  * projections. While the metric's module is unavailable, the row says so and shows the goal as set.
  */

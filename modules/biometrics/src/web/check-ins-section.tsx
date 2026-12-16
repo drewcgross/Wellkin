@@ -10,14 +10,14 @@ import {
   checkInsQuery,
   useCheckInCommand,
 } from "./check-ins-query.ts";
-import { type Measure, namedMembers } from "./display.ts";
+import { type Measurement, namedMembers } from "./display.ts";
 import {
-  MeasureSetEmpty,
-  MeasureSetList,
-  MeasureSetPanel,
-  MeasureSetRow,
-} from "./measure-set-panel.tsx";
-import { measuresQuery } from "./measures-query.ts";
+  MeasurementSetEmpty,
+  MeasurementSetList,
+  MeasurementSetPanel,
+  MeasurementSetRow,
+} from "./measurement-set-panel.tsx";
+import { measurementsQuery } from "./measurements-query.ts";
 import { editCheckInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
 import { useSheetLinks } from "./sheet-request.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
@@ -30,22 +30,25 @@ export function CheckInsSection() {
   const say = useBiometricsText();
   const client = useClient();
   const page = useQueries({
-    queries: [checkInsQuery(client), measuresQuery(client)],
-    combine: ([checkIns, measures]): PageQuery<{ checkIns: CheckIn[]; measures: Measure[] }> => {
-      const refetch = () => Promise.all([checkIns.refetch(), measures.refetch()]);
-      if (checkIns.isSuccess && measures.isSuccess) {
+    queries: [checkInsQuery(client), measurementsQuery(client)],
+    combine: ([checkIns, measurements]): PageQuery<{
+      checkIns: CheckIn[];
+      measurements: Measurement[];
+    }> => {
+      const refetch = () => Promise.all([checkIns.refetch(), measurements.refetch()]);
+      if (checkIns.isSuccess && measurements.isSuccess) {
         return {
           status: "success",
-          data: { checkIns: checkIns.data.items, measures: measures.data.items },
+          data: { checkIns: checkIns.data.items, measurements: measurements.data.items },
           refetch,
         };
       }
-      return { status: checkIns.isError || measures.isError ? "error" : "pending", refetch };
+      return { status: checkIns.isError || measurements.isError ? "error" : "pending", refetch };
     },
   });
 
   return (
-    <MeasureSetPanel
+    <MeasurementSetPanel
       tone="record"
       icon={<Plus className="size-5" />}
       title={say({ key: "modules.biometrics.checkIns.title" })}
@@ -59,19 +62,27 @@ export function CheckInsSection() {
       intro={say({ key: "modules.biometrics.checkIns.intro" })}
     >
       <PageLoad query={page}>
-        {({ checkIns, measures }) =>
+        {({ checkIns, measurements }) =>
           checkIns.length === 0 ? (
-            <MeasureSetEmpty>{say({ key: "modules.biometrics.checkIns.empty" })}</MeasureSetEmpty>
+            <MeasurementSetEmpty>
+              {say({ key: "modules.biometrics.checkIns.empty" })}
+            </MeasurementSetEmpty>
           ) : (
-            <CheckInList checkIns={checkIns} measures={measures} />
+            <CheckInList checkIns={checkIns} measurements={measurements} />
           )
         }
       </PageLoad>
-    </MeasureSetPanel>
+    </MeasurementSetPanel>
   );
 }
 
-function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Measure[] }) {
+function CheckInList({
+  checkIns,
+  measurements,
+}: {
+  checkIns: CheckIn[];
+  measurements: Measurement[];
+}) {
   const text = useText();
   const navigate = useNavigate();
   const sheetLink = useSheetLinks();
@@ -90,16 +101,16 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
   };
 
   return (
-    <MeasureSetList>
+    <MeasurementSetList>
       {checkIns.map((checkIn, index) => {
         const name = checkInName(checkIn, text);
         return (
-          <MeasureSetRow
+          <MeasurementSetRow
             key={checkIn.id}
             kind="checkIn"
             name={name}
             description={checkInDescription(checkIn, text)}
-            members={namedMembers(checkIn.members, measures, text)}
+            members={namedMembers(checkIn.members, measurements, text)}
             renderPrimaryAction={(nameId) => (
               <ButtonLink
                 to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
@@ -114,6 +125,6 @@ function CheckInList({ checkIns, measures }: { checkIns: CheckIn[]; measures: Me
           />
         );
       })}
-    </MeasureSetList>
+    </MeasurementSetList>
   );
 }

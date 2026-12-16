@@ -4,8 +4,8 @@ import { quantityDisplay } from "@wellkin/core";
 import { Button, type FieldErrors, Select, useText } from "@wellkin/core/web";
 import { CircleAlert, Plus, X } from "lucide-react";
 import { type ReactNode, type Ref, useId, useRef, useState } from "react";
-import { asAssessed, measureName, type RecordedMeasure } from "./display.ts";
-import { MeasureInput } from "./measure-input.tsx";
+import { asAssessed, measurementName, type RecordedMeasurement } from "./display.ts";
+import { MeasurementInput } from "./measurement-input.tsx";
 import { useValueWords, ValueText } from "./value-text.tsx";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
@@ -19,24 +19,24 @@ import {
 type DraftReadings = Draft["readings"];
 
 export interface SheetReadingsProps {
-  measures: readonly RecordedMeasure[];
+  measurements: readonly RecordedMeasurement[];
   prefs: Prefs;
   readings: DraftReadings;
-  /** Whether measures can be added and removed, or the sheet's are fixed. */
+  /** Whether measurements can be added and removed, or the sheet's are fixed. */
   changeable: boolean;
-  /** Each value's error, keyed by `valueField(measure)`. */
+  /** Each value's error, keyed by `valueField(measurement)`. */
   errors: FieldErrors;
-  /** An error about the measures as a whole, e.g. that no value is filled in. */
+  /** An error about the measurements as a whole, e.g. that no value is filled in. */
   error: FieldErrors[string];
   onChange: (readings: DraftReadings) => void;
 }
 
 /**
- * The recording sheet's measures: an input for each, with its latest reading as context, and,
- * when the sheet allows it, a way to remove each and to add any measure not yet in it.
+ * The recording sheet's measurements: an input for each, with its latest reading as context, and,
+ * when the sheet allows it, a way to remove each and to add any measurement not yet in it.
  */
 export function SheetReadings({
-  measures,
+  measurements,
   prefs,
   readings,
   changeable,
@@ -47,13 +47,14 @@ export function SheetReadings({
   const text = useText();
   const say = useBiometricsText();
   const id = useId();
-  const available = measures.filter(({ id: measureId }) =>
-    readings.every((reading) => reading.measure !== measureId),
+  const available = measurements.filter(({ id: measurementId }) =>
+    readings.every((reading) => reading.measurement !== measurementId),
   );
   const [picked, setPicked] = useState<string>("");
-  const choice = available.find(({ id: measureId }) => measureId === picked) ?? available[0];
+  const choice =
+    available.find(({ id: measurementId }) => measurementId === picked) ?? available[0];
   const pickerRef = useRef<HTMLSelectElement>(null);
-  // The measure just added, whose input takes focus once it renders.
+  // The measurement just added, whose input takes focus once it renders.
   const focusNext = useRef<string | null>(null);
   const empty = readings.length === 0;
 
@@ -61,11 +62,11 @@ export function SheetReadings({
     if (!choice) return;
     focusNext.current = choice.id;
     setPicked("");
-    onChange([...readings, { measure: choice.id, value: "" }]);
+    onChange([...readings, { measurement: choice.id, value: "" }]);
   };
 
-  const remove = (measureId: RecordedMeasure["id"]) => {
-    onChange(readings.filter((reading) => reading.measure !== measureId));
+  const remove = (measurementId: RecordedMeasurement["id"]) => {
+    onChange(readings.filter((reading) => reading.measurement !== measurementId));
     pickerRef.current?.focus();
   };
 
@@ -83,26 +84,28 @@ export function SheetReadings({
       {!empty && (
         <ul className="flex flex-col gap-6">
           {readings.map((reading) => {
-            const measure = measures.find(({ id: measureId }) => measureId === reading.measure);
-            if (!measure) return null;
+            const measurement = measurements.find(
+              ({ id: measurementId }) => measurementId === reading.measurement,
+            );
+            if (!measurement) return null;
             return (
               <ReadingRow
-                key={measure.id}
+                key={measurement.id}
                 inputRef={(input) => {
-                  if (input && focusNext.current === measure.id) {
+                  if (input && focusNext.current === measurement.id) {
                     focusNext.current = null;
                     input.focus();
                   }
                 }}
-                measure={measure}
+                measurement={measurement}
                 prefs={prefs}
                 value={reading.value}
-                error={errors[valueField(measure.id)]}
-                onRemove={changeable ? () => remove(measure.id) : null}
+                error={errors[valueField(measurement.id)]}
+                onRemove={changeable ? () => remove(measurement.id) : null}
                 onChange={(value) =>
                   onChange(
                     readings.map((other) =>
-                      other.measure === measure.id ? { ...other, value } : other,
+                      other.measurement === measurement.id ? { ...other, value } : other,
                     ),
                   )
                 }
@@ -124,9 +127,9 @@ export function SheetReadings({
               value={choice?.id ?? ""}
               onChange={(event) => setPicked(event.target.value)}
             >
-              {available.map((measure) => (
-                <option key={measure.id} value={measure.id}>
-                  {text(measureName(measure))}
+              {available.map((measurement) => (
+                <option key={measurement.id} value={measurement.id}>
+                  {text(measurementName(measurement))}
                 </option>
               ))}
             </Select>
@@ -148,19 +151,19 @@ export function SheetReadings({
 }
 
 interface ReadingRowProps {
-  measure: RecordedMeasure;
+  measurement: RecordedMeasurement;
   prefs: Prefs;
   value: string;
   error: FieldErrors[string];
   onChange: (value: string) => void;
-  /** Removes the measure from the sheet; `null` when the sheet's measures are fixed. */
+  /** Removes the measurement from the sheet; `null` when the sheet's measurements are fixed. */
   onRemove: (() => void) | null;
   inputRef: Ref<HTMLInputElement>;
 }
 
-/** One measure's input, with its latest reading as context, and its Remove button. */
+/** One measurement's input, with its latest reading as context, and its Remove button. */
 function ReadingRow({
-  measure,
+  measurement,
   prefs,
   value,
   error,
@@ -169,12 +172,12 @@ function ReadingRow({
   inputRef,
 }: ReadingRowProps) {
   const text = useText();
-  const context = useLatestText(measure, prefs);
+  const context = useLatestText(measurement, prefs);
   return (
     <li>
-      <MeasureInput
+      <MeasurementInput
         ref={inputRef}
-        measure={measure}
+        measurement={measurement}
         unitSystem={prefs.unitSystem}
         value={value}
         error={error}
@@ -187,7 +190,7 @@ function ReadingRow({
               className="shrink-0 px-0"
               aria-label={text({
                 key: "modules.biometrics.recording.remove",
-                values: { measure: text(measureName(measure)) },
+                values: { measurement: text(measurementName(measurement)) },
               } satisfies BiometricsText)}
               onClick={onRemove}
             >
@@ -205,15 +208,15 @@ function ReadingRow({
  * yet"; a scale's value shown "3 / 10" and read "3 out of 10". Nothing while it loads or if it
  * can't be read, as the sheet works without it.
  */
-function useLatestText(measure: RecordedMeasure, prefs: Prefs): ReactNode {
+function useLatestText(measurement: RecordedMeasurement, prefs: Prefs): ReactNode {
   const text = useText();
   const valueWords = useValueWords();
   const takenOn = useTakenOn(prefs.timeZone);
-  const latest = useQuery(latestReadingQuery(useClient(), measure.id));
+  const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
   if (latest.data === undefined) return null;
   if (latest.data === null)
     return text({ key: "modules.biometrics.noReadings" } satisfies BiometricsText);
-  const display = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem);
+  const display = quantityDisplay(asAssessed(measurement, latest.data), prefs.unitSystem);
   const { shown, spoken } = valueWords(display.format(latest.data.value), display.bounds);
   const date = takenOn(latest.data.takenAt);
   const sentence = (value: string) =>

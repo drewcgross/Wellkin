@@ -2,7 +2,7 @@ import { ButtonLink, TextLink } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
-import type { Measure } from "./display.ts";
+import type { Measurement } from "./display.ts";
 import { RECORDINGS_PATH } from "./paths.ts";
 import { RecordingRow } from "./recording-row.tsx";
 import type { Recording } from "./recordings-query.ts";
@@ -11,7 +11,7 @@ import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts"
 
 interface RecentRecordingsProps {
   recordings: readonly Recording[];
-  measures: readonly Measure[];
+  measurements: readonly Measurement[];
   prefs: Prefs;
 }
 
@@ -19,11 +19,11 @@ interface RecentRecordingsProps {
  * The user's newest recordings, each leading to the recording history, where it can be reviewed
  * or corrected.
  */
-export function RecentRecordings({ recordings, measures, prefs }: RecentRecordingsProps) {
+export function RecentRecordings({ recordings, measurements, prefs }: RecentRecordingsProps) {
   const say = useBiometricsText();
   const titleId = useId();
   const takenOn = useTakenOn(prefs.timeZone);
-  const byId = new Map(measures.map((measure) => [measure.id, measure]));
+  const byId = new Map(measurements.map((measurement) => [measurement.id, measurement]));
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -43,7 +43,7 @@ export function RecentRecordings({ recordings, measures, prefs }: RecentRecordin
             >
               <RecordingRow
                 recording={recording}
-                measures={byId}
+                measurements={byId}
                 prefs={prefs}
                 when={takenOn(recording.takenAt)}
               />

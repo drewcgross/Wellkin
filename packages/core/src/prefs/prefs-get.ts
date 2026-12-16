@@ -8,7 +8,7 @@ export const prefsGet = defineCapability({
   id: "core.prefs.get",
   kind: "query",
   description:
-    "Get the user's preferences: the unit system they see and enter measures in, and their IANA timezone, which sets their day boundaries.",
+    "Get the user's preferences: the unit system they see and enter measurements in, and their IANA timezone, which sets their day boundaries.",
   input: z.strictObject({}),
   output: prefsOutput,
   async handler(ctx) {

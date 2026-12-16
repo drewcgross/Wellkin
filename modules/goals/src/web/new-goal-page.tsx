@@ -80,7 +80,7 @@ export function NewGoalPage() {
 }
 
 /**
- * Pick a measure (each with its latest value; one with an active goal is disabled), a target in
+ * Pick a measurement (each with its latest value; one with an active goal is disabled), a target in
  * the user's unit, the direction (inferred from the latest value, which the user can override,
  * or chosen when there is none) and an optional deadline. Saved only once the server confirms; a
  * retry of the same goal reuses its id, so it is stored once.
@@ -169,9 +169,9 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
         {say({ key: "modules.goals.new.title" })}
       </h1>
       <fieldset disabled={saving} className="flex flex-col gap-6">
-        <ChoiceGroup legend={say({ key: "modules.goals.new.measure" })} error={errors.metricId}>
+        <ChoiceGroup legend={say({ key: "modules.goals.new.measurement" })} error={errors.metricId}>
           {metrics.length === 0 && (
-            <p className="text-text-muted">{say({ key: "modules.goals.new.noMeasures" })}</p>
+            <p className="text-text-muted">{say({ key: "modules.goals.new.noMeasurements" })}</p>
           )}
           {metrics.map((option) => {
             const optionDisplay = quantityDisplay(option, prefs.unitSystem);

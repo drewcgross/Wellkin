@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { valueOf, type WellkinClient } from "@wellkin/client";
-import type { RecordedMeasure } from "./display.ts";
+import type { RecordedMeasurement } from "./display.ts";
 import { fetchDays, type ReadingsRequest } from "./reading-days.ts";
 
 /** Every cached `listReadings` page starts with this key. */
@@ -16,13 +16,13 @@ export const invalidateReadings = (queryClient: QueryClient) =>
       typeof id === "string" && id.startsWith("modules.biometrics."),
   });
 
-/** The measure's latest reading (`limit: 1`), or `null` before the first one is logged. */
-export const latestReadingQuery = (client: WellkinClient, measure: RecordedMeasure["id"]) =>
+/** The measurement's latest reading (`limit: 1`), or `null` before the first one is logged. */
+export const latestReadingQuery = (client: WellkinClient, measurement: RecordedMeasurement["id"]) =>
   queryOptions({
-    queryKey: [READINGS_KEY, { measure, limit: 1 }],
+    queryKey: [READINGS_KEY, { measurement, limit: 1 }],
     queryFn: async ({ signal }) => {
       const page = await valueOf(
-        client.invoke("modules.biometrics.listReadings", { measure, limit: 1 }, { signal }),
+        client.invoke("modules.biometrics.listReadings", { measurement, limit: 1 }, { signal }),
       );
       return page.items[0] ?? null;
     },
@@ -38,20 +38,24 @@ export const prefsQuery = (client: WellkinClient) =>
 // About a screenful of readings per page; a page is then extended to the end of its oldest day.
 const DAYS_PAGE_LIMIT = 50;
 
-/** The measure's readings a page of whole days (in `timeZone`) at a time, newest first. */
+/** The measurement's readings a page of whole days (in `timeZone`) at a time, newest first. */
 export const readingDaysQuery = (
   client: WellkinClient,
-  measure: RecordedMeasure["id"],
+  measurement: RecordedMeasurement["id"],
   timeZone: string,
 ) =>
   infiniteQueryOptions({
-    queryKey: [READINGS_KEY, { measure, byDay: true, timeZone }],
+    queryKey: [READINGS_KEY, { measurement, byDay: true, timeZone }],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       fetchDays(
         (request: ReadingsRequest) =>
           valueOf(
-            client.invoke("modules.biometrics.listReadings", { measure, ...request }, { signal }),
+            client.invoke(
+              "modules.biometrics.listReadings",
+              { measurement, ...request },
+              { signal },
+            ),
           ),
         { timeZone, limit: DAYS_PAGE_LIMIT, before: pageParam },
       ),

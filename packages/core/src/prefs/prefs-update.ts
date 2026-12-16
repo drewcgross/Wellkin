@@ -9,7 +9,7 @@ export const prefsUpdate = defineCapability({
   id: "core.prefs.update",
   kind: "command",
   description:
-    "Change the user's preferences: the unit system they see and enter measures in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version.",
+    "Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version.",
   input: z.strictObject({
     unitSystem: unitSystemSchema,
     timeZone: z.string().refine(isIanaTimeZone, "Not an IANA timezone name"),

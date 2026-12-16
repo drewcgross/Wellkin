@@ -52,11 +52,11 @@ test("each operation becomes a typed capability entry with its route and kind", 
     {
       type: "object",
       properties: {
-        measure: { type: "string", enum: ["weight", "body-fat"] },
+        measurement: { type: "string", enum: ["weight", "body-fat"] },
         note: { type: ["string", "null"], maxLength: 500 },
         tags: { type: "array", items: { type: "string" } },
       },
-      required: ["measure"],
+      required: ["measurement"],
       additionalProperties: false,
     },
     {
@@ -70,7 +70,7 @@ test("each operation becomes a typed capability entry with its route and kind", 
   /** Log a reading. */
   "modules.biometrics.logReading": {
     input: {
-      measure: "weight" | "body-fat";
+      measurement: "weight" | "body-fat";
       note?: string | null;
       tags?: string[];
     };

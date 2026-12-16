@@ -100,7 +100,7 @@ export function ChartSummary({
 export interface ChartNoneInRangeProps {
   /** Any range but All, which always holds the latest point. */
   range: Exclude<ChartRange, "All">;
-  /** The measure's latest point, outside the range. */
+  /** The measurement's latest point, outside the range. */
   latest: ChartPoint;
   scale: ChartScale;
   timeZone: string;

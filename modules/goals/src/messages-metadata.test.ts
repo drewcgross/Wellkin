@@ -51,7 +51,7 @@ describe("Goals' content entry metadata", () => {
     ];
     const fieldErrors = [
       "modules.goals.close.noteTooLong",
-      "modules.goals.new.chooseMeasure",
+      "modules.goals.new.chooseMeasurement",
       "modules.goals.new.chooseDirection",
       "modules.goals.new.enterNumber",
       "modules.goals.new.outsideLimits",

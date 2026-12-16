@@ -2,7 +2,7 @@ import { toast } from "@wellkin/core/web";
 import { expect, fireEvent, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import {
-  addMeasure,
+  addMeasurement,
   api,
   failure,
   Routed,
@@ -42,7 +42,7 @@ export const OpenedByRecord = meta.story({
   },
 });
 
-// Empty: any measure can be added and removed. Each input shows the latest reading as context
+// Empty: any measurement can be added and removed. Each input shows the latest reading as context
 // but starts blank; a line beside Cancel counts the values filled in, and blank ones aren't sent.
 // Saved, the sheet closes on the same page and the toast gives the count.
 export const Empty = meta.story({
@@ -57,14 +57,14 @@ export const Empty = meta.story({
     ).toHaveAccessibleDescription(/Enter at least one value\./);
     await expect(sent.recordReadings).toEqual([]);
 
-    await addMeasure(sheet, "Weight");
+    await addMeasurement(sheet, "Weight");
     const weight = within(sheet).getByRole("textbox", { name: "Weight" });
     await expect(weight).toHaveFocus();
     await expect(weight).toHaveValue("");
     // The latest reading arrives after the input, which never waits for it.
     await waitFor(() => expect(weight).toHaveAccessibleDescription("Last: 81.6 kg · Feb 27"));
-    await addMeasure(sheet, "Body fat");
-    await addMeasure(sheet, "Waist");
+    await addMeasurement(sheet, "Body fat");
+    await addMeasurement(sheet, "Waist");
     await waitFor(() =>
       expect(within(sheet).getByRole("textbox", { name: "Waist" })).toHaveAccessibleDescription(
         "No readings yet",
@@ -74,7 +74,7 @@ export const Empty = meta.story({
     await expect(within(picker).queryByRole("option", { name: "Waist" })).toBeNull();
     await userEvent.click(within(sheet).getByRole("button", { name: "Remove Body fat" }));
     await expect(within(sheet).queryByRole("textbox", { name: "Body fat" })).toBeNull();
-    await addMeasure(sheet, "Body fat");
+    await addMeasurement(sheet, "Body fat");
 
     await userEvent.type(weight, "81.2");
     await expect(within(sheet).getByText("1 reading entered")).toBeVisible();
@@ -93,12 +93,12 @@ export const Empty = meta.story({
         readings: [
           {
             id: expect.stringMatching(UUID_V7),
-            measure: "weight",
+            measurement: "weight",
             value: { value: 81.2, unit: "kg" },
           },
           {
             id: expect.stringMatching(UUID_V7),
-            measure: "body-fat",
+            measurement: "body-fat",
             value: { value: 22.5, unit: "percent" },
           },
         ],
@@ -110,8 +110,8 @@ export const Empty = meta.story({
 // Recording one measurement opens the sheet named for it, with just that measurement: its latest
 // reading as context, its value blank, and no count of readings entered or note on blank ones.
 // The note is one per recording, behind "Add a note".
-export const SingleMeasure = meta.story({
-  args: { path: "/biometrics/measures/weight?record=weight" },
+export const SingleMeasurement = meta.story({
+  args: { path: "/biometrics/measurements/weight?record=weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
@@ -137,10 +137,10 @@ export const SingleMeasure = meta.story({
     await userEvent.click(within(sheet).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await expect(canvas.getByText("Showing /biometrics/measures/weight")).toBeVisible();
+    await expect(canvas.getByText("Showing /biometrics/measurements/weight")).toBeVisible();
     await within(toastRegion()).findByText("1 reading saved");
     await expect(sent.recordReadings).toMatchObject([
-      { note: "Fasted", readings: [{ measure: "weight", value: { value: 81.2, unit: "kg" } }] },
+      { note: "Fasted", readings: [{ measurement: "weight", value: { value: 81.2, unit: "kg" } }] },
     ]);
   },
 });
@@ -148,7 +148,7 @@ export const SingleMeasure = meta.story({
 // Recorded now unless changed: Change reveals a required date and an optional time, read on the
 // user's clock (UTC+5:45 here); a date alone is 12:00.
 export const When = meta.story({
-  args: { path: "/biometrics/measures/weight?record=weight" },
+  args: { path: "/biometrics/measurements/weight?record=weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
@@ -179,7 +179,7 @@ export const When = meta.story({
 });
 
 export const CollectionDateAndTime = meta.story({
-  args: { path: "/biometrics/measures/weight?record=weight" },
+  args: { path: "/biometrics/measurements/weight?record=weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api());
   },
@@ -222,8 +222,8 @@ export const FieldErrors = meta.story({
   },
   play: async () => {
     const sheet = await sheetNamed("New recording");
-    await addMeasure(sheet, "Weight");
-    await addMeasure(sheet, "Waist");
+    await addMeasurement(sheet, "Weight");
+    await addMeasurement(sheet, "Waist");
     const weight = within(sheet).getByRole("textbox", { name: "Weight" });
     const waist = within(sheet).getByRole("textbox", { name: "Waist" });
     await userEvent.type(weight, "1000");
@@ -253,7 +253,7 @@ export const FieldErrors = meta.story({
 // the same recording, ids included, so the server stores it once.
 export const ErrorThenRetry = meta.story({
   name: "Error + retry",
-  args: { path: "/biometrics/measures/weight?record=weight" },
+  args: { path: "/biometrics/measurements/weight?record=weight" },
   beforeEach: ({ msw }) => {
     msw.use(...api((attempt) => (attempt === 1 ? failure("internal", 500) : undefined)));
   },
@@ -268,7 +268,7 @@ export const ErrorThenRetry = meta.story({
 
     await userEvent.click(within(region).getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await expect(canvas.getByText("Showing /biometrics/measures/weight")).toBeVisible();
+    await expect(canvas.getByText("Showing /biometrics/measurements/weight")).toBeVisible();
     const [first, retried] = sent.recordReadings;
     await expect(sent.recordReadings).toHaveLength(2);
     await expect(retried).toEqual(first);
@@ -286,7 +286,7 @@ export const Actions = meta.story({
     await userEvent.click(canvas.getByRole("link", { name: "Record" }));
     const sheet = await sheetNamed("New recording");
     await expect(within(sheet).getByText("No readings entered")).toBeVisible();
-    await addMeasure(sheet, "Weight");
+    await addMeasurement(sheet, "Weight");
     await userEvent.type(within(sheet).getByRole("textbox", { name: "Weight" }), "81.2");
     await expect(within(sheet).getByText("1 reading entered")).toBeVisible();
 
@@ -300,7 +300,7 @@ export const Actions = meta.story({
 
 // On a phone the sheet fills the screen.
 export const Phone = meta.story({
-  args: { path: "/biometrics/measures/weight?record=weight" },
+  args: { path: "/biometrics/measurements/weight?record=weight" },
   globals: { viewport: { value: "mobile1" } },
   beforeEach: ({ msw }) => {
     msw.use(...api());
@@ -314,8 +314,8 @@ export const Phone = meta.story({
   },
 });
 
-// However many measures a check-in holds, Save stays on screen: the actions are pinned to the
-// sheet's foot while its measures scroll.
+// However many measurements a check-in holds, Save stays on screen: the actions are pinned to the
+// sheet's foot while its measurements scroll.
 export const PhoneActionsReachable = meta.story({
   args: { path: `/biometrics?checkIn=${weekly?.id}` },
   globals: { viewport: { value: "mobile1" } },

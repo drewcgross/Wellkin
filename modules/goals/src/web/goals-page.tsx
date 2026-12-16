@@ -141,7 +141,7 @@ function ActiveGoals({ active, metrics, prefs }: GoalsPageData) {
 }
 
 /**
- * Closed goals as a table: measure, target, the period from start to closing, and the outcome as
+ * Closed goals as a table: measurement, target, the period from start to closing, and the outcome as
  * a fact ("First met <date>" or "Not met before closing"), with the closing note if any.
  */
 function PastGoals({ past, metrics, prefs }: GoalsPageData) {
@@ -159,7 +159,7 @@ function PastGoals({ past, metrics, prefs }: GoalsPageData) {
         <thead>
           <tr className="text-text-muted text-sm">
             <th scope="col" className={cell}>
-              {say({ key: "modules.goals.past.measure" })}
+              {say({ key: "modules.goals.past.measurement" })}
             </th>
             <th scope="col" className={cell}>
               {say({ key: "modules.goals.past.target" })}

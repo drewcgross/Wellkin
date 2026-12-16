@@ -4,8 +4,8 @@ import type { RenderText } from "@wellkin/core";
 import { PageLoad, type PageQuery, Sheet, toast, useText } from "@wellkin/core/web";
 import { useLocation, useNavigate } from "react-router";
 import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
-import { isRecorded, measureName, type RecordedMeasure } from "./display.ts";
-import { measuresQuery } from "./measures-query.ts";
+import { isRecorded, measurementName, type RecordedMeasurement } from "./display.ts";
+import { measurementsQuery } from "./measurements-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingSheetForm, type SheetSetup } from "./recording-sheet-form.tsx";
 import { knownMembers } from "./set-command.ts";
@@ -32,8 +32,8 @@ export function RecordingSheet() {
 }
 
 interface SheetData {
-  /** The recordable measures. */
-  measures: RecordedMeasure[];
+  /** The recordable measurements. */
+  measurements: RecordedMeasurement[];
   prefs: Prefs;
   /** The user's check-ins, when the sheet performs one; otherwise none. */
   checkIns: CheckIn[];
@@ -51,25 +51,25 @@ function OpenSheet({ request, onClose }: OpenSheetProps) {
   const needsCheckIns = request.mode === "checkIn";
   const page = useQueries({
     queries: [
-      measuresQuery(client),
+      measurementsQuery(client),
       prefsQuery(client),
       { ...checkInsQuery(client), enabled: needsCheckIns },
     ],
-    combine: ([measures, prefs, checkIns]): PageQuery<SheetData> => {
+    combine: ([measurements, prefs, checkIns]): PageQuery<SheetData> => {
       const refetch = () =>
-        Promise.all([measures.refetch(), prefs.refetch(), needsCheckIns && checkIns.refetch()]);
-      if (measures.isSuccess && prefs.isSuccess && (checkIns.isSuccess || !needsCheckIns)) {
+        Promise.all([measurements.refetch(), prefs.refetch(), needsCheckIns && checkIns.refetch()]);
+      if (measurements.isSuccess && prefs.isSuccess && (checkIns.isSuccess || !needsCheckIns)) {
         return {
           status: "success",
           data: {
-            measures: measures.data.items.filter(isRecorded),
+            measurements: measurements.data.items.filter(isRecorded),
             prefs: prefs.data,
             checkIns: checkIns.data?.items ?? [],
           },
           refetch,
         };
       }
-      const failed = measures.isError || prefs.isError || checkIns.isError;
+      const failed = measurements.isError || prefs.isError || checkIns.isError;
       return { status: failed ? "error" : "pending", refetch };
     },
   });
@@ -85,7 +85,7 @@ function OpenSheet({ request, onClose }: OpenSheetProps) {
         {(data) => (
           <RecordingSheetForm
             setup={setup ?? sheetSetup(request, data, text)}
-            measures={data.measures}
+            measurements={data.measurements}
             prefs={data.prefs}
             onRecorded={(recording) => {
               toast.success({
@@ -106,22 +106,22 @@ const NEW_RECORDING: BiometricsText = { key: "modules.biometrics.recording.title
 const CHECK_IN_HINT: BiometricsText = { key: "modules.biometrics.sheet.checkInHint" };
 
 /**
- * What each mode puts in the sheet. Empty: no measures, any addable. One measure: just that one,
+ * What each mode puts in the sheet. Empty: no measurements, any addable. One measurement: just that one,
  * fixed, under its name, with no count. A check-in: its recordable measurements in order, which can be
  * added to or removed for this recording without changing the check-in. A measurement or check-in that can't be found (or a derived
  * measurement) opens the empty sheet instead.
  */
 function sheetSetup(
   request: SheetRequest,
-  { measures, checkIns }: SheetData,
+  { measurements, checkIns }: SheetData,
   text: RenderText,
 ): SheetSetup {
-  if (request.mode === "measure") {
-    const measure = measures.find(({ id }) => id === request.measure);
-    if (measure) {
+  if (request.mode === "measurement") {
+    const measurement = measurements.find(({ id }) => id === request.measurement);
+    if (measurement) {
       return {
-        title: text(measureName(measure)),
-        initial: [measure.id],
+        title: text(measurementName(measurement)),
+        initial: [measurement.id],
         changeable: false,
         counted: false,
       };
@@ -133,7 +133,7 @@ function sheetSetup(
       return {
         title: checkInName(checkIn, text),
         description: text(CHECK_IN_HINT),
-        initial: knownMembers(checkIn.members, measures),
+        initial: knownMembers(checkIn.members, measurements),
         changeable: true,
         counted: true,
       };

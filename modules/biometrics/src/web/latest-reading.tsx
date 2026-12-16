@@ -3,13 +3,13 @@ import { useClient } from "@wellkin/client";
 import { quantityDisplay } from "@wellkin/core";
 import { BigValue } from "./big-value.tsx";
 import { DefinitionLabel } from "./definition-label.tsx";
-import { asAssessed, definitionLabel, type RecordedMeasure } from "./display.ts";
+import { asAssessed, definitionLabel, type RecordedMeasurement } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
 import { useValueWords, ValueText } from "./value-text.tsx";
 
 interface LatestProps {
-  measure: RecordedMeasure;
+  measurement: RecordedMeasurement;
   prefs: Prefs;
 }
 
@@ -17,18 +17,18 @@ interface LatestProps {
  * The detail's headline: "Latest reading" with the day it was taken across from it, then its value
  * large below, the unit set smaller beside the number.
  */
-export function LatestReading({ measure, prefs }: LatestProps) {
+export function LatestReading({ measurement, prefs }: LatestProps) {
   const say = useBiometricsText();
   const valueWords = useValueWords();
   const takenOn = useTakenOn(prefs.timeZone);
-  const latest = useQuery(latestReadingQuery(useClient(), measure.id));
+  const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
   // Loading and failure show nothing here: the page itself has loaded, and a failed read is
   // retried on the next refetch.
   if (latest.data === undefined) return null;
   if (latest.data === null) {
     return <p className="text-text-muted">{say({ key: "modules.biometrics.noReadings" })}</p>;
   }
-  const display = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem);
+  const display = quantityDisplay(asAssessed(measurement, latest.data), prefs.unitSystem);
   const parts = display.parts(latest.data.value);
   const words = valueWords(parts.number, display.bounds);
   return (
@@ -40,17 +40,17 @@ export function LatestReading({ measure, prefs }: LatestProps) {
         </p>
       </div>
       <BigValue {...parts} number={words.shown} spoken={words.spoken} />
-      <DefinitionLabel label={definitionLabel(measure, latest.data)} />
+      <DefinitionLabel label={definitionLabel(measurement, latest.data)} />
     </div>
   );
 }
 
-/** A measure list item's latest value; nothing before the first reading. */
-export function LatestSummary({ measure, prefs }: LatestProps) {
+/** A measurement list item's latest value; nothing before the first reading. */
+export function LatestSummary({ measurement, prefs }: LatestProps) {
   const valueWords = useValueWords();
-  const latest = useQuery(latestReadingQuery(useClient(), measure.id));
+  const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
   if (!latest.data) return null;
-  const display = quantityDisplay(asAssessed(measure, latest.data), prefs.unitSystem);
+  const display = quantityDisplay(asAssessed(measurement, latest.data), prefs.unitSystem);
   return (
     <span className="text-sm tabular-nums">
       <ValueText words={valueWords(display.format(latest.data.value), display.bounds)} />

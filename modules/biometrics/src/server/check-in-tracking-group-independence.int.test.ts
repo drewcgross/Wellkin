@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { biometricsServer } from "../../server.ts";
 
-// Check-ins and tracking groups both name measures, but neither's members constrain or change the
+// Check-ins and tracking groups both name measurements, but neither's members constrain or change the
 // other's.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
@@ -78,7 +78,7 @@ describe("check-ins and tracking groups", () => {
     ]);
   });
 
-  test("a group may hold measures in no check-in, and a check-in measures in no group", async () => {
+  test("a group may hold measurements in no check-in, and a check-in measurements in no group", async () => {
     const user = await ctx.createUser();
 
     await invoke("modules.biometrics.createTrackingGroup", user.id, {

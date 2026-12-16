@@ -40,7 +40,7 @@ const metricValues = defineCapability({
   ],
 });
 
-// Each user's own scale metrics, by measure, standing in for custom measures. In memory: users
+// Each user's own scale metrics, by measurement, standing in for custom measurements. In memory: users
 // are unique per test, so tests never see each other's.
 const scalesByUser = new Map<string, Map<string, ScaleMetricDeclaration>>();
 
@@ -49,16 +49,16 @@ const trackScale = defineCapability({
   kind: "command",
   description: "Offer the user a scale metric of their own, or change its name and bounds.",
   input: z.strictObject({
-    measure: z.string(),
+    measurement: z.string(),
     name: z.string(),
     min: z.number().int(),
     max: z.number().int(),
   }),
   output: z.object({}),
-  async handler(ctx, { measure, name, min, max }) {
+  async handler(ctx, { measurement, name, min, max }) {
     const scales = scalesByUser.get(ctx.userId) ?? new Map<string, ScaleMetricDeclaration>();
-    scales.set(measure, {
-      id: `modules.fixture.${measure}`,
+    scales.set(measurement, {
+      id: `modules.fixture.${measurement}`,
       name: { text: name },
       scale: { min, max },
       values: "modules.fixture.metricValues",

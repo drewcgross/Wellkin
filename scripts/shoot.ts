@@ -33,7 +33,7 @@ function normaliseRoute(route: string): string {
   return route.startsWith("/") ? route : `/${route}`;
 }
 
-/** `/biometrics/measures?record=` → `biometrics-measures-record`. */
+/** `/biometrics/measurements?record=` → `biometrics-measurements-record`. */
 function slug(route: string): string {
   return route.replaceAll(/[^a-z0-9]+/gi, "-").replaceAll(/^-|-$/g, "") || "root";
 }

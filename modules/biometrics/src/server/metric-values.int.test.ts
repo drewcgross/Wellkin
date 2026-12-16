@@ -10,11 +10,17 @@ const ctx = await createTestContext({ modules: [biometricsServer] });
 
 const METRIC_VALUES = "modules.biometrics.metricValues";
 
-async function log(userId: string, measure: string, value: number, unit: string, takenAt: string) {
+async function log(
+  userId: string,
+  measurement: string,
+  value: number,
+  unit: string,
+  takenAt: string,
+) {
   const id = ctx.ids.next();
   const result = await ctx.dispatcher.invoke(
     "modules.biometrics.recordReadings",
-    { id: ctx.ids.next(), takenAt, readings: [{ id, measure, value: { value, unit } }] },
+    { id: ctx.ids.next(), takenAt, readings: [{ id, measurement, value: { value, unit } }] },
     ctx.as.user(userId),
   );
   if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
@@ -22,7 +28,7 @@ async function log(userId: string, measure: string, value: number, unit: string,
 }
 
 describe("core.metrics.list with Biometrics registered", () => {
-  test("offers a measure as a level metric read through metricValues", async () => {
+  test("offers a measurement as a level metric read through metricValues", async () => {
     const user = await ctx.createUser();
 
     const result = await ctx.dispatcher.invoke("core.metrics.list", {}, ctx.as.user(user.id));
@@ -69,7 +75,7 @@ describe("core.metrics.list with Biometrics registered", () => {
 });
 
 describe("modules.biometrics.metricValues", () => {
-  test("returns the user's readings of the metric's measure, oldest first, in canonical units", async () => {
+  test("returns the user's readings of the metric's measurement, oldest first, in canonical units", async () => {
     const user = await ctx.createUser();
     const other = await ctx.createUser();
     await log(user.id, "weight", 82, "kg", "2026-02-28T08:00:00.000Z");
@@ -239,7 +245,7 @@ describe("modules.biometrics.metricValues", () => {
       const at = new Date(takenAt(index));
       return {
         id: seededUuidV7(at, random),
-        measure: "weight",
+        measurement: "weight",
         entered: { value: 80, unit: "kg" },
         takenAt: at,
         note: null,

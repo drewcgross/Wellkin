@@ -12,7 +12,7 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import {
   checkInOf,
-  measureList,
+  measurementList,
   metricPointsOf,
   providedCheckIns,
   readingOf,
@@ -61,7 +61,7 @@ type Recording = ReturnType<typeof recordingOf>;
 
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 
-const listBody = z.object({ measure: z.string() });
+const listBody = z.object({ measurement: z.string() });
 
 const provided = providedCheckIns();
 const [daily, weekly] = provided;
@@ -74,14 +74,14 @@ function api({
   recordings?: Recording[];
 }) {
   const readings = recordings.flatMap(({ readings: inRecording }) => inRecording);
-  const recorded = [...new Set(readings.map(({ measure }) => measure))];
+  const recorded = [...new Set(readings.map(({ measurement }) => measurement))];
   return [
-    http.post(`${API}/listMeasures`, () => ok(measureList({}, recorded))),
-    // The latest reading of each recorded measure, for its card; no trends.
+    http.post(`${API}/listMeasurements`, () => ok(measurementList({}, recorded))),
+    // The latest reading of each recorded measurement, for its card; no trends.
     http.post(`${API}/listReadings`, async ({ request }) => {
-      const { measure } = listBody.parse(await request.json());
+      const { measurement } = listBody.parse(await request.json());
       const newest = readings
-        .filter((reading) => reading.measure === measure)
+        .filter((reading) => reading.measurement === measurement)
         .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt));
       return ok(readingPage(...newest.slice(0, 1)));
     }),
@@ -125,7 +125,7 @@ export const WithCheckInsAndRecordings = meta.story({
   },
 });
 
-// The sections in the order the user needs them: the invitation, their measures, their check-ins,
+// The sections in the order the user needs them: the invitation, their measurements, their check-ins,
 // then what they recorded.
 export const SectionOrder = meta.story({
   beforeEach: ({ msw }) => {
@@ -139,8 +139,8 @@ export const SectionOrder = meta.story({
   },
 });
 
-// On a wide screen the measure cards sit two to a row.
-export const MeasureCardsTwoWide = meta.story({
+// On a wide screen the measurement cards sit two to a row.
+export const MeasurementCardsTwoWide = meta.story({
   decorators: [
     (Story) => (
       <div style={{ width: 1024 }}>
@@ -211,7 +211,7 @@ export const RecentRecordings = meta.story({
     await expect(rest).toEqual([]);
     if (!newest || !older) throw new Error("Expected two recent recordings");
     // Newest first, in the user's timezone, with each reading's value and unit.
-    // Each leads with the measure, then when it was collected, then the value.
+    // Each leads with the measurement, then when it was collected, then the value.
     // Each recording by its date alone, no time; this year's date without its year.
     await expect(newest).toHaveTextContent(/^WeightFeb 2881\.6 kgWaist90\.0 cm$/);
     await expect(older).toHaveTextContent(/^Body fatFeb 2622\.5%$/);
@@ -323,7 +323,7 @@ export const LoadFailed = meta.story({
   },
 });
 
-// On a phone every section fits the width, nothing scrolls sideways, and the measure cards stack.
+// On a phone every section fits the width, nothing scrolls sideways, and the measurement cards stack.
 export const Narrow = meta.story({
   decorators: [
     (Story) => (
@@ -337,7 +337,7 @@ export const Narrow = meta.story({
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("region", { name: "Recent recordings" });
-    const measures = await canvas.findByRole("region", { name: "Your measurements" });
+    const measurements = await canvas.findByRole("region", { name: "Your measurements" });
     const phone = canvas.getByTestId("phone");
     const { right } = phone.getBoundingClientRect();
     const overflowing = [...phone.querySelectorAll("*")].filter(
@@ -345,7 +345,7 @@ export const Narrow = meta.story({
     );
     await expect(overflowing).toEqual([]);
     await expect(phone.scrollWidth).toBeLessThanOrEqual(phone.clientWidth);
-    const tops = within(measures)
+    const tops = within(measurements)
       .getAllByRole("listitem")
       .map((card) => card.getBoundingClientRect().top);
     await expect(tops).toEqual(tops.toSorted((a, b) => a - b));

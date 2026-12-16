@@ -3,18 +3,18 @@ import { useClient } from "@wellkin/client";
 import { ButtonLink, PageLoad, type PageQuery, toast, useText } from "@wellkin/core/web";
 import { Equal, Plus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { type Measure, namedMembers } from "./display.ts";
+import { type Measurement, namedMembers } from "./display.ts";
 import {
-  MeasureSetEmpty,
-  MeasureSetList,
-  MeasureSetPanel,
-  MeasureSetRow,
-} from "./measure-set-panel.tsx";
-import { measuresQuery } from "./measures-query.ts";
+  MeasurementSetEmpty,
+  MeasurementSetList,
+  MeasurementSetPanel,
+  MeasurementSetRow,
+} from "./measurement-set-panel.tsx";
+import { measurementsQuery } from "./measurements-query.ts";
 import {
   editTrackingGroupPath,
   NEW_TRACKING_GROUP_PATH,
-  trackingGroupMeasuresPath,
+  trackingGroupMeasurementsPath,
 } from "./paths.ts";
 import {
   type TrackingGroup,
@@ -24,32 +24,32 @@ import {
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 /**
- * The user's tracking groups, what they review together: view one's measures, create one, or edit,
+ * The user's tracking groups, what they review together: view one's measurements, create one, or edit,
  * reorder and delete one from its ⋯ menu. Tracking groups organise review only; they never ask for readings.
  */
 export function TrackingGroupsSection() {
   const say = useBiometricsText();
   const client = useClient();
   const page = useQueries({
-    queries: [trackingGroupsQuery(client), measuresQuery(client)],
-    combine: ([groups, measures]): PageQuery<{
+    queries: [trackingGroupsQuery(client), measurementsQuery(client)],
+    combine: ([groups, measurements]): PageQuery<{
       groups: TrackingGroup[];
-      measures: Measure[];
+      measurements: Measurement[];
     }> => {
-      const refetch = () => Promise.all([groups.refetch(), measures.refetch()]);
-      if (groups.isSuccess && measures.isSuccess) {
+      const refetch = () => Promise.all([groups.refetch(), measurements.refetch()]);
+      if (groups.isSuccess && measurements.isSuccess) {
         return {
           status: "success",
-          data: { groups: groups.data.items, measures: measures.data.items },
+          data: { groups: groups.data.items, measurements: measurements.data.items },
           refetch,
         };
       }
-      return { status: groups.isError || measures.isError ? "error" : "pending", refetch };
+      return { status: groups.isError || measurements.isError ? "error" : "pending", refetch };
     },
   });
 
   return (
-    <MeasureSetPanel
+    <MeasurementSetPanel
       tone="review"
       icon={<Equal className="size-5" />}
       title={say({ key: "modules.biometrics.trackingGroups.title" })}
@@ -63,21 +63,27 @@ export function TrackingGroupsSection() {
       intro={say({ key: "modules.biometrics.trackingGroups.intro" })}
     >
       <PageLoad query={page}>
-        {({ groups, measures }) =>
+        {({ groups, measurements }) =>
           groups.length === 0 ? (
-            <MeasureSetEmpty>
+            <MeasurementSetEmpty>
               {say({ key: "modules.biometrics.trackingGroups.empty" })}
-            </MeasureSetEmpty>
+            </MeasurementSetEmpty>
           ) : (
-            <TrackingGroupList groups={groups} measures={measures} />
+            <TrackingGroupList groups={groups} measurements={measurements} />
           )
         }
       </PageLoad>
-    </MeasureSetPanel>
+    </MeasurementSetPanel>
   );
 }
 
-function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; measures: Measure[] }) {
+function TrackingGroupList({
+  groups,
+  measurements,
+}: {
+  groups: TrackingGroup[];
+  measurements: Measurement[];
+}) {
   const text = useText();
   const navigate = useNavigate();
   const say = useBiometricsText();
@@ -95,19 +101,19 @@ function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; meas
   };
 
   return (
-    <MeasureSetList>
+    <MeasurementSetList>
       {groups.map((group, index) => {
         const { name } = group;
         return (
-          <MeasureSetRow
+          <MeasurementSetRow
             key={group.id}
             kind="trackingGroup"
             name={name}
             description={group.description}
-            members={namedMembers(group.members, measures, text)}
+            members={namedMembers(group.members, measurements, text)}
             renderPrimaryAction={(nameId) => (
               <ButtonLink
-                to={trackingGroupMeasuresPath(group.id)}
+                to={trackingGroupMeasurementsPath(group.id)}
                 variant="secondary"
                 aria-describedby={nameId}
               >
@@ -120,6 +126,6 @@ function TrackingGroupList({ groups, measures }: { groups: TrackingGroup[]; meas
           />
         );
       })}
-    </MeasureSetList>
+    </MeasurementSetList>
   );
 }

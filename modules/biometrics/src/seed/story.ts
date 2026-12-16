@@ -1,5 +1,5 @@
 import { instantAt, plainDateIn, type Quantity, seededRandom, seededUuidV7 } from "@wellkin/core";
-import type { MeasureId } from "../catalogue.ts";
+import type { MeasurementId } from "../catalogue.ts";
 import type { SeedReading } from "./seed-reading.ts";
 
 /** What a reading story is told relative to: the same context always tells the same story. */
@@ -42,7 +42,7 @@ export function tellStory({ anchor, timeZone, seed }: StoryContext) {
      * story's last day is cut off at the anchor, so any anchor yields readings up to it.
      */
     log(
-      measure: MeasureId,
+      measurement: MeasurementId,
       entered: Quantity,
       takenAt: Date,
       note: string | null = null,
@@ -50,7 +50,7 @@ export function tellStory({ anchor, timeZone, seed }: StoryContext) {
       if (takenAt.getTime() > anchor.getTime()) return undefined;
       const reading: SeedReading = {
         id: idAt(takenAt),
-        measure,
+        measurement,
         entered,
         takenAt,
         note,

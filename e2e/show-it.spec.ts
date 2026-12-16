@@ -24,7 +24,7 @@ test("Show it shows the remove-reading dialog, and confirming it removes nothing
 }) => {
   await page.goto("/");
   await switchTo(page, "Alex Admin");
-  await page.goto("/biometrics/measures/waist");
+  await page.goto("/biometrics/measurements/waist");
   const readings = page.getByRole("region", { name: "Waist" }).getByRole("region", {
     name: "Readings",
   });

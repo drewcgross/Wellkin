@@ -4,7 +4,7 @@ import { useId } from "react";
 import { Link } from "react-router";
 import { useBiometricsText } from "./biometrics-text.ts";
 import { type CheckIn, checkInDescription, checkInName } from "./check-ins-query.ts";
-import { type Measure, measureName } from "./display.ts";
+import { type Measurement, measurementName } from "./display.ts";
 import { CHECK_INS_PATH, NEW_CHECK_IN_PATH } from "./paths.ts";
 import { useSheetLinks } from "./sheet-request.ts";
 
@@ -42,15 +42,15 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
 }
 
 /**
- * A pill for each of the user's check-ins, in their order: its name over its measures, the whole
+ * A pill for each of the user's check-ins, in their order: its name over its measurements, the whole
  * pill starting it. The check-ins themselves are managed on their own tab.
  */
 export function CheckInPills({
   checkIns,
-  measures,
+  measurements,
 }: {
   checkIns: readonly CheckIn[];
-  measures: readonly Measure[];
+  measurements: readonly Measurement[];
 }) {
   const say = useBiometricsText();
   const titleId = useId();
@@ -77,7 +77,7 @@ export function CheckInPills({
       ) : (
         <ul className="grid gap-3 @xl:grid-cols-3">
           {checkIns.map((checkIn) => (
-            <CheckInPill key={checkIn.id} checkIn={checkIn} measures={measures} />
+            <CheckInPill key={checkIn.id} checkIn={checkIn} measurements={measurements} />
           ))}
         </ul>
       )}
@@ -89,15 +89,21 @@ export function CheckInPills({
  * A check-in's pill: its name, then its description, or its measurements when it has none; the whole
  * pill starts it, so its accessible name is all it shows.
  */
-function CheckInPill({ checkIn, measures }: { checkIn: CheckIn; measures: readonly Measure[] }) {
+function CheckInPill({
+  checkIn,
+  measurements,
+}: {
+  checkIn: CheckIn;
+  measurements: readonly Measurement[];
+}) {
   const text = useText();
   const say = useBiometricsText();
   const start = useSheetLinks()({ mode: "checkIn", checkIn: checkIn.id });
   const name = checkInName(checkIn, text);
   const description = checkInDescription(checkIn, text);
   const members = checkIn.members.flatMap((id) => {
-    const measure = measures.find((known) => known.id === id);
-    return measure ? [text(measureName(measure))] : [];
+    const measurement = measurements.find((known) => known.id === id);
+    return measurement ? [text(measurementName(measurement))] : [];
   });
   return (
     <li>

@@ -8,18 +8,18 @@ import {
   type Violation,
 } from "./rules.ts";
 
-// How a recording's new readings are checked against their measures' current definitions.
+// How a recording's new readings are checked against their measurements' current definitions.
 
 export interface ReadingInput {
   id: string;
-  measure: string;
+  measurement: string;
   value: Quantity;
 }
 
 /** A new reading's row, as checked: its value in the definition's canonical unit. */
 export interface CheckedReading {
   id: string;
-  measureId: string;
+  measurementId: string;
   definitionId: string;
   value: number;
   enteredValue: number;
@@ -27,16 +27,16 @@ export interface CheckedReading {
 }
 
 interface CheckContext {
-  /** What each measure's values are checked against, by measure id. */
+  /** What each measurement's values are checked against, by measurement id. */
   byId: ReadonlyMap<string, ValueLimits>;
-  /** Each measure's current definition, by measure id. */
+  /** Each measurement's current definition, by measurement id. */
   definitions: ReadonlyMap<string, DefinitionRow>;
   recording: RecordingCandidate;
   now: Date;
 }
 
 /**
- * The rows `readings` are stored as, each under its measure's current definition. Fails with
+ * The rows `readings` are stored as, each under its measurement's current definition. Fails with
  * invalid_input for a unit outside a definition's dimension (or not its scale's), then with
  * rule_violation naming every field (the recording's and each reading's) that breaks a rule.
  */
@@ -45,15 +45,17 @@ export function checkReadings(
   { byId, definitions, recording, now }: CheckContext,
 ): CheckedReading[] {
   const located = readings.map((input, index) => {
-    const measureRule = byId.get(input.measure);
-    const definition = definitions.get(input.measure);
-    if (!measureRule || !definition) {
-      throw new Error(`Measure ${input.measure} passed validation but has no current definition`);
+    const measurementRule = byId.get(input.measurement);
+    const definition = definitions.get(input.measurement);
+    if (!measurementRule || !definition) {
+      throw new Error(
+        `Measurement ${input.measurement} passed validation but has no current definition`,
+      );
     }
     return {
       input,
       definition,
-      rule: definitionRule(definition, measureRule),
+      rule: definitionRule(definition, measurementRule),
       stored: storedValue(definition, input.value, ["readings", index, "value"]),
     };
   });
@@ -69,7 +71,7 @@ export function checkReadings(
   const checked = valued.map(({ input, definition, rule, value }) => ({
     row: {
       id: input.id,
-      measureId: input.measure,
+      measurementId: input.measurement,
       definitionId: definition.id,
       value,
       enteredValue: input.value.value,

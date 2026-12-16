@@ -1,11 +1,11 @@
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import { CHECK_IN, checkInId, expectedCheckInVersion, storeProvided } from "./check-in.ts";
-import { deleteSet } from "./measure-set.ts";
+import { deleteSet } from "./measurement-set.ts";
 
 /** `modules.biometrics.deleteCheckIn`, over the catalogue as configured for this deployment. */
-export function deleteCheckIn(measures: readonly ConfiguredMeasure[]) {
+export function deleteCheckIn(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.deleteCheckIn",
     kind: "command",
@@ -17,7 +17,7 @@ export function deleteCheckIn(measures: readonly ConfiguredMeasure[]) {
       version: z.number().int().meta({ description: "The deleted check-in's final version." }),
     }),
     async handler(ctx, { id, expectedVersion }) {
-      await storeProvided(ctx, measures);
+      await storeProvided(ctx, measurements);
       return deleteSet(ctx, CHECK_IN, id, expectedVersion);
     },
   });

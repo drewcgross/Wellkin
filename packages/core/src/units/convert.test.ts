@@ -76,7 +76,7 @@ describe("convertQuantity", () => {
     ["count", "count"],
     ["kg-per-m2", "body-mass-index"],
     ["ratio", "ratio"],
-  ] as const)("knows %s measures %s", (unit, dimension) => {
+  ] as const)("knows %s measurements %s", (unit, dimension) => {
     expect(dimensionOf(unit)).toBe(dimension);
     expect(convertQuantity({ value: 61.5, unit }, unit).value).toBe(61.5);
   });

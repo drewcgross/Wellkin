@@ -11,17 +11,17 @@ import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { type AnyCatalogueQuantity, type CatalogueScale, isScale } from "../catalogue.ts";
 import type { ValueLimits } from "./rules.ts";
-import { measureDefinition, ValueType } from "./schema.ts";
+import { measurementDefinition, ValueType } from "./schema.ts";
 
-export type DefinitionRow = typeof measureDefinition.$inferSelect;
+export type DefinitionRow = typeof measurementDefinition.$inferSelect;
 
-/** What a standard measure's stored definition is made from: its canonical unit or its scale. */
+/** What a standard measurement's stored definition is made from: its canonical unit or its scale. */
 export type CatalogueAssessment =
   | Pick<AnyCatalogueQuantity, "id" | "canonicalUnit">
   | Pick<CatalogueScale<string>, "id" | "scale">;
 
 /**
- * The value type fields of a standard measure's one definition. A standard scale's end labels are
+ * The value type fields of a standard measurement's one definition. A standard scale's end labels are
  * translated text, so they stay in the catalogue, not the definition.
  */
 export function catalogueDefinition(entry: CatalogueAssessment) {
@@ -53,20 +53,23 @@ export function unitOf(definition: DefinitionRow): ValueUnit {
       if (definition.scaleMin === null || definition.scaleMax === null) break;
       return scaleUnit({ min: definition.scaleMin, max: definition.scaleMax });
   }
-  throw new Error(`Measure definition ${definition.id} breaks its value type check`);
+  throw new Error(`Measurement definition ${definition.id} breaks its value type check`);
 }
 
 /**
  * The rule a value stored under `definition` keeps: a scale's own bounds, whole numbers, so a
- * reading is always checked against the scale it was assessed on; a quantity's measure's limits,
- * `measureRule`.
+ * reading is always checked against the scale it was assessed on; a quantity's measurement's limits,
+ * `measurementRule`.
  */
-export function definitionRule(definition: DefinitionRow, measureRule: ValueLimits): ValueLimits {
+export function definitionRule(
+  definition: DefinitionRow,
+  measurementRule: ValueLimits,
+): ValueLimits {
   if (definition.valueType === ValueType.Scale && definition.scaleMin !== null) {
     if (definition.scaleMax === null) throw new Error(`Definition ${definition.id} has no maximum`);
     return { limits: { min: definition.scaleMin, max: definition.scaleMax }, whole: true };
   }
-  return measureRule;
+  return measurementRule;
 }
 
 /**
@@ -85,21 +88,21 @@ export function storedValue(
   return { issue: { code: "custom", path: [...path, "unit"], message } };
 }
 
-/** Each of `measureIds`' current definition, by measure id. */
+/** Each of `measurementIds`' current definition, by measurement id. */
 export async function currentDefinitions(
   ctx: CapabilityContext,
-  measureIds: readonly string[],
+  measurementIds: readonly string[],
 ): Promise<Map<string, DefinitionRow>> {
-  if (measureIds.length === 0) return new Map();
+  if (measurementIds.length === 0) return new Map();
   const rows = await ctx.db
     .select()
-    .from(measureDefinition)
+    .from(measurementDefinition)
     .where(
       and(
-        inArray(measureDefinition.measureId, [...measureIds]),
-        eq(measureDefinition.current, true),
-        isNull(measureDefinition.deletedAt),
+        inArray(measurementDefinition.measurementId, [...measurementIds]),
+        eq(measurementDefinition.current, true),
+        isNull(measurementDefinition.deletedAt),
       ),
     );
-  return new Map(rows.map((row) => [row.measureId, row]));
+  return new Map(rows.map((row) => [row.measurementId, row]));
 }

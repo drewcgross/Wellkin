@@ -85,7 +85,7 @@ describe("modules.biometrics.editTrackingGroup", () => {
     expect(await groupsOf(user.id)).toMatchObject({ items: [{ name: "Shape" }] });
   });
 
-  test("a member must be a measure the user can see", async () => {
+  test("a member must be a measurement the user can see", async () => {
     const user = await ctx.createUser();
     const { id } = await createGroup(user.id, "Body", ["weight"]);
 
@@ -99,7 +99,7 @@ describe("modules.biometrics.editTrackingGroup", () => {
       ok: false,
       error: {
         code: "rule_violation",
-        details: { violations: [{ field: "members.0", rule: "unknown_measure" }] },
+        details: { violations: [{ field: "members.0", rule: "unknown_measurement" }] },
       },
     });
   });

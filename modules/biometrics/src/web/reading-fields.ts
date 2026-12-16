@@ -7,7 +7,7 @@ import {
   valueViolation,
 } from "@wellkin/core";
 import type { FieldErrorMessages, FieldErrors } from "@wellkin/core/web";
-import { type Measure, scaleOf } from "./display.ts";
+import { type Measurement, scaleOf } from "./display.ts";
 import type { BiometricsText } from "./biometrics-text.ts";
 
 // What the recording sheet and the inline edit share about a reading's fields: the client-side
@@ -19,27 +19,27 @@ type Display = QuantityDisplay;
  * "Enter a value from 20 kg to 400 kg.", in the user's unit; on a scale or a count, "Enter a whole
  * number from 0 to 10."
  */
-export function limitsText(measure: Measure, display: Display): BiometricsText {
+export function limitsText(measurement: Measurement, display: Display): BiometricsText {
   const values = display.bounds
     ? { min: String(display.bounds.min), max: String(display.bounds.max) }
-    : { min: display.format(measure.limits.min), max: display.format(measure.limits.max) };
+    : { min: display.format(measurement.limits.min), max: display.format(measurement.limits.max) };
   return isWholeUnit(display.unit)
     ? { key: "modules.biometrics.fields.outsideScale", values }
     : { key: "modules.biometrics.fields.outsideLimits", values };
 }
 
 /** The inline copy for each rule the server reports on a reading's value. */
-export function valueRuleMessages(measure: Measure, display: Display) {
-  const text = limitsText(measure, display);
+export function valueRuleMessages(measurement: Measurement, display: Display) {
+  const text = limitsText(measurement, display);
   return { outside_limits: text, not_whole_number: text };
 }
 
 /**
- * How a measure's value field reads: a quantity's decimal in the user's unit; a scale's whole
+ * How a measurement's value field reads: a quantity's decimal in the user's unit; a scale's whole
  * number with its ends' meanings as the hint, "0 = None, 10 = Very high".
  */
-export function valueInput(measure: Measure, display: Display, text: RenderText) {
-  const scale = scaleOf(measure);
+export function valueInput(measurement: Measurement, display: Display, text: RenderText) {
+  const scale = scaleOf(measurement);
   if (!scale) return { unit: display.symbol, inputMode: "decimal" as const };
   const label = (end: TextDescriptor | null) => (end === null ? "" : text(end));
   const hint: BiometricsText = {
@@ -55,10 +55,13 @@ export function valueInput(measure: Measure, display: Display, text: RenderText)
 }
 
 /** The inline copy for each rule the server reports on a reading's fields. */
-export function readingRuleMessages(measure: Measure, display: Display): FieldErrorMessages {
+export function readingRuleMessages(
+  measurement: Measurement,
+  display: Display,
+): FieldErrorMessages {
   return {
-    value: valueRuleMessages(measure, display),
-    "readings.0.value": valueRuleMessages(measure, display),
+    value: valueRuleMessages(measurement, display),
+    "readings.0.value": valueRuleMessages(measurement, display),
     takenAt: {
       in_future: { key: "modules.biometrics.fields.inFuture" } satisfies BiometricsText,
     },
@@ -69,17 +72,17 @@ export function readingRuleMessages(measure: Measure, display: Display): FieldEr
 /** The number typed in the user's unit, or why it cannot be sent. */
 export function checkValue(
   typed: string,
-  measure: Measure,
+  measurement: Measurement,
   display: Display,
 ): { value: number } | { error: BiometricsText } {
   const value = typed.trim() === "" ? Number.NaN : Number(typed.trim());
   if (!Number.isFinite(value)) return { error: { key: "modules.biometrics.fields.enterNumber" } };
   const limits = {
-    min: display.convert(measure.limits.min),
-    max: display.convert(measure.limits.max),
+    min: display.convert(measurement.limits.min),
+    max: display.convert(measurement.limits.max),
   };
   if (valueViolation(value, limits, isWholeUnit(display.unit))) {
-    return { error: limitsText(measure, display) };
+    return { error: limitsText(measurement, display) };
   }
   return { value };
 }

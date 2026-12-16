@@ -6,11 +6,11 @@ import {
   type MetricValuesOutput,
 } from "@wellkin/core/server";
 import { and, asc, eq, gte, inArray, isNull, lt, lte, sql } from "drizzle-orm";
-import type { MeasureId } from "../catalogue.ts";
-import { type AnyDerivedMeasure, derivedSeries, type InputReading } from "../derived.ts";
-import { measureDefinition, reading, recording } from "./schema.ts";
+import type { MeasurementId } from "../catalogue.ts";
+import { type AnyDerivedMeasurement, derivedSeries, type InputReading } from "../derived.ts";
+import { measurementDefinition, reading, recording } from "./schema.ts";
 
-// Reads a derived measure's inputs: the user's live readings under each input's current
+// Reads a derived measurement's inputs: the user's live readings under each input's current
 // definition, by when their recordings were collected.
 
 interface Window {
@@ -23,12 +23,12 @@ interface Window {
 }
 
 /**
- * Each of `measureIds`' readings in `window`, the oldest or newest `limit` of each, by measure id
+ * Each of `measurementIds`' readings in `window`, the oldest or newest `limit` of each, by measurement id
  * (in that order: newest first when `newest`). One set-based query for every input.
  */
 export async function inputReadings(
   ctx: CapabilityContext<"user">,
-  measureIds: readonly MeasureId[],
+  measurementIds: readonly MeasurementId[],
   { from, to, until }: Window,
   { newest, limit }: { newest: boolean; limit: number },
 ): Promise<Map<string, InputReading[]>> {
@@ -38,23 +38,26 @@ export async function inputReadings(
   const ranked = ctx.db
     .select({
       id: reading.id,
-      measureId: reading.measureId,
+      measurementId: reading.measurementId,
       takenAt: recording.takenAt,
       value: reading.value,
-      rank: sql<number>`row_number() OVER (PARTITION BY ${reading.measureId} ORDER BY ${order})`.as(
+      rank: sql<number>`row_number() OVER (PARTITION BY ${reading.measurementId} ORDER BY ${order})`.as(
         "rank",
       ),
     })
     .from(reading)
     .innerJoin(recording, eq(recording.id, reading.recordingId))
     .innerJoin(
-      measureDefinition,
-      and(eq(measureDefinition.id, reading.definitionId), eq(measureDefinition.current, true)),
+      measurementDefinition,
+      and(
+        eq(measurementDefinition.id, reading.definitionId),
+        eq(measurementDefinition.current, true),
+      ),
     )
     .where(
       and(
         eq(reading.userId, ctx.userId),
-        inArray(reading.measureId, [...measureIds]),
+        inArray(reading.measurementId, [...measurementIds]),
         isNull(reading.deletedAt),
         from === undefined ? undefined : gte(recording.takenAt, from),
         to === undefined ? undefined : lt(recording.takenAt, to),
@@ -65,15 +68,15 @@ export async function inputReadings(
   const rows = await ctx.db
     .select({
       id: ranked.id,
-      measureId: ranked.measureId,
+      measurementId: ranked.measurementId,
       takenAt: ranked.takenAt,
       value: ranked.value,
     })
     .from(ranked)
     .where(lte(ranked.rank, limit))
-    .orderBy(asc(ranked.measureId), asc(ranked.rank));
-  const byInput = new Map<string, InputReading[]>(measureIds.map((id) => [id, []]));
-  for (const { measureId, ...input } of rows) byInput.get(measureId)?.push(input);
+    .orderBy(asc(ranked.measurementId), asc(ranked.rank));
+  const byInput = new Map<string, InputReading[]>(measurementIds.map((id) => [id, []]));
+  for (const { measurementId, ...input } of rows) byInput.get(measurementId)?.push(input);
   return byInput;
 }
 
@@ -83,21 +86,21 @@ export async function inputReadings(
  */
 export function latestInputs(
   ctx: CapabilityContext<"user">,
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   until: Date | undefined,
 ): Promise<Map<string, InputReading[]>> {
-  return inputReadings(ctx, measure.inputs, { until }, { newest: true, limit: 1 });
+  return inputReadings(ctx, measurement.inputs, { until }, { newest: true, limit: 1 });
 }
 
 /**
- * A derived measure's metric values in core's shape. Its points are at input readings' times, so
+ * A derived measurement's metric values in core's shape. Its points are at input readings' times, so
  * only readings in the window make points, while each input's latest reading before it still
  * counts as an input. With `last`, each input's newest `last` readings hold every input of the
  * newest `last` points. A window with more than the cap of one input's readings fails.
  */
 export async function derivedMetricValues(
   ctx: CapabilityContext<"user">,
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   { from, to, last }: Omit<MetricValuesInput, "metricId">,
 ): Promise<MetricValuesOutput> {
   const window = {
@@ -106,34 +109,44 @@ export async function derivedMetricValues(
   };
   const byInput =
     last === undefined
-      ? await windowInputs(ctx, measure, window)
-      : await inputReadings(ctx, measure.inputs, { to: window.to }, { newest: true, limit: last });
-  const points = derivedSeries(measure, byInput).filter(
+      ? await windowInputs(ctx, measurement, window)
+      : await inputReadings(
+          ctx,
+          measurement.inputs,
+          { to: window.to },
+          { newest: true, limit: last },
+        );
+  const points = derivedSeries(measurement, byInput).filter(
     ({ takenAt }) => window.from === undefined || takenAt.getTime() >= window.from.getTime(),
   );
   assertWithinMetricCap(points.length);
   return (last === undefined ? points : points.slice(-last)).map(({ takenAt, value }) => ({
     takenAt: takenAt.toISOString(),
-    value: { value, unit: measure.canonicalUnit },
+    value: { value, unit: measurement.canonicalUnit },
   }));
 }
 
 /** Each input's readings in `window`, after its latest reading before the window. */
 async function windowInputs(
   ctx: CapabilityContext<"user">,
-  measure: AnyDerivedMeasure,
+  measurement: AnyDerivedMeasurement,
   window: { from: Date | undefined; to: Date | undefined },
 ): Promise<Map<string, InputReading[]>> {
   const before =
     window.from === undefined
       ? new Map<string, InputReading[]>()
-      : await inputReadings(ctx, measure.inputs, { to: window.from }, { newest: true, limit: 1 });
-  const within = await inputReadings(ctx, measure.inputs, window, {
+      : await inputReadings(
+          ctx,
+          measurement.inputs,
+          { to: window.from },
+          { newest: true, limit: 1 },
+        );
+  const within = await inputReadings(ctx, measurement.inputs, window, {
     newest: false,
     limit: METRIC_VALUES_CAP + 1,
   });
   return new Map(
-    measure.inputs.map((input) => {
+    measurement.inputs.map((input) => {
       const inWindow = within.get(input) ?? [];
       // One input's readings over the cap is a window too wide to answer.
       if (inWindow.length > METRIC_VALUES_CAP) assertWithinMetricCap(inWindow.length);

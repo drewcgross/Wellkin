@@ -176,7 +176,7 @@ export const Empty = meta.story({
   beforeEach: ({ msw }) => msw.use(...api(metric, [])),
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("No active goals. Set one on any measure to follow it here."),
+      await canvas.findByText("No active goals. Set one on any measurement to follow it here."),
     ).toBeVisible();
     await expect(canvas.queryAllByRole("link")).toHaveLength(0);
   },

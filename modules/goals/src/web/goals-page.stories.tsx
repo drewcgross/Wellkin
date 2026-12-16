@@ -241,7 +241,7 @@ export const NoActiveGoals = meta.story({
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("link", { name: "Active (0)" })).toBeVisible();
     await expect(
-      canvas.getByText("No active goals. Set one on any measure to follow it here."),
+      canvas.getByText("No active goals. Set one on any measurement to follow it here."),
     ).toBeVisible();
   },
 });
@@ -265,7 +265,7 @@ export const PastTab = meta.story({
 const cellsOf = (row: HTMLElement | undefined) =>
   [...(row?.querySelectorAll("th, td") ?? [])].map((cell) => cell.textContent);
 
-// Past goals as a table: measure, target, period and outcome, met or not, as facts.
+// Past goals as a table: measurement, target, period and outcome, met or not, as facts.
 export const PastGoalsTable = meta.story({
   args: { path: "/goals?tab=past" },
   beforeEach: ({ msw }) => {
@@ -275,7 +275,7 @@ export const PastGoalsTable = meta.story({
     const table = await canvas.findByRole("table", { name: "Past goals" });
     const headers = within(table).getAllByRole("columnheader");
     await expect(headers.map((header) => header.textContent)).toEqual([
-      "Measure",
+      "Measurement",
       "Target",
       "Period",
       "Outcome",

@@ -1,4 +1,4 @@
-import { type BiometricsConfig, configuredMeasures } from "../catalogue.ts";
+import { type BiometricsConfig, configuredMeasurements } from "../catalogue.ts";
 import { catalogueDefinition } from "../server/definitions.ts";
 import { readingFrom, type ReadingOutput } from "../server/reading.ts";
 import { type SeedReading, type SeedVersions, versionsOf } from "./seed-reading.ts";
@@ -11,10 +11,10 @@ export function versionedReadings(
   now: Date,
   config: BiometricsConfig,
 ) {
-  const byId = new Map(configuredMeasures(config).map((entry) => [entry.id, entry]));
+  const byId = new Map(configuredMeasurements(config).map((entry) => [entry.id, entry]));
   return readings.map((seeded) => {
-    const entry = byId.get(seeded.measure);
-    if (!entry) throw new Error(`Seed reading ${seeded.id} has unknown measure`);
+    const entry = byId.get(seeded.measurement);
+    if (!entry) throw new Error(`Seed reading ${seeded.id} has unknown measurement`);
     return { seeded, entry, versions: versionsOf(seeded, entry, now) };
   });
 }
@@ -37,7 +37,7 @@ export function readingRowOf(
     id: seeded.id,
     userId,
     recordingId: seeded.id,
-    measureId: seeded.measure,
+    measurementId: seeded.measurement,
     definitionId,
     ...fields,
     ...rest,
@@ -46,13 +46,13 @@ export function readingRowOf(
 }
 
 /**
- * A stand-in id for a standard measure's definition, for fixtures with no database: a real
+ * A stand-in id for a standard measurement's definition, for fixtures with no database: a real
  * definition's id is made when the deployment migrates.
  */
-export function fixtureDefinitionId(measure: string): string {
+export function fixtureDefinitionId(measurement: string): string {
   let hex = 7;
-  for (let index = 0; index < measure.length; index += 1) {
-    hex = (hex * 31 + measure.charCodeAt(index)) % 2 ** 48;
+  for (let index = 0; index < measurement.length; index += 1) {
+    hex = (hex * 31 + measurement.charCodeAt(index)) % 2 ** 48;
   }
   return `00000000-0000-7000-8000-${hex.toString(16).padStart(12, "0")}`;
 }
@@ -71,14 +71,14 @@ export function seedReadingOutputs(
       const latest = versions.reading.at(-1);
       const of = versions.recording.at(-1);
       if (!latest || !of || latest.deletedAt !== null) return [];
-      const definitionId = fixtureDefinitionId(seeded.measure);
+      const definitionId = fixtureDefinitionId(seeded.measurement);
       return [
         readingFrom({
           reading: readingRowOf("", seeded, definitionId, latest),
           recording: { id: seeded.id, version: of.version, ...of.fields },
           definition: {
             id: definitionId,
-            measureId: seeded.measure,
+            measurementId: seeded.measurement,
             ...catalogueDefinition(entry),
             lowLabel: null,
             highLabel: null,

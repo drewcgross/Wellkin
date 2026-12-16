@@ -12,14 +12,14 @@ import { expect, userEvent } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
+import { measurementList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
 import { BiometricsCard } from "./biometrics-card.tsx";
 
 const API = "/api/capabilities";
-const LIST_MEASURES = `${API}/modules/biometrics/listMeasures`;
+const LIST_MEASUREMENTS = `${API}/modules/biometrics/listMeasurements`;
 const PREFS_GET = `${API}/core/prefs/get`;
 
-const listBody = z.object({ measure: z.string() });
+const listBody = z.object({ measurement: z.string() });
 const metricBody = z.object({ metricId: z.string(), from: z.string().optional() });
 
 const metric = { unitSystem: "metric", timeZone: "UTC", version: 1 } as const;
@@ -50,12 +50,12 @@ const failure = (code: string, status: number) =>
 
 function api(prefs: typeof metric | typeof imperial, stored: Reading[]): HttpHandler[] {
   return [
-    http.post(LIST_MEASURES, () => ok(measureList())),
+    http.post(LIST_MEASUREMENTS, () => ok(measurementList())),
     http.post(PREFS_GET, () => ok(prefs)),
     http.post(`${API}/modules/biometrics/listReadings`, async ({ request }) => {
-      const { measure } = listBody.parse(await request.json());
+      const { measurement } = listBody.parse(await request.json());
       const newest = stored
-        .filter((reading) => reading.measure === measure)
+        .filter((reading) => reading.measurement === measurement)
         .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt));
       return ok(readingPage(...newest.slice(0, 1)));
     }),
@@ -63,7 +63,7 @@ function api(prefs: typeof metric | typeof imperial, stored: Reading[]): HttpHan
       const { metricId, from } = metricBody.parse(await request.json());
       const inWindow = stored.filter(
         (reading) =>
-          `modules.biometrics.${reading.measure}` === metricId &&
+          `modules.biometrics.${reading.measurement}` === metricId &&
           (from === undefined || reading.takenAt >= from),
       );
       return ok(metricPointsOf(...inWindow));
@@ -81,15 +81,15 @@ function FramedCard() {
   );
 }
 
-function MeasurePage() {
-  return <p>Measure page</p>;
+function MeasurementPage() {
+  return <p>Measurement page</p>;
 }
 
 function Home() {
   const router = createMemoryRouter(
     [
       { path: "/", Component: FramedCard },
-      { path: "/biometrics/measures/:measure", Component: MeasurePage },
+      { path: "/biometrics/measurements/:measurement", Component: MeasurementPage },
     ],
     { initialEntries: ["/"] },
   );
@@ -113,7 +113,7 @@ const meta = preview.meta({ title: "Biometrics/Dashboard card", component: Home 
 const rowsIn = async (canvas: { findAllByRole: (role: "link") => Promise<HTMLElement[]> }) =>
   canvas.findAllByRole("link");
 
-// One row per measure: its latest value and date, and the 90-day sparkline.
+// One row per measurement: its latest value and date, and the 90-day sparkline.
 export const Default = meta.story({
   beforeEach: ({ msw }) => msw.use(...api(metric, readings)),
   play: async ({ canvas, canvasElement }) => {
@@ -122,7 +122,7 @@ export const Default = meta.story({
       // This year's date drops the year; last year's keeps it.
       "Weight81.6 kg · Feb 27",
     );
-    await expect(weight).toHaveAttribute("href", "/biometrics/measures/weight");
+    await expect(weight).toHaveAttribute("href", "/biometrics/measurements/weight");
     await expect(
       weight?.querySelector("svg polyline")?.getAttribute("points")?.split(" "),
     ).toHaveLength(4);
@@ -138,14 +138,14 @@ export const Default = meta.story({
   },
 });
 
-// A row opens the measure's page.
-export const RowOpensMeasure = meta.story({
+// A row opens the measurement's page.
+export const RowOpensMeasurement = meta.story({
   beforeEach: ({ msw }) => msw.use(...api(metric, readings)),
   play: async ({ canvas }) => {
     const [weight] = await rowsIn(canvas);
     if (!weight) throw new Error("no rows");
     await userEvent.click(weight);
-    await expect(await canvas.findByText("Measure page")).toBeVisible();
+    await expect(await canvas.findByText("Measurement page")).toBeVisible();
   },
 });
 
@@ -159,7 +159,7 @@ export const Imperial = meta.story({
   },
 });
 
-// First run: every measure is listed, none logged yet.
+// First run: every measurement is listed, none logged yet.
 export const NeverLogged = meta.story({
   beforeEach: ({ msw }) => msw.use(...api(metric, [])),
   play: async ({ canvas }) => {
@@ -176,7 +176,7 @@ export const NeverLogged = meta.story({
 export const Unavailable = meta.story({
   beforeEach: ({ msw }) =>
     msw.use(
-      http.post(LIST_MEASURES, () => failure("unavailable", 503)),
+      http.post(LIST_MEASUREMENTS, () => failure("unavailable", 503)),
       http.post(PREFS_GET, () => ok(metric)),
     ),
   play: async ({ canvas }) => {
@@ -194,8 +194,8 @@ export const ErrorThenRetry = meta.story({
   beforeEach: ({ msw }) => {
     let calls = 0;
     msw.use(
-      http.post(LIST_MEASURES, () =>
-        ++calls === 1 ? failure("internal", 500) : ok(measureList()),
+      http.post(LIST_MEASUREMENTS, () =>
+        ++calls === 1 ? failure("internal", 500) : ok(measurementList()),
       ),
       ...api(metric, readings).slice(1),
     );
@@ -211,9 +211,9 @@ export const ErrorThenRetry = meta.story({
 export const Loading = meta.story({
   beforeEach: ({ msw }) =>
     msw.use(
-      http.post(LIST_MEASURES, async () => {
+      http.post(LIST_MEASUREMENTS, async () => {
         await delay(1_000);
-        return ok(measureList());
+        return ok(measurementList());
       }),
       ...api(metric, readings).slice(1),
     ),

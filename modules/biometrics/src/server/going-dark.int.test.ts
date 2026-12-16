@@ -13,7 +13,7 @@ test("unregistering Biometrics keeps its readings: re-registered, they are all s
     {
       id,
       takenAt: "2026-02-28T07:30:00Z",
-      readings: [{ id: ctx.ids.next(), measure: "weight", value: { value: 82.4, unit: "kg" } }],
+      readings: [{ id: ctx.ids.next(), measurement: "weight", value: { value: 82.4, unit: "kg" } }],
     },
     ctx.as.user(user.id),
   );
@@ -23,7 +23,7 @@ test("unregistering Biometrics keeps its readings: re-registered, they are all s
   expect(
     await dark.dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: "weight" },
+      { measurement: "weight" },
       ctx.as.user(user.id),
     ),
   ).toMatchObject({ ok: false, error: { code: "unavailable" } });
@@ -32,7 +32,7 @@ test("unregistering Biometrics keeps its readings: re-registered, they are all s
   expect(
     await back.dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: "weight" },
+      { measurement: "weight" },
       ctx.as.user(user.id),
     ),
   ).toMatchObject({

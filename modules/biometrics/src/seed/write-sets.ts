@@ -1,21 +1,21 @@
 import type { Transaction } from "@wellkin/core/server";
 import { and, count, eq, isNull, max } from "drizzle-orm";
-import { type BiometricsConfig, configuredMeasures, type MeasureId } from "../catalogue.ts";
+import { type BiometricsConfig, configuredMeasurements, type MeasurementId } from "../catalogue.ts";
 import { MAX_CHECK_INS, MAX_TRACKING_GROUPS } from "../limits.ts";
 import { storeProvidedFor } from "../server/check-in.ts";
-import { setDescription, setName } from "../server/measure-set.ts";
+import { setDescription, setName } from "../server/measurement-set.ts";
 import { checkIn, trackingGroup } from "../server/schema.ts";
 
 /**
  * A check-in or tracking group a seed gives a user, as `createCheckIn` or `createTrackingGroup`
- * would store it. Its members are standard measures, which every user can see and record.
+ * would store it. Its members are standard measurements, which every user can see and record.
  */
 export interface SeedSet {
   /** A UUIDv7, as a client makes for the create. */
   id: string;
   name: string;
   description?: string;
-  members: readonly MeasureId[];
+  members: readonly MeasurementId[];
 }
 
 type SetTable = typeof checkIn | typeof trackingGroup;
@@ -84,7 +84,7 @@ export async function writeSeedCheckIns(
   now: Date,
   config: BiometricsConfig = {},
 ): Promise<void> {
-  await storeProvidedFor(tx, configuredMeasures(config), userId, now);
+  await storeProvidedFor(tx, configuredMeasurements(config), userId, now);
   await writeSets(tx, checkIn, {
     userId,
     sets: checkIns,

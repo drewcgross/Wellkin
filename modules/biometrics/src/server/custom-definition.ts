@@ -10,7 +10,7 @@ import {
 } from "../custom-scale.ts";
 import { ValueType } from "./schema.ts";
 
-// How a custom measure's definition is sent to createMeasure and changeMeasureDefinition: the
+// How a custom measurement's definition is sent to createMeasurement and changeMeasurementDefinition: the
 // dimension of a quantity, or a scale's bounds and end labels.
 
 const bound = z.number().int().min(-SCALE_BOUND_LIMIT).max(SCALE_BOUND_LIMIT);
@@ -26,7 +26,7 @@ const endLabel = (end: string) =>
 export const definitionFields = {
   dimension: z.enum(CUSTOM_DIMENSIONS).optional().meta({
     description:
-      "For a quantity: what its values measure; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measures have those. Send this or `scale`.",
+      "For a quantity: what its values measurement; they are entered in any unit of it and stored in its canonical unit. `count` is a unitless number of things. Never `body-mass-index` or `ratio`: only derived measurements have those. Send this or `scale`.",
   }),
   scale: z
     .strictObject({
@@ -65,7 +65,7 @@ export const scaleFieldViolations = (scale: ScaleDraft | undefined) =>
 /** Fails with rule_violation listing `violations`, if there are any. */
 export function assertNoViolations(violations: readonly { field: string; rule: string }[]) {
   if (violations.length > 0) {
-    throw new CapabilityError(ErrorCode.RuleViolation, "The measure breaks a rule", {
+    throw new CapabilityError(ErrorCode.RuleViolation, "The measurement breaks a rule", {
       violations,
     });
   }

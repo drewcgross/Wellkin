@@ -1,7 +1,7 @@
 import { defineCapability } from "@wellkin/core/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import { findOwnRecording, writeNextRecordingVersion } from "./recording.ts";
 import {
   assertVersion,
@@ -13,7 +13,7 @@ import {
 import { reading } from "./schema.ts";
 
 /** `modules.biometrics.deleteReading`, over the catalogue as configured for this deployment. */
-export function deleteReading(measures: readonly ConfiguredMeasure[]) {
+export function deleteReading(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.deleteReading",
     kind: "command",
@@ -28,7 +28,7 @@ export function deleteReading(measures: readonly ConfiguredMeasure[]) {
         .meta({ description: "Whether its recording was deleted with it, as its last reading." }),
     }),
     async handler(ctx, { id, expectedVersion: expected }) {
-      const { reading: row } = await findOwnReading(ctx, id, measures);
+      const { reading: row } = await findOwnReading(ctx, id, measurements);
       assertVersion(row, expected);
       const deleted = await writeNextVersion(ctx, row, { deletedAt: ctx.clock.now() });
       const [remaining] = await ctx.db

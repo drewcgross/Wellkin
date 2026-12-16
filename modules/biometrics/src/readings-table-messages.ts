@@ -1,4 +1,4 @@
-// The measure detail's readings table copy, part of the module's catalogue (`messages.ts`).
+// The measurement detail's readings table copy, part of the module's catalogue (`messages.ts`).
 export const readingsTableMessages = {
   "modules.biometrics.readingsTable.date": "Date",
   "modules.biometrics.readingsTable.value": "Value",

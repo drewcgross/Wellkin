@@ -70,7 +70,7 @@ describe("modules.biometrics.editCheckIn", () => {
     });
   });
 
-  test("lets a measure be in several check-ins", async () => {
+  test("lets a measurement be in several check-ins", async () => {
     const { user, daily, recovery } = await userWithCheckIns();
 
     const result = await ctx.dispatcher.invoke(
@@ -88,7 +88,11 @@ describe("modules.biometrics.editCheckIn", () => {
 
     const result = await ctx.dispatcher.invoke(
       EDIT,
-      { id: daily.id, members: ["weight", "not-a-measure", "waist", "bmi"], expectedVersion: 1 },
+      {
+        id: daily.id,
+        members: ["weight", "not-a-measurement", "waist", "bmi"],
+        expectedVersion: 1,
+      },
       ctx.as.user(user.id),
     );
 
@@ -106,7 +110,7 @@ describe("modules.biometrics.editCheckIn", () => {
     });
   });
 
-  test("rejects a measure named twice and an edit that changes nothing", async () => {
+  test("rejects a measurement named twice and an edit that changes nothing", async () => {
     const { user, daily } = await userWithCheckIns();
 
     const repeated = await ctx.dispatcher.invoke(
@@ -159,7 +163,7 @@ describe("modules.biometrics.editCheckIn", () => {
         id: ctx.ids.next(),
         takenAt: "2026-03-01T07:00:00.000Z",
         note: "Daily",
-        readings: [{ id: readingId, measure: "weight", value: { value: 80, unit: "kg" } }],
+        readings: [{ id: readingId, measurement: "weight", value: { value: 80, unit: "kg" } }],
       },
       ctx.as.user(user.id),
     );

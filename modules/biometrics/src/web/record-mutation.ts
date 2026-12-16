@@ -9,7 +9,7 @@ import {
   useClock,
 } from "@wellkin/core/web";
 import { useState } from "react";
-import type { Measure } from "./display.ts";
+import type { Measurement } from "./display.ts";
 import { invalidateReadings } from "./readings-query.ts";
 import {
   checkDraft,
@@ -23,8 +23,8 @@ type Prefs = Capabilities["core.prefs.get"]["output"];
 export type Recording = Capabilities["modules.biometrics.recordReadings"]["output"];
 
 export interface RecordOptions {
-  /** The recordable measures a draft may hold. */
-  measures: readonly Measure[];
+  /** The recordable measurements a draft may hold. */
+  measurements: readonly Measurement[];
   prefs: Pick<Prefs, "unitSystem" | "timeZone">;
   /** Called once the server confirms, with the recording as stored and as sent (in form order). */
   onRecorded: (recording: Recording, sent: RecordInput) => void;
@@ -36,7 +36,7 @@ export interface RecordOptions {
  * included, so a retry is stored once. The server's field errors come back inline; any other
  * failure raises a toast with Retry.
  */
-export function useRecordReadings({ measures, prefs, onRecorded }: RecordOptions) {
+export function useRecordReadings({ measurements, prefs, onRecorded }: RecordOptions) {
   const client = useClient();
   const clock = useClock();
   const queryClient = useQueryClient();
@@ -57,7 +57,10 @@ export function useRecordReadings({ measures, prefs, onRecorded }: RecordOptions
     onError: (error, input) => {
       const failure = error instanceof FailedResult ? error.failure : null;
       const fieldErrors = failure
-        ? fieldErrorsFromFailure(failure, recordingRuleMessages(input, measures, prefs.unitSystem))
+        ? fieldErrorsFromFailure(
+            failure,
+            recordingRuleMessages(input, measurements, prefs.unitSystem),
+          )
         : {};
       if (Object.keys(fieldErrors).length > 0) {
         // The server refused this recording, so a corrected one is a new recording with new ids.
@@ -75,7 +78,7 @@ export function useRecordReadings({ measures, prefs, onRecorded }: RecordOptions
       record.mutate(pending);
       return;
     }
-    const checked = checkDraft(draft, { measures, ...prefs, now: clock.now() });
+    const checked = checkDraft(draft, { measurements, ...prefs, now: clock.now() });
     if ("errors" in checked) {
       setErrors(checked.errors);
       return;

@@ -13,7 +13,7 @@ const context = { anchor, timeZone: "America/New_York", seed: 2 };
 function seeded(overrides: Partial<SeedReading> = {}): SeedReading {
   return {
     id: "019ca000-0000-7000-8000-000000000001",
-    measure: "weight",
+    measurement: "weight",
     entered: { value: 180, unit: "lb" },
     takenAt: new Date("2026-02-27T12:00:00Z"),
     note: null,
@@ -54,7 +54,7 @@ describe("seedReadingOutputs", () => {
     expect(seedReadingOutputs([edited, deleted], anchor)).toEqual([
       {
         id: edited.id,
-        measure: "weight",
+        measurement: "weight",
         definition: fixtureDefinitionId("weight"),
         recording: { id: edited.id, version: 2 },
         value: { value: 81.6466266, unit: "kg" },
@@ -73,7 +73,7 @@ describe("seedReadingOutputs", () => {
     ).toThrow(/outside_limits/);
     expect(() =>
       seedReadingOutputs([seeded({ entered: { value: 80, unit: "cm" } })], anchor),
-    ).toThrow(/not a unit of its measure/);
+    ).toThrow(/not a unit of its measurement/);
   });
 
   test("refuses a change after the anchor", () => {

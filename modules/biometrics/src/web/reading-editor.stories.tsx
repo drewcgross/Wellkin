@@ -9,7 +9,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
-import { measureList, readingOf } from "../../seed.ts";
+import { measurementList, readingOf } from "../../seed.ts";
 import { ReadingsTable } from "./readings-table.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
@@ -17,11 +17,11 @@ const API = "/api/capabilities/modules/biometrics";
 // Kathmandu (UTC+5:45, no DST): 02:15 UTC is 08:00 there.
 const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
 const weight = (() => {
-  const measure = measureList()
+  const measurement = measurementList()
     .items.filter(isRecorded)
     .find(({ id }) => id === "weight");
-  if (!measure) throw new Error("The catalogue has no weight measure");
-  return measure;
+  if (!measurement) throw new Error("The catalogue has no weight measurement");
+  return measurement;
 })();
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
@@ -33,7 +33,7 @@ function Readings() {
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <ReadingsTable measure={weight} prefs={prefs} />
+          <ReadingsTable measurement={weight} prefs={prefs} />
           <Toaster />
         </TextProvider>
       </ClientProvider>

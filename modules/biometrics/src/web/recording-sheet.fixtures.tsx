@@ -11,7 +11,13 @@ import { z } from "zod";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
-import { measureList, providedCheckIns, readingOf, readingPage, recordingOf } from "../../seed.ts";
+import {
+  measurementList,
+  providedCheckIns,
+  readingOf,
+  readingPage,
+  recordingOf,
+} from "../../seed.ts";
 import { BiometricsLayout } from "./biometrics-layout.tsx";
 
 const API = "/api/capabilities";
@@ -65,14 +71,14 @@ export const toastRegion = () =>
 /** The user's latest weight: Feb 27 in Kathmandu. Never offered as the new value. */
 const lastWeight = readingOf("weight", 81.64, "2026-02-27T08:00:00.000Z");
 
-const listBody = z.object({ measure: z.string() });
+const listBody = z.object({ measurement: z.string() });
 const recordBody = z.object({
   id: z.string(),
   takenAt: z.string(),
   readings: z.array(
     z.object({
       id: z.string(),
-      measure: z.enum(["weight", "body-fat", "waist", "resting-heart-rate"]),
+      measurement: z.enum(["weight", "body-fat", "waist", "resting-heart-rate"]),
       value: z.object({ value: z.number() }),
     }),
   ),
@@ -88,12 +94,14 @@ export function api(answerRecord?: (attempt: number) => Response | undefined) {
   sent.recordReadings = [];
   let attempts = 0;
   return [
-    http.post(`${API}/modules/biometrics/listMeasures`, () => ok(measureList({}, ["weight"]))),
+    http.post(`${API}/modules/biometrics/listMeasurements`, () =>
+      ok(measurementList({}, ["weight"])),
+    ),
     http.post(`${API}/core/prefs/get`, () => ok(metric)),
     http.post(`${API}/modules/biometrics/listCheckIns`, () => ok({ items: [weekly] })),
     http.post(`${API}/modules/biometrics/listReadings`, async ({ request }) => {
-      const { measure } = listBody.parse(await request.json());
-      return ok(measure === "weight" ? readingPage(lastWeight) : readingPage());
+      const { measurement } = listBody.parse(await request.json());
+      return ok(measurement === "weight" ? readingPage(lastWeight) : readingPage());
     }),
     http.post(RECORD_READINGS, async ({ request }) => {
       const json = await request.json();
@@ -102,8 +110,8 @@ export function api(answerRecord?: (attempt: number) => Response | undefined) {
       const answer = answerRecord?.(attempts);
       if (answer) return answer;
       const body = recordBody.parse(json);
-      const readings = body.readings.map(({ id, measure, value }) =>
-        readingOf(measure, value.value, body.takenAt, { id }),
+      const readings = body.readings.map(({ id, measurement, value }) =>
+        readingOf(measurement, value.value, body.takenAt, { id }),
       );
       return ok(recordingOf(readings));
     }),
@@ -117,7 +125,7 @@ export async function sheetNamed(name: string) {
   return sheet;
 }
 
-export async function addMeasure(sheet: HTMLElement, name: string) {
+export async function addMeasurement(sheet: HTMLElement, name: string) {
   await userEvent.selectOptions(
     within(sheet).getByRole("combobox", { name: "Add a measurement" }),
     name,

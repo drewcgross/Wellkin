@@ -7,10 +7,10 @@ import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
-import { customScaleOf, measureList } from "../../seed.ts";
-import { EditMeasurePage, NewMeasurePage } from "./measure-page.tsx";
+import { customScaleOf, measurementList } from "../../seed.ts";
+import { EditMeasurementPage, NewMeasurementPage } from "./measurement-page.tsx";
 
-// Custom scale measures (spec #51 "Custom measures"): made with bounds and end labels the user
+// Custom scale measurements (spec #51 "Custom measurements"): made with bounds and end labels the user
 // chooses; changing the bounds starts a new definition, after a warning when a goal uses it.
 
 const API = "/api/capabilities/modules";
@@ -24,16 +24,16 @@ const SHOULDER = customScaleOf(
   { version: 2 },
 );
 
-function MeasureDetail() {
-  return <p>{`Opened ${useParams().measure ?? ""}`}</p>;
+function MeasurementDetail() {
+  return <p>{`Opened ${useParams().measurement ?? ""}`}</p>;
 }
 
-function RoutedMeasurePage({ path }: { path: string }) {
+function RoutedMeasurementPage({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
-      { path: "/biometrics/measures/new", Component: NewMeasurePage },
-      { path: "/biometrics/measures/:measure/edit", Component: EditMeasurePage },
-      { path: "/biometrics/measures/:measure?", Component: MeasureDetail },
+      { path: "/biometrics/measurements/new", Component: NewMeasurementPage },
+      { path: "/biometrics/measurements/:measurement/edit", Component: EditMeasurementPage },
+      { path: "/biometrics/measurements/:measurement?", Component: MeasurementDetail },
     ],
     { initialEntries: [path] },
   );
@@ -57,26 +57,26 @@ const toastRegion = () => within(document.body).getByRole("region", { name: /Not
 /** What the stories' API received, reset by `api` before each story. */
 const sent: { create: unknown[]; change: unknown[] } = { create: [], change: [] };
 
-/** An active, available goal of the user's on the shoulder measure. */
+/** An active, available goal of the user's on the shoulder measurement. */
 const goal = (index: number) => ({
   id: `019ca8bb-b5c0-7000-8000-00000000a${String(index).padStart(3, "0")}`,
   metricId: `modules.biometrics.${SHOULDER.id}`,
   progress: { available: true },
 });
 
-/** The API, with `goals` of the user's active goals on the shoulder measure, available. */
+/** The API, with `goals` of the user's active goals on the shoulder measurement, available. */
 function api(goals = 0) {
   sent.create = [];
   sent.change = [];
   return [
-    http.post(`${API}/biometrics/listMeasures`, () =>
-      ok({ items: [...measureList().items, SHOULDER] }),
+    http.post(`${API}/biometrics/listMeasurements`, () =>
+      ok({ items: [...measurementList().items, SHOULDER] }),
     ),
-    http.post(`${API}/biometrics/createMeasure`, async ({ request }) => {
+    http.post(`${API}/biometrics/createMeasurement`, async ({ request }) => {
       sent.create.push(await request.json());
       return ok(SHOULDER);
     }),
-    http.post(`${API}/biometrics/changeMeasureDefinition`, async ({ request }) => {
+    http.post(`${API}/biometrics/changeMeasurementDefinition`, async ({ request }) => {
       sent.change.push(await request.json());
       return ok({ ...SHOULDER, version: 3 });
     }),
@@ -88,8 +88,8 @@ function api(goals = 0) {
 
 const meta = preview.meta({
   title: "Biometrics/Custom scale",
-  component: RoutedMeasurePage,
-  args: { path: "/biometrics/measures/new" },
+  component: RoutedMeasurementPage,
+  args: { path: "/biometrics/measurements/new" },
   beforeEach: () => () => toast.dismissAll(),
 });
 
@@ -156,7 +156,7 @@ export const BoundsErrors = meta.story({
 
 // New end labels reword the scale: nothing to warn of, even with a goal on it.
 export const Relabel = meta.story({
-  args: { path: `/biometrics/measures/${SHOULDER.id}/edit` },
+  args: { path: `/biometrics/measurements/${SHOULDER.id}/edit` },
   beforeEach: ({ msw }) => {
     msw.use(...api(1));
   },
@@ -181,10 +181,10 @@ export const Relabel = meta.story({
   },
 });
 
-// A goal uses the measure: changing its range says the goal will become unavailable, and asks
+// A goal uses the measurement: changing its range says the goal will become unavailable, and asks
 // before saving.
 export const GoalWarning = meta.story({
-  args: { path: `/biometrics/measures/${SHOULDER.id}/edit` },
+  args: { path: `/biometrics/measurements/${SHOULDER.id}/edit` },
   beforeEach: ({ msw }) => {
     msw.use(...api(1));
   },

@@ -6,8 +6,8 @@ import {
   ValueRule,
   valueViolation as limitsViolation,
 } from "@wellkin/core";
-import { catalogueUnit, type ConfiguredMeasure, isScale, type Limits } from "../catalogue.ts";
-import { type CustomAssessment, customUnit } from "../custom-measure.ts";
+import { catalogueUnit, type ConfiguredMeasurement, isScale, type Limits } from "../catalogue.ts";
+import { type CustomAssessment, customUnit } from "../custom-measurement.ts";
 import { isRecordable } from "../derived.ts";
 import { TOO_MANY } from "../limits.ts";
 
@@ -20,7 +20,7 @@ export const ReadingRule = {
   NotWholeNumber: ValueRule.NotWholeNumber,
   InFuture: "in_future",
   TooLong: "too_long",
-  /** The measure is derived: Wellkin calculates it, so it can't be recorded or checked in. */
+  /** The measurement is derived: Wellkin calculates it, so it can't be recorded or checked in. */
   NotRecordable: "not_recordable",
 } as const;
 export type ReadingRule = (typeof ReadingRule)[keyof typeof ReadingRule];
@@ -30,7 +30,7 @@ export const MemberRule = {
   /** A check-in's member the user cannot record. */
   NotRecordable: ReadingRule.NotRecordable,
   /** A tracking group's member the user cannot see. */
-  UnknownMeasure: "unknown_measure",
+  UnknownMeasurement: "unknown_measurement",
 } as const;
 export type MemberRule = (typeof MemberRule)[keyof typeof MemberRule];
 
@@ -59,15 +59,15 @@ export interface ValueLimits {
   whole: boolean;
 }
 
-/** What a catalogue measure's values must keep, as configured. */
-export function valueRuleOf(entry: ConfiguredMeasure): ValueLimits {
+/** What a catalogue measurement's values must keep, as configured. */
+export function valueRuleOf(entry: ConfiguredMeasurement): ValueLimits {
   return {
     limits: isScale(entry) ? entry.scale : entry.limits,
     whole: isWholeUnit(catalogueUnit(entry)),
   };
 }
 
-/** What a custom measure's values must keep under its current definition. */
+/** What a custom measurement's values must keep under its current definition. */
 export function customValueRule(custom: CustomAssessment): ValueLimits {
   return {
     limits: custom.scale ?? custom.quantity.limits,
@@ -83,12 +83,12 @@ export function valueViolation(
   return limitsViolation(value, limits, whole);
 }
 
-/** A `NotRecordable` violation for each of `measureIds` that is derived, on `fieldOf(index)`. */
+/** A `NotRecordable` violation for each of `measurementIds` that is derived, on `fieldOf(index)`. */
 export function recordableViolations(
-  measureIds: readonly string[],
+  measurementIds: readonly string[],
   fieldOf: (index: number) => string,
 ): Violation[] {
-  return measureIds.flatMap((id, index) =>
+  return measurementIds.flatMap((id, index) =>
     isRecordable(id) ? [] : [{ field: fieldOf(index), rule: ReadingRule.NotRecordable }],
   );
 }

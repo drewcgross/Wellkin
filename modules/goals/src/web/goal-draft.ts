@@ -113,7 +113,7 @@ export function checkDraft(
   { metric, display, direction, today }: CheckOptions,
 ): { goal: Omit<CreateGoalInput, "id"> } | { errors: Record<string, GoalsText> } {
   const errors: Record<string, GoalsText> = {};
-  if (!metric || !display) errors.metricId = { key: "modules.goals.new.chooseMeasure" };
+  if (!metric || !display) errors.metricId = { key: "modules.goals.new.chooseMeasurement" };
   else if (metric.activeGoalId !== null)
     errors.metricId = { key: "modules.goals.new.alreadyActive" };
   const target = typedNumber(draft.target);

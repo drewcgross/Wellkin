@@ -8,13 +8,17 @@ import {
   latestDate,
 } from "./biometrics.ts";
 
-// The measures the expanded catalogue adds are recorded, charted, shown in the user's unit system
+// The measurements the expanded catalogue adds are recorded, charted, shown in the user's unit system
 // and offered in Goals like the original three.
 test.describe("expanded standard catalogue", () => {
-  test("blood pressure is two measures, each recorded and charted on its own", async ({ page }) => {
-    await page.goto("/biometrics/measures/systolic-blood-pressure");
-    const measures = await catalogueOfAll(page);
-    await expect(measures.getByRole("link", { name: /^Diastolic blood pressure/ })).toBeVisible();
+  test("blood pressure is two measurements, each recorded and charted on its own", async ({
+    page,
+  }) => {
+    await page.goto("/biometrics/measurements/systolic-blood-pressure");
+    const measurements = await catalogueOfAll(page);
+    await expect(
+      measurements.getByRole("link", { name: /^Diastolic blood pressure/ }),
+    ).toBeVisible();
 
     const detail = page.getByRole("region", { name: "Systolic blood pressure" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
@@ -28,7 +32,7 @@ test.describe("expanded standard catalogue", () => {
     ).toHaveCSS("opacity", "1");
     await expectNoAxeViolations(page);
 
-    await measures.getByRole("link", { name: /^Diastolic blood pressure/ }).click();
+    await measurements.getByRole("link", { name: /^Diastolic blood pressure/ }).click();
     await expect(
       page.getByRole("region", { name: "Diastolic blood pressure" }).getByText("No readings yet"),
     ).toBeVisible();
@@ -60,7 +64,7 @@ test.describe("expanded standard catalogue", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("Goals offers the new measures", async ({ page }) => {
+  test("Goals offers the new measurements", async ({ page }) => {
     await page.goto("/goals/new");
 
     await expect(page.getByRole("radio", { name: /^Resting heart rate/ })).toBeVisible();

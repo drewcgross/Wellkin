@@ -74,8 +74,8 @@ export const OnOverview = meta.story({
 });
 
 // Every page under a tab keeps it current, editors included.
-export const OnCustomMeasureEdit = meta.story({
-  args: { path: "/biometrics/measures/my-energy/edit" },
+export const OnCustomMeasurementEdit = meta.story({
+  args: { path: "/biometrics/measurements/my-energy/edit" },
   play: async ({ canvas }) => {
     await expect(currentTab(tabBar(canvas))).toEqual(["Measurements"]);
     await expect(canvas.getByRole("link", { name: "Record" })).toBeVisible();
@@ -102,7 +102,7 @@ export const SwitchingTabs = meta.story({
   play: async ({ canvas }) => {
     const tabs = tabBar(canvas);
     const routes = {
-      Measurements: "/biometrics/measures",
+      Measurements: "/biometrics/measurements",
       History: "/biometrics/recordings",
       Groups: "/biometrics/check-ins",
       Overview: "/biometrics",

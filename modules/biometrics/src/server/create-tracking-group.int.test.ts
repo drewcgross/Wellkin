@@ -70,22 +70,25 @@ describe("modules.biometrics.createTrackingGroup", () => {
     expect(await groupsOf(user.id)).toHaveLength(1);
   });
 
-  test("a member must be a measure the user can see", async () => {
+  test("a member must be a measurement the user can see", async () => {
     const user = await ctx.createUser();
 
-    const result = await create(user.id, { name: "Body", members: ["weight", "no-such-measure"] });
+    const result = await create(user.id, {
+      name: "Body",
+      members: ["weight", "no-such-measurement"],
+    });
 
     expect(result).toMatchObject({
       ok: false,
       error: {
         code: "rule_violation",
-        details: { violations: [{ field: "members.1", rule: "unknown_measure" }] },
+        details: { violations: [{ field: "members.1", rule: "unknown_measurement" }] },
       },
     });
     expect(await groupsOf(user.id)).toEqual([]);
   });
 
-  test("a derived measure may be a member: the user sees it, though it can't be recorded", async () => {
+  test("a derived measurement may be a member: the user sees it, though it can't be recorded", async () => {
     const user = await ctx.createUser();
 
     const result = await create(user.id, { name: "Body", members: ["weight", "bmi"] });
@@ -96,12 +99,12 @@ describe("modules.biometrics.createTrackingGroup", () => {
     ]);
   });
 
-  test("the user's own custom measure may be a member; another user's is unknown to them", async () => {
+  test("the user's own custom measurement may be a member; another user's is unknown to them", async () => {
     const owner = await ctx.createUser();
     const other = await ctx.createUser();
     const custom = ctx.ids.next();
     const created = await ctx.dispatcher.invoke(
-      "modules.biometrics.createMeasure",
+      "modules.biometrics.createMeasurement",
       { id: custom, name: "Shoulder reach", description: "", dimension: "length" },
       ctx.as.user(owner.id),
     );
@@ -115,7 +118,7 @@ describe("modules.biometrics.createTrackingGroup", () => {
       ok: false,
       error: {
         code: "rule_violation",
-        details: { violations: [{ field: "members.1", rule: "unknown_measure" }] },
+        details: { violations: [{ field: "members.1", rule: "unknown_measurement" }] },
       },
     });
     expect(await groupsOf(other.id)).toEqual([]);

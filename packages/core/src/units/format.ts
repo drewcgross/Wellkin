@@ -78,7 +78,7 @@ export function roundToStep(value: number, step: number): number {
 
 /**
  * A quantity for display ("82.4 kg", "22.5%", "36.8°C", "61 bpm", "7" on a scale), rounded to the
- * measure's display step for its unit. Never apply to a value that is stored.
+ * measurement's display step for its unit. Never apply to a value that is stored.
  */
 export function formatQuantity(quantity: Quantity<ValueUnit>, step: number): string {
   const number = numberFormat(quantity.unit, step).format(roundToStep(quantity.value, step));

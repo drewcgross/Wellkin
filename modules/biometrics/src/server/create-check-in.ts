@@ -6,7 +6,7 @@ import {
 } from "@wellkin/core/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import { MAX_CHECK_INS, TOO_MANY } from "../limits.ts";
 import {
   CHECK_IN,
@@ -18,14 +18,14 @@ import {
   type CheckInRow,
   storeProvided,
 } from "./check-in.ts";
-import { type CreatedSet, holdsCreated, nextPosition } from "./measure-set.ts";
+import { type CreatedSet, holdsCreated, nextPosition } from "./measurement-set.ts";
 import { assertMembers } from "./members.ts";
 import { replayOrConflict } from "./replay.ts";
 import { MemberRule } from "./rules.ts";
 import { checkIn } from "./schema.ts";
 
 /** `modules.biometrics.createCheckIn`, over the catalogue as configured for this deployment. */
-export function createCheckIn(measures: readonly ConfiguredMeasure[]) {
+export function createCheckIn(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.createCheckIn",
     kind: "command",
@@ -41,8 +41,8 @@ export function createCheckIn(measures: readonly ConfiguredMeasure[]) {
       const [existing] = await ctx.db.select().from(checkIn).where(eq(checkIn.id, id));
       if (existing) return replayed(ctx, existing, { name, description, members });
 
-      await assertMembers(ctx, measures, members, MemberRule.NotRecordable);
-      await storeProvided(ctx, measures);
+      await assertMembers(ctx, measurements, members, MemberRule.NotRecordable);
+      await storeProvided(ctx, measurements);
       const position = await nextPosition(ctx, CHECK_IN, MAX_CHECK_INS);
       const now = ctx.clock.now();
       const [inserted] = await ctx.db

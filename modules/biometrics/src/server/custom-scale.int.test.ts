@@ -6,7 +6,7 @@ import { biometricsServer } from "../../server.ts";
 // Now is 2026-03-01T09:30:00Z.
 const ctx = await createTestContext({ modules: [biometricsServer] });
 
-const CREATE = "modules.biometrics.createMeasure";
+const CREATE = "modules.biometrics.createMeasurement";
 
 function scaleInput(scale: Record<string, unknown>, overrides: Record<string, unknown> = {}) {
   return {
@@ -18,17 +18,17 @@ function scaleInput(scale: Record<string, unknown>, overrides: Record<string, un
   };
 }
 
-async function measuresOf(userId: string) {
+async function measurementsOf(userId: string) {
   const result = await ctx.dispatcher.invoke(
-    "modules.biometrics.listMeasures",
+    "modules.biometrics.listMeasurements",
     {},
     ctx.as.user(userId),
   );
-  if (!result.ok) throw new Error(`listMeasures failed: ${result.error.code}`);
+  if (!result.ok) throw new Error(`listMeasurements failed: ${result.error.code}`);
   return z.object({ items: z.array(z.looseObject({ id: z.string() })) }).parse(result.value).items;
 }
 
-describe("modules.biometrics.createMeasure, for a scale", () => {
+describe("modules.biometrics.createMeasurement, for a scale", () => {
   test("creates a custom scale with the bounds and end labels the user chooses", async () => {
     const user = await ctx.createUser();
     const input = scaleInput({ min: 1, max: 5, lowLabel: " Barely ", highLabel: "Can't lift" });
@@ -55,7 +55,7 @@ describe("modules.biometrics.createMeasure, for a scale", () => {
       scale: { min: 1, max: 5, lowLabel: "Barely", highLabel: "Can't lift" },
     };
     expect(result).toEqual({ ok: true, value: created, meta: { outcome: "created" } });
-    expect((await measuresOf(user.id)).at(-1)).toEqual(created);
+    expect((await measurementsOf(user.id)).at(-1)).toEqual(created);
   });
 
   test("end labels are optional; any whole-number bounds with min below max will do", async () => {
@@ -130,7 +130,7 @@ describe("modules.biometrics.createMeasure, for a scale", () => {
           id: ctx.ids.next(),
           takenAt: "2026-03-01T08:00:00.000Z",
           readings: [
-            { id: ctx.ids.next(), measure: input.id, value: { value, unit: "scale:1-5" } },
+            { id: ctx.ids.next(), measurement: input.id, value: { value, unit: "scale:1-5" } },
           ],
         },
         as,
@@ -165,7 +165,7 @@ describe("modules.biometrics.createMeasure, for a scale", () => {
   });
 });
 
-const CHANGE = "modules.biometrics.changeMeasureDefinition";
+const CHANGE = "modules.biometrics.changeMeasurementDefinition";
 
 const violation = (field: string, rule: string) => ({
   ok: false,
@@ -183,7 +183,7 @@ async function scaleWithReading(userId: string) {
 
 async function recordOn(
   userId: string,
-  measure: string,
+  measurement: string,
   value: number,
   unit: string,
   takenAt: string,
@@ -193,19 +193,19 @@ async function recordOn(
     {
       id: ctx.ids.next(),
       takenAt,
-      readings: [{ id: ctx.ids.next(), measure, value: { value, unit } }],
+      readings: [{ id: ctx.ids.next(), measurement, value: { value, unit } }],
     },
     ctx.as.user(userId),
   );
   if (!result.ok) throw new Error(`recordReadings failed: ${result.error.code}`);
 }
 
-describe("modules.biometrics.changeMeasureDefinition", () => {
+describe("modules.biometrics.changeMeasurementDefinition", () => {
   test("new bounds make a new current definition; earlier readings keep theirs, unscaled", async () => {
     const user = await ctx.createUser();
     const as = ctx.as.user(user.id);
     const id = await scaleWithReading(user.id);
-    const [before] = (await measuresOf(user.id)).filter((measure) => measure.id === id);
+    const [before] = (await measurementsOf(user.id)).filter((measurement) => measurement.id === id);
 
     const changed = await ctx.dispatcher.invoke(
       CHANGE,
@@ -215,7 +215,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
     await recordOn(user.id, id, 8, "scale:0-10", "2026-02-20T08:00:00.000Z");
     const readings = await ctx.dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: id },
+      { measurement: id },
       as,
     );
     const values = await ctx.dispatcher.invoke(
@@ -223,7 +223,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
       { metricId: `modules.biometrics.${id}` },
       as,
     );
-    const [after] = (await measuresOf(user.id)).filter((measure) => measure.id === id);
+    const [after] = (await measurementsOf(user.id)).filter((measurement) => measurement.id === id);
 
     expect(changed).toMatchObject({
       ok: true,
@@ -240,7 +240,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
         ],
       },
     });
-    // Only readings under the current definition are the measure's values.
+    // Only readings under the current definition are the measurement's values.
     expect(values).toEqual({
       ok: true,
       value: [{ takenAt: "2026-02-20T08:00:00.000Z", value: { value: 8, unit: "scale:0-10" } }],
@@ -254,7 +254,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
     await ctx.dispatcher.invoke(CHANGE, { id, expectedVersion: 1, scale: { min: 0, max: 10 } }, as);
     const listed = await ctx.dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure: id },
+      { measurement: id },
       as,
     );
     const reading = z
@@ -279,7 +279,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
     const user = await ctx.createUser();
     const as = ctx.as.user(user.id);
     const id = await scaleWithReading(user.id);
-    const [before] = (await measuresOf(user.id)).filter((measure) => measure.id === id);
+    const [before] = (await measurementsOf(user.id)).filter((measurement) => measurement.id === id);
 
     const changed = await ctx.dispatcher.invoke(
       CHANGE,
@@ -336,7 +336,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
     expect(otherDimension).toMatchObject(violation("dimension", "dimension_fixed"));
   });
 
-  test("checks the version, the bounds, and that the measure is the user's own custom one", async () => {
+  test("checks the version, the bounds, and that the measurement is the user's own custom one", async () => {
     const user = await ctx.createUser();
     const other = await ctx.createUser();
     const as = ctx.as.user(user.id);
@@ -352,7 +352,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
       { id, expectedVersion: 1, scale: { min: 9, max: 0 } },
       as,
     );
-    const othersMeasure = await ctx.dispatcher.invoke(
+    const othersMeasurement = await ctx.dispatcher.invoke(
       CHANGE,
       { id, expectedVersion: 1, scale: { min: 0, max: 9 } },
       ctx.as.user(other.id),
@@ -368,7 +368,7 @@ describe("modules.biometrics.changeMeasureDefinition", () => {
       ok: false,
       error: { details: { violations: [{ field: "scale.max", rule: "not_above_min" }] } },
     });
-    expect(othersMeasure).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(othersMeasurement).toMatchObject({ ok: false, error: { code: "not_found" } });
     expect(standard).toMatchObject({ ok: false, error: { code: "not_found" } });
   });
 });

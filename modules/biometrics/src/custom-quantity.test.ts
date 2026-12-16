@@ -2,10 +2,10 @@ import { Dimension, UNITS_BY_DIMENSION } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
 import { biometricsMessages } from "../messages.ts";
 import { CUSTOM_DIMENSIONS, CUSTOM_QUANTITIES } from "./custom-quantity.ts";
-import { MeasureRule, measureTextViolations } from "./measure-text.ts";
+import { MeasurementRule, measurementTextViolations } from "./measurement-text.ts";
 
-describe("custom quantity measures", () => {
-  test("can be made in every dimension but a derived measure's, each one named for the form", () => {
+describe("custom quantity measurements", () => {
+  test("can be made in every dimension but a derived measurement's, each one named for the form", () => {
     expect(Object.values(Dimension).filter((d) => !CUSTOM_DIMENSIONS.some((c) => c === d))).toEqual(
       [Dimension.BodyMassIndex, Dimension.Ratio],
     );
@@ -13,7 +13,7 @@ describe("custom quantity measures", () => {
     for (const dimension of CUSTOM_DIMENSIONS) {
       expect(CUSTOM_QUANTITIES[dimension].dimension).toBe(dimension);
       expect(biometricsMessages).toHaveProperty([
-        `modules.biometrics.customMeasure.dimension.${dimension}`,
+        `modules.biometrics.customMeasurement.dimension.${dimension}`,
       ]);
     }
   });
@@ -38,30 +38,32 @@ describe("custom quantity measures", () => {
   });
 });
 
-describe("a custom measure's text", () => {
+describe("a custom measurement's text", () => {
   test("needs a name of at most 80 characters, trimmed", () => {
-    expect(measureTextViolations({ name: "  Glasses of water  ", description: "" })).toEqual([]);
-    expect(measureTextViolations({ name: "   " })).toEqual([
-      { field: "name", rule: MeasureRule.Required },
+    expect(measurementTextViolations({ name: "  Glasses of water  ", description: "" })).toEqual(
+      [],
+    );
+    expect(measurementTextViolations({ name: "   " })).toEqual([
+      { field: "name", rule: MeasurementRule.Required },
     ]);
-    expect(measureTextViolations({ name: ` ${"a".repeat(80)} ` })).toEqual([]);
-    expect(measureTextViolations({ name: "a".repeat(81) })).toEqual([
-      { field: "name", rule: MeasureRule.TooLong },
+    expect(measurementTextViolations({ name: ` ${"a".repeat(80)} ` })).toEqual([]);
+    expect(measurementTextViolations({ name: "a".repeat(81) })).toEqual([
+      { field: "name", rule: MeasurementRule.TooLong },
     ]);
   });
 
   test("counts characters, not UTF-16 units", () => {
-    expect(measureTextViolations({ name: "💧".repeat(80) })).toEqual([]);
+    expect(measurementTextViolations({ name: "💧".repeat(80) })).toEqual([]);
   });
 
   test("may have an empty description of at most 500 characters", () => {
-    expect(measureTextViolations({ description: "" })).toEqual([]);
-    expect(measureTextViolations({ description: "a".repeat(501) })).toEqual([
-      { field: "description", rule: MeasureRule.TooLong },
+    expect(measurementTextViolations({ description: "" })).toEqual([]);
+    expect(measurementTextViolations({ description: "a".repeat(501) })).toEqual([
+      { field: "description", rule: MeasurementRule.TooLong },
     ]);
   });
 
   test("checks only the fields given", () => {
-    expect(measureTextViolations({})).toEqual([]);
+    expect(measurementTextViolations({})).toEqual([]);
   });
 });

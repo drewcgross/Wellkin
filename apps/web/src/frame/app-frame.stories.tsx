@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { measureList } from "@wellkin/biometrics/seed";
+import { measurementList } from "@wellkin/biometrics/seed";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
@@ -12,7 +12,7 @@ import { routes } from "../routes.tsx";
 
 const USER_GET = "/api/capabilities/core/user/get";
 const PREFS_GET = "/api/capabilities/core/prefs/get";
-const LIST_MEASURES = "/api/capabilities/modules/biometrics/listMeasures";
+const LIST_MEASUREMENTS = "/api/capabilities/modules/biometrics/listMeasurements";
 const LIST_TRACKING_GROUPS = "/api/capabilities/modules/biometrics/listTrackingGroups";
 const LIST_CHECK_INS = "/api/capabilities/modules/biometrics/listCheckIns";
 const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
@@ -51,7 +51,7 @@ const meta = preview.meta({
           value: { unitSystem: "metric", timeZone: "UTC", version: 1 },
         }),
       ),
-      http.post(LIST_MEASURES, () => HttpResponse.json({ ok: true, value: measureList() })),
+      http.post(LIST_MEASUREMENTS, () => HttpResponse.json({ ok: true, value: measurementList() })),
       http.post(LIST_TRACKING_GROUPS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
       http.post(LIST_CHECK_INS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
       http.post(LIST_RECORDINGS, () =>
@@ -145,7 +145,7 @@ export const ForAnAdministrator = meta.story({
 // A wellness module's rail entry comes from its web manifest and stays active on its sub-pages,
 // which render inside the module's own layout.
 export const OnModulePage = meta.story({
-  args: { path: "/biometrics/measures/waist" },
+  args: { path: "/biometrics/measurements/waist" },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 2, name: "Measurements" }, { timeout: 5000 });
     await expect(canvas.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([

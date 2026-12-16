@@ -50,7 +50,7 @@ export interface ServerModule extends ModuleIdentity {
   metrics?: readonly DeclaredMetric[];
   /**
    * Id of its own query capability that answers `userMetricsInput` with `userMetricsOutput`: the
-   * metrics it offers only the calling user (their custom measures), listed after `metrics`.
+   * metrics it offers only the calling user (their custom measurements), listed after `metrics`.
    * Wellness modules only.
    */
   userMetrics?: string;

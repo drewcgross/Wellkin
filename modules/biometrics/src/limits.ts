@@ -1,8 +1,8 @@
 // How many of each thing a user may keep, shared by the server that enforces the limits and the web
 // that names them when a create reaches one.
 
-/** A user makes at most this many custom measures, so reading all of theirs needs no paging. */
-export const MAX_CUSTOM_MEASURES = 100;
+/** A user makes at most this many custom measurements, so reading all of theirs needs no paging. */
+export const MAX_CUSTOM_MEASUREMENTS = 100;
 
 /** A user has at most this many check-ins, so listing them needs no paging. */
 export const MAX_CHECK_INS = 50;

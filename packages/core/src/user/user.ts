@@ -1,4 +1,4 @@
-/** How a user sees and enters measures. It never changes what is recorded. */
+/** How a user sees and enters measurements. It never changes what is recorded. */
 export const UnitSystem = { Metric: "metric", Imperial: "imperial" } as const;
 export type UnitSystem = (typeof UnitSystem)[keyof typeof UnitSystem];
 

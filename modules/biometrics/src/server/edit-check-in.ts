@@ -1,6 +1,6 @@
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
-import type { ConfiguredMeasure } from "../catalogue.ts";
+import type { ConfiguredMeasurement } from "../catalogue.ts";
 import {
   CHECK_IN,
   checkInDescription,
@@ -12,11 +12,11 @@ import {
   expectedCheckInVersion,
   storeProvided,
 } from "./check-in.ts";
-import { editSet } from "./measure-set.ts";
+import { editSet } from "./measurement-set.ts";
 import { MemberRule } from "./rules.ts";
 
 /** `modules.biometrics.editCheckIn`, over the catalogue as configured for this deployment. */
-export function editCheckIn(measures: readonly ConfiguredMeasure[]) {
+export function editCheckIn(measurements: readonly ConfiguredMeasurement[]) {
   return defineCapability({
     id: "modules.biometrics.editCheckIn",
     kind: "command",
@@ -36,8 +36,8 @@ export function editCheckIn(measures: readonly ConfiguredMeasure[]) {
       ),
     output: checkInOutput,
     async handler(ctx, input) {
-      await storeProvided(ctx, measures);
-      const edited = await editSet(ctx, CHECK_IN, input, measures, MemberRule.NotRecordable);
+      await storeProvided(ctx, measurements);
+      const edited = await editSet(ctx, CHECK_IN, input, measurements, MemberRule.NotRecordable);
       return checkInFrom(edited);
     },
   });

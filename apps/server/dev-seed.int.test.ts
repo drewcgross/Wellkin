@@ -1,7 +1,7 @@
 import { plainDateIn, plainTimeIn } from "@wellkin/core";
 import { findAdministratorGrant, migrateModules } from "@wellkin/core/server";
 import { createTestContext, createTestDatabase, sequentialIds } from "@wellkin/core/testing";
-import { measureList } from "@wellkin/biometrics/seed";
+import { measurementList } from "@wellkin/biometrics/seed";
 import { PersonaKey, personas, personaUserId, seedPersonas } from "@wellkin/dev-seed";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
@@ -13,9 +13,9 @@ const ctx = await createTestContext({ now: ANCHOR, modules: serverModules });
 
 const ALL_KEYS = personas.map((persona) => persona.key);
 // The catalogue as the dev seed's deployment configures it: its ids and limits, canonical units.
-// Derived measures have no readings of their own, so only the recorded ones are seeded.
-const CATALOGUE = measureList().items.filter(({ recordable }) => recordable);
-const MEASURES: string[] = CATALOGUE.map(({ id }) => id);
+// Derived measurements have no readings of their own, so only the recorded ones are seeded.
+const CATALOGUE = measurementList().items.filter(({ recordable }) => recordable);
+const MEASUREMENTS: string[] = CATALOGUE.map(({ id }) => id);
 const LIMITS = new Map<string, { min: number; max: number }>(
   CATALOGUE.map(({ id, limits }) => [id, { min: limits.min.value, max: limits.max.value }]),
 );
@@ -23,7 +23,7 @@ const DAY_MS = 86_400_000;
 
 const reading = z.object({
   id: z.uuidv7(),
-  measure: z.string(),
+  measurement: z.string(),
   value: z.object({ value: z.number(), unit: z.string() }),
   takenAt: z.iso.datetime(),
   note: z.string().min(1).max(500).nullable(),
@@ -34,14 +34,14 @@ const reading = z.object({
 const page = z.object({ items: z.array(reading), nextCursor: z.string().nullable() });
 type Reading = z.infer<typeof reading>;
 
-/** Every reading of `measure` the persona's user sees, newest first, through `listReadings`. */
-async function readingsOf(key: PersonaKey, measure: string): Promise<Reading[]> {
+/** Every reading of `measurement` the persona's user sees, newest first, through `listReadings`. */
+async function readingsOf(key: PersonaKey, measurement: string): Promise<Reading[]> {
   const items: Reading[] = [];
   let cursor: string | undefined;
   do {
     const result = await ctx.dispatcher.invoke(
       "modules.biometrics.listReadings",
-      { measure, limit: 100, ...(cursor ? { cursor } : {}) },
+      { measurement, limit: 100, ...(cursor ? { cursor } : {}) },
       ctx.as.user(personaUserId(key)),
     );
     if (!result.ok) throw new Error(`listReadings failed: ${result.error.code}`);
@@ -53,7 +53,9 @@ async function readingsOf(key: PersonaKey, measure: string): Promise<Reading[]> 
 }
 
 async function allReadingsOf(key: PersonaKey): Promise<Reading[]> {
-  return (await Promise.all(MEASURES.map((measure) => readingsOf(key, measure)))).flat();
+  return (
+    await Promise.all(MEASUREMENTS.map((measurement) => readingsOf(key, measurement)))
+  ).flat();
 }
 
 /** Invokes `capabilityId` as Admin on the global subject, as the Content Studio does. */
@@ -81,13 +83,13 @@ async function biometricsVersions() {
   return z.object({ items: z.array(version) }).parse(listed).items;
 }
 
-/** A Biometrics version's customizations as [measure key, wording], in catalogue order. */
+/** A Biometrics version's customizations as [measurement key, wording], in catalogue order. */
 async function customizationsOf(id: string) {
   const listed = await administer("system.content.versionCustomizations", { version: id });
   return z
     .object({ items: z.array(z.object({ key: z.string(), wording: z.string() })) })
     .parse(listed)
-    .items.map(({ key, wording }) => [key.replace("modules.biometrics.measure.", ""), wording]);
+    .items.map(({ key, wording }) => [key.replace("modules.biometrics.measurement.", ""), wording]);
 }
 
 const timeZoneOf = (key: PersonaKey) => personas.find((persona) => persona.key === key)?.timeZone;
@@ -185,11 +187,11 @@ describe("seedPersonas", () => {
       value: {
         items: [
           {
-            key: "modules.biometrics.measure.energy.description",
+            key: "modules.biometrics.measurement.energy.description",
             wording: "How energetic you feel.",
           },
           {
-            key: "modules.biometrics.measure.fatigue.description",
+            key: "modules.biometrics.measurement.fatigue.description",
             wording: "How worn out you feel.",
           },
         ],
@@ -217,7 +219,7 @@ describe("seedPersonas", () => {
   test("every seeded reading reads back valid: within limits, not after the anchor", async () => {
     for (const key of ALL_KEYS) {
       for (const item of await allReadingsOf(key)) {
-        const limits = LIMITS.get(item.measure);
+        const limits = LIMITS.get(item.measurement);
         expect(limits).toBeDefined();
         expect(item.value.value).toBeGreaterThanOrEqual(limits?.min ?? Number.NaN);
         expect(item.value.value).toBeLessThanOrEqual(limits?.max ?? Number.NaN);
@@ -256,7 +258,7 @@ describe("seedPersonas", () => {
     expect(weights.some((item) => item.version > 1)).toBe(true);
   });
 
-  test("Long history has readings of every recordable measure, height once", async () => {
+  test("Long history has readings of every recordable measurement, height once", async () => {
     // Height is taken once, body fat and waist for three years, the rest for the last six months.
     const fewest = new Map([
       ["height", 1],
@@ -264,15 +266,15 @@ describe("seedPersonas", () => {
       ["waist", 21],
     ]);
     const counts = await Promise.all(
-      MEASURES.map(async (measure) => ({
-        measure,
-        count: (await readingsOf(PersonaKey.LongHistory, measure)).length,
+      MEASUREMENTS.map(async (measurement) => ({
+        measurement,
+        count: (await readingsOf(PersonaKey.LongHistory, measurement)).length,
       })),
     );
 
-    for (const { measure, count } of counts) {
-      expect({ measure, enough: count >= (fewest.get(measure) ?? 5) }).toEqual({
-        measure,
+    for (const { measurement, count } of counts) {
+      expect({ measurement, enough: count >= (fewest.get(measurement) ?? 5) }).toEqual({
+        measurement,
         enough: true,
       });
     }
@@ -302,30 +304,30 @@ describe("seedPersonas", () => {
 
   test("Imperial far-TZ entered its readings in pounds, inches and °F", async () => {
     const { rows } = await ctx.db.execute(
-      `SELECT DISTINCT measure_id, entered_unit FROM mod_biometrics.reading
-        WHERE user_id = '${personaUserId(PersonaKey.ImperialFarTz)}' ORDER BY measure_id`,
+      `SELECT DISTINCT measurement_id, entered_unit FROM mod_biometrics.reading
+        WHERE user_id = '${personaUserId(PersonaKey.ImperialFarTz)}' ORDER BY measurement_id`,
     );
 
     expect(rows).toEqual([
-      { measure_id: "body-fat", entered_unit: "percent" },
-      { measure_id: "body-temperature", entered_unit: "fahrenheit" },
-      { measure_id: "chest", entered_unit: "in" },
-      { measure_id: "height", entered_unit: "in" },
-      { measure_id: "hips", entered_unit: "in" },
-      { measure_id: "waist", entered_unit: "in" },
-      { measure_id: "weight", entered_unit: "lb" },
+      { measurement_id: "body-fat", entered_unit: "percent" },
+      { measurement_id: "body-temperature", entered_unit: "fahrenheit" },
+      { measurement_id: "chest", entered_unit: "in" },
+      { measurement_id: "height", entered_unit: "in" },
+      { measurement_id: "hips", entered_unit: "in" },
+      { measurement_id: "waist", entered_unit: "in" },
+      { measurement_id: "weight", entered_unit: "lb" },
     ]);
   });
 
   test("Edge has values at every limit, day-boundary readings and full-length notes", async () => {
     const items = await allReadingsOf(PersonaKey.Edge);
     const timeZone = timeZoneOf(PersonaKey.Edge) ?? "";
-    const valuesOf = (measure: string) =>
-      items.filter((item) => item.measure === measure).map((item) => item.value.value);
+    const valuesOf = (measurement: string) =>
+      items.filter((item) => item.measurement === measurement).map((item) => item.value.value);
 
-    for (const measure of MEASURES) {
-      expect(valuesOf(measure)).toContain(LIMITS.get(measure)?.min);
-      expect(valuesOf(measure)).toContain(LIMITS.get(measure)?.max);
+    for (const measurement of MEASUREMENTS) {
+      expect(valuesOf(measurement)).toContain(LIMITS.get(measurement)?.min);
+      expect(valuesOf(measurement)).toContain(LIMITS.get(measurement)?.max);
     }
     const local = items.map((item) => {
       const instant = new Date(item.takenAt);
@@ -382,8 +384,8 @@ describe("seedPersonas", () => {
     }
 
     // Read raw: the rows themselves, timestamps and history included, are what must match.
-    // History ids are a sequence, so only the order they give is compared. Measure definitions
-    // are made on migrate, not seeded, so readings are compared by their definition's measure.
+    // History ids are a sequence, so only the order they give is compared. Measurement definitions
+    // are made on migrate, not seeded, so readings are compared by their definition's measurement.
     const rows = async (db: typeof first.db) => ({
       users: (await db.execute("SELECT * FROM core.user ORDER BY id")).rows,
       administratorGrants: (
@@ -392,9 +394,9 @@ describe("seedPersonas", () => {
       recordings: (await db.execute("SELECT * FROM mod_biometrics.recording ORDER BY id")).rows,
       readings: (
         await db.execute(
-          `SELECT r.*, NULL AS definition_id, d.measure_id AS definition_measure
+          `SELECT r.*, NULL AS definition_id, d.measurement_id AS definition_measurement
              FROM mod_biometrics.reading r
-             JOIN mod_biometrics.measure_definition d ON d.id = r.definition_id ORDER BY r.id`,
+             JOIN mod_biometrics.measurement_definition d ON d.id = r.definition_id ORDER BY r.id`,
         )
       ).rows,
       history: (

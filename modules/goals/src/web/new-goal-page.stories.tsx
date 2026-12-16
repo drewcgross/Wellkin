@@ -100,8 +100,8 @@ const meta = preview.meta({
   beforeEach: () => () => toast.dismissAll(),
 });
 
-// Each measure shows its latest value; one with an active goal cannot take another.
-export const ChooseMeasure = meta.story({
+// Each measurement shows its latest value; one with an active goal cannot take another.
+export const ChooseMeasurement = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(metric));
   },
@@ -116,7 +116,7 @@ export const ChooseMeasure = meta.story({
     await expect(canvas.getByRole("radio", { name: "Waist" })).toHaveAccessibleDescription(
       "No readings yet",
     );
-    // The rest of the form waits for a measure.
+    // The rest of the form waits for a measurement.
     await expect(canvas.queryByRole("textbox", { name: "Target" })).toBeNull();
   },
 });
@@ -188,8 +188,8 @@ export const InvalidDraft = meta.story({
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Set goal" }));
-    await expect(canvas.getByRole("group", { name: "Measure" })).toHaveAccessibleDescription(
-      "Choose a measure.",
+    await expect(canvas.getByRole("group", { name: "Measurement" })).toHaveAccessibleDescription(
+      "Choose a measurement.",
     );
     await userEvent.click(canvas.getByRole("radio", { name: "Weight" }));
     await userEvent.type(canvas.getByRole("textbox", { name: "Target" }), "1000");
@@ -223,7 +223,7 @@ export const ServerRuleViolation = meta.story({
     await userEvent.type(canvas.getByRole("textbox", { name: "Target" }), "80");
     await userEvent.click(canvas.getByRole("button", { name: "Set goal" }));
     await waitFor(() =>
-      expect(canvas.getByRole("group", { name: "Measure" })).toHaveAccessibleDescription(
+      expect(canvas.getByRole("group", { name: "Measurement" })).toHaveAccessibleDescription(
         "Already has an active goal",
       ),
     );

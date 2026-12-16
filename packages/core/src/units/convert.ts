@@ -53,7 +53,7 @@ export function isUnit(unit: string): unit is Unit {
   return Object.hasOwn(UNITS, unit);
 }
 
-/** The dimension `unit` measures, or `undefined` for a unit core does not support. */
+/** The dimension `unit` measurements, or `undefined` for a unit core does not support. */
 export function dimensionOf(unit: string): Dimension | undefined {
   return isUnit(unit) ? UNITS[unit].dimension : undefined;
 }

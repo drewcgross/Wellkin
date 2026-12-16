@@ -22,13 +22,13 @@ Then rename each PNG for its screen and add a row above.
 ## Screenshots
 
 ```sh
-pnpm shoot biometrics "biometrics?record=" biometrics/measures
+pnpm shoot biometrics "biometrics?record=" biometrics/measurements
 ```
 
 `pnpm shoot` starts its own seeded stack on this checkout's ports, screenshots each route at 1440 and 390 wide, prints the PNG paths, and stops the stack. It runs beside `pnpm e2e` and leaves the dev database and dev servers alone. Docker must be running. The header comment of `scripts/shoot.ts` lists the options (`--persona`, `--width`, `--anchor`, `--out`).
 
 - Write routes without the leading slash: Git Bash rewrites `/biometrics` into a Windows path.
-- Open a sheet or dialog through its URL (`?record=`, `?record=<measure>`, `?checkIn=<id>`), so one route is one screenshot.
+- Open a sheet or dialog through its URL (`?record=`, `?record=<measurement>`, `?checkIn=<id>`), so one route is one screenshot.
 - Pick the persona whose data fills the screen. The default, `long-history` (Lena Long), has the most readings; `sparse`, `new` and `edge` show the thin and empty states. Administration screens (`system/content`, `system/content/modules.biometrics`) need `--persona admin` (Alex Admin).
 
 ## Comparing

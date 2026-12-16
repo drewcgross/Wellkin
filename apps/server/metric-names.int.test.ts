@@ -53,7 +53,7 @@ async function metricNames(userId: string): Promise<Map<string, string>> {
 
 test("a standard measurement's published name is the name the metric list returns", async () => {
   const user = await ctx.createUser();
-  await publishBiometrics("modules.biometrics.measure.weight", "Body weight");
+  await publishBiometrics("modules.biometrics.measurement.weight", "Body weight");
 
   const names = await metricNames(user.id);
 
@@ -62,13 +62,18 @@ test("a standard measurement's published name is the name the metric list return
 
 test("a custom measurement keeps the name its user gave it", async () => {
   const user = await ctx.createUser();
-  const measureId = ctx.ids.next();
+  const measurementId = ctx.ids.next();
   await invokeOk(
-    "modules.biometrics.createMeasure",
-    { id: measureId, name: "Glasses of water", description: "Water I drink", dimension: "count" },
+    "modules.biometrics.createMeasurement",
+    {
+      id: measurementId,
+      name: "Glasses of water",
+      description: "Water I drink",
+      dimension: "count",
+    },
     ctx.as.user(user.id),
   );
-  await publishBiometrics("modules.biometrics.measure.weight", "Body weight");
+  await publishBiometrics("modules.biometrics.measurement.weight", "Body weight");
 
   const names = await metricNames(user.id);
 
@@ -77,7 +82,7 @@ test("a custom measurement keeps the name its user gave it", async () => {
 
 test("a live name that no longer formats falls back to the default name", async () => {
   const user = await ctx.createUser();
-  const version = await publishBiometrics("modules.biometrics.measure.height", "Stature");
+  const version = await publishBiometrics("modules.biometrics.measurement.height", "Stature");
   // Stands in for a release that changed the bundled message under a published customization:
   // saving refuses wording like this, so only the catalogue moving can leave it live.
   await ctx.db.transaction(async (tx) => {
