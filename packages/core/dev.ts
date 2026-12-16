@@ -7,3 +7,17 @@ export {
   devUserSchema,
   devUsersSchema,
 } from "./src/dev/dev-api.ts";
+export type {
+  FiledFinding,
+  FindingContext,
+  FindingFailure,
+  FindingRequest,
+} from "./src/dev/findings-api.ts";
+export {
+  DEV_FINDINGS_PATH,
+  FindingErrorCode,
+  FindingKind,
+  filedFindingSchema,
+  findingFailureSchema,
+  findingRequestSchema,
+} from "./src/dev/findings-api.ts";

@@ -1,0 +1,55 @@
+import { type Context, Hono } from "hono";
+import { z } from "zod";
+import {
+  DEV_FINDINGS_PATH,
+  FindingErrorCode,
+  type FindingFailure,
+  findingRequestSchema,
+} from "../dev/findings-api.ts";
+import { IssueFilerError, IssueFilerErrorCode, type IssueFiling } from "../dev/issue-filer.ts";
+
+const STATUS_BY_FILER_ERROR = {
+  [IssueFilerErrorCode.GhUnavailable]: 503,
+  [IssueFilerErrorCode.FilingFailed]: 502,
+} as const;
+
+/**
+ * The Finding routes. Unauthenticated like the rest of `/api/dev`: filing runs as the
+ * developer's own `gh` login, never as a persona.
+ */
+export function devFindingsRoutes({ filer, revision }: IssueFiling): Hono {
+  const app = new Hono();
+  app.post(DEV_FINDINGS_PATH, async (c) => {
+    const parsed = findingRequestSchema.safeParse(await jsonBody(c));
+    if (!parsed.success) {
+      return failure(c, 400, FindingErrorCode.InvalidFinding, z.prettifyError(parsed.error));
+    }
+    try {
+      // The server's revision, never the caller's: the browser can't know what the server runs.
+      const filed = await filer.fileFinding({ ...parsed.data, revision: await revision() });
+      return c.json(filed, 201);
+    } catch (error) {
+      if (!(error instanceof IssueFilerError)) throw error;
+      return failure(c, STATUS_BY_FILER_ERROR[error.code], error.code, error.message);
+    }
+  });
+  return app;
+}
+
+function failure(
+  c: Context,
+  status: 400 | 502 | 503,
+  code: FindingErrorCode,
+  message: string,
+): Response {
+  const body: FindingFailure = { error: { code, message } };
+  return c.json(body, status);
+}
+
+async function jsonBody(c: Context): Promise<unknown> {
+  try {
+    return await c.req.json();
+  } catch {
+    return undefined;
+  }
+}

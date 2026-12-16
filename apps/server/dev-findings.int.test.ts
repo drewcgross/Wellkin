@@ -1,0 +1,190 @@
+import { createTestContext } from "@wellkin/core/testing";
+import {
+  coreCapabilities,
+  createApi,
+  createRegistry,
+  type Finding,
+  type IssueFiler,
+  IssueFilerError,
+  IssueFilerErrorCode,
+  type SourceRevision,
+} from "@wellkin/core/server";
+import { describe, expect, test } from "vitest";
+
+const ctx = await createTestContext();
+const registry = createRegistry(coreCapabilities);
+
+const REVISION: SourceRevision = { commitSha: "3f2c1a9e8b7d", branch: "feat/report-tab" };
+
+const finding = {
+  kind: "defect",
+  title: "Weight chart overlaps the legend",
+  note: "On a narrow window the legend sits on top of the last point.",
+  context: {
+    url: "http://localhost:5173/biometrics/measurements/weight",
+    persona: { id: "0b8f8a6e-1c1e-5a39-9d3e-1f6f2b0f0004", name: "Ike Imperial" },
+    viewport: { width: 390, height: 844 },
+    userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0",
+    capturedAt: "2026-12-16T09:30:00.000Z",
+  },
+};
+
+/** A filer that records each Finding it is asked to file and answers with `filed`. */
+function recordingFiler(
+  filed: Awaited<ReturnType<IssueFiler["fileFinding"]>> = {
+    number: 412,
+    url: "https://github.com/drewcgross/Wellkin/issues/412",
+    warnings: [],
+  },
+) {
+  const findings: Finding[] = [];
+  const filer: IssueFiler = {
+    fileFinding: async (received) => {
+      findings.push(received);
+      return filed;
+    },
+  };
+  return { filer, findings };
+}
+
+function failingFiler(error: Error): IssueFiler {
+  return {
+    fileFinding: async () => {
+      throw error;
+    },
+  };
+}
+
+function api(filer?: IssueFiler) {
+  return createApi({
+    env: { WELLKIN_AUTH: "dev" },
+    db: ctx.db,
+    registry,
+    dispatcher: ctx.dispatcher,
+    ...(filer ? { issueFiling: { filer, revision: async () => REVISION } } : {}),
+  });
+}
+
+function post(app: ReturnType<typeof api>, body: unknown) {
+  return app.request("/api/dev/findings", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+describe("POST /api/dev/findings", () => {
+  test("files the Finding with the server's commit and branch, and answers with the issue", async () => {
+    const { filer, findings } = recordingFiler();
+
+    const response = await post(api(filer), finding);
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({
+      number: 412,
+      url: "https://github.com/drewcgross/Wellkin/issues/412",
+      warnings: [],
+    });
+    expect(findings).toEqual([{ ...finding, revision: REVISION }]);
+  });
+
+  test("ignores a revision the caller sends; the server's own wins", async () => {
+    const { filer, findings } = recordingFiler();
+
+    await post(api(filer), {
+      ...finding,
+      revision: { commitSha: "0000000", branch: "made-up" },
+    });
+
+    expect(findings.map((filed) => filed.revision)).toEqual([REVISION]);
+  });
+
+  test("passes the filer's warnings through", async () => {
+    const { filer } = recordingFiler({
+      number: 413,
+      url: "https://github.com/drewcgross/Wellkin/issues/413",
+      warnings: ["The issue was filed, but a screenshot failed to upload; add it by hand."],
+    });
+
+    const response = await post(api(filer), finding);
+
+    expect(await response.json()).toMatchObject({
+      warnings: ["The issue was filed, but a screenshot failed to upload; add it by hand."],
+    });
+  });
+
+  test("files a Finding whose persona is unknown, because the persona list failed to load", async () => {
+    const { filer, findings } = recordingFiler();
+
+    const response = await post(api(filer), {
+      ...finding,
+      context: { ...finding.context, persona: null },
+    });
+
+    expect(response.status).toBe(201);
+    expect(findings[0]?.context.persona).toBeNull();
+  });
+
+  test.each([
+    ["an unknown kind", { ...finding, kind: "question" }, "kind"],
+    ["a blank title", { ...finding, title: "   " }, "title"],
+    ["a missing note", { ...finding, note: undefined }, "note"],
+    ["no context", { ...finding, context: undefined }, "context"],
+    [
+      "a viewport with no width",
+      { ...finding, context: { ...finding.context, viewport: { height: 844 } } },
+      "context.viewport.width",
+    ],
+    [
+      "a capture time that is not an instant",
+      { ...finding, context: { ...finding.context, capturedAt: "yesterday" } },
+      "context.capturedAt",
+    ],
+  ])("refuses %s, naming the field, and files nothing", async (_case, body, field) => {
+    const { filer, findings } = recordingFiler();
+
+    const response = await post(api(filer), body);
+
+    expect(response.status).toBe(400);
+    const { error } = await response.json();
+    expect(error.code).toBe("invalid_finding");
+    expect(error.message).toContain(field);
+    expect(findings).toEqual([]);
+  });
+
+  test("refuses a body that is not JSON", async () => {
+    const { filer, findings } = recordingFiler();
+
+    const response = await post(api(filer), "{not json");
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error.code).toBe("invalid_finding");
+    expect(findings).toEqual([]);
+  });
+
+  test("says gh is unavailable, with the filer's reason, when gh is missing or not logged in", async () => {
+    const reason = "gh is not logged in. Run gh auth login, then try again.";
+    const filer = failingFiler(new IssueFilerError(IssueFilerErrorCode.GhUnavailable, reason));
+
+    const response = await post(api(filer), finding);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: { code: "gh_unavailable", message: reason } });
+  });
+
+  test("says filing failed, with the filer's reason, when gh refuses the issue", async () => {
+    const reason = "gh issue create failed: could not add label: 'bug' not found";
+    const filer = failingFiler(new IssueFilerError(IssueFilerErrorCode.FilingFailed, reason));
+
+    const response = await post(api(filer), finding);
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: { code: "filing_failed", message: reason } });
+  });
+
+  test("is not served when the composition root mounts no filer", async () => {
+    const response = await post(api(), finding);
+
+    expect(response.status).toBe(404);
+  });
+});
