@@ -58,7 +58,7 @@ export interface ScaleModule {
   module: ServerModule;
   /** Stores a point of `metricId` for `userId`, in the metric's canonical unit. */
   record(userId: string, metricId: string, value: number, takenAt: string): void;
-  /** Offers `metric` to `userId` alone, as a custom measure; again with the same id replaces it. */
+  /** Offers `metric` to `userId` alone, as a custom measurement; again with the same id replaces it. */
   declare(userId: string, metric: DeclaredMetric): void;
 }
 

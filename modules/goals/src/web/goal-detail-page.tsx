@@ -81,7 +81,7 @@ function GoalDetail({ goal, metric, display, events, prefs }: GoalDetailData) {
           <p className="text-text-muted text-sm font-semibold tracking-wide uppercase">
             {say({
               key: `modules.goals.detail.eyebrow.${goal.state}`,
-              values: { measure: metric?.name ?? goal.metricId },
+              values: { measurement: metric?.name ?? goal.metricId },
             })}
           </p>
           <h1 className="text-3xl tabular-nums">

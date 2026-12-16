@@ -29,7 +29,7 @@ const bound = (end: "lowest" | "highest", sample: string) => ({
   description: `The ${end} target allowed, already formatted`,
   sample,
 });
-const measure = { description: "The goal's measurement's name", sample: "Weight" };
+const measurement = { description: "The goal's measurement's name", sample: "Weight" };
 const goalTarget = value("The target with its unit, already formatted");
 const latestValue = value("The latest reading with its unit, already formatted");
 const latestDate = date("The date of the latest reading, already formatted");
@@ -79,7 +79,7 @@ export const goalsMetadata: ContentMetadata<keyof GoalsMessages> = {
       parameters: { latest: latestValue },
     },
     "modules.goals.new.saved": notification,
-    "modules.goals.new.chooseMeasure": validationMessage,
+    "modules.goals.new.chooseMeasurement": validationMessage,
     "modules.goals.new.chooseDirection": validationMessage,
     "modules.goals.new.enterNumber": validationMessage,
     "modules.goals.new.outsideLimits": {
@@ -91,8 +91,8 @@ export const goalsMetadata: ContentMetadata<keyof GoalsMessages> = {
       parameters: { min: bound("lowest", "1"), max: bound("highest", "10") },
     },
     "modules.goals.new.inPast": validationMessage,
-    "modules.goals.detail.eyebrow.active": { ...eyebrow, parameters: { measure } },
-    "modules.goals.detail.eyebrow.closed": { ...eyebrow, parameters: { measure } },
+    "modules.goals.detail.eyebrow.active": { ...eyebrow, parameters: { measurement } },
+    "modules.goals.detail.eyebrow.closed": { ...eyebrow, parameters: { measurement } },
     "modules.goals.detail.progress": screenReaderText,
     "modules.goals.detail.closingNote": {
       parameters: {
