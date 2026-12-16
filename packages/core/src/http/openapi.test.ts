@@ -7,8 +7,8 @@ import { capabilityPath, openApiDocument } from "./openapi.ts";
 const logReading = defineCapability({
   id: "modules.biometrics.logReading",
   kind: "command",
-  description: "Log a reading of a measure.",
-  input: z.strictObject({ measure: z.string(), value: z.number() }),
+  description: "Log a reading of a measurement.",
+  input: z.strictObject({ measurement: z.string(), value: z.number() }),
   output: z.object({ id: z.string() }),
   handler: () => Promise.resolve({ id: "r1" }),
 });
@@ -43,7 +43,7 @@ describe("openApiDocument", () => {
       operationId: "modules.biometrics.logReading",
       tags: ["biometrics"],
       "x-wellkin-kind": "command",
-      description: "Log a reading of a measure.",
+      description: "Log a reading of a measurement.",
     });
     expect(core).toMatchObject({
       operationId: "core.prefs.get",
@@ -81,8 +81,8 @@ describe("openApiDocument", () => {
         "application/json": {
           schema: {
             type: "object",
-            properties: { measure: { type: "string" }, value: { type: "number" } },
-            required: ["measure", "value"],
+            properties: { measurement: { type: "string" }, value: { type: "number" } },
+            required: ["measurement", "value"],
             additionalProperties: false,
           },
         },

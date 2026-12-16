@@ -37,7 +37,7 @@ describe("core.metrics.list", () => {
     const other = await ctx.createUser();
     await ctx.dispatcher.invoke(
       "modules.fixture.trackScale",
-      { measure: "left-shoulder", name: "Left shoulder discomfort", min: 0, max: 5 },
+      { measurement: "left-shoulder", name: "Left shoulder discomfort", min: 0, max: 5 },
       ctx.as.user(owner.id),
     );
 
@@ -63,7 +63,7 @@ describe("core.metrics.list", () => {
     const user = await ctx.createUser();
     await ctx.dispatcher.invoke(
       "modules.fixture.trackScale",
-      { measure: "left-shoulder", name: "Left shoulder discomfort", min: 0, max: 5 },
+      { measurement: "left-shoulder", name: "Left shoulder discomfort", min: 0, max: 5 },
       ctx.as.user(user.id),
     );
 
@@ -94,7 +94,7 @@ describe("core.metrics.list", () => {
     const track = (max: number) =>
       ctx.dispatcher.invoke(
         "modules.fixture.trackScale",
-        { measure: "left-shoulder", name: "Left shoulder discomfort", min: 0, max },
+        { measurement: "left-shoulder", name: "Left shoulder discomfort", min: 0, max },
         ctx.as.user(user.id),
       );
     await track(5);
@@ -117,7 +117,7 @@ describe("core.metrics.list", () => {
     const user = await ctx.createUser();
     await ctx.dispatcher.invoke(
       "modules.fixture.trackScale",
-      { measure: "upside-down", name: "Upside down", min: 5, max: 0 },
+      { measurement: "upside-down", name: "Upside down", min: 5, max: 0 },
       ctx.as.user(user.id),
     );
 

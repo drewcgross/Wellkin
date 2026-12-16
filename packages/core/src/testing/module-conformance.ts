@@ -6,7 +6,7 @@ import { type WebModule, webModuleProblems } from "../module/web-module.ts";
 /**
  * The module conformance suite, for wellness and system modules
  * alike. Every module calls it from a unit test with its two manifests; module-specific reference
- * data (such as a measure catalogue) is checked by the module's own tests.
+ * data (such as a measurement catalogue) is checked by the module's own tests.
  */
 export function describeModuleConformance(manifests: { server: ServerModule; web: WebModule }) {
   const { server, web } = manifests;

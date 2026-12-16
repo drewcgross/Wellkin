@@ -10,7 +10,7 @@ const REGISTRY = [
 describe("pageOwnerOf", () => {
   test.each([
     ["/biometrics", "modules.biometrics"],
-    ["/biometrics/measures/weight", "modules.biometrics"],
+    ["/biometrics/measurements/weight", "modules.biometrics"],
     ["/goals/new", "modules.goals"],
     ["/system/content", "system.content"],
     ["/system/content/core/0190e7b0", "system.content"],

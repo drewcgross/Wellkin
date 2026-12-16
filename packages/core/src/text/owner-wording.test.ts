@@ -12,10 +12,12 @@ const LIVE = {
 describe("replaceOwnerWording", () => {
   test("replaces only the owner's customizations, keeping every other owner's", () => {
     expect(
-      replaceOwnerWording(LIVE, "modules.biometrics", { "modules.biometrics.name": "Measures" }),
+      replaceOwnerWording(LIVE, "modules.biometrics", {
+        "modules.biometrics.name": "Measurements",
+      }),
     ).toEqual({
       "core.home.greeting": "Hello",
-      "modules.biometrics.name": "Measures",
+      "modules.biometrics.name": "Measurements",
       "modules.biometricsextra.name": "Extra",
       "modules.goals.name": "Aims",
     });

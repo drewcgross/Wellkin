@@ -1,4 +1,4 @@
-/** What a quantity measures. Each dimension has a fixed set of units core can convert between. */
+/** What a quantity measurements. Each dimension has a fixed set of units core can convert between. */
 export const Dimension = {
   Mass: "mass",
   Length: "length",
@@ -10,9 +10,9 @@ export const Dimension = {
   Temperature: "temperature",
   /** A unitless number of things; never negative. */
   Count: "count",
-  /** Mass per height squared: body mass index, a derived measure. */
+  /** Mass per height squared: body mass index, a derived measurement. */
   BodyMassIndex: "body-mass-index",
-  /** One length over another, such as waist-to-height: a unitless derived measure. */
+  /** One length over another, such as waist-to-height: a unitless derived measurement. */
   Ratio: "ratio",
 } as const;
 export type Dimension = (typeof Dimension)[keyof typeof Dimension];

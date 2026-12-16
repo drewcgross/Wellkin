@@ -32,8 +32,8 @@ describe("assertModuleIds", () => {
 
 describe("moduleSchemaOf", () => {
   test("maps a wellness or system module capability to its module's schema and anything else to none", () => {
-    expect(moduleSchemaOf("modules.body-comp.listMeasures")).toBe("mod_body-comp");
-    expect(moduleSchemaOf("modules.biometrics.listMeasures")).toBe("mod_biometrics");
+    expect(moduleSchemaOf("modules.body-comp.listMeasurements")).toBe("mod_body-comp");
+    expect(moduleSchemaOf("modules.biometrics.listMeasurements")).toBe("mod_biometrics");
     expect(moduleSchemaOf("system.content.listOwners")).toBe("sys_content");
     expect(moduleSchemaOf("core.prefs.get")).toBeUndefined();
   });

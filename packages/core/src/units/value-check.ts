@@ -1,6 +1,6 @@
 import { isScaleUnit } from "./scale.ts";
 
-// The check every value against a measure's or metric's limits shares: a reading, a goal's
+// The check every value against a measurement's or metric's limits shares: a reading, a goal's
 // target, and the forms that check them before a round trip.
 
 /** The rules a value can break against limits, as a `rule_violation` names them. */

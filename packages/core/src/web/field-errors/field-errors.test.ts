@@ -50,7 +50,7 @@ describe("fieldErrorsFromFailure", () => {
   test("maps rule_violation details to the field they concern, per rule", () => {
     const failure = {
       code: "rule_violation",
-      message: "Value outside the measure's limits",
+      message: "Value outside the measurement's limits",
       details: { violations: [{ field: "value", rule: "outside_limits" }] },
     };
     const messages = { value: { outside_limits: { key: "core.actions.cancel" } } } as const;

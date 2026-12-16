@@ -45,7 +45,7 @@ export function urlPrefixOf(module: ModuleIdentity): string {
 }
 
 /**
- * `modules.biometrics.listMeasures` → `mod_biometrics`, `system.content.listOwners` →
+ * `modules.biometrics.listMeasurements` → `mod_biometrics`, `system.content.listOwners` →
  * `sys_content`; a capability outside a module has none.
  */
 export function moduleSchemaOf(capabilityId: string): string | undefined {

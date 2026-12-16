@@ -20,7 +20,7 @@ export type MetricKind = (typeof MetricKind)[keyof typeof MetricKind];
 
 /**
  * A metric's display name: a key of the module's messages, resolved server-side, or the user's
- * own text (a custom measure's name), shown as typed and never translated.
+ * own text (a custom measurement's name), shown as typed and never translated.
  */
 export type MetricName = string | { text: string };
 

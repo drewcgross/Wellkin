@@ -19,7 +19,7 @@ export const metricOutput = z.object({
   name: z.string().meta({ description: "Display name in the user's language, or the user's own." }),
   dimension: z.enum(Object.values(Dimension)).nullable().meta({
     description:
-      "What the values measure; null for a scale metric, whose values are whole numbers within its limits.",
+      "What the values measurement; null for a scale metric, whose values are whole numbers within its limits.",
   }),
   canonicalUnit: z.string().meta({
     description: "The unit every value is in; `scale:<min>-<max>` for a scale metric.",

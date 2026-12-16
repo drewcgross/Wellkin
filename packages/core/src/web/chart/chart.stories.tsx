@@ -119,7 +119,7 @@ export const Dense = meta.story({
   },
 });
 
-// One reading: a single dot, centred on a y-domain of the measure's minimum span.
+// One reading: a single dot, centred on a y-domain of the measurement's minimum span.
 export const SinglePoint = meta.story({
   args: { points: [weight(82.4, "2026-02-14T08:00:00.000Z")] },
   play: async ({ canvasElement }) => {

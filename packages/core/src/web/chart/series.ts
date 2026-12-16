@@ -8,7 +8,7 @@ export interface ChartPoint {
   value: Quantity;
 }
 
-/** How a chart shows values: the user's unit, its display step and the measure's minimum span. */
+/** How a chart shows values: the user's unit, its display step and the measurement's minimum span. */
 export interface ChartScale {
   unit: ValueUnit;
   step: number;
