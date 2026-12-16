@@ -280,6 +280,15 @@ logger.info({ capabilityId, invocationId, correlationId, outcome }, "capability.
 
 Log structured operational events. Keep credentials, user data (values, notes), and whole request or response bodies out. Diagnostic value does not justify retention on its own.
 
+### User-entered text is normalized and checked at the capability boundary
+
+```ts
+const input = z.object({ firstName: userText({ max: 100 }).optional() });
+// not: z.string() — it allows control characters and unnormalized text
+```
+
+Every user-entered text field uses core's shared user-text schema in capability input. The schema normalizes the text to Unicode NFC and trims it. It rejects C0 and C1 control characters (newlines and tabs too, except in fields declared multi-line) and bidirectional override and isolate characters (U+202A–U+202E, U+2066–U+2069). It allows zero-width joiners and non-joiners, which some scripts and emoji need, and it stores blank text as absent. Forms run the same schema for immediate feedback, but the capability's check is the one that counts. User text is always rendered as text, never as HTML.
+
 ### Development conveniences must not weaken production security
 
 ```ts
