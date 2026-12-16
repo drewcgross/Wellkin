@@ -3,10 +3,10 @@ import { instantAt, plainDateIn, plainTimeIn } from "@wellkin/core";
 
 export const BIOMETRICS_OWNER = "modules.biometrics";
 
-// The live wording every user sees: measure descriptions only, so no e2e assertion meets it.
+// The live wording every user sees: measurement descriptions only, so no e2e assertion meets it.
 const LIVE = {
-  "modules.biometrics.measure.energy.description": "How energetic you feel.",
-  "modules.biometrics.measure.fatigue.description": "How worn out you feel.",
+  "modules.biometrics.measurement.energy.description": "How energetic you feel.",
+  "modules.biometrics.measurement.fatigue.description": "How worn out you feel.",
 };
 
 /**
@@ -30,7 +30,7 @@ export function biometricsVersions(anchor: Date, timeZone: string): SeedVersion[
       createdAt: daysBefore(60),
       publishedAt: daysBefore(58),
       customizations: {
-        "modules.biometrics.measure.energy.description": "How much energy you have today.",
+        "modules.biometrics.measurement.energy.description": "How much energy you have today.",
       },
     },
     {
@@ -46,7 +46,7 @@ export function biometricsVersions(anchor: Date, timeZone: string): SeedVersion[
       createdAt: daysBefore(10),
       customizations: {
         ...LIVE,
-        "modules.biometrics.measure.soreness.description": "How achy your muscles feel.",
+        "modules.biometrics.measurement.soreness.description": "How achy your muscles feel.",
       },
     },
     {
@@ -55,7 +55,7 @@ export function biometricsVersions(anchor: Date, timeZone: string): SeedVersion[
       createdAt: daysBefore(3),
       customizations: {
         ...LIVE,
-        "modules.biometrics.measure.pain.description": "How much it hurts right now.",
+        "modules.biometrics.measurement.pain.description": "How much it hurts right now.",
       },
     },
   ];
