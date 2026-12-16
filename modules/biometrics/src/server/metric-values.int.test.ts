@@ -224,7 +224,11 @@ describe("modules.biometrics.metricValues", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "forbidden" } });
   });
 
-  test("returns 5,000 points but fails with too_many_points above that", async () => {
+  // Seeding the 5,000 writes 10,000 rows, each with a history row: about 1.2 s alone, several
+  // times that when the full suite loads the database.
+  test("returns 5,000 points but fails with too_many_points above that", {
+    timeout: 20_000,
+  }, async () => {
     const user = await ctx.createUser();
     const start = Date.parse("2020-01-01T00:00:00.000Z");
     const hour = 60 * 60 * 1000;
