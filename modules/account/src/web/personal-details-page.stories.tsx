@@ -79,6 +79,9 @@ function fakeApi(stored: Details, updateAnswer?: () => Response) {
     handlers: [
       http.post(`${API}/core/prefs/get`, () => ok(prefs)),
       http.post(`${API}/system/account/getAccount`, () => ok(ACCOUNT)),
+      http.post(`${API}/system/account/getAvatar`, () =>
+        ok({ choice: "initials", initials: "AL", picture: null }),
+      ),
       http.post(`${API}/system/account/getPersonalDetails`, () => ok(current)),
       http.post(`${API}/system/account/updatePersonalDetails`, async ({ request }) => {
         const body = z.record(z.string(), z.unknown()).parse(await request.json());

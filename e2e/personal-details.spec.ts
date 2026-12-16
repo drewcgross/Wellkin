@@ -41,9 +41,9 @@ test.describe("Personal details", () => {
     await page.getByLabel("Date of birth (optional)").fill(BORN);
     await expect(age).toHaveText(await ageToday(page));
     await expect(page.getByRole("status").filter({ hasText: "Unsaved changes" })).toBeVisible();
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(saved(page)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
     await expectNoAxeViolations(page);
 
     // The banner and the user menu follow the new name; the preferred name never shows there.
@@ -69,8 +69,8 @@ test.describe("Personal details", () => {
     await page.getByLabel("Pronouns (optional)").fill(" ");
     await page.getByLabel("Date of birth (optional)").fill("");
     await expect(age).toHaveText("Add a date of birth to see it");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
     await page.reload();
     await expect(page.getByLabel("Pronouns (optional)")).toHaveValue("");
     await expect(page.getByLabel("Preferred name")).toHaveValue("");
@@ -83,7 +83,7 @@ test.describe("Personal details", () => {
     await page.goto("/account/personal");
     const dateOfBirth = page.getByLabel("Date of birth (optional)");
     await dateOfBirth.fill("2999-01-01");
-    await page.getByRole("button", { name: "Save" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
 
     await expect(dateOfBirth).toHaveAccessibleDescription("Enter a date that isn't in the future.");
     await expectNoAxeViolations(page);

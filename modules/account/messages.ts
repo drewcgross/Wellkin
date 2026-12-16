@@ -25,6 +25,21 @@ export const accountMessages = {
     "Remove line breaks, tabs and hidden formatting characters.",
   "system.account.error.inFuture": "Enter a date that isn't in the future.",
   "system.account.error.tooLongAgo": "Enter a date in the last 130 years.",
+  "system.account.avatar.title": "Your avatar",
+  "system.account.avatar.note": "Choose how you appear in Wellkin.",
+  "system.account.avatar.initials": "Use my initials",
+  "system.account.avatar.initialsHint": "Made from your first and last name.",
+  "system.account.avatar.picture": "Use a picture",
+  "system.account.avatar.pictureHint": "A picture you upload. It stays within Wellkin.",
+  "system.account.avatar.upload": "Upload a picture",
+  "system.account.avatar.replace": "Replace picture",
+  "system.account.avatar.remove": "Remove picture",
+  "system.account.avatar.save": "Save avatar",
+  "system.account.avatar.saved": "Avatar saved",
+  "system.account.avatar.error.unreadable": "Choose an image file, such as a photo.",
+  "system.account.avatar.error.noWebp": "This browser can't prepare pictures. Try another browser.",
+  "system.account.avatar.error.notWebp": "Wellkin couldn't use that picture. Try another one.",
+  "system.account.avatar.error.tooLarge": "That picture is too large. Try another one.",
 } as const;
 
 export type AccountMessages = typeof accountMessages;

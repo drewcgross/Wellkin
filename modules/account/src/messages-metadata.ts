@@ -13,5 +13,10 @@ export const accountMetadata: ContentMetadata<keyof AccountMessages> = {
     "system.account.error.hiddenCharacters": validationMessage,
     "system.account.error.inFuture": validationMessage,
     "system.account.error.tooLongAgo": validationMessage,
+    "system.account.avatar.saved": notification,
+    "system.account.avatar.error.unreadable": validationMessage,
+    "system.account.avatar.error.noWebp": validationMessage,
+    "system.account.avatar.error.notWebp": validationMessage,
+    "system.account.avatar.error.tooLarge": validationMessage,
   },
 };

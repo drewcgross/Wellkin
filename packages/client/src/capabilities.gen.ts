@@ -1081,6 +1081,17 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account. */
+  "system.account.chooseAvatar": {
+    input: {
+      choice: "initials" | "picture";
+    };
+    output: {
+      choice: "initials" | "picture";
+      initials: string | null;
+      picture: string | null;
+    };
+  };
   /** Get the user's account: their username, in the case they gave it, and their email address, lowercase. Both are unique ignoring case. Fails with not_found when the user has no account. */
   "system.account.getAccount": {
     input: Record<string, never>;
@@ -1089,12 +1100,13 @@ export interface Capabilities {
       email: string;
     };
   };
-  /** Get the user's avatar: their choice, initials (the default) or picture, and their initials, the first letter of their first and last name, or of whichever they gave. Initials are null with neither name; the avatar is then a neutral one. The preferred name never changes them. Fails with not_found when the user has no account. */
+  /** Get the user's avatar: their choice, initials (the default) or picture; their initials, the first letter of their first and last name, or of whichever they gave; and their picture as a WebP data URL, or null if they have none. Initials are null with neither name; the avatar is then a neutral one. The preferred name never changes them. Fails with not_found when the user has no account. */
   "system.account.getAvatar": {
     input: Record<string, never>;
     output: {
       choice: "initials" | "picture";
       initials: string | null;
+      picture: string | null;
     };
   };
   /** Get the user's personal details: their first, last and preferred name, pronouns and date of birth (YYYY-MM-DD), each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account. */
@@ -1109,6 +1121,15 @@ export interface Capabilities {
       shortName: string | null;
       fullName: string | null;
       version: number;
+    };
+  };
+  /** Remove the user's picture and return their avatar to their initials. With no picture, nothing changes. Returns the avatar as getAvatar does. Fails with not_found when the user has no account. */
+  "system.account.removePicture": {
+    input: Record<string, never>;
+    output: {
+      choice: "initials" | "picture";
+      initials: string | null;
+      picture: string | null;
     };
   };
   /** Replace the user's personal details: first, last and preferred name (each up to 100 characters), pronouns (up to 40) and date of birth. Every field is optional; one left out, null or blank is cleared. Text is normalized (NFC, trimmed) and refused with invalid_input if it holds control or bidirectional control characters. Returns the details as getPersonalDetails does. Fails with conflict if expectedVersion is not the current version, and with rule_violation on `dateOfBirth` when it is after today in the user's timezone (`in_future`) or more than 130 years before it (`too_long_ago`). */
@@ -1130,6 +1151,17 @@ export interface Capabilities {
       shortName: string | null;
       fullName: string | null;
       version: number;
+    };
+  };
+  /** Store a picture as the user's avatar and choose it, replacing any picture they had. The picture is a WebP file of up to 204800 bytes, sent base64-encoded. Returns the avatar as getAvatar does. Fails with rule_violation on `image` when it isn't WebP or its signature doesn't match its length (`not_webp`), or is too large (`too_large`); the previous picture is then kept. Fails with not_found when the user has no account. */
+  "system.account.uploadPicture": {
+    input: {
+      image: string;
+    };
+    output: {
+      choice: "initials" | "picture";
+      initials: string | null;
+      picture: string | null;
     };
   };
   /** Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only. */
@@ -1552,6 +1584,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "system.account.chooseAvatar": {
+    path: "/api/capabilities/system/account/chooseAvatar",
+    kind: "command",
+  },
   "system.account.getAccount": {
     path: "/api/capabilities/system/account/getAccount",
     kind: "query",
@@ -1564,8 +1600,16 @@ export const capabilityRoutes = {
     path: "/api/capabilities/system/account/getPersonalDetails",
     kind: "query",
   },
+  "system.account.removePicture": {
+    path: "/api/capabilities/system/account/removePicture",
+    kind: "command",
+  },
   "system.account.updatePersonalDetails": {
     path: "/api/capabilities/system/account/updatePersonalDetails",
+    kind: "command",
+  },
+  "system.account.uploadPicture": {
+    path: "/api/capabilities/system/account/uploadPicture",
     kind: "command",
   },
   "system.content.createDraft": {

@@ -99,10 +99,12 @@ describe("the avatar migration", () => {
     expect(await read("system.account.getAvatar", ADA)).toEqual({
       choice: "initials",
       initials: "A",
+      picture: null,
     });
     expect(await read("system.account.getAvatar", BLANK)).toEqual({
       choice: "initials",
       initials: null,
+      picture: null,
     });
   });
 });

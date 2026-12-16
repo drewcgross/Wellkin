@@ -12,3 +12,11 @@ export function initialsOf(avatar: Locator): Promise<string> {
     getComputedStyle(element, "::before").content.replace(/^"|"$/g, ""),
   );
 }
+
+/** The picture an avatar draws, as a URL; null when it draws none. */
+export function pictureOf(avatar: Locator): Promise<string | null> {
+  return avatar.evaluate((element) => {
+    const drawn = /^url\("(.*)"\)$/.exec(getComputedStyle(element).backgroundImage);
+    return drawn?.[1] ?? null;
+  });
+}

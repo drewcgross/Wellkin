@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  customType,
   date,
   integer,
   pgSchema,
@@ -54,5 +55,33 @@ export const account = accountSchema.table(
       sql`char_length(${table.firstName}) <= 100 AND char_length(${table.lastName}) <= 100 AND char_length(${table.preferredName}) <= 100`,
     ),
     check("account_pronouns_length_check", sql`char_length(${table.pronouns}) <= 40`),
+  ],
+);
+
+/** Raw bytes, as Postgres `bytea`. */
+const bytes = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * The avatar pictures a user uploaded: at most one live (not deleted) per user, the one their avatar
+ * shows when they choose a picture. Replacing or removing one soft-deletes it. History is kept by
+ * core's trigger (`picture_history`).
+ */
+export const picture = accountSchema.table(
+  "picture",
+  {
+    id: uuid("id").primaryKey(),
+    // Its foreign key to the core user is hand-written in the migration.
+    userId: uuid("user_id").notNull(),
+    /** A WebP file, checked on upload. */
+    image: bytes("image").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  // 204800 is PICTURE_MAX_BYTES; a check constraint can't read the constant.
+  (table) => [
+    uniqueIndex("picture_user_live_unique").on(table.userId).where(sql`${table.deletedAt} IS NULL`),
+    check("picture_image_size_check", sql`octet_length(${table.image}) <= 204800`),
   ],
 );

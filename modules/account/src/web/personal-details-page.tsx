@@ -4,6 +4,9 @@ import type { DescriptorOf } from "@wellkin/core";
 import { FormField, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
 import type { AccountMessages } from "../../messages.ts";
 import { accountQuery, personalDetailsQuery, prefsQuery } from "./account-queries.ts";
+import { AvatarChooser } from "./avatar-chooser.tsx";
+import type { Avatar } from "./avatar-draft.ts";
+import { avatarQuery } from "./avatar-queries.ts";
 import { PersonalDetailsForm } from "./personal-details-form.tsx";
 
 type AccountText = DescriptorOf<AccountMessages>;
@@ -13,25 +16,36 @@ type PersonalDetails = Capabilities["system.account.getPersonalDetails"]["output
 interface PageData {
   account: Account;
   details: PersonalDetails;
+  avatar: Avatar;
   timeZone: string;
 }
 
 /**
- * The Personal details tab of My account (ADR 0011): the user's account, read-only, then the
- * personal details they may change.
+ * The Personal details tab of My account (ADR 0011): the user's account, read-only, their avatar,
+ * then the personal details they may change.
  */
 export function PersonalDetailsPage() {
   const text = useText();
   const client = useClient();
   const page = useQueries({
-    queries: [accountQuery(client), personalDetailsQuery(client), prefsQuery(client)],
-    combine: ([account, details, prefs]): PageQuery<PageData> => {
-      const all = [account, details, prefs];
+    queries: [
+      accountQuery(client),
+      personalDetailsQuery(client),
+      avatarQuery(client),
+      prefsQuery(client),
+    ],
+    combine: ([account, details, avatar, prefs]): PageQuery<PageData> => {
+      const all = [account, details, avatar, prefs];
       const refetch = () => Promise.all(all.map((query) => query.refetch()));
-      if (account.isSuccess && details.isSuccess && prefs.isSuccess) {
+      if (account.isSuccess && details.isSuccess && avatar.isSuccess && prefs.isSuccess) {
         return {
           status: "success",
-          data: { account: account.data, details: details.data, timeZone: prefs.data.timeZone },
+          data: {
+            account: account.data,
+            details: details.data,
+            avatar: avatar.data,
+            timeZone: prefs.data.timeZone,
+          },
           refetch,
         };
       }
@@ -41,13 +55,14 @@ export function PersonalDetailsPage() {
   return (
     <div className="max-w-3xl">
       <PageLoad query={page}>
-        {({ account, details, timeZone }) => (
+        {({ account, details, avatar, timeZone }) => (
           <>
             <h2 className="mb-6 text-3xl">
               {text({ key: "system.account.personalDetails.title" } satisfies AccountText)}
             </h2>
             <div className="flex flex-col gap-6">
               <AccountCard account={account} />
+              <AvatarChooser saved={avatar} />
               {/* A saved change (another version) opens a fresh draft from it. */}
               <PersonalDetailsForm key={details.version} saved={details} timeZone={timeZone} />
             </div>
