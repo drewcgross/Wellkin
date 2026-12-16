@@ -3,6 +3,7 @@
 import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { accountMessages } from "./messages.ts";
+import { ACCOUNT_MODULE_ID } from "./src/account-terms.ts";
 import { accountMetadata } from "./src/messages-metadata.ts";
 import { chooseAvatar } from "./src/server/choose-avatar.ts";
 import { getAccount } from "./src/server/get-account.ts";
@@ -14,7 +15,7 @@ import { uploadPicture } from "./src/server/upload-picture.ts";
 
 export const accountServer: ServerModule = {
   kind: "system",
-  id: "account",
+  id: ACCOUNT_MODULE_ID,
   name: "system.account.name",
   schema: "sys_account",
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),

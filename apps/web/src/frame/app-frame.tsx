@@ -15,7 +15,7 @@ import { House, type LucideIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { webModules } from "../../modules.ts";
-import { USER_MENU } from "../account/account-tabs.ts";
+import { useUserMenu } from "../account/account-tabs.ts";
 import { currentUserQuery } from "../user-query.ts";
 
 interface RailEntry {
@@ -81,6 +81,7 @@ function Frame() {
   // Showing the menu is cosmetic: each administration capability enforces access itself.
   const administrator = useQuery(currentUserQuery()).data?.administrator === true;
   const actions = useAdministrationActions();
+  const userMenu = useUserMenu();
   // At most one module supplies the avatar (`assertWebModules`); without it the avatar is neutral.
   const Avatar = FRAMES.find((frame) => frame.Avatar)?.Avatar;
   // An action item shows only while its module's frame offers it on this page.
@@ -114,7 +115,7 @@ function Frame() {
           <UserMenu
             avatar={Avatar ? <Avatar placement="banner" /> : <NeutralAvatar />}
             header={Avatar ? <Avatar placement="menu" /> : <NeutralAvatar decorative />}
-            items={USER_MENU.map(({ label, path }) => ({
+            items={userMenu.map(({ label, path }) => ({
               label: { key: label },
               onSelect: () => void navigate(path),
             }))}

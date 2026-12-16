@@ -141,9 +141,15 @@ export interface WebModule extends ModuleIdentity {
   cards?: readonly DashboardCard[];
   /** The Administration menu lists these in this order, by registry order. System only. */
   administration?: readonly AdministrationItem[];
-  /** My account shows these tabs in this order, by registry order, before Preferences. */
+  /**
+   * My account shows these tabs in this order, by registry order, before Preferences. Hidden while
+   * the module's frame reports it dark (`ModuleAvailability`).
+   */
   accountTabs?: readonly AccountTab[];
-  /** The user menu lists these in this order, by registry order, before Preferences. */
+  /**
+   * The user menu lists these in this order, by registry order, before Preferences. Hidden while
+   * the module's frame reports it dark (`ModuleAvailability`).
+   */
   userMenu?: readonly UserMenuItem[];
   /** What the module adds around every page. System only. */
   frame?: WebModuleFrame;

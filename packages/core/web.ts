@@ -31,6 +31,12 @@ export { DashboardCardEmpty, DashboardCardFrame } from "./src/web/dashboard/dash
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
 export { FormField } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
+export {
+  Availability,
+  ModuleAvailability,
+  useModuleAvailabilities,
+} from "./src/web/module-availability/module-availability.tsx";
+export type { ModuleAvailabilities } from "./src/web/module-availability/module-availability.tsx";
 export { ModuleHeader } from "./src/web/module-header/module-header.tsx";
 export type { ModuleHeaderProps } from "./src/web/module-header/module-header.tsx";
 export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";

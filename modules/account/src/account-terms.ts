@@ -3,6 +3,9 @@ import { z } from "zod";
 // What an account and personal details may hold, shared by the module's capabilities, its seed
 // writer and its migration's database checks, which repeat these rules.
 
+/** The module's id, as its web and server manifests register it. */
+export const ACCOUNT_MODULE_ID = "account";
+
 /** 3–32 characters from a–z, 0–9, `.`, `_` and `-`, in either case. Unique ignoring case. */
 export const USERNAME = /^[A-Za-z0-9._-]{3,32}$/;
 

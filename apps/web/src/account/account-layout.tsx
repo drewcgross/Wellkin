@@ -1,7 +1,7 @@
 import type { CoreCatalogue, DescriptorOf } from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { Navigate, NavLink, Outlet } from "react-router";
-import { ACCOUNT_TABS } from "./account-tabs.ts";
+import { useAccountIndex, useAccountTabs } from "./account-tabs.ts";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
 
@@ -13,6 +13,7 @@ type CoreText = DescriptorOf<CoreCatalogue>;
 export function AccountLayout() {
   const text = useText();
   const title = text({ key: "core.account.title" } satisfies CoreText);
+  const tabs = useAccountTabs();
   return (
     <div className="flex flex-col gap-6 md:flex-row md:gap-8">
       <div className="border-border min-w-0 md:w-56 md:shrink-0 md:border-r md:pr-4">
@@ -20,7 +21,7 @@ export function AccountLayout() {
         <nav aria-label={title}>
           {/* Padding keeps the focus ring inside the scrolling list, which would clip it. */}
           <ul className="flex gap-2 overflow-x-auto p-1 md:flex-col md:gap-1">
-            {ACCOUNT_TABS.map(({ label, path }) => (
+            {tabs.map(({ label, path }) => (
               <li key={path} className="shrink-0">
                 <NavLink
                   to={path}
@@ -46,9 +47,11 @@ export function AccountLayout() {
   );
 }
 
-/** `/account` opens the first tab available. */
+/**
+ * `/account` opens the first tab available: Preferences when every module's tab is dark. Nothing
+ * until the modules before it have answered, so a dark module's tab never opens.
+ */
 export function AccountIndex() {
-  // ACCOUNT_TABS always ends with core's Preferences, so it is never empty.
-  const [first] = ACCOUNT_TABS;
-  return first ? <Navigate to={first.path} replace /> : null;
+  const path = useAccountIndex();
+  return path === null ? null : <Navigate to={path} replace />;
 }
