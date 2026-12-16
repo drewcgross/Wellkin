@@ -1,5 +1,6 @@
 // Public entrypoint (@wellkin/biometrics/seed): dev-only builders for the dev seed, stories and
-// tests, so fixtures match what the module really returns.
+// tests, so fixtures match what the module really returns. Browser-safe: what writes to the
+// database is in @wellkin/biometrics/seed/server.
 import type { Capabilities } from "@wellkin/client";
 import {
   type BiometricsConfig,
@@ -326,9 +327,5 @@ export type { SeedEdit, SeedReading } from "./src/seed/seed-reading.ts";
 export type { ReadingStory, StoryContext } from "./src/seed/story.ts";
 export { edgeReadings, imperialReadings, sparseReadings } from "./src/seed/stories.ts";
 export { longHistoryReadings } from "./src/seed/long-history.ts";
-import { fixtureDefinitionId } from "./src/seed/write-readings.ts";
-export {
-  fixtureDefinitionId,
-  seedReadingOutputs,
-  writeSeedReadings,
-} from "./src/seed/write-readings.ts";
+import { fixtureDefinitionId } from "./src/seed/reading-outputs.ts";
+export { fixtureDefinitionId, seedReadingOutputs } from "./src/seed/reading-outputs.ts";

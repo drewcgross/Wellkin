@@ -6,6 +6,7 @@
   "exports": {
     "./messages": "./messages.ts",
     "./seed": "./seed.ts",
+    "./seed/server": "./seed-server.ts",
     "./server": "./server.ts",
     "./web": "./web.ts"
   },

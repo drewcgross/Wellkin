@@ -1,7 +1,8 @@
 import { seededRandom, seededUuidV7 } from "@wellkin/core";
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
-import { type SeedReading, writeSeedReadings } from "../../seed.ts";
+import type { SeedReading } from "../../seed.ts";
+import { writeSeedReadings } from "../../seed-server.ts";
 import { biometricsServer } from "../../server.ts";
 
 // Now is 2026-03-01T09:30:00Z.

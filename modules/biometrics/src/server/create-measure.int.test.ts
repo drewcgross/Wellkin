@@ -2,7 +2,7 @@ import { createTestContext } from "@wellkin/core/testing";
 import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { writeSeedMeasures } from "../seed/write-measures.ts";
+import { writeSeedMeasures } from "../../seed-server.ts";
 import { biometricsServer } from "../../server.ts";
 
 // Now is 2026-03-01T09:30:00Z.

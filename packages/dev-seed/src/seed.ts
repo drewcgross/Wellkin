@@ -1,4 +1,5 @@
-import { seedMetrics, writeSeedReadings } from "@wellkin/biometrics/seed";
+import { seedMetrics } from "@wellkin/biometrics/seed";
+import { writeSeedReadings } from "@wellkin/biometrics/seed/server";
 import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
 import {
