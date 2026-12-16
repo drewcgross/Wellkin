@@ -7,7 +7,7 @@ test("citations a reader can open pass", () => {
   expect(
     rulesHit(
       [
-        "// A goal on a derived measure works like one on a recorded measure (ADR 0007).",
+        "// A goal on a derived measurement works like one on a recorded measurement (ADR 0007).",
         "// The dev toolbar never ships (spec #21, issue #17).",
         "// Requirements change, so the limit lives in one place.",
       ].join("\n"),
