@@ -2,6 +2,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import {
   DEV_FINDINGS_PATH,
+  DEV_TICKETS_PATH,
   FindingErrorCode,
   type FindingFailure,
   findingRequestSchema,
@@ -14,11 +15,18 @@ const STATUS_BY_FILER_ERROR = {
 } as const;
 
 /**
- * The Finding routes. Unauthenticated like the rest of `/api/dev`: filing runs as the
+ * The Finding routes: file a Finding, and list the tickets it can be linked to. Unauthenticated like the rest of `/api/dev`: filing runs as the
  * developer's own `gh` login, never as a persona.
  */
 export function devFindingsRoutes({ filer, revision }: IssueFiling): Hono {
   const app = new Hono();
+  app.get(DEV_TICKETS_PATH, async (c) => {
+    try {
+      return c.json(await filer.listTickets());
+    } catch (error) {
+      return filerFailure(c, error);
+    }
+  });
   app.post(DEV_FINDINGS_PATH, async (c) => {
     const parsed = findingRequestSchema.safeParse(await jsonBody(c));
     if (!parsed.success) {
@@ -29,11 +37,16 @@ export function devFindingsRoutes({ filer, revision }: IssueFiling): Hono {
       const filed = await filer.fileFinding({ ...parsed.data, revision: await revision() });
       return c.json(filed, 201);
     } catch (error) {
-      if (!(error instanceof IssueFilerError)) throw error;
-      return failure(c, STATUS_BY_FILER_ERROR[error.code], error.code, error.message);
+      return filerFailure(c, error);
     }
   });
   return app;
+}
+
+/** The filer's reason for failing, as the toolbar shows it; any other error is rethrown. */
+function filerFailure(c: Context, error: unknown): Response {
+  if (!(error instanceof IssueFilerError)) throw error;
+  return failure(c, STATUS_BY_FILER_ERROR[error.code], error.code, error.message);
 }
 
 function failure(

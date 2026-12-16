@@ -13,12 +13,16 @@ export type {
   FindingFailure,
   FindingRequest,
   FindingScreenshot,
+  Ticket,
 } from "./src/dev/findings-api.ts";
 export {
   DEV_FINDINGS_PATH,
+  DEV_TICKETS_PATH,
   FindingErrorCode,
   FindingKind,
   filedFindingSchema,
   findingFailureSchema,
   findingRequestSchema,
+  ticketSchema,
+  ticketsSchema,
 } from "./src/dev/findings-api.ts";

@@ -1,6 +1,7 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   DEV_FINDINGS_PATH,
+  DEV_TICKETS_PATH,
   type FiledFinding,
   type FindingContext,
   FindingKind,
@@ -8,6 +9,8 @@ import {
   type FindingScreenshot,
   filedFindingSchema,
   findingFailureSchema,
+  type Ticket,
+  ticketsSchema,
 } from "@wellkin/core/dev";
 import { useClock } from "@wellkin/core/web";
 import { type FormEvent, useId, useRef, useState } from "react";
@@ -27,6 +30,8 @@ interface Draft {
   kind: FindingKind;
   title: string;
   note: string;
+  /** The ticket being tested, by number; null files the Finding unlinked. */
+  ticket: number | null;
   screenshots: Screenshot[];
   /** Stamped at the first capture, so it describes what the screenshots show; else at submit. */
   context: FindingContext | null;
@@ -36,6 +41,7 @@ const EMPTY_DRAFT: Draft = {
   kind: FindingKind.Defect,
   title: "",
   note: "",
+  ticket: null,
   screenshots: [],
   context: null,
 };
@@ -62,6 +68,35 @@ function altText({ url, persona }: FindingContext): string {
   return persona ? `${where} as ${persona.name}` : where;
 }
 
+/** Why a dev route failed: the server's own reason, or a hint that the route isn't served. */
+async function failureReason(response: Response, path: string): Promise<string> {
+  const failure = findingFailureSchema.safeParse(await response.json().catch(() => undefined));
+  return failure.success
+    ? failure.data.error.message
+    : `${path} answered ${response.status}. Is the server running with WELLKIN_AUTH=dev?`;
+}
+
+async function fetchTickets(signal: AbortSignal): Promise<Ticket[]> {
+  const response = await fetch(DEV_TICKETS_PATH, { signal });
+  if (!response.ok) throw new Error(await failureReason(response, DEV_TICKETS_PATH));
+  return ticketsSchema.parse(await response.json());
+}
+
+/** Whether a ticket matches the search, by number (with or without `#`) or by words in its title. */
+function matches(ticket: Ticket, search: string): boolean {
+  const query = search.trim().toLowerCase();
+  if (query === "") return true;
+  return (
+    `#${ticket.number}`.includes(query) ||
+    String(ticket.number).includes(query) ||
+    ticket.title.toLowerCase().includes(query)
+  );
+}
+
+function ticketLabel(ticket: Ticket): string {
+  return `#${ticket.number} ${ticket.title}${ticket.state === "closed" ? " (closed)" : ""}`;
+}
+
 /** Files the Finding, failing with the reason the server gave, or why there was none. */
 async function fileFinding(request: FindingRequest): Promise<FiledFinding> {
   const response = await fetch(DEV_FINDINGS_PATH, {
@@ -70,14 +105,8 @@ async function fileFinding(request: FindingRequest): Promise<FiledFinding> {
     body: JSON.stringify(request),
     signal: AbortSignal.timeout(FILING_TIMEOUT_MS),
   });
-  const body: unknown = await response.json().catch(() => undefined);
-  if (response.ok) return filedFindingSchema.parse(body);
-  const failure = findingFailureSchema.safeParse(body);
-  throw new Error(
-    failure.success
-      ? failure.data.error.message
-      : `${DEV_FINDINGS_PATH} answered ${response.status}. Is the server running with WELLKIN_AUTH=dev?`,
-  );
+  if (response.ok) return filedFindingSchema.parse(await response.json());
+  throw new Error(await failureReason(response, DEV_FINDINGS_PATH));
 }
 
 export interface ReportTabProps {
@@ -85,15 +114,25 @@ export interface ReportTabProps {
   persona: Persona;
   /** Runs a capture with the toolbar out of sight. */
   hideToolbarWhile: <T>(work: () => Promise<T>) => Promise<T>;
+  /** Whether the tab is on screen; tickets load once it is. */
+  shown: boolean;
 }
 
 /**
  * Files a Finding: a Defect or Enhancement, with a title and note as typed. The draft survives
  * any failure; nothing here touches the persona or the route.
  */
-export function ReportTab({ persona, hideToolbarWhile }: ReportTabProps) {
+export function ReportTab({ persona, shown, hideToolbarWhile }: ReportTabProps) {
   const clock = useClock();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [search, setSearch] = useState("");
+  // Fetched afresh each time the tab opens, so a ticket filed meanwhile shows up.
+  const tickets = useQuery({
+    queryKey: ["dev", "tickets"],
+    queryFn: ({ signal }) => fetchTickets(signal),
+    enabled: shown,
+    staleTime: 0,
+  });
   const filing = useMutation({ mutationFn: fileFinding });
   const capture = useMutation({
     mutationFn: async () => {
@@ -117,11 +156,12 @@ export function ReportTab({ persona, hideToolbarWhile }: ReportTabProps) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const { kind, title, note, screenshots, context } = draft;
+    const { kind, title, note, ticket, screenshots, context } = draft;
     filing.mutate({
       kind,
       title,
       note,
+      ...(ticket === null ? {} : { ticket }),
       screenshots: screenshots.map(({ png, alt }) => ({ png, alt })),
       context: context ?? stampContext(persona, clock.now()),
     });
@@ -139,6 +179,7 @@ export function ReportTab({ persona, hideToolbarWhile }: ReportTabProps) {
     filing.reset();
     capture.reset();
     setDraft(EMPTY_DRAFT);
+    setSearch("");
     // The form mounts again on this render; focus its first field once it has.
     requestAnimationFrame(() => titleRef.current?.focus());
   }
@@ -187,6 +228,48 @@ export function ReportTab({ persona, hideToolbarWhile }: ReportTabProps) {
             {KIND_LABELS[kind]}
           </label>
         ))}
+      </fieldset>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 font-bold">Ticket being tested</legend>
+        <input
+          type="search"
+          aria-label="Search tickets"
+          placeholder="Number or title"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="border-border bg-surface rounded-md border p-1"
+        />
+        <div className="flex max-h-40 flex-col gap-1 overflow-y-auto">
+          <label className="flex items-center gap-1">
+            <input
+              type="radio"
+              name="ticket"
+              value=""
+              checked={draft.ticket === null}
+              onChange={() => setDraft({ ...draft, ticket: null })}
+            />
+            No ticket
+          </label>
+          {tickets.data
+            // The chosen ticket stays in view whatever the search, so the choice is never hidden.
+            ?.filter((ticket) => ticket.number === draft.ticket || matches(ticket, search))
+            .map((ticket) => (
+              <label key={ticket.number} className="flex items-center gap-1">
+                <input
+                  type="radio"
+                  name="ticket"
+                  value={ticket.number}
+                  checked={draft.ticket === ticket.number}
+                  onChange={() => setDraft({ ...draft, ticket: ticket.number })}
+                />
+                {ticketLabel(ticket)}
+              </label>
+            ))}
+        </div>
+        {tickets.isPending && shown && <p>Loading tickets…</p>}
+        {tickets.isError && (
+          <p className="text-error">Couldn't load tickets: {tickets.error.message}</p>
+        )}
       </fieldset>
       <label htmlFor={titleId} className="font-bold">
         Title

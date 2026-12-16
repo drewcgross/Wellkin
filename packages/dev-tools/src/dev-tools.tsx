@@ -63,6 +63,7 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
   const currentId =
     switchedTo ?? (users.isSuccess ? localStorage.getItem(DEV_USER_STORAGE_KEY) : null);
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<TabName>("Users");
   const panelId = useId();
   const toolbarRef = useRef<HTMLDivElement>(null);
 
@@ -121,9 +122,12 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
             users={
               <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
             }
+            selected={tab}
+            onSelect={setTab}
             report={
               <ReportTab
                 persona={current ? { id: current.id, name: current.displayName } : null}
+                shown={open && tab === "Report"}
                 hideToolbarWhile={hideToolbarWhile}
               />
             }
@@ -197,9 +201,18 @@ function Panel({ users, currentId, onSwitch }: PanelProps) {
 const TAB_NAMES = ["Users", "Report"] as const;
 type TabName = (typeof TAB_NAMES)[number];
 
-/** The panel's tabs, with arrow keys moving between them (WAI-ARIA tabs pattern). */
-function Tabs(panels: { users: ReactNode; report: ReactNode }) {
-  const [selected, setSelected] = useState<TabName>("Users");
+interface TabsProps {
+  selected: TabName;
+  onSelect: (tab: TabName) => void;
+  users: ReactNode;
+  report: ReactNode;
+}
+
+/**
+ * The panel's tabs, with arrow keys moving between them (WAI-ARIA tabs pattern). The selection is
+ * the toolbar's, so Report knows when it is on screen.
+ */
+function Tabs({ selected, onSelect: setSelected, ...panels }: TabsProps) {
   const tabRefs = useRef(new Map<TabName, HTMLButtonElement>());
   const id = useId();
   const content: Record<TabName, ReactNode> = { Users: panels.users, Report: panels.report };
