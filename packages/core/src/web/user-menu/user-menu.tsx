@@ -57,11 +57,44 @@ export function UserMenu({ avatar, header, items }: UserMenuProps) {
   );
 }
 
-/** The avatar shown when no module supplies one, or the user has nothing to show: no initials. */
-export function NeutralAvatar() {
+export interface AvatarCircleProps {
+  /** The user's initials, drawn as part of the image. */
+  initials?: string;
+  /** Anything else the circle shows: the neutral figure. Empty while loading. */
+  children?: ReactNode;
+  /**
+   * Hidden from assistive technology, beside text that already names the user (the menu header).
+   * Otherwise it is an image named "Your avatar".
+   */
+  decorative?: boolean;
+}
+
+/**
+ * The circle every avatar is drawn in: Evergreen on Soft Mint. Shared, so a module's avatar and the
+ * neutral one look and read alike. Initials are drawn by CSS, not written as text: they are part of
+ * the image, so the button around it is named by its label alone (WCAG 2.5.3, label in name).
+ */
+export function AvatarCircle({ initials, children, decorative = false }: AvatarCircleProps) {
+  const text = useText();
+  const naming = decorative
+    ? { "aria-hidden": true }
+    : { role: "img", "aria-label": text({ key: "core.userMenu.avatar" }) };
   return (
-    <span className="bg-selected text-primary inline-flex size-10 shrink-0 items-center justify-center rounded-full">
-      <UserRound aria-hidden className="size-6" />
+    <span
+      {...naming}
+      data-initials={initials}
+      className="bg-accent-surface text-text-strong font-heading inline-flex size-10 shrink-0 items-center justify-center rounded-full text-base font-bold before:content-[attr(data-initials)]"
+    >
+      {children}
     </span>
+  );
+}
+
+/** The avatar shown when no module supplies one, or the user has nothing to show: no initials. */
+export function NeutralAvatar({ decorative = false }: Pick<AvatarCircleProps, "decorative">) {
+  return (
+    <AvatarCircle decorative={decorative}>
+      <UserRound aria-hidden className="size-6" />
+    </AvatarCircle>
   );
 }

@@ -56,8 +56,12 @@ export type {
   TextProviderProps,
   WithOwnerWording,
 } from "./src/web/text/text.tsx";
-export { NeutralAvatar, UserMenu } from "./src/web/user-menu/user-menu.tsx";
-export type { UserMenuEntry, UserMenuProps } from "./src/web/user-menu/user-menu.tsx";
+export { AvatarCircle, NeutralAvatar, UserMenu } from "./src/web/user-menu/user-menu.tsx";
+export type {
+  AvatarCircleProps,
+  UserMenuEntry,
+  UserMenuProps,
+} from "./src/web/user-menu/user-menu.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";

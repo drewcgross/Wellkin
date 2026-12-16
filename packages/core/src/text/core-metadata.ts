@@ -47,6 +47,7 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.frame.skipToMain": screenReaderText,
     "core.frame.navigation": screenReaderText,
     "core.userMenu.label": screenReaderText,
+    "core.userMenu.avatar": screenReaderText,
     "core.home.greeting": {
       parameters: {
         name: {

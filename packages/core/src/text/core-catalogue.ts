@@ -17,6 +17,7 @@ export const coreCatalogue = {
   "core.administration.menu": "Administration",
   "core.administration.noTools": "No administration tools yet",
   "core.userMenu.label": "My account",
+  "core.userMenu.avatar": "Your avatar",
   "core.account.title": "My account",
   "core.home.greeting": "Hello, {name}",
   "core.home.greetingNoName": "Hello",

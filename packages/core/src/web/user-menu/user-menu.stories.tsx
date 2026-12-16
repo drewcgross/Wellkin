@@ -12,7 +12,7 @@ const meta = preview.meta({
   decorators: [withDemoText],
   args: {
     avatar: <NeutralAvatar />,
-    header: <NeutralAvatar />,
+    header: <NeutralAvatar decorative />,
     items: [
       { label: demo({ key: "demo.personalDetails" }), onSelect: openDetails },
       { label: { key: "core.preferences.title" }, onSelect: openPreferences },

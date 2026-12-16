@@ -120,7 +120,7 @@ function Frame() {
           {administrator && <AdministrationMenu items={tools} />}
           <UserMenu
             avatar={Avatar ? <Avatar placement="banner" /> : <NeutralAvatar />}
-            header={Avatar ? <Avatar placement="menu" /> : <NeutralAvatar />}
+            header={Avatar ? <Avatar placement="menu" /> : <NeutralAvatar decorative />}
             items={USER_MENU.map(({ label, path }) => ({
               label: { key: label },
               onSelect: () => void navigate(path),

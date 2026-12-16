@@ -20,6 +20,7 @@ const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
 const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
 const LIST_VERSIONS = "/api/capabilities/system/content/listVersions";
 const PERSONAL_DETAILS_GET = "/api/capabilities/system/account/getPersonalDetails";
+const AVATAR_GET = "/api/capabilities/system/account/getAvatar";
 const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
@@ -60,6 +61,9 @@ const meta = preview.meta({
             version: 1,
           },
         }),
+      ),
+      http.post(AVATAR_GET, () =>
+        HttpResponse.json({ ok: true, value: { choice: "initials", initials: "A" } }),
       ),
       http.post(PREFS_GET, () =>
         HttpResponse.json({
