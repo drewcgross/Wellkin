@@ -30,7 +30,8 @@
     "db:reset": "pnpm db:drop && pnpm db:migrate && pnpm db:seed",
     "admin:grant": "node --env-file-if-exists=.env scripts/grant-administrator.ts",
     "bundle:check": "node scripts/check-prod-bundle.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "shoot": "node scripts/shoot.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
