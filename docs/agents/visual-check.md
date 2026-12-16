@@ -22,7 +22,7 @@ Then rename each PNG for its screen and add a row above.
 ## Screenshots
 
 ```sh
-pnpm shoot biometrics "biometrics?record=" biometrics/measures
+pnpm shoot biometrics "biometrics?record=" biometrics/measurements
 ```
 
 `pnpm shoot` starts its own seeded stack on this checkout's ports, screenshots each route at 1440 and 390 wide, prints the PNG paths, and stops the stack. It runs beside `pnpm e2e` and leaves the dev database and dev servers alone. Docker must be running. The header comment of `scripts/shoot.ts` lists the options (`--persona`, `--width`, `--anchor`, `--out`).

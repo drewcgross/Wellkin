@@ -1,5 +1,7 @@
 # Custom measures are owned rows in the measure table; readings attach to definitions
 
+> Terminology note: this ADR predates the rename; the term is now Measurement (and Measurement definition), per `GLOSSARY.md`.
+
 Users can create their own measures. Standard and custom measures live in one `mod_biometrics.measure` table. A standard measure has no owner, keeps its kebab-case id and is still synced from the code catalogue. A custom measure has the user as its owner and a UUID id. A measure's assessment semantics (value type, unit or scale bounds) live in its measure definitions. Each reading references the definition it was assessed under, so changing a custom scale adds a definition instead of reinterpreting earlier readings. Readings, goals (through metric ids), check-ins and tracking groups always reference a measure the same way, whether it is standard or custom. That keeps the "equal treatment" principle from the biometrics requirements.
 
 ## Considered Options
