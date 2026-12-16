@@ -8,7 +8,7 @@ test.describe("dashboard", () => {
     await page.goto("/");
     await page.getByRole("button", { name: /^DEV · / }).click();
     await page
-      .getByRole("region", { name: "Dev user switcher" })
+      .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Edie Edge/ })
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Edie Edge" })).toBeVisible();

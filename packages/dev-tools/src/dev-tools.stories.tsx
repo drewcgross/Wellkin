@@ -1,45 +1,19 @@
-import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
 import { HttpResponse, http } from "msw";
 import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview.tsx";
+import { App, appQueryClient, devUsers, IKE, NOVA, tickets } from "./dev-tools.fixtures.tsx";
 import { DevTools } from "./dev-tools.tsx";
-
-const NOVA = "0b8f8a6e-1c1e-5a39-9d3e-1f6f2b0f0001";
-const IKE = "0b8f8a6e-1c1e-5a39-9d3e-1f6f2b0f0004";
-
-const devUsers = [
-  {
-    id: NOVA,
-    displayName: "Nova New",
-    persona: "new",
-    purpose: "First run: no data anywhere, every empty state.",
-    tags: ["empty"],
-    unitSystem: "metric",
-  },
-  {
-    id: IKE,
-    displayName: "Ike Imperial",
-    persona: "imperial-far-tz",
-    purpose: "Imperial units in a timezone far from UTC.",
-    tags: ["far timezone"],
-    unitSystem: "imperial",
-  },
-];
-
-const appQueryClient = new QueryClient();
-
-/** Stands in for the app; it must see the app's cache, never the toolbar's own. */
-function App() {
-  return <p>{useQueryClient() === appQueryClient ? "The app" : "The app on the wrong cache"}</p>;
-}
 
 const meta = preview.meta({
   title: "Dev/DevTools",
   component: DevTools,
   args: { queryClient: appQueryClient, navigate: fn(), children: <App /> },
   beforeEach: ({ msw }) => {
-    msw.use(http.get("/api/dev/users", () => HttpResponse.json(devUsers)));
+    msw.use(
+      http.get("/api/dev/users", () => HttpResponse.json(devUsers)),
+      http.get("/api/dev/tickets", () => HttpResponse.json(tickets)),
+    );
     localStorage.removeItem(DEV_USER_STORAGE_KEY);
     return () => localStorage.removeItem(DEV_USER_STORAGE_KEY);
   },
@@ -53,7 +27,7 @@ export const ListsPersonas = meta.story({
   play: async ({ canvas, args }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "DEV · Ike Imperial" }));
 
-    const panel = within(await canvas.findByRole("region", { name: "Dev user switcher" }));
+    const panel = within(await canvas.findByRole("tabpanel", { name: "Users" }));
     const ike = await panel.findByRole("button", { name: /Ike Imperial/ });
     await expect(ike).toHaveAttribute("aria-pressed", "true");
     await expect(ike).toHaveTextContent("Imperial units in a timezone far from UTC.");
@@ -108,5 +82,33 @@ export const UsersUnavailable = meta.story({
     await expect(await canvas.findByText("The app")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "DEV" }));
     await expect(await canvas.findByText(/Couldn't load \/api\/dev\/users/)).toBeVisible();
+  },
+});
+
+// The panel opens on Users; Report swaps in the Finding form and Users swaps the list back.
+export const SwitchesTabs = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "DEV · Nova New" }));
+    const users = canvas.getByRole("tab", { name: "Users" });
+    const report = canvas.getByRole("tab", { name: "Report" });
+    await expect(users).toHaveAttribute("aria-selected", "true");
+    await expect(await canvas.findByRole("button", { name: /Ike Imperial/ })).toBeVisible();
+
+    await userEvent.click(report);
+    await expect(report).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByRole("textbox", { name: "Title" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: /Ike Imperial/ })).not.toBeInTheDocument();
+
+    await userEvent.click(users);
+    await expect(users).toHaveAttribute("aria-selected", "true");
+    await expect(canvas.getByRole("button", { name: /Ike Imperial/ })).toBeVisible();
+    await expect(canvas.queryByRole("textbox", { name: "Title" })).not.toBeInTheDocument();
+
+    // Arrow keys move between the tabs too.
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(report).toHaveAttribute("aria-selected", "true");
+    await expect(report).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(users).toHaveAttribute("aria-selected", "true");
   },
 });

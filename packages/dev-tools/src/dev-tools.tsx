@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
 import { DEV_USERS_PATH, type DevUser, devUsersSchema } from "@wellkin/core/dev";
-import { type ReactNode, useId, useState } from "react";
+import { useClock } from "@wellkin/core/web";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { DEV_TOOLS_MARKER } from "../marker.ts";
+import { ReportTab } from "./report-tab.tsx";
+import { installRuntimeEvidence, type RuntimeEvidenceBuffer } from "./runtime-evidence.ts";
 
 export interface DevToolsProps {
   /** The app's cache: switching users clears it, so no data crosses from one persona to another. */
@@ -14,8 +17,9 @@ export interface DevToolsProps {
 }
 
 /**
- * The dev user-switcher (issue #21, "Toolbar"): a dashed-amber DEV pill, bottom-right, listing
- * every seeded persona. Dev only; the SPA wraps itself in it behind `import.meta.env.DEV`.
+ * The DEV toolbar (issue #21, "Toolbar"): a dashed-amber DEV pill, bottom-right, opening a panel
+ * with two tabs: Users, the persona switcher, and Report, which files a Finding as a GitHub issue.
+ * Dev only; the SPA wraps itself in it behind `import.meta.env.DEV`.
  */
 export function DevTools(props: DevToolsProps) {
   // Its own cache, so clearing the app's never drops the persona list.
@@ -61,7 +65,25 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
   const currentId =
     switchedTo ?? (users.isSuccess ? localStorage.getItem(DEV_USER_STORAGE_KEY) : null);
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<TabName>("Users");
   const panelId = useId();
+  const evidence = useRuntimeEvidence();
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Runs `work` with the toolbar out of sight, so a screenshot shows only the app. Set on the
+   * element, not through state, so it is hidden before the next frame is painted, not after.
+   */
+  async function hideToolbarWhile<T>(work: () => Promise<T>): Promise<T> {
+    const toolbar = toolbarRef.current;
+    if (toolbar) toolbar.hidden = true;
+    try {
+      await nextPaint();
+      return await work();
+    } finally {
+      if (toolbar) toolbar.hidden = false;
+    }
+  }
 
   async function switchTo(user: DevUser) {
     setOpen(false);
@@ -88,18 +110,33 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
         </QueryClientProvider>
       )}
       <div
+        ref={toolbarRef}
         {...{ [DEV_TOOLS_MARKER]: "" }}
         className="fixed right-4 bottom-4 z-50 font-mono text-sm"
       >
-        {open && (
-          <section
-            id={panelId}
-            aria-label="Dev user switcher"
-            className="border-warning bg-surface absolute right-0 bottom-full mb-2 w-96 rounded-md border-2 border-dashed p-2 shadow-lg"
-          >
-            <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
-          </section>
-        )}
+        {/* Hidden, not unmounted, so a Finding's draft survives closing the panel. */}
+        <section
+          id={panelId}
+          hidden={!open}
+          aria-label="Dev tools"
+          className="border-warning bg-surface absolute right-0 bottom-full mb-2 w-96 rounded-md border-2 border-dashed p-2 shadow-lg"
+        >
+          <Tabs
+            users={
+              <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
+            }
+            selected={tab}
+            onSelect={setTab}
+            report={
+              <ReportTab
+                persona={current ? { id: current.id, name: current.displayName } : null}
+                readEvidence={() => evidence.current?.entries() ?? []}
+                shown={open && tab === "Report"}
+                hideToolbarWhile={hideToolbarWhile}
+              />
+            }
+          />
+        </section>
         <button
           type="button"
           aria-expanded={open}
@@ -112,6 +149,28 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
       </div>
     </>
   );
+}
+
+/** Records console errors and failed API calls for as long as the toolbar is mounted. */
+function useRuntimeEvidence() {
+  const clock = useClock();
+  const buffer = useRef<RuntimeEvidenceBuffer | null>(null);
+  useEffect(() => {
+    const installed = installRuntimeEvidence(() => clock.now());
+    buffer.current = installed;
+    return () => {
+      installed.uninstall();
+      buffer.current = null;
+    };
+  }, [clock]);
+  return buffer;
+}
+
+/** Resolves once the browser has painted a frame after now. */
+function nextPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
 }
 
 interface PanelProps {
@@ -155,5 +214,70 @@ function Panel({ users, currentId, onSwitch }: PanelProps) {
         );
       })}
     </ul>
+  );
+}
+
+const TAB_NAMES = ["Users", "Report"] as const;
+type TabName = (typeof TAB_NAMES)[number];
+
+interface TabsProps {
+  selected: TabName;
+  onSelect: (tab: TabName) => void;
+  users: ReactNode;
+  report: ReactNode;
+}
+
+/**
+ * The panel's tabs, with arrow keys moving between them (WAI-ARIA tabs pattern). The selection is
+ * the toolbar's, so Report knows when it is on screen.
+ */
+function Tabs({ selected, onSelect: setSelected, ...panels }: TabsProps) {
+  const tabRefs = useRef(new Map<TabName, HTMLButtonElement>());
+  const id = useId();
+  const content: Record<TabName, ReactNode> = { Users: panels.users, Report: panels.report };
+
+  function onKeyDown(event: KeyboardEvent) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    const next = TAB_NAMES.at((TAB_NAMES.indexOf(selected) + step) % TAB_NAMES.length) ?? "Users";
+    setSelected(next);
+    tabRefs.current.get(next)?.focus();
+  }
+
+  return (
+    <>
+      <div role="tablist" aria-label="Dev tools" className="mb-2 flex gap-1" onKeyDown={onKeyDown}>
+        {TAB_NAMES.map((name) => (
+          <button
+            key={name}
+            ref={(tab) => {
+              if (tab) tabRefs.current.set(name, tab);
+            }}
+            type="button"
+            role="tab"
+            id={`${id}-${name}-tab`}
+            aria-selected={selected === name}
+            aria-controls={`${id}-${name}-panel`}
+            tabIndex={selected === name ? 0 : -1}
+            onClick={() => setSelected(name)}
+            className={`text-text rounded-md px-3 py-1 ${selected === name ? "bg-selected/50 font-bold" : "hover:bg-selected/50"}`}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {TAB_NAMES.map((name) => (
+        <div
+          key={name}
+          role="tabpanel"
+          id={`${id}-${name}-panel`}
+          aria-labelledby={`${id}-${name}-tab`}
+          hidden={selected !== name}
+        >
+          {content[name]}
+        </div>
+      ))}
+    </>
   );
 }

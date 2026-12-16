@@ -5,7 +5,7 @@ import { openVersion } from "./content-studio.ts";
 async function switchTo(page: Page, persona: RegExp) {
   await page.getByRole("button", { name: /^DEV · / }).click();
   await page
-    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: persona })
     .click();
 }

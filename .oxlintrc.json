@@ -89,6 +89,13 @@
       }
     },
     {
+      // The DEV toolbar's runtime evidence wraps console.error rather than logging through it.
+      "files": ["packages/dev-tools/src/runtime-evidence.ts"],
+      "rules": {
+        "no-console": "off"
+      }
+    },
+    {
       // Not user-visible product text, so outside the UI-text catalogues (spec #21 "UI text":
       // dev toolbar, stories and tests are exempt). Stories and tests assert or stage literal
       // fixtures; the dev toolbar is English-only developer tooling that never ships to

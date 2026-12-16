@@ -58,6 +58,22 @@ export { createRegistry } from "./src/capability/registry.ts";
 export type { ApiDeps } from "./src/http/api.ts";
 export { createApi } from "./src/http/api.ts";
 export type { DevUser } from "./src/dev/dev-api.ts";
+export type {
+  FiledFinding,
+  FindingContext,
+  FindingKind,
+  RuntimeEvidence,
+  FindingScreenshot,
+  Ticket,
+} from "./src/dev/findings-api.ts";
+export { RECENTLY_CLOSED_DAYS } from "./src/dev/findings-api.ts";
+export type {
+  Finding,
+  IssueFiler,
+  IssueFiling,
+  SourceRevision,
+} from "./src/dev/issue-filer.ts";
+export { IssueFilerError, IssueFilerErrorCode } from "./src/dev/issue-filer.ts";
 export type { AuthEnv } from "./src/http/auth-mode.ts";
 export { AuthMode, authModeFrom } from "./src/http/auth-mode.ts";
 export type { HttpAppDeps } from "./src/http/http-app.ts";

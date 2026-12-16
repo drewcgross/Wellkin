@@ -21,11 +21,23 @@ const logger = createJsonLogger();
 const { db } = connectDatabase(databaseUrl);
 const registry = createRegistry(serverCapabilities);
 const dispatcher = createDispatcher({ db, registry, clock: systemClock, ids: randomIds, logger });
-// The dev seed is loaded only under dev auth, so a non-dev server never even imports it.
-const devUsers =
-  process.env.WELLKIN_AUTH === AuthMode.Dev
-    ? (await import("@wellkin/dev-seed")).listDevUsers
-    : undefined;
+// The dev seed and the Finding filer are loaded only under dev auth, so a non-dev server never
+// even imports them.
+const isDev = process.env.WELLKIN_AUTH === AuthMode.Dev;
+const devUsers = isDev ? (await import("@wellkin/dev-seed")).listDevUsers : undefined;
+const issueFiling = isDev ? await loadIssueFiling() : undefined;
+
+async function loadIssueFiling() {
+  const [{ spawnCommand }, { ghIssueFiler }, { gitRevision }] = await Promise.all([
+    import("./command-runner.ts"),
+    import("./gh-issue-filer.ts"),
+    import("./git-revision.ts"),
+  ]);
+  return {
+    filer: ghIssueFiler({ run: spawnCommand, clock: systemClock }),
+    revision: gitRevision(spawnCommand),
+  };
+}
 // Throws before listening when the auth configuration is unsafe.
 const app = createApi({
   env: process.env,
@@ -33,6 +45,7 @@ const app = createApi({
   registry,
   dispatcher,
   ...(devUsers ? { devUsers: () => devUsers(db) } : {}),
+  ...(issueFiling ? { issueFiling } : {}),
 });
 
 const port = Number(process.env.PORT ?? 3000);
