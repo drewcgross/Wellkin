@@ -4,7 +4,7 @@ import { delay, HttpResponse, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
-import { Settings } from "./settings.tsx";
+import { Preferences } from "./settings.tsx";
 
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 const PREFS_UPDATE = "/api/capabilities/core/prefs/update";
@@ -17,8 +17,8 @@ const failure = (code: string, status: number) =>
   HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
 
 const meta = preview.meta({
-  title: "App/Settings",
-  component: Settings,
+  title: "App/Preferences",
+  component: Preferences,
   // A fresh cache per story, with the toaster the app shell mounts.
   decorators: [
     (Story) => (
@@ -40,8 +40,8 @@ export const Default = meta.story({
     msw.use(http.post(PREFS_GET, () => ok(saved)));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "Settings" });
-    const units = canvas.getByRole("group", { name: "Units" });
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
+    const units = canvas.getByRole("group", { name: "Unit system" });
     await expect(within(units).getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(within(units).getByRole("radio", { name: /Imperial/ })).not.toBeChecked();
     await expect(units).toHaveTextContent("Body fat is always %");
@@ -148,7 +148,7 @@ export const Saved = meta.story({
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
     // Visible once mounted (toast motion is off in stories).
-    await waitFor(() => expect(within(toastRegion()).getByText("Settings saved")).toBeVisible());
+    await waitFor(() => expect(within(toastRegion()).getByText("Preferences saved")).toBeVisible());
     await expect(calls.update).toEqual([
       { unitSystem: "imperial", timeZone: StoryTimeZone.Kathmandu, expectedVersion: 3 },
     ]);
@@ -184,7 +184,7 @@ export const ErrorThenRetry = meta.story({
     await userEvent.click(within(region).getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(canvas.queryByText("Unsaved changes")).toBeNull());
     // Shown once mounted; with toast motion off in stories, no fade-in to race.
-    await waitFor(() => expect(within(region).getByText("Settings saved")).toBeVisible());
+    await waitFor(() => expect(within(region).getByText("Preferences saved")).toBeVisible());
   },
 });
 

@@ -35,18 +35,19 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.actions.dismiss": screenReaderText,
     "core.frame.skipToMain": screenReaderText,
     "core.frame.navigation": screenReaderText,
+    "core.userMenu.label": screenReaderText,
     "core.home.greeting": {
       parameters: { displayName: { description: "The user's display name", sample: "Ana" } },
     },
     "core.pageLoad.loading": screenReaderText,
-    "core.settings.timeZoneOption": {
+    "core.preferences.timeZoneOption": {
       parameters: {
         zone,
         offset: { description: "The zone's offset from UTC, already formatted", sample: "UTC+13" },
       },
     },
-    "core.settings.useDeviceTimeZone": { parameters: { zone } },
-    "core.settings.saved": notification,
+    "core.preferences.useDeviceTimeZone": { parameters: { zone } },
+    "core.preferences.saved": notification,
     "core.toast.region": screenReaderText,
     "core.toast.conflict": errorNotification,
     "core.toast.unavailable": errorNotification,

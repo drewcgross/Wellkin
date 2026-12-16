@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion } from "./content-studio.ts";
 
@@ -84,11 +85,11 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await openVersions(page, "Core");
   const core = await newDraft(page, "Core", "Preview start");
   await customize(page, core, "core.nav.home", "Home", "Start");
-  await customize(page, core, "core.settings.saved", "Settings saved", "Preferences stored");
+  await customize(page, core, "core.preferences.saved", "Preferences saved", "Preferences stored");
   await preview(page, core);
   await expect(rail(page).getByRole("link", { name: "Start" })).toBeVisible();
   // A notification the page raises reads in the previewed wording too.
-  await page.getByRole("link", { name: "Settings" }).click();
+  await openFromUserMenu(page, "Preferences");
   for (const system of [/Imperial/, /Metric/]) {
     await page.getByRole("radio", { name: system }).check();
     await page.getByRole("button", { name: "Save" }).click();

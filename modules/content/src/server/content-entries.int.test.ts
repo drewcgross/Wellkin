@@ -87,7 +87,7 @@ describe("system.content.listEntries", () => {
     const { items } = await listEntries(draft.id);
 
     const kinds = Object.fromEntries(items.map(({ key, notification }) => [key, notification]));
-    expect(kinds["core.settings.saved"]).toEqual({ kind: "success" });
+    expect(kinds["core.preferences.saved"]).toEqual({ kind: "success" });
     expect(kinds["core.toast.failed"]).toEqual({ kind: "error" });
     expect(kinds["core.toast.conflict"]).toEqual({ kind: "error" });
     expect(kinds["core.toast.region"]).toBeNull();

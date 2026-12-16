@@ -78,7 +78,7 @@ export const OnHome = meta.story({
   },
 });
 
-// An administrator gets the Administration menu in the banner, before Settings, listing the tools
+// An administrator gets the Administration menu in the banner, before the user menu, listing the tools
 // system modules contribute. Edit this page opens the page editor dock beside the page; the
 // Content Studio opens its owners overview, where the page editor isn't offered.
 export const ForAnAdministrator = meta.story({
@@ -121,7 +121,7 @@ export const ForAnAdministrator = meta.story({
     await userEvent.keyboard("{Escape}");
     await expect(administration).toHaveFocus();
     await userEvent.tab();
-    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
+    await expect(canvas.getByRole("button", { name: "My account" })).toHaveFocus();
 
     await userEvent.click(administration);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Edit this page" }));
@@ -194,8 +194,9 @@ export const SkipToMain = meta.story({
   },
 });
 
-// Tab order follows reading order: skip link, wordmark, Settings, then the rail.
-export const KeyboardToSettings = meta.story({
+// Tab order follows reading order: skip link, wordmark, the user menu, then the rail. The user
+// menu lists Preferences, which opens My account on that tab.
+export const KeyboardToPreferences = meta.story({
   args: { path: "/" },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 1 });
@@ -203,19 +204,52 @@ export const KeyboardToSettings = meta.story({
     await userEvent.tab();
     await expect(canvas.getByRole("link", { name: "Wellkin" })).toHaveFocus();
     await userEvent.tab();
-    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
+    const account = canvas.getByRole("button", { name: "My account" });
+    await expect(account).toHaveFocus();
     await userEvent.tab();
     await expect(canvas.getByRole("link", { name: "Home" })).toHaveFocus();
 
     await userEvent.tab({ shift: true });
     await userEvent.keyboard("{Enter}");
-    await expect(await canvas.findByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
-    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveAttribute(
+    const menu = await screen.findByRole("menu", { name: "My account" });
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Preferences"]);
+    await userEvent.keyboard("{Enter}");
+
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
+    await expect(canvas.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "My account",
+    ]);
+    const tabs = canvas.getByRole("navigation", { name: "My account" });
+    await expect(within(tabs).getByRole("link", { name: "Preferences" })).toHaveAttribute(
       "aria-current",
       "page",
     );
     await expect(canvas.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+  },
+});
+
+// My account's own path opens its first tab; the old Settings path opens Preferences.
+export const AccountOpensFirstTab = meta.story({
+  args: { path: "/account" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
+    await expect(canvas.getByRole("radio", { name: /Metric/ })).toBeChecked();
+  },
+});
+
+export const SettingsOpensPreferences = meta.story({
+  args: { path: "/settings" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
+    const tabs = canvas.getByRole("navigation", { name: "My account" });
+    await expect(within(tabs).getByRole("link", { name: "Preferences" })).toHaveAttribute(
+      "href",
+      "/account/preferences",
+    );
   },
 });
 

@@ -1,6 +1,6 @@
 import { type ModuleIdentity, ModuleKind, ownerOf, urlPrefixOf } from "./module-ids.ts";
 
-/** The content owner of every page outside a module (home, settings) and of core's own text. */
+/** The content owner of every page outside a module (home, My account) and of core's own text. */
 export const CORE_OWNER = "core";
 
 function isUnder(path: string, prefix: string): boolean {
