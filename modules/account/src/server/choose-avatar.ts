@@ -11,7 +11,7 @@ export const chooseAvatar = defineCapability({
   kind: "command",
   description:
     "Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account.",
-  input: z.strictObject({ choice: z.enum([AvatarChoice.Initials, AvatarChoice.Picture]) }),
+  input: z.strictObject({ choice: z.enum(Object.values(AvatarChoice)) }),
   output: avatarOutput,
   async handler(ctx, { choice }) {
     await accountOf(ctx);

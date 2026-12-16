@@ -8,7 +8,7 @@ import { account, picture } from "./schema.ts";
 
 /** The avatar as the module's capabilities return it. */
 export const avatarOutput = z.object({
-  choice: z.enum([AvatarChoice.Initials, AvatarChoice.Picture]),
+  choice: z.enum(Object.values(AvatarChoice)),
   initials: z.string().nullable(),
   /** The user's picture as a `data:image/webp;base64,` URL, whether or not it is chosen; null with none. */
   picture: z.string().nullable(),
