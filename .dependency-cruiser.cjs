@@ -40,10 +40,18 @@ module.exports = {
     {
       name: "web-does-not-import-server",
       comment:
-        "Web code (the SPA and every /web entrypoint) never imports server code (ADR 0003), so no secret can reach the bundle.",
+        "Code that runs in the browser (the SPA, every /web entrypoint, stories, their MSW fixtures and Storybook) never imports server code (ADR 0003), so no secret can reach the bundle and nothing Node-only breaks it. Server code is a /server entrypoint (seed/server included: seed-server.ts and the src/seed/write-*.ts writers behind it), src/server/, and the seed entries that need Node (listed by name: core's, for runSeed and uuidV5, and Content's, whose writer uses uuidV5).",
       severity: "error",
-      from: { path: "^(apps/web/|(apps|packages|modules)/[^/]+/(web\\.tsx?$|src/web/))" },
-      to: { path: "^(apps/server/|(apps|packages|modules)/[^/]+/(server\\.ts$|src/server/))" },
+      from: {
+        path: "^(\\.storybook/|apps/web/|(apps|packages|modules)/[^/]+/(web\\.tsx?$|src/web/))|\\.(stories|fixtures)\\.tsx?$",
+      },
+      to: {
+        path: [
+          "^(apps/server/|(apps|packages|modules)/[^/]+/((seed-)?server\\.ts$|src/server/|src/seed/write-[^/]+\\.ts$))",
+          // Node-only seed entries, and core's seed run behind its entry.
+          "^(packages/core/seed\\.ts|packages/core/src/seed/|modules/content/seed\\.ts)",
+        ],
+      },
     },
     {
       name: "module-web-defines-no-styles",
@@ -55,10 +63,11 @@ module.exports = {
     },
     {
       name: "dev-seed-uses-seed-entries-only",
-      comment: "The dev-seed package may import modules only through their seed entrypoint.",
+      comment:
+        "The dev-seed package may import modules only through their seed entrypoints (seed and seed/server).",
       severity: "error",
       from: { path: "^packages/dev-seed/" },
-      to: { path: "^modules/", pathNot: "^modules/[^/]+/seed\\.ts$" },
+      to: { path: "^modules/", pathNot: "^modules/[^/]+/seed(-server)?\\.ts$" },
     },
     {
       name: "only-dev-tools-calls-dev-api",

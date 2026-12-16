@@ -1,6 +1,7 @@
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
+import { writeSeedCheckIns } from "../../seed-server.ts";
 import { biometricsServer } from "../../server.ts";
 
 const ctx = await createTestContext({ modules: [biometricsServer] });
@@ -112,26 +113,36 @@ describe("modules.biometrics.createCheckIn", () => {
     expect(result).toMatchObject({ ok: true, value: { members: [] } });
   });
 
-  test("refuses a check-in beyond the most a user can have", async () => {
+  test("refuses a check-in beyond the 50 a user can have", async () => {
     const user = await ctx.createUser();
-    // The user starts with three provided check-ins.
-    for (let created = 3; created < 50; created += 1) {
-      const result = await ctx.dispatcher.invoke(
-        CREATE,
-        input({ name: `Check-in ${created}` }),
-        ctx.as.user(user.id),
-      );
-      expect(result.ok).toBe(true);
-    }
+    const otherUser = await ctx.createUser();
+    // The user starts with three provided check-ins; 46 more seeded leave room for one.
+    await ctx.seed((tx) =>
+      writeSeedCheckIns(
+        tx,
+        user.id,
+        Array.from({ length: 46 }, (_, index) => ({
+          id: ctx.ids.next(),
+          name: `Check-in ${index}`,
+          members: [],
+        })),
+        ctx.clock.now(),
+      ),
+    );
 
-    const result = await ctx.dispatcher.invoke(CREATE, input(), ctx.as.user(user.id));
+    const last = await ctx.dispatcher.invoke(CREATE, input(), ctx.as.user(user.id));
+    const beyond = await ctx.dispatcher.invoke(CREATE, input(), ctx.as.user(user.id));
+    const theirs = await ctx.dispatcher.invoke(CREATE, input(), ctx.as.user(otherUser.id));
 
-    expect(result).toMatchObject({
+    expect(last).toMatchObject({ ok: true });
+    expect(beyond).toMatchObject({
       ok: false,
       error: {
         code: "rule_violation",
         details: { violations: [{ field: "id", rule: "too_many" }] },
       },
     });
+    expect(theirs).toMatchObject({ ok: true });
+    expect(await listedNames(user.id)).toHaveLength(50);
   });
 });

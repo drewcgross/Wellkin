@@ -3,7 +3,7 @@ import { appCapabilities } from "../capability/core-capabilities.ts";
 import type { Capability, Principal } from "../capability/capability.ts";
 import { createDispatcher, type Dispatcher, type Invocation } from "../capability/dispatcher.ts";
 import { createRegistry } from "../capability/registry.ts";
-import type { Database } from "../db/database.ts";
+import type { Database, Transaction } from "../db/database.ts";
 import { createApi } from "../http/api.ts";
 import { migrateModules } from "../module/migrate-modules.ts";
 import type { ServerModule } from "../module/server-module.ts";
@@ -12,6 +12,7 @@ import type { Logger } from "../log/logger.ts";
 import { type Clock, fixedClock } from "../time/clock.ts";
 import { type User, UnitSystem } from "../user/user.ts";
 import { findUserById, type NewUser, insertUser } from "../user/user-store.ts";
+import { runSeed } from "../seed/seed-run.ts";
 import { createTestDatabase } from "./test-database.ts";
 
 export interface LogLine {
@@ -40,6 +41,11 @@ export interface TestContext {
   logs: LogLine[];
   /** Stores a user with persona-neutral defaults for any field not given. */
   createUser(overrides?: Partial<NewUser>): Promise<User>;
+  /**
+   * Runs `work` as one dev seed run (the seed principal, its own tracing ids), e.g. to arrange
+   * state with a module's seed builders instead of many capability calls.
+   */
+  seed(work: (tx: Transaction) => Promise<void>): Promise<void>;
   /**
    * The dispatcher and HTTP transport the server would run with only `modules` registered, over
    * this context's database: a module left out has gone dark, its schema and data kept (ADR 0002).
@@ -101,6 +107,9 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
       const user = await findUserById(db, id);
       if (!user) throw new Error(`User ${id} was not stored`);
       return user;
+    },
+    async seed(work) {
+      await runSeed(db, ids, clock, work);
     },
     as: {
       user: acting("user"),

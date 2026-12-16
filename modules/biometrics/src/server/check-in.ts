@@ -1,4 +1,9 @@
-import { type CapabilityContext, expectedVersionField, uuidV5 } from "@wellkin/core/server";
+import {
+  type CapabilityContext,
+  expectedVersionField,
+  type Transaction,
+  uuidV5,
+} from "@wellkin/core/server";
 import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import type { ConfiguredMeasure } from "../catalogue.ts";
@@ -125,15 +130,25 @@ export async function liveCheckIns(
 }
 
 /** Stores the provided check-ins the user has never had, so a command can change them. */
-export async function storeProvided(
+export function storeProvided(
   ctx: CapabilityContext<"user">,
   catalogue: readonly ConfiguredMeasure[],
 ): Promise<void> {
-  const stored = await ctx.db
+  return storeProvidedFor(ctx.db, catalogue, ctx.userId, ctx.clock.now());
+}
+
+/** `storeProvided` for `userId` in `db`, at `now`; the seed stores them before a user's own. */
+export async function storeProvidedFor(
+  db: Transaction,
+  catalogue: readonly ConfiguredMeasure[],
+  userId: string,
+  now: Date,
+): Promise<void> {
+  const stored = await db
     .select({ provided: checkIn.provided })
     .from(checkIn)
-    .where(and(eq(checkIn.userId, ctx.userId), isNotNull(checkIn.provided)));
-  const missing = unstoredProvided(catalogue, ctx.userId, stored, ctx.clock.now());
+    .where(and(eq(checkIn.userId, userId), isNotNull(checkIn.provided)));
+  const missing = unstoredProvided(catalogue, userId, stored, now);
   // A concurrent command may store them first; the unique (user, provided) keeps one.
-  if (missing.length > 0) await ctx.db.insert(checkIn).values(missing).onConflictDoNothing();
+  if (missing.length > 0) await db.insert(checkIn).values(missing).onConflictDoNothing();
 }

@@ -2,6 +2,7 @@ import { createTestContext } from "@wellkin/core/testing";
 import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
+import { writeSeedMeasures } from "../../seed-server.ts";
 import { biometricsServer } from "../../server.ts";
 
 // Now is 2026-03-01T09:30:00Z.
@@ -82,20 +83,29 @@ describe("modules.biometrics.createMeasure", () => {
 
   test("a user makes at most 100 custom measures", async () => {
     const user = await ctx.createUser();
-    for (let index = 0; index < 100; index += 1) {
-      const made = await ctx.dispatcher.invoke(
-        CREATE,
-        measureInput({ name: `Measure ${index}` }),
-        ctx.as.user(user.id),
-      );
-      expect(made).toMatchObject({ ok: true });
-    }
-
-    const result = await ctx.dispatcher.invoke(CREATE, measureInput(), ctx.as.user(user.id));
     const otherUser = await ctx.createUser();
+    // The first 99 seeded, so only the last two creates go through the capability.
+    await ctx.seed((tx) =>
+      writeSeedMeasures(
+        tx,
+        user.id,
+        Array.from({ length: 99 }, (_, index) => ({
+          id: ctx.ids.next(),
+          name: `Measure ${index}`,
+          description: "",
+          dimension: "length",
+        })),
+        ctx.clock.now(),
+        ctx.ids,
+      ),
+    );
+
+    const last = await ctx.dispatcher.invoke(CREATE, measureInput(), ctx.as.user(user.id));
+    const beyond = await ctx.dispatcher.invoke(CREATE, measureInput(), ctx.as.user(user.id));
     const theirs = await ctx.dispatcher.invoke(CREATE, measureInput(), ctx.as.user(otherUser.id));
 
-    expect(result).toMatchObject({
+    expect(last).toMatchObject({ ok: true });
+    expect(beyond).toMatchObject({
       ok: false,
       error: {
         code: "rule_violation",
@@ -104,8 +114,7 @@ describe("modules.biometrics.createMeasure", () => {
     });
     expect(theirs).toMatchObject({ ok: true });
     expect(await customOf(user.id)).toHaveLength(100);
-    // 101 sequential commands; under the full suite's database load this outruns the 5 s default.
-  }, 30_000);
+  });
 
   test("is idempotent on the id: a retry replays, different input under it is a conflict, another user's id not found", async () => {
     const user = await ctx.createUser();
