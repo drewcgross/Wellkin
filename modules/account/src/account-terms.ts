@@ -31,3 +31,17 @@ export const name = z
 /** What the avatar shows: the user's initials, the default, or a picture they uploaded. */
 export const AvatarChoice = { Initials: "initials", Picture: "picture" } as const;
 export type AvatarChoice = (typeof AvatarChoice)[keyof typeof AvatarChoice];
+
+/** The largest avatar picture the server stores, in bytes: 200 KB. */
+export const PICTURE_MAX_BYTES = 200 * 1024;
+
+/** Why an uploaded avatar picture is refused. */
+export const PictureRule = {
+  /** Not a WebP file: its signature is missing or doesn't match its length. */
+  NotWebp: "not_webp",
+  TooLarge: "too_large",
+} as const;
+export type PictureRule = (typeof PictureRule)[keyof typeof PictureRule];
+
+/** Why an avatar choice is refused. */
+export const AvatarRule = { NoPicture: "no_picture" } as const;

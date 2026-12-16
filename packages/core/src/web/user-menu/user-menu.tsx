@@ -60,8 +60,12 @@ export function UserMenu({ avatar, header, items }: UserMenuProps) {
 export interface AvatarCircleProps {
   /** The user's initials, drawn as part of the image. */
   initials?: string;
+  /** The user's picture, as a URL, drawn filling the circle as part of the image, like initials. */
+  picture?: string;
   /** Anything else the circle shows: the neutral figure. Empty while loading. */
   children?: ReactNode;
+  /** Drawn large, as where the user chooses their avatar; otherwise banner-sized. */
+  large?: boolean;
   /**
    * Hidden from assistive technology, beside text that already names the user (the menu header).
    * Otherwise it is an image named "Your avatar".
@@ -71,10 +75,17 @@ export interface AvatarCircleProps {
 
 /**
  * The circle every avatar is drawn in: Evergreen on Soft Mint. Shared, so a module's avatar and the
- * neutral one look and read alike. Initials are drawn by CSS, not written as text: they are part of
- * the image, so the button around it is named by its label alone (WCAG 2.5.3, label in name).
+ * neutral one look and read alike. Initials and pictures are drawn by CSS, not written as text or
+ * an image element: they are part of the image, so the button around it is named by its label
+ * alone (WCAG 2.5.3, label in name).
  */
-export function AvatarCircle({ initials, children, decorative = false }: AvatarCircleProps) {
+export function AvatarCircle({
+  initials,
+  picture,
+  children,
+  decorative = false,
+  large = false,
+}: AvatarCircleProps) {
   const text = useText();
   const naming = decorative
     ? { "aria-hidden": true }
@@ -83,7 +94,8 @@ export function AvatarCircle({ initials, children, decorative = false }: AvatarC
     <span
       {...naming}
       data-initials={initials}
-      className="bg-accent-surface text-text-strong font-heading inline-flex size-10 shrink-0 items-center justify-center rounded-full text-base font-bold before:content-[attr(data-initials)]"
+      style={picture === undefined ? undefined : { backgroundImage: `url("${picture}")` }}
+      className={`bg-accent-surface text-text-strong font-heading inline-flex shrink-0 items-center justify-center rounded-full bg-cover bg-center font-bold before:content-[attr(data-initials)] ${large ? "size-24 text-4xl" : "size-10 text-base"}`}
     >
       {children}
     </span>
@@ -91,10 +103,13 @@ export function AvatarCircle({ initials, children, decorative = false }: AvatarC
 }
 
 /** The avatar shown when no module supplies one, or the user has nothing to show: no initials. */
-export function NeutralAvatar({ decorative = false }: Pick<AvatarCircleProps, "decorative">) {
+export function NeutralAvatar({
+  decorative = false,
+  large = false,
+}: Pick<AvatarCircleProps, "decorative" | "large">) {
   return (
-    <AvatarCircle decorative={decorative}>
-      <UserRound aria-hidden className="size-6" />
+    <AvatarCircle decorative={decorative} large={large}>
+      <UserRound aria-hidden className={large ? "size-12" : "size-6"} />
     </AvatarCircle>
   );
 }

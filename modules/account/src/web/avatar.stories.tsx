@@ -24,13 +24,22 @@ interface Names {
   initials: string | null;
 }
 
-/** The account module answering with `names`: what getPersonalDetails and getAvatar return. */
-function answering({ initials, ...names }: Names) {
+/** The user's picture, as getAvatar returns it: one lossless WebP pixel. */
+const PICTURE = "data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==";
+
+/**
+ * The account module answering with `names`: what getPersonalDetails and getAvatar return. The
+ * avatar is the initials, unless `avatar` says otherwise.
+ */
+function answering(
+  { initials, ...names }: Names,
+  avatar: { choice: string; picture: string | null } = { choice: "initials", picture: null },
+) {
   return [
     http.post(`${API}/getPersonalDetails`, () =>
       ok({ ...names, shortName: names.preferredName ?? names.firstName, version: 1 }),
     ),
-    http.post(`${API}/getAvatar`, () => ok({ choice: "initials", initials })),
+    http.post(`${API}/getAvatar`, () => ok({ ...avatar, initials })),
   ];
 }
 
@@ -161,6 +170,44 @@ export const NoInitials = meta.story({
     const { header, avatar } = await openMenuHeader(canvas);
     await expectNeutral(avatar);
     await waitFor(() => expect(header).toHaveTextContent("Peggy"));
+  },
+});
+
+const ADA = {
+  firstName: "Ada",
+  lastName: "Lovelace",
+  preferredName: null,
+  fullName: "Ada Lovelace",
+  initials: "AL",
+};
+
+/** The picture `avatar` draws, as a URL; undefined when it draws none. */
+const pictureIn = (avatar: Element) =>
+  /^url\("(.*)"\)$/.exec(getComputedStyle(avatar).backgroundImage)?.[1];
+
+// A chosen picture replaces the initials in the banner and the menu; the menu still names the user.
+export const Picture = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...answering(ADA, { choice: "picture", picture: PICTURE }));
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(pictureIn(bannerAvatar(canvas))).toBe(PICTURE));
+    await expect(initialsOf(bannerAvatar(canvas))).toBe("");
+
+    const { header, avatar } = await openMenuHeader(canvas);
+    await waitFor(() => expect(pictureIn(avatar())).toBe(PICTURE));
+    await waitFor(() => expect(header).toHaveTextContent("Ada Lovelace"));
+  },
+});
+
+// A user who keeps a picture but chose their initials sees the initials.
+export const PictureNotChosen = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...answering(ADA, { choice: "initials", picture: PICTURE }));
+  },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(initialsOf(bannerAvatar(canvas))).toBe("AL"));
+    await expect(pictureIn(bannerAvatar(canvas))).toBeUndefined();
   },
 });
 

@@ -1,21 +1,44 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type AvatarPlacement, AvatarCircle, NeutralAvatar } from "@wellkin/core/web";
+import { AvatarChoice } from "../account-terms.ts";
 import { avatarQuery, personalDetailsQuery } from "./avatar-queries.ts";
 
+export interface AvatarImageProps {
+  /** What the avatar shows: a choice, the user's initials and their picture as a data URL. */
+  avatar: { choice: AvatarChoice; initials: string | null; picture: string | null } | null;
+  decorative?: boolean;
+  large?: boolean;
+}
+
 /**
- * The user's initials, or the neutral avatar when they have none or the read fails (the module
- * dark). An empty circle while loading, so the neutral figure never flashes before the initials.
- * A picture choice shows the initials until pictures can be uploaded.
+ * The user's picture when they chose it, else their initials, else (with no name, or no avatar to
+ * show) the neutral one.
+ */
+export function AvatarImage({ avatar, decorative = false, large = false }: AvatarImageProps) {
+  if (avatar?.choice === AvatarChoice.Picture && avatar.picture !== null) {
+    return <AvatarCircle decorative={decorative} large={large} picture={avatar.picture} />;
+  }
+  const initials = avatar?.initials ?? null;
+  return initials === null ? (
+    <NeutralAvatar decorative={decorative} large={large} />
+  ) : (
+    <AvatarCircle decorative={decorative} large={large} initials={initials} />
+  );
+}
+
+/**
+ * The user's avatar, or the neutral one when the read fails (the module dark). An empty circle
+ * while loading, so the neutral figure never flashes before the initials or picture.
  */
 function UserAvatar({ decorative }: { decorative: boolean }) {
   const avatar = useQuery(avatarQuery(useClient()));
   if (avatar.status === "pending") return <AvatarCircle decorative={decorative} />;
-  const initials = avatar.status === "success" ? avatar.data.initials : null;
-  return initials === null ? (
-    <NeutralAvatar decorative={decorative} />
-  ) : (
-    <AvatarCircle decorative={decorative} initials={initials} />
+  return (
+    <AvatarImage
+      avatar={avatar.status === "success" ? avatar.data : null}
+      decorative={decorative}
+    />
   );
 }
 

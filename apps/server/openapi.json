@@ -10079,7 +10079,7 @@
         "tags": [
           "system.account"
         ],
-        "description": "Get the user's avatar: their choice, initials (the default) or picture, and their initials, the first letter of their first and last name, or of whichever they gave. Initials are null with neither name; the avatar is then a neutral one. The preferred name never changes them. Fails with not_found when the user has no account.",
+        "description": "Get the user's avatar: their choice, initials (the default) or picture; their initials, the first letter of their first and last name, or of whichever they gave; and their picture as a WebP data URL, or null if they have none. Initials are null with neither name; the avatar is then a neutral one. The preferred name never changes them. Fails with not_found when the user has no account.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -10122,11 +10122,337 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "choice",
-                        "initials"
+                        "initials",
+                        "picture"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/uploadPicture": {
+      "post": {
+        "operationId": "system.account.uploadPicture",
+        "summary": "system.account.uploadPicture",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Store a picture as the user's avatar and choose it, replacing any picture they had. The picture is a WebP file of up to 204800 bytes, sent base64-encoded. Returns the avatar as getAvatar does. Fails with rule_violation on `image` when it isn't WebP or its signature doesn't match its length (`not_webp`), or is too large (`too_large`); the previous picture is then kept. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "maxLength": 546136
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials",
+                        "picture"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/chooseAvatar": {
+      "post": {
+        "operationId": "system.account.chooseAvatar",
+        "summary": "system.account.chooseAvatar",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "initials",
+                      "picture"
+                    ]
+                  }
+                },
+                "required": [
+                  "choice"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials",
+                        "picture"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/removePicture": {
+      "post": {
+        "operationId": "system.account.removePicture",
+        "summary": "system.account.removePicture",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Remove the user's picture and return their avatar to their initials. With no picture, nothing changes. Returns the avatar as getAvatar does. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials",
+                        "picture"
                       ]
                     },
                     "meta": {

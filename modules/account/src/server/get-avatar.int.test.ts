@@ -18,7 +18,7 @@ describe("system.account.getAvatar", () => {
 
     expect(await avatarOf(user.id)).toEqual({
       ok: true,
-      value: { choice: "initials", initials: "MH" },
+      value: { choice: "initials", initials: "MH", picture: null },
     });
   });
 
@@ -27,7 +27,7 @@ describe("system.account.getAvatar", () => {
 
     expect(await avatarOf(user.id)).toEqual({
       ok: true,
-      value: { choice: "initials", initials: null },
+      value: { choice: "initials", initials: null, picture: null },
     });
   });
 
