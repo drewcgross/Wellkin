@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import {
   biometricsTab,
@@ -42,11 +43,11 @@ test.describe("unit system change", () => {
     ).toHaveCSS("opacity", "1");
     await expectNoAxeViolations(page);
 
-    await page.getByRole("link", { name: "Settings" }).click();
+    await openFromUserMenu(page, "Preferences");
     await page.getByRole("radio", { name: /Imperial/ }).check();
     await page.getByRole("button", { name: "Save" }).click();
     await expect(
-      page.getByRole("region", { name: /Notifications/ }).getByText("Settings saved"),
+      page.getByRole("region", { name: /Notifications/ }).getByText("Preferences saved"),
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();

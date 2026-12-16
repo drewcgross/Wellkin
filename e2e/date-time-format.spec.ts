@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, latestDate, openMeasurement } from "./biometrics.ts";
 
@@ -11,7 +12,7 @@ const TWELVE_HOUR = /, \d{1,2}:\d{2} [AP]M$/;
 const TWENTY_FOUR_HOUR = /, \d{2}:\d{2}$/;
 
 async function saveFormats(page: Page, dateFormat: string, timeFormat: string) {
-  await page.getByRole("link", { name: "Settings" }).click();
+  await openFromUserMenu(page, "Preferences");
   await page.getByRole("combobox", { name: "Date format" }).selectOption(dateFormat);
   await page.getByRole("combobox", { name: "Time format" }).selectOption(timeFormat);
   await page.getByRole("button", { name: "Save" }).click();
@@ -19,7 +20,7 @@ async function saveFormats(page: Page, dateFormat: string, timeFormat: string) {
   await expect(
     page
       .getByRole("region", { name: /Notifications/ })
-      .getByText("Settings saved")
+      .getByText("Preferences saved")
       .last(),
   ).toBeVisible();
 }

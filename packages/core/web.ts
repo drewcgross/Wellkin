@@ -56,18 +56,28 @@ export type {
   TextProviderProps,
   WithOwnerWording,
 } from "./src/web/text/text.tsx";
+export { NeutralAvatar, UserMenu } from "./src/web/user-menu/user-menu.tsx";
+export type { UserMenuEntry, UserMenuProps } from "./src/web/user-menu/user-menu.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";
 export type {
+  AccountTab,
   AdministrationItem,
+  AvatarPlacement,
   DashboardCard,
+  UserMenuItem,
   WebModule,
   WebModuleFrame,
   WebModuleNav,
   WebModuleRoute,
 } from "./src/module/web-module.ts";
-export { assertWebModules, webModuleProblems } from "./src/module/web-module.ts";
+export {
+  ACCOUNT_PATH,
+  assertWebModules,
+  PREFERENCES_PATH,
+  webModuleProblems,
+} from "./src/module/web-module.ts";
 export { ChartNoneInRange, ChartSummary } from "./src/web/chart/chart-summary.tsx";
 export type { ChartNoneInRangeProps, ChartSummaryProps } from "./src/web/chart/chart-summary.tsx";
 export { RangePicker } from "./src/web/chart/range-picker.tsx";

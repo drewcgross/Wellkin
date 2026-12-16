@@ -22,7 +22,8 @@ const DRAFT_FIELDS = [
   "firstDayOfWeek",
 ] as const satisfies readonly (keyof Draft)[];
 
-export function Settings() {
+/** Core's Preferences tab in My account. */
+export function Preferences() {
   const text = useText();
   const prefs = useQuery(prefsQuery());
   return (
@@ -30,9 +31,9 @@ export function Settings() {
       <PageLoad query={prefs}>
         {(saved) => (
           <>
-            <h1 className="mb-6 text-3xl">
-              {text({ key: "core.settings.title" } satisfies CoreText)}
-            </h1>
+            <h2 className="mb-6 text-3xl">
+              {text({ key: "core.preferences.title" } satisfies CoreText)}
+            </h2>
             <SettingsForm saved={saved} />
           </>
         )}
@@ -71,7 +72,7 @@ function SettingsForm({ saved }: { saved: Prefs }) {
     onSuccess: async (updated) => {
       queryClient.setQueryData(prefsQuery().queryKey, updated);
       setDraft(null);
-      toast.success({ key: "core.settings.saved" } satisfies CoreText);
+      toast.success({ key: "core.preferences.saved" } satisfies CoreText);
       // Every cached value was shaped by the old preferences; refetch them all.
       await queryClient.invalidateQueries();
     },
@@ -91,7 +92,7 @@ function SettingsForm({ saved }: { saved: Prefs }) {
         save.mutate(shown);
       }}
     >
-      <fieldset disabled={saving} className="divide-border divide-y">
+      <fieldset disabled={saving} className="divide-border min-w-0 divide-y">
         <div className="p-6">
           <UnitSystemField
             value={shown.unitSystem}
@@ -119,7 +120,7 @@ function SettingsForm({ saved }: { saved: Prefs }) {
         className={`flex items-center justify-end gap-3 rounded-b-lg p-4 ${dirty ? "bg-warning-subtle" : "bg-bg"}`}
       >
         <p role="status" className="mr-auto font-semibold">
-          {dirty && say({ key: "core.settings.unsaved" })}
+          {dirty && say({ key: "core.preferences.unsaved" })}
         </p>
         <Button variant="secondary" disabled={!dirty || saving} onClick={() => setDraft(null)}>
           {say({ key: "core.actions.discard" })}

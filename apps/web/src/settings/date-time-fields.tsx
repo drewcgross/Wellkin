@@ -51,7 +51,7 @@ export function DateTimeFields({ value, onChange, timeZone, now }: DateTimeField
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <label htmlFor={ids.dateFormat} className="font-semibold">
-            {say({ key: "core.settings.dateFormat" })}
+            {say({ key: "core.preferences.dateFormat" })}
           </label>
           <Select
             id={ids.dateFormat}
@@ -72,7 +72,7 @@ export function DateTimeFields({ value, onChange, timeZone, now }: DateTimeField
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor={ids.timeFormat} className="font-semibold">
-            {say({ key: "core.settings.timeFormat" })}
+            {say({ key: "core.preferences.timeFormat" })}
           </label>
           <Select
             id={ids.timeFormat}
@@ -87,7 +87,7 @@ export function DateTimeFields({ value, onChange, timeZone, now }: DateTimeField
             {TIME_FORMATS.map((timeFormat) => (
               <option key={timeFormat} value={timeFormat}>
                 {say({
-                  key: `core.settings.timeFormat.${timeFormat}`,
+                  key: `core.preferences.timeFormat.${timeFormat}`,
                   values: { example: formatTime(now, { timeZone, timeFormat }) },
                 })}
               </option>
@@ -97,7 +97,7 @@ export function DateTimeFields({ value, onChange, timeZone, now }: DateTimeField
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor={ids.firstDay} className="font-semibold">
-          {say({ key: "core.settings.firstDayOfWeek" })}
+          {say({ key: "core.preferences.firstDayOfWeek" })}
         </label>
         <Select
           id={ids.firstDay}
@@ -113,12 +113,12 @@ export function DateTimeFields({ value, onChange, timeZone, now }: DateTimeField
         >
           {WEEKDAYS.map((weekday) => (
             <option key={weekday} value={weekday}>
-              {say({ key: `core.settings.weekday.${weekday}` })}
+              {say({ key: `core.preferences.weekday.${weekday}` })}
             </option>
           ))}
         </Select>
         <p id={ids.firstDayNote} className="text-text-muted text-sm">
-          {say({ key: "core.settings.firstDayOfWeekNote" })}
+          {say({ key: "core.preferences.firstDayOfWeekNote" })}
         </p>
       </div>
     </div>

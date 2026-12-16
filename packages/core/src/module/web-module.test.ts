@@ -28,6 +28,17 @@ function systemWebModule(overrides: Partial<WebModule> = {}): WebModule {
   };
 }
 
+/** A second system module, beside `systemWebModule`'s. */
+function accountWebModule(overrides: Partial<WebModule> = {}): WebModule {
+  return systemWebModule({
+    id: "account",
+    routes: [],
+    administration: [],
+    messages: { "system.account.details": "Details" },
+    ...overrides,
+  });
+}
+
 describe("webModuleProblems", () => {
   test("a manifest following the contract has none", () => {
     expect(webModuleProblems(webModule())).toEqual([]);
@@ -162,6 +173,63 @@ describe("webModuleProblems for a system module", () => {
   });
 });
 
+describe("webModuleProblems for My account", () => {
+  const details = { label: "system.content.details", path: "/account/personal", route: lazy };
+  const messages = {
+    "system.content.studio": "Content Studio",
+    "system.content.details": "Details",
+  };
+
+  test("a module adds My account tabs and user menu items that open them or its own pages", () => {
+    expect(
+      webModuleProblems(
+        systemWebModule({
+          messages,
+          accountTabs: [details],
+          userMenu: [
+            { label: "system.content.details", path: "/account/personal" },
+            { label: "system.content.studio", path: "/system/content" },
+          ],
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("reports a tab outside /account, nested in it, or taking core's Preferences", () => {
+    expect(
+      webModuleProblems(
+        systemWebModule({
+          messages,
+          accountTabs: [
+            { ...details, path: "/system/content/details" },
+            { ...details, path: "/account/personal/more" },
+            { ...details, path: "/account/preferences" },
+          ],
+        }),
+      ),
+    ).toEqual([
+      "account tab /system/content/details is not one segment under /account",
+      "account tab /account/personal/more is not one segment under /account",
+      "account tab /account/preferences is core's",
+    ]);
+  });
+
+  test("reports tab and menu labels it does not own and menu items opening another's page", () => {
+    expect(
+      webModuleProblems(
+        systemWebModule({
+          accountTabs: [details],
+          userMenu: [{ label: "system.content.mine", path: "/account/other" }],
+        }),
+      ),
+    ).toEqual([
+      "account tab label system.content.details is not a key of its messages",
+      "user menu item /account/other opens neither its account tabs nor its pages",
+      "user menu item label system.content.mine is not a key of its messages",
+    ]);
+  });
+});
+
 describe("assertWebModules", () => {
   test("refuses a module registered twice or breaking the contract", () => {
     expect(() => assertWebModules([webModule(), webModule()])).toThrow(
@@ -172,5 +240,22 @@ describe("assertWebModules", () => {
         webModule({ routes: [{ path: "/x", lazy: async () => ({ Component: Page }) }] }),
       ]),
     ).toThrow("Module sleep breaks the module contract: route /x is not under /sleep");
+  });
+
+  test("refuses two modules adding the same My account tab or each an avatar", () => {
+    const frame = {
+      Provider: ({ children }: { children: ReactNode }) => children,
+      Avatar: () => null,
+    };
+    const path = "/account/personal";
+    expect(() =>
+      assertWebModules([
+        systemWebModule({ accountTabs: [{ label: "system.content.studio", path, route: lazy }] }),
+        accountWebModule({ accountTabs: [{ label: "system.account.details", path, route: lazy }] }),
+      ]),
+    ).toThrow("Two modules add the My account tab /account/personal");
+    expect(() =>
+      assertWebModules([systemWebModule({ frame }), accountWebModule({ frame })]),
+    ).toThrow("Two modules add an avatar to the frame");
   });
 });

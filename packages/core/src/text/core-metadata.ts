@@ -46,6 +46,7 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.actions.dismiss": screenReaderText,
     "core.frame.skipToMain": screenReaderText,
     "core.frame.navigation": screenReaderText,
+    "core.userMenu.label": screenReaderText,
     "core.home.greeting": {
       parameters: {
         name: {
@@ -55,23 +56,23 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
       },
     },
     "core.pageLoad.loading": screenReaderText,
-    "core.settings.timeZoneOption": {
+    "core.preferences.timeZoneOption": {
       parameters: {
         zone,
         offset: { description: "The zone's offset from UTC, already formatted", sample: "UTC+13" },
       },
     },
-    "core.settings.useDeviceTimeZone": { parameters: { zone } },
-    "core.settings.timeFormat.12h": timeFormat("7:15 PM"),
-    "core.settings.timeFormat.24h": timeFormat("19:15"),
-    "core.settings.weekday.monday": weekday,
-    "core.settings.weekday.tuesday": weekday,
-    "core.settings.weekday.wednesday": weekday,
-    "core.settings.weekday.thursday": weekday,
-    "core.settings.weekday.friday": weekday,
-    "core.settings.weekday.saturday": weekday,
-    "core.settings.weekday.sunday": weekday,
-    "core.settings.saved": notification,
+    "core.preferences.useDeviceTimeZone": { parameters: { zone } },
+    "core.preferences.timeFormat.12h": timeFormat("7:15 PM"),
+    "core.preferences.timeFormat.24h": timeFormat("19:15"),
+    "core.preferences.weekday.monday": weekday,
+    "core.preferences.weekday.tuesday": weekday,
+    "core.preferences.weekday.wednesday": weekday,
+    "core.preferences.weekday.thursday": weekday,
+    "core.preferences.weekday.friday": weekday,
+    "core.preferences.weekday.saturday": weekday,
+    "core.preferences.weekday.sunday": weekday,
+    "core.preferences.saved": notification,
     "core.toast.region": screenReaderText,
     "core.toast.conflict": errorNotification,
     "core.toast.unavailable": errorNotification,

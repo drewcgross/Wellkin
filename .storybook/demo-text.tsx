@@ -18,6 +18,7 @@ const demoCatalogue = {
   "demo.remove": "Remove",
   "demo.contentStudio": "Content Studio",
   "demo.editThisPage": "Edit this page",
+  "demo.personalDetails": "Personal details",
   "demo.tabs": "Sleep",
   "demo.tabs.overview": "Overview",
   "demo.tabs.nights": "Nights",

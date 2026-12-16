@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 
 test.describe("switch user", () => {
@@ -10,12 +11,12 @@ test.describe("switch user", () => {
     await expectNoAxeViolations(page);
   });
 
-  test("switching from Settings returns Home as the chosen persona", async ({ page }) => {
+  test("switching from Preferences returns Home as the chosen persona", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Settings" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await openFromUserMenu(page, "Preferences");
+    await expect(page.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
     await expectNoAxeViolations(page);
 
     await page.getByRole("button", { name: "DEV · Nova New" }).click();

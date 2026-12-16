@@ -77,6 +77,33 @@ export type AdministrationItem =
       path?: never;
     };
 
+/** Where My account lives: a core shell whose tabs modules add (ADR 0011). */
+export const ACCOUNT_PATH = "/account";
+
+/** Core's own My account tab, holding the user's preferences. */
+export const PREFERENCES_PATH = `${ACCOUNT_PATH}/preferences`;
+
+/** A tab a module adds to My account, beside core's Preferences (ADR 0011). */
+export interface AccountTab {
+  /** Key in `messages` of the tab's label. */
+  label: string;
+  /** `/account/<segment>`: one segment, so tabs from different modules never nest. */
+  path: string;
+  /** Loads the tab's page, which renders inside the My account shell. */
+  route: WebModuleRoute["lazy"];
+}
+
+/** An item in the banner's user menu, listed before core's Preferences. */
+export interface UserMenuItem {
+  /** Key in `messages` of the item's label. */
+  label: string;
+  /** The page it opens: one of the module's My account tabs, or one of its routes. */
+  path: string;
+}
+
+/** Which avatar the frame asks for: the banner button's, or the user menu's header. */
+export type AvatarPlacement = "banner" | "menu";
+
 /**
  * What a system module adds around every page, for state and UI that outlast one page: content
  * preview and the page editor dock. The frame gives it the owner of the page showing
@@ -92,6 +119,11 @@ export interface WebModuleFrame {
    * dock); renders nothing while closed. It outlives navigation between pages.
    */
   Dock?: ComponentType;
+  /**
+   * The user's avatar, for at most one module. In the `menu` placement it sits beside the user's
+   * full name, which it renders too. Without one the frame shows a neutral avatar.
+   */
+  Avatar?: ComponentType<{ placement: AvatarPlacement }>;
 }
 
 /**
@@ -109,6 +141,10 @@ export interface WebModule extends ModuleIdentity {
   cards?: readonly DashboardCard[];
   /** The Administration menu lists these in this order, by registry order. System only. */
   administration?: readonly AdministrationItem[];
+  /** My account shows these tabs in this order, by registry order, before Preferences. */
+  accountTabs?: readonly AccountTab[];
+  /** The user menu lists these in this order, by registry order, before Preferences. */
+  userMenu?: readonly UserMenuItem[];
   /** What the module adds around every page. System only. */
   frame?: WebModuleFrame;
   /** The same catalogue as the server manifest's, from the module's `/messages` entrypoint. */
@@ -136,7 +172,11 @@ export function webModuleProblems(module: WebModule): string[] {
   if (module.nav && !(module.nav.label in module.messages)) {
     problems.push(`nav label ${module.nav.label} is not a key of its messages`);
   }
-  problems.push(...cardProblems(module), ...administrationProblems(module, prefix));
+  problems.push(
+    ...cardProblems(module),
+    ...administrationProblems(module, prefix),
+    ...accountProblems(module, prefix),
+  );
   for (const { key, problem, detail } of checkCatalogues([
     {
       owner: ownerOf(module),
@@ -185,6 +225,31 @@ function administrationProblems(module: WebModule, prefix: string): string[] {
   return problems;
 }
 
+const ACCOUNT_TAB_PATH = new RegExp(`^${ACCOUNT_PATH}/[a-z0-9]+(-[a-z0-9]+)*$`);
+
+function accountProblems(module: WebModule, prefix: string): string[] {
+  const problems: string[] = [];
+  const tabs = module.accountTabs ?? [];
+  for (const { label, path } of tabs) {
+    if (path === PREFERENCES_PATH) problems.push(`account tab ${path} is core's`);
+    else if (!ACCOUNT_TAB_PATH.test(path)) {
+      problems.push(`account tab ${path} is not one segment under ${ACCOUNT_PATH}`);
+    }
+    if (!(label in module.messages)) {
+      problems.push(`account tab label ${label} is not a key of its messages`);
+    }
+  }
+  for (const { label, path } of module.userMenu ?? []) {
+    if (!tabs.some((tab) => tab.path === path) && !isUnder(path, prefix)) {
+      problems.push(`user menu item ${path} opens neither its account tabs nor its pages`);
+    }
+    if (!(label in module.messages)) {
+      problems.push(`user menu item label ${label} is not a key of its messages`);
+    }
+  }
+  return problems;
+}
+
 function cardProblems(module: WebModule): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
@@ -207,5 +272,11 @@ export function assertWebModules(modules: readonly WebModule[]): void {
     if (problems.length > 0) {
       throw new Error(`Module ${module.id} breaks the module contract: ${problems.join("; ")}`);
     }
+  }
+  const tabPaths = modules.flatMap(({ accountTabs = [] }) => accountTabs.map(({ path }) => path));
+  const repeated = tabPaths.find((path, index) => tabPaths.indexOf(path) !== index);
+  if (repeated !== undefined) throw new Error(`Two modules add the My account tab ${repeated}`);
+  if (modules.filter(({ frame }) => frame?.Avatar !== undefined).length > 1) {
+    throw new Error("Two modules add an avatar to the frame");
   }
 }
