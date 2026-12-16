@@ -4,10 +4,8 @@ import {
   AdministrationMenu,
   type AdministrationMenuItem,
   NeutralAvatar,
-  PREFERENCES_PATH,
   Toaster,
   UserMenu,
-  type UserMenuItem,
   useAdministrationActions,
   useText,
   type WebModuleFrame,
@@ -17,6 +15,7 @@ import { House, type LucideIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { webModules } from "../../modules.ts";
+import { USER_MENU } from "../account/account-tabs.ts";
 import { currentUserQuery } from "../user-query.ts";
 
 interface RailEntry {
@@ -37,12 +36,6 @@ const RAIL: readonly RailEntry[] = [
 
 // Each system module's administration tools, in registry order.
 const ADMINISTRATION = webModules.flatMap(({ administration = [] }) => administration);
-
-// The user menu: each module's items in registry order, then core's Preferences.
-const USER_MENU: readonly UserMenuItem[] = [
-  ...webModules.flatMap(({ userMenu = [] }) => userMenu),
-  { label: "core.preferences.title", path: PREFERENCES_PATH },
-];
 
 // What system modules add around every page (content preview, the page editor dock), in registry
 // order.

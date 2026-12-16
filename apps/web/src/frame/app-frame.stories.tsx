@@ -21,6 +21,7 @@ const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
 const LIST_VERSIONS = "/api/capabilities/system/content/listVersions";
 const PERSONAL_DETAILS_GET = "/api/capabilities/system/account/getPersonalDetails";
 const AVATAR_GET = "/api/capabilities/system/account/getAvatar";
+const ACCOUNT_GET = "/api/capabilities/system/account/getAccount";
 const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
@@ -56,6 +57,8 @@ const meta = preview.meta({
             firstName: "Ada",
             lastName: null,
             preferredName: null,
+            pronouns: null,
+            dateOfBirth: null,
             shortName: "Ada",
             fullName: "Ada",
             version: 1,
@@ -64,6 +67,9 @@ const meta = preview.meta({
       ),
       http.post(AVATAR_GET, () =>
         HttpResponse.json({ ok: true, value: { choice: "initials", initials: "A" } }),
+      ),
+      http.post(ACCOUNT_GET, () =>
+        HttpResponse.json({ ok: true, value: { username: "ada", email: "ada@example.com" } }),
       ),
       http.post(PREFS_GET, () =>
         HttpResponse.json({
@@ -236,7 +242,8 @@ export const KeyboardToPreferences = meta.story({
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Preferences"]);
+    ).toEqual(["Personal details", "Preferences"]);
+    await userEvent.keyboard("{ArrowDown}");
     await userEvent.keyboard("{Enter}");
 
     await canvas.findByRole("heading", { level: 2, name: "Preferences" });
@@ -252,12 +259,19 @@ export const KeyboardToPreferences = meta.story({
   },
 });
 
-// My account's own path opens its first tab; the old Settings path opens Preferences.
+// My account's own path opens its first tab, the account module's; the old Settings path opens
+// Preferences.
 export const AccountOpensFirstTab = meta.story({
   args: { path: "/account" },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
-    await expect(canvas.getByRole("radio", { name: /Metric/ })).toBeChecked();
+    await canvas.findByRole("heading", { level: 2, name: "Personal details" }, { timeout: 5000 });
+    await expect(await canvas.findByRole("textbox", { name: "First name" })).toHaveValue("Ada");
+    const tabs = canvas.getByRole("navigation", { name: "My account" });
+    await expect(
+      within(tabs)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Personal details", "Preferences"]);
   },
 });
 

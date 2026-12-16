@@ -12,6 +12,9 @@ export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** The longest first, last or preferred name, in characters. */
 export const NAME_MAX = 100;
 
+/** The longest pronouns, in characters. */
+export const PRONOUNS_MAX = 40;
+
 export const username = z.string().regex(USERNAME);
 
 /** Stored lowercase, so uniqueness ignores case. */

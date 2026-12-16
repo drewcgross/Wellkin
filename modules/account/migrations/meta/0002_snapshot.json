@@ -1,0 +1,160 @@
+{
+  "id": "703dcac1-2596-4b05-b77c-a1863fd60c9d",
+  "prevId": "00d67fe4-e738-455f-a8be-7113e15ea3f9",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "sys_account.account": {
+      "name": "account",
+      "schema": "sys_account",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_name": {
+          "name": "first_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_name": {
+          "name": "last_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preferred_name": {
+          "name": "preferred_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "avatar": {
+          "name": "avatar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'initials'"
+        },
+        "pronouns": {
+          "name": "pronouns",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "date_of_birth": {
+          "name": "date_of_birth",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "account_username_unique": {
+          "name": "account_username_unique",
+          "columns": [
+            {
+              "expression": "lower(\"username\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "account_email_unique": {
+          "name": "account_email_unique",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "account_username_check": {
+          "name": "account_username_check",
+          "value": "\"sys_account\".\"account\".\"username\" ~ '^[A-Za-z0-9._-]{3,32}$'"
+        },
+        "account_email_check": {
+          "name": "account_email_check",
+          "value": "\"sys_account\".\"account\".\"email\" = lower(\"sys_account\".\"account\".\"email\") AND \"sys_account\".\"account\".\"email\" ~ '^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$'"
+        },
+        "account_avatar_check": {
+          "name": "account_avatar_check",
+          "value": "\"sys_account\".\"account\".\"avatar\" IN ('initials', 'picture')"
+        },
+        "account_name_length_check": {
+          "name": "account_name_length_check",
+          "value": "char_length(\"sys_account\".\"account\".\"first_name\") <= 100 AND char_length(\"sys_account\".\"account\".\"last_name\") <= 100 AND char_length(\"sys_account\".\"account\".\"preferred_name\") <= 100"
+        },
+        "account_pronouns_length_check": {
+          "name": "account_pronouns_length_check",
+          "value": "char_length(\"sys_account\".\"account\".\"pronouns\") <= 40"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "sys_account": "sys_account"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

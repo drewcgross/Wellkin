@@ -1,0 +1,168 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type Capabilities, FailedResult, useClient, valueOf } from "@wellkin/client";
+import { type DescriptorOf, ErrorCode, plainDateIn } from "@wellkin/core";
+import {
+  errorToastText,
+  type FieldErrors,
+  fieldErrorsFromFailure,
+  FormField,
+  SaveBar,
+  toast,
+  useClock,
+  useText,
+} from "@wellkin/core/web";
+import { useId, useState } from "react";
+import type { AccountMessages } from "../../messages.ts";
+import { ageOn } from "../date-of-birth.ts";
+import { invalidateAccount, personalDetailsQuery } from "./account-queries.ts";
+import {
+  checkDraft,
+  DRAFT_FIELDS,
+  type Draft,
+  draftOf,
+  errorMessages,
+  type PersonalDetailsChange,
+  validDateOfBirth,
+} from "./personal-details-draft.ts";
+
+type AccountText = DescriptorOf<AccountMessages>;
+type PersonalDetails = Capabilities["system.account.getPersonalDetails"]["output"];
+
+export interface PersonalDetailsFormProps {
+  saved: PersonalDetails;
+  /** The user's timezone, which says which day today is. */
+  timeZone: string;
+}
+
+/**
+ * The user's names, pronouns and date of birth, saved together against the version shown, so a
+ * stale save never overwrites newer details. The age follows the date of birth as it's typed.
+ */
+export function PersonalDetailsForm({ saved, timeZone }: PersonalDetailsFormProps) {
+  const text = useText();
+  const say = (descriptor: AccountText) => text(descriptor);
+  const client = useClient();
+  const clock = useClock();
+  const queryClient = useQueryClient();
+  const id = useId();
+  const [initial] = useState(() => draftOf(saved));
+  const [draft, setDraft] = useState(initial);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const today = plainDateIn(clock.now(), timeZone);
+  const dirty = DRAFT_FIELDS.some((field) => draft[field] !== initial[field]);
+  const dateOfBirth = validDateOfBirth(draft, today);
+
+  const save = useMutation({
+    mutationFn: (change: PersonalDetailsChange) =>
+      valueOf(
+        client.invoke("system.account.updatePersonalDetails", {
+          ...change,
+          expectedVersion: saved.version,
+        }),
+      ),
+    onSuccess: async (updated) => {
+      toast.success({ key: "system.account.personalDetails.saved" } satisfies AccountText);
+      queryClient.setQueryData(personalDetailsQuery(client).queryKey, updated);
+      await invalidateAccount(queryClient);
+    },
+    onError: (error, change) => {
+      const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
+      if (code === ErrorCode.Conflict) {
+        toast.error(errorToastText(code), { onReload: () => void invalidateAccount(queryClient) });
+        return;
+      }
+      const fieldErrors =
+        error instanceof FailedResult ? fieldErrorsFromFailure(error.failure, errorMessages) : {};
+      if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
+      else toast.error(errorToastText(code), { onRetry: () => save.mutate(change) });
+    },
+  });
+
+  const edit = (field: keyof Draft) => ({
+    value: draft[field],
+    error: errors[field],
+    onChange: (event: { target: { value: string } }) =>
+      setDraft((current) => ({ ...current, [field]: event.target.value })),
+  });
+
+  return (
+    <form
+      noValidate
+      aria-label={say({ key: "system.account.personalDetails.title" })}
+      className="border-border bg-surface divide-border divide-y rounded-lg border"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const checked = checkDraft(draft, today);
+        if ("errors" in checked) {
+          setErrors(checked.errors);
+          return;
+        }
+        setErrors({});
+        save.mutate(checked.change);
+      }}
+    >
+      <fieldset disabled={save.isPending} className="divide-border min-w-0 divide-y">
+        <section aria-labelledby={`${id}-name`} className="flex flex-col gap-4 p-6">
+          <h3 id={`${id}-name`} className="text-xl">
+            {say({ key: "system.account.name.title" })}
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField
+              label={{ key: "system.account.name.first" } satisfies AccountText}
+              autoComplete="given-name"
+              {...edit("firstName")}
+            />
+            <FormField
+              label={{ key: "system.account.name.last" } satisfies AccountText}
+              autoComplete="family-name"
+              {...edit("lastName")}
+            />
+          </div>
+          <FormField
+            label={{ key: "system.account.name.preferred" } satisfies AccountText}
+            hint={{ key: "system.account.name.preferredHint" } satisfies AccountText}
+            autoComplete="nickname"
+            {...edit("preferredName")}
+          />
+          <FormField
+            label={{ key: "system.account.pronouns" } satisfies AccountText}
+            autoComplete="off"
+            {...edit("pronouns")}
+          />
+        </section>
+        <section aria-labelledby={`${id}-age`} className="flex flex-col gap-4 p-6">
+          <h3 id={`${id}-age`} className="text-xl">
+            {say({ key: "system.account.age.title" })}
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField
+              type="date"
+              label={{ key: "system.account.dateOfBirth" } satisfies AccountText}
+              autoComplete="bday"
+              max={today}
+              {...edit("dateOfBirth")}
+            />
+            <div className="flex flex-col gap-1">
+              <p id={`${id}-age-label`} className="text-text-muted">
+                {say({ key: "system.account.age" })}
+              </p>
+              <output aria-labelledby={`${id}-age-label`} className="flex min-h-11 items-center">
+                {dateOfBirth === null
+                  ? say({ key: "system.account.age.none" })
+                  : String(ageOn(dateOfBirth, today))}
+              </output>
+            </div>
+          </div>
+        </section>
+      </fieldset>
+      <SaveBar
+        dirty={dirty}
+        saving={save.isPending}
+        onDiscard={() => {
+          setDraft(initial);
+          setErrors({});
+        }}
+      />
+    </form>
+  );
+}

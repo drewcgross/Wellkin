@@ -10,9 +10,15 @@ export async function createAccountTestKit() {
   const ctx = await createTestContext({ modules: [accountServer] });
   let created = 0;
 
-  /** A new user with an account: a unique username and email unless given, and only the names given. */
-  async function createUserWithAccount(given: Partial<SeedAccount> = {}) {
-    const user = await ctx.createUser();
+  /**
+   * A new user with an account: a unique username and email unless given, and only the names given.
+   * `prefs` are the core user's, such as their timezone.
+   */
+  async function createUserWithAccount(
+    given: Partial<SeedAccount> = {},
+    prefs: Parameters<typeof ctx.createUser>[0] = {},
+  ) {
+    const user = await ctx.createUser(prefs);
     created += 1;
     await ctx.seed((tx) =>
       writeSeedAccount(

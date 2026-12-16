@@ -1,0 +1,17 @@
+import { type ContentMetadata, Presentation } from "@wellkin/core";
+import type { AccountMessages } from "../messages.ts";
+
+const notification = { presentation: Presentation.Notification } as const;
+const validationMessage = { presentation: Presentation.ValidationMessage } as const;
+
+/** Metadata for the account module's content entries; entries not listed are page text. */
+export const accountMetadata: ContentMetadata<keyof AccountMessages> = {
+  entries: {
+    "system.account.personalDetails.saved": notification,
+    "system.account.error.nameTooLong": validationMessage,
+    "system.account.error.pronounsTooLong": validationMessage,
+    "system.account.error.hiddenCharacters": validationMessage,
+    "system.account.error.inFuture": validationMessage,
+    "system.account.error.tooLongAgo": validationMessage,
+  },
+};

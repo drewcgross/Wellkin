@@ -1,13 +1,6 @@
-import { expect, type Locator, test } from "@playwright/test";
-import { openFromUserMenu } from "./account.ts";
+import { expect, test } from "@playwright/test";
+import { initialsOf, openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
-
-/** The initials an avatar draws: part of the image, so not text in the page. */
-function initialsOf(avatar: Locator): Promise<string> {
-  return avatar.evaluate((element) =>
-    getComputedStyle(element, "::before").content.replace(/^"|"$/g, ""),
-  );
-}
 
 test.describe("My account", () => {
   test("the banner and the user menu show the user's initials; the menu, their full name", async ({
@@ -31,7 +24,7 @@ test.describe("My account", () => {
     const account = page.getByRole("banner").getByRole("button", { name: "My account" });
     await account.click();
     const menu = page.getByRole("menu", { name: "My account" });
-    await expect(menu.getByRole("menuitem")).toHaveText(["Preferences"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Personal details", "Preferences"]);
     await expectNoAxeViolations(page);
     await page.keyboard.press("Escape");
     await expect(menu).toHaveCount(0);
@@ -69,8 +62,8 @@ test.describe("My account", () => {
 
   test("/account opens the first tab and /settings opens Preferences", async ({ page }) => {
     await page.goto("/account");
-    await expect(page).toHaveURL("/account/preferences");
-    await expect(page.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
+    await expect(page).toHaveURL("/account/personal");
+    await expect(page.getByRole("heading", { level: 2, name: "Personal details" })).toBeVisible();
 
     await page.goto("/settings");
     await expect(page).toHaveURL("/account/preferences");
