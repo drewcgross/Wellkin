@@ -12,6 +12,7 @@ export type {
   FindingContext,
   FindingFailure,
   FindingRequest,
+  FindingScreenshot,
 } from "./src/dev/findings-api.ts";
 export {
   DEV_FINDINGS_PATH,

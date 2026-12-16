@@ -29,6 +29,10 @@ const finding = {
   },
 };
 
+// A 1×1 PNG: the smallest screenshot the contract accepts.
+const PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
 /** A filer that records each Finding it is asked to file and answers with `filed`. */
 function recordingFiler(
   filed: Awaited<ReturnType<IssueFiler["fileFinding"]>> = {
@@ -85,7 +89,20 @@ describe("POST /api/dev/findings", () => {
       url: "https://github.com/drewcgross/Wellkin/issues/412",
       warnings: [],
     });
-    expect(findings).toEqual([{ ...finding, revision: REVISION }]);
+    expect(findings).toEqual([{ ...finding, screenshots: [], revision: REVISION }]);
+  });
+
+  test("passes the screenshots to the filer in the order captured", async () => {
+    const { filer, findings } = recordingFiler();
+    const screenshots = [
+      { png: PNG, alt: "Screenshot of /biometrics/measurements/weight as Ike Imperial" },
+      { png: PNG, alt: "Screenshot of /biometrics as Ike Imperial" },
+    ];
+
+    const response = await post(api(filer), { ...finding, screenshots });
+
+    expect(response.status).toBe(201);
+    expect(findings.map((filed) => filed.screenshots)).toEqual([screenshots]);
   });
 
   test("ignores a revision the caller sends; the server's own wins", async () => {
@@ -139,6 +156,24 @@ describe("POST /api/dev/findings", () => {
       "a capture time that is not an instant",
       { ...finding, context: { ...finding.context, capturedAt: "yesterday" } },
       "context.capturedAt",
+    ],
+    [
+      "a screenshot that is not a PNG",
+      { ...finding, screenshots: [{ png: "R0lGODlhAQABAAAAACw=", alt: "A GIF" }] },
+      "screenshots[0].png",
+    ],
+    [
+      "a screenshot whose alt text runs over two lines",
+      { ...finding, screenshots: [{ png: PNG, alt: "Line one\nline two" }] },
+      "screenshots[0].alt",
+    ],
+    [
+      "more screenshots than an issue takes",
+      {
+        ...finding,
+        screenshots: Array.from({ length: 11 }, () => ({ png: PNG, alt: "Screenshot" })),
+      },
+      "screenshots",
     ],
   ])("refuses %s, naming the field, and files nothing", async (_case, body, field) => {
     const { filer, findings } = recordingFiler();

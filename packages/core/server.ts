@@ -58,7 +58,12 @@ export { createRegistry } from "./src/capability/registry.ts";
 export type { ApiDeps } from "./src/http/api.ts";
 export { createApi } from "./src/http/api.ts";
 export type { DevUser } from "./src/dev/dev-api.ts";
-export type { FiledFinding, FindingContext, FindingKind } from "./src/dev/findings-api.ts";
+export type {
+  FiledFinding,
+  FindingContext,
+  FindingKind,
+  FindingScreenshot,
+} from "./src/dev/findings-api.ts";
 export type {
   Finding,
   IssueFiler,

@@ -64,6 +64,22 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
     switchedTo ?? (users.isSuccess ? localStorage.getItem(DEV_USER_STORAGE_KEY) : null);
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Runs `work` with the toolbar out of sight, so a screenshot shows only the app. Set on the
+   * element, not through state, so it is hidden before the next frame is painted, not after.
+   */
+  async function hideToolbarWhile<T>(work: () => Promise<T>): Promise<T> {
+    const toolbar = toolbarRef.current;
+    if (toolbar) toolbar.hidden = true;
+    try {
+      await nextPaint();
+      return await work();
+    } finally {
+      if (toolbar) toolbar.hidden = false;
+    }
+  }
 
   async function switchTo(user: DevUser) {
     setOpen(false);
@@ -90,6 +106,7 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
         </QueryClientProvider>
       )}
       <div
+        ref={toolbarRef}
         {...{ [DEV_TOOLS_MARKER]: "" }}
         className="fixed right-4 bottom-4 z-50 font-mono text-sm"
       >
@@ -105,7 +122,10 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
               <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
             }
             report={
-              <ReportTab persona={current ? { id: current.id, name: current.displayName } : null} />
+              <ReportTab
+                persona={current ? { id: current.id, name: current.displayName } : null}
+                hideToolbarWhile={hideToolbarWhile}
+              />
             }
           />
         </section>
@@ -121,6 +141,13 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
       </div>
     </>
   );
+}
+
+/** Resolves once the browser has painted a frame after now. */
+function nextPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
 }
 
 interface PanelProps {

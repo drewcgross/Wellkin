@@ -31,11 +31,34 @@ export type FindingContext = z.infer<typeof findingContextSchema>;
 // Checked, not trimmed: a title and note reach the issue exactly as typed.
 const notBlank = (max: number) => z.string().max(max).regex(/\S/, { error: "Must not be blank" });
 
+// gh attaches at most 50 files to an issue, and GitHub takes images up to 10 MB; a handful of
+// captures is plenty for one Finding.
+const SCREENSHOTS_MAX = 10;
+const PNG_BASE64_MAX = Math.ceil((10 * 1024 * 1024) / 3) * 4;
+const ALT_MAX = 500;
+
+/** Base64 that starts with the PNG signature. */
+const PNG_BASE64 = /^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/;
+
+/** A capture of the tab, attached to the issue. */
+export const findingScreenshotSchema = z.object({
+  /** The PNG's bytes, base64-encoded with no `data:` prefix. */
+  png: z.string().max(PNG_BASE64_MAX).regex(PNG_BASE64, { error: "Must be a base64 PNG" }),
+  /** One line: it becomes the image's alt text in Markdown. */
+  alt: z
+    .string()
+    .max(ALT_MAX)
+    .regex(/^[^\r\n]*\S[^\r\n]*$/, { error: "Must be one line, not blank" }),
+});
+export type FindingScreenshot = z.infer<typeof findingScreenshotSchema>;
+
 /** `POST /api/dev/findings`. */
 export const findingRequestSchema = z.object({
   kind: z.enum([FindingKind.Defect, FindingKind.Enhancement]),
   title: notBlank(TITLE_MAX),
   note: notBlank(NOTE_MAX),
+  /** In the order captured; none is fine, for a Finding that isn't visual. */
+  screenshots: z.array(findingScreenshotSchema).max(SCREENSHOTS_MAX).default([]),
   context: findingContextSchema,
 });
 export type FindingRequest = z.infer<typeof findingRequestSchema>;

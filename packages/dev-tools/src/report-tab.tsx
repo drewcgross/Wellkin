@@ -5,24 +5,40 @@ import {
   type FindingContext,
   FindingKind,
   type FindingRequest,
+  type FindingScreenshot,
   filedFindingSchema,
   findingFailureSchema,
 } from "@wellkin/core/dev";
 import { useClock } from "@wellkin/core/web";
 import { type FormEvent, useId, useRef, useState } from "react";
+import { captureTab, isCaptureCancelled } from "./capture-tab.ts";
 
 // Longer than the server's own limit on gh, so the server's reason arrives before this gives up.
 const FILING_TIMEOUT_MS = 90_000;
 
 type Persona = FindingContext["persona"];
 
+/** A capture in the draft; the id keys its thumbnail. */
+interface Screenshot extends FindingScreenshot {
+  id: string;
+}
+
 interface Draft {
   kind: FindingKind;
   title: string;
   note: string;
+  screenshots: Screenshot[];
+  /** Stamped at the first capture, so it describes what the screenshots show; else at submit. */
+  context: FindingContext | null;
 }
 
-const EMPTY_DRAFT: Draft = { kind: FindingKind.Defect, title: "", note: "" };
+const EMPTY_DRAFT: Draft = {
+  kind: FindingKind.Defect,
+  title: "",
+  note: "",
+  screenshots: [],
+  context: null,
+};
 
 const KIND_LABELS: Record<FindingKind, string> = {
   [FindingKind.Defect]: "Defect",
@@ -38,6 +54,12 @@ function stampContext(persona: Persona, now: Date): FindingContext {
     userAgent: navigator.userAgent,
     capturedAt: now.toISOString(),
   };
+}
+
+/** Names where and as whom a screenshot was taken, for its alt text. */
+function altText({ url, persona }: FindingContext): string {
+  const where = `Screenshot of ${new URL(url).pathname}`;
+  return persona ? `${where} as ${persona.name}` : where;
 }
 
 /** Files the Finding, failing with the reason the server gave, or why there was none. */
@@ -61,27 +83,61 @@ async function fileFinding(request: FindingRequest): Promise<FiledFinding> {
 export interface ReportTabProps {
   /** The selected persona, named in the Finding so it can be reproduced as the same user. */
   persona: Persona;
+  /** Runs a capture with the toolbar out of sight. */
+  hideToolbarWhile: <T>(work: () => Promise<T>) => Promise<T>;
 }
 
 /**
  * Files a Finding: a Defect or Enhancement, with a title and note as typed. The draft survives
  * any failure; nothing here touches the persona or the route.
  */
-export function ReportTab({ persona }: ReportTabProps) {
+export function ReportTab({ persona, hideToolbarWhile }: ReportTabProps) {
   const clock = useClock();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const filing = useMutation({ mutationFn: fileFinding });
+  const capture = useMutation({
+    mutationFn: async () => {
+      const context = stampContext(persona, clock.now());
+      const png = await hideToolbarWhile(captureTab);
+      return { context, png };
+    },
+    onSuccess: ({ context, png }) =>
+      setDraft((current) => ({
+        ...current,
+        context: current.context ?? context,
+        screenshots: [
+          ...current.screenshots,
+          { id: crypto.randomUUID(), png, alt: altText(context) },
+        ],
+      })),
+  });
   const titleRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
   const noteId = useId();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    filing.mutate({ ...draft, context: stampContext(persona, clock.now()) });
+    const { kind, title, note, screenshots, context } = draft;
+    filing.mutate({
+      kind,
+      title,
+      note,
+      screenshots: screenshots.map(({ png, alt }) => ({ png, alt })),
+      context: context ?? stampContext(persona, clock.now()),
+    });
+  }
+
+  function removeScreenshot(id: string) {
+    setDraft((current) => {
+      const screenshots = current.screenshots.filter((screenshot) => screenshot.id !== id);
+      // With no screenshot left, nothing ties the Finding to the moment of capture.
+      return { ...current, screenshots, context: screenshots.length > 0 ? current.context : null };
+    });
   }
 
   function reportAnother() {
     filing.reset();
+    capture.reset();
     setDraft(EMPTY_DRAFT);
     // The form mounts again on this render; focus its first field once it has.
     requestAnimationFrame(() => titleRef.current?.focus());
@@ -154,6 +210,41 @@ export function ReportTab({ persona }: ReportTabProps) {
         onChange={(event) => setDraft({ ...draft, note: event.target.value })}
         className="border-border bg-surface rounded-md border p-1"
       />
+      <button
+        type="button"
+        disabled={capture.isPending}
+        onClick={() => capture.mutate()}
+        className="border-border text-text self-start rounded-md border px-3 py-1"
+      >
+        Capture screenshot
+      </button>
+      {draft.screenshots.length > 0 && (
+        <ul aria-label="Screenshots" className="flex flex-wrap gap-2">
+          {draft.screenshots.map((screenshot, index) => (
+            <li key={screenshot.id} className="relative">
+              <img
+                src={`data:image/png;base64,${screenshot.png}`}
+                alt={screenshot.alt}
+                className="border-border h-16 rounded-md border"
+              />
+              <button
+                type="button"
+                // Icon-only, so its name says which screenshot it removes.
+                aria-label={`Remove screenshot ${index + 1}`}
+                onClick={() => removeScreenshot(screenshot.id)}
+                className="bg-surface text-text border-border absolute -top-2 -right-2 rounded-full border px-1"
+              >
+                <span aria-hidden>×</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {capture.isError && !isCaptureCancelled(capture.error) && (
+        <p role="alert" className="text-error">
+          {capture.error.message}
+        </p>
+      )}
       {filing.isError && (
         <p role="alert" className="text-error">
           {filing.error.message}

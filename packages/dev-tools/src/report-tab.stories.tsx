@@ -67,6 +67,7 @@ export const FilesDefect = meta.story({
         kind: "defect",
         title: "Weight chart overlaps the legend",
         note: "The legend sits on the last point.",
+        screenshots: [],
         context: {
           url: window.location.href,
           persona: { id: IKE, name: "Ike Imperial" },

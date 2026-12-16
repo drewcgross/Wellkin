@@ -13,7 +13,8 @@ A **Finding** is an observation a developer files from the DEV toolbar while tes
 
 - **Kind**: a Defect is labelled `bug`, an Enhancement `enhancement`. Every Finding is also labelled `needs-triage`. An old defect is still a Defect.
 - **Title and note** go into the issue exactly as typed.
-- **Context** is stamped at submit: the page URL, the persona (name and id), the viewport, the browser's user agent and the time. The server adds the commit SHA and branch it runs from.
+- **Screenshots**: "Capture screenshot" asks the browser to share a surface, offering this tab first (`getDisplayMedia` with `preferCurrentTab`). The toolbar hides, one frame is grabbed as a PNG, the stream stops at once and the toolbar comes back. Each capture shows as a thumbnail that can be removed. A Finding needs none.
+- **Context** is stamped at the first capture, so it describes what the screenshots show; with no screenshot, at submit. It holds the page URL, the persona (name and id), the viewport, the browser's user agent and the time. The server adds the commit SHA and branch it runs from.
 
 The issue body has a fixed layout, so an agent can read it reliably:
 
@@ -21,6 +22,10 @@ The issue body has a fixed layout, so an agent can read it reliably:
 ## What I saw
 
 <the note, verbatim>
+
+## Screenshots
+
+![Screenshot of <path> as <persona>](<uploaded image>)
 
 ## Context
 
@@ -37,6 +42,7 @@ The issue body has a fixed layout, so an agent can read it reliably:
 The toolbar posts the Finding to `POST /api/dev/findings` (contract: `@wellkin/core/dev`). The server files it through the developer's own `gh` login, so no GitHub token is ever in the browser or `.env`. It needs `gh` installed and logged in (`gh auth login`); if it isn't, the toolbar says so and keeps the draft.
 
 - **Port**: `IssueFiler` (`@wellkin/core/server`), mounted into `createApi` as `issueFiling` by the composition root only under dev auth. With none mounted, the route is not served.
+- **Screenshots** travel in the JSON body as base64 PNGs with alt text (at most 10). The adapter writes them, and the body that references them, to a temporary directory, passes each as `--attach '<file>#<alt>'`, and always deletes the directory. If an upload fails, gh still files the issue; the toolbar links it with a warning to add the screenshot by hand. The repo is public, so screenshots are public: capture only seeded, fictional data.
 - **Adapter**: `apps/server/gh-issue-filer.ts` runs `gh issue create` through an injectable `CommandRunner` (`apps/server/command-runner.ts`); `apps/server/git-revision.ts` reads the commit and branch. Tests use a fake runner and never call GitHub.
 
 Filing leaves the persona and the route alone. After filing, the tab links the issue and offers "Report another", which clears the form. On any failure the draft stays.

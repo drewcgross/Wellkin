@@ -1,7 +1,11 @@
 // The real issue filer: files a Finding as a GitHub issue through the developer's own `gh`
 // login, so no GitHub token ever reaches the browser or `.env`. Dev only: the composition root
 // imports it only under dev auth.
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  type FiledFinding,
   type Finding,
   type FindingKind,
   type IssueFiler,
@@ -27,39 +31,88 @@ const ISSUE_URL = /^https:\/\/\S+\/issues\/(\d+)$/m;
 export function ghIssueFiler(run: CommandRunner): IssueFiler {
   return {
     async fileFinding(finding) {
-      const result = await run({
-        executable: "gh",
-        args: [
-          "issue",
-          "create",
-          "--title",
-          finding.title,
-          "--label",
-          LABEL_BY_KIND[finding.kind],
-          "--label",
-          TRIAGE_LABEL,
-          // On standard input: a long note could pass the command line's length limit.
-          "--body-file",
-          "-",
-        ],
-        stdin: issueBody(finding),
-        timeoutMs: GH_TIMEOUT_MS,
-      });
-      const stdout = succeeded(result, "gh issue create");
-      const created = ISSUE_URL.exec(stdout);
-      if (!created?.[1]) {
-        throw new IssueFilerError(
-          IssueFilerErrorCode.FilingFailed,
-          `gh issue create answered without an issue link: ${stdout.trim() || "(nothing)"}`,
-        );
+      if (finding.screenshots.length === 0) {
+        // On standard input: a long note could pass the command line's length limit.
+        return createIssue(run, finding, ["--body-file", "-"], issueBody(finding, []));
       }
-      return { number: Number(created[1]), url: created[0], warnings: [] };
+      // gh uploads files from disk. The body goes beside them, so its `./screenshot-N.png`
+      // references resolve to the uploads and each lands under Screenshots, not at the end.
+      const dir = await mkdtemp(join(tmpdir(), "wellkin-finding-"));
+      try {
+        const attached = await Promise.all(
+          finding.screenshots.map(async ({ png, alt }, index) => {
+            const name = `screenshot-${index + 1}.png`;
+            await writeFile(join(dir, name), Buffer.from(png, "base64"));
+            return { name, alt };
+          }),
+        );
+        const bodyFile = join(dir, "body.md");
+        await writeFile(bodyFile, issueBody(finding, attached));
+        return await createIssue(run, finding, [
+          "--body-file",
+          bodyFile,
+          ...attached.flatMap(({ name, alt }) => ["--attach", `${join(dir, name)}#${alt}`]),
+        ]);
+      } finally {
+        // Screenshots of the app stay off the disk once filed, whatever happened.
+        await rm(dir, { recursive: true, force: true });
+      }
     },
   };
 }
 
+async function createIssue(
+  run: CommandRunner,
+  finding: Finding,
+  bodyArgs: readonly string[],
+  stdin?: string,
+): Promise<FiledFinding> {
+  const result = await run({
+    executable: "gh",
+    args: [
+      "issue",
+      "create",
+      "--title",
+      finding.title,
+      "--label",
+      LABEL_BY_KIND[finding.kind],
+      "--label",
+      TRIAGE_LABEL,
+      ...bodyArgs,
+    ],
+    ...(stdin === undefined ? {} : { stdin }),
+    timeoutMs: GH_TIMEOUT_MS,
+  });
+  // gh still files the issue, and prints its link, when an attachment fails to upload; it then
+  // exits non-zero. The issue is there, so it is a warning to fix by hand, not a failure.
+  if (result.status === "exited" && result.exitCode !== 0 && finding.screenshots.length > 0) {
+    const created = ISSUE_URL.exec(result.stdout);
+    if (created?.[1]) {
+      return {
+        number: Number(created[1]),
+        url: created[0],
+        warnings: [
+          `A screenshot failed to upload; add it to the issue by hand. gh said: ${result.stderr.trim() || `exit ${result.exitCode}`}`,
+        ],
+      };
+    }
+  }
+  const stdout = succeeded(result, "gh issue create");
+  const created = ISSUE_URL.exec(stdout);
+  if (!created?.[1]) {
+    throw new IssueFilerError(
+      IssueFilerErrorCode.FilingFailed,
+      `gh issue create answered without an issue link: ${stdout.trim() || "(nothing)"}`,
+    );
+  }
+  return { number: Number(created[1]), url: created[0], warnings: [] };
+}
+
 /** The issue body, in a fixed layout so an agent can read it reliably. */
-function issueBody({ note, context, revision }: Finding): string {
+function issueBody(
+  { note, context, revision }: Finding,
+  screenshots: readonly { name: string; alt: string }[],
+): string {
   const persona = context.persona
     ? `${context.persona.name} (\`${context.persona.id}\`)`
     : "none selected";
@@ -70,6 +123,13 @@ function issueBody({ note, context, revision }: Finding): string {
     "",
     note,
     "",
+    ...(screenshots.length > 0
+      ? [
+          "## Screenshots",
+          "",
+          ...screenshots.flatMap(({ name, alt }) => [`![${markdownText(alt)}](./${name})`, ""]),
+        ]
+      : []),
     "## Context",
     "",
     `- URL: ${context.url}`,
@@ -80,6 +140,11 @@ function issueBody({ note, context, revision }: Finding): string {
     `- Time: ${context.capturedAt}`,
     "",
   ].join("\n");
+}
+
+/** Text that reads as itself inside Markdown's `[...]`. */
+function markdownText(text: string): string {
+  return text.replace(/[\\[\]]/g, "\\$&");
 }
 
 /** The command's output when it succeeded; otherwise the IssueFilerError that explains why not. */
