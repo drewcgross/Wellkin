@@ -1,6 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, instantAt, type QuantityDisplay } from "@wellkin/core";
+import {
+  type DateDisplay,
+  type DescriptorOf,
+  formatDate,
+  instantAt,
+  type QuantityDisplay,
+} from "@wellkin/core";
 import { Sparkline, useClock, useText } from "@wellkin/core/web";
 import { CircleCheck } from "lucide-react";
 import { Link } from "react-router";
@@ -27,9 +33,9 @@ export function targetText(goal: Goal, display: QuantityDisplay): GoalsText {
 }
 
 /** "By Mar 31, 2026", "Deadline passed, Mar 31, 2026" or "No deadline". */
-export function deadlineText(goal: Goal, timeZone: string): GoalsText {
+export function deadlineText(goal: Goal, prefs: DateDisplay): GoalsText {
   if (goal.deadline === null) return { key: "modules.goals.deadline.none" };
-  const date = formatDate(instantAt(goal.deadline, null, timeZone), timeZone);
+  const date = formatDate(instantAt(goal.deadline, null, prefs.timeZone), prefs);
   return {
     key: goal.deadlinePassed ? "modules.goals.deadline.passed" : "modules.goals.deadline.by",
     values: { date },
@@ -44,7 +50,7 @@ export function deadlineText(goal: Goal, timeZone: string): GoalsText {
 export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
-  const date = (instant: string) => formatDate(new Date(instant), prefs.timeZone);
+  const date = (instant: string) => formatDate(new Date(instant), prefs);
   const { progress } = goal;
 
   return (
@@ -57,7 +63,7 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
           <Link to={`/goals/${goal.id}`}>{metric?.name ?? goal.metricId}</Link>
         </h2>
         <p className="tabular-nums">{say(targetText(goal, display))}</p>
-        <p className="text-text-muted text-sm">{say(deadlineText(goal, prefs.timeZone))}</p>
+        <p className="text-text-muted text-sm">{say(deadlineText(goal, prefs))}</p>
       </div>
       {progress.available ? (
         <>

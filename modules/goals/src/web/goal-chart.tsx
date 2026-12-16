@@ -53,7 +53,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
   const lastTaken = points.data?.at(-1)?.takenAt;
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
   const goalLine = { value: goal.target, label: say(targetText(goal, display)) };
-  const chart = { scale, from: span.from, to, timeZone: prefs.timeZone, goal: goalLine };
+  const chart = { scale, from: span.from, to, prefs, goal: goalLine };
 
   return (
     <section
@@ -75,7 +75,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
         </div>
       ) : points.data === undefined ? null : points.data.length === 0 ? (
         range !== "All" && (
-          <ChartNoneInRange range={range} latest={latest} scale={scale} timeZone={prefs.timeZone} />
+          <ChartNoneInRange range={range} latest={latest} scale={scale} prefs={prefs} />
         )
       ) : (
         <>

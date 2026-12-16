@@ -39,16 +39,19 @@ export { fixedClock, systemClock } from "./src/time/clock.ts";
 export { newEntityId } from "./src/ids/entity-id.ts";
 export { seededRandom, seededUuidV7 } from "./src/ids/seeded.ts";
 export type { Clock } from "./src/time/clock.ts";
+export { instantAt, plainDateIn, plainTimeIn } from "./src/time/zoned.ts";
 export {
+  DateFormat,
   formatDate,
   formatDateAsOf,
   formatDateRange,
   formatDateRangeAsOf,
+  formatShortDate,
   formatTime,
-  instantAt,
-  plainDateIn,
-  plainTimeIn,
-} from "./src/time/zoned.ts";
+  TimeFormat,
+  Weekday,
+} from "./src/time/date-time-format.ts";
+export type { DateDisplay, DateTimeDisplay, TimeDisplay } from "./src/time/date-time-format.ts";
 export {
   CHART_RANGES,
   ChartRange,

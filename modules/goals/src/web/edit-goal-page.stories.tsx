@@ -10,11 +10,17 @@ import preview from "../../../../.storybook/preview.tsx";
 import { goalsMessages } from "../../messages.ts";
 import { goalOf } from "../../seed.ts";
 import { EditGoalPage } from "./edit-goal-page.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 const WEIGHT = "modules.biometrics.weight";
 
-const metric = { unitSystem: "metric", timeZone: "UTC", version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: "UTC",
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 type Prefs = typeof metric | typeof imperial;
 

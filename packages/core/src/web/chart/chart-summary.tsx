@@ -1,7 +1,7 @@
 import type { ChartRange } from "../../chart/range.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
-import { formatDateAsOf } from "../../time/zoned.ts";
+import { type DateDisplay, formatDateAsOf } from "../../time/date-time-format.ts";
 import { formatQuantity } from "../../units/format.ts";
 import { useClock } from "../clock/clock.tsx";
 import { useText } from "../text/text.tsx";
@@ -24,7 +24,8 @@ export interface ChartSummaryProps {
   /** The range's start, or `null` for All (which starts at the first point). */
   from: Date | null;
   to: Date;
-  timeZone: string;
+  /** The user's calendar and date format. */
+  prefs: DateDisplay;
   /** The goal line the chart shows, if any: the summary states it too. */
   goal?: ChartGoal;
 }
@@ -34,21 +35,13 @@ export interface ChartSummaryProps {
  * its dates, and the first, lowest, highest and latest values with their dates. Descriptive
  * only: no change or delta figure. States the goal when the chart shows one. Values in the user's unit, dates in their timezone.
  */
-export function ChartSummary({
-  points,
-  scale,
-  range,
-  from,
-  to,
-  timeZone,
-  goal,
-}: ChartSummaryProps) {
+export function ChartSummary({ points, scale, range, from, to, prefs, goal }: ChartSummaryProps) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
   const now = useClock().now();
-  const facts = seriesFacts(plotPoints(points, scale.unit, timeZone));
+  const facts = seriesFacts(plotPoints(points, scale.unit, prefs.timeZone));
   if (!facts) return null;
-  const date = (instant: Date) => formatDateAsOf(instant, timeZone, now);
+  const date = (instant: Date) => formatDateAsOf(instant, prefs, now);
   const span = { start: date(from ?? new Date(facts.first.time)), end: date(to) };
   const valueOn = (point: PlotPoint) =>
     say({
@@ -103,15 +96,16 @@ export interface ChartNoneInRangeProps {
   /** The measurement's latest point, outside the range. */
   latest: ChartPoint;
   scale: ChartScale;
-  timeZone: string;
+  /** The user's calendar and date format. */
+  prefs: DateDisplay;
 }
 
 /** What a chart shows instead of axes when the range holds no points. */
-export function ChartNoneInRange({ range, latest, scale, timeZone }: ChartNoneInRangeProps) {
+export function ChartNoneInRange({ range, latest, scale, prefs }: ChartNoneInRangeProps) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
   const now = useClock().now();
-  const [point] = plotPoints([latest], scale.unit, timeZone);
+  const [point] = plotPoints([latest], scale.unit, prefs.timeZone);
   if (!point) return null;
   return (
     <p className="text-text-muted">
@@ -120,7 +114,7 @@ export function ChartNoneInRange({ range, latest, scale, timeZone }: ChartNoneIn
         values: {
           range: say({ key: `core.chart.lastRange.${range}` }),
           value: formatQuantity({ value: point.value, unit: scale.unit }, scale.step),
-          date: formatDateAsOf(new Date(point.time), timeZone, now),
+          date: formatDateAsOf(new Date(point.time), prefs, now),
         },
       })}
     </p>

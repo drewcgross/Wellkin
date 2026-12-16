@@ -78,7 +78,7 @@
         "tags": [
           "core"
         ],
-        "description": "Get the user's preferences: the unit system they see and enter measurements in, and their IANA timezone, which sets their day boundaries.",
+        "description": "Get the user's preferences: the unit system they see and enter measurements in, their IANA timezone, which sets their day boundaries, how dates and times are written, and the first day of their week.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -119,6 +119,33 @@
                         "timeZone": {
                           "type": "string"
                         },
+                        "dateFormat": {
+                          "type": "string",
+                          "enum": [
+                            "month-first",
+                            "day-first",
+                            "iso"
+                          ]
+                        },
+                        "timeFormat": {
+                          "type": "string",
+                          "enum": [
+                            "12h",
+                            "24h"
+                          ]
+                        },
+                        "firstDayOfWeek": {
+                          "type": "string",
+                          "enum": [
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday",
+                            "sunday"
+                          ]
+                        },
                         "version": {
                           "type": "integer"
                         }
@@ -126,6 +153,9 @@
                       "required": [
                         "unitSystem",
                         "timeZone",
+                        "dateFormat",
+                        "timeFormat",
+                        "firstDayOfWeek",
                         "version"
                       ]
                     },
@@ -172,7 +202,7 @@
         "tags": [
           "core"
         ],
-        "description": "Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version.",
+        "description": "Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) their IANA timezone, which sets their day boundaries, how dates and times are written (display only), and the first day of their week. Fails with conflict if expectedVersion is not the current version.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -191,6 +221,33 @@
                   "timeZone": {
                     "type": "string"
                   },
+                  "dateFormat": {
+                    "type": "string",
+                    "enum": [
+                      "month-first",
+                      "day-first",
+                      "iso"
+                    ]
+                  },
+                  "timeFormat": {
+                    "type": "string",
+                    "enum": [
+                      "12h",
+                      "24h"
+                    ]
+                  },
+                  "firstDayOfWeek": {
+                    "type": "string",
+                    "enum": [
+                      "monday",
+                      "tuesday",
+                      "wednesday",
+                      "thursday",
+                      "friday",
+                      "saturday",
+                      "sunday"
+                    ]
+                  },
                   "expectedVersion": {
                     "type": "integer",
                     "exclusiveMinimum": 0
@@ -199,6 +256,9 @@
                 "required": [
                   "unitSystem",
                   "timeZone",
+                  "dateFormat",
+                  "timeFormat",
+                  "firstDayOfWeek",
                   "expectedVersion"
                 ],
                 "additionalProperties": false
@@ -233,6 +293,33 @@
                         "timeZone": {
                           "type": "string"
                         },
+                        "dateFormat": {
+                          "type": "string",
+                          "enum": [
+                            "month-first",
+                            "day-first",
+                            "iso"
+                          ]
+                        },
+                        "timeFormat": {
+                          "type": "string",
+                          "enum": [
+                            "12h",
+                            "24h"
+                          ]
+                        },
+                        "firstDayOfWeek": {
+                          "type": "string",
+                          "enum": [
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday",
+                            "sunday"
+                          ]
+                        },
                         "version": {
                           "type": "integer"
                         }
@@ -240,6 +327,9 @@
                       "required": [
                         "unitSystem",
                         "timeZone",
+                        "dateFormat",
+                        "timeFormat",
+                        "firstDayOfWeek",
                         "version"
                       ]
                     },

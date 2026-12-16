@@ -10,8 +10,12 @@ import {
   YAxis,
 } from "recharts";
 import { scaleAxis, timeDomain, valueAxis } from "../../chart/axis.ts";
-import { LOCALE } from "../../text/locale.ts";
-import { formatDateAsOf, formatTime } from "../../time/zoned.ts";
+import {
+  type DateTimeDisplay,
+  formatDateAsOf,
+  formatShortDate,
+  formatTime,
+} from "../../time/date-time-format.ts";
 import { type Quantity, convertDifference, convertQuantity } from "../../units/convert.ts";
 import { formatQuantity, quantityParts } from "../../units/format.ts";
 import { useClock } from "../clock/clock.tsx";
@@ -28,7 +32,8 @@ export interface TimeSeriesChartProps {
   /** The range's start, or `null` for All (which starts at the first point). */
   from: Date | null;
   to: Date;
-  timeZone: string;
+  /** The user's calendar, clock and formats. */
+  prefs: DateTimeDisplay;
   /** A goal value drawn as a dashed, labelled line, always inside the y-domain. */
   goal?: ChartGoal;
   /** A labelled vertical line at an instant, e.g. when a goal started. */
@@ -52,11 +57,11 @@ export function TimeSeriesChart({
   scale,
   from,
   to,
-  timeZone,
+  prefs,
   goal,
   marker,
 }: TimeSeriesChartProps) {
-  const data = plotPoints(points, scale.unit, timeZone);
+  const data = plotPoints(points, scale.unit, prefs.timeZone);
   const goalValue = goal && convertQuantity(goal.value, scale.unit).value;
   const y = scale.bounds
     ? scaleAxis(scale.bounds.min, scale.bounds.max)
@@ -75,7 +80,6 @@ export function TimeSeriesChart({
   );
   // The headline names the unit; the ticks are bare numbers.
   const tick = (value: number) => quantityParts({ value, unit: scale.unit }, scale.step).number;
-  const shortDate = new Intl.DateTimeFormat(LOCALE, { timeZone, month: "short", day: "numeric" });
   const dotted = data.length <= MAX_DOTTED_POINTS;
 
   return (
@@ -89,7 +93,7 @@ export function TimeSeriesChart({
             scale="time"
             domain={x}
             ticks={xTicks}
-            tickFormatter={(time: number) => shortDate.format(time)}
+            tickFormatter={(time: number) => formatShortDate(new Date(time), prefs)}
             tickLine={false}
             stroke="var(--wk-border-strong)"
             tick={{ fill: "var(--wk-text-muted)" }}
@@ -110,7 +114,7 @@ export function TimeSeriesChart({
           <Tooltip
             isAnimationActive={false}
             cursor={{ stroke: "var(--wk-border-strong)" }}
-            content={<PointTooltip points={data} scale={scale} timeZone={timeZone} />}
+            content={<PointTooltip points={data} scale={scale} prefs={prefs} />}
           />
           {goalValue !== undefined && goal && (
             <ReferenceLine
@@ -217,14 +221,14 @@ function SeriesDot({ latest, cx, cy, index }: SeriesDotProps) {
 interface PointTooltipProps {
   points: readonly PlotPoint[];
   scale: ChartScale;
-  timeZone: string;
+  prefs: DateTimeDisplay;
   /** Set by Recharts while a point is hovered: whether one is, and its x value (the time). */
   active?: boolean;
   label?: unknown;
 }
 
 /** Value and date; the time only when the day has more than one reading. No note. */
-function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipProps) {
+function PointTooltip({ points, scale, prefs, active, label }: PointTooltipProps) {
   const now = useClock().now();
   const point = active ? points.find(({ time }) => time === label) : undefined;
   if (!point) return null;
@@ -234,11 +238,11 @@ function PointTooltip({ points, scale, timeZone, active, label }: PointTooltipPr
     <div className="border-border-strong bg-surface text-text rounded-md border px-3 py-2 text-sm">
       <p className="font-bold tabular-nums">{value}</p>
       <p>
-        {formatDateAsOf(takenAt, timeZone, now)}
+        {formatDateAsOf(takenAt, prefs, now)}
         {point.sharesDay && (
           <>
             {", "}
-            {formatTime(takenAt, timeZone)}
+            {formatTime(takenAt, prefs)}
           </>
         )}
       </p>

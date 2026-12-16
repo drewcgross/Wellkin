@@ -11,6 +11,7 @@ import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, metricPointsOf, readingPage, readingUnder } from "../../seed.ts";
 import { RecordedSummary } from "./measurement-summary.tsx";
 import { ReadingsTable } from "./readings-table.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 // A custom scale whose bounds changed from 0–5 to 0–10 (spec #51, ADR 0007): the chart shows only
 // readings under the current definition and says earlier ones exist; the readings list labels
@@ -18,7 +19,11 @@ import { ReadingsTable } from "./readings-table.tsx";
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 const clock = fixedClock(new Date("2026-03-01T09:30:00Z"));
-const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.London } as const;
+const prefs = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.London,
+  ...StoryFormats.Default,
+} as const;
 
 const SHOULDER = customScaleOf(
   "Shoulder discomfort",

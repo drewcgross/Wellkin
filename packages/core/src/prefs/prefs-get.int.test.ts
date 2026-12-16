@@ -4,14 +4,38 @@ import { createTestContext } from "../../testing.ts";
 const ctx = await createTestContext();
 
 describe("core.prefs.get", () => {
-  test("returns the acting user's unit system, timezone and version", async () => {
-    const user = await ctx.createUser({ unitSystem: "imperial", timeZone: "Pacific/Auckland" });
+  test("returns the acting user's preferences and version", async () => {
+    const user = await ctx.createUser({
+      unitSystem: "imperial",
+      timeZone: "Pacific/Auckland",
+      dateFormat: "day-first",
+      timeFormat: "24h",
+      firstDayOfWeek: "sunday",
+    });
 
     const result = await ctx.dispatcher.invoke("core.prefs.get", {}, ctx.as.user(user.id));
 
     expect(result).toEqual({
       ok: true,
-      value: { unitSystem: "imperial", timeZone: "Pacific/Auckland", version: 1 },
+      value: {
+        unitSystem: "imperial",
+        timeZone: "Pacific/Auckland",
+        dateFormat: "day-first",
+        timeFormat: "24h",
+        firstDayOfWeek: "sunday",
+        version: 1,
+      },
+    });
+  });
+
+  test("a user who never chose formats has month-first dates, a 12-hour clock and Monday", async () => {
+    const user = await ctx.createUser();
+
+    const result = await ctx.dispatcher.invoke("core.prefs.get", {}, ctx.as.user(user.id));
+
+    expect(result).toMatchObject({
+      ok: true,
+      value: { dateFormat: "month-first", timeFormat: "12h", firstDayOfWeek: "monday" },
     });
   });
 
@@ -56,7 +80,7 @@ describe("core.prefs.get", () => {
 
     const result = await ctx.dispatcher.invoke("core.prefs.get", {}, ctx.as.system(user.id));
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       ok: true,
       value: { unitSystem: "metric", timeZone: "Asia/Tokyo", version: 1 },
     });

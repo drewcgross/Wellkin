@@ -1,5 +1,5 @@
 import type { Capabilities } from "@wellkin/client";
-import { type DescriptorOf, formatDateAsOf } from "@wellkin/core";
+import { type DateDisplay, type DescriptorOf, formatDateAsOf } from "@wellkin/core";
 import { useClock, useText } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
 
@@ -7,7 +7,10 @@ import type { BiometricsMessages } from "../../messages.ts";
 export type BiometricsText = DescriptorOf<BiometricsMessages>;
 
 /** The user's preferences Biometrics' pages show values and times by. */
-export type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+export type Prefs = Pick<
+  Capabilities["core.prefs.get"]["output"],
+  "unitSystem" | "timeZone" | "dateFormat" | "timeFormat"
+>;
 
 /** Renders Biometrics' own messages, checked against its catalogue. */
 export function useBiometricsText(): (descriptor: BiometricsText) => string {
@@ -16,12 +19,12 @@ export function useBiometricsText(): (descriptor: BiometricsText) => string {
 }
 
 /**
- * Writes the day a reading was taken, on the user's calendar: "Mar 1" this year, "Mar 1, 2025"
- * before it, the current year judged by the injected clock.
+ * Writes the day a reading was taken, on the user's calendar and in their date format: "Mar 1"
+ * this year, "Mar 1, 2025" before it, the current year judged by the injected clock.
  */
-export function useTakenOn(timeZone: string): (takenAt: string | Date) => string {
+export function useTakenOn(prefs: DateDisplay): (takenAt: string | Date) => string {
   const now = useClock().now();
-  return (takenAt) => formatDateAsOf(new Date(takenAt), timeZone, now);
+  return (takenAt) => formatDateAsOf(new Date(takenAt), prefs, now);
 }
 
 /**

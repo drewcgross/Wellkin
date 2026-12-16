@@ -211,7 +211,7 @@ function ReadingRow({
 function useLatestText(measurement: RecordedMeasurement, prefs: Prefs): ReactNode {
   const text = useText();
   const valueWords = useValueWords();
-  const takenOn = useTakenOn(prefs.timeZone);
+  const takenOn = useTakenOn(prefs);
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
   if (latest.data === undefined) return null;
   if (latest.data === null)

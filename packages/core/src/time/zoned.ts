@@ -1,5 +1,3 @@
-import { LOCALE } from "../text/locale.ts";
-
 const PLAIN_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const PLAIN_TIME = /^(\d{2}):(\d{2})$/;
 
@@ -66,56 +64,4 @@ export function plainDateIn(instant: Date, timeZone: string): string {
 /** The wall-clock time ("07:15", 24-hour) `instant` shows in `timeZone`, to the minute. */
 export function plainTimeIn(instant: Date, timeZone: string): string {
   return new Date(wallClockMillis(instant, timeZone)).toISOString().slice(11, 16);
-}
-
-/** A date for display ("Mar 1, 2026"), on the user's calendar. */
-export function formatDate(instant: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { timeZone, dateStyle: "medium" }).format(instant);
-}
-
-/**
- * A span of dates for display ("Feb 1 – Mar 1, 2026"), on the user's calendar: a year the two
- * share is written once, and a span within one day is that day.
- */
-export function formatDateRange(from: Date, to: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { timeZone, dateStyle: "medium" }).formatRange(from, to);
-}
-
-/** The calendar year `instant` falls in on `timeZone`'s calendar. */
-const yearIn = (instant: Date, timeZone: string) => plainDateIn(instant, timeZone).slice(0, 4);
-
-/** Medium date options, without the year when every date is in the year of `now`. */
-function dateOptionsAsOf(
-  dates: readonly Date[],
-  timeZone: string,
-  now: Date,
-): Intl.DateTimeFormatOptions {
-  const current = yearIn(now, timeZone);
-  return dates.every((date) => yearIn(date, timeZone) === current)
-    ? { timeZone, month: "short", day: "numeric" }
-    : { timeZone, dateStyle: "medium" };
-}
-
-/**
- * A date for display on the user's calendar, its year written only when it is not the current
- * year as of `now` ("Dec 14" this year, "Dec 14, 2025" before).
- */
-export function formatDateAsOf(instant: Date, timeZone: string, now: Date): string {
-  return new Intl.DateTimeFormat(LOCALE, dateOptionsAsOf([instant], timeZone, now)).format(instant);
-}
-
-/**
- * A span of dates for display, as `formatDateRange`, but with no year when both dates are in the
- * current year as of `now` ("Feb 1 – Mar 1").
- */
-export function formatDateRangeAsOf(from: Date, to: Date, timeZone: string, now: Date): string {
-  return new Intl.DateTimeFormat(LOCALE, dateOptionsAsOf([from, to], timeZone, now)).formatRange(
-    from,
-    to,
-  );
-}
-
-/** A time of day for display ("7:15 AM"), on the user's clock. */
-export function formatTime(instant: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { timeZone, timeStyle: "short" }).format(instant);
 }

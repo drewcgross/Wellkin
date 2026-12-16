@@ -10,9 +10,15 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measurementList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
 import { MeasurementsPage } from "./measurements-page.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
-const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.London, version: 1 } as const;
+const prefs = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.London,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const WEIGHT = readingOf("weight", 81.6, "2026-02-27T08:00:00.000Z");
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });

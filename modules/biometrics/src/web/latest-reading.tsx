@@ -20,7 +20,7 @@ interface LatestProps {
 export function LatestReading({ measurement, prefs }: LatestProps) {
   const say = useBiometricsText();
   const valueWords = useValueWords();
-  const takenOn = useTakenOn(prefs.timeZone);
+  const takenOn = useTakenOn(prefs);
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
   // Loading and failure show nothing here: the page itself has loaded, and a failed read is
   // retried on the next refetch.

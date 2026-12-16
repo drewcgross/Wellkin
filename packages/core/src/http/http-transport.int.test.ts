@@ -86,7 +86,7 @@ describe("HTTP transport", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       ok: true,
       value: { unitSystem: "imperial", timeZone: "Pacific/Auckland", version: 1 },
     });

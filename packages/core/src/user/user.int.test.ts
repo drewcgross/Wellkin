@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { createTestDatabase, fixedClock, sequentialIds } from "../../testing.ts";
+import { runSeed } from "../seed/seed-run.ts";
 import { UnitSystem } from "./user.ts";
 import { findUserById, insertUser } from "./user-store.ts";
 
@@ -11,14 +12,12 @@ describe("core user", () => {
     const clock = fixedClock(new Date("2026-03-01T09:30:00Z"));
     const ids = sequentialIds(clock);
 
-    const id = await insertUser(
-      database.db,
-      { clock, ids },
-      {
-        displayName: "Aroha",
-        unitSystem: UnitSystem.Imperial,
-        timeZone: "Pacific/Auckland",
-      },
+    const { value: id } = await runSeed(database.db, ids, clock, (tx) =>
+      insertUser(
+        tx,
+        { clock, ids },
+        { displayName: "Aroha", unitSystem: UnitSystem.Imperial, timeZone: "Pacific/Auckland" },
+      ),
     );
 
     expect(await findUserById(database.db, id)).toEqual({
@@ -26,6 +25,9 @@ describe("core user", () => {
       displayName: "Aroha",
       unitSystem: "imperial",
       timeZone: "Pacific/Auckland",
+      dateFormat: "month-first",
+      timeFormat: "12h",
+      firstDayOfWeek: "monday",
       version: 1,
       createdAt: new Date("2026-03-01T09:30:00Z"),
       updatedAt: new Date("2026-03-01T09:30:00Z"),
@@ -34,6 +36,20 @@ describe("core user", () => {
 
   test("a user that was never stored reads back as null", async () => {
     expect(await findUserById(database.db, "019ca8bb-b5c0-7fff-8fff-ffffffffffff")).toBeNull();
+  });
+
+  test("a change made outside a capability or seed run is refused, so history is attributed", async () => {
+    const clock = fixedClock(new Date("2026-03-01T09:30:00Z"));
+
+    const insert = insertUser(
+      database.db,
+      { clock, ids: sequentialIds(clock) },
+      { displayName: "Anonymous", unitSystem: UnitSystem.Metric, timeZone: "UTC" },
+    );
+
+    await expect(insert).rejects.toMatchObject({
+      cause: { message: expect.stringContaining("has no principal") },
+    });
   });
 
   test("the database rejects a unit system outside metric and imperial", async () => {

@@ -6,12 +6,21 @@ import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { client, FailedResult, valueOf } from "../api.ts";
 import { prefsQuery } from "../prefs-query.ts";
+import { DateTimeFields } from "./date-time-fields.tsx";
 import { TimeZoneField } from "./time-zone-field.tsx";
 import { UnitSystemField } from "./unit-system-field.tsx";
 
 type Prefs = Capabilities["core.prefs.get"]["output"];
-type Draft = Pick<Prefs, "unitSystem" | "timeZone">;
+type Draft = Omit<Prefs, "version">;
 type CoreText = DescriptorOf<CoreCatalogue>;
+
+const DRAFT_FIELDS = [
+  "unitSystem",
+  "timeZone",
+  "dateFormat",
+  "timeFormat",
+  "firstDayOfWeek",
+] as const satisfies readonly (keyof Draft)[];
 
 export function Settings() {
   const text = useText();
@@ -47,8 +56,9 @@ function SettingsForm({ saved }: { saved: Prefs }) {
     now: clock.now(),
     deviceTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }));
-  const shown = draft ?? { unitSystem: saved.unitSystem, timeZone: saved.timeZone };
-  const dirty = shown.unitSystem !== saved.unitSystem || shown.timeZone !== saved.timeZone;
+  const { version: _, ...savedDraft } = saved;
+  const shown: Draft = draft ?? savedDraft;
+  const dirty = DRAFT_FIELDS.some((field) => shown[field] !== saved[field]);
 
   const reload = () => {
     setDraft(null);
@@ -62,7 +72,7 @@ function SettingsForm({ saved }: { saved: Prefs }) {
       queryClient.setQueryData(prefsQuery().queryKey, updated);
       setDraft(null);
       toast.success({ key: "core.settings.saved" } satisfies CoreText);
-      // Every cached value was shaped by the old units or timezone; refetch them all.
+      // Every cached value was shaped by the old preferences; refetch them all.
       await queryClient.invalidateQueries();
     },
     onError: (error, prefs) => {
@@ -93,6 +103,14 @@ function SettingsForm({ saved }: { saved: Prefs }) {
             value={shown.timeZone}
             onChange={(timeZone) => setDraft({ ...shown, timeZone })}
             deviceTimeZone={deviceTimeZone}
+            now={now}
+          />
+        </div>
+        <div className="p-6">
+          <DateTimeFields
+            value={shown}
+            onChange={(formats) => setDraft({ ...shown, ...formats })}
+            timeZone={shown.timeZone}
             now={now}
           />
         </div>

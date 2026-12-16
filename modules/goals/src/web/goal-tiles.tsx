@@ -1,4 +1,10 @@
-import { type DescriptorOf, formatDate, instantAt, type QuantityDisplay } from "@wellkin/core";
+import {
+  type DateDisplay,
+  type DescriptorOf,
+  formatDate,
+  instantAt,
+  type QuantityDisplay,
+} from "@wellkin/core";
 import { useText } from "@wellkin/core/web";
 import { CircleCheck } from "lucide-react";
 import { useId } from "react";
@@ -12,7 +18,8 @@ export interface GoalTilesProps {
   goal: Goal;
   progress: AvailableProgress;
   display: QuantityDisplay;
-  timeZone: string;
+  /** The user's calendar and date format. */
+  prefs: DateDisplay;
 }
 
 /**
@@ -20,10 +27,10 @@ export interface GoalTilesProps {
  * (with "Passed") and Started (Period, once closed). Descriptive only: no percentages, no
  * projections, and a met target or passed deadline never closes or fails the goal.
  */
-export function GoalTiles({ goal, progress, display, timeZone }: GoalTilesProps) {
+export function GoalTiles({ goal, progress, display, prefs }: GoalTilesProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
-  const date = (instant: string) => formatDate(new Date(instant), timeZone);
+  const date = (instant: string) => formatDate(new Date(instant), prefs);
   const closed = goal.closedAt !== null;
 
   return (
@@ -70,7 +77,7 @@ export function GoalTiles({ goal, progress, display, timeZone }: GoalTilesProps)
         value={
           goal.deadline === null
             ? say({ key: "modules.goals.tile.none" })
-            : formatDate(instantAt(goal.deadline, null, timeZone), timeZone)
+            : formatDate(instantAt(goal.deadline, null, prefs.timeZone), prefs)
         }
         sub={goal.deadlinePassed ? say({ key: "modules.goals.tile.passed" }) : null}
       />

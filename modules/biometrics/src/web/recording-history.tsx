@@ -132,7 +132,7 @@ interface RecordingDayProps {
 /** One day's recordings under its date, as a table-like list of rows. */
 function RecordingDay({ when, prefs, children }: RecordingDayProps) {
   const headingId = useId();
-  const takenOn = useTakenOn(prefs.timeZone);
+  const takenOn = useTakenOn(prefs);
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
       <h3 id={headingId} className="text-text-strong text-lg font-bold tabular-nums">
@@ -161,7 +161,7 @@ function RecordingSummary({
 }: RecordingSummaryProps) {
   const text = useText();
   const whenId = useId();
-  const takenOn = useTakenOn(prefs.timeZone);
+  const takenOn = useTakenOn(prefs);
   const takenAt = new Date(recording.takenAt);
 
   return (
@@ -171,7 +171,7 @@ function RecordingSummary({
           key: "modules.biometrics.recordings.when",
           values: {
             date: takenOn(takenAt),
-            time: formatTime(takenAt, prefs.timeZone),
+            time: formatTime(takenAt, prefs),
           },
         } satisfies BiometricsText)}
       </span>
@@ -179,7 +179,7 @@ function RecordingSummary({
         recording={recording}
         measurements={measurements}
         prefs={prefs}
-        when={<span aria-hidden>{formatTime(takenAt, prefs.timeZone)}</span>}
+        when={<span aria-hidden>{formatTime(takenAt, prefs)}</span>}
         action={
           <Button variant="link" ref={correctRef} aria-describedby={whenId} onClick={onCorrect}>
             <Pencil aria-hidden className="size-4" />

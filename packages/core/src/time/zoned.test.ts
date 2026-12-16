@@ -1,14 +1,5 @@
 import { describe, expect, test } from "vitest";
-import {
-  formatDate,
-  formatDateRange,
-  formatDateRangeAsOf,
-  formatDateAsOf,
-  formatTime,
-  instantAt,
-  plainDateIn,
-  plainTimeIn,
-} from "../../index.ts";
+import { instantAt, plainDateIn, plainTimeIn } from "../../index.ts";
 
 /** UTC+13 in its summer, across the date line: its calendar day starts 13 hours before UTC's. */
 const AUCKLAND = "Pacific/Auckland";
@@ -57,81 +48,5 @@ describe("plainTimeIn", () => {
     expect(instantAt(plainDateIn(instant, zone), plainTimeIn(instant, zone), zone)).toEqual(
       instant,
     );
-  });
-});
-
-describe("formatDate", () => {
-  test("writes the date in the user's timezone", () => {
-    expect(formatDate(new Date("2026-02-28T18:15:00Z"), AUCKLAND)).toBe("Mar 1, 2026");
-  });
-});
-
-describe("formatDateAsOf", () => {
-  const now = new Date("2026-12-14T15:00:00Z");
-
-  test("drops the year for a date in the current year", () => {
-    expect(formatDateAsOf(new Date("2026-03-01T12:00:00Z"), "UTC", now)).toBe("Mar 1");
-  });
-
-  test("keeps the year for a date in an earlier year", () => {
-    expect(formatDateAsOf(new Date("2025-12-14T12:00:00Z"), "UTC", now)).toBe("Dec 14, 2025");
-  });
-
-  test("judges the current year on the user's calendar, around New Year", () => {
-    // 11:30 UTC on 31 Dec 2026 is already 00:30 on 1 Jan 2027 in Auckland (UTC+13).
-    const newYearInAuckland = new Date("2026-12-31T11:30:00Z");
-    const lastYearsEve = new Date("2026-12-31T09:00:00Z");
-
-    expect(formatDateAsOf(lastYearsEve, AUCKLAND, newYearInAuckland)).toBe("Dec 31, 2026");
-    expect(formatDateAsOf(lastYearsEve, "UTC", newYearInAuckland)).toBe("Dec 31");
-  });
-});
-
-describe("formatDateRangeAsOf", () => {
-  const now = new Date("2026-12-14T15:00:00Z");
-
-  test("drops the year when both dates are in the current year", () => {
-    expect(
-      formatDateRangeAsOf(
-        new Date("2026-02-01T12:00:00Z"),
-        new Date("2026-03-01T12:00:00Z"),
-        "UTC",
-        now,
-      ),
-    ).toMatch(/^Feb 1\s–\sMar 1$/);
-  });
-
-  test("names the years when the range starts in an earlier year", () => {
-    expect(
-      formatDateRangeAsOf(
-        new Date("2025-12-30T12:00:00Z"),
-        new Date("2026-01-02T12:00:00Z"),
-        "UTC",
-        now,
-      ),
-    ).toMatch(/^Dec 30, 2025\s–\sJan 2, 2026$/);
-  });
-});
-
-describe("formatTime", () => {
-  test("writes the time of day on the user's clock", () => {
-    expect(formatTime(new Date("2026-02-28T18:15:00Z"), AUCKLAND)).toBe("7:15 AM");
-  });
-});
-
-describe("formatDateRange", () => {
-  test("writes the dates in the user's timezone, the shared year once", () => {
-    expect(
-      formatDateRange(new Date("2026-01-31T18:15:00Z"), new Date("2026-02-28T18:15:00Z"), AUCKLAND),
-    ).toMatch(/^Feb 1\s–\sMar 1, 2026$/);
-  });
-
-  test("names both years when they differ, and one date when the range is a single day", () => {
-    expect(
-      formatDateRange(new Date("2025-12-30T12:00:00Z"), new Date("2026-01-02T12:00:00Z"), "UTC"),
-    ).toMatch(/^Dec 30, 2025\s–\sJan 2, 2026$/);
-    expect(
-      formatDateRange(new Date("2026-03-01T08:00:00Z"), new Date("2026-03-01T20:00:00Z"), "UTC"),
-    ).toBe("Mar 1, 2026");
   });
 });

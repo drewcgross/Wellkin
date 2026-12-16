@@ -1,15 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { toast, Toaster } from "@wellkin/core/web";
+import { ClockProvider, toast, Toaster } from "@wellkin/core/web";
 import { delay, HttpResponse, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { Settings } from "./settings.tsx";
 
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 const PREFS_UPDATE = "/api/capabilities/core/prefs/update";
 
-const saved = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 3 } as const;
+const saved = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+  version: 3,
+} as const;
 const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
@@ -19,15 +26,17 @@ const failure = (code: string, status: number) =>
 const meta = preview.meta({
   title: "App/Settings",
   component: Settings,
-  // A fresh cache per story, with the toaster the app shell mounts.
+  // A fresh cache per story, with the toaster the app shell mounts, on the story clock.
   decorators: [
     (Story) => (
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <Story />
-        <Toaster />
-      </QueryClientProvider>
+      <ClockProvider clock={storyClock}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <Story />
+          <Toaster />
+        </QueryClientProvider>
+      </ClockProvider>
     ),
   ],
   beforeEach: () => () => toast.dismissAll(),
@@ -59,6 +68,39 @@ export const Default = meta.story({
   },
 });
 
+// Each format is offered as an example of today, on the saved zone's calendar and clock: the
+// story clock's 09:30 UTC is 15:15 in Kathmandu.
+export const DateAndTimeFormats = meta.story({
+  name: "Date and time formats",
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(PREFS_GET, () => ok(saved)));
+  },
+  play: async ({ canvas }) => {
+    const dateFormat = await canvas.findByRole("combobox", { name: "Date format" });
+    await expect(dateFormat).toHaveValue("month-first");
+    await expect(
+      within(dateFormat)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Mar 1, 2026", "1 Mar 2026", "2026-03-01"]);
+
+    const timeFormat = canvas.getByRole("combobox", { name: "Time format" });
+    await expect(timeFormat).toHaveValue("12h");
+    await expect(
+      within(timeFormat)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["12-hour (3:15 PM)", "24-hour (15:15)"]);
+
+    const firstDay = canvas.getByRole("combobox", { name: "First day of week" });
+    await expect(firstDay).toHaveValue("monday");
+    await expect(within(firstDay).getAllByRole("option")).toHaveLength(7);
+    await expect(firstDay).toHaveAccessibleDescription(
+      "Saved for weekly views, which Wellkin doesn't have yet.",
+    );
+  },
+});
+
 // Editing shows the bar; Discard puts the saved values back.
 export const Dirty = meta.story({
   beforeEach: ({ msw }) => {
@@ -70,6 +112,12 @@ export const Dirty = meta.story({
       canvas.getByRole("combobox", { name: "Time zone" }),
       StoryTimeZone.Auckland,
     );
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Date format" }), "iso");
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Time format" }), "24h");
+    await userEvent.selectOptions(
+      canvas.getByRole("combobox", { name: "First day of week" }),
+      "sunday",
+    );
     await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
 
@@ -78,7 +126,25 @@ export const Dirty = meta.story({
     await expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(
       StoryTimeZone.Kathmandu,
     );
+    await expect(canvas.getByRole("combobox", { name: "Date format" })).toHaveValue("month-first");
+    await expect(canvas.getByRole("combobox", { name: "Time format" })).toHaveValue("12h");
+    await expect(canvas.getByRole("combobox", { name: "First day of week" })).toHaveValue("monday");
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
+  },
+});
+
+// Changing a format, then changing it back, leaves nothing to save.
+export const FormatChangedBack = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(PREFS_GET, () => ok(saved)));
+  },
+  play: async ({ canvas }) => {
+    const timeFormat = await canvas.findByRole("combobox", { name: "Time format" });
+    await userEvent.selectOptions(timeFormat, "24h");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
+    await userEvent.selectOptions(timeFormat, "12h");
+    await expect(canvas.queryByText("Unsaved changes")).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
   },
 });
 
@@ -128,7 +194,7 @@ export const Saved = meta.story({
     const calls = savedCalls;
     calls.prefsGet = 0;
     calls.update = [];
-    let current: { unitSystem: string; timeZone: string; version: number } = saved;
+    let current: Record<string, unknown> = saved;
     msw.use(
       http.post(PREFS_GET, () => {
         calls.prefsGet += 1;
@@ -136,8 +202,8 @@ export const Saved = meta.story({
       }),
       http.post(PREFS_UPDATE, async ({ request }) => {
         calls.update.push(await request.json());
-        // The story only switches to Imperial, so the server's answer is fixed.
-        current = { unitSystem: "imperial", timeZone: saved.timeZone, version: 4 };
+        // The story only switches to Imperial and day-first dates, so the answer is fixed.
+        current = { ...saved, unitSystem: "imperial", dateFormat: "day-first", version: 4 };
         return ok(current);
       }),
     );
@@ -145,15 +211,27 @@ export const Saved = meta.story({
   play: async ({ canvas }) => {
     const calls = savedCalls;
     await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
+    await userEvent.selectOptions(
+      canvas.getByRole("combobox", { name: "Date format" }),
+      "day-first",
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
     // Visible once mounted (toast motion is off in stories).
     await waitFor(() => expect(within(toastRegion()).getByText("Settings saved")).toBeVisible());
     await expect(calls.update).toEqual([
-      { unitSystem: "imperial", timeZone: StoryTimeZone.Kathmandu, expectedVersion: 3 },
+      {
+        unitSystem: "imperial",
+        timeZone: StoryTimeZone.Kathmandu,
+        dateFormat: "day-first",
+        timeFormat: "12h",
+        firstDayOfWeek: "monday",
+        expectedVersion: 3,
+      },
     ]);
     await waitFor(() => expect(calls.prefsGet).toBe(2));
     await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
+    await expect(canvas.getByRole("combobox", { name: "Date format" })).toHaveValue("day-first");
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
     // Saving lasts until the refetch it started settles, which the request count cannot see.
     await waitFor(() => expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled());
@@ -196,7 +274,7 @@ export const Conflict = meta.story({
       http.post(PREFS_GET, () =>
         ++gets === 1
           ? ok(saved)
-          : ok({ unitSystem: "metric", timeZone: StoryTimeZone.London, version: 4 }),
+          : ok({ ...saved, timeZone: StoryTimeZone.London, timeFormat: "24h", version: 4 }),
       ),
       http.post(PREFS_UPDATE, () => failure("conflict", 409)),
     );
@@ -214,6 +292,7 @@ export const Conflict = meta.story({
     await waitFor(() =>
       expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(StoryTimeZone.London),
     );
+    await expect(canvas.getByRole("combobox", { name: "Time format" })).toHaveValue("24h");
     await expect(canvas.getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
   },
