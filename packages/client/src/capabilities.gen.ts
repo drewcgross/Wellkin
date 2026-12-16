@@ -1089,6 +1089,14 @@ export interface Capabilities {
       email: string;
     };
   };
+  /** Get the user's avatar: their choice, initials (the default) or picture, and their initials, the first letter of their first and last name, or of whichever they gave. Initials are null with neither name; the avatar is then a neutral one. The preferred name never changes them. Fails with not_found when the user has no account. */
+  "system.account.getAvatar": {
+    input: Record<string, never>;
+    output: {
+      choice: "initials" | "picture";
+      initials: string | null;
+    };
+  };
   /** Get the user's personal details: their first, last and preferred name, each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account. */
   "system.account.getPersonalDetails": {
     input: Record<string, never>;
@@ -1523,6 +1531,10 @@ export const capabilityRoutes = {
   },
   "system.account.getAccount": {
     path: "/api/capabilities/system/account/getAccount",
+    kind: "query",
+  },
+  "system.account.getAvatar": {
+    path: "/api/capabilities/system/account/getAvatar",
     kind: "query",
   },
   "system.account.getPersonalDetails": {
