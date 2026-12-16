@@ -2,7 +2,8 @@ import { CapabilityError, ErrorCode, plainDateIn } from "@wellkin/core";
 import { type CapabilityContext, defineCapability } from "@wellkin/core/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { dateOfBirthViolation } from "../date-of-birth.ts";
+import { NAME_MAX, PRONOUNS_MAX } from "../account-terms.ts";
+import { DATE_OF_BIRTH_MAX_YEARS, dateOfBirthViolation } from "../date-of-birth.ts";
 import { personalDetailsFields } from "../personal-details-input.ts";
 import { accountOf } from "./account-row.ts";
 import { personalDetailsOf, personalDetailsOutput } from "./personal-details.ts";
@@ -26,11 +27,10 @@ async function userToday(ctx: CapabilityContext<"user">): Promise<string> {
 export const updatePersonalDetails = defineCapability({
   id: "system.account.updatePersonalDetails",
   kind: "command",
-  description:
-    "Replace the user's personal details: first, last and preferred name (each up to 100 characters), pronouns (up to 40) and date of birth. Every field is optional; one left out, null or blank is cleared. Text is normalized (NFC, trimmed) and refused with invalid_input if it holds control or bidirectional control characters. Returns the details as getPersonalDetails does. Fails with conflict if expectedVersion is not the current version, and with rule_violation on `dateOfBirth` when it is after today in the user's timezone (`in_future`) or more than 130 years before it (`too_long_ago`).",
+  description: `Replace the user's personal details: first, last and preferred name (each up to ${NAME_MAX} characters), pronouns (up to ${PRONOUNS_MAX}) and date of birth. Every field is optional; one left out, null or blank is cleared. Text is normalized (NFC, trimmed) and refused with invalid_input if it holds control or bidirectional control characters. Returns the details as getPersonalDetails does. Fails with conflict if expectedVersion is not the current version, and with rule_violation on \`dateOfBirth\` when it is after today in the user's timezone (\`in_future\`) or more than ${DATE_OF_BIRTH_MAX_YEARS} years before it (\`too_long_ago\`).`,
   input,
   output: personalDetailsOutput,
-  async handler(ctx, { expectedVersion, dateOfBirth = null, ...names }) {
+  async handler(ctx, { expectedVersion, dateOfBirth = null, ...textDetails }) {
     if (dateOfBirth !== null) {
       const rule = dateOfBirthViolation(dateOfBirth, await userToday(ctx));
       if (rule) {
@@ -42,10 +42,10 @@ export const updatePersonalDetails = defineCapability({
     const [updated] = await ctx.db
       .update(account)
       .set({
-        firstName: names.firstName ?? null,
-        lastName: names.lastName ?? null,
-        preferredName: names.preferredName ?? null,
-        pronouns: names.pronouns ?? null,
+        firstName: textDetails.firstName ?? null,
+        lastName: textDetails.lastName ?? null,
+        preferredName: textDetails.preferredName ?? null,
+        pronouns: textDetails.pronouns ?? null,
         dateOfBirth,
         version: expectedVersion + 1,
         updatedAt: ctx.clock.now(),
