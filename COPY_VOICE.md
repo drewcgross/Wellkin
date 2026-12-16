@@ -1,6 +1,6 @@
 # Copy voice
 
-How Wellkin's on-screen text reads: labels, headings, empty states, errors, toasts, dialogs. Vocabulary follows `GLOSSARY.md`; how text is stored follows the button and link label rule in `CODING_STANDARDS.md`. Administration screens follow `ADMIN_COPY_VOICE.md`, which builds on this file.
+How Wellkin's on-screen text reads: labels, headings, empty states, errors, toasts, dialogs. Vocabulary follows `GLOSSARY.md`. Administration screens follow `ADMIN_COPY_VOICE.md`, which builds on this file.
 
 ## Tone
 
@@ -71,15 +71,3 @@ A list of recordings shows the date only, with no time.
 | session, submission | recording |
 | group, for a single value | reading |
 | collected | when, recorded |
-
-## Labels
-
-A button or link label holds no names, counts or other computed values; they go in a heading or nearby text (see `CODING_STANDARDS.md`). A link that is the name of the item it opens may show that name.
-
-| Write | Not |
-|---|---|
-| Start check-in, under the heading "Daily check-in" | Start Daily check-in |
-| Record reading, on Weight's page | Record Weight |
-| Save, above "2 readings entered" | Save 2 readings |
-
-An icon-only control has no visible label, so its accessible name may name its target: a card's bare chevron is "View Weight history" to a screen reader.

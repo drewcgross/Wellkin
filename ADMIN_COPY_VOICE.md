@@ -27,4 +27,4 @@ Use these terms for the thing they name:
 
 ## Unchanged
 
-Sentence case, the label rule (no computed values in button or link labels), and the dates and numbers rules all still apply.
+Sentence case and the dates and numbers rules all still apply.

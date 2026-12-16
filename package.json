@@ -29,6 +29,7 @@
     "db:drop": "node --env-file-if-exists=.env scripts/db-drop.ts",
     "db:reset": "pnpm db:drop && pnpm db:migrate && pnpm db:seed",
     "admin:grant": "node --env-file-if-exists=.env scripts/grant-administrator.ts",
+    "worktrees:prune": "node scripts/prune-worktrees.ts",
     "bundle:check": "node scripts/check-prod-bundle.ts",
     "e2e": "playwright test",
     "shoot": "node scripts/shoot.ts"

@@ -220,6 +220,17 @@ expect(convertQuantity({ value: 1, unit: "lb" }, "kg").value).toBe(0.45359237);
 
 Verify meaningful outcomes, not that code ran. Mutation testing (Stryker, on demand) measures whether assertions bite; neither coverage nor mutation score alone proves correctness.
 
+### A control's every press is tested by what the user sees
+
+```ts
+await userEvent.click(showIt);
+await userEvent.click(showIt); // the second press, not only the first
+await expect(showIt).toHaveTextContent("Show it");
+// and: Save on an unchanged entry reports nothing removed
+```
+
+A control that changes the screen (toggle, save, discard, dismiss) has an interaction test, a story play function or an e2e step, that presses it and asserts what the user then sees. Cover the second press and the press with nothing changed, where the bugs hide.
+
 ### Do not weaken verification to make a change pass
 
 ```sh
@@ -407,7 +418,7 @@ Use semantic elements, accessible names, keyboard navigation, visible focus, and
 // not: "modules.biometrics.checkIns.startNamed": "Start {name}"
 ```
 
-Names, counts and other computed values go in a heading or nearby text, never in a button or link label. A fixed label stays editable as one catalogue entry, later from a CMS, without breaking the code that fills it. An icon-only control's accessible name may name its target. A link whose text is the name of the item it opens, such as a row's version number, is that item's name, not a label. How text reads follows `COPY_VOICE.md`.
+Names, counts and other computed values go in a heading or nearby text, never in a button or link label. A fixed label stays editable as one catalogue entry, later from a CMS, without breaking the code that fills it. An icon-only control's accessible name may name its target. A link whose text is the name of the item it opens, such as a row's version number, is that item's name, not a label; its disable comment for `wellkin/fixed-control-label`, the lint rule that enforces this, says so. How text reads follows `COPY_VOICE.md`.
 
 ### Client-side persistence must earn its place
 

@@ -22,6 +22,7 @@
       }
     ],
     "wellkin/no-direct-clock": "error",
+    "wellkin/fixed-control-label": "error",
     "react/jsx-no-literals": [
       "error",
       {

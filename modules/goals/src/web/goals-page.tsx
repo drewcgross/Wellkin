@@ -75,12 +75,14 @@ export function GoalsPage() {
           <nav aria-label={say({ key: "modules.goals.lists" })}>
             <ul className="border-border flex gap-2 border-b">
               <TabLink to="/goals" current={tab === Tab.Active}>
+                {/* oxlint-disable-next-line wellkin/fixed-control-label -- known debt, GitHub issue 124 */}
                 {say({
                   key: "modules.goals.tab.active",
                   values: { count: String(data.active.length) },
                 })}
               </TabLink>
               <TabLink to="/goals?tab=past" current={tab === Tab.Past}>
+                {/* oxlint-disable-next-line wellkin/fixed-control-label -- known debt, GitHub issue 124 */}
                 {say({
                   key: "modules.goals.tab.past",
                   values: { count: String(data.past.length) },
