@@ -8,7 +8,7 @@ import {
   filingError,
   finding,
   listed,
-} from "./gh-issue-filer.fixtures.ts";
+} from "./gh-issue-filer.testing.ts";
 import { ghIssueFiler } from "./gh-issue-filer.ts";
 
 describe("ghIssueFiler", () => {

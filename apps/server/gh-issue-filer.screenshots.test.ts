@@ -15,7 +15,7 @@ import {
   PNG_TWO,
   readingRunner,
   viewed,
-} from "./gh-issue-filer.fixtures.ts";
+} from "./gh-issue-filer.testing.ts";
 import { ghIssueFiler } from "./gh-issue-filer.ts";
 
 describe("ghIssueFiler with screenshots", () => {
