@@ -2,7 +2,7 @@ import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
 import { HttpResponse, http } from "msw";
 import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../.storybook/preview.tsx";
-import { App, appQueryClient, devUsers, IKE, NOVA } from "./dev-tools.fixtures.tsx";
+import { App, appQueryClient, devUsers, IKE, NOVA, tickets } from "./dev-tools.fixtures.tsx";
 import { DevTools } from "./dev-tools.tsx";
 
 const meta = preview.meta({
@@ -10,7 +10,10 @@ const meta = preview.meta({
   component: DevTools,
   args: { queryClient: appQueryClient, navigate: fn(), children: <App /> },
   beforeEach: ({ msw }) => {
-    msw.use(http.get("/api/dev/users", () => HttpResponse.json(devUsers)));
+    msw.use(
+      http.get("/api/dev/users", () => HttpResponse.json(devUsers)),
+      http.get("/api/dev/tickets", () => HttpResponse.json(tickets)),
+    );
     localStorage.removeItem(DEV_USER_STORAGE_KEY);
     return () => localStorage.removeItem(DEV_USER_STORAGE_KEY);
   },

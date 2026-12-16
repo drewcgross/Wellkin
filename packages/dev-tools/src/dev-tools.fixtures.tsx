@@ -23,6 +23,13 @@ export const devUsers = [
   },
 ];
 
+/** The tickets `/api/dev/tickets` answers with in stories: open first, then recently closed. */
+export const tickets = [
+  { number: 135, title: "Finding: link the ticket being tested", state: "open" },
+  { number: 134, title: "Finding: report tab tracer bullet", state: "open" },
+  { number: 120, title: "Weight chart shows the goal line", state: "closed" },
+];
+
 export const appQueryClient = new QueryClient();
 
 /** Stands in for the app; it must see the app's cache, never the toolbar's own. */
