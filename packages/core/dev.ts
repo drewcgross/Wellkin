@@ -12,6 +12,7 @@ export type {
   FindingContext,
   FindingFailure,
   FindingRequest,
+  RuntimeEvidence,
 } from "./src/dev/findings-api.ts";
 export {
   DEV_FINDINGS_PATH,
@@ -20,4 +21,8 @@ export {
   filedFindingSchema,
   findingFailureSchema,
   findingRequestSchema,
+  RUNTIME_EVIDENCE_LIMIT,
+  RUNTIME_EVIDENCE_TEXT_MAX,
+  RuntimeEvidenceKind,
+  runtimeEvidenceSchema,
 } from "./src/dev/findings-api.ts";

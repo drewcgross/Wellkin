@@ -14,6 +14,7 @@ A **Finding** is an observation a developer files from the DEV toolbar while tes
 - **Kind**: a Defect is labelled `bug`, an Enhancement `enhancement`. Every Finding is also labelled `needs-triage`. An old defect is still a Defect.
 - **Title and note** go into the issue exactly as typed.
 - **Context** is stamped at submit: the page URL, the persona (name and id), the viewport, the browser's user agent and the time. The server adds the commit SHA and branch it runs from.
+- **Runtime evidence**: from the moment the toolbar mounts, it records the page's `console.error` calls and failed calls to `/api/*` (method, path, status, error body; a call that got no response has no status and its error as the body). It keeps the last 20, each message or body cut to 500 characters, and sends them with the Finding. It wraps `console.error` and `fetch` without changing what they do, and puts them back when it unmounts. This is not a general client log channel (#121).
 
 The issue body has a fixed layout, so an agent can read it reliably:
 
@@ -30,6 +31,21 @@ The issue body has a fixed layout, so an agent can read it reliably:
 - Browser: <user agent>
 - Commit: `<sha>` on `<branch>`
 - Time: <ISO instant>
+
+## Runtime evidence
+
+<details>
+<summary>1 console error, 1 failed API call</summary>
+
+`console.error` at <ISO instant>
+
+<message, fenced>
+
+`GET /api/…` answered 500 at <ISO instant>
+
+<error body, fenced>
+
+</details>
 ```
 
 ### How it is filed

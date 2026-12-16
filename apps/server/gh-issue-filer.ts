@@ -9,6 +9,7 @@ import {
   IssueFilerErrorCode,
 } from "@wellkin/core/server";
 import type { CommandResult, CommandRunner } from "./command-runner.ts";
+import { runtimeEvidenceSection } from "./runtime-evidence-markdown.ts";
 
 const LABEL_BY_KIND: Record<FindingKind, string> = {
   defect: "bug",
@@ -59,7 +60,7 @@ export function ghIssueFiler(run: CommandRunner): IssueFiler {
 }
 
 /** The issue body, in a fixed layout so an agent can read it reliably. */
-function issueBody({ note, context, revision }: Finding): string {
+function issueBody({ note, context, evidence, revision }: Finding): string {
   const persona = context.persona
     ? `${context.persona.name} (\`${context.persona.id}\`)`
     : "none selected";
@@ -79,6 +80,7 @@ function issueBody({ note, context, revision }: Finding): string {
     `- Commit: ${commit} on ${branch}`,
     `- Time: ${context.capturedAt}`,
     "",
+    ...runtimeEvidenceSection(evidence),
   ].join("\n");
 }
 

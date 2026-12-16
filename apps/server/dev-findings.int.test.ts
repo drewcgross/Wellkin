@@ -27,6 +27,29 @@ const finding = {
     userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0",
     capturedAt: "2026-12-16T09:30:00.000Z",
   },
+  evidence: [
+    {
+      kind: "console-error",
+      at: "2026-12-16T09:29:58.000Z",
+      message: "TypeError: Cannot read properties of undefined (reading 'value')",
+    },
+    {
+      kind: "failed-request",
+      at: "2026-12-16T09:29:59.000Z",
+      method: "GET",
+      path: "/api/capabilities/list-readings?measurement=weight",
+      status: 500,
+      body: '{"error":"internal"}',
+    },
+    {
+      kind: "failed-request",
+      at: "2026-12-16T09:29:59.500Z",
+      method: "POST",
+      path: "/api/capabilities/record-readings",
+      status: null,
+      body: "TypeError: Failed to fetch",
+    },
+  ],
 };
 
 /** A filer that records each Finding it is asked to file and answers with `filed`. */
@@ -99,6 +122,15 @@ describe("POST /api/dev/findings", () => {
     expect(findings.map((filed) => filed.revision)).toEqual([REVISION]);
   });
 
+  test("files a Finding with no runtime evidence, when nothing went wrong", async () => {
+    const { filer, findings } = recordingFiler();
+
+    const response = await post(api(filer), { ...finding, evidence: [] });
+
+    expect(response.status).toBe(201);
+    expect(findings[0]?.evidence).toEqual([]);
+  });
+
   test("passes the filer's warnings through", async () => {
     const { filer } = recordingFiler({
       number: 413,
@@ -139,6 +171,22 @@ describe("POST /api/dev/findings", () => {
       "a capture time that is not an instant",
       { ...finding, context: { ...finding.context, capturedAt: "yesterday" } },
       "context.capturedAt",
+    ],
+    ["no runtime evidence", { ...finding, evidence: undefined }, "evidence"],
+    [
+      "more than 20 runtime evidence entries",
+      { ...finding, evidence: Array.from({ length: 21 }, () => finding.evidence[0]) },
+      "evidence",
+    ],
+    [
+      "runtime evidence of an unknown kind",
+      { ...finding, evidence: [{ kind: "warning", at: "2026-12-16T09:29:58.000Z", message: "x" }] },
+      "evidence[0]",
+    ],
+    [
+      "a failed request with no method",
+      { ...finding, evidence: [{ ...finding.evidence[1], method: undefined }] },
+      "evidence[0].method",
     ],
   ])("refuses %s, naming the field, and files nothing", async (_case, body, field) => {
     const { filer, findings } = recordingFiler();

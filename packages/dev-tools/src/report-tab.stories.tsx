@@ -1,4 +1,5 @@
 import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
+import { findingRequestSchema } from "@wellkin/core/dev";
 import { ClockProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -15,6 +16,9 @@ const FILED = {
 
 /** The Finding bodies the stubbed server received, newest last. */
 let received: unknown[] = [];
+
+/** The page's console.error as the toolbar found it, in stories that watch it. */
+let pageConsoleError = fn();
 
 const meta = preview.meta({
   title: "Dev/DevTools/Report",
@@ -74,6 +78,7 @@ export const FilesDefect = meta.story({
           userAgent: navigator.userAgent,
           capturedAt: storyClock.now().toISOString(),
         },
+        evidence: [],
       },
     ]);
     await expect(canvas.getByRole("link", { name: "Open issue" })).toHaveAttribute(
@@ -84,6 +89,97 @@ export const FilesDefect = meta.story({
     await expect(args.navigate).not.toHaveBeenCalled();
     await expect(localStorage.getItem(DEV_USER_STORAGE_KEY)).toBe(IKE);
     await expect(canvas.getByText("The app")).toBeVisible();
+  },
+});
+
+// Console errors and failed API calls since the toolbar mounted travel with the Finding, while
+// the page's own console.error and fetch behave exactly as before.
+export const CarriesRuntimeEvidence = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/broken", () => HttpResponse.json({ error: "internal" }, { status: 500 })),
+      http.get("/api/fine", () => HttpResponse.json({ ok: true })),
+      http.post("/api/offline", () => HttpResponse.error()),
+    );
+    // Stands in for the page's console, so the story can see the original still runs.
+    const original = console.error;
+    pageConsoleError = fn();
+    console.error = pageConsoleError;
+    return () => {
+      console.error = original;
+    };
+  },
+  play: async ({ canvas }) => {
+    await openReport(canvas);
+
+    console.error("Chart failed to draw:", new Error("no points"));
+    await expect(pageConsoleError).toHaveBeenCalledWith("Chart failed to draw:", expect.any(Error));
+    const broken = await fetch("/api/broken?measurement=weight");
+    await expect(broken.status).toBe(500);
+    await expect(await broken.json()).toEqual({ error: "internal" });
+    await expect((await fetch("/api/fine")).ok).toBe(true);
+    await expect(fetch("/api/offline", { method: "POST" })).rejects.toThrow(TypeError);
+
+    await draft(canvas, "Weight chart is blank", "No line at all.");
+    await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
+
+    await expect(await canvas.findByText("Filed as issue #412.")).toBeVisible();
+    const at = storyClock.now().toISOString();
+    await expect(received).toMatchObject([
+      {
+        evidence: [
+          {
+            kind: "console-error",
+            at,
+            message: expect.stringMatching(/^Chart failed to draw: Error: no points/),
+          },
+          {
+            kind: "failed-request",
+            at,
+            method: "GET",
+            path: "/api/broken?measurement=weight",
+            status: 500,
+            body: '{"error":"internal"}',
+          },
+          {
+            kind: "failed-request",
+            at,
+            method: "POST",
+            path: "/api/offline",
+            status: null,
+            body: expect.stringContaining("TypeError"),
+          },
+        ],
+      },
+    ]);
+  },
+});
+
+// Only the most recent entries travel, each cut short, so a noisy page can't overflow the issue.
+export const KeepsRecentEvidence = meta.story({
+  beforeEach: () => {
+    const original = console.error;
+    console.error = fn();
+    return () => {
+      console.error = original;
+    };
+  },
+  play: async ({ canvas }) => {
+    await openReport(canvas);
+    for (let index = 1; index <= 25; index += 1) console.error(`Error ${index}`);
+    console.error("x".repeat(600));
+
+    await draft(canvas, "Noisy console", "Lots of errors.");
+    await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
+
+    await expect(await canvas.findByText("Filed as issue #412.")).toBeVisible();
+    const [finding] = findingRequestSchema.array().parse(received);
+    const messages = (finding?.evidence ?? []).map((entry) =>
+      entry.kind === "console-error" ? entry.message : entry.body,
+    );
+    await expect(messages).toHaveLength(20);
+    await expect(messages[0]).toBe("Error 7");
+    await expect(messages.at(-1)).toHaveLength(500);
   },
 });
 
@@ -111,7 +207,8 @@ export const ReportAnother = meta.story({
 
     await expect(canvas.queryByText("Filed as issue #412.")).not.toBeInTheDocument();
     await expect(canvas.getByRole("textbox", { name: "Title" })).toHaveValue("");
-    await expect(canvas.getByRole("textbox", { name: "Title" })).toHaveFocus();
+    // Focus moves on the next frame, once the form has mounted again.
+    await waitFor(() => expect(canvas.getByRole("textbox", { name: "Title" })).toHaveFocus());
     await expect(canvas.getByRole("textbox", { name: "What you saw" })).toHaveValue("");
     await expect(canvas.getByRole("radio", { name: "Defect" })).toBeChecked();
 

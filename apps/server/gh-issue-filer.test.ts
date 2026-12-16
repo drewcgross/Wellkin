@@ -14,6 +14,7 @@ const finding: Finding = {
     userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0",
     capturedAt: "2026-12-16T09:30:00.000Z",
   },
+  evidence: [],
   revision: { commitSha: "3f2c1a9e8b7d", branch: "feat/report-tab" },
 };
 
@@ -109,8 +110,94 @@ describe("ghIssueFiler", () => {
         "- Commit: `3f2c1a9e8b7d` on `feat/report-tab`",
         "- Time: 2026-12-16T09:30:00.000Z",
         "",
+        "## Runtime evidence",
+        "",
+        "<details>",
+        "<summary>No console errors or failed API calls</summary>",
+        "",
+        "</details>",
+        "",
       ].join("\n"),
     );
+  });
+
+  test("ends the body with the runtime evidence, collapsed, oldest first", async () => {
+    const { run, commands } = fakeRunner();
+
+    await ghIssueFiler(run).fileFinding({
+      ...finding,
+      evidence: [
+        {
+          kind: "console-error",
+          at: "2026-12-16T09:29:58.000Z",
+          message: "TypeError: Cannot read properties of undefined (reading 'value')",
+        },
+        {
+          kind: "failed-request",
+          at: "2026-12-16T09:29:59.000Z",
+          method: "GET",
+          path: "/api/capabilities/list-readings?measurement=weight",
+          status: 500,
+          body: '{"error":"internal"}',
+        },
+        {
+          kind: "failed-request",
+          at: "2026-12-16T09:29:59.500Z",
+          method: "POST",
+          path: "/api/capabilities/record-readings",
+          status: null,
+          body: "TypeError: Failed to fetch",
+        },
+      ],
+    });
+
+    const body = commands[0]?.stdin ?? "";
+    expect(body.slice(body.indexOf("## Runtime evidence"))).toBe(
+      [
+        "## Runtime evidence",
+        "",
+        "<details>",
+        "<summary>1 console error, 2 failed API calls</summary>",
+        "",
+        "`console.error` at 2026-12-16T09:29:58.000Z",
+        "",
+        "```text",
+        "TypeError: Cannot read properties of undefined (reading 'value')",
+        "```",
+        "",
+        "`GET /api/capabilities/list-readings?measurement=weight` answered 500 at 2026-12-16T09:29:59.000Z",
+        "",
+        "```text",
+        '{"error":"internal"}',
+        "```",
+        "",
+        "`POST /api/capabilities/record-readings` got no response at 2026-12-16T09:29:59.500Z",
+        "",
+        "```text",
+        "TypeError: Failed to fetch",
+        "```",
+        "",
+        "</details>",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("fences evidence so its own backticks can't break out of the block", async () => {
+    const { run, commands } = fakeRunner();
+
+    await ghIssueFiler(run).fileFinding({
+      ...finding,
+      evidence: [
+        {
+          kind: "console-error",
+          at: "2026-12-16T09:29:58.000Z",
+          message: "Unexpected ```\n</details>",
+        },
+      ],
+    });
+
+    expect(commands[0]?.stdin).toContain("````text\nUnexpected ```\n</details>\n````\n");
   });
 
   test("says so in the context when the persona, commit or branch is unknown", async () => {

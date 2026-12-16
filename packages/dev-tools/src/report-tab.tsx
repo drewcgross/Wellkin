@@ -6,6 +6,7 @@ import {
   FindingKind,
   type FindingRequest,
   filedFindingSchema,
+  type RuntimeEvidence,
   findingFailureSchema,
 } from "@wellkin/core/dev";
 import { useClock } from "@wellkin/core/web";
@@ -61,13 +62,15 @@ async function fileFinding(request: FindingRequest): Promise<FiledFinding> {
 export interface ReportTabProps {
   /** The selected persona, named in the Finding so it can be reproduced as the same user. */
   persona: Persona;
+  /** The console errors and failed API calls recorded so far, sent with the Finding. */
+  readEvidence: () => RuntimeEvidence[];
 }
 
 /**
  * Files a Finding: a Defect or Enhancement, with a title and note as typed. The draft survives
  * any failure; nothing here touches the persona or the route.
  */
-export function ReportTab({ persona }: ReportTabProps) {
+export function ReportTab({ persona, readEvidence }: ReportTabProps) {
   const clock = useClock();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const filing = useMutation({ mutationFn: fileFinding });
@@ -77,7 +80,11 @@ export function ReportTab({ persona }: ReportTabProps) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    filing.mutate({ ...draft, context: stampContext(persona, clock.now()) });
+    filing.mutate({
+      ...draft,
+      context: stampContext(persona, clock.now()),
+      evidence: readEvidence(),
+    });
   }
 
   function reportAnother() {

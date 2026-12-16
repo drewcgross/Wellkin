@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
 import { DEV_USERS_PATH, type DevUser, devUsersSchema } from "@wellkin/core/dev";
-import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
+import { useClock } from "@wellkin/core/web";
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { DEV_TOOLS_MARKER } from "../marker.ts";
 import { ReportTab } from "./report-tab.tsx";
+import { installRuntimeEvidence, type RuntimeEvidenceBuffer } from "./runtime-evidence.ts";
 
 export interface DevToolsProps {
   /** The app's cache: switching users clears it, so no data crosses from one persona to another. */
@@ -64,6 +66,7 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
     switchedTo ?? (users.isSuccess ? localStorage.getItem(DEV_USER_STORAGE_KEY) : null);
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const evidence = useRuntimeEvidence();
 
   async function switchTo(user: DevUser) {
     setOpen(false);
@@ -105,7 +108,10 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
               <Panel users={users} currentId={currentId} onSwitch={(user) => void switchTo(user)} />
             }
             report={
-              <ReportTab persona={current ? { id: current.id, name: current.displayName } : null} />
+              <ReportTab
+                persona={current ? { id: current.id, name: current.displayName } : null}
+                readEvidence={() => evidence.current?.entries() ?? []}
+              />
             }
           />
         </section>
@@ -121,6 +127,21 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
       </div>
     </>
   );
+}
+
+/** Records console errors and failed API calls for as long as the toolbar is mounted. */
+function useRuntimeEvidence() {
+  const clock = useClock();
+  const buffer = useRef<RuntimeEvidenceBuffer | null>(null);
+  useEffect(() => {
+    const installed = installRuntimeEvidence(() => clock.now());
+    buffer.current = installed;
+    return () => {
+      installed.uninstall();
+      buffer.current = null;
+    };
+  }, [clock]);
+  return buffer;
 }
 
 interface PanelProps {
