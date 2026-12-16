@@ -22,7 +22,7 @@ export function devFindingsRoutes({ filer, revision }: IssueFiling): Hono {
   const app = new Hono();
   app.get(DEV_TICKETS_PATH, async (c) => {
     try {
-      return c.json(await filer.listTickets());
+      return c.json(await filer.listTickets(c.req.raw.signal));
     } catch (error) {
       return filerFailure(c, error);
     }
@@ -34,7 +34,9 @@ export function devFindingsRoutes({ filer, revision }: IssueFiling): Hono {
     }
     try {
       // The server's revision, never the caller's: the browser can't know what the server runs.
-      const filed = await filer.fileFinding({ ...parsed.data, revision: await revision() });
+      const finding = { ...parsed.data, revision: await revision() };
+      // A client that gives up stops gh, rather than leaving it to file unseen.
+      const filed = await filer.fileFinding(finding, c.req.raw.signal);
       return c.json(filed, 201);
     } catch (error) {
       return filerFailure(c, error);

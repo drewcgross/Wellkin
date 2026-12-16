@@ -57,6 +57,17 @@ const finding = {
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
+/** A screenshot taken where the Finding's context was stamped. */
+function screenshot(fields: { png?: string; alt?: string; url?: string } = {}) {
+  return {
+    png: PNG,
+    alt: "Screenshot of /biometrics/measurements/weight as Ike Imperial",
+    url: finding.context.url,
+    persona: finding.context.persona,
+    ...fields,
+  };
+}
+
 const TICKETS: Ticket[] = [
   { number: 135, title: "Finding: link the ticket being tested", state: "open" },
   { number: 120, title: "Weight chart", state: "closed" },
@@ -71,14 +82,16 @@ function recordingFiler(
   },
 ) {
   const findings: Finding[] = [];
+  const signals: (AbortSignal | undefined)[] = [];
   const filer: IssueFiler = {
     listTickets: async () => TICKETS,
-    fileFinding: async (received) => {
+    fileFinding: async (received, signal) => {
       findings.push(received);
+      signals.push(signal);
       return filed;
     },
   };
-  return { filer, findings };
+  return { filer, findings, signals };
 }
 
 function failingFiler(error: Error): IssueFiler {
@@ -132,14 +145,34 @@ describe("POST /api/dev/findings", () => {
   test("passes the screenshots to the filer in the order captured", async () => {
     const { filer, findings } = recordingFiler();
     const screenshots = [
-      { png: PNG, alt: "Screenshot of /biometrics/measurements/weight as Ike Imperial" },
-      { png: PNG, alt: "Screenshot of /biometrics as Ike Imperial" },
+      screenshot(),
+      screenshot({
+        alt: "Screenshot of /biometrics as Ike Imperial",
+        url: "http://localhost:5173/biometrics",
+      }),
     ];
 
     const response = await post(api(filer), { ...finding, screenshots });
 
     expect(response.status).toBe(201);
     expect(findings.map((filed) => filed.screenshots)).toEqual([screenshots]);
+  });
+
+  test("stops the filing when the client gives up", async () => {
+    const { filer, signals } = recordingFiler();
+    const client = new AbortController();
+
+    const response = await api(filer).request("/api/dev/findings", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(finding),
+      signal: client.signal,
+    });
+    client.abort();
+
+    expect(response.status).toBe(201);
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(true);
   });
 
   test("passes a linked ticket to the filer", async () => {
@@ -240,20 +273,22 @@ describe("POST /api/dev/findings", () => {
     ],
     [
       "a screenshot that is not a PNG",
-      { ...finding, screenshots: [{ png: "R0lGODlhAQABAAAAACw=", alt: "A GIF" }] },
+      { ...finding, screenshots: [screenshot({ png: "R0lGODlhAQABAAAAACw=" })] },
       "screenshots[0].png",
     ],
     [
       "a screenshot whose alt text runs over two lines",
-      { ...finding, screenshots: [{ png: PNG, alt: "Line one\nline two" }] },
+      { ...finding, screenshots: [screenshot({ alt: "Line one\nline two" })] },
       "screenshots[0].alt",
     ],
     [
+      "a screenshot that doesn't say where it was taken",
+      { ...finding, screenshots: [{ png: PNG, alt: "Screenshot" }] },
+      "screenshots[0].url",
+    ],
+    [
       "more screenshots than an issue takes",
-      {
-        ...finding,
-        screenshots: Array.from({ length: 11 }, () => ({ png: PNG, alt: "Screenshot" })),
-      },
+      { ...finding, screenshots: Array.from({ length: 11 }, () => screenshot()) },
       "screenshots",
     ],
   ])("refuses %s, naming the field, and files nothing", async (_case, body, field) => {

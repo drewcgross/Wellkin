@@ -2,7 +2,7 @@ import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
 import { findingRequestSchema } from "@wellkin/core/dev";
 import { ClockProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, type MockInstance, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { storyClock } from "../../../.storybook/story-clock.ts";
 import preview from "../../../.storybook/preview.tsx";
 import { App, appQueryClient, devUsers, IKE, tickets } from "./dev-tools.fixtures.tsx";
@@ -19,8 +19,17 @@ let received: unknown[] = [];
 /** How many times the stubbed server was asked for tickets. */
 let ticketRequests = 0;
 
-/** The page's console.error as the toolbar found it, in stories that watch it. */
-let pageConsoleError = fn();
+/** The console the app under test logs through; the stories log through it as the page would. */
+const pageConsole = globalThis.console;
+
+/** The page's console.error as the toolbar found it, silenced and watched. */
+let pageConsoleError: MockInstance<Console["error"]>;
+
+/** Silences and watches the page's console.error, until the story ends. */
+function watchPageConsoleError() {
+  pageConsoleError = spyOn(pageConsole, "error").mockImplementation(() => undefined);
+  return () => pageConsoleError.mockRestore();
+}
 
 const meta = preview.meta({
   title: "Dev/DevTools/Report",
@@ -109,18 +118,13 @@ export const CarriesRuntimeEvidence = meta.story({
       http.get("/api/fine", () => HttpResponse.json({ ok: true })),
       http.post("/api/offline", () => HttpResponse.error()),
     );
-    // Stands in for the page's console, so the story can see the original still runs.
-    const original = console.error;
-    pageConsoleError = fn();
-    console.error = pageConsoleError;
-    return () => {
-      console.error = original;
-    };
+    // Watches the page's console, so the story can see the original still runs.
+    return watchPageConsoleError();
   },
   play: async ({ canvas }) => {
     await openReport(canvas);
 
-    console.error("Chart failed to draw:", new Error("no points"));
+    pageConsole.error("Chart failed to draw:", new Error("no points"));
     await expect(pageConsoleError).toHaveBeenCalledWith("Chart failed to draw:", expect.any(Error));
     const broken = await fetch("/api/broken?measurement=weight");
     await expect(broken.status).toBe(500);
@@ -159,6 +163,36 @@ export const CarriesRuntimeEvidence = meta.story({
           },
         ],
       },
+    ]);
+  },
+});
+
+// A failed call answers the page as soon as its response arrives, even while its body is still
+// on the way; the body joins the evidence once it does.
+export const AnswersFailedCallsAtOnce = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.get("/api/stalled", () => {
+        // Sends the start of the body, then never finishes it.
+        const body = new ReadableStream({
+          start: (controller) => controller.enqueue(new TextEncoder().encode("partial")),
+        });
+        return new HttpResponse(body, { status: 503 });
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await openReport(canvas);
+
+    const stalled = await fetch("/api/stalled");
+    await expect(stalled.status).toBe(503);
+    await stalled.body?.cancel();
+
+    await draft(canvas, "Stalled call", "It never finished.");
+    await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
+    await expect(await canvas.findByText("Filed as issue #412.")).toBeVisible();
+    await expect(received).toMatchObject([
+      { evidence: [{ kind: "failed-request", path: "/api/stalled", status: 503 }] },
     ]);
   },
 });
@@ -223,17 +257,11 @@ export const FilesLinkedDefect = meta.story({
 
 // Only the most recent entries travel, each cut short, so a noisy page can't overflow the issue.
 export const KeepsRecentEvidence = meta.story({
-  beforeEach: () => {
-    const original = console.error;
-    console.error = fn();
-    return () => {
-      console.error = original;
-    };
-  },
+  beforeEach: watchPageConsoleError,
   play: async ({ canvas }) => {
     await openReport(canvas);
-    for (let index = 1; index <= 25; index += 1) console.error(`Error ${index}`);
-    console.error("x".repeat(600));
+    for (let index = 1; index <= 25; index += 1) pageConsole.error(`Error ${index}`);
+    pageConsole.error("x".repeat(600));
 
     await draft(canvas, "Noisy console", "Lots of errors.");
     await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
@@ -298,6 +326,8 @@ export const TicketsFailToLoad = meta.story({
 
     await expect(await canvas.findByText("Filed as issue #412.")).toBeVisible();
     await expect(received).toEqual([expect.not.objectContaining({ ticket: expect.anything() })]);
+    // The toolbar's own failed call is not the page's runtime evidence.
+    await expect(received).toMatchObject([{ evidence: [] }]);
   },
 });
 

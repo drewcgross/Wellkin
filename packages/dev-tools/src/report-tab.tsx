@@ -34,7 +34,7 @@ interface Draft {
   /** The ticket being tested, by number; null files the Finding unlinked. */
   ticket: number | null;
   screenshots: Screenshot[];
-  /** Stamped at the first capture, so it describes what the screenshots show; else at submit. */
+  /** Stamped at the first capture, so it describes what it shows; else at submit. */
   context: FindingContext | null;
 }
 
@@ -149,7 +149,13 @@ export function ReportTab({ persona, readEvidence, shown, hideToolbarWhile }: Re
         context: current.context ?? context,
         screenshots: [
           ...current.screenshots,
-          { id: crypto.randomUUID(), png, alt: altText(context) },
+          {
+            id: crypto.randomUUID(),
+            png,
+            alt: altText(context),
+            url: context.url,
+            persona: context.persona,
+          },
         ],
       })),
   });
@@ -165,7 +171,7 @@ export function ReportTab({ persona, readEvidence, shown, hideToolbarWhile }: Re
       title,
       note,
       ...(ticket === null ? {} : { ticket }),
-      screenshots: screenshots.map(({ png, alt }) => ({ png, alt })),
+      screenshots: screenshots.map(({ id: _id, ...screenshot }) => screenshot),
       context: context ?? stampContext(persona, clock.now()),
       evidence: readEvidence(),
     });

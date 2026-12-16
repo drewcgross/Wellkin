@@ -89,12 +89,8 @@
       }
     },
     {
-      // The DEV toolbar's runtime evidence wraps console.error rather than logging through it,
-      // and its stories call console.error as the page under test would.
-      "files": [
-        "packages/dev-tools/src/runtime-evidence.ts",
-        "packages/dev-tools/src/report-tab.stories.tsx"
-      ],
+      // The DEV toolbar's runtime evidence wraps console.error rather than logging through it.
+      "files": ["packages/dev-tools/src/runtime-evidence.ts"],
       "rules": {
         "no-console": "off"
       }

@@ -21,9 +21,10 @@ export interface Finding extends FindingRequest {
  * reason the toolbar shows as it is; any other error is a defect in the filer.
  */
 export interface IssueFiler {
-  /** Open issues, then issues closed in the last 30 days: what a Finding can be linked to. */
-  listTickets(): Promise<Ticket[]>;
-  fileFinding(finding: Finding): Promise<FiledFinding>;
+  /** Open issues, then issues closed within `RECENTLY_CLOSED_DAYS`: what a Finding can be linked to. */
+  listTickets(signal?: AbortSignal): Promise<Ticket[]>;
+  /** `signal` aborts when the caller gives up, stopping the filing where it can. */
+  fileFinding(finding: Finding, signal?: AbortSignal): Promise<FiledFinding>;
 }
 
 export const IssueFilerErrorCode = {

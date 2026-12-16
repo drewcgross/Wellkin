@@ -1,4 +1,5 @@
 import {
+  DEV_API_PREFIX,
   RUNTIME_EVIDENCE_LIMIT,
   RUNTIME_EVIDENCE_TEXT_MAX,
   type RuntimeEvidence,
@@ -6,6 +7,8 @@ import {
 } from "@wellkin/core/dev";
 
 const API_PATH_PREFIX = "/api/";
+
+type FailedRequest = Extract<RuntimeEvidence, { kind: typeof RuntimeEvidenceKind.FailedRequest }>;
 
 export interface RuntimeEvidenceBuffer {
   /** The most recent entries, oldest first. */
@@ -52,11 +55,18 @@ export function installRuntimeEvidence(now: () => Date): RuntimeEvidenceBuffer {
       throw error;
     }
     if (request && !response.ok) {
-      const body = await response
+      // Recorded now, in order; the body fills in once it arrives, so the page isn't kept waiting.
+      const entry: FailedRequest = { ...request, at, status: response.status, body: "" };
+      record(entry);
+      void response
         .clone()
         .text()
-        .catch(() => "");
-      record({ ...request, at, status: response.status, body: truncate(body) });
+        .then(
+          (body) => {
+            entry.body = truncate(body);
+          },
+          () => undefined,
+        );
     }
     return response;
   };
@@ -73,13 +83,21 @@ export function installRuntimeEvidence(now: () => Date): RuntimeEvidenceBuffer {
   };
 }
 
-/** The method and path of a call to this app's API; null for any other request. */
+/**
+ * The method and path of a call to this app's API; null for any other request, including the
+ * toolbar's own calls to the dev API.
+ */
 function apiRequest(
   input: RequestInfo | URL,
   init: RequestInit | undefined,
-): { kind: typeof RuntimeEvidenceKind.FailedRequest; method: string; path: string } | null {
+): Pick<FailedRequest, "kind" | "method" | "path"> | null {
   const url = new URL(input instanceof Request ? input.url : input, window.location.href);
-  if (url.origin !== window.location.origin || !url.pathname.startsWith(API_PATH_PREFIX)) {
+  const { pathname } = url;
+  if (
+    url.origin !== window.location.origin ||
+    !pathname.startsWith(API_PATH_PREFIX) ||
+    pathname.startsWith(`${DEV_API_PREFIX}/`)
+  ) {
     return null;
   }
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");

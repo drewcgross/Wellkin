@@ -66,6 +66,7 @@ export type {
   FindingScreenshot,
   Ticket,
 } from "./src/dev/findings-api.ts";
+export { RECENTLY_CLOSED_DAYS } from "./src/dev/findings-api.ts";
 export type {
   Finding,
   IssueFiler,

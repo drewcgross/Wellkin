@@ -18,7 +18,13 @@ export const ticketSchema = z.object({
 });
 export type Ticket = z.infer<typeof ticketSchema>;
 
-/** `GET /api/dev/tickets`: open issues, then issues closed in the last 30 days. */
+/**
+ * How many days a closed ticket stays linkable, so a defect can be traced to work that already
+ * merged.
+ */
+export const RECENTLY_CLOSED_DAYS = 30;
+
+/** `GET /api/dev/tickets`: open issues, then issues closed within `RECENTLY_CLOSED_DAYS`. */
 export const ticketsSchema = z.array(ticketSchema);
 
 /** Defect becomes a `bug` issue, Enhancement an `enhancement` one. */
@@ -30,11 +36,13 @@ export type FindingKind = (typeof FindingKind)[keyof typeof FindingKind];
 const TITLE_MAX = 256;
 const NOTE_MAX = 50_000;
 
+/** The selected persona; null when none is (the persona list failed to load). */
+const personaSchema = z.object({ id: z.uuid(), name: z.string().min(1) }).nullable();
+
 /** What the browser knew when the Finding was stamped. */
 export const findingContextSchema = z.object({
   url: z.url(),
-  /** The selected persona; null when none is (the persona list failed to load). */
-  persona: z.object({ id: z.uuid(), name: z.string().min(1) }).nullable(),
+  persona: personaSchema,
   /** CSS pixels. */
   viewport: z.object({ width: z.int().positive(), height: z.int().positive() }),
   userAgent: z.string().min(1),
@@ -45,8 +53,8 @@ export type FindingContext = z.infer<typeof findingContextSchema>;
 /** How many runtime evidence entries the toolbar keeps, and a Finding may carry. */
 export const RUNTIME_EVIDENCE_LIMIT = 20;
 /**
- * The longest message or error body one entry keeps; the toolbar truncates to it. Twenty full
- * entries plus the longest note still fit GitHub's 65,536-character issue body.
+ * The longest message or error body one entry keeps; the toolbar truncates to it.
+ * `RUNTIME_EVIDENCE_LIMIT` full entries plus the longest note still fit GitHub's issue body.
  */
 export const RUNTIME_EVIDENCE_TEXT_MAX = 500;
 
@@ -92,7 +100,7 @@ const ALT_MAX = 500;
 /** Base64 that starts with the PNG signature. */
 const PNG_BASE64 = /^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/;
 
-/** A capture of the tab, attached to the issue. */
+/** A capture of the tab, attached to the issue, stamped with where and as whom it was taken. */
 export const findingScreenshotSchema = z.object({
   /** The PNG's bytes, base64-encoded with no `data:` prefix. */
   png: z.string().max(PNG_BASE64_MAX).regex(PNG_BASE64, { error: "Must be a base64 PNG" }),
@@ -101,12 +109,14 @@ export const findingScreenshotSchema = z.object({
     .string()
     .max(ALT_MAX)
     .regex(/^[^\r\n]*\S[^\r\n]*$/, { error: "Must be one line, not blank" }),
+  url: z.url(),
+  persona: personaSchema,
 });
 export type FindingScreenshot = z.infer<typeof findingScreenshotSchema>;
 
 /** `POST /api/dev/findings`. */
 export const findingRequestSchema = z.object({
-  kind: z.enum([FindingKind.Defect, FindingKind.Enhancement]),
+  kind: z.enum(FindingKind),
   /** The ticket being tested; the Finding becomes its sub-issue. Absent for an old defect or a new idea. */
   ticket: issueNumber.optional(),
   title: notBlank(TITLE_MAX),
@@ -139,13 +149,6 @@ export type FindingErrorCode = (typeof FindingErrorCode)[keyof typeof FindingErr
 
 /** Why a Finding wasn't filed, in words the toolbar shows as they are. */
 export const findingFailureSchema = z.object({
-  error: z.object({
-    code: z.enum([
-      FindingErrorCode.InvalidFinding,
-      FindingErrorCode.GhUnavailable,
-      FindingErrorCode.FilingFailed,
-    ]),
-    message: z.string(),
-  }),
+  error: z.object({ code: z.enum(FindingErrorCode), message: z.string() }),
 });
 export type FindingFailure = z.infer<typeof findingFailureSchema>;

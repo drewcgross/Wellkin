@@ -1,96 +1,15 @@
-import { existsSync, readFileSync } from "node:fs";
-import { basename, dirname } from "node:path";
-import {
-  type Clock,
-  type Finding,
-  IssueFilerError,
-  IssueFilerErrorCode,
-} from "@wellkin/core/server";
+import { IssueFilerErrorCode } from "@wellkin/core/server";
 import { describe, expect, test } from "vitest";
-import type { Command, CommandResult, CommandRunner } from "./command-runner.ts";
+import {
+  CREATED,
+  clock,
+  exited,
+  fakeRunner,
+  filingError,
+  finding,
+  listed,
+} from "./gh-issue-filer.fixtures.ts";
 import { ghIssueFiler } from "./gh-issue-filer.ts";
-
-const finding: Finding = {
-  kind: "defect",
-  title: "Weight chart overlaps the legend",
-  note: "On a narrow window the legend sits on top of the last point.\n\nOnly in Chrome.",
-  context: {
-    url: "http://localhost:5173/biometrics/measurements/weight",
-    persona: { id: "0b8f8a6e-1c1e-5a39-9d3e-1f6f2b0f0004", name: "Ike Imperial" },
-    viewport: { width: 390, height: 844 },
-    userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/140.0",
-    capturedAt: "2026-12-16T09:30:00.000Z",
-  },
-  evidence: [],
-  screenshots: [],
-  revision: { commitSha: "3f2c1a9e8b7d", branch: "feat/report-tab" },
-};
-
-const clock: Clock = { now: () => new Date("2026-12-16T09:30:00.000Z") };
-
-// Two different 1×1 PNGs, so each file can be told apart from the other.
-const PNG_ONE =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-const PNG_TWO =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-
-const CREATED = {
-  exitCode: 0,
-  stdout: "https://github.com/drewcgross/Wellkin/issues/412\n",
-  stderr: "",
-};
-
-/** Records each command and answers with the next result, or `CREATED` once they run out. */
-function fakeRunner(...results: CommandResult[]) {
-  const commands: Command[] = [];
-  const run: CommandRunner = async (command) => {
-    commands.push(command);
-    return results.shift() ?? { status: "exited", ...CREATED };
-  };
-  return { run, commands };
-}
-
-/** The `--attach` values gh was given, split into the file and its alt text. */
-function attachments(command: Command | undefined) {
-  const args = command?.args ?? [];
-  return args
-    .filter((_arg, index) => args[index - 1] === "--attach")
-    .map((value) => {
-      const [file = "", alt] = value.split("#");
-      return { file, alt };
-    });
-}
-
-/** Records each command with the screenshot files as gh would read them, then answers. */
-function readingRunner(result: CommandResult | Error) {
-  const seen: { command: Command; files: Buffer[]; body: string }[] = [];
-  const run: CommandRunner = async (command) => {
-    const files = attachments(command).map(({ file }) => readFileSync(file));
-    const bodyFile = command.args[command.args.indexOf("--body-file") + 1] ?? "";
-    seen.push({ command, files, body: readFileSync(bodyFile, "utf8") });
-    if (result instanceof Error) throw result;
-    return result;
-  };
-  return { run, seen };
-}
-
-function exited(exitCode: number, stderr: string): CommandResult {
-  return { status: "exited", exitCode, stdout: "", stderr };
-}
-
-function listed(issues: { number: number; title: string; state: string }[]): CommandResult {
-  return { status: "exited", exitCode: 0, stdout: JSON.stringify(issues), stderr: "" };
-}
-
-async function filingError(promise: Promise<unknown>): Promise<IssueFilerError> {
-  const error = await promise.then(
-    () => undefined,
-    (thrown: unknown) => thrown,
-  );
-  if (!(error instanceof IssueFilerError))
-    throw new Error(`expected an IssueFilerError, got ${String(error)}`);
-  return error;
-}
 
 describe("ghIssueFiler", () => {
   test("files a Defect as a bug for triage and answers with the issue gh created", async () => {
@@ -334,6 +253,25 @@ describe("ghIssueFiler", () => {
     expect(commands[0]?.timeoutMs).toBeGreaterThan(0);
   });
 
+  test("stops gh when the caller gives up", async () => {
+    const { run, commands } = fakeRunner(exited(1, "unknown flag: --parent\n"));
+    const signal = new AbortController().signal;
+
+    await ghIssueFiler({ run, clock }).fileFinding({ ...finding, ticket: 120 }, signal);
+
+    expect(commands).toHaveLength(3);
+    expect(commands.every((command) => command.signal === signal)).toBe(true);
+  });
+
+  test("says filing was cancelled when the caller gave up", async () => {
+    const { run } = fakeRunner({ status: "cancelled" });
+
+    const error = await filingError(ghIssueFiler({ run, clock }).fileFinding(finding));
+
+    expect(error.code).toBe(IssueFilerErrorCode.FilingFailed);
+    expect(error.message).toContain("cancelled");
+  });
+
   test("says gh is unavailable, and how to install it, when gh is missing", async () => {
     const { run } = fakeRunner({ status: "missing" });
 
@@ -369,127 +307,6 @@ describe("ghIssueFiler", () => {
     const error = await filingError(ghIssueFiler({ run, clock }).fileFinding(finding));
 
     expect(error.code).toBe(IssueFilerErrorCode.FilingFailed);
-  });
-
-  describe("with screenshots", () => {
-    const withScreenshots: Finding = {
-      ...finding,
-      screenshots: [
-        { png: PNG_ONE, alt: "Screenshot of /biometrics/measurements/weight as Ike Imperial" },
-        { png: PNG_TWO, alt: "Screenshot of /biometrics as Ike Imperial" },
-      ],
-    };
-
-    test("attaches each screenshot with its alt text and shows it under Screenshots", async () => {
-      const { run, seen } = readingRunner({ status: "exited", ...CREATED });
-
-      const filed = await ghIssueFiler({ run, clock }).fileFinding(withScreenshots);
-
-      expect(filed.warnings).toEqual([]);
-      const [first] = seen;
-      if (!first) throw new Error("gh never ran");
-      const { command, files, body } = first;
-      expect(attachments(command).map(({ alt }) => alt)).toEqual([
-        "Screenshot of /biometrics/measurements/weight as Ike Imperial",
-        "Screenshot of /biometrics as Ike Imperial",
-      ]);
-      expect(files).toEqual([Buffer.from(PNG_ONE, "base64"), Buffer.from(PNG_TWO, "base64")]);
-      // The body references each file beside it, so gh puts the upload there, not at the end.
-      const names = attachments(command).map(({ file }) => basename(file));
-      expect(attachments(command).map(({ file }) => dirname(file))).toEqual(
-        Array(2).fill(dirname(command.args[command.args.indexOf("--body-file") + 1] ?? "")),
-      );
-      expect(body).toContain(
-        [
-          "Only in Chrome.",
-          "",
-          "## Screenshots",
-          "",
-          `![Screenshot of /biometrics/measurements/weight as Ike Imperial](./${names[0]})`,
-          "",
-          `![Screenshot of /biometrics as Ike Imperial](./${names[1]})`,
-          "",
-          "## Context",
-        ].join("\n"),
-      );
-    });
-
-    test("keeps a body free of a Screenshots section when there are none", async () => {
-      const { run, commands } = fakeRunner();
-
-      await ghIssueFiler({ run, clock }).fileFinding(finding);
-
-      expect(commands[0]?.stdin).not.toContain("## Screenshots");
-      expect(commands[0]?.args).not.toContain("--attach");
-    });
-
-    test("removes the screenshot files once gh has filed the issue", async () => {
-      const { run, seen } = readingRunner({ status: "exited", ...CREATED });
-
-      await ghIssueFiler({ run, clock }).fileFinding(withScreenshots);
-
-      const written = attachments(seen[0]?.command).map(({ file }) => file);
-      expect(written).toHaveLength(2);
-      expect(written.filter((file) => existsSync(dirname(file)))).toEqual([]);
-    });
-
-    test.each<[string, CommandResult | Error]>([
-      ["gh exits with an error", exited(1, "HTTP 502\n")],
-      ["gh is missing", { status: "missing" }],
-      ["running gh throws", new Error("spawn EPERM")],
-    ])("removes the screenshot files when %s", async (_case, result) => {
-      const { run, seen } = readingRunner(result);
-
-      await ghIssueFiler({ run, clock })
-        .fileFinding(withScreenshots)
-        .catch(() => undefined);
-
-      const written = attachments(seen[0]?.command).map(({ file }) => file);
-      expect(written).toHaveLength(2);
-      expect(written.filter((file) => existsSync(dirname(file)))).toEqual([]);
-    });
-
-    test("files the issue with a warning when a screenshot fails to upload", async () => {
-      const { run } = readingRunner({
-        status: "exited",
-        exitCode: 1,
-        stdout: CREATED.stdout,
-        stderr: "failed to upload screenshot-2.png: HTTP 413\n",
-      });
-
-      const filed = await ghIssueFiler({ run, clock }).fileFinding(withScreenshots);
-
-      expect(filed.number).toBe(412);
-      expect(filed.url).toBe("https://github.com/drewcgross/Wellkin/issues/412");
-      expect(filed.warnings).toEqual([
-        "A screenshot failed to upload; add it to the issue by hand. gh said: failed to upload screenshot-2.png: HTTP 413",
-      ]);
-    });
-
-    test("files a linked issue with a warning when a screenshot fails to upload", async () => {
-      const uploadFailed: CommandResult = {
-        status: "exited",
-        exitCode: 1,
-        stdout: CREATED.stdout,
-        stderr: "failed to upload screenshot-1.png: HTTP 413\n",
-      };
-      const { run, commands } = fakeRunner(uploadFailed);
-
-      const filed = await ghIssueFiler({ run, clock }).fileFinding({
-        ...withScreenshots,
-        ticket: 120,
-      });
-
-      expect(filed.number).toBe(412);
-      expect(filed.warnings).toEqual([
-        "A screenshot failed to upload; add it to the issue by hand. gh said: failed to upload screenshot-1.png: HTTP 413",
-      ]);
-      // Filed once, then the link checked; never filed twice.
-      expect(commands.map(({ args }) => args.slice(0, 2))).toEqual([
-        ["issue", "create"],
-        ["issue", "edit"],
-      ]);
-    });
   });
 
   test("says filing failed when gh answers without an issue link", async () => {
@@ -536,6 +353,15 @@ describe("ghIssueFiler.listTickets", () => {
       ],
     ]);
     expect(commands.every(({ timeoutMs }) => timeoutMs > 0)).toBe(true);
+  });
+
+  test("stops gh when the caller gives up", async () => {
+    const { run, commands } = fakeRunner(listed([]), listed([]));
+    const signal = new AbortController().signal;
+
+    await ghIssueFiler({ run, clock }).listTickets(signal);
+
+    expect(commands.map((command) => command.signal)).toEqual([signal, signal]);
   });
 
   test("says gh is unavailable when gh is not logged in", async () => {

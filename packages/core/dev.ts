@@ -24,6 +24,7 @@ export {
   filedFindingSchema,
   findingFailureSchema,
   findingRequestSchema,
+  RECENTLY_CLOSED_DAYS,
   RUNTIME_EVIDENCE_LIMIT,
   RUNTIME_EVIDENCE_TEXT_MAX,
   RuntimeEvidenceKind,

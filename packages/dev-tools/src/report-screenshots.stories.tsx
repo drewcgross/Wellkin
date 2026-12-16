@@ -145,27 +145,34 @@ export const RemoveThumbnail = meta.story({
   },
 });
 
-// The screenshots go with the Finding, stamped with the persona and route they show, even when
-// the persona changes before filing.
+// The screenshots go with the Finding, each stamped with the route and persona it shows; the
+// context stays with the first, even when the persona changes before filing.
 export const SubmitIncludesScreenshots = meta.story({
   play: async ({ canvas }) => {
     const capturedUrl = window.location.href;
     await openReport(canvas);
     await captureScreenshot(canvas);
 
-    // Switch to Nova: the Finding still names Ike, who the screenshot shows.
+    // Switch to Nova and capture again: each screenshot names who it shows.
     await userEvent.click(canvas.getByRole("tab", { name: "Users" }));
     await userEvent.click(await canvas.findByRole("button", { name: /Nova New/ }));
     await userEvent.click(await canvas.findByRole("button", { name: "DEV · Nova New" }));
     await expect(localStorage.getItem(DEV_USER_STORAGE_KEY)).toBe(NOVA);
     await userEvent.click(canvas.getByRole("tab", { name: "Report" }));
+    const novaAlt = `Screenshot of ${window.location.pathname} as Nova New`;
+    await userEvent.click(canvas.getByRole("button", { name: "Capture screenshot" }));
+    await canvas.findByRole("img", { name: novaAlt });
     await draft(canvas);
     await userEvent.click(canvas.getByRole("button", { name: "File issue" }));
 
     await canvas.findByText("Filed as issue #412.");
+    const png = expect.stringMatching(/^iVBORw0KGgo/);
     await expect(received).toEqual([
       expect.objectContaining({
-        screenshots: [{ png: expect.stringMatching(/^iVBORw0KGgo/), alt: ALT }],
+        screenshots: [
+          { png, alt: ALT, url: capturedUrl, persona: { id: IKE, name: "Ike Imperial" } },
+          { png, alt: novaAlt, url: capturedUrl, persona: { id: NOVA, name: "Nova New" } },
+        ],
         context: expect.objectContaining({
           url: capturedUrl,
           persona: { id: IKE, name: "Ike Imperial" },
