@@ -25,6 +25,8 @@ pnpm check
 
 Runs every gate over the whole repo: format (Biome), lint (Oxlint, type-aware), type check (TypeScript), tests (Vitest: `unit`, and `storybook`, which runs every story in Chromium with axe checks), the API contract lock (Redocly lint of the generated `apps/server/openapi.json`, plus snapshot tests that fail when the generated document or the typed client in `packages/client/src/capabilities.gen.ts` drifts from the registry), import boundaries (dependency-cruiser), the prod-bundle check (`pnpm bundle:check`: no dev-tools in a production build) and the Playwright E2E journeys (`pnpm e2e`, against a real Vite + Hono + Postgres stack it starts itself). It must pass before a change is complete. `pnpm format` applies formatting fixes; `pnpm api:update` regenerates the OpenAPI document and the typed client after a capability change.
 
+A run on files that already passed, tracked or untracked, stops at once and says so. Ignored files such as `node_modules` and `.env` don't count as a change: after `pnpm install` or an `.env` edit, run `pnpm check --fresh`.
+
 ## Database
 
 ```sh
