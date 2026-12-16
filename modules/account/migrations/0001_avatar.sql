@@ -1,0 +1,2 @@
+ALTER TABLE "sys_account"."account" ADD COLUMN "avatar" text DEFAULT 'initials' NOT NULL;--> statement-breakpoint
+ALTER TABLE "sys_account"."account" ADD CONSTRAINT "account_avatar_check" CHECK ("sys_account"."account"."avatar" IN ('initials', 'picture'));

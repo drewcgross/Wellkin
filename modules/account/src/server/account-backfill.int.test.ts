@@ -91,3 +91,16 @@ describe("the module's first migration", () => {
     expect(rows).toEqual([]);
   });
 });
+
+describe("the avatar migration", () => {
+  test("gives every existing account the initials avatar", async () => {
+    expect(await read("system.account.getAvatar", ADA)).toEqual({
+      choice: "initials",
+      initials: "A",
+    });
+    expect(await read("system.account.getAvatar", BLANK)).toEqual({
+      choice: "initials",
+      initials: null,
+    });
+  });
+});

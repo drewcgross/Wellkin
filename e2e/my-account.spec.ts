@@ -1,8 +1,29 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 
+/** The initials an avatar draws: part of the image, so not text in the page. */
+function initialsOf(avatar: Locator): Promise<string> {
+  return avatar.evaluate((element) =>
+    getComputedStyle(element, "::before").content.replace(/^"|"$/g, ""),
+  );
+}
+
 test.describe("My account", () => {
+  test("the banner and the user menu show the user's initials; the menu, their full name", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const account = page.getByRole("banner").getByRole("button", { name: "My account" });
+    const bannerAvatar = account.getByRole("img", { name: "Your avatar" });
+    await expect.poll(() => initialsOf(bannerAvatar)).toBe("NN");
+
+    await account.click();
+    const header = page.getByRole("menu", { name: "My account" }).locator(":scope > :first-child");
+    await expect(header).toHaveText("Nova New");
+    await expect.poll(() => initialsOf(header.locator("[aria-hidden=true]").first())).toBe("NN");
+  });
+
   test("the user menu opens Preferences, where a change saves and stays", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();

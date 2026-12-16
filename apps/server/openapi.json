@@ -9881,6 +9881,99 @@
           }
         }
       }
+    },
+    "/api/capabilities/system/account/getAvatar": {
+      "post": {
+        "operationId": "system.account.getAvatar",
+        "summary": "system.account.getAvatar",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Get the user's avatar: their choice, initials (the default) or picture, and their initials, the first letter of their first and last name, or of whichever they gave. Initials are null with neither name; the avatar is then a neutral one. The preferred name never changes them. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}

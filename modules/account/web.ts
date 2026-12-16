@@ -2,10 +2,12 @@
 // Only the SPA's composition root imports it.
 import type { WebModule } from "@wellkin/core/web";
 import { accountMessages } from "./messages.ts";
+import { accountFrame } from "./src/web/account-frame.tsx";
 
 export const accountWeb: WebModule = {
   kind: "system",
   id: "account",
   routes: [],
+  frame: accountFrame,
   messages: accountMessages,
 };

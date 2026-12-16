@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { ServerModule } from "@wellkin/core/server";
 import { accountMessages } from "./messages.ts";
 import { getAccount } from "./src/server/get-account.ts";
+import { getAvatar } from "./src/server/get-avatar.ts";
 import { getPersonalDetails } from "./src/server/get-personal-details.ts";
 
 export const accountServer: ServerModule = {
@@ -12,6 +13,6 @@ export const accountServer: ServerModule = {
   name: "system.account.name",
   schema: "sys_account",
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
-  capabilities: [getAccount, getPersonalDetails],
+  capabilities: [getAccount, getPersonalDetails, getAvatar],
   messages: accountMessages,
 };

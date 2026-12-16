@@ -24,3 +24,7 @@ export const name = z
   .max(NAME_MAX)
   .nullable()
   .transform((value) => (value === "" ? null : value));
+
+/** What the avatar shows: the user's initials, the default, or a picture they uploaded. */
+export const AvatarChoice = { Initials: "initials", Picture: "picture" } as const;
+export type AvatarChoice = (typeof AvatarChoice)[keyof typeof AvatarChoice];
