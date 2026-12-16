@@ -2004,7 +2004,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Up to 500 characters; trimmed."
+                    "description": "Up to 500 characters; one line; normalized to NFC and trimmed. Control and bidirectional control characters fail with invalid_input."
                   },
                   "readings": {
                     "type": "array",
