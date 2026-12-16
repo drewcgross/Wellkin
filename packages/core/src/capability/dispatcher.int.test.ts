@@ -38,7 +38,7 @@ const readsTracing = defineCapability({
   },
 });
 
-const newUser = { displayName: "Orphan", unitSystem: UnitSystem.Metric, timeZone: "UTC" };
+const newUser = { unitSystem: UnitSystem.Metric, timeZone: "UTC" };
 const fixedIds = {
   clock: { now: () => new Date("2026-03-01T00:00:00Z") },
   ids: { next: () => ORPHAN_ID },

@@ -1,3 +1,4 @@
+import { accountWeb } from "@wellkin/account/web";
 import { biometricsWeb } from "@wellkin/biometrics/web";
 import { contentWeb } from "@wellkin/content/web";
 import { type Catalogue, coreCatalogue } from "@wellkin/core";
@@ -9,7 +10,7 @@ import { goalsWeb } from "@wellkin/goals/web";
  * order (rail and Administration menu order). Must match `apps/server/modules.ts`. Validated when
  * the SPA starts.
  */
-export const webModules: readonly WebModule[] = [biometricsWeb, goalsWeb, contentWeb];
+export const webModules: readonly WebModule[] = [biometricsWeb, goalsWeb, contentWeb, accountWeb];
 assertWebModules(webModules);
 
 /** Core's UI text and every registered module's: the bundled catalogue the SPA renders from. */

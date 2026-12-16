@@ -13,7 +13,6 @@ export const user = core.table(
   "user",
   {
     id: uuid("id").primaryKey(),
-    displayName: text("display_name").notNull(),
     unitSystem: text("unit_system", { enum: [UnitSystem.Metric, UnitSystem.Imperial] }).notNull(),
     timeZone: text("time_zone").notNull(),
     version: integer("version").notNull().default(1),

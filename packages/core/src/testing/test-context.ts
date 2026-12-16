@@ -102,7 +102,7 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
       const id = await insertUser(
         db,
         { clock, ids },
-        { displayName: "Test user", unitSystem: UnitSystem.Metric, timeZone: "UTC", ...overrides },
+        { unitSystem: UnitSystem.Metric, timeZone: "UTC", ...overrides },
       );
       const user = await findUserById(db, id);
       if (!user) throw new Error(`User ${id} was not stored`);

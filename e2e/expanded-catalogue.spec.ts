@@ -45,9 +45,7 @@ test.describe("expanded standard catalogue", () => {
       .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Ike Imperial/ })
       .click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Hello, Ike Imperial" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Ike" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();

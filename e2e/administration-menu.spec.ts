@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 
 async function switchTo(page: Page, name: string) {
@@ -7,12 +8,14 @@ async function switchTo(page: Page, name: string) {
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: new RegExp(name) })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Hello, ${firstNameOf(name)}` }),
+  ).toBeVisible();
 }
 
 test("only an administrator sees the Administration menu", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
   const administration = page.getByRole("banner").getByRole("button", { name: "Administration" });
   await expect(administration).toHaveCount(0);
 
@@ -40,6 +43,7 @@ test("the Content Studio lists every content owner from the registry", async ({ 
     "Biometrics",
     "Goals",
     "Content management",
+    "Account",
   ]);
   await expect(owners.first()).toContainText("Live version: none");
   await expect(owners.first()).toContainText("No drafts");

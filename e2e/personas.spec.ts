@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, openMeasurement, readingRows, latestDate } from "./biometrics.ts";
 
@@ -23,7 +24,9 @@ test.describe("the dashboard loads for each persona", () => {
         .getByRole("button", { name: new RegExp(name) })
         .click();
 
-      await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1, name: `Hello, ${firstNameOf(name)}` }),
+      ).toBeVisible();
       await expectNoAxeViolations(page);
 
       await page.getByRole("link", { name: "Biometrics" }).click();
@@ -53,7 +56,7 @@ test("Long history's goals show as active and past, met and past their deadline"
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: /Lena Long/ })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena Long" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Goals" }).click();
   const tabs = page.getByRole("navigation", { name: "Goal lists" });
@@ -79,7 +82,7 @@ test("Long history's weight shows its recent readings, then pages through the re
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: /Lena Long/ })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena Long" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena" })).toBeVisible();
 
   await page.getByRole("link", { name: "Biometrics" }).click();
   await biometricsTab(page, "Measurements").click();

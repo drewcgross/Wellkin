@@ -15,7 +15,7 @@ test.describe("derived measurement", () => {
       .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Sam Sparse/ })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();

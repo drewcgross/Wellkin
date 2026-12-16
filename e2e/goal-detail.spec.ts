@@ -9,7 +9,7 @@ test.describe("goal detail", () => {
       .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Sam Sparse/ })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam Sparse" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam" })).toBeVisible();
 
     await page.getByRole("link", { name: "Goals" }).click();
     await page.getByRole("link", { name: "New goal" }).click();

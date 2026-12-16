@@ -11,7 +11,8 @@ export const DEV_USERS_PATH = `${DEV_API_PREFIX}/users`;
 /** One switchable user, as the dev user-switcher lists it. */
 export const devUserSchema = z.object({
   id: z.uuid(),
-  displayName: z.string(),
+  /** The persona's full name, so the switcher names whom it switches to. */
+  name: z.string(),
   /** The persona key the user was seeded from. */
   persona: z.string(),
   purpose: z.string(),

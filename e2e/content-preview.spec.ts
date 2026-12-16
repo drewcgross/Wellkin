@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion } from "./content-studio.ts";
 
@@ -8,7 +9,9 @@ async function switchTo(page: Page, name: string) {
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: new RegExp(name) })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Hello, ${firstNameOf(name)}` }),
+  ).toBeVisible();
 }
 
 async function openVersions(page: Page, owner: string) {

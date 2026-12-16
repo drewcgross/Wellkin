@@ -7,7 +7,7 @@ export const IKE = "0b8f8a6e-1c1e-5a39-9d3e-1f6f2b0f0004";
 export const devUsers = [
   {
     id: NOVA,
-    displayName: "Nova New",
+    name: "Nova New",
     persona: "new",
     purpose: "First run: no data anywhere, every empty state.",
     tags: ["empty"],
@@ -15,7 +15,7 @@ export const devUsers = [
   },
   {
     id: IKE,
-    displayName: "Ike Imperial",
+    name: "Ike Imperial",
     persona: "imperial-far-tz",
     purpose: "Imperial units in a timezone far from UTC.",
     tags: ["far timezone"],
