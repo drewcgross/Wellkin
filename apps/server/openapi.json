@@ -286,7 +286,7 @@
         "tags": [
           "core"
         ],
-        "description": "Get the user's profile: their id, the display name they chose, used to greet and address them, and whether they are an administrator.",
+        "description": "Get the user: their id and whether they are an administrator. Their name is in their personal details (`system.account.getPersonalDetails`).",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -321,9 +321,6 @@
                           "type": "string",
                           "description": "The user's stable id."
                         },
-                        "displayName": {
-                          "type": "string"
-                        },
                         "administrator": {
                           "type": "boolean",
                           "description": "Whether the user may use administration tools. Grants no access to other users' data."
@@ -331,7 +328,6 @@
                       },
                       "required": [
                         "id",
-                        "displayName",
                         "administrator"
                       ]
                     },
@@ -9554,6 +9550,210 @@
                       },
                       "required": [
                         "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/getAccount": {
+      "post": {
+        "operationId": "system.account.getAccount",
+        "summary": "system.account.getAccount",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Get the user's account: their username, in the case they gave it, and their email address, lowercase. Both are unique ignoring case. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "username",
+                        "email"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/getPersonalDetails": {
+      "post": {
+        "operationId": "system.account.getPersonalDetails",
+        "summary": "system.account.getPersonalDetails",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Get the user's personal details: their first, last and preferred name, each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "preferredName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "shortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fullName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "firstName",
+                        "lastName",
+                        "preferredName",
+                        "shortName",
+                        "fullName",
+                        "version"
                       ]
                     },
                     "meta": {

@@ -8,9 +8,20 @@ import preview from "../../../../.storybook/preview.tsx";
 import { Home } from "./home.tsx";
 
 const USER_GET = "/api/capabilities/core/user/get";
+const PERSONAL_DETAILS_GET = "/api/capabilities/system/account/getPersonalDetails";
 
 const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
-const ada = () => HttpResponse.json({ ok: true, value: { id: ADA_ID, displayName: "Ada" } });
+const ada = () => HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: false } });
+const ADA_LOVELACE = {
+  firstName: "Ada",
+  lastName: "Lovelace",
+  preferredName: null,
+  shortName: "Ada",
+  fullName: "Ada Lovelace",
+  version: 1,
+};
+const details = (value: Record<string, unknown>) => () => HttpResponse.json({ ok: true, value });
+const adaLovelace = details(ADA_LOVELACE);
 const unavailable = () =>
   HttpResponse.json(
     { ok: false, error: { code: "unavailable", message: "Down" } },
@@ -22,6 +33,9 @@ const meta = preview.meta({
   component: Home,
   // No modules unless a story registers some: the greeting stories stay about the greeting.
   args: { modules: [] },
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(PERSONAL_DETAILS_GET, adaLovelace));
+  },
   // A fresh cache per story, and no retries, so a failure renders at once.
   decorators: [
     (Story) => (
@@ -86,6 +100,65 @@ export const SlowLoad = meta.story({
       await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" }, { timeout: 3_000 }),
     ).toBeVisible();
     await expect(canvas.queryByRole("status", { name: "Loading" })).toBeNull();
+  },
+});
+
+// The greeting uses the short name: the preferred name over the first name.
+export const PreferredName = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(USER_GET, ada),
+      http.post(
+        PERSONAL_DETAILS_GET,
+        details({
+          firstName: "Margaret",
+          lastName: "Hamilton",
+          preferredName: "Peggy",
+          shortName: "Peggy",
+          fullName: "Margaret Hamilton",
+          version: 1,
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { level: 1, name: "Hello, Peggy" }),
+    ).toBeVisible();
+  },
+});
+
+// With no preferred or first name, the greeting names no one.
+export const NoName = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(USER_GET, ada),
+      http.post(
+        PERSONAL_DETAILS_GET,
+        details({
+          firstName: null,
+          lastName: "Lovelace",
+          preferredName: null,
+          shortName: null,
+          fullName: "Lovelace",
+          version: 1,
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { level: 1, name: "Hello" })).toBeVisible();
+  },
+});
+
+// With the account module dark, the greeting drops the name and Home still loads.
+export const AccountDark = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(USER_GET, ada), http.post(PERSONAL_DETAILS_GET, unavailable));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("heading", { level: 1, name: "Hello" })).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 });
 

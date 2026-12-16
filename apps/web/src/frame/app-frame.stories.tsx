@@ -18,6 +18,8 @@ const LIST_CHECK_INS = "/api/capabilities/modules/biometrics/listCheckIns";
 const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
 const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
 const LIST_VERSIONS = "/api/capabilities/system/content/listVersions";
+const PERSONAL_DETAILS_GET = "/api/capabilities/system/account/getPersonalDetails";
+const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
 
@@ -43,7 +45,20 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(USER_GET, () =>
-        HttpResponse.json({ ok: true, value: { displayName: "Ada", administrator: false } }),
+        HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: false } }),
+      ),
+      http.post(PERSONAL_DETAILS_GET, () =>
+        HttpResponse.json({
+          ok: true,
+          value: {
+            firstName: "Ada",
+            lastName: null,
+            preferredName: null,
+            shortName: "Ada",
+            fullName: "Ada",
+            version: 1,
+          },
+        }),
       ),
       http.post(PREFS_GET, () =>
         HttpResponse.json({
@@ -86,7 +101,7 @@ export const ForAnAdministrator = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(USER_GET, () =>
-        HttpResponse.json({ ok: true, value: { displayName: "Ada", administrator: true } }),
+        HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: true } }),
       ),
       http.post(LIST_OWNERS, () =>
         HttpResponse.json({

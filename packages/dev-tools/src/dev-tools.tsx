@@ -129,7 +129,7 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
             onSelect={setTab}
             report={
               <ReportTab
-                persona={current ? { id: current.id, name: current.displayName } : null}
+                persona={current ? { id: current.id, name: current.name } : null}
                 readEvidence={() => evidence.current?.entries() ?? []}
                 shown={open && tab === "Report"}
                 hideToolbarWhile={hideToolbarWhile}
@@ -144,7 +144,7 @@ function Switcher({ queryClient, navigate, children }: DevToolsProps) {
           onClick={() => setOpen((isOpen) => !isOpen)}
           className="border-warning bg-warning-subtle text-warning rounded-full border-2 border-dashed px-3 py-1 font-bold"
         >
-          DEV{current ? ` · ${current.displayName}` : ""}
+          DEV{current ? ` · ${current.name}` : ""}
         </button>
       </div>
     </>
@@ -205,7 +205,7 @@ function Panel({ users, currentId, onSwitch }: PanelProps) {
             >
               <span className="block font-bold">
                 {selected ? "▸ " : ""}
-                {user.displayName}
+                {user.name}
               </span>
               <span className="block">{user.purpose}</span>
               <span className="block text-xs">{[user.unitSystem, ...user.tags].join(" · ")}</span>

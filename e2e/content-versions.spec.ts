@@ -8,7 +8,7 @@ async function openContentStudioAsAdministrator(page: Page) {
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: /Alex Admin/ })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex" })).toBeVisible();
   await page.getByRole("banner").getByRole("button", { name: "Administration" }).click();
   await page.getByRole("menuitem", { name: "Content Studio" }).click();
 }

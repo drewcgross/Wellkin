@@ -6,6 +6,7 @@ import {
   sparseReadings,
 } from "@wellkin/biometrics/seed";
 import { edgeGoals, type GoalStory, imperialGoals, longHistoryGoals } from "@wellkin/goals/seed";
+import type { SeedAccount } from "@wellkin/account/seed";
 import { type NewUser, UnitSystem, uuidV5 } from "@wellkin/core/seed";
 
 export const PersonaKey = {
@@ -29,6 +30,8 @@ export interface Persona extends NewUser {
   tags: readonly string[];
   /** Seeds every builder's PRNG. Fixed forever: changing it changes the persona's data. */
   prngSeed: number;
+  /** The persona's account and names, in system.account. */
+  account: SeedAccount & { firstName: string; lastName: string };
   /** The persona's Biometrics readings; none when absent. */
   readings?: ReadingStory;
   /** The persona's goals; none when absent. */
@@ -41,7 +44,12 @@ export interface Persona extends NewUser {
 export const personas: readonly Persona[] = [
   {
     key: PersonaKey.New,
-    displayName: "Nova New",
+    account: {
+      username: "nova.new",
+      email: "nova.new@example.com",
+      firstName: "Nova",
+      lastName: "New",
+    },
     unitSystem: UnitSystem.Metric,
     timeZone: "Europe/London",
     purpose: "First run: no data anywhere, every empty state.",
@@ -50,7 +58,12 @@ export const personas: readonly Persona[] = [
   },
   {
     key: PersonaKey.Sparse,
-    displayName: "Sam Sparse",
+    account: {
+      username: "sam.sparse",
+      email: "sam.sparse@example.com",
+      firstName: "Sam",
+      lastName: "Sparse",
+    },
     unitSystem: UnitSystem.Metric,
     timeZone: "America/New_York",
     purpose: "A few readings over two weeks and no goals.",
@@ -60,7 +73,12 @@ export const personas: readonly Persona[] = [
   },
   {
     key: PersonaKey.LongHistory,
-    displayName: "Lena Long",
+    account: {
+      username: "lena.long",
+      email: "lena.long@example.com",
+      firstName: "Lena",
+      lastName: "Long",
+    },
     unitSystem: UnitSystem.Metric,
     timeZone: "Europe/Berlin",
     purpose:
@@ -72,7 +90,12 @@ export const personas: readonly Persona[] = [
   },
   {
     key: PersonaKey.ImperialFarTz,
-    displayName: "Ike Imperial",
+    account: {
+      username: "ike.imperial",
+      email: "ike.imperial@example.com",
+      firstName: "Ike",
+      lastName: "Imperial",
+    },
     unitSystem: UnitSystem.Imperial,
     timeZone: "Pacific/Auckland",
     purpose: "Imperial units in a timezone far from UTC.",
@@ -83,7 +106,12 @@ export const personas: readonly Persona[] = [
   },
   {
     key: PersonaKey.Edge,
-    displayName: "Edie Edge",
+    account: {
+      username: "edie.edge",
+      email: "edie.edge@example.com",
+      firstName: "Edie",
+      lastName: "Edge",
+    },
     unitSystem: UnitSystem.Metric,
     // A half-hour offset with DST, so day boundaries never sit on a whole UTC hour.
     timeZone: "America/St_Johns",
@@ -95,7 +123,12 @@ export const personas: readonly Persona[] = [
   },
   {
     key: PersonaKey.Admin,
-    displayName: "Alex Admin",
+    account: {
+      username: "alex.admin",
+      email: "alex.admin@example.com",
+      firstName: "Alex",
+      lastName: "Admin",
+    },
     unitSystem: UnitSystem.Metric,
     timeZone: "Europe/Dublin",
     purpose: "An administrator, with the Administration menu, and no wellness data.",
