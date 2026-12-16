@@ -5,7 +5,7 @@ import { expectNoAxeViolations } from "./axe.ts";
 test.describe("My account", () => {
   test("the user menu opens Preferences, where a change saves and stays", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
 
     const account = page.getByRole("banner").getByRole("button", { name: "My account" });
     await account.click();

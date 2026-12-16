@@ -5,7 +5,7 @@ import type { IdGenerator } from "../ids/ids.ts";
 import type { Clock } from "../time/clock.ts";
 import type { User } from "./user.ts";
 
-export type NewUser = Pick<User, "displayName" | "unitSystem" | "timeZone">;
+export type NewUser = Pick<User, "unitSystem" | "timeZone">;
 
 /** Core internal: v1 has no user-create capability; the seed creates users (issue #21). */
 export async function insertUser(

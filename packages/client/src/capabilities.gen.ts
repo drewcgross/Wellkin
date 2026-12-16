@@ -60,12 +60,11 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Get the user's profile: their id, the display name they chose, used to greet and address them, and whether they are an administrator. */
+  /** Get the user: their id and whether they are an administrator. Their name is in their personal details (`system.account.getPersonalDetails`). */
   "core.user.get": {
     input: Record<string, never>;
     output: {
       id: string;
-      displayName: string;
       administrator: boolean;
     };
   };
@@ -1073,6 +1072,26 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Get the user's account: their username, in the case they gave it, and their email address, lowercase. Both are unique ignoring case. Fails with not_found when the user has no account. */
+  "system.account.getAccount": {
+    input: Record<string, never>;
+    output: {
+      username: string;
+      email: string;
+    };
+  };
+  /** Get the user's personal details: their first, last and preferred name, each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account. */
+  "system.account.getPersonalDetails": {
+    input: Record<string, never>;
+    output: {
+      firstName: string | null;
+      lastName: string | null;
+      preferredName: string | null;
+      shortName: string | null;
+      fullName: string | null;
+      version: number;
+    };
+  };
   /** Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only. */
   "system.content.createDraft": {
     input: {
@@ -1491,6 +1510,14 @@ export const capabilityRoutes = {
   },
   "modules.goals.listGoals": {
     path: "/api/capabilities/modules/goals/listGoals",
+    kind: "query",
+  },
+  "system.account.getAccount": {
+    path: "/api/capabilities/system/account/getAccount",
+    kind: "query",
+  },
+  "system.account.getPersonalDetails": {
+    path: "/api/capabilities/system/account/getPersonalDetails",
     kind: "query",
   },
   "system.content.createDraft": {

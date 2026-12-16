@@ -71,56 +71,52 @@ test("an administrator publishes a draft and makes a past version live, and a us
   test.slow();
   await page.goto("/");
   await switchTo(page, /Alex Admin/);
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex" })).toBeVisible();
   await openCoreVersions(page);
 
   const number = await openNewCoreDraft(page, "Warmer greeting");
   await page
     .getByRole("searchbox", { name: "Search by wording or key" })
     .fill("core.home.greeting");
-  await page.getByRole("button", { name: "Hello, {displayName}" }).click();
+  await page.getByRole("button", { name: "Hello, {name}" }).click();
   const editor = page.getByRole("dialog", { name: "Edit content" });
   await editor
     .getByRole("textbox", { name: `Wording in version ${number}` })
-    .fill("Welcome back, {displayName}");
+    .fill("Welcome back, {name}");
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(`Content entry saved to version ${number}`)).toBeVisible();
 
-  await publish(page, number, "Welcome back, {displayName}");
+  await publish(page, number, "Welcome back, {name}");
 
   await switchTo(page, /Nova New/);
   await page.reload();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Welcome back, Nova New" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Nova" })).toBeVisible();
 
   // A new draft starts from the live wording. Publishing it reset leaves the greeting as it was
   // for the specs that follow.
   await switchTo(page, /Alex Admin/);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Welcome back, Alex Admin" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Alex" })).toBeVisible();
   await openCoreVersions(page);
   const next = await openNewCoreDraft(page, "Default greeting");
   await page.getByRole("checkbox", { name: "Customized only" }).check();
-  await page.getByRole("button", { name: "Welcome back, {displayName}" }).click();
+  await page.getByRole("button", { name: "Welcome back, {name}" }).click();
   await page
     .getByRole("dialog", { name: "Edit content" })
     .getByRole("button", { name: "Reset to default" })
     .click();
   await expect(page.getByText("Customization removed; default wording applies")).toBeVisible();
-  await publish(page, next, "Hello, {displayName}");
+  await publish(page, next, "Hello, {name}");
 
   await switchTo(page, /Nova New/);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
 
   // Make live brings back the earlier version as it was, and its wording stays view-only.
   await switchTo(page, /Alex Admin/);
-  await makeLive(page, number, "Welcome back, {displayName}");
+  await makeLive(page, number, "Welcome back, {name}");
   await openVersion(page, number);
   await expect(page.getByText(`Version ${number} is view-only`)).toBeVisible();
-  await page.getByRole("button", { name: "Welcome back, {displayName}" }).click();
+  await page.getByRole("button", { name: "Welcome back, {name}" }).click();
   const entry = page.getByRole("dialog", { name: "Content entry" });
   await expect(entry.getByRole("textbox")).toHaveCount(0);
   await expectNoAxeViolations(page);
@@ -128,14 +124,12 @@ test("an administrator publishes a draft and makes a past version live, and a us
 
   await switchTo(page, /Nova New/);
   await page.reload();
-  await expect(
-    page.getByRole("heading", { level: 1, name: "Welcome back, Nova New" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Nova" })).toBeVisible();
 
   // Making the reset version live again leaves the greeting as it was for the specs that follow.
   await switchTo(page, /Alex Admin/);
-  await makeLive(page, next, "Hello, {displayName}");
+  await makeLive(page, next, "Hello, {name}");
   await switchTo(page, /Nova New/);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
 });

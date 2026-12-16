@@ -1,3 +1,4 @@
+import { fullName } from "@wellkin/account/seed";
 import type { DevUser } from "@wellkin/core/server";
 import { type Database, findUsersByIds } from "@wellkin/core/seed";
 import { personas, personaUserId } from "./personas.ts";
@@ -12,13 +13,18 @@ export async function listDevUsers(db: Database): Promise<DevUser[]> {
       )
     ).map((user) => [user.id, user]),
   );
-  return personas.flatMap(({ key, purpose, tags }) => {
+  return personas.flatMap(({ key, purpose, tags, account }) => {
     const user = users.get(personaUserId(key));
     return user
       ? [
           {
             id: user.id,
-            displayName: user.displayName,
+            name:
+              fullName({
+                firstName: account.firstName,
+                lastName: account.lastName,
+                preferredName: account.preferredName ?? null,
+              }) ?? key,
             persona: key,
             purpose,
             tags: [...tags],

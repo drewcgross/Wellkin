@@ -1,3 +1,4 @@
+import { accountServer } from "@wellkin/account/server";
 import { biometricsServer } from "@wellkin/biometrics/server";
 import { contentServer } from "@wellkin/content/server";
 import type { ServerModule } from "@wellkin/core/server";
@@ -12,4 +13,5 @@ export const serverModules: readonly ServerModule[] = [
   biometricsServer,
   goalsServer,
   contentServer,
+  accountServer,
 ];
