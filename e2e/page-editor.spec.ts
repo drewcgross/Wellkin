@@ -151,3 +151,80 @@ test("an administrator picks text from the page without acting, and switches to 
   await expect(page.getByRole("heading", { level: 1, name: "Biometrics" })).toBeVisible();
   expect(page.url()).toBe(url);
 });
+
+test("an administrator publishes the draft they edited in place, and a user sees it on their next load", async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto("/");
+  await switchTo(page, "Alex Admin");
+
+  // Core's live version, made live again at the end for the specs that follow.
+  await administration(page, "Content Studio");
+  await page
+    .getByRole("list", { name: "Content owners" })
+    .getByRole("link", { name: "Core", exact: true })
+    .click();
+  const liveRow = page
+    .getByRole("table", { name: "Versions" })
+    .getByRole("row")
+    .filter({ hasText: /Live$/ });
+  const live = (await liveRow.getByRole("rowheader").textContent())?.replace("v", "") ?? "";
+
+  await rail(page).getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex Admin" })).toBeVisible();
+  await administration(page, "Edit this page");
+  const dock = dockOf(page);
+  await expect(dock.getByText("Owner: Core")).toBeVisible();
+  await dock.getByRole("button", { name: "New draft" }).click();
+  const sheet = page.getByRole("dialog", { name: "New draft for Core" });
+  await sheet.getByRole("textbox", { name: "Description (optional)" }).fill("Published in place");
+  await sheet.getByRole("button", { name: "Create draft" }).click();
+  const editing = dock.getByText(/^Editing version \d+$/);
+  await expect(editing).toBeVisible();
+  const number = (await editing.textContent())?.replace("Editing version ", "") ?? "";
+
+  await edit(page, "core.home.greeting");
+  await dock
+    .getByRole("textbox", { name: `Wording in version ${number}` })
+    .fill("Good to see you, {displayName}");
+  await save(page);
+
+  // Publish asks first, through the same confirmation as the Content Studio.
+  await dock.getByRole("button", { name: "Publish" }).press("Enter");
+  const publish = page.getByRole("dialog", { name: `Publish version ${number} for Core` });
+  await expect(publish.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
+  await expect(publish.getByRole("listitem")).toContainText("Good to see you, {displayName}");
+  await expectNoAxeViolations(page);
+  await publish.getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();
+
+  await page.getByRole("button", { name: /^DEV · / }).click();
+  await page
+    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("button", { name: /Nova New/ })
+    .click();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Good to see you, Nova New" }),
+  ).toBeVisible();
+
+  // Making the earlier version live again leaves the greeting as it was.
+  await page.getByRole("button", { name: /^DEV · / }).click();
+  await page
+    .getByRole("region", { name: "Dev user switcher" })
+    .getByRole("button", { name: /Alex Admin/ })
+    .click();
+  await administration(page, "Content Studio");
+  await page
+    .getByRole("list", { name: "Content owners" })
+    .getByRole("link", { name: "Core", exact: true })
+    .click();
+  await page.getByRole("button", { name: `Actions for version ${live}` }).click();
+  await page.getByRole("menuitem", { name: "Make live" }).click();
+  await page
+    .getByRole("dialog", { name: `Make version ${live} live for Core` })
+    .getByRole("button", { name: "Make live" })
+    .click();
+  await expect(page.getByText(`Version ${live} is live for Core`)).toBeVisible();
+});
