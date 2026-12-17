@@ -3,7 +3,7 @@ import { measurementList } from "@wellkin/biometrics/seed";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { delay, HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
@@ -289,19 +289,24 @@ export const AccountModuleDark = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(PERSONAL_DETAILS_GET, unavailable),
-      http.post(AVATAR_GET, unavailable),
+      // Slow, so a second read (the menu's avatar mounting retries the failed one) is still
+      // pending while the tabs and menu are checked.
+      http.post(AVATAR_GET, async () => {
+        await delay(500);
+        return unavailable();
+      }),
       http.post(ACCOUNT_GET, unavailable),
     );
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 2, name: "Preferences" }, { timeout: 5000 });
-    const tabs = canvas.getByRole("navigation", { name: "My account" });
-    await expect(
-      within(tabs)
+    const tabNames = () =>
+      within(canvas.getByRole("navigation", { name: "My account" }))
         .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(["Preferences"]);
+        .map((link) => link.textContent);
+    await expect(tabNames()).toEqual(["Preferences"]);
 
+    // Opening the menu asks the dark module again; its tab and item stay hidden meanwhile.
     await userEvent.click(canvas.getByRole("button", { name: "My account" }));
     const menu = await screen.findByRole("menu", { name: "My account" });
     await expect(
@@ -309,6 +314,7 @@ export const AccountModuleDark = meta.story({
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
     ).toEqual(["Preferences"]);
+    await expect(tabNames()).toEqual(["Preferences"]);
   },
 });
 
