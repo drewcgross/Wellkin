@@ -2,6 +2,8 @@
 
 A UI change with a design (a mockup under `docs/reference/`) is done when screenshots of the change match the mockup at desktop and phone widths. The mockup is the authority on layout: order, emphasis, colour, spacing and component shape. When a ticket's wording and the mockup disagree on layout, build the mockup and note the difference in your report. Wording follows `COPY_VOICE.md` and the ticket.
 
+Composition follows `UI_COMPOSITION.md`. When a mockup conflicts with it, don't pick a winner: stop on that layout decision and raise it on the issue (`needs-info`); a human resolves it by one of the three outcomes in its section 10. A review treats a conflict nobody raised as a finding.
+
 ## Mockups
 
 Each design PDF has its pages rendered as PNGs in a folder beside it. Read the PNG for the screen you are building:

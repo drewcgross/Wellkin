@@ -4,7 +4,7 @@ How Wellkin's on-screen text reads: labels, headings, empty states, errors, toas
 
 ## Tone
 
-Warm, second person, plain words, short. Speak to the user about their own data; invite, never instruct or nag. A check-in never implies a schedule or an obligation.
+Warm, second person, plain words, short. Speak to the user about their own data; invite, never instruct or nag. A check-in never implies a schedule or an obligation. Plain, not technical or apologetic.
 
 | Write | Not |
 |---|---|
@@ -12,6 +12,7 @@ Warm, second person, plain words, short. Speak to the user about their own data;
 | {name}: record the measurements that matter to you. Skip any you don't have. | Start {name} to record its measures together. Leave any blank you don't have. |
 | Record whichever measurements you have today. | Please complete all fields. |
 | Not recorded yet | Not logged yet |
+| Your changes couldn't be saved. Try again. | We're so sorry! An error occurred (500). |
 
 Cut words that carry nothing: "Save", not "Save 2 readings"; "When", not "Collected".
 
