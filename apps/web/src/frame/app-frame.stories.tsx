@@ -3,7 +3,7 @@ import { measurementList } from "@wellkin/biometrics/seed";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { delay, HttpResponse, http } from "msw";
+import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
@@ -306,12 +306,9 @@ export const AccountModuleDark = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(PERSONAL_DETAILS_GET, unavailable),
-      // Slow, so a second read (the menu's avatar mounting retries the failed one) is still
-      // pending while the tabs and menu are checked.
-      http.post(AVATAR_GET, async () => {
-        await delay(500);
-        return unavailable();
-      }),
+      // The default response wait keeps a second read (the menu's avatar mounting retries the
+      // failed one) pending while the tabs and menu are checked.
+      http.post(AVATAR_GET, unavailable),
       http.post(ACCOUNT_GET, unavailable),
     );
   },
