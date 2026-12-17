@@ -14,6 +14,8 @@ Each document owns one concern:
 | `CODING_STANDARDS.md` | Engineering quality and implementation |
 | `COPY_VOICE.md` | On-screen text |
 
+This guide governs how defined capabilities are presented and interacted with. It sets no functional requirement and never requires building a capability its examples mention: requirements own what a screen does.
+
 This guide says what a good outcome is, never how to build it. It names no framework, component or class, and no pixel value or breakpoint: a screen is "narrow" or "wide", and the widths to screenshot live in `docs/agents/visual-check.md`. It holds no rule for one wellness module; Biometrics, Goals and the Content Studio use the same patterns. Short **Administration** notes mark where administration screens differ.
 
 ### How to use it
@@ -27,6 +29,7 @@ Binding strength:
 
 - **Enforced at review**: the principles in section 2, the rules in sections 3, 4, 7, 8 and 9, and every **Avoid** item. Breaking one is a finding, like breaking a coding standard.
 - **Guidance**: **Use when**, **Don't use when**, **Composition** and **Interaction**. Depart from them with a reason stated in the PR.
+- **Explanatory**: **Purpose** and **Examples** give context and bind nothing. An example illustrates a pattern; it adds no requirement and doesn't specify the screen it names.
 
 Every page and interaction pattern uses the same headings: Purpose / Use when / Don't use when / Composition (including narrow screens) / Interaction / Avoid / Examples. Examples name real Wellkin screens, plus at most one planned screen.
 
@@ -46,12 +49,12 @@ Where principles compete, use judgment and state the trade-off in the PR.
 
 ## 3. App frame and navigation
 
-The **app frame** is what surrounds every page: global navigation and user access. It looks and behaves the same on every page.
+The **app frame** is what surrounds the pages a signed-in user works in: global navigation and user access. It looks and behaves the same on each of them. A dedicated experience, such as signing in or recording a workout in progress on a phone, may reduce the frame where its task needs the user's full attention.
 
 - **Global navigation** lists Home, then each wellness module, labelled by what the user comes to do there, never by how Wellkin is built. The current destination is marked by more than colour.
 - **User access**: the user menu, behind the user's avatar, reaches My account and Preferences from every page. **Administration**: administrators also get the administration menu beside it; administration tools live there, never in global navigation.
 - **Within a module**, tabs name its sections (Biometrics: Overview, Measurements, History, Groups). The module's name is the page heading with the tabs under it, and the module's main action, such as Record, sits beside the heading on every tab.
-- **Every view has an address**: the open tab, a chosen item, the search and filters, and a dialog a link should open. Back, reload and a shared link return to the same view.
+- **Every view has an address**: back, reload and opening the address directly return to the same destination: the open tab and a chosen item. Search and filters survive navigation (Orientation, below) and enter the address only when they hold nothing the user wrote about themselves. An address never carries a transient interaction, such as a confirmation, or the user's sensitive information.
 - **Orientation**: moving from a list to an item and back keeps the user's place: the list's search, filter and scroll position survive, and the module and tab stay marked while the item shows.
 - **Narrow screens**: global navigation adapts to stay reachable without crowding the content, and every page below a module's top level shows a visible way back to its parent.
 
@@ -64,7 +67,8 @@ The **app frame** is what surrounds every page: global navigation and user acces
 
 ### Actions
 
-- One primary action per view: what the user most likely came to do. The page's main action sits beside the page heading; a form's submit action sits at the end of the form.
+- Each interaction context (a page, a form, a dialog, a panel) has one primary action: what the user most likely came to do there. The page's main action sits beside the page heading; a form's submit action sits at the end of the form.
+- When contexts nest, the focused task's primary action takes the primary emphasis, and the surrounding page or module action, such as Record beside the heading, recedes.
 - Secondary actions sit beside the primary action or beside their subject, with less emphasis. When an item has many actions, the rarely used ones go behind a menu on that item.
 - An action sits next to what it acts on: edit beside the item, never in a distant toolbar.
 - A destructive action is never the primary action and never sits where a common action is expected. Section 6 covers confirmation.
@@ -81,20 +85,20 @@ Help, units, limits and status sit beside their subject: a hint under its field,
 ### Cards
 
 - A card is one meaningful unit that could stand alone: a dashboard card, a measurement, a goal, a content owner.
-- Card overuse is the common failure: a card around each field, around a page's only content, or inside another card. Group fields under a section heading instead; space and headings separate meaning without a border.
+- A container earns its border by adding meaning: one card holding a page's primary content, or a summary holding the cards of its parts, is fine. Avoid containers that add a boundary without meaning: a card around each field, a nested card that repeats its parent, a container that duplicates the page structure. Group fields under a section heading instead; space and headings separate meaning without a border.
 - No limit on cards or fields: the information decides how many a page holds.
 
 ### Width and density
 
 - The information sets the content width: text to a comfortable reading measure, a table to its columns, a dashboard to its cards. Content never stretches to fill a wide screen.
-- A control fits the value it holds: a short field for a year or a number, full width only for free text.
+- A control is sized to its expected content, the layout around it and how it is used: a short field for a year or a number; full width where the interaction needs it, such as free text, a search or a long picker. Avoid a full-width control where a smaller one is enough.
 - Controls read together sit together, side by side when the screen is wide, such as first and last name. A simple task fits without needless scrolling.
 
 **Administration**: screens may be denser, such as a long list of content entries, and may show identifiers as secondary text after the readable wording (`ADMIN_COPY_VOICE.md`).
 
 ## 5. Page composition patterns
 
-Every page uses one of these. Contextual interaction (a dialog or drawer over a page) is an interaction pattern, in section 6.
+Every page uses one of these. Contextual interaction (a dialog, drawer or panel over or beside a page) is an interaction pattern, in section 6.
 
 ### Dashboard
 
@@ -129,16 +133,16 @@ Every page uses one of these. Contextual interaction (a dialog or drawer over a 
 ### Focused task
 
 - **Purpose**: complete one bigger task, such as creating or editing an item, without distraction.
-- **Use when**: the task needs more fields or steps than fit inline or in a dialog (section 6), and the user returns where they came from when done.
+- **Use when**: the task needs more fields or steps than fit inline or in a dialog (section 6).
 - **Don't use when**: the change is a field or two (section 6), or the user is browsing (List and detail).
 - **Composition**: a heading naming the task ("New goal", "Edit measurement"), then the fields in the order the user thinks of them, grouped under section headings when there are many, and the primary action with a way to cancel at the end. On narrow screens fields stack in one column and the actions stay easy to reach.
-- **Interaction**: saving or cancelling returns the user to where they started, with the result visible. Unsaved changes are protected (section 6); a failed save keeps the input (section 7).
+- **Interaction**: saving leads to the destination most relevant to the completed task, with its result visible: back where the user started after an edit, or the new item's page after creating it. Cancelling returns the user to where they started. Unsaved changes are protected (section 6); a failed save keeps the input (section 7).
 - **Avoid**: navigation or information competing with the task; asking for more than the user chose to record; a dead end after saving.
 - **Examples**: New goal and Edit goal; New measurement; editing a check-in or a tracking group. Planned: recording a workout in progress on a phone.
 
 ## 6. Interaction patterns
 
-In `UI_COMPOSITION_BEHAVIOUR.md`: choosing an edit interaction, inline editing, contextual interaction (dialog or drawer), saving, destructive actions, unsaved changes, search and filtering.
+In `UI_COMPOSITION_BEHAVIOUR.md`: choosing an edit interaction, inline editing, contextual interaction (dialog, drawer or panel), saving, destructive actions, unsaved changes, search and filtering.
 
 ## 7. Application states and feedback
 
@@ -165,11 +169,11 @@ Each page pattern states its narrow composition; these hold on every screen. Sem
 
 - Keyboard order follows the reading order.
 - A keyboard or screen-reader user can reach the main content without passing through the app frame, and can move between the frame's areas directly.
-- A dialog or drawer takes focus when it opens, keeps it while open, and returns it to what opened it when it closes.
+- A modal interaction (a dialog or modal drawer) takes focus when it opens, keeps it while open, and returns it to what opened it when it closes. A non-modal contextual panel lets focus move freely between the panel and the page around it.
 - A control's label makes sense on its own, out of context.
 - Selection, the current destination and chart series show by text, shape or position as well as colour.
 - A change that appears in place, such as a save confirmation or an error, is announced.
-- A chart has a text alternative stating what it shows: the values, their dates and the range.
+- A chart has an accessible description of what it shows, its units and its range. Its underlying values are reachable another way, such as a table or the readings view.
 - Nothing depends on motion, and motion respects the user's reduced-motion setting.
 
 ## 10. Pattern evolution and governance
@@ -182,7 +186,7 @@ Every UI ticket and PR names the page pattern it uses. When none fits, stop befo
 
 ### A new interaction
 
-Inside a page, design a new interaction against the principles and record the decision, with its reason, in the PR. When the same need comes up again, promote the interaction into section 6 in that change.
+Inside a page, design a new interaction against the principles and record the decision, with its reason, in the PR. When the same need comes up again, evaluate the existing interaction for promotion into section 6. Promote a common pattern, in that change, only when both uses show a shared interaction that fits them; the first solution isn't the pattern by default.
 
 ### A mockup that conflicts with the guide
 
@@ -215,7 +219,7 @@ Patterns are added when real work needs them:
 | Stage | Needs |
 | --- | --- |
 | Current | App frame, settings, forms, catalogues, hierarchy, feedback |
-| Workouts | Recording on a phone, active sessions, routine building, exercise selection |
+| Workouts | Recording a workout in progress on a phone, building a workout, exercise selection |
 | Nutrition | Recording several items, food discovery, meal composition |
 | Agent integration | Conversations, recommendations, approvals, contextual help |
 | Social | Sharing, privacy indicators, collaboration, positive engagement |
