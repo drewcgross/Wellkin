@@ -5,4 +5,6 @@ export interface SeedAccount {
   firstName?: string;
   lastName?: string;
   preferredName?: string;
+  /** Their avatar is the seed's sample picture, stored as if uploaded; their initials when absent. */
+  picture?: true;
 }

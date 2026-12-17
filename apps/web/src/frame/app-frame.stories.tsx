@@ -3,7 +3,7 @@ import { measurementList } from "@wellkin/biometrics/seed";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { delay, HttpResponse, http } from "msw";
+import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
@@ -266,6 +266,23 @@ export const KeyboardToPreferences = meta.story({
   },
 });
 
+// The user menu, opened from the banner and left open: the user's name heads it, above Personal
+// details and Preferences. It ends open so `pnpm shoot --story` can show the open menu.
+export const UserMenuOpen = meta.story({
+  args: { path: "/" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    await userEvent.click(canvas.getByRole("button", { name: "My account" }));
+    const menu = await screen.findByRole("menu", { name: "My account" });
+    await expect(menu).toHaveTextContent(/^Ada/);
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Personal details", "Preferences"]);
+  },
+});
+
 // My account's own path opens its first tab, the account module's; the old Settings path opens
 // Preferences.
 export const AccountOpensFirstTab = meta.story({
@@ -289,12 +306,9 @@ export const AccountModuleDark = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(PERSONAL_DETAILS_GET, unavailable),
-      // Slow, so a second read (the menu's avatar mounting retries the failed one) is still
-      // pending while the tabs and menu are checked.
-      http.post(AVATAR_GET, async () => {
-        await delay(500);
-        return unavailable();
-      }),
+      // The default response wait keeps a second read (the menu's avatar mounting retries the
+      // failed one) pending while the tabs and menu are checked.
+      http.post(AVATAR_GET, unavailable),
       http.post(ACCOUNT_GET, unavailable),
     );
   },
