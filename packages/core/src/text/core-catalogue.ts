@@ -34,18 +34,18 @@ export const coreCatalogue = {
   "core.preferences.imperial": "Imperial",
   "core.preferences.imperialUnits": "lb, in, °F",
   "core.preferences.unitSystemNote":
-    "Changes how values are shown and entered. Body fat is always %. Stored readings are never converted.",
+    "Choose the units you prefer. Existing measurements are unaffected.",
   "core.preferences.timeZone": "Time zone",
   "core.preferences.timeZoneOption": "{zone} ({offset})",
-  "core.preferences.useDeviceTimeZone": "Use this device's ({zone})",
-  "core.preferences.timeZoneNote":
-    "Used for days, dates and chart ranges. Readings keep the moment they were taken.",
+  "core.preferences.useDeviceTimeZone": "Use device time zone",
+  "core.preferences.timeZoneNote": "Controls how dates and times are displayed throughout Wellkin.",
   "core.preferences.dateFormat": "Date format",
   "core.preferences.timeFormat": "Time format",
   "core.preferences.timeFormat.12h": "12-hour ({example})",
   "core.preferences.timeFormat.24h": "24-hour ({example})",
   "core.preferences.firstDayOfWeek": "First day of week",
-  "core.preferences.firstDayOfWeekNote": "Saved for weekly views, which Wellkin doesn't have yet.",
+  "core.preferences.firstDayOfWeekNote":
+    "Sets the starting day for weekly calendars and summaries. Weekly views are coming soon.",
   "core.preferences.weekday.monday": "Monday",
   "core.preferences.weekday.tuesday": "Tuesday",
   "core.preferences.weekday.wednesday": "Wednesday",

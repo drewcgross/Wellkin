@@ -53,8 +53,9 @@ export const Default = meta.story({
     const units = canvas.getByRole("group", { name: "Unit system" });
     await expect(within(units).getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(within(units).getByRole("radio", { name: /Imperial/ })).not.toBeChecked();
-    await expect(units).toHaveTextContent("Body fat is always %");
-    await expect(units).toHaveTextContent("Stored readings are never converted");
+    await expect(units).toHaveTextContent(
+      "Choose the units you prefer. Existing measurements are unaffected.",
+    );
 
     const zone = canvas.getByRole("combobox", { name: "Time zone" });
     await expect(zone).toHaveValue(StoryTimeZone.Kathmandu);
@@ -96,7 +97,7 @@ export const DateAndTimeFormats = meta.story({
     await expect(firstDay).toHaveValue("monday");
     await expect(within(firstDay).getAllByRole("option")).toHaveLength(7);
     await expect(firstDay).toHaveAccessibleDescription(
-      "Saved for weekly views, which Wellkin doesn't have yet.",
+      "Sets the starting day for weekly calendars and summaries. Weekly views are coming soon.",
     );
   },
 });
@@ -155,12 +156,14 @@ export const UseDeviceTimeZone = meta.story({
     msw.use(http.post(PREFS_GET, () => ok(saved)));
   },
   play: async ({ canvas }) => {
-    const shortcut = await canvas.findByRole("button", {
-      name: `Use this device's (${deviceTimeZone.replaceAll("_", " ")})`,
-    });
+    const zone = await canvas.findByRole("combobox", { name: "Time zone" });
+    await expect(zone).toHaveAccessibleDescription(
+      "Controls how dates and times are displayed throughout Wellkin.",
+    );
+    const shortcut = canvas.getByRole("button", { name: "Use device time zone" });
     await userEvent.click(shortcut);
-    await expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(deviceTimeZone);
-    await expect(canvas.queryByRole("button", { name: /Use this device's/ })).toBeNull();
+    await expect(zone).toHaveValue(deviceTimeZone);
+    await expect(canvas.queryByRole("button", { name: "Use device time zone" })).toBeNull();
     await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
   },
 });
