@@ -32,7 +32,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
   - **Contextual panel** (non-modal): supporting work beside the page, both staying usable.
 - **Don't use when**: the task is a destination of its own, or needs another dialog on top (Focused task).
 - **Composition**: a heading naming the task, its fields, then the primary action with a way to cancel or close. On narrow screens a dialog or drawer takes the full screen, with its actions easy to reach.
-- **Interaction**: closing it returns the user to the page as they left it. Focus follows section 9.
+- **Interaction**: closing it returns the user to where they were on the page; a completed change may update what the page shows. Focus follows section 9.
 - **Avoid**: a dialog opening another dialog; a dialog that only says something a message on the page could say; closing on a stray click while it holds unsaved input.
 - **Examples**: the avatar dialog; the recording sheet over any Biometrics page; closing a goal. **Administration**: the page editor dock is a contextual panel beside the page it edits; publishing confirms in a modal drawer listing every change.
 
@@ -46,15 +46,15 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Avoid**: saving silently what the user meant only to try; an enabled save that does nothing; showing a change as kept before it is.
 - **Examples**: Personal details and Preferences, with an unsaved-changes bar; the recording sheet's Save.
 
-### Destructive actions
+### Destructive and consequential actions
 
-- **Purpose**: let the user remove or end something without doing it by accident.
+- **Purpose**: prevent an unintended destructive action, or one with significant consequences.
 - **Use when**: an action deletes, ends or replaces something the user can't simply recreate, or has a consequence that reversing it won't undo, such as someone else seeing the user's data.
 - **Don't use when**: the action is low-consequence and can be reliably reversed; then act at once and offer undo.
-- **Composition**: the action sits with less emphasis than the common actions, often behind the item's menu (section 4). The confirmation names what goes, what goes with it, and whether it can be undone, and its confirm button repeats the action ("Remove reading", not "OK").
+- **Composition**: the action sits with less emphasis than the common actions, often behind the item's menu (section 4). The confirmation names what changes, who or what is affected, and whether it can be reversed, and its confirm button repeats the action ("Remove reading", not "OK").
 - **Interaction**: confirmation matches the consequence: none for a low-consequence action undo restores, a confirm before committing a consequential or irreversible one. Cancel is the easy path.
 - **Avoid**: a confirmation for every small change; a vague "Are you sure?".
-- **Examples**: removing a reading, which says when its recording goes with it; closing a goal, which can't be reopened. **Administration**: discarding a draft version.
+- **Examples**: removing a reading, which says when its recording goes with it; closing a goal, which can't be reopened. **Administration**: discarding a draft version; publishing a content version.
 
 ### Unsaved changes
 
@@ -96,4 +96,4 @@ Design every state, not just success.
 - **Goal presentation**: show progress in the terms the user set for the goal: its target value or range, current progress, period and completion state, as they apply, with no interpretation the goal doesn't support. A met goal or passed deadline is a fact, never a pass or a fail. A speculative projection is never presented as an established outcome.
 - **Missing information**: tell apart three cases, each in words: not recorded, unavailable (saying what is missing, such as the input a derived measurement lacks), and zero, a real recorded value. A gap is never shown as zero or filled with a guess. The wording follows `COPY_VOICE.md`.
 - **Notes the user writes**: show them as written, beside what they describe: a recording's note with that recording. An interpretation never replaces or misrepresents the note, and any interpretation, such as a pattern an agent finds across notes, is clearly marked apart from what the user wrote.
-- **Trend direction in context**: a rise or fall is neutral: shown as direction and amount, in neutral colour and words. Only a goal the user set gives direction a meaning, and only relative to that goal ("1.5 kg to go").
+- **Trend direction in context**: a rise or fall is neutral: shown as direction and amount, in neutral colour and words. Direction is never called progress or regression except against a goal the user set ("1.5 kg to go").

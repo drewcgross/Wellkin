@@ -27,8 +27,8 @@ This guide says what a good outcome is, never how to build it. It names no frame
 
 Binding strength:
 
-- **Enforced at review**: the principles in section 2, the rules in sections 3, 4, 7, 8 and 9, and every **Avoid** item. Breaking one is a finding, like breaking a coding standard.
-- **Guidance**: **Use when**, **Don't use when**, **Composition** and **Interaction**. Depart from them with a reason stated in the PR.
+- **Enforced at review**: the principles in section 2, the rules in sections 3, 4, 7, 8 and 9, the governance requirements in section 10, and every **Avoid** item. Breaking one is a finding, like breaking a coding standard.
+- **Guidance**: **Use when**, **Don't use when**, **Composition**, **Interaction**, and the criteria in Choosing an edit interaction (section 6). Depart from them with a reason stated in the PR.
 - **Explanatory**: **Purpose** and **Examples** give context and bind nothing. An example illustrates a pattern; it adds no requirement and doesn't specify the screen it names.
 
 Every page and interaction pattern uses the same headings: Purpose / Use when / Don't use when / Composition (including narrow screens) / Interaction / Avoid / Examples. Examples name real Wellkin screens, plus at most one planned screen.
@@ -142,7 +142,7 @@ Every page uses one of these. Contextual interaction (a dialog, drawer or panel 
 
 ## 6. Interaction patterns
 
-In `UI_COMPOSITION_BEHAVIOUR.md`: choosing an edit interaction, inline editing, contextual interaction (dialog, drawer or panel), saving, destructive actions, unsaved changes, search and filtering.
+In `UI_COMPOSITION_BEHAVIOUR.md`: choosing an edit interaction, inline editing, contextual interaction (dialog, drawer or panel), saving, destructive and consequential actions, unsaved changes, search and filtering.
 
 ## 7. Application states and feedback
 
