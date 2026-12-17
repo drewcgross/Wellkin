@@ -1,6 +1,6 @@
 # UI composition: behaviour
 
-Sections 6 to 8 of the UI composition guide, kept apart so each file stays small enough to read in one go. `UI_COMPOSITION.md` holds sections 1 to 5, 9 and 10, its principles and binding strength apply here unchanged, and section numbers refer across both files.
+Sections 6 to 8 of the UI composition guide: how screens behave, their interactions, states and wellness data. `UI_COMPOSITION.md` holds the layout and composition, sections 1 to 5, 9 and 10; its principles and binding strength apply here unchanged, and section numbers refer across both files.
 
 ## 6. Interaction patterns
 
@@ -8,7 +8,7 @@ Sections 6 to 8 of the UI composition guide, kept apart so each file stays small
 
 Prefer the least disruptive interaction that fits the task. Weigh:
 
-- **Size**: a field or two stays inline; a short, self-contained task takes a dialog or drawer; many fields or steps take a page (Focused task, section 5). For example, rename a tracking group inline, change an avatar in a dialog, build a workout routine on its own page.
+- **Size**: a field or two stays inline; a short, self-contained task takes a dialog or drawer; many fields or steps take a page (Focused task, section 5). For example, rename a tracking group inline, change an avatar in a dialog, create a goal on its own page.
 - **Context**: when the user needs the page behind them while they work, use a drawer; when they don't, a dialog or a page.
 - **Return**: when the user should land back where they started, keep the page underneath; when the task is a destination in itself, give it a page.
 - **Risk**: the more a change affects, the more deliberate its save (Saving, below).
@@ -29,7 +29,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Use when**: the task is self-contained and the user returns to the same page after it. A dialog suits a brief choice or a few fields; a drawer suits a longer task where the page behind still matters.
 - **Don't use when**: the task is a destination of its own, or needs another dialog on top (Focused task).
 - **Composition**: a heading naming the task, its fields, then the primary action with a way to cancel. On narrow screens it takes the full screen, with its actions easy to reach.
-- **Interaction**: it opens at its own address when a link should open it, and closing it returns the user to the page as they left it. Focus follows section 9.
+- **Interaction**: closing it returns the user to the page as they left it. Focus follows section 9.
 - **Avoid**: a dialog opening another dialog; a dialog that only says something a message on the page could say; closing on a stray click while it holds unsaved input.
 - **Examples**: the avatar dialog; the recording sheet over any Biometrics page; closing a goal. **Administration**: the page editor dock sits beside the page it edits; publishing confirms in a drawer listing every change.
 
@@ -50,8 +50,8 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Don't use when**: the action is easily reversed; then act at once and offer undo.
 - **Composition**: the action sits with less emphasis than the common actions, often behind the item's menu (section 4). The confirmation names what goes, what goes with it, and whether it can be undone, and its confirm button repeats the action ("Remove reading", not "OK").
 - **Interaction**: confirmation matches the consequence: none for what undo can restore, a confirm for what can't be undone. Cancel is the easy path.
-- **Avoid**: a confirmation for every small change; a vague "Are you sure?"; a destructive action styled or placed as the primary action.
-- **Examples**: removing a reading, which says when its recording goes with it; closing a goal, which can't be reopened. **Administration**: publishing a content version.
+- **Avoid**: a confirmation for every small change; a vague "Are you sure?".
+- **Examples**: removing a reading, which says when its recording goes with it; closing a goal, which can't be reopened. **Administration**: discarding a draft version.
 
 ### Unsaved changes
 
@@ -69,7 +69,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Use when**: a list is long enough that scanning it is slow.
 - **Don't use when**: the list fits on screen; show it whole.
 - **Composition**: search and the most common filter sit above the list; other filters sit behind one disclosure that, while closed, says how many are on. Results update as the user types or chooses.
-- **Interaction**: the search and filters are part of the view's address (section 3) and survive a trip to an item and back. With no results, say so and offer to clear the filters.
+- **Interaction**: the search and filters survive a trip to an item and back (section 3). With no results, say so and offer to clear the filters.
 - **Avoid**: hiding that a list is filtered; a search button where results could update as the user types; resetting filters when the user returns.
 - **Examples**: Biometrics Measurements, with Filters for category, origin and tracking group. **Administration**: a version's content entries.
 
@@ -87,10 +87,10 @@ Design every state, not just success.
 
 **Administration**: these cover wellness data; administration screens don't show any.
 
-- **Measurement presentation**: a value always comes with its unit and its date, in the user's unit system and date format: "80.0 kg · Dec 13". A scale shows its range ("7 / 10"); a unitless value stands bare. Precision matches what was recorded.
+- **Measurement presentation**: a value always comes with its unit and its date, in the user's unit system. A scale shows its range; a unitless value stands bare. Precision matches what was recorded. Exact formats and wording follow `COPY_VOICE.md`.
 - **Temporal comparisons**: a change states its period ("+1.2 kg since Dec 1") and compares like with like. A chart shows the range it covers and has a text alternative (section 9).
-- **Data collection**: ask only for what the user chose to record. Every field in a check-in or recording may be skipped, and a partial recording is complete. Show the previous reading beside a field as a hint, never as a default. Never present a check-in as due, missed or overdue.
-- **Goal presentation**: show progress against the target the user set, in the goal's terms: the current value, how far to go or when it was met, and the deadline. A met target or passed deadline is a fact, never a pass or a fail, and nothing is projected.
-- **Missing information**: tell apart three cases, each in words: not recorded ("Not recorded yet"), unavailable, saying what is missing (a derived measurement naming the input with no reading), and zero, a real recorded value. A gap is never shown as zero or filled with a guess.
+- **Data collection**: ask only for what the user chose to record. Every field in a check-in or recording may be skipped, and a partial recording is complete. Show the previous reading beside a field as a hint, never as a default. A check-in carries no schedule (`COPY_VOICE.md`).
+- **Goal presentation**: show progress toward the target value the user set, in the goal's terms: the current value, how far to go or when it was met, and the deadline. A met goal or passed deadline is a fact, never a pass or a fail, and nothing is projected.
+- **Missing information**: tell apart three cases, each in words: not recorded, unavailable (saying what is missing, such as the input a derived measurement lacks), and zero, a real recorded value. A gap is never shown as zero or filled with a guess. The wording follows `COPY_VOICE.md`.
 - **Notes the user writes**: show them as written, beside what they describe: a recording's note with that recording. Wellkin never interprets, summarizes or judges them.
 - **Trend direction in context**: a rise or fall is neutral: shown as direction and amount, in neutral colour and words. Only a goal the user set gives direction a meaning, and only relative to that goal ("1.5 kg to go").

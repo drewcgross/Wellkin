@@ -20,13 +20,13 @@ This guide says what a good outcome is, never how to build it. It names no frame
 
 1. Read section 2 before building or reviewing any screen.
 2. Pick the page pattern (section 5) the screen uses and name it in the ticket or PR.
-3. For each interaction, read its pattern in section 6; for states, section 7; for wellness data, section 8. All three are in `UI_COMPOSITION_BEHAVIOUR.md`.
+3. For each interaction, read its pattern in section 6; for states, section 7; for wellness data, section 8. All three are in `UI_COMPOSITION_BEHAVIOUR.md`, which holds how screens behave; this file holds their layout and composition.
 4. If no page pattern fits, or a mockup conflicts with this guide, follow section 10.
 
 Binding strength:
 
-- **Enforced at review**: the principles in section 2 and every **Avoid** item. Breaking one is a finding, like breaking a coding standard.
-- **Guidance**: **Use when** and **Composition**. Depart from them with a reason stated in the PR.
+- **Enforced at review**: the principles in section 2, the rules in sections 3, 4, 7, 8 and 9, and every **Avoid** item. Breaking one is a finding, like breaking a coding standard.
+- **Guidance**: **Use when**, **Don't use when**, **Composition** and **Interaction**. Depart from them with a reason stated in the PR.
 
 Every page and interaction pattern uses the same headings: Purpose / Use when / Don't use when / Composition (including narrow screens) / Interaction / Avoid / Examples. Examples name real Wellkin screens, plus at most one planned screen.
 
@@ -38,9 +38,9 @@ Every page and interaction pattern uses the same headings: Purpose / Use when / 
 4. **Consistent interactions.** A similar action looks and behaves the same in every module.
 5. **Intentional use of space.** Group related things and size each element to its content. Empty space separates meaning; it never pads a sparse page.
 6. **User autonomy.** Recording is the user's choice. Optional stays optional, and the user decides what matters to them.
-7. **Nonjudgmental presentation.** A gap, a change or a missed check-in is shown as a fact, never as a failure or a fault. **Administration**: applies to wellness data only.
+7. **Nonjudgmental presentation.** A gap in recording or a change is shown as a fact, never as a failure or a fault. **Administration**: applies to wellness data only.
 8. **Honest representation.** Show what is known, and how recent and how certain it is. Never fill a gap with a guess or imply more precision than the data has.
-9. **Accessibility by design.** Every pattern works by keyboard and with assistive technology, with understandable labels, visible focus, and meaning carried by more than colour.
+9. **Accessibility by design.** Every pattern works on narrow and wide screens, by keyboard and with assistive technology (section 9).
 
 Where principles compete, use judgment and state the trade-off in the PR.
 
@@ -51,7 +51,7 @@ Every page renders inside the app frame, which looks and behaves the same on eve
 - **Global navigation** lists Home, then each wellness module, labelled by what the user comes to do there, never by how Wellkin is built. The current destination is marked by more than colour.
 - **User access**: the user menu, behind the user's avatar, reaches My account and Preferences from every page. **Administration**: administrators also get the administration menu beside it; administration tools live there, never in global navigation.
 - **Within a module**, tabs name its sections (Biometrics: Overview, Measurements, History, Groups). The module's name is the page heading with the tabs under it, and the module's main action, such as Record, sits beside the heading on every tab.
-- **Every view has an address**: the open tab, a chosen item, a filter and a dialog a link should open. Back, reload and a shared link return to the same view.
+- **Every view has an address**: the open tab, a chosen item, the search and filters, and a dialog a link should open. Back, reload and a shared link return to the same view.
 - **Orientation**: moving from a list to an item and back keeps the user's place: the list's search, filter and scroll position survive, and the module and tab stay marked while the item shows.
 - **Narrow screens**: global navigation adapts to stay reachable without crowding the content, and every page below a module's top level shows a visible way back to its parent.
 
@@ -113,7 +113,7 @@ Every page uses one of these. Contextual interaction (a dialog or drawer over a 
 - **Don't use when**: the fields form one task done in order (Focused task), or there are many items of one kind (List and detail).
 - **Composition**: sections under headings, each grouping related fields, the most personal or most changed first. Read-only details sit in their own section as text. When an area has several such pages, their list sits beside the open page on wide screens and above it on narrow screens.
 - **Interaction**: save behaviour follows section 6, and the user can always tell what is saved.
-- **Avoid**: a card around every field; a page for each small detail; one long unbroken form; saving one section silently discarding another's unsaved changes.
+- **Avoid**: a card around every field; a page for each small detail; one long unbroken form.
 - **Examples**: My account's Personal details and Preferences.
 
 ### List and detail
@@ -121,8 +121,8 @@ Every page uses one of these. Contextual interaction (a dialog or drawer over a 
 - **Purpose**: find an item among many, then see or act on it.
 - **Use when**: there are many items of one kind, and the user browses, searches or compares before choosing one.
 - **Don't use when**: there are only a few unrelated things (Dashboard or Sectioned settings).
-- **Composition**: each list item shows enough to choose it: its name and its most useful fact, such as a latest reading or a status. Common filters sit above the list (section 6). On wide screens, when the user moves between items often, the detail sits beside the list; otherwise it is its own page. On narrow screens they take turns: the list, then the detail with a visible way back.
-- **Interaction**: choosing an item opens its detail at its own address. The list's main action, such as creating an item, sits by the list heading.
+- **Composition**: each list item shows enough to choose it: its name and its most useful fact, such as a latest reading or a status. Common filters sit above the list (section 6). On wide screens, when the user moves between items often, the detail sits beside the list; otherwise it is its own page. On narrow screens they take turns (section 9).
+- **Interaction**: choosing an item opens its detail (section 3). The list's main action, such as creating an item, sits by the list heading.
 - **Avoid**: choosing an item for the user unasked; losing the list's place on return; a detail that doesn't say which item it shows.
 - **Examples**: Biometrics Measurements, with a measurement's detail beside the catalogue; Goals and a goal's page; Groups. **Administration**: the Content Studio nests it: owners, then an owner's versions, then a version's content entries.
 
@@ -150,11 +150,11 @@ In `UI_COMPOSITION_BEHAVIOUR.md`: measurement presentation, temporal comparisons
 
 ## 9. Responsive design and accessibility
 
-Every screen works on narrow and wide screens, by keyboard and with assistive technology. Each page pattern states its narrow composition; these hold on every screen.
+Each page pattern states its narrow composition; these hold on every screen. Semantics, accessible names, keyboard support, visible focus and not relying on colour alone follow `CODING_STANDARDS.md` (Accessibility is part of correctness); the rules below are what that means for composition.
 
 ### Narrow and wide
 
-- A narrow screen gets a reflowed layout, never a shrunken wide one: columns stack in reading order and side-by-side panes take turns.
+- A narrow screen gets a reflowed layout, never a shrunken wide one: columns stack in reading order, and side-by-side panes take turns, the second showing a visible way back to the first.
 - On a narrow screen the primary content and action come first.
 - Nothing scrolls sideways except a wide table or a row of tabs, which scroll within themselves.
 - Touch targets are large enough and far enough apart to hit reliably.
@@ -163,11 +163,11 @@ Every screen works on narrow and wide screens, by keyboard and with assistive te
 
 ### Keyboard and assistive technology
 
-- Every action works by keyboard, in an order that follows the reading order, and focus is always visible.
-- A skip link leads past the app frame to the main content, and the frame's regions are marked for assistive technology.
+- Keyboard order follows the reading order.
+- A keyboard or screen-reader user can reach the main content without passing through the app frame, and can move between the frame's areas directly.
 - A dialog or drawer takes focus when it opens, keeps it while open, and returns it to what opened it when it closes.
-- Every control has a label that makes sense on its own; an icon-only action still has a text name.
-- Meaning never relies on colour alone: status, selection, the current destination and chart series also use text, shape or position.
+- A control's label makes sense on its own, out of context.
+- Selection, the current destination and chart series show by text, shape or position as well as colour.
 - A change that appears in place, such as a save confirmation or an error, is announced.
 - A chart has a text alternative stating what it shows: the values, their dates and the range.
 - Nothing depends on motion, and motion respects the user's reduced-motion setting.
