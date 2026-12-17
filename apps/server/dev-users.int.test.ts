@@ -31,7 +31,7 @@ describe("GET /api/dev/users", () => {
     expect(await response.json()).toEqual([
       {
         id: personaUserId(PersonaKey.ImperialFarTz),
-        displayName: "Ike Imperial",
+        name: "Ike Imperial",
         persona: "imperial-far-tz",
         purpose: "Imperial units in a timezone far from UTC.",
         tags: ["far timezone"],
@@ -39,7 +39,7 @@ describe("GET /api/dev/users", () => {
       },
       {
         id: personaUserId(PersonaKey.Edge),
-        displayName: "Edie Edge",
+        name: "Edie Edge",
         persona: "edge",
         purpose: "Values at the limits, exact day-boundary readings and long notes.",
         tags: ["limits", "day boundaries", "long notes"],

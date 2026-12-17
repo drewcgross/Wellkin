@@ -147,7 +147,7 @@ function ActiveGoals({ active, metrics, prefs }: GoalsPageData) {
 function PastGoals({ past, metrics, prefs }: GoalsPageData) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
-  const date = (instant: string) => formatDate(new Date(instant), prefs.timeZone);
+  const date = (instant: string) => formatDate(new Date(instant), prefs);
   if (past.length === 0) {
     return <p className="text-text-muted">{say({ key: "modules.goals.past.empty" })}</p>;
   }

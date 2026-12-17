@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion, versionRow } from "./content-studio.ts";
 
@@ -8,7 +9,9 @@ async function switchTo(page: Page, name: string) {
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: new RegExp(name) })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Hello, ${firstNameOf(name)}` }),
+  ).toBeVisible();
 }
 
 const rail = (page: Page) => page.getByRole("navigation", { name: "Main", exact: true });
@@ -172,7 +175,7 @@ test("an administrator publishes the draft they edited in place, and a user sees
   const live = (await liveRow.getByRole("rowheader").textContent())?.replace("v", "") ?? "";
 
   await rail(page).getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex Admin" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex" })).toBeVisible();
   await administration(page, "Edit this page");
   const dock = dockOf(page);
   await expect(dock.getByText("Owner: Core")).toBeVisible();
@@ -187,14 +190,14 @@ test("an administrator publishes the draft they edited in place, and a user sees
   await edit(page, "core.home.greeting");
   await dock
     .getByRole("textbox", { name: `Wording in version ${number}` })
-    .fill("Good to see you, {displayName}");
+    .fill("Good to see you, {name}");
   await save(page);
 
   // Publish asks first, through the same confirmation as the Content Studio.
   await dock.getByRole("button", { name: "Publish" }).press("Enter");
   const publish = page.getByRole("dialog", { name: `Publish version ${number} for Core` });
   await expect(publish.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
-  await expect(publish.getByRole("listitem")).toContainText("Good to see you, {displayName}");
+  await expect(publish.getByRole("listitem")).toContainText("Good to see you, {name}");
   await expectNoAxeViolations(page);
   await publish.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();
@@ -206,7 +209,7 @@ test("an administrator publishes the draft they edited in place, and a user sees
     .click();
   await page.reload();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Good to see you, Nova New" }),
+    page.getByRole("heading", { level: 1, name: "Good to see you, Nova" }),
   ).toBeVisible();
 
   // Making the earlier version live again leaves the greeting as it was.

@@ -1,0 +1,35 @@
+import { type KeyboardEvent, type SyntheticEvent, useEffect, useRef } from "react";
+
+/**
+ * Shows a native `<dialog>` as a modal while it is rendered, and gives focus back to what opened
+ * it once it is gone. Spread the result onto the `<dialog>`.
+ */
+export function useModal(onClose: () => void) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    const opener = document.activeElement;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      // The dialog is already out of the document here, so the browser can't restore focus.
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, []);
+
+  return {
+    ref,
+    // Esc is handled here as well as by the browser's cancel (a phone's Back), so it works the
+    // same whatever sends it. Either way the owner decides: it stops rendering the dialog.
+    onKeyDown: (event: KeyboardEvent<HTMLDialogElement>) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onClose();
+    },
+    onCancel: (event: SyntheticEvent<HTMLDialogElement>) => {
+      event.preventDefault();
+      onClose();
+    },
+  };
+}

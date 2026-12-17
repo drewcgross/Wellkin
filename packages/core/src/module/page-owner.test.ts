@@ -18,7 +18,7 @@ describe("pageOwnerOf", () => {
     expect(pageOwnerOf(path, REGISTRY)).toBe(owner);
   });
 
-  test.each(["/", "/settings"])("%s belongs to core", (path) => {
+  test.each(["/", "/account/preferences"])("%s belongs to core", (path) => {
     expect(pageOwnerOf(path, REGISTRY)).toBe("core");
   });
 

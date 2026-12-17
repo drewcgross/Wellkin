@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@wellkin/biometrics": "workspace:*",
+    "@wellkin/account": "workspace:*",
     "@wellkin/content": "workspace:*",
     "@wellkin/core": "workspace:*",
     "@wellkin/goals": "workspace:*"

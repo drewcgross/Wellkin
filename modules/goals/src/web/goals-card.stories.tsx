@@ -14,6 +14,7 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import { goalOf, goalPage, pointOf } from "../../seed.ts";
 import { GoalsCard } from "./goals-card.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 const LIST_GOALS = `${API}/modules/goals/listGoals`;
@@ -21,7 +22,12 @@ const WEIGHT = "modules.biometrics.weight";
 const WAIST = "modules.biometrics.waist";
 const BODY_FAT = "modules.biometrics.body-fat";
 
-const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 // Body fat is missing: its module offers no metric for it right now.

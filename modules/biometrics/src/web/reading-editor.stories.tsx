@@ -11,11 +11,16 @@ import { biometricsMessages } from "../../messages.ts";
 import { isRecorded } from "./display.ts";
 import { measurementList, readingOf } from "../../seed.ts";
 import { ReadingsTable } from "./readings-table.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities/modules/biometrics";
 
 // Kathmandu (UTC+5:45, no DST): 02:15 UTC is 08:00 there.
-const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
+const prefs = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+} as const;
 const weight = (() => {
   const measurement = measurementList()
     .items.filter(isRecorded)

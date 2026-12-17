@@ -100,7 +100,7 @@ export function MeasurementSummary({
   const client = useClient();
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
   const now = useClock().now();
-  const date = useTakenOn(prefs.timeZone);
+  const date = useTakenOn(prefs);
   const span = rangeWindow(range, now, prefs.timeZone);
   const points = useQuery({
     ...metricValuesQuery(client, measurement, span.from?.toISOString()),
@@ -131,7 +131,7 @@ export function MeasurementSummary({
   // A reading may be up to five minutes ahead of this device's clock.
   const lastTaken = points.data?.at(-1)?.takenAt;
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
-  const chart = { scale, from: span.from, to, timeZone: prefs.timeZone };
+  const chart = { scale, from: span.from, to, prefs };
   const summary = points.data ? rangeSummary(points.data, scale, prefs.timeZone) : null;
   const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
   const words = (formatted: string) => valueWords(formatted, display.bounds);
@@ -163,7 +163,7 @@ export function MeasurementSummary({
                       span: formatDateRangeAsOf(
                         new Date(summary.first.takenAt),
                         new Date(summary.latest.takenAt),
-                        prefs.timeZone,
+                        prefs,
                         now,
                       ),
                       count: summary.count,
@@ -191,12 +191,7 @@ export function MeasurementSummary({
             points.data &&
             range !== "All" &&
             !latestIsEarlier && (
-              <ChartNoneInRange
-                range={range}
-                latest={latest}
-                scale={scale}
-                timeZone={prefs.timeZone}
-              />
+              <ChartNoneInRange range={range} latest={latest} scale={scale} prefs={prefs} />
             )
           ) : (
             <>

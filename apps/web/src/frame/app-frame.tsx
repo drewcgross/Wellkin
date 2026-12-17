@@ -3,16 +3,19 @@ import { pageOwnerOf } from "@wellkin/core";
 import {
   AdministrationMenu,
   type AdministrationMenuItem,
+  NeutralAvatar,
   Toaster,
+  UserMenu,
   useAdministrationActions,
   useText,
   type WebModuleFrame,
   type WebModuleNav,
 } from "@wellkin/core/web";
-import { House, type LucideIcon, Settings } from "lucide-react";
+import { House, type LucideIcon } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { webModules } from "../../modules.ts";
+import { useUserMenu } from "../account/account-tabs.ts";
 import { currentUserQuery } from "../user-query.ts";
 
 interface RailEntry {
@@ -53,7 +56,7 @@ function ModuleFrames({ pageOwner, children }: { pageOwner: string; children: Re
 
 /**
  * The fixed frame every page renders in, inside what system modules add around it, which follow
- * the page owner (`pageOwnerOf`): each module owns its routes, core owns home and settings.
+ * the page owner (`pageOwnerOf`): each module owns its routes, core owns home and My account.
  */
 export function AppFrame() {
   const { pathname } = useLocation();
@@ -78,6 +81,9 @@ function Frame() {
   // Showing the menu is cosmetic: each administration capability enforces access itself.
   const administrator = useQuery(currentUserQuery()).data?.administrator === true;
   const actions = useAdministrationActions();
+  const userMenu = useUserMenu();
+  // At most one module supplies the avatar (`assertWebModules`); without it the avatar is neutral.
+  const Avatar = FRAMES.find((frame) => frame.Avatar)?.Avatar;
   // An action item shows only while its module's frame offers it on this page.
   const tools = ADMINISTRATION.flatMap(({ label, path, action }): AdministrationMenuItem[] => {
     const onSelect = action === undefined ? () => void navigate(path) : actions[action];
@@ -106,15 +112,14 @@ function Frame() {
         </Link>
         <div className="flex items-center gap-2">
           {administrator && <AdministrationMenu items={tools} />}
-          <NavLink
-            to="/settings"
-            aria-label={text({ key: "core.nav.settings" })}
-            className={({ isActive }) =>
-              `inline-flex size-11 items-center justify-center rounded-md text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
-            }
-          >
-            <Settings aria-hidden size={24} />
-          </NavLink>
+          <UserMenu
+            avatar={Avatar ? <Avatar placement="banner" /> : <NeutralAvatar />}
+            header={Avatar ? <Avatar placement="menu" /> : <NeutralAvatar decorative />}
+            items={userMenu.map(({ label, path }) => ({
+              label: { key: label },
+              onSelect: () => void navigate(path),
+            }))}
+          />
         </div>
       </header>
       {FRAMES.map(({ id, Banner }) => (Banner ? <Banner key={id} /> : null))}

@@ -10,10 +10,16 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measurementList, providedCheckIns } from "../../seed.ts";
 import { EditCheckInPage, NewCheckInPage, OpenCheckIn } from "./check-in-page.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 const BIOMETRICS = `${API}/modules/biometrics`;
-const metric = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 

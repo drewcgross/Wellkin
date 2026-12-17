@@ -10,13 +10,19 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, measurementList, readingOf, readingPage, recordingOf } from "../../seed.ts";
 import { BiometricsLayout } from "./biometrics-layout.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 // A scale measurement's input in the recording sheet: a row of its values to choose from, its ends'
 // meanings under the ends, when it has at most 11 steps; a number field when it has more.
 
 const API = "/api/capabilities";
 const RECORD_READINGS = `${API}/modules/biometrics/recordReadings`;
-const metric = { unitSystem: "metric", timeZone: StoryTimeZone.London, version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.London,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 const saved = readingOf("energy", 7, "2026-03-01T09:30:00.000Z");

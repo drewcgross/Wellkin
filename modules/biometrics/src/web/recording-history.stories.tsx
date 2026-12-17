@@ -12,11 +12,16 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measurementList, readingOf, recordingOf } from "../../seed.ts";
 import { RecordingHistory } from "./recording-history.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
 
 // Kathmandu (UTC+5:45, no DST): 02:15 UTC is 08:00 there.
-const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu } as const;
+const prefs = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+} as const;
 const { items: measurements } = measurementList();
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });

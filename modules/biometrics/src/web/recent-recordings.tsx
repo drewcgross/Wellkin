@@ -22,7 +22,7 @@ interface RecentRecordingsProps {
 export function RecentRecordings({ recordings, measurements, prefs }: RecentRecordingsProps) {
   const say = useBiometricsText();
   const titleId = useId();
-  const takenOn = useTakenOn(prefs.timeZone);
+  const takenOn = useTakenOn(prefs);
   const byId = new Map(measurements.map((measurement) => [measurement.id, measurement]));
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">

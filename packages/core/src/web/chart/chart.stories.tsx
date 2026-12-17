@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { StoryTimeZone } from "../../../../../.storybook/time-zones.ts";
 import { type ChartRange, DEFAULT_CHART_RANGE } from "../../chart/range.ts";
 import { fixedClock } from "../../time/clock.ts";
@@ -74,7 +75,13 @@ async function pointAt(canvasElement: HTMLElement, index: number) {
 const meta = preview.meta({
   title: "Core/Charts/TimeSeriesChart",
   component: TimeSeriesChart,
-  args: { points: weights, scale: kg, from, to, timeZone: StoryTimeZone.London },
+  args: {
+    points: weights,
+    scale: kg,
+    from,
+    to,
+    prefs: { timeZone: StoryTimeZone.London, ...StoryFormats.Default },
+  },
   // Now is the range's end: dates this year drop the year, last year's keep it.
   decorators: [
     (Story) => (
@@ -256,7 +263,7 @@ export const NoneInRange = meta.story({
       range="1M"
       latest={weight(82.4, "2025-11-20T08:00:00.000Z")}
       scale={args.scale}
-      timeZone={args.timeZone}
+      prefs={args.prefs}
     />
   ),
   play: async ({ canvas, canvasElement }) => {

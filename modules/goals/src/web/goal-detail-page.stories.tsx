@@ -11,12 +11,18 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import { goalEventsOf, goalOf, metricList, pointOf } from "../../seed.ts";
 import { GoalDetailPage } from "./goal-detail-page.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 const WEIGHT = "modules.biometrics.weight";
 const BODY_FAT = "modules.biometrics.body-fat";
 const TIME_ZONE = StoryTimeZone.London;
-const metric = { unitSystem: "metric", timeZone: TIME_ZONE, version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: TIME_ZONE,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 const METRICS = { items: metricList().items.filter(({ id }) => id === WEIGHT) };
 
@@ -26,7 +32,7 @@ const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 const daysAhead = (days: number) => daysAgo(-days).slice(0, 10);
-const dateOf = (iso: string) => formatDate(new Date(iso), TIME_ZONE);
+const dateOf = (iso: string) => formatDate(new Date(iso), metric);
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMessages } });
 

@@ -14,6 +14,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
 import { measurementList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
 import { BiometricsCard } from "./biometrics-card.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities";
 const LIST_MEASUREMENTS = `${API}/modules/biometrics/listMeasurements`;
@@ -22,7 +23,12 @@ const PREFS_GET = `${API}/core/prefs/get`;
 const listBody = z.object({ measurement: z.string() });
 const metricBody = z.object({ metricId: z.string(), from: z.string().optional() });
 
-const metric = { unitSystem: "metric", timeZone: "UTC", version: 1 } as const;
+const metric = {
+  unitSystem: "metric",
+  timeZone: "UTC",
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });

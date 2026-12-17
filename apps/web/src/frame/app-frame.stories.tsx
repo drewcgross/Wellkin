@@ -3,12 +3,13 @@ import { measurementList } from "@wellkin/biometrics/seed";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { delay, HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { appCatalogue } from "../../modules.ts";
 import { routes } from "../routes.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const USER_GET = "/api/capabilities/core/user/get";
 const PREFS_GET = "/api/capabilities/core/prefs/get";
@@ -18,8 +19,19 @@ const LIST_CHECK_INS = "/api/capabilities/modules/biometrics/listCheckIns";
 const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
 const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
 const LIST_VERSIONS = "/api/capabilities/system/content/listVersions";
+const PERSONAL_DETAILS_GET = "/api/capabilities/system/account/getPersonalDetails";
+const AVATAR_GET = "/api/capabilities/system/account/getAvatar";
+const ACCOUNT_GET = "/api/capabilities/system/account/getAccount";
+const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
 
 const renderText = createTextRenderer({ bundled: appCatalogue });
+
+/** How the server answers a dark module's capability. */
+const unavailable = () =>
+  HttpResponse.json(
+    { ok: false, error: { code: "unavailable", message: "Capability unavailable" } },
+    { status: 503 },
+  );
 
 // The app's real route tree in memory, so the frame is exercised exactly as the SPA mounts it.
 function RoutedApp({ path }: { path: string }) {
@@ -43,12 +55,33 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(USER_GET, () =>
-        HttpResponse.json({ ok: true, value: { displayName: "Ada", administrator: false } }),
+        HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: false } }),
+      ),
+      http.post(PERSONAL_DETAILS_GET, () =>
+        HttpResponse.json({
+          ok: true,
+          value: {
+            firstName: "Ada",
+            lastName: null,
+            preferredName: null,
+            pronouns: null,
+            dateOfBirth: null,
+            shortName: "Ada",
+            fullName: "Ada",
+            version: 1,
+          },
+        }),
+      ),
+      http.post(AVATAR_GET, () =>
+        HttpResponse.json({ ok: true, value: { choice: "initials", initials: "A" } }),
+      ),
+      http.post(ACCOUNT_GET, () =>
+        HttpResponse.json({ ok: true, value: { username: "ada", email: "ada@example.com" } }),
       ),
       http.post(PREFS_GET, () =>
         HttpResponse.json({
           ok: true,
-          value: { unitSystem: "metric", timeZone: "UTC", version: 1 },
+          value: { unitSystem: "metric", timeZone: "UTC", ...StoryFormats.Default, version: 1 },
         }),
       ),
       http.post(LIST_MEASUREMENTS, () => HttpResponse.json({ ok: true, value: measurementList() })),
@@ -78,7 +111,7 @@ export const OnHome = meta.story({
   },
 });
 
-// An administrator gets the Administration menu in the banner, before Settings, listing the tools
+// An administrator gets the Administration menu in the banner, before the user menu, listing the tools
 // system modules contribute. Edit this page opens the page editor dock beside the page; the
 // Content Studio opens its owners overview, where the page editor isn't offered.
 export const ForAnAdministrator = meta.story({
@@ -86,7 +119,7 @@ export const ForAnAdministrator = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(USER_GET, () =>
-        HttpResponse.json({ ok: true, value: { displayName: "Ada", administrator: true } }),
+        HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: true } }),
       ),
       http.post(LIST_OWNERS, () =>
         HttpResponse.json({
@@ -121,7 +154,7 @@ export const ForAnAdministrator = meta.story({
     await userEvent.keyboard("{Escape}");
     await expect(administration).toHaveFocus();
     await userEvent.tab();
-    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
+    await expect(canvas.getByRole("button", { name: "My account" })).toHaveFocus();
 
     await userEvent.click(administration);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Edit this page" }));
@@ -194,8 +227,9 @@ export const SkipToMain = meta.story({
   },
 });
 
-// Tab order follows reading order: skip link, wordmark, Settings, then the rail.
-export const KeyboardToSettings = meta.story({
+// Tab order follows reading order: skip link, wordmark, the user menu, then the rail. The user
+// menu lists Preferences, which opens My account on that tab.
+export const KeyboardToPreferences = meta.story({
   args: { path: "/" },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 1 });
@@ -203,19 +237,96 @@ export const KeyboardToSettings = meta.story({
     await userEvent.tab();
     await expect(canvas.getByRole("link", { name: "Wellkin" })).toHaveFocus();
     await userEvent.tab();
-    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveFocus();
+    const account = canvas.getByRole("button", { name: "My account" });
+    await expect(account).toHaveFocus();
     await userEvent.tab();
     await expect(canvas.getByRole("link", { name: "Home" })).toHaveFocus();
 
     await userEvent.tab({ shift: true });
     await userEvent.keyboard("{Enter}");
-    await expect(await canvas.findByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
-    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    await expect(canvas.getByRole("link", { name: "Settings" })).toHaveAttribute(
+    const menu = await screen.findByRole("menu", { name: "My account" });
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Personal details", "Preferences"]);
+    await userEvent.keyboard("{ArrowDown}");
+    await userEvent.keyboard("{Enter}");
+
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
+    await expect(canvas.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "My account",
+    ]);
+    const tabs = canvas.getByRole("navigation", { name: "My account" });
+    await expect(within(tabs).getByRole("link", { name: "Preferences" })).toHaveAttribute(
       "aria-current",
       "page",
     );
     await expect(canvas.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
+  },
+});
+
+// My account's own path opens its first tab, the account module's; the old Settings path opens
+// Preferences.
+export const AccountOpensFirstTab = meta.story({
+  args: { path: "/account" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 2, name: "Personal details" }, { timeout: 5000 });
+    await expect(await canvas.findByRole("textbox", { name: "First name" })).toHaveValue("Ada");
+    const tabs = canvas.getByRole("navigation", { name: "My account" });
+    await expect(
+      within(tabs)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Personal details", "Preferences"]);
+  },
+});
+
+// With the account module dark (its server half unregistered, so its capabilities answer
+// unavailable), its tab and user menu item disappear and My account opens Preferences.
+export const AccountModuleDark = meta.story({
+  args: { path: "/account" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(PERSONAL_DETAILS_GET, unavailable),
+      // Slow, so a second read (the menu's avatar mounting retries the failed one) is still
+      // pending while the tabs and menu are checked.
+      http.post(AVATAR_GET, async () => {
+        await delay(500);
+        return unavailable();
+      }),
+      http.post(ACCOUNT_GET, unavailable),
+    );
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" }, { timeout: 5000 });
+    const tabNames = () =>
+      within(canvas.getByRole("navigation", { name: "My account" }))
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+    await expect(tabNames()).toEqual(["Preferences"]);
+
+    // Opening the menu asks the dark module again; its tab and item stay hidden meanwhile.
+    await userEvent.click(canvas.getByRole("button", { name: "My account" }));
+    const menu = await screen.findByRole("menu", { name: "My account" });
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Preferences"]);
+    await expect(tabNames()).toEqual(["Preferences"]);
+  },
+});
+
+export const SettingsOpensPreferences = meta.story({
+  args: { path: "/settings" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
+    const tabs = canvas.getByRole("navigation", { name: "My account" });
+    await expect(within(tabs).getByRole("link", { name: "Preferences" })).toHaveAttribute(
+      "href",
+      "/account/preferences",
+    );
   },
 });
 

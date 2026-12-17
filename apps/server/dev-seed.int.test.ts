@@ -107,11 +107,7 @@ describe("seedPersonas", () => {
       const as = ctx.as.user(personaUserId(persona.key));
       expect(await ctx.dispatcher.invoke("core.user.get", {}, as)).toEqual({
         ok: true,
-        value: {
-          id: personaUserId(persona.key),
-          displayName: persona.displayName,
-          administrator: expect.any(Boolean),
-        },
+        value: { id: personaUserId(persona.key), administrator: expect.any(Boolean) },
       });
     }
     expect(

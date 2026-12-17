@@ -10,6 +10,7 @@ import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
 import { measurementList, readingPage, trackingGroupOf } from "../../seed.ts";
 import { MeasurementsPage } from "./measurements-page.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const openFilters = (catalogue: HTMLElement) =>
   userEvent.click(within(catalogue).getByRole("button", { name: "Filters" }));
@@ -37,7 +38,12 @@ function RoutedPage({ path }: { path: string }) {
 }
 
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 };
+const prefs = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+  version: 1,
+};
 
 const SHAPE = trackingGroupOf("Shape", ["hips", "waist"]);
 

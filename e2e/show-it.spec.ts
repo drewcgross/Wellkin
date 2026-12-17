@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { versionRow } from "./content-studio.ts";
 import { dated, readingRows, recordFromDetail } from "./biometrics.ts";
@@ -9,7 +10,9 @@ async function switchTo(page: Page, name: string) {
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: new RegExp(name) })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Hello, ${firstNameOf(name)}` }),
+  ).toBeVisible();
 }
 
 const dockOf = (page: Page) => page.getByRole("complementary", { name: "Page editor" });

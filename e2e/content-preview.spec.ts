@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openFromUserMenu } from "./account.ts";
+import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion } from "./content-studio.ts";
 
@@ -8,7 +10,9 @@ async function switchTo(page: Page, name: string) {
     .getByRole("tabpanel", { name: "Users" })
     .getByRole("button", { name: new RegExp(name) })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: `Hello, ${name}` })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Hello, ${firstNameOf(name)}` }),
+  ).toBeVisible();
 }
 
 async function openVersions(page: Page, owner: string) {
@@ -84,11 +88,11 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await openVersions(page, "Core");
   const core = await newDraft(page, "Core", "Preview start");
   await customize(page, core, "core.nav.home", "Home", "Start");
-  await customize(page, core, "core.settings.saved", "Settings saved", "Preferences stored");
+  await customize(page, core, "core.preferences.saved", "Preferences saved", "Preferences stored");
   await preview(page, core);
   await expect(rail(page).getByRole("link", { name: "Start" })).toBeVisible();
   // A notification the page raises reads in the previewed wording too.
-  await page.getByRole("link", { name: "Settings" }).click();
+  await openFromUserMenu(page, "Preferences");
   for (const system of [/Imperial/, /Metric/]) {
     await page.getByRole("radio", { name: system }).check();
     await page.getByRole("button", { name: "Save" }).click();
@@ -121,6 +125,10 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await sheet.getByRole("button", { name: "Publish" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Aims" })).toBeVisible();
+  // The publish toast covers the Administration menu's first item; close it as a user would.
+  const toasts = page.getByRole("region", { name: /Notifications/ });
+  await toasts.getByRole("button", { name: "Dismiss" }).click();
+  await expect(toasts.getByRole("listitem")).toHaveCount(0);
 
   // Publishing a reset leaves Goals' wording as it was for the specs that follow.
   await openVersions(page, "Aims");

@@ -1,3 +1,4 @@
+import { writeSeedAccount } from "@wellkin/account/seed/server";
 import { seedMetrics } from "@wellkin/biometrics/seed";
 import { writeSeedReadings } from "@wellkin/biometrics/seed/server";
 import { writeSeedVersions } from "@wellkin/content/seed";
@@ -47,11 +48,12 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
     const skipped: PersonaKey[] = [];
     // Sequential: a handful of personas in the same transaction, each user before their data.
     for (const persona of wanted) {
-      const { key, displayName, unitSystem, timeZone, prngSeed, readings, goals } = persona;
+      const { key, unitSystem, timeZone, prngSeed, readings, goals } = persona;
       const id = personaUserId(key);
-      const isNew = await insertUserIfAbsent(tx, clock, { id, displayName, unitSystem, timeZone });
+      const isNew = await insertUserIfAbsent(tx, clock, { id, unitSystem, timeZone });
       (isNew ? created : skipped).push(key);
       if (!isNew) continue;
+      await writeSeedAccount(tx, id, persona.account, options.anchor);
       if (persona.administrator) {
         await grantAdministrator(tx, { clock }, { userId: id, grantedBy: run.principal });
       }

@@ -18,6 +18,8 @@ export type { ButtonLinkProps } from "./src/web/button/button-link.tsx";
 export { ClockProvider, useClock } from "./src/web/clock/clock.tsx";
 export { ConfirmDialog } from "./src/web/confirm-dialog/confirm-dialog.tsx";
 export type { ConfirmDialogProps } from "./src/web/confirm-dialog/confirm-dialog.tsx";
+export { Dialog } from "./src/web/dialog/dialog.tsx";
+export type { DialogProps } from "./src/web/dialog/dialog.tsx";
 export {
   fieldErrorsFromFailure,
   fieldErrorsFromIssues,
@@ -31,6 +33,12 @@ export { DashboardCardEmpty, DashboardCardFrame } from "./src/web/dashboard/dash
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
 export { FormField } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
+export {
+  Availability,
+  ModuleAvailability,
+  useModuleAvailabilities,
+} from "./src/web/module-availability/module-availability.tsx";
+export type { ModuleAvailabilities } from "./src/web/module-availability/module-availability.tsx";
 export { ModuleHeader } from "./src/web/module-header/module-header.tsx";
 export type { ModuleHeaderProps } from "./src/web/module-header/module-header.tsx";
 export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";
@@ -39,6 +47,8 @@ export { PillToggle } from "./src/web/pill-toggle/pill-toggle.tsx";
 export type { PillOption, PillToggleProps } from "./src/web/pill-toggle/pill-toggle.tsx";
 export { PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
+export { SaveBar } from "./src/web/save-bar/save-bar.tsx";
+export type { SaveBarProps } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
@@ -56,18 +66,32 @@ export type {
   TextProviderProps,
   WithOwnerWording,
 } from "./src/web/text/text.tsx";
+export { AvatarCircle, NeutralAvatar, UserMenu } from "./src/web/user-menu/user-menu.tsx";
+export type {
+  AvatarCircleProps,
+  UserMenuEntry,
+  UserMenuProps,
+} from "./src/web/user-menu/user-menu.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
 export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";
 export type {
+  AccountTab,
   AdministrationItem,
+  AvatarPlacement,
   DashboardCard,
+  UserMenuItem,
   WebModule,
   WebModuleFrame,
   WebModuleNav,
   WebModuleRoute,
 } from "./src/module/web-module.ts";
-export { assertWebModules, webModuleProblems } from "./src/module/web-module.ts";
+export {
+  ACCOUNT_PATH,
+  assertWebModules,
+  PREFERENCES_PATH,
+  webModuleProblems,
+} from "./src/module/web-module.ts";
 export { ChartNoneInRange, ChartSummary } from "./src/web/chart/chart-summary.tsx";
 export type { ChartNoneInRangeProps, ChartSummaryProps } from "./src/web/chart/chart-summary.tsx";
 export { RangePicker } from "./src/web/chart/range-picker.tsx";

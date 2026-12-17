@@ -77,6 +77,8 @@ export function FormField({
           className={cn(
             "border-border-strong bg-surface text-text placeholder:text-text-muted col-start-1 row-start-1 min-h-11 w-full min-w-0 rounded-lg border px-3",
             "disabled:bg-bg disabled:text-text-muted disabled:cursor-not-allowed",
+            // Read-only reads as fixed: the page background, not the editable surface.
+            "read-only:bg-bg",
             error && "border-error border-2",
           )}
           {...input}

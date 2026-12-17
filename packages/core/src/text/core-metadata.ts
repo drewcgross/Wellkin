@@ -28,6 +28,17 @@ const value = {
 };
 const date = { description: "The date of the reading, already formatted", sample: "14 Mar" };
 const zone = { description: "A time zone's name", sample: "Pacific/Auckland" };
+/** A time format option, chosen by the format it names, showing the time now in it. */
+const timeFormat = (sample: string) =>
+  ({
+    runtime: { description: "A time format option, chosen by the format it names." },
+    parameters: {
+      example: { description: "The time now, already written in this format", sample },
+    },
+  }) as const;
+const weekday = {
+  runtime: { description: "A day of the week, chosen by the first day of week setting." },
+} as const;
 
 /** Metadata for core's content entries, beside `coreCatalogue`. */
 export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
@@ -35,18 +46,33 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.actions.dismiss": screenReaderText,
     "core.frame.skipToMain": screenReaderText,
     "core.frame.navigation": screenReaderText,
+    "core.userMenu.label": screenReaderText,
+    "core.userMenu.avatar": screenReaderText,
     "core.home.greeting": {
-      parameters: { displayName: { description: "The user's display name", sample: "Ana" } },
+      parameters: {
+        name: {
+          description: "The user's short name: their preferred name, else their first name",
+          sample: "Ana",
+        },
+      },
     },
     "core.pageLoad.loading": screenReaderText,
-    "core.settings.timeZoneOption": {
+    "core.preferences.timeZoneOption": {
       parameters: {
         zone,
         offset: { description: "The zone's offset from UTC, already formatted", sample: "UTC+13" },
       },
     },
-    "core.settings.useDeviceTimeZone": { parameters: { zone } },
-    "core.settings.saved": notification,
+    "core.preferences.timeFormat.12h": timeFormat("7:15 PM"),
+    "core.preferences.timeFormat.24h": timeFormat("19:15"),
+    "core.preferences.weekday.monday": weekday,
+    "core.preferences.weekday.tuesday": weekday,
+    "core.preferences.weekday.wednesday": weekday,
+    "core.preferences.weekday.thursday": weekday,
+    "core.preferences.weekday.friday": weekday,
+    "core.preferences.weekday.saturday": weekday,
+    "core.preferences.weekday.sunday": weekday,
+    "core.preferences.saved": notification,
     "core.toast.region": screenReaderText,
     "core.toast.conflict": errorNotification,
     "core.toast.unavailable": errorNotification,

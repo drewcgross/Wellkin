@@ -11,7 +11,7 @@ test.describe("dashboard", () => {
       .getByRole("tabpanel", { name: "Users" })
       .getByRole("button", { name: /Edie Edge/ })
       .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Hello, Edie Edge" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Edie" })).toBeVisible();
 
     const card = page.getByRole("region", { name: "Biometrics" });
     const rows = card.getByRole("link");
@@ -42,7 +42,7 @@ test.describe("dashboard", () => {
     );
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova New" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
     // The client retries a failed read before the card gives up on it.
     await expect(page.getByRole("region", { name: "Biometrics" })).toContainText(
       "Unavailable right now. Your data is safe.",

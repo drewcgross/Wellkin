@@ -6,12 +6,13 @@ import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
 import { measurementList, readingOf, recordingOf } from "../../seed.ts";
 import { RecordingRow } from "./recording-row.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 const measurements = new Map(
   measurementList().items.map((measurement) => [measurement.id, measurement]),
 );
-const prefs = { unitSystem: "metric", timeZone: "UTC" } as const;
+const prefs = { unitSystem: "metric", timeZone: "UTC", ...StoryFormats.Default } as const;
 const WHEN = "Feb 28, 2026, 8:00 AM";
 
 const weighIn = recordingOf([readingOf("weight", 81.64, "2026-02-28T08:00:00.000Z")]);

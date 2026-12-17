@@ -99,10 +99,17 @@ export async function createTestContext(options: TestContextOptions = {}): Promi
     ids,
     logs,
     async createUser(overrides = {}) {
-      const id = await insertUser(
-        db,
-        { clock, ids },
-        { displayName: "Test user", unitSystem: UnitSystem.Metric, timeZone: "UTC", ...overrides },
+      // Users have history, so the insert is attributed, as the dev seed's are.
+      const { value: id } = await runSeed(db, ids, clock, (tx) =>
+        insertUser(
+          tx,
+          { clock, ids },
+          {
+            unitSystem: UnitSystem.Metric,
+            timeZone: "UTC",
+            ...overrides,
+          },
+        ),
       );
       const user = await findUserById(db, id);
       if (!user) throw new Error(`User ${id} was not stored`);

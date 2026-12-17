@@ -78,7 +78,7 @@
         "tags": [
           "core"
         ],
-        "description": "Get the user's preferences: the unit system they see and enter measurements in, and their IANA timezone, which sets their day boundaries.",
+        "description": "Get the user's preferences: the unit system they see and enter measurements in, their IANA timezone, which sets their day boundaries, how dates and times are written, and the first day of their week.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -119,6 +119,33 @@
                         "timeZone": {
                           "type": "string"
                         },
+                        "dateFormat": {
+                          "type": "string",
+                          "enum": [
+                            "month-first",
+                            "day-first",
+                            "iso"
+                          ]
+                        },
+                        "timeFormat": {
+                          "type": "string",
+                          "enum": [
+                            "12h",
+                            "24h"
+                          ]
+                        },
+                        "firstDayOfWeek": {
+                          "type": "string",
+                          "enum": [
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday",
+                            "sunday"
+                          ]
+                        },
                         "version": {
                           "type": "integer"
                         }
@@ -126,6 +153,9 @@
                       "required": [
                         "unitSystem",
                         "timeZone",
+                        "dateFormat",
+                        "timeFormat",
+                        "firstDayOfWeek",
                         "version"
                       ]
                     },
@@ -172,7 +202,7 @@
         "tags": [
           "core"
         ],
-        "description": "Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) and their IANA timezone, which sets their day boundaries. Fails with conflict if expectedVersion is not the current version.",
+        "description": "Change the user's preferences: the unit system they see and enter measurements in (stored readings are never converted) their IANA timezone, which sets their day boundaries, how dates and times are written (display only), and the first day of their week. Fails with conflict if expectedVersion is not the current version.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -191,6 +221,33 @@
                   "timeZone": {
                     "type": "string"
                   },
+                  "dateFormat": {
+                    "type": "string",
+                    "enum": [
+                      "month-first",
+                      "day-first",
+                      "iso"
+                    ]
+                  },
+                  "timeFormat": {
+                    "type": "string",
+                    "enum": [
+                      "12h",
+                      "24h"
+                    ]
+                  },
+                  "firstDayOfWeek": {
+                    "type": "string",
+                    "enum": [
+                      "monday",
+                      "tuesday",
+                      "wednesday",
+                      "thursday",
+                      "friday",
+                      "saturday",
+                      "sunday"
+                    ]
+                  },
                   "expectedVersion": {
                     "type": "integer",
                     "exclusiveMinimum": 0
@@ -199,6 +256,9 @@
                 "required": [
                   "unitSystem",
                   "timeZone",
+                  "dateFormat",
+                  "timeFormat",
+                  "firstDayOfWeek",
                   "expectedVersion"
                 ],
                 "additionalProperties": false
@@ -233,6 +293,33 @@
                         "timeZone": {
                           "type": "string"
                         },
+                        "dateFormat": {
+                          "type": "string",
+                          "enum": [
+                            "month-first",
+                            "day-first",
+                            "iso"
+                          ]
+                        },
+                        "timeFormat": {
+                          "type": "string",
+                          "enum": [
+                            "12h",
+                            "24h"
+                          ]
+                        },
+                        "firstDayOfWeek": {
+                          "type": "string",
+                          "enum": [
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday",
+                            "sunday"
+                          ]
+                        },
                         "version": {
                           "type": "integer"
                         }
@@ -240,6 +327,9 @@
                       "required": [
                         "unitSystem",
                         "timeZone",
+                        "dateFormat",
+                        "timeFormat",
+                        "firstDayOfWeek",
                         "version"
                       ]
                     },
@@ -286,7 +376,7 @@
         "tags": [
           "core"
         ],
-        "description": "Get the user's profile: their id, the display name they chose, used to greet and address them, and whether they are an administrator.",
+        "description": "Get the user: their id and whether they are an administrator. Their name is in their personal details (`system.account.getPersonalDetails`).",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -321,9 +411,6 @@
                           "type": "string",
                           "description": "The user's stable id."
                         },
-                        "displayName": {
-                          "type": "string"
-                        },
                         "administrator": {
                           "type": "boolean",
                           "description": "Whether the user may use administration tools. Grants no access to other users' data."
@@ -331,7 +418,6 @@
                       },
                       "required": [
                         "id",
-                        "displayName",
                         "administrator"
                       ]
                     },
@@ -2008,7 +2094,7 @@
                       "string",
                       "null"
                     ],
-                    "description": "Up to 500 characters; trimmed."
+                    "description": "Up to 500 characters; one line; normalized to NFC and trimmed. Control and bidirectional control characters fail with invalid_input."
                   },
                   "readings": {
                     "type": "array",
@@ -9554,6 +9640,819 @@
                       },
                       "required": [
                         "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/getAccount": {
+      "post": {
+        "operationId": "system.account.getAccount",
+        "summary": "system.account.getAccount",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Get the user's account: their username, in the case they gave it, and their email address, lowercase. Both are unique ignoring case. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "username",
+                        "email"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/getPersonalDetails": {
+      "post": {
+        "operationId": "system.account.getPersonalDetails",
+        "summary": "system.account.getPersonalDetails",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Get the user's personal details: their first, last and preferred name, pronouns and date of birth (YYYY-MM-DD), each null when not given, and the version. Also their short name (preferred, else first, else null), which greets them, and their full name (first and last, else the short name). Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "preferredName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pronouns": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "dateOfBirth": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "shortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fullName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "firstName",
+                        "lastName",
+                        "preferredName",
+                        "pronouns",
+                        "dateOfBirth",
+                        "shortName",
+                        "fullName",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/updatePersonalDetails": {
+      "post": {
+        "operationId": "system.account.updatePersonalDetails",
+        "summary": "system.account.updatePersonalDetails",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Replace the user's personal details: first, last and preferred name (each up to 100 characters), pronouns (up to 40) and date of birth. Every field is optional; one left out, null or blank is cleared. Text is normalized (NFC, trimmed) and refused with invalid_input if it holds control or bidirectional control characters. Returns the details as getPersonalDetails does. Fails with conflict if expectedVersion is not the current version, and with rule_violation on `dateOfBirth` when it is after today in the user's timezone (`in_future`) or more than 130 years before it (`too_long_ago`).",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "firstName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Up to 100 characters."
+                  },
+                  "lastName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Up to 100 characters."
+                  },
+                  "preferredName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the user likes to be called; it greets them. Up to 100 characters."
+                  },
+                  "pronouns": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Free text, up to 40 characters."
+                  },
+                  "dateOfBirth": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date",
+                    "description": "A calendar date (YYYY-MM-DD): not after today in the user's timezone, nor more than 130 years before it."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "firstName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "preferredName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pronouns": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "dateOfBirth": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "shortName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "fullName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "firstName",
+                        "lastName",
+                        "preferredName",
+                        "pronouns",
+                        "dateOfBirth",
+                        "shortName",
+                        "fullName",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/getAvatar": {
+      "post": {
+        "operationId": "system.account.getAvatar",
+        "summary": "system.account.getAvatar",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Get the user's avatar: their choice, initials (the default) or picture; their initials, the first letter of their first and last name, or of whichever they gave; and their picture as a WebP data URL, or null if they have none. The picture is returned even while the initials are chosen, so it can be shown and chosen again. Initials are null with neither name; the avatar is then a neutral one. The preferred name never changes them. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials",
+                        "picture"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/uploadPicture": {
+      "post": {
+        "operationId": "system.account.uploadPicture",
+        "summary": "system.account.uploadPicture",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Store a picture as the user's avatar and choose it, replacing any picture they had. The picture is a WebP file of up to 204800 bytes, sent base64-encoded. Returns the avatar as getAvatar does. Fails with rule_violation on `image` when it isn't WebP or its signature doesn't match its length (`not_webp`), or is too large (`too_large`); the previous picture is then kept. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "maxLength": 546136
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials",
+                        "picture"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/chooseAvatar": {
+      "post": {
+        "operationId": "system.account.chooseAvatar",
+        "summary": "system.account.chooseAvatar",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": "string",
+                    "enum": [
+                      "initials",
+                      "picture"
+                    ]
+                  }
+                },
+                "required": [
+                  "choice"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials",
+                        "picture"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/system/account/removePicture": {
+      "post": {
+        "operationId": "system.account.removePicture",
+        "summary": "system.account.removePicture",
+        "tags": [
+          "system.account"
+        ],
+        "description": "Remove the user's picture and return their avatar to their initials. With no picture, nothing changes. Returns the avatar as getAvatar does. Fails with not_found when the user has no account.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "choice": {
+                          "type": "string",
+                          "enum": [
+                            "initials",
+                            "picture"
+                          ]
+                        },
+                        "initials": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "picture": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "choice",
+                        "initials",
+                        "picture"
                       ]
                     },
                     "meta": {

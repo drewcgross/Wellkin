@@ -5,7 +5,10 @@ import type { IdGenerator } from "../ids/ids.ts";
 import type { Clock } from "../time/clock.ts";
 import type { User } from "./user.ts";
 
-export type NewUser = Pick<User, "displayName" | "unitSystem" | "timeZone">;
+/** A new user; preferences not given take their defaults. */
+export type NewUser = Pick<User, "unitSystem" | "timeZone"> & Partial<Pick<User, DateTimePrefKey>>;
+
+type DateTimePrefKey = "dateFormat" | "timeFormat" | "firstDayOfWeek";
 
 /** Core internal: v1 has no user-create capability; the seed creates users (issue #21). */
 export async function insertUser(
@@ -33,7 +36,7 @@ export async function updateUserPrefs(
   clock: Clock,
   id: string,
   expectedVersion: number,
-  prefs: Pick<User, "unitSystem" | "timeZone">,
+  prefs: Pick<User, "unitSystem" | "timeZone" | DateTimePrefKey>,
 ): Promise<User | null> {
   const [row] = await db
     .update(user)

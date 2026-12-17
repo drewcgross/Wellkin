@@ -18,6 +18,7 @@ import {
   readingPage,
 } from "../../seed.ts";
 import { OverviewMeasurementCards } from "./overview-measurement-cards.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities/modules/biometrics";
 
@@ -29,7 +30,7 @@ const metricBody = z.object({
 
 // Kathmandu (UTC+5:45, no DST): dates are the user's, not UTC's.
 const TIME_ZONE = StoryTimeZone.Kathmandu;
-const prefs = { unitSystem: "metric", timeZone: TIME_ZONE } as const;
+const prefs = { unitSystem: "metric", timeZone: TIME_ZONE, ...StoryFormats.Default } as const;
 
 const renderText = createTextRenderer({
   bundled: { ...coreCatalogue, ...biometricsMessages },
@@ -39,7 +40,7 @@ const renderText = createTextRenderer({
 const NOW = new Date("2026-03-01T09:30:00Z");
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const dateOf = (iso: string) => formatDateAsOf(new Date(iso), TIME_ZONE, NOW);
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), prefs, NOW);
 
 type Reading = ReturnType<typeof readingOf>;
 

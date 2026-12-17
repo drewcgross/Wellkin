@@ -13,7 +13,10 @@ export type Metric = Capabilities["core.metrics.list"]["output"]["items"][number
 export type Point = Capabilities["modules.goals.goalValues"]["output"][number];
 /** A metric as the New goal form offers it: with its latest value and active goal, if any. */
 export type GoalMetric = Metric & { latest: Point | null; activeGoalId: string | null };
-export type Prefs = Pick<Capabilities["core.prefs.get"]["output"], "unitSystem" | "timeZone">;
+export type Prefs = Pick<
+  Capabilities["core.prefs.get"]["output"],
+  "unitSystem" | "timeZone" | "dateFormat" | "timeFormat"
+>;
 
 /**
  * How a user sees `goal`'s values. While no module offers the goal's metric (`metric` is null),

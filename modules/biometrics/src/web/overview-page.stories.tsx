@@ -20,12 +20,18 @@ import {
   recordingOf,
 } from "../../seed.ts";
 import { OverviewPage } from "./overview-page.tsx";
+import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities/modules/biometrics";
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 
 // Kathmandu (UTC+5:45, no DST): 02:15 UTC is 08:00 there.
-const prefs = { unitSystem: "metric", timeZone: StoryTimeZone.Kathmandu, version: 1 } as const;
+const prefs = {
+  unitSystem: "metric",
+  timeZone: StoryTimeZone.Kathmandu,
+  ...StoryFormats.Default,
+  version: 1,
+} as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 

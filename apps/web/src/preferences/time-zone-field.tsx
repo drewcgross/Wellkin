@@ -24,7 +24,7 @@ export function TimeZoneField({ value, onChange, deviceTimeZone, now }: TimeZone
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="font-semibold">
-        {say({ key: "core.settings.timeZone" })}
+        {say({ key: "core.preferences.timeZone" })}
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <select
@@ -37,7 +37,7 @@ export function TimeZoneField({ value, onChange, deviceTimeZone, now }: TimeZone
           {zones.map((zone) => (
             <option key={zone} value={zone}>
               {say({
-                key: "core.settings.timeZoneOption",
+                key: "core.preferences.timeZoneOption",
                 values: { zone: zoneName(zone), offset: utcOffset(zone, now) },
               })}
             </option>
@@ -49,16 +49,12 @@ export function TimeZoneField({ value, onChange, deviceTimeZone, now }: TimeZone
             onClick={() => onChange(deviceTimeZone)}
             className="text-primary min-h-11 font-semibold underline"
           >
-            {/* oxlint-disable-next-line wellkin/fixed-control-label -- known debt, GitHub issue 124 */}
-            {say({
-              key: "core.settings.useDeviceTimeZone",
-              values: { zone: zoneName(deviceTimeZone) },
-            })}
+            {say({ key: "core.preferences.useDeviceTimeZone" })}
           </button>
         )}
       </div>
       <p id={noteId} className="text-text-muted text-sm">
-        {say({ key: "core.settings.timeZoneNote" })}
+        {say({ key: "core.preferences.timeZoneNote" })}
       </p>
     </div>
   );

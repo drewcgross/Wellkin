@@ -39,16 +39,19 @@ export { fixedClock, systemClock } from "./src/time/clock.ts";
 export { newEntityId } from "./src/ids/entity-id.ts";
 export { seededRandom, seededUuidV7 } from "./src/ids/seeded.ts";
 export type { Clock } from "./src/time/clock.ts";
+export { instantAt, plainDateIn, plainTimeIn } from "./src/time/zoned.ts";
 export {
+  DateFormat,
   formatDate,
   formatDateAsOf,
   formatDateRange,
   formatDateRangeAsOf,
+  formatShortDate,
   formatTime,
-  instantAt,
-  plainDateIn,
-  plainTimeIn,
-} from "./src/time/zoned.ts";
+  TimeFormat,
+  Weekday,
+} from "./src/time/date-time-format.ts";
+export type { DateDisplay, DateTimeDisplay, TimeDisplay } from "./src/time/date-time-format.ts";
 export {
   CHART_RANGES,
   ChartRange,
@@ -70,6 +73,8 @@ export type { ScaleBounds, ScaleUnit, ValueUnit } from "./src/units/scale.ts";
 export { displayUnit, formatQuantity, roundToStep, unitSymbol } from "./src/units/format.ts";
 export { quantityDisplay } from "./src/units/display.ts";
 export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
+export { userText } from "./src/user-text/user-text.ts";
+export type { UserTextOptions } from "./src/user-text/user-text.ts";
 // Pure schemas of the metric projection, so a consumer's code that also runs in seeds and
 // stories can parse nested reads without the server entrypoint.
 export { metricOutput } from "./src/metric/list-metrics.ts";
