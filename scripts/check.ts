@@ -3,9 +3,11 @@
 // `pnpm check exit <code>`, pass or fail, so a log can be read for one fixed line.
 // A prose-only change runs the light gates (scripts/check-scope.ts); `--full` runs every gate.
 // A run on files the last pass already covered stops at once (scripts/check-pass.ts); `--fresh`
-// runs the gates anyway.
+// runs the gates anyway. An install that does not match pnpm-lock.yaml stops it before any gate
+// (scripts/check-install.ts).
 // Usage: node scripts/check.ts [--full] [--fresh]
 import { spawnSync } from "node:child_process";
+import { readInstallDrift } from "./check-install.ts";
 import { covers, readPass, workingTree, writePass } from "./check-pass.ts";
 import { ALL_GATES, changedFiles, gatesFor } from "./check-scope.ts";
 
@@ -14,6 +16,11 @@ function seconds(since: number): string {
 }
 
 function main(): number {
+  const drift = readInstallDrift();
+  if (drift) {
+    process.stderr.write(`\n✖ pnpm check: ${drift}\n`);
+    return 1;
+  }
   const changed = process.argv.includes("--full") ? undefined : changedFiles();
   const gates = changed === undefined ? ALL_GATES : gatesFor(changed);
   if (gates !== ALL_GATES) {

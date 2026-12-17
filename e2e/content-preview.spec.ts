@@ -1,8 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { openFromUserMenu } from "./account.ts";
 import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion } from "./content-studio.ts";
+import { restoreAccountAfterEach, restoreContentAfterEach } from "./restore.ts";
+
+restoreContentAfterEach();
+restoreAccountAfterEach(PersonaKey.Admin);
 
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -38,18 +43,14 @@ async function newDraft(page: Page, owner: string, description: string) {
   return (await row.getByRole("rowheader").textContent())?.replace("v", "") ?? "";
 }
 
-/** In draft `number`'s content entries, customizes `key` from `from` to `to` (null resets it). */
-async function customize(page: Page, number: string, key: string, from: string, to: string | null) {
+/** In draft `number`'s content entries, customizes `key` from `from` to `to`. */
+async function customize(page: Page, number: string, key: string, from: string, to: string) {
   await openVersion(page, number);
   await page.getByRole("searchbox", { name: "Search by wording or key" }).fill(key);
   await page.getByRole("button", { name: from, exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Edit content" });
-  if (to === null) {
-    await editor.getByRole("button", { name: "Reset to default" }).click();
-  } else {
-    await editor.getByRole("textbox", { name: `Wording in version ${number}` }).fill(to);
-    await editor.getByRole("button", { name: "Save" }).click();
-  }
+  await editor.getByRole("textbox", { name: `Wording in version ${number}` }).fill(to);
+  await editor.getByRole("button", { name: "Save" }).click();
   await expect(editor).toHaveCount(0);
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").nth(1).click();
 }
@@ -107,14 +108,6 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await previewBanner(page).getByRole("button", { name: "Exit preview" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Home" })).toBeVisible();
-  await openVersions(page, "Core");
-  await page.getByRole("button", { name: `Actions for version ${core}` }).click();
-  await page.getByRole("menuitem", { name: "Discard draft" }).click();
-  await page
-    .getByRole("alertdialog", { name: `Discard version ${core}?` })
-    .getByRole("button", { name: "Discard draft" })
-    .click();
-  await expect(versionRow(page, "Preview start")).toHaveCount(0);
 
   // Publishing from the banner ends the preview, and the wording is live.
   await openVersions(page, "Goals");
@@ -125,20 +118,4 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await sheet.getByRole("button", { name: "Publish" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Aims" })).toBeVisible();
-  // The publish toast covers the Administration menu's first item; close it as a user would.
-  const toasts = page.getByRole("region", { name: /Notifications/ });
-  await toasts.getByRole("button", { name: "Dismiss" }).click();
-  await expect(toasts.getByRole("listitem")).toHaveCount(0);
-
-  // Publishing a reset leaves Goals' wording as it was for the specs that follow.
-  await openVersions(page, "Aims");
-  const reset = await newDraft(page, "Aims", "Default naming");
-  await customize(page, reset, "modules.goals.name", "Aims", null);
-  await page.getByRole("button", { name: `Actions for version ${reset}` }).click();
-  await page.getByRole("menuitem", { name: "Publish" }).click();
-  await page
-    .getByRole("dialog", { name: `Publish version ${reset} for Aims` })
-    .getByRole("button", { name: "Publish" })
-    .click();
-  await expect(rail(page).getByRole("link", { name: "Goals" })).toBeVisible();
 });

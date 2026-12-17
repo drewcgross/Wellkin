@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import {
@@ -8,8 +9,11 @@ import {
   recordFromDetail,
   latestDate,
 } from "./biometrics.ts";
+import { restoreAccountAfterEach } from "./restore.ts";
 
 test.describe("unit system change", () => {
+  restoreAccountAfterEach(PersonaKey.Sparse);
+
   test("switching to imperial re-renders the latest value and the chart summary", async ({
     page,
   }) => {

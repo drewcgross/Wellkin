@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
+import { restoreContentAfterEach } from "./restore.ts";
+
+restoreContentAfterEach();
 
 async function openContentStudioAsAdministrator(page: Page) {
   await page.goto("/");

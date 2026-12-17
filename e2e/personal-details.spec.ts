@@ -1,6 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { initialsOf, openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
+import { restoreAccountAfterEach } from "./restore.ts";
 
 const BORN = "2000-07-01";
 
@@ -19,6 +21,8 @@ const saved = (page: Page) =>
   page.getByRole("region", { name: /Notifications/ }).getByText("Personal details saved");
 
 test.describe("Personal details", () => {
+  restoreAccountAfterEach(PersonaKey.New);
+
   test("a user edits and clears their details, and the greeting follows", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
