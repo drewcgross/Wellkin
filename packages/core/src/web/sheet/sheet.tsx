@@ -1,9 +1,10 @@
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useId } from "react";
 import { Button } from "../button/button.tsx";
 import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import { useText } from "../text/text.tsx";
+import { useModal } from "../dialog/use-modal.ts";
 
 export interface SheetProps {
   /** The sheet's heading and accessible name, already rendered (it may hold user text). */
@@ -25,35 +26,13 @@ const CLOSE: DescriptorOf<typeof coreCatalogue> = { key: "core.actions.close" };
 export function Sheet({ title, description, onClose, children }: SheetProps) {
   const text = useText();
   const id = useId();
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    const opener = document.activeElement;
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-      // The dialog is already out of the document here, so the browser can't restore focus.
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-  }, []);
+  const modal = useModal(onClose);
 
   return (
     <dialog
-      ref={ref}
+      {...modal}
       aria-labelledby={`${id}-title`}
       aria-describedby={description ? `${id}-description` : undefined}
-      // Esc is handled here as well as by the browser's cancel (a phone's Back), so it works the
-      // same whatever sends it. Either way the owner decides: it stops rendering the sheet.
-      onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        onClose();
-      }}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
       className={[
         "bg-surface text-text fixed inset-0 m-0 flex h-dvh max-h-dvh w-full max-w-full flex-col p-0",
         "backdrop:bg-text/50 sm:left-auto sm:max-w-xl sm:shadow-lg xl:max-w-2xl",

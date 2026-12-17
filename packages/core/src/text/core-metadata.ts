@@ -63,7 +63,6 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
         offset: { description: "The zone's offset from UTC, already formatted", sample: "UTC+13" },
       },
     },
-    "core.preferences.useDeviceTimeZone": { parameters: { zone } },
     "core.preferences.timeFormat.12h": timeFormat("7:15 PM"),
     "core.preferences.timeFormat.24h": timeFormat("19:15"),
     "core.preferences.weekday.monday": weekday,

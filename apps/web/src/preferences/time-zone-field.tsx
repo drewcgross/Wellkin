@@ -49,11 +49,7 @@ export function TimeZoneField({ value, onChange, deviceTimeZone, now }: TimeZone
             onClick={() => onChange(deviceTimeZone)}
             className="text-primary min-h-11 font-semibold underline"
           >
-            {/* oxlint-disable-next-line wellkin/fixed-control-label -- known debt, GitHub issue 124 */}
-            {say({
-              key: "core.preferences.useDeviceTimeZone",
-              values: { zone: zoneName(deviceTimeZone) },
-            })}
+            {say({ key: "core.preferences.useDeviceTimeZone" })}
           </button>
         )}
       </div>

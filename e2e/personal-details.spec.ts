@@ -5,14 +5,14 @@ import { expectNoAxeViolations } from "./axe.ts";
 const BORN = "2000-07-01";
 
 /**
- * The age of someone born on `BORN`, on today as the app's real clock has it in the user's
- * timezone: the latest date of birth its field allows.
+ * The age shown for someone born on `BORN` ("26 years"), on today as the app's real clock has it
+ * in the user's timezone: the latest date of birth its field allows.
  */
 async function ageToday(page: Page): Promise<string> {
   const today = await page.getByLabel("Date of birth (optional)").getAttribute("max");
   if (today === null) throw new Error("The date of birth field has no latest date");
   const years = Number(today.slice(0, 4)) - 2000;
-  return String(today.slice(5) < BORN.slice(5) ? years - 1 : years);
+  return `${today.slice(5) < BORN.slice(5) ? years - 1 : years} years`;
 }
 
 const saved = (page: Page) =>
@@ -27,9 +27,10 @@ test.describe("Personal details", () => {
     await expect(page).toHaveURL("/account/personal");
     const age = page.getByRole("status", { name: "Age" });
     await expect(page.getByRole("heading", { level: 2, name: "Personal details" })).toBeVisible();
-    await expect(page.getByLabel("Username")).toHaveValue("nova.new");
-    await expect(page.getByLabel("Username")).toHaveAttribute("readonly");
-    await expect(page.getByLabel("Email address")).toHaveValue("nova.new@example.com");
+    // The account is shown as text, not fields.
+    const account = page.getByRole("region", { name: "Account details" });
+    await expect(account.getByRole("definition")).toHaveText(["nova.new", "nova.new@example.com"]);
+    await expect(page.getByRole("textbox", { name: "Username" })).toHaveCount(0);
     await expect(page.getByLabel("First name")).toHaveValue("Nova");
     await expect(page.getByLabel("Last name")).toHaveValue("New");
     await expect(age).toHaveText("Add a date of birth to see it");
@@ -47,11 +48,9 @@ test.describe("Personal details", () => {
     await expectNoAxeViolations(page);
 
     // The banner and the user menu follow the new name; the preferred name never shows there.
-    const account = page.getByRole("banner").getByRole("button", { name: "My account" });
-    await expect
-      .poll(() => initialsOf(account.getByRole("img", { name: "Your avatar" })))
-      .toBe("NO");
-    await account.click();
+    const menu = page.getByRole("banner").getByRole("button", { name: "My account" });
+    await expect.poll(() => initialsOf(menu.getByRole("img", { name: "Your avatar" }))).toBe("NO");
+    await menu.click();
     const header = page.getByRole("menu", { name: "My account" }).locator(":scope > :first-child");
     await expect(header).toHaveText("Nova Orion");
     await page.keyboard.press("Escape");
@@ -92,15 +91,28 @@ test.describe("Personal details", () => {
     await expect(dateOfBirth).not.toHaveAttribute("aria-invalid");
   });
 
-  test("on a phone the details stack in one column", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+  test("the names sit two by two on a desktop, stacked in one column on a phone", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/account/personal");
-    const first = page.getByLabel("First name");
-    const last = page.getByLabel("Last name");
-    await expect(first).toHaveValue("Nova");
-    const firstBox = await first.boundingBox();
-    const lastBox = await last.boundingBox();
-    expect(firstBox && lastBox && firstBox.y + firstBox.height <= lastBox.y).toBe(true);
+    const boxes = async () =>
+      Promise.all(
+        ["First name", "Last name", "Preferred name", "Pronouns (optional)"].map(async (name) => {
+          const box = await page.getByRole("textbox", { name }).boundingBox();
+          if (!box) throw new Error(`No ${name} field`);
+          return box;
+        }),
+      );
+    await expect(page.getByLabel("First name")).toHaveValue("Nova");
+    const [first, last, preferred, pronouns] = await boxes();
+    expect([last?.y, preferred?.x, pronouns?.y]).toEqual([first?.y, first?.x, preferred?.y]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const stacked = await boxes();
+    for (const [above, below] of stacked.slice(0, -1).map((box, i) => [box, stacked[i + 1]])) {
+      expect(above && below && above.y + above.height <= below.y).toBe(true);
+    }
     await expectNoAxeViolations(page);
   });
 });

@@ -3,7 +3,8 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import preview from "../../../../.storybook/preview.tsx";
@@ -46,7 +47,21 @@ const NO_DETAILS = {
 };
 type Details = typeof ADA | typeof NO_DETAILS;
 
+/** The page, and where it is: the avatar dialog is open while the URL says so. */
+function PageAt() {
+  const location = useLocation();
+  return (
+    <>
+      <PersonalDetailsPage />
+      <output data-testid="location">{location.pathname + location.search}</output>
+    </>
+  );
+}
+
 function Page() {
+  const router = createMemoryRouter([{ path: "/account/personal", Component: PageAt }], {
+    initialEntries: ["/account/personal"],
+  });
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -54,7 +69,7 @@ function Page() {
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
           <ClockProvider clock={storyClock}>
-            <PersonalDetailsPage />
+            <RouterProvider router={router} />
             <Toaster />
           </ClockProvider>
         </TextProvider>
@@ -106,28 +121,72 @@ const meta = preview.meta({
 const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
 const field = (canvas: ReturnType<typeof within>, name: string) =>
   canvas.findByRole("textbox", { name });
+/** `b` comes after `a` on the page. */
+const following = (a: Node, b: Node) =>
+  Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 const dateOfBirth = (canvas: ReturnType<typeof within>) =>
   canvas.getByLabelText("Date of birth (optional)");
 
-// The account is shown read-only; the details open as saved, with the age from the date of birth.
+// The user's avatar and name lead; the details open as saved, with the age from the date of
+// birth; the account comes last, as text that can't be changed rather than fields.
 export const Filled = meta.story({
   beforeEach: ({ msw }) => {
     api = fakeApi(ADA);
     msw.use(...api.handlers);
   },
   play: async ({ canvas }) => {
-    await expect(await field(canvas, "Username")).toHaveValue("ada.l");
-    await expect(canvas.getByRole("textbox", { name: "Username" })).toHaveAttribute("readonly");
-    await expect(canvas.getByRole("textbox", { name: "Email address" })).toHaveAttribute(
-      "readonly",
-    );
-    await expect(await field(canvas, "First name")).toHaveValue("Ada");
+    const avatar = await canvas.findByRole("img", { name: "Your avatar" });
+    const name = canvas.getByText("Ada Lovelace");
+    const first = canvas.getByRole("textbox", { name: "First name" });
+    const account = canvas.getByRole("region", { name: "Account details" });
+    await expect(following(avatar, name) && following(name, first)).toBe(true);
+    await expect(following(first, account)).toBe(true);
+
+    await expect(canvas.queryByRole("textbox", { name: "Username" })).toBeNull();
+    await expect(canvas.queryByRole("textbox", { name: "Email address" })).toBeNull();
+    const [username, email] = within(account).getAllByRole("definition");
+    await expect(
+      within(account)
+        .getAllByRole("term")
+        .map((term) => term.textContent),
+    ).toEqual(["Username", "Email address"]);
+    await expect(username).toHaveTextContent("ada.l");
+    await expect(email).toHaveTextContent("ada@example.com");
+    await expect(within(account).getAllByRole("img", { name: "Can't be changed" })).toHaveLength(2);
+
+    await expect(first).toHaveValue("Ada");
     await expect(canvas.getByRole("textbox", { name: "Preferred name" })).toHaveValue("");
     await expect(canvas.getByRole("textbox", { name: "Pronouns (optional)" })).toHaveValue(
       "she/her",
     );
-    await expect(canvas.getByRole("status", { name: "Age" })).toHaveTextContent("40");
+    await expect(
+      canvas.getByRole("textbox", { name: "Preferred name" }),
+    ).toHaveAccessibleDescription("What you'd like Wellkin to call you.");
+    await expect(canvas.getByRole("status", { name: "Age" })).toHaveTextContent("40 years");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+  },
+});
+
+// Change avatar opens the avatar dialog, in the URL so a link can open it; Cancel closes it.
+export const ChangeAvatar = meta.story({
+  beforeEach: ({ msw }) => {
+    api = fakeApi(ADA);
+    msw.use(...api.handlers);
+  },
+  play: async ({ canvas }) => {
+    const change = await canvas.findByRole("button", { name: "Change avatar" });
+    const location = canvas.getByTestId("location");
+    await userEvent.click(change);
+    const dialog = await screen.findByRole("dialog", { name: "Change avatar" });
+    await expect(location).toHaveTextContent("/account/personal?avatar=");
+    await expect(
+      await within(dialog).findByRole("radio", { name: "Use my initials" }),
+    ).toBeChecked();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(location).toHaveTextContent(/^\/account\/personal$/);
+    await expect(change).toHaveFocus();
   },
 });
 
@@ -142,8 +201,11 @@ export const Empty = meta.story({
     const age = canvas.getByRole("status", { name: "Age" });
     await expect(age).toHaveTextContent("Add a date of birth to see it");
 
+    await userEvent.type(dateOfBirth(canvas), "2025-03-01");
+    await expect(age).toHaveTextContent("1 year");
+    await userEvent.clear(dateOfBirth(canvas));
     await userEvent.type(dateOfBirth(canvas), "2000-03-01");
-    await expect(age).toHaveTextContent("26");
+    await expect(age).toHaveTextContent("26 years");
   },
 });
 

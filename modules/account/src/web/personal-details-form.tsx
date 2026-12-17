@@ -11,7 +11,7 @@ import {
   useClock,
   useText,
 } from "@wellkin/core/web";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { ageOn } from "../date-of-birth.ts";
 import {
   invalidateAccount,
@@ -33,13 +33,15 @@ export interface PersonalDetailsFormProps {
   saved: PersonalDetails;
   /** The user's timezone, which says which day today is. */
   timeZone: string;
+  /** Opens the form's card, above the fields: who the details belong to. */
+  header?: ReactNode;
 }
 
 /**
  * The user's names, pronouns and date of birth, saved together against the version shown, so a
  * stale save never overwrites newer details. The age follows the date of birth as it's typed.
  */
-export function PersonalDetailsForm({ saved, timeZone }: PersonalDetailsFormProps) {
+export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetailsFormProps) {
   const text = useText();
   const say = (descriptor: AccountText) => text(descriptor);
   const client = useClient();
@@ -102,12 +104,13 @@ export function PersonalDetailsForm({ saved, timeZone }: PersonalDetailsFormProp
         save.mutate(checked.change);
       }}
     >
+      {header}
       <fieldset disabled={save.isPending} className="divide-border min-w-0 divide-y">
         <section aria-labelledby={`${id}-name`} className="flex flex-col gap-4 p-6">
           <h3 id={`${id}-name`} className="text-xl">
             {say({ key: "system.account.name.title" })}
           </h3>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid items-start gap-4 md:grid-cols-2">
             <FormField
               label={{ key: "system.account.name.first" } satisfies AccountText}
               autoComplete="given-name"
@@ -118,24 +121,24 @@ export function PersonalDetailsForm({ saved, timeZone }: PersonalDetailsFormProp
               autoComplete="family-name"
               {...edit("lastName")}
             />
+            <FormField
+              label={{ key: "system.account.name.preferred" } satisfies AccountText}
+              hint={{ key: "system.account.name.preferredHint" } satisfies AccountText}
+              autoComplete="nickname"
+              {...edit("preferredName")}
+            />
+            <FormField
+              label={{ key: "system.account.pronouns" } satisfies AccountText}
+              autoComplete="off"
+              {...edit("pronouns")}
+            />
           </div>
-          <FormField
-            label={{ key: "system.account.name.preferred" } satisfies AccountText}
-            hint={{ key: "system.account.name.preferredHint" } satisfies AccountText}
-            autoComplete="nickname"
-            {...edit("preferredName")}
-          />
-          <FormField
-            label={{ key: "system.account.pronouns" } satisfies AccountText}
-            autoComplete="off"
-            {...edit("pronouns")}
-          />
         </section>
         <section aria-labelledby={`${id}-age`} className="flex flex-col gap-4 p-6">
           <h3 id={`${id}-age`} className="text-xl">
             {say({ key: "system.account.age.title" })}
           </h3>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid items-start gap-4 md:grid-cols-2">
             <FormField
               type="date"
               label={{ key: "system.account.dateOfBirth" } satisfies AccountText}
@@ -144,13 +147,23 @@ export function PersonalDetailsForm({ saved, timeZone }: PersonalDetailsFormProp
               {...edit("dateOfBirth")}
             />
             <div className="flex flex-col gap-1">
-              <p id={`${id}-age-label`} className="text-text-muted">
+              <p id={`${id}-age-label`} className="font-semibold">
                 {say({ key: "system.account.age" })}
               </p>
-              <output aria-labelledby={`${id}-age-label`} className="flex min-h-11 items-center">
+              <output
+                aria-labelledby={`${id}-age-label`}
+                className={
+                  dateOfBirth === null
+                    ? "text-text-muted flex min-h-11 items-center"
+                    : "text-text-strong flex min-h-11 items-center text-xl font-semibold"
+                }
+              >
                 {dateOfBirth === null
                   ? say({ key: "system.account.age.none" })
-                  : String(ageOn(dateOfBirth, today))}
+                  : say({
+                      key: "system.account.age.years",
+                      values: { years: ageOn(dateOfBirth, today) },
+                    })}
               </output>
             </div>
           </div>
