@@ -4,6 +4,8 @@ Wellkin is an extensible personal wellness platform: a core framework to which w
 
 ## Language
 
+An _Avoid_ list stops a word being used for the term it sits under, not everywhere. Another concept may use the word once its own entry here defines it. Session, routine, template, log and entry (other than content entry) are reserved for modules such as Workouts and Nutrition: leave them unused until those modules define them.
+
 **Wellness module**:
 A self-contained wellness capability (e.g. the Biometrics module, the Workouts module) that plugs into the core framework.
 _Avoid_: Domain, plugin, feature, pillar
@@ -33,8 +35,12 @@ The image that represents a user in Wellkin: their initials, or a picture they u
 _Avoid_: Profile picture, icon, photo
 
 **Preferences**:
-A user's choices for how all of Wellkin presents things to them: unit system, time zone, date format, time format and first day of week. Preferences never change what is recorded. A choice that only one module uses is that module's own setting, not a preference.
+A user's choices for how all of Wellkin presents things to them: unit system, time zone, date format, time format and first day of week. Preferences never change what is recorded. A choice that only one module uses is a module setting, not a preference.
 _Avoid_: Settings, user settings, options, configuration
+
+**Module setting**:
+A user's choice that only one module uses, owned by that module. It is never a preference.
+_Avoid_: Preference (for a choice only one module uses), option
 
 **Measurement**:
 A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measurements; a user can also create their own custom measurements, which belong only to them. A measurement is the kind, never one recorded value: that is a reading.
@@ -78,7 +84,7 @@ _Avoid_: Collection, watchlist
 
 **Goal**:
 An aim a user sets for something Wellkin tracks: a target value to reach, optionally by a deadline.
-_Avoid_: Target, objective, plan
+_Avoid_: Target, objective, plan (a plan is a separate concept; a goal can be to follow one)
 
 **Unit system**:
 A user's preference for how measurements are shown and entered: metric or imperial. It never changes what is recorded.
