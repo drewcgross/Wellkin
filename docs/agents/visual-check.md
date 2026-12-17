@@ -1,6 +1,8 @@
 # Visual check
 
-A UI change with a design (a mockup under `docs/reference/`) is done when screenshots of the change match the mockup at desktop and phone widths. The mockup is the authority on layout: order, emphasis, colour, spacing and component shape. When a ticket's wording and the mockup disagree on layout, build the mockup and note the difference in your report. Wording follows `COPY_VOICE.md` and the ticket.
+A UI change with a design (a mockup under `docs/reference/`) is done when screenshots of the change match the mockup at desktop and phone widths. The mockup governs how its screen looks: order, emphasis, colour, spacing and component shape. When a ticket's wording and the mockup disagree on layout, build the mockup and note the difference in your report. Wording follows `COPY_VOICE.md` and the ticket.
+
+Composition follows `UI_COMPOSITION.md`. A mockup whose composition conflicts with that guide is raised, never resolved silently: follow section 10 of `UI_COMPOSITION.md`.
 
 ## Mockups
 
