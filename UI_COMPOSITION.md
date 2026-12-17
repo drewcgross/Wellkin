@@ -46,7 +46,7 @@ Where principles compete, use judgment and state the trade-off in the PR.
 
 ## 3. App frame and navigation
 
-Every page renders inside the app frame, which looks and behaves the same on every page.
+The **app frame** is what surrounds every page: global navigation and user access. It looks and behaves the same on every page.
 
 - **Global navigation** lists Home, then each wellness module, labelled by what the user comes to do there, never by how Wellkin is built. The current destination is marked by more than colour.
 - **User access**: the user menu, behind the user's avatar, reaches My account and Preferences from every page. **Administration**: administrators also get the administration menu beside it; administration tools live there, never in global navigation.
