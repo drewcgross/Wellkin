@@ -8,6 +8,9 @@ const validationMessage = { presentation: Presentation.ValidationMessage } as co
 export const accountMetadata: ContentMetadata<keyof AccountMessages> = {
   entries: {
     "system.account.personalDetails.saved": notification,
+    "system.account.age.years": {
+      parameters: { years: { description: "The user's age in whole years", sample: 23 } },
+    },
     "system.account.error.nameTooLong": validationMessage,
     "system.account.error.pronounsTooLong": validationMessage,
     "system.account.error.hiddenCharacters": validationMessage,

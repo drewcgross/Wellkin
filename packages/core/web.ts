@@ -18,6 +18,8 @@ export type { ButtonLinkProps } from "./src/web/button/button-link.tsx";
 export { ClockProvider, useClock } from "./src/web/clock/clock.tsx";
 export { ConfirmDialog } from "./src/web/confirm-dialog/confirm-dialog.tsx";
 export type { ConfirmDialogProps } from "./src/web/confirm-dialog/confirm-dialog.tsx";
+export { Dialog } from "./src/web/dialog/dialog.tsx";
+export type { DialogProps } from "./src/web/dialog/dialog.tsx";
 export {
   fieldErrorsFromFailure,
   fieldErrorsFromIssues,
