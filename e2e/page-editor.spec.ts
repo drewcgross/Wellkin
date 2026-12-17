@@ -1,7 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
-import { openVersion, versionRow } from "./content-studio.ts";
+import { openVersion } from "./content-studio.ts";
+import { restoreContentAfterEach } from "./restore.ts";
+
+restoreContentAfterEach();
 
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -97,16 +100,6 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
     .getByRole("searchbox", { name: "Search by wording or key" })
     .fill("modules.biometrics.tabs.history");
   await expect(page.getByRole("button", { name: "Past readings", exact: true })).toBeVisible();
-
-  // Discarding the draft leaves Biometrics' versions as the specs that follow expect.
-  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").nth(1).click();
-  await page.getByRole("button", { name: `Actions for version ${number}` }).click();
-  await page.getByRole("menuitem", { name: "Discard draft" }).click();
-  await page
-    .getByRole("alertdialog", { name: `Discard version ${number}?` })
-    .getByRole("button", { name: "Discard draft" })
-    .click();
-  await expect(versionRow(page, number)).toHaveCount(0);
 });
 
 test("an administrator picks text from the page without acting, and switches to another owner", async ({
@@ -161,21 +154,6 @@ test("an administrator publishes the draft they edited in place, and a user sees
   test.slow();
   await page.goto("/");
   await switchTo(page, "Alex Admin");
-
-  // Core's live version, made live again at the end for the specs that follow.
-  await administration(page, "Content Studio");
-  await page
-    .getByRole("list", { name: "Content owners" })
-    .getByRole("link", { name: "Core", exact: true })
-    .click();
-  const liveRow = page
-    .getByRole("table", { name: "Versions" })
-    .getByRole("row")
-    .filter({ hasText: /Live$/ });
-  const live = (await liveRow.getByRole("rowheader").textContent())?.replace("v", "") ?? "";
-
-  await rail(page).getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex" })).toBeVisible();
   await administration(page, "Edit this page");
   const dock = dockOf(page);
   await expect(dock.getByText("Owner: Core")).toBeVisible();
@@ -211,23 +189,4 @@ test("an administrator publishes the draft they edited in place, and a user sees
   await expect(
     page.getByRole("heading", { level: 1, name: "Good to see you, Nova" }),
   ).toBeVisible();
-
-  // Making the earlier version live again leaves the greeting as it was.
-  await page.getByRole("button", { name: /^DEV · / }).click();
-  await page
-    .getByRole("tabpanel", { name: "Users" })
-    .getByRole("button", { name: /Alex Admin/ })
-    .click();
-  await administration(page, "Content Studio");
-  await page
-    .getByRole("list", { name: "Content owners" })
-    .getByRole("link", { name: "Core", exact: true })
-    .click();
-  await page.getByRole("button", { name: `Actions for version ${live}` }).click();
-  await page.getByRole("menuitem", { name: "Make live" }).click();
-  await page
-    .getByRole("dialog", { name: `Make version ${live} live for Core` })
-    .getByRole("button", { name: "Make live" })
-    .click();
-  await expect(page.getByText(`Version ${live} is live for Core`)).toBeVisible();
 });

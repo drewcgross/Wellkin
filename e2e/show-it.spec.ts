@@ -1,8 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
-import { versionRow } from "./content-studio.ts";
 import { dated, readingRows, recordFromDetail } from "./biometrics.ts";
+import { restoreContentAfterEach } from "./restore.ts";
+
+restoreContentAfterEach();
 
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -43,9 +45,7 @@ test("Show it shows the remove-reading dialog, and confirming it removes nothing
     .getByRole("dialog", { name: "New draft for Biometrics" })
     .getByRole("button", { name: "Create draft" })
     .click();
-  const editing = dock.getByText(/^Editing version \d+$/);
-  await expect(editing).toBeVisible();
-  const number = (await editing.textContent())?.replace("Editing version ", "") ?? "";
+  await expect(dock.getByText(/^Editing version \d+$/)).toBeVisible();
 
   const alsoShow = dock.getByRole("group", { name: "Dialogs" });
   await alsoShow.getByText("Dialogs", { exact: true }).click();
@@ -68,18 +68,4 @@ test("Show it shows the remove-reading dialog, and confirming it removes nothing
   expect(capabilities.filter((url) => url.includes("deleteReading"))).toEqual([]);
   await page.reload();
   await expect(readingRows(readings).filter({ hasText: "93.3 cm" })).toHaveCount(1);
-
-  // Discarding the draft leaves Biometrics' versions as the specs that follow expect.
-  await administration(page, "Content Studio");
-  await page
-    .getByRole("list", { name: "Content owners" })
-    .getByRole("link", { name: "Biometrics", exact: true })
-    .click();
-  await page.getByRole("button", { name: `Actions for version ${number}` }).click();
-  await page.getByRole("menuitem", { name: "Discard draft" }).click();
-  await page
-    .getByRole("alertdialog", { name: `Discard version ${number}?` })
-    .getByRole("button", { name: "Discard draft" })
-    .click();
-  await expect(versionRow(page, number)).toHaveCount(0);
 });

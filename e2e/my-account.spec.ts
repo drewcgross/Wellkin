@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { initialsOf, openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
+import { restoreAccountAfterEach } from "./restore.ts";
 
 test.describe("My account", () => {
+  restoreAccountAfterEach(PersonaKey.New);
+
   test("the banner and the user menu show the user's initials; the menu, their full name", async ({
     page,
   }) => {
@@ -52,12 +56,6 @@ test.describe("My account", () => {
     await page.reload();
     await expect(unitSystem.getByRole("radio", { name: /Imperial/ })).toBeChecked();
     await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
-
-    // Back to metric, as the other journeys expect of this persona.
-    await unitSystem.getByRole("radio", { name: /Metric/ }).check();
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
-    await expect(page.getByRole("status").filter({ hasText: "Unsaved changes" })).toHaveCount(0);
   });
 
   test("/account opens the first tab and /settings opens Preferences", async ({ page }) => {

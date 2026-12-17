@@ -1,6 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion } from "./content-studio.ts";
+import { restoreContentAfterEach } from "./restore.ts";
+
+restoreContentAfterEach();
 
 async function switchTo(page: Page, persona: RegExp) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -92,8 +95,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Nova" })).toBeVisible();
 
-  // A new draft starts from the live wording. Publishing it reset leaves the greeting as it was
-  // for the specs that follow.
+  // A new draft starts from the live wording; publishing it reset brings back the default.
   await switchTo(page, /Alex Admin/);
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Alex" })).toBeVisible();
   await openCoreVersions(page);
@@ -125,11 +127,4 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await switchTo(page, /Nova New/);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Nova" })).toBeVisible();
-
-  // Making the reset version live again leaves the greeting as it was for the specs that follow.
-  await switchTo(page, /Alex Admin/);
-  await makeLive(page, next, "Hello, {name}");
-  await switchTo(page, /Nova New/);
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
 });

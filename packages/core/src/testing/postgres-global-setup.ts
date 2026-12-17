@@ -27,8 +27,19 @@ let container: StartedPostgreSqlContainer | undefined;
 
 /** One Postgres per run; migrations run once into the template every test file clones. */
 export async function setup(project: TestProject): Promise<void> {
+  // A throwaway database needs no crash safety. Waiting on disk syncs made integration tests
+  // take 2.5–5.2 s under parallel runs (0.5–1.4 s without), past vitest's 5 s timeout.
   container = await new PostgreSqlContainer(await composePostgresImage())
     .withDatabase(TEMPLATE_DATABASE)
+    .withCommand([
+      "postgres",
+      "-c",
+      "fsync=off",
+      "-c",
+      "synchronous_commit=off",
+      "-c",
+      "full_page_writes=off",
+    ])
     .start();
 
   const template = connectDatabase(container.getConnectionUri());
