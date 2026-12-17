@@ -4,6 +4,7 @@ import {
   errorToastText,
   PageLoad,
   SaveBar,
+  SettingsBlock,
   SettingsCard,
   SettingsPage,
   SettingsSection,
@@ -13,7 +14,7 @@ import {
   useText,
 } from "@wellkin/core/web";
 import type { Capabilities } from "@wellkin/client";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { client, FailedResult, valueOf } from "../api.ts";
 import { prefsQuery } from "../prefs-query.ts";
 import { DateTimeFields } from "./date-time-fields.tsx";
@@ -84,7 +85,6 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
     },
   });
   const saving = save.isPending;
-  const unitSystemId = useId();
 
   return (
     <form
@@ -96,17 +96,13 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
     >
       <SettingsCard>
         <fieldset disabled={saving}>
-          {/* One choice: its heading names it, rather than a label repeating the heading. */}
-          <SettingsSection
-            heading={{ key: "core.preferences.unitSystem" } satisfies CoreText}
-            headingId={unitSystemId}
-          >
+          {/* One choice, named by its own legend: a heading over it would only repeat it. */}
+          <SettingsBlock>
             <UnitSystemField
-              labelledBy={unitSystemId}
               value={shown.unitSystem}
               onChange={(unitSystem) => setDraft({ ...shown, unitSystem })}
             />
-          </SettingsSection>
+          </SettingsBlock>
           <SettingsSection heading={{ key: "core.preferences.dateAndTime" } satisfies CoreText}>
             <TimeZoneField
               value={shown.timeZone}

@@ -74,7 +74,6 @@ export const Default = meta.story({
     // The heading shows at once, before the saved preferences load.
     await expect(canvas.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
     const units = await canvas.findByRole("group", { name: "Unit system" });
-    await expect(canvas.getByRole("region", { name: "Unit system" })).toContainElement(units);
     await expect(canvas.getByRole("region", { name: "Date and time" })).toContainElement(
       canvas.getByRole("combobox", { name: "Time zone" }),
     );
@@ -175,6 +174,7 @@ export const LeavingAsks = meta.story({
       "Your changes to Preferences aren't saved. Discarding them keeps what was saved before.",
     );
     await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
 
     await userEvent.click(leave);

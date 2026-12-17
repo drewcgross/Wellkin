@@ -1,6 +1,6 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { cn } from "../cn.ts";
-import type { ControlWidth } from "../settings/field-layout.tsx";
+import type { ControlWidth } from "./control-width.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { useText } from "../text/text.tsx";
 
@@ -21,7 +21,7 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
   /** Shown inline and linked to the input; see `fieldErrorsFromFailure`. */
   error?: TextDescriptor | undefined;
   /** Sizes the input to what it holds; without one it fills its column. */
-  width?: (typeof ControlWidth)[keyof typeof ControlWidth] | undefined;
+  width?: ControlWidth | undefined;
 };
 
 /**

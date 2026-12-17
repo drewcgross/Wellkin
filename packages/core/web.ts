@@ -50,18 +50,14 @@ export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx
 export { SaveBar } from "./src/web/save-bar/save-bar.tsx";
 export type { SaveBarProps } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
-export {
-  ControlWidth,
-  Field,
-  FieldGrid,
-  FieldRow,
-} from "./src/web/settings/field-layout.tsx";
+export { ControlWidth } from "./src/web/form-field/control-width.ts";
+export { Field, FieldGrid, FieldRow } from "./src/web/settings/field-layout.tsx";
 export type { FieldControl, FieldProps } from "./src/web/settings/field-layout.tsx";
 export { SettingsLayout } from "./src/web/settings/settings-layout.tsx";
 export type { SettingsLayoutProps, SettingsPageLink } from "./src/web/settings/settings-layout.tsx";
 export {
   SettingsCard,
-  SettingsCardHeader,
+  SettingsBlock,
   SettingsPage,
   SettingsSection,
 } from "./src/web/settings/settings-page.tsx";

@@ -3,13 +3,9 @@ import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { FormField } from "../form-field/form-field.tsx";
 import { Select } from "../select/select.tsx";
-import { ControlWidth, Field, FieldGrid, FieldRow } from "./field-layout.tsx";
-import {
-  SettingsCard,
-  SettingsCardHeader,
-  SettingsPage,
-  SettingsSection,
-} from "./settings-page.tsx";
+import { ControlWidth } from "../form-field/control-width.ts";
+import { Field, FieldGrid, FieldRow } from "./field-layout.tsx";
+import { SettingsCard, SettingsBlock, SettingsPage, SettingsSection } from "./settings-page.tsx";
 
 const DAYS = ["Monday", "Sunday"];
 
@@ -18,9 +14,9 @@ function Page() {
   return (
     <SettingsPage heading={demo({ key: "demo.personalDetails" })}>
       <SettingsCard>
-        <SettingsCardHeader>
+        <SettingsBlock>
           <p className="text-text-strong text-xl font-bold">Ada Lovelace</p>
-        </SettingsCardHeader>
+        </SettingsBlock>
         <SettingsSection heading={demo({ key: "demo.settings.name" })}>
           <FieldGrid>
             <FormField label={demo({ key: "demo.settings.firstName" })} defaultValue="Ada" />

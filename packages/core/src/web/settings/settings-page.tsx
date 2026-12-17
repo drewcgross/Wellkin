@@ -35,27 +35,25 @@ export function SettingsCard({ children }: { children: ReactNode }) {
   );
 }
 
-/** The top of a card, before its sections: what the card is about, such as the user's avatar. */
-export function SettingsCardHeader({ children }: { children: ReactNode }) {
+/**
+ * A part of a card with no heading of its own: the card's subject before its sections, such as the
+ * user's avatar, or a lone choice that its own label names, such as the unit system. A heading over
+ * one control would only repeat its label.
+ */
+export function SettingsBlock({ children }: { children: ReactNode }) {
   return <div className="p-4 sm:p-5">{children}</div>;
 }
 
 export interface SettingsSectionProps {
   heading: TextDescriptor;
-  /**
-   * The heading's id, for a section that is one choice: its group is named by the heading
-   * (`aria-labelledby`), so the heading never repeats the choice's own label.
-   */
-  headingId?: string | undefined;
   /** The section's fields, laid out with `FieldGrid`, `FieldRow` and `Field`. */
   children: ReactNode;
 }
 
 /** Related fields under an h3 heading that names them, such as "Your name". */
-export function SettingsSection({ heading, headingId, children }: SettingsSectionProps) {
+export function SettingsSection({ heading, children }: SettingsSectionProps) {
   const text = useText();
-  const ownId = useId();
-  const id = headingId ?? ownId;
+  const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 p-4 sm:p-5">
       <h3 id={id} className="text-xl">

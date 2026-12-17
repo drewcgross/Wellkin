@@ -5,7 +5,7 @@ import {
   PageLoad,
   type PageQuery,
   SettingsCard,
-  SettingsCardHeader,
+  SettingsBlock,
   SettingsPage,
   SettingsSection,
   useText,
@@ -21,7 +21,7 @@ import {
   personalDetailsQuery,
   prefsQuery,
 } from "./account-queries.ts";
-import type { AccountText } from "./account-text.ts";
+import { type AccountText, PERSONAL_DETAILS_TITLE } from "./account-text.ts";
 import { AvatarImage } from "./avatar.tsx";
 import { AvatarDialog } from "./avatar-dialog.tsx";
 import { PersonalDetailsForm } from "./personal-details-form.tsx";
@@ -81,7 +81,7 @@ export function PersonalDetailsPage() {
     );
 
   return (
-    <SettingsPage heading={{ key: "system.account.personalDetails.title" } satisfies AccountText}>
+    <SettingsPage heading={PERSONAL_DETAILS_TITLE}>
       <PageLoad query={page}>
         {({ account, details, avatar, timeZone }) => (
           <>
@@ -118,7 +118,7 @@ function Identity({ avatar, fullName, onChangeAvatar }: IdentityProps) {
   const text = useText();
   const say = (descriptor: AccountText) => text(descriptor);
   return (
-    <SettingsCardHeader>
+    <SettingsBlock>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <AvatarImage avatar={avatar} large />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -131,7 +131,7 @@ function Identity({ avatar, fullName, onChangeAvatar }: IdentityProps) {
           {say({ key: "system.account.avatar.change" })}
         </Button>
       </div>
-    </SettingsCardHeader>
+    </SettingsBlock>
   );
 }
 

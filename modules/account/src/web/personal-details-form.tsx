@@ -24,7 +24,7 @@ import {
   type PersonalDetails,
   personalDetailsQuery,
 } from "./account-queries.ts";
-import type { AccountText } from "./account-text.ts";
+import { type AccountText, PERSONAL_DETAILS_TITLE } from "./account-text.ts";
 import {
   checkDraft,
   DRAFT_FIELDS,
@@ -35,13 +35,11 @@ import {
   validDateOfBirth,
 } from "./personal-details-draft.ts";
 
-const TITLE = { key: "system.account.personalDetails.title" } satisfies AccountText;
-
 export interface PersonalDetailsFormProps {
   saved: PersonalDetails;
   /** The user's timezone, which says which day today is. */
   timeZone: string;
-  /** Opens the form's card, above the fields: who the details belong to, a `SettingsCardHeader`. */
+  /** Opens the form's card, above the fields: who the details belong to, a `SettingsBlock`. */
   header?: ReactNode;
 }
 
@@ -99,7 +97,7 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
   return (
     <form
       noValidate
-      aria-label={say(TITLE)}
+      aria-label={say(PERSONAL_DETAILS_TITLE)}
       onSubmit={(event) => {
         event.preventDefault();
         const checked = checkDraft(draft, today);
@@ -181,7 +179,7 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
           }}
         />
       </SettingsCard>
-      <UnsavedChangesGuard dirty={dirty} page={TITLE} />
+      <UnsavedChangesGuard dirty={dirty} page={PERSONAL_DETAILS_TITLE} />
     </form>
   );
 }
