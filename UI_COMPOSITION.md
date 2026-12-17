@@ -20,7 +20,7 @@ This guide says what a good outcome is, never how to build it. It names no frame
 
 1. Read section 2 before building or reviewing any screen.
 2. Pick the page pattern (section 5) the screen uses and name it in the ticket or PR.
-3. For each interaction, read its pattern in section 6; for states, section 7; for wellness data, section 8.
+3. For each interaction, read its pattern in section 6; for states, section 7; for wellness data, section 8. All three are in `UI_COMPOSITION_BEHAVIOUR.md`.
 4. If no page pattern fits, or a mockup conflicts with this guide, follow section 10.
 
 Binding strength:
@@ -138,15 +138,15 @@ Every page uses one of these. Contextual interaction (a dialog or drawer over a 
 
 ## 6. Interaction patterns
 
-Choosing inline, dialog, drawer or dedicated-page editing; explicit versus immediate save; destructive actions; unsaved changes; search and filtering.
+In `UI_COMPOSITION_BEHAVIOUR.md`: choosing an edit interaction, inline editing, contextual interaction (dialog or drawer), saving, destructive actions, unsaved changes, search and filtering.
 
 ## 7. Application states and feedback
 
-Empty, loading, success and recoverable error.
+In `UI_COMPOSITION_BEHAVIOUR.md`: empty, loading, success, recoverable error, changed elsewhere.
 
 ## 8. Wellkin-specific patterns
 
-Measurement presentation, temporal comparisons, data collection, goal presentation, missing information, notes the user writes, and trend direction in context.
+In `UI_COMPOSITION_BEHAVIOUR.md`: measurement presentation, temporal comparisons, data collection, goal presentation, missing information, notes the user writes, trend direction in context.
 
 ## 9. Responsive design and accessibility
 
