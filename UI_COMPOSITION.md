@@ -46,15 +46,95 @@ Where principles compete, use judgment and state the trade-off in the PR.
 
 ## 3. App frame and navigation
 
-Global navigation and user access in the app frame, destinations labelled by user purpose, orientation from list to detail, and navigation and a back path on narrow screens.
+Every page renders inside the app frame, which looks and behaves the same on every page.
+
+- **Global navigation** lists Home, then each wellness module, labelled by what the user comes to do there, never by how Wellkin is built. The current destination is marked by more than colour.
+- **User access**: the user menu, behind the user's avatar, reaches My account and Preferences from every page. **Administration**: administrators also get the administration menu beside it; administration tools live there, never in global navigation.
+- **Within a module**, tabs name its sections (Biometrics: Overview, Measurements, History, Groups). The module's name is the page heading with the tabs under it, and the module's main action, such as Record, sits beside the heading on every tab.
+- **Every view has an address**: the open tab, a chosen item, a filter and a dialog a link should open. Back, reload and a shared link return to the same view.
+- **Orientation**: moving from a list to an item and back keeps the user's place: the list's search, filter and scroll position survive, and the module and tab stay marked while the item shows.
+- **Narrow screens**: global navigation adapts to stay reachable without crowding the content, and every page below a module's top level shows a visible way back to its parent.
 
 ## 4. Information hierarchy and layout
 
-Page and section headings, primary and secondary actions, supporting information beside its subject, read-only versus editable, cards as meaningful units, and content width.
+### Headings
+
+- One page heading names what the page is about: the module, the item or the task. Section headings divide the page by meaning and nest in order, never skipping a level.
+- A heading names its content ("Your name", "Readings"); it never repeats the page heading or titles a single control.
+
+### Actions
+
+- One primary action per view: what the user most likely came to do. The page's main action sits beside the page heading; a form's submit action sits at the end of the form.
+- Secondary actions sit beside the primary action or beside their subject, with less emphasis. When an item has many actions, the rarely used ones go behind a menu on that item.
+- An action sits next to what it acts on: edit beside the item, never in a distant toolbar.
+- A destructive action is never the primary action and never sits where a common action is expected. Section 6 covers confirmation.
+
+### Supporting information
+
+Help, units, limits and status sit beside their subject: a hint under its field, a unit with its value, a date with its reading. The user never matches a separate block back to what it describes.
+
+### Read-only and editable
+
+- Editable information looks editable: a visible field, or an edit action beside it. Read-only information reads as text, with nothing that looks like a field. Personal details shows the account Wellkin knows the user by as read-only text, below the details they may change.
+- When the user can't change something and the reason isn't obvious, say why or where it can be changed.
+
+### Cards
+
+- A card is one meaningful unit that could stand alone: a dashboard card, a measurement, a goal, a content owner.
+- Card overuse is the common failure: a card around each field, around a page's only content, or inside another card. Group fields under a section heading instead; space and headings separate meaning without a border.
+- No limit on cards or fields: the information decides how many a page holds.
+
+### Width and density
+
+- The information sets the content width: text to a comfortable reading measure, a table to its columns, a dashboard to its cards. Content never stretches to fill a wide screen.
+- A control fits the value it holds: a short field for a year or a number, full width only for free text.
+- Controls read together sit together, side by side when the screen is wide, such as first and last name. A simple task fits without needless scrolling.
+
+**Administration**: screens may be denser, such as a long list of content entries, and may show identifiers as secondary text after the readable wording (`ADMIN_COPY_VOICE.md`).
 
 ## 5. Page composition patterns
 
-Dashboard, Sectioned settings, List and detail, and Focused task.
+Every page uses one of these. Contextual interaction (a dialog or drawer over a page) is an interaction pattern, in section 6.
+
+### Dashboard
+
+- **Purpose**: a glanceable summary of what matters now, with a way into each area.
+- **Use when**: the page is a starting point gathering summaries from several sources, and the user's next step varies.
+- **Don't use when**: the user edits, or browses many items of one kind (List and detail).
+- **Composition**: a heading, then cards, each a summary with its latest values and one way in, the most used first and related cards together. Cards sit in columns on wide screens and stack in the same order on narrow screens.
+- **Interaction**: a card leads to its full page; a quick action on a card, such as starting a check-in, opens the task in place. A failing card shows its own error while the rest still work.
+- **Avoid**: full lists or editing on the dashboard; a card that only links, with no summary; ranking or scoring the user's data.
+- **Examples**: Home, with each module's dashboard cards; Biometrics Overview.
+
+### Sectioned settings
+
+- **Purpose**: view and change a set of related details or choices, edited occasionally.
+- **Use when**: the page holds several independent details or choices that fall into a few sections.
+- **Don't use when**: the fields form one task done in order (Focused task), or there are many items of one kind (List and detail).
+- **Composition**: sections under headings, each grouping related fields, the most personal or most changed first. Read-only details sit in their own section as text. When an area has several such pages, their list sits beside the open page on wide screens and above it on narrow screens.
+- **Interaction**: save behaviour follows section 6, and the user can always tell what is saved.
+- **Avoid**: a card around every field; a page for each small detail; one long unbroken form; saving one section silently discarding another's unsaved changes.
+- **Examples**: My account's Personal details and Preferences.
+
+### List and detail
+
+- **Purpose**: find an item among many, then see or act on it.
+- **Use when**: there are many items of one kind, and the user browses, searches or compares before choosing one.
+- **Don't use when**: there are only a few unrelated things (Dashboard or Sectioned settings).
+- **Composition**: each list item shows enough to choose it: its name and its most useful fact, such as a latest reading or a status. Common filters sit above the list (section 6). On wide screens, when the user moves between items often, the detail sits beside the list; otherwise it is its own page. On narrow screens they take turns: the list, then the detail with a visible way back.
+- **Interaction**: choosing an item opens its detail at its own address. The list's main action, such as creating an item, sits by the list heading.
+- **Avoid**: choosing an item for the user unasked; losing the list's place on return; a detail that doesn't say which item it shows.
+- **Examples**: Biometrics Measurements, with a measurement's detail beside the catalogue; Goals and a goal's page; Groups. **Administration**: the Content Studio nests it: owners, then an owner's versions, then a version's content entries.
+
+### Focused task
+
+- **Purpose**: complete one bigger task, such as creating or editing an item, without distraction.
+- **Use when**: the task needs more fields or steps than fit inline or in a dialog (section 6), and the user returns where they came from when done.
+- **Don't use when**: the change is a field or two (section 6), or the user is browsing (List and detail).
+- **Composition**: a heading naming the task ("New goal", "Edit measurement"), then the fields in the order the user thinks of them, grouped under section headings when there are many, and the primary action with a way to cancel at the end. On narrow screens fields stack in one column and the actions stay easy to reach.
+- **Interaction**: saving or cancelling returns the user to where they started, with the result visible. Unsaved changes are protected (section 6); a failed save keeps the input (section 7).
+- **Avoid**: navigation or information competing with the task; asking for more than the user chose to record; a dead end after saving.
+- **Examples**: New goal and Edit goal; New measurement; editing a check-in or a tracking group. Planned: recording a workout in progress on a phone.
 
 ## 6. Interaction patterns
 
@@ -70,7 +150,27 @@ Measurement presentation, temporal comparisons, data collection, goal presentati
 
 ## 9. Responsive design and accessibility
 
-Narrow and wide screens, keyboard and assistive technology.
+Every screen works on narrow and wide screens, by keyboard and with assistive technology. Each page pattern states its narrow composition; these hold on every screen.
+
+### Narrow and wide
+
+- A narrow screen gets a reflowed layout, never a shrunken wide one: columns stack in reading order and side-by-side panes take turns.
+- On a narrow screen the primary content and action come first.
+- Nothing scrolls sideways except a wide table or a row of tabs, which scroll within themselves.
+- Touch targets are large enough and far enough apart to hit reliably.
+- Enlarged or respaced text never gets cut off or overlaps.
+- A wide screen shows more side by side; it never stretches content (section 4).
+
+### Keyboard and assistive technology
+
+- Every action works by keyboard, in an order that follows the reading order, and focus is always visible.
+- A skip link leads past the app frame to the main content, and the frame's regions are marked for assistive technology.
+- A dialog or drawer takes focus when it opens, keeps it while open, and returns it to what opened it when it closes.
+- Every control has a label that makes sense on its own; an icon-only action still has a text name.
+- Meaning never relies on colour alone: status, selection, the current destination and chart series also use text, shape or position.
+- A change that appears in place, such as a save confirmation or an error, is announced.
+- A chart has a text alternative stating what it shows: the values, their dates and the range.
+- Nothing depends on motion, and motion respects the user's reduced-motion setting.
 
 ## 10. Pattern evolution and governance
 
