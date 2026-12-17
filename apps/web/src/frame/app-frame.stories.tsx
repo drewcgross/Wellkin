@@ -266,6 +266,23 @@ export const KeyboardToPreferences = meta.story({
   },
 });
 
+// The user menu, opened from the banner and left open: the user's name heads it, above Personal
+// details and Preferences. It ends open so `pnpm shoot --story` can show the open menu.
+export const UserMenuOpen = meta.story({
+  args: { path: "/" },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    await userEvent.click(canvas.getByRole("button", { name: "My account" }));
+    const menu = await screen.findByRole("menu", { name: "My account" });
+    await expect(menu).toHaveTextContent(/^Ada/);
+    await expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Personal details", "Preferences"]);
+  },
+});
+
 // My account's own path opens its first tab, the account module's; the old Settings path opens
 // Preferences.
 export const AccountOpensFirstTab = meta.story({

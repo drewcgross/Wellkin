@@ -1,37 +1,34 @@
-// `pnpm shoot <route>… [--persona <key>] [--width <px>]… [--anchor <ISO instant>] [--out <dir>]`:
-// screenshots app routes as a persona, for comparing a UI change against its design.
-// Starts its own stack (as `pnpm e2e` does, on a separate port pair) and stops it after, so it
-// never touches the dev database or a dev server. Needs Docker. Prints one PNG path per line.
+// `pnpm shoot <route>… [--story <id>]… [--persona <key>] [--width <px>]… [--anchor <ISO instant>]
+// [--out <dir>]`: screenshots app routes as a persona, and Storybook stories, for comparing a UI
+// change against its design. Prints one PNG path per line.
+//
+// Routes: starts its own stack (as `pnpm e2e` does, on a separate port pair) and stops it after,
+// so it never touches the dev database or a dev server. Needs Docker. A route keeps its query, so
+// `biometrics?record=` shoots the open recording sheet. The leading slash is optional: Git Bash
+// rewrites `/biometrics` into a Windows path, so write routes without it there.
+//
+// Stories: for what no route reaches (an open menu, a dialog part-way through, a failure). Each
+// is shot once its play function has finished, so the screen is the state the play ends on. It
+// starts Storybook's dev server, preview only, on this checkout's own port: no Docker, and only
+// the stories asked for are compiled, where a static build compiles every one first. Vitest's
+// storybook project would run plays in the same browser but reports results, not pages, so
+// screenshotting through it needs a custom test per shot.
 //
 // Defaults: persona long-history (Lena Long, the fullest data), widths 1440 and 390, anchor now,
-// out test-results/shots. A route keeps its query, so `biometrics?record=` shoots the open
-// recording sheet. The leading slash is optional: Git Bash rewrites `/biometrics` into a
-// Windows path, so write routes without it there.
+// out test-results/shots.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
-import { chromium, type Page } from "@playwright/test";
+import { chromium, type Browser, type Page } from "@playwright/test";
 import { DEV_USER_STORAGE_KEY } from "@wellkin/core";
 import { systemClock } from "@wellkin/core/server";
-import { PersonaKey, personaUserId, personas } from "@wellkin/dev-seed";
-import { SHOOT_API_PORT, SHOOT_WEB_PORT } from "../e2e/stack.ts";
+import { personaUserId } from "@wellkin/dev-seed";
+import { SHOOT_API_PORT, SHOOT_STORYBOOK_PORT, SHOOT_WEB_PORT } from "../e2e/stack.ts";
 import { startStack } from "../e2e/start-stack.ts";
+import { type ShootArgs, parseShootArgs } from "./shoot-args.ts";
+import { openStory, startStorybook } from "./shoot-stories.ts";
 
 const FIRST_VIEWPORT_HEIGHT = 1000;
 const MAX_HEIGHT = 8000;
-
-function isPersonaKey(value: string): value is PersonaKey {
-  return personas.some((persona) => persona.key === value);
-}
-
-function normaliseRoute(route: string): string {
-  if (/^[a-z]:[\\/]/i.test(route)) {
-    throw new Error(
-      `Route "${route}" is a file path: drop the leading slash (biometrics, not /biometrics)`,
-    );
-  }
-  return route.startsWith("/") ? route : `/${route}`;
-}
 
 /** `/biometrics/measurements?record=` → `biometrics-measurements-record`. */
 function slug(route: string): string {
@@ -58,53 +55,79 @@ async function fitToContent(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height });
 }
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    persona: { type: "string", default: PersonaKey.LongHistory },
-    width: { type: "string", multiple: true, default: ["1440", "390"] },
-    anchor: { type: "string" },
-    out: { type: "string", default: join("test-results", "shots") },
-  },
-});
-
-if (positionals.length === 0)
-  throw new Error("Name at least one route, e.g. pnpm shoot biometrics");
-const routes = positionals.map(normaliseRoute);
-const persona = values.persona;
-if (!isPersonaKey(persona)) {
-  const keys = personas.map((each) => each.key).join(", ");
-  throw new Error(`Unknown persona "${persona}"; expected one of: ${keys}`);
-}
-const anchor = values.anchor === undefined ? systemClock.now() : new Date(values.anchor);
-if (Number.isNaN(anchor.getTime())) throw new Error(`Invalid --anchor "${values.anchor}"`);
-const widths = values.width.map(Number);
-
-mkdirSync(values.out, { recursive: true });
-const stop = await startStack({ apiPort: SHOOT_API_PORT, webPort: SHOOT_WEB_PORT, anchor });
-const browser = await chromium.launch();
-try {
-  const userId = personaUserId(persona);
-  for (const width of widths) {
+/** Opens each target at each width, fits the viewport to it and saves it as `<name>-<width>.png`. */
+async function shootEach(
+  browser: Browser,
+  args: ShootArgs,
+  targets: readonly string[],
+  open: (page: Page, target: string) => Promise<void>,
+  name: (target: string) => string,
+  init?: (page: Page) => Promise<void>,
+): Promise<void> {
+  for (const width of args.widths) {
     const page = await browser.newPage({
       viewport: { width, height: FIRST_VIEWPORT_HEIGHT },
       reducedMotion: "reduce",
     });
-    await page.addInitScript(([key, id]) => localStorage.setItem(key, id), [
-      DEV_USER_STORAGE_KEY,
-      userId,
-    ] as const);
-    for (const route of routes) {
+    await init?.(page);
+    for (const target of targets) {
       await page.setViewportSize({ width, height: FIRST_VIEWPORT_HEIGHT });
-      await page.goto(`http://localhost:${SHOOT_WEB_PORT}${route}`, { waitUntil: "networkidle" });
+      await open(page, target);
       await fitToContent(page, width);
-      const path = join(values.out, `${slug(route)}-${width}.png`);
+      const path = join(args.out, `${name(target)}-${width}.png`);
       await page.screenshot({ path });
       process.stdout.write(`${path}\n`);
     }
     await page.close();
   }
+}
+
+async function shootRoutes(browser: Browser, args: ShootArgs): Promise<void> {
+  const anchor = args.anchor ?? systemClock.now();
+  const stop = await startStack({ apiPort: SHOOT_API_PORT, webPort: SHOOT_WEB_PORT, anchor });
+  try {
+    const userId = personaUserId(args.persona);
+    await shootEach(
+      browser,
+      args,
+      args.routes,
+      async (page, route) => {
+        await page.goto(`http://localhost:${SHOOT_WEB_PORT}${route}`, { waitUntil: "networkidle" });
+      },
+      slug,
+      async (page) => {
+        await page.addInitScript(([key, id]) => localStorage.setItem(key, id), [
+          DEV_USER_STORAGE_KEY,
+          userId,
+        ] as const);
+      },
+    );
+  } finally {
+    await stop();
+  }
+}
+
+async function shootStories(browser: Browser, args: ShootArgs): Promise<void> {
+  const storybook = await startStorybook(SHOOT_STORYBOOK_PORT, args.stories);
+  try {
+    await shootEach(
+      browser,
+      args,
+      args.stories,
+      (page, id) => openStory(page, storybook.url, id),
+      (id) => id,
+    );
+  } finally {
+    storybook.stop();
+  }
+}
+
+const args = parseShootArgs(process.argv.slice(2));
+mkdirSync(args.out, { recursive: true });
+const browser = await chromium.launch();
+try {
+  if (args.routes.length > 0) await shootRoutes(browser, args);
+  if (args.stories.length > 0) await shootStories(browser, args);
 } finally {
   await browser.close();
-  await stop();
 }
