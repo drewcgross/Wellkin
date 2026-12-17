@@ -22,17 +22,21 @@ const OPTIONS = [
 }[];
 
 export interface UnitSystemFieldProps {
+  /** The id of the heading that names the choice. */
+  labelledBy: string;
   value: UnitSystem;
   onChange: (value: UnitSystem) => void;
 }
 
-/** Metric or Imperial as radio cards, with what the choice does and does not change. */
-export function UnitSystemField({ value, onChange }: UnitSystemFieldProps) {
+/**
+ * Metric or Imperial as radio cards, with what the choice does and does not change. Named by the
+ * heading of the section it is.
+ */
+export function UnitSystemField({ labelledBy, value, onChange }: UnitSystemFieldProps) {
   const text = useText();
   const say = (descriptor: DescriptorOf<CoreCatalogue>) => text(descriptor);
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-semibold">{say({ key: "core.preferences.unitSystem" })}</legend>
+    <fieldset aria-labelledby={labelledBy} className="flex min-w-0 flex-col gap-2">
       <div className="flex flex-wrap gap-2">
         {OPTIONS.map((option) => (
           <label

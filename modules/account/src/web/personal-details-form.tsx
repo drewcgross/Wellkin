@@ -2,12 +2,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FailedResult, useClient, valueOf } from "@wellkin/client";
 import { ErrorCode, plainDateIn } from "@wellkin/core";
 import {
+  ControlWidth,
   errorToastText,
+  FieldGrid,
   type FieldErrors,
   fieldErrorsFromFailure,
+  FieldRow,
   FormField,
   SaveBar,
+  SettingsCard,
+  SettingsSection,
   toast,
+  UnsavedChangesGuard,
   useClock,
   useText,
 } from "@wellkin/core/web";
@@ -29,11 +35,13 @@ import {
   validDateOfBirth,
 } from "./personal-details-draft.ts";
 
+const TITLE = { key: "system.account.personalDetails.title" } satisfies AccountText;
+
 export interface PersonalDetailsFormProps {
   saved: PersonalDetails;
   /** The user's timezone, which says which day today is. */
   timeZone: string;
-  /** Opens the form's card, above the fields: who the details belong to. */
+  /** Opens the form's card, above the fields: who the details belong to, a `SettingsCardHeader`. */
   header?: ReactNode;
 }
 
@@ -91,8 +99,7 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
   return (
     <form
       noValidate
-      aria-label={say({ key: "system.account.personalDetails.title" })}
-      className="border-border bg-surface divide-border divide-y rounded-lg border"
+      aria-label={say(TITLE)}
       onSubmit={(event) => {
         event.preventDefault();
         const checked = checkDraft(draft, today);
@@ -104,79 +111,77 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
         save.mutate(checked.change);
       }}
     >
-      {header}
-      <fieldset disabled={save.isPending} className="divide-border min-w-0 divide-y">
-        <section aria-labelledby={`${id}-name`} className="flex flex-col gap-4 p-6">
-          <h3 id={`${id}-name`} className="text-xl">
-            {say({ key: "system.account.name.title" })}
-          </h3>
-          <div className="grid items-start gap-4 md:grid-cols-2">
-            <FormField
-              label={{ key: "system.account.name.first" } satisfies AccountText}
-              autoComplete="given-name"
-              {...edit("firstName")}
-            />
-            <FormField
-              label={{ key: "system.account.name.last" } satisfies AccountText}
-              autoComplete="family-name"
-              {...edit("lastName")}
-            />
-            <FormField
-              label={{ key: "system.account.name.preferred" } satisfies AccountText}
-              hint={{ key: "system.account.name.preferredHint" } satisfies AccountText}
-              autoComplete="nickname"
-              {...edit("preferredName")}
-            />
-            <FormField
-              label={{ key: "system.account.pronouns" } satisfies AccountText}
-              autoComplete="off"
-              {...edit("pronouns")}
-            />
-          </div>
-        </section>
-        <section aria-labelledby={`${id}-age`} className="flex flex-col gap-4 p-6">
-          <h3 id={`${id}-age`} className="text-xl">
-            {say({ key: "system.account.age.title" })}
-          </h3>
-          <div className="grid items-start gap-4 md:grid-cols-2">
-            <FormField
-              type="date"
-              label={{ key: "system.account.dateOfBirth" } satisfies AccountText}
-              autoComplete="bday"
-              max={today}
-              {...edit("dateOfBirth")}
-            />
-            <div className="flex flex-col gap-1">
-              <p id={`${id}-age-label`} className="font-semibold">
-                {say({ key: "system.account.age" })}
-              </p>
-              <output
-                aria-labelledby={`${id}-age-label`}
-                className={
-                  dateOfBirth === null
-                    ? "text-text-muted flex min-h-11 items-center"
-                    : "text-text-strong flex min-h-11 items-center text-xl font-semibold"
-                }
-              >
-                {dateOfBirth === null
-                  ? say({ key: "system.account.age.none" })
-                  : say({
-                      key: "system.account.age.years",
-                      values: { years: ageOn(dateOfBirth, today) },
-                    })}
-              </output>
-            </div>
-          </div>
-        </section>
-      </fieldset>
-      <SaveBar
-        dirty={dirty}
-        saving={save.isPending}
-        onDiscard={() => {
-          setDraft(initial);
-          setErrors({});
-        }}
-      />
+      <SettingsCard>
+        {header}
+        <fieldset disabled={save.isPending}>
+          <SettingsSection heading={{ key: "system.account.name.title" } satisfies AccountText}>
+            <FieldGrid>
+              <FormField
+                label={{ key: "system.account.name.first" } satisfies AccountText}
+                autoComplete="given-name"
+                {...edit("firstName")}
+              />
+              <FormField
+                label={{ key: "system.account.name.last" } satisfies AccountText}
+                autoComplete="family-name"
+                {...edit("lastName")}
+              />
+              <FormField
+                label={{ key: "system.account.name.preferred" } satisfies AccountText}
+                hint={{ key: "system.account.name.preferredHint" } satisfies AccountText}
+                autoComplete="nickname"
+                {...edit("preferredName")}
+              />
+              <FormField
+                label={{ key: "system.account.pronouns" } satisfies AccountText}
+                autoComplete="off"
+                {...edit("pronouns")}
+              />
+            </FieldGrid>
+          </SettingsSection>
+          <SettingsSection heading={{ key: "system.account.age.title" } satisfies AccountText}>
+            <FieldRow>
+              <FormField
+                type="date"
+                label={{ key: "system.account.dateOfBirth" } satisfies AccountText}
+                autoComplete="bday"
+                max={today}
+                width={ControlWidth.Short}
+                {...edit("dateOfBirth")}
+              />
+              <div className="flex flex-col gap-1">
+                <p id={`${id}-age-label`} className="font-semibold">
+                  {say({ key: "system.account.age" })}
+                </p>
+                <output
+                  aria-labelledby={`${id}-age-label`}
+                  className={
+                    dateOfBirth === null
+                      ? "text-text-muted flex min-h-11 items-center"
+                      : "text-text-strong flex min-h-11 items-center text-xl font-semibold"
+                  }
+                >
+                  {dateOfBirth === null
+                    ? say({ key: "system.account.age.none" })
+                    : say({
+                        key: "system.account.age.years",
+                        values: { years: ageOn(dateOfBirth, today) },
+                      })}
+                </output>
+              </div>
+            </FieldRow>
+          </SettingsSection>
+        </fieldset>
+        <SaveBar
+          dirty={dirty}
+          saving={save.isPending}
+          onDiscard={() => {
+            setDraft(initial);
+            setErrors({});
+          }}
+        />
+      </SettingsCard>
+      <UnsavedChangesGuard dirty={dirty} page={TITLE} />
     </form>
   );
 }

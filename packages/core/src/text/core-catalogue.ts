@@ -20,6 +20,11 @@ export const coreCatalogue = {
   "core.userMenu.avatar": "Your avatar",
   "core.account.title": "My account",
   "core.saveBar.unsaved": "Unsaved changes",
+  "core.unsavedChanges.title": "Discard unsaved changes?",
+  "core.unsavedChanges.description":
+    "Your changes to {page} aren't saved. Discarding them keeps what was saved before.",
+  "core.unsavedChanges.discard": "Discard changes",
+  "core.unsavedChanges.keepEditing": "Keep editing",
   "core.home.greeting": "Hello, {name}",
   "core.home.greetingNoName": "Hello",
   "core.pageLoad.loading": "Loading",
@@ -33,6 +38,7 @@ export const coreCatalogue = {
   "core.preferences.metricUnits": "kg, cm, °C",
   "core.preferences.imperial": "Imperial",
   "core.preferences.imperialUnits": "lb, in, °F",
+  "core.preferences.dateAndTime": "Date and time",
   "core.preferences.unitSystemNote":
     "Choose the units you prefer. Existing measurements are unaffected.",
   "core.preferences.timeZone": "Time zone",

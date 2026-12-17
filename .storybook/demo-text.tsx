@@ -24,6 +24,13 @@ const demoCatalogue = {
   "demo.tabs.nights": "Nights",
   "demo.tabs.napsAndDreams": "Naps & dreams",
   "demo.tabs.bedtimes": "Bedtimes and wake-up times",
+  "demo.settings.name": "Your name",
+  "demo.settings.firstName": "First name",
+  "demo.settings.lastName": "Last name",
+  "demo.settings.bedtime": "Bedtime",
+  "demo.settings.bedtimeHint": "When you usually go to sleep.",
+  "demo.settings.routine": "Your routine",
+  "demo.settings.firstDay": "First day of week",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */

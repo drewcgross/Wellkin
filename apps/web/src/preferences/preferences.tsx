@@ -1,8 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CoreCatalogue, DescriptorOf, ErrorCode } from "@wellkin/core";
-import { errorToastText, PageLoad, SaveBar, toast, useClock, useText } from "@wellkin/core/web";
+import {
+  errorToastText,
+  PageLoad,
+  SaveBar,
+  SettingsCard,
+  SettingsPage,
+  SettingsSection,
+  toast,
+  UnsavedChangesGuard,
+  useClock,
+  useText,
+} from "@wellkin/core/web";
 import type { Capabilities } from "@wellkin/client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { client, FailedResult, valueOf } from "../api.ts";
 import { prefsQuery } from "../prefs-query.ts";
 import { DateTimeFields } from "./date-time-fields.tsx";
@@ -21,23 +32,15 @@ const DRAFT_FIELDS = [
   "firstDayOfWeek",
 ] as const satisfies readonly (keyof Draft)[];
 
-/** Core's Preferences tab in My account. */
+const TITLE = { key: "core.preferences.title" } satisfies CoreText;
+
+/** Core's Preferences tab in My account: the unit system, then date and time. */
 export function Preferences() {
-  const text = useText();
   const prefs = useQuery(prefsQuery());
   return (
-    <div className="max-w-3xl">
-      <PageLoad query={prefs}>
-        {(saved) => (
-          <>
-            <h2 className="mb-6 text-3xl">
-              {text({ key: "core.preferences.title" } satisfies CoreText)}
-            </h2>
-            <PreferencesForm saved={saved} />
-          </>
-        )}
-      </PageLoad>
-    </div>
+    <SettingsPage heading={TITLE}>
+      <PageLoad query={prefs}>{(saved) => <PreferencesForm saved={saved} />}</PageLoad>
+    </SettingsPage>
   );
 }
 
@@ -46,6 +49,7 @@ export function Preferences() {
  * the saved values, so a refetch is reflected unless the user is mid-edit.
  */
 function PreferencesForm({ saved }: { saved: Prefs }) {
+  const text = useText();
   const queryClient = useQueryClient();
   const clock = useClock();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -80,40 +84,47 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
     },
   });
   const saving = save.isPending;
+  const unitSystemId = useId();
 
   return (
     <form
-      className="border-border bg-surface divide-border divide-y rounded-lg border"
+      aria-label={text(TITLE)}
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate(shown);
       }}
     >
-      <fieldset disabled={saving} className="divide-border min-w-0 divide-y">
-        <div className="p-6">
-          <UnitSystemField
-            value={shown.unitSystem}
-            onChange={(unitSystem) => setDraft({ ...shown, unitSystem })}
-          />
-        </div>
-        <div className="p-6">
-          <TimeZoneField
-            value={shown.timeZone}
-            onChange={(timeZone) => setDraft({ ...shown, timeZone })}
-            deviceTimeZone={deviceTimeZone}
-            now={now}
-          />
-        </div>
-        <div className="p-6">
-          <DateTimeFields
-            value={shown}
-            onChange={(formats) => setDraft({ ...shown, ...formats })}
-            timeZone={shown.timeZone}
-            now={now}
-          />
-        </div>
-      </fieldset>
-      <SaveBar dirty={dirty} saving={saving} onDiscard={() => setDraft(null)} />
+      <SettingsCard>
+        <fieldset disabled={saving}>
+          {/* One choice: its heading names it, rather than a label repeating the heading. */}
+          <SettingsSection
+            heading={{ key: "core.preferences.unitSystem" } satisfies CoreText}
+            headingId={unitSystemId}
+          >
+            <UnitSystemField
+              labelledBy={unitSystemId}
+              value={shown.unitSystem}
+              onChange={(unitSystem) => setDraft({ ...shown, unitSystem })}
+            />
+          </SettingsSection>
+          <SettingsSection heading={{ key: "core.preferences.dateAndTime" } satisfies CoreText}>
+            <TimeZoneField
+              value={shown.timeZone}
+              onChange={(timeZone) => setDraft({ ...shown, timeZone })}
+              deviceTimeZone={deviceTimeZone}
+              now={now}
+            />
+            <DateTimeFields
+              value={shown}
+              onChange={(formats) => setDraft({ ...shown, ...formats })}
+              timeZone={shown.timeZone}
+              now={now}
+            />
+          </SettingsSection>
+        </fieldset>
+        <SaveBar dirty={dirty} saving={saving} onDiscard={() => setDraft(null)} />
+      </SettingsCard>
+      <UnsavedChangesGuard dirty={dirty} page={TITLE} />
     </form>
   );
 }

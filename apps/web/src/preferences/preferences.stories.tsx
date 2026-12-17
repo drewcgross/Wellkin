@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClockProvider, toast, Toaster } from "@wellkin/core/web";
 import { delay, HttpResponse, http } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { ReactNode } from "react";
+import { createMemoryRouter, Link, RouterProvider } from "react-router";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
@@ -23,17 +25,37 @@ const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 const failure = (code: string, status: number) =>
   HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
 
+function Routed({ page }: { page: ReactNode }) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/account/preferences",
+        element: (
+          <>
+            <Link to="/account/personal">Personal details</Link>
+            {page}
+          </>
+        ),
+      },
+      { path: "/account/personal", element: <h2>Personal details</h2> },
+    ],
+    { initialEntries: ["/account/preferences"] },
+  );
+  return <RouterProvider router={router} />;
+}
+
 const meta = preview.meta({
   title: "App/Preferences",
   component: Preferences,
-  // A fresh cache per story, with the toaster the app shell mounts, on the story clock.
+  // A fresh cache per story, with the toaster the app shell mounts, on the story clock, at its
+  // route, so leaving with unsaved changes can be asked about.
   decorators: [
     (Story) => (
       <ClockProvider clock={storyClock}>
         <QueryClientProvider
           client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
         >
-          <Story />
+          <Routed page={<Story />} />
           <Toaster />
         </QueryClientProvider>
       </ClockProvider>
@@ -49,8 +71,13 @@ export const Default = meta.story({
     msw.use(http.post(PREFS_GET, () => ok(saved)));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
-    const units = canvas.getByRole("group", { name: "Unit system" });
+    // The heading shows at once, before the saved preferences load.
+    await expect(canvas.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
+    const units = await canvas.findByRole("group", { name: "Unit system" });
+    await expect(canvas.getByRole("region", { name: "Unit system" })).toContainElement(units);
+    await expect(canvas.getByRole("region", { name: "Date and time" })).toContainElement(
+      canvas.getByRole("combobox", { name: "Time zone" }),
+    );
     await expect(within(units).getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(within(units).getByRole("radio", { name: /Imperial/ })).not.toBeChecked();
     await expect(units).toHaveTextContent(
@@ -131,6 +158,34 @@ export const Dirty = meta.story({
     await expect(canvas.getByRole("combobox", { name: "Time format" })).toHaveValue("12h");
     await expect(canvas.getByRole("combobox", { name: "First day of week" })).toHaveValue("monday");
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
+  },
+});
+
+// Leaving with unsaved changes asks first; Keep editing stays with them, Discard changes leaves.
+export const LeavingAsks = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(PREFS_GET, () => ok(saved)));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
+    const leave = canvas.getByRole("link", { name: "Personal details" });
+    await userEvent.click(leave);
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await expect(warning).toHaveAccessibleDescription(
+      "Your changes to Preferences aren't saved. Discarding them keeps what was saved before.",
+    );
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
+
+    await userEvent.click(leave);
+    await userEvent.click(
+      within(
+        await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" }),
+      ).getByRole("button", { name: "Discard changes" }),
+    );
+    await expect(
+      await canvas.findByRole("heading", { level: 2, name: "Personal details" }),
+    ).toBeVisible();
   },
 });
 

@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 import { cn } from "../cn.ts";
+import type { ControlWidth } from "../settings/field-layout.tsx";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { useText } from "../text/text.tsx";
 
@@ -19,6 +20,8 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
   hint?: TextDescriptor | undefined;
   /** Shown inline and linked to the input; see `fieldErrorsFromFailure`. */
   error?: TextDescriptor | undefined;
+  /** Sizes the input to what it holds; without one it fills its column. */
+  width?: (typeof ControlWidth)[keyof typeof ControlWidth] | undefined;
 };
 
 /**
@@ -33,6 +36,7 @@ export function FormField({
   action,
   hint,
   error,
+  width,
   className,
   ...input
 }: FormFieldProps) {
@@ -64,7 +68,7 @@ export function FormField({
         )}
       </div>
       {/* The unit overlays the input's end; the input keeps room for it, so text never runs under. */}
-      <div className={cn("grid", action && "grid-cols-[minmax(0,1fr)_auto] gap-x-2")}>
+      <div className={cn("grid", action && "grid-cols-[minmax(0,1fr)_auto] gap-x-2", width)}>
         <input
           id={id}
           type="text"

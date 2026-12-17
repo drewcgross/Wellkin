@@ -3,7 +3,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
@@ -47,11 +47,15 @@ const NO_DETAILS = {
 };
 type Details = typeof ADA | typeof NO_DETAILS;
 
-/** The page, and where it is: the avatar dialog is open while the URL says so. */
+/**
+ * The page, and where it is: the avatar dialog is open while the URL says so. A link to another
+ * tab shows what leaving does.
+ */
 function PageAt() {
   const location = useLocation();
   return (
     <>
+      <Link to="/account/preferences">Preferences</Link>
       <PersonalDetailsPage />
       <output data-testid="location">{location.pathname + location.search}</output>
     </>
@@ -59,9 +63,13 @@ function PageAt() {
 }
 
 function Page() {
-  const router = createMemoryRouter([{ path: "/account/personal", Component: PageAt }], {
-    initialEntries: ["/account/personal"],
-  });
+  const router = createMemoryRouter(
+    [
+      { path: "/account/personal", Component: PageAt },
+      { path: "/account/preferences", element: <h2>Preferences</h2> },
+    ],
+    { initialEntries: ["/account/personal"] },
+  );
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
@@ -187,6 +195,32 @@ export const ChangeAvatar = meta.story({
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(location).toHaveTextContent(/^\/account\/personal$/);
     await expect(change).toHaveFocus();
+  },
+});
+
+// Changing the avatar keeps the details being edited; leaving the tab with them unsaved asks
+// first, and Discard changes leaves.
+export const UnsavedDetails = meta.story({
+  beforeEach: ({ msw }) => {
+    api = fakeApi(ADA);
+    msw.use(...api.handlers);
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(await field(canvas, "Preferred name"), "Countess");
+    await userEvent.click(canvas.getByRole("button", { name: "Change avatar" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change avatar" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByRole("textbox", { name: "Preferred name" })).toHaveValue("Countess");
+
+    await userEvent.click(canvas.getByRole("link", { name: "Preferences" }));
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await expect(warning).toHaveAccessibleDescription(
+      "Your changes to Personal details aren't saved. Discarding them keeps what was saved before.",
+    );
+    await userEvent.click(within(warning).getByRole("button", { name: "Discard changes" }));
+    await expect(await canvas.findByRole("heading", { name: "Preferences" })).toBeVisible();
+    await expect(api.updates).toEqual([]);
   },
 });
 
