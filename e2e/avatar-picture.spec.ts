@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { initialsOf, pictureOf } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
+import { restoreAccountAfterEach } from "./restore.ts";
 import { solidPng } from "./pictures.ts";
 
 /** Picks `file` through the dialog's button that opens the file chooser. */
@@ -39,6 +41,8 @@ const bannerAvatar = (page: Page) =>
 const bannerPicture = (page: Page) => pictureOf(bannerAvatar(page));
 
 test.describe("Avatar picture", () => {
+  restoreAccountAfterEach(PersonaKey.New);
+
   test("a user uploads, replaces, chooses and removes their picture in the avatar dialog; a bad file or Cancel changes nothing", async ({
     page,
   }) => {

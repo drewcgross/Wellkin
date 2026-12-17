@@ -1,7 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, latestDate, openMeasurement } from "./biometrics.ts";
+import { restoreAccountAfterEach } from "./restore.ts";
 
 // A date with its year only outside the current year, in each format.
 const MONTH_FIRST = /^[A-Z][a-z]{2} \d{1,2}(?:, \d{4})?$/;
@@ -40,8 +42,9 @@ async function latestWeightDate(page: Page) {
   return latestDate(page.getByRole("region", { name: "Weight" }));
 }
 
-// Lena Long has a long history of recordings; no other spec reads her dates' format, and this one
-// puts her defaults back at the end.
+// Lena Long has a long history of recordings; no other spec reads her dates' format.
+restoreAccountAfterEach(PersonaKey.LongHistory);
+
 test("dates and times on Biometrics follow the user's date and time formats", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: /^DEV · / }).click();
