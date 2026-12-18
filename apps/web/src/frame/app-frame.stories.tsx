@@ -158,7 +158,12 @@ export const ForAnAdministrator = meta.story({
 
     await userEvent.click(administration);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Edit this page" }));
-    const dock = await canvas.findByRole("complementary", { name: "Page editor" });
+    // The dock loads lazily; the first open in a run compiles it.
+    const dock = await canvas.findByRole(
+      "complementary",
+      { name: "Page editor" },
+      { timeout: 5000 },
+    );
     await expect(await within(dock).findByText("Owner: Core")).toBeVisible();
 
     await userEvent.click(administration);

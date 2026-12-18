@@ -197,7 +197,8 @@ const meta = preview.meta({
 /** Opens the dock and edits the draft, returning the dock. */
 async function canAlsoShow(canvas: ReturnType<typeof within>) {
   await userEvent.click(await canvas.findByRole("button", { name: "Edit this page" }));
-  const dock = await canvas.findByRole("complementary", { name: "Page editor" });
+  // The dock loads lazily; the first open in a run compiles it.
+  const dock = await canvas.findByRole("complementary", { name: "Page editor" }, { timeout: 5000 });
   await userEvent.selectOptions(
     await within(dock).findByRole("combobox", { name: "Draft" }),
     "Version 2",

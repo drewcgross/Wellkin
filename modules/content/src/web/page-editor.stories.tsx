@@ -269,7 +269,8 @@ type Canvas = ReturnType<typeof within>;
 async function openDock(canvas: Canvas) {
   await userEvent.click(canvas.getByRole("button", { name: "Administration" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Edit this page" }));
-  return canvas.findByRole("complementary", { name: "Page editor" });
+  // The dock loads lazily; the first open in a run compiles it.
+  return canvas.findByRole("complementary", { name: "Page editor" }, { timeout: 5000 });
 }
 
 async function chooseDraft(dock: HTMLElement) {
