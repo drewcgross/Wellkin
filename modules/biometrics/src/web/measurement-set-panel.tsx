@@ -177,7 +177,8 @@ export function MeasurementSetRow({
           ))}
         </ul>
       )}
-      <div className="flex justify-end">{renderPrimaryAction(nameId)}</div>
+      {/* Pulled up into the link's own 44px target, so the action sits close to the measurements. */}
+      <div className="-mt-3 flex justify-end">{renderPrimaryAction(nameId)}</div>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
