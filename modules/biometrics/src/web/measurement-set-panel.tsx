@@ -7,66 +7,53 @@ import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 // they only share how they are listed.
 
 interface MeasurementSetPanelProps {
-  /** The panel's mark beside its title, decorative. */
-  icon: ReactNode;
-  /** The mark's background: mint for recording, a cool tint for review. */
-  tone: "record" | "review";
   title: string;
-  /** What the panel's measurement sets are for ("What I record together"). */
+  /** What the section's measurement sets are for ("What I record together"). */
   purpose: string;
-  /** Creates a new measurement set, at the panel header's end. */
-  create: ReactNode;
-  /** Explains the panel's measurement sets, under the panel. */
+  /** Explains the measurement sets, under their purpose. */
   intro: string;
+  /** Creates a new measurement set, beside the heading. */
+  create: ReactNode;
   children: ReactNode;
 }
 
-/** A card listing one kind of measurement set: a header naming what they are for, then the sets. */
+/**
+ * A section listing one kind of measurement set: its heading with what the sets are for and how
+ * they work beneath it, New beside it, then the sets, each its own card.
+ */
 export function MeasurementSetPanel({
-  icon,
-  tone,
   title,
   purpose,
-  create,
   intro,
+  create,
   children,
 }: MeasurementSetPanelProps) {
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-title`} className="flex min-w-0 flex-col gap-3">
-      <div className="card flex flex-col px-4 pt-4 sm:px-5 sm:pt-5">
-        <div className="border-border flex flex-wrap items-center gap-3 border-b pb-4">
-          <span
-            aria-hidden
-            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
-              tone === "record" ? "bg-accent-surface text-primary" : "bg-info-subtle text-info"
-            }`}
-          >
-            {icon}
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <h2 id={`${id}-title`} className="text-text-strong text-2xl">
-              {title}
-            </h2>
-            <p className="text-text-muted">{purpose}</p>
-          </div>
-          {create}
+    <section aria-labelledby={`${id}-title`} className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
+          <h2 id={`${id}-title`} className="text-text-strong text-2xl">
+            {title}
+          </h2>
+          <p className="text-text-muted">{purpose}</p>
+          <p className="text-text-muted text-sm">{intro}</p>
         </div>
-        {children}
+        {create}
       </div>
-      <p className="text-text-muted text-sm">{intro}</p>
+      {children}
     </section>
   );
 }
 
-/** A panel's measurement sets, each set apart by a rule. */
+/** A section's measurement sets, a card each. */
 export function MeasurementSetList({ children }: { children: ReactNode }) {
-  return <ul className="divide-border flex flex-col divide-y">{children}</ul>;
+  return <ul className="flex flex-col gap-3">{children}</ul>;
 }
 
-/** Shown in a panel without measurement sets. */
+/** Shown in a section without measurement sets. */
 export function MeasurementSetEmpty({ children }: { children: ReactNode }) {
-  return <p className="py-4">{children}</p>;
+  return <p className="text-text-muted">{children}</p>;
 }
 
 /** Which kind of measurement set a row is; it decides the row's wording. */
@@ -112,8 +99,8 @@ interface MeasurementSetRowProps {
   /** The set's measurements, in its order (`namedMembers`). */
   members: readonly { id: string; name: string }[];
   /**
-   * The set's one main action, full width under its measurements. Its label stays fixed, so it takes
-   * the id of the set's name to be described by.
+   * The set's one main action, a link at the card's end. Its label stays fixed, so it takes the id
+   * of the set's name to be described by.
    */
   renderPrimaryAction: (nameId: string) => ReactNode;
   order: MeasurementSetOrder;
@@ -123,8 +110,9 @@ interface MeasurementSetRowProps {
 }
 
 /**
- * A group in a panel: its name and ⋯ menu (Edit, Move up, Move down, Delete), its
- * description (if any) and its measurements as a list, then its main action. Delete asks first; cancelling returns focus to the ⋯ button.
+ * A measurement set's card: its name and ⋯ menu (Edit, Move up, Move down, Delete), its
+ * description (if any), its measurements as compact tags, then its main action. Delete asks
+ * first; cancelling returns focus to the ⋯ button.
  */
 export function MeasurementSetRow({
   kind,
@@ -161,7 +149,7 @@ export function MeasurementSetRow({
     onSelect: () => setConfirming(true),
   });
   return (
-    <li className="flex flex-col gap-2 py-4">
+    <li className="card flex flex-col gap-2 px-4 pt-3 pb-1">
       <div className="flex items-center justify-between gap-2">
         <h3 id={nameId} className="text-text-strong text-lg">
           {name}
@@ -179,17 +167,18 @@ export function MeasurementSetRow({
       ) : (
         <ul
           aria-label={text({ key: keys.membersOf, values: { name } })}
-          className="divide-border flex flex-col divide-y"
+          className="flex flex-wrap gap-2"
         >
           {members.map((member) => (
-            <li key={member.id} className="flex items-center gap-3 py-2">
-              <span aria-hidden className="bg-primary size-2 shrink-0 rounded-full" />
+            // Plain tags, not controls: no border or pointer, so nothing suggests pressing them.
+            <li key={member.id} className="bg-selected/50 rounded-lg px-2.5 py-1 text-sm">
               {member.name}
             </li>
           ))}
         </ul>
       )}
-      <div className="mt-2 flex flex-col">{renderPrimaryAction(nameId)}</div>
+      {/* Pulled up into the link's own 44px target, so the action sits close to the measurements. */}
+      <div className="-mt-3 flex justify-end">{renderPrimaryAction(nameId)}</div>
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}

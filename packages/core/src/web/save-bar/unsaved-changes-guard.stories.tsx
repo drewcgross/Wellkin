@@ -1,16 +1,23 @@
 import { useState } from "react";
-import { createMemoryRouter, Link, RouterProvider, useSearchParams } from "react-router";
+import {
+  createMemoryRouter,
+  Link,
+  RouterProvider,
+  useNavigate,
+  useSearchParams,
+} from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { SaveBar } from "./save-bar.tsx";
-import { UnsavedChangesGuard } from "./unsaved-changes-guard.tsx";
+import { LEAVE_ON_PURPOSE, UnsavedChangesGuard } from "./unsaved-changes-guard.tsx";
 
 /** A one-field form over a saved value, with links to leave it and to open a dialog over it. */
 function Form() {
   const [saved, setSaved] = useState("Ada");
   const [draft, setDraft] = useState<string | null>(null);
   const [search] = useSearchParams();
+  const navigate = useNavigate();
   const shown = draft ?? saved;
   const dirty = shown !== saved;
   return (
@@ -30,7 +37,13 @@ function Form() {
         />
       </label>
       <SaveBar dirty={dirty} saving={false} onDiscard={() => setDraft(null)} />
-      <Link to="/elsewhere">Leave</Link> <Link to="?dialog">Open dialog</Link>
+      <Link to="/elsewhere">Leave</Link> <Link to="?dialog">Open dialog</Link>{" "}
+      <Link to="/elsewhere" state={LEAVE_ON_PURPOSE}>
+        Cancel
+      </Link>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Back
+      </button>
       {search.has("dialog") && <p>Dialog open</p>}
       <UnsavedChangesGuard dirty={dirty} page={demo({ key: "demo.personalDetails" })} />
     </form>
@@ -43,7 +56,8 @@ function Routed() {
       { path: "/form", Component: Form },
       { path: "/elsewhere", element: <h1>Elsewhere</h1> },
     ],
-    { initialEntries: ["/form"] },
+    // The page before the form was itself left for on purpose, as after a save.
+    { initialEntries: [{ pathname: "/elsewhere", state: LEAVE_ON_PURPOSE }, "/form"] },
   );
   return <RouterProvider router={router} />;
 }
@@ -117,5 +131,24 @@ export const SavedThenLeave = meta.story({
     await userEvent.click(canvas.getByRole("link", { name: "Leave" }));
     await expect(await canvas.findByRole("heading", { name: "Elsewhere" })).toBeVisible();
     await expect(screen.queryByRole("alertdialog")).toBeNull();
+  },
+});
+
+/** Leaving on purpose, such as Cancel, discards the change without asking. */
+export const LeavingOnPurpose = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " Lovelace");
+    await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
+    await expect(await canvas.findByRole("heading", { name: "Elsewhere" })).toBeVisible();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+  },
+});
+
+/** Back returns to a page with the state it was left with; that never counts as leaving on purpose. */
+export const BackStillAsks = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " Lovelace");
+    await userEvent.click(canvas.getByRole("button", { name: "Back" }));
+    await expect(await warning()).toBeVisible();
   },
 });

@@ -1,16 +1,17 @@
-import { Button, ButtonLink, FormField, PillToggle, useText } from "@wellkin/core/web";
-import { Plus, X } from "lucide-react";
-import { useId, useState } from "react";
-import { NavLink } from "react-router";
 import {
-  ANY,
-  byCategory,
-  type CatalogueFilter,
-  filterMeasurements,
-  isFiltered,
-  NO_FILTER,
-} from "./catalogue-filter.ts";
+  Button,
+  ButtonLink,
+  FormField,
+  PillToggle,
+  useStartTaskHere,
+  useText,
+} from "@wellkin/core/web";
+import { Plus, X } from "lucide-react";
+import { useId } from "react";
+import { NavLink } from "react-router";
+import { ANY, byCategory, filterMeasurements, isFiltered, NO_FILTER } from "./catalogue-filter.ts";
 import { CatalogueFilters, sectionKey } from "./catalogue-filters.tsx";
+import { useCatalogueFilter } from "./use-catalogue-filter.ts";
 import { DerivedSummary } from "./derived-value.tsx";
 import {
   isDerived,
@@ -29,8 +30,6 @@ export interface MeasurementCatalogueProps {
   /** The user's tracking groups, to filter by. */
   groups: readonly TrackingGroup[];
   prefs: Prefs;
-  /** The tracking group the catalogue opens filtered to, if any. */
-  initialGroup?: string | undefined;
 }
 
 /**
@@ -40,25 +39,22 @@ export interface MeasurementCatalogueProps {
  * and search and filters clear together. A tracking group lists its members in the group's order.
  * Every measurement is listed alike: nothing suggests one is recommended or expected.
  */
-export function MeasurementCatalogue({
-  measurements,
-  groups,
-  prefs,
-  initialGroup,
-}: MeasurementCatalogueProps) {
+export function MeasurementCatalogue({ measurements, groups, prefs }: MeasurementCatalogueProps) {
   const text = useText();
   const say = useBiometricsText();
   const id = useId();
-  // UI state only: which part of the catalogue is on screen. Kept while switching measurement.
-  // Recorded by default; All for a user with no readings, so the list never starts empty, and
-  // when opened to a tracking group, whose members may not be recorded yet.
-  const [filter, setFilter] = useState<CatalogueFilter>(() => ({
-    ...NO_FILTER,
-    withReadingsOnly:
-      initialGroup === undefined && measurements.some(({ hasReadings }) => hasReadings),
-    group: initialGroup ?? ANY,
-  }));
-  const change = (patch: Partial<CatalogueFilter>) => setFilter((was) => ({ ...was, ...patch }));
+  const startHere = useStartTaskHere({
+    key: "modules.biometrics.measurements",
+  } satisfies BiometricsText);
+  const categories = byCategory(measurements).flatMap(({ category }) =>
+    category === "custom" ? [] : [category],
+  );
+  // Recorded by default; All for a user with no readings, so the list never starts empty, and for
+  // a tracking group, whose members may not be recorded yet.
+  const { filter, change, linkTo } = useCatalogueFilter({
+    anyReadings: measurements.some(({ hasReadings }) => hasReadings),
+    categories,
+  });
   const shown = filterMeasurements(
     measurements,
     filter,
@@ -77,9 +73,6 @@ export function MeasurementCatalogue({
         heading: text({ key: sectionKey(category) }),
         items,
       }));
-  const categories = byCategory(measurements).flatMap(({ category }) =>
-    category === "custom" ? [] : [category],
-  );
   const views = [
     {
       value: "recorded",
@@ -93,7 +86,7 @@ export function MeasurementCatalogue({
   // Clearing keeps Recorded or All: that is which measurements to browse, not a filter on them.
   const { withReadingsOnly } = filter;
   const clear = isFiltered({ ...filter, withReadingsOnly: false, group: group?.id ?? ANY }) && (
-    <Button variant="secondary" onClick={() => setFilter({ ...NO_FILTER, withReadingsOnly })}>
+    <Button variant="secondary" onClick={() => change({ ...NO_FILTER, withReadingsOnly })}>
       <X aria-hidden className="size-5" />
       {say({ key: "modules.biometrics.catalogue.clear" })}
     </Button>
@@ -142,7 +135,7 @@ export function MeasurementCatalogue({
                   {/* Active is a tinted card and a bolder name, never colour alone (aria-current
                       too). Full-contrast text on the tint: muted text is too faint on it. */}
                   <NavLink
-                    to={measurementPath(measurement.id)}
+                    {...linkTo(measurementPath(measurement.id))}
                     className={({ isActive }) =>
                       `flex flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
                     }
@@ -178,7 +171,7 @@ export function MeasurementCatalogue({
           categories={categories}
           groups={groups}
         />
-        <ButtonLink to={NEW_MEASUREMENT_PATH} variant="link">
+        <ButtonLink to={NEW_MEASUREMENT_PATH} state={startHere} variant="link">
           <Plus aria-hidden className="size-4" />
           {say({ key: "modules.biometrics.customMeasurement.new" })}
         </ButtonLink>

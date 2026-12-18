@@ -6,7 +6,10 @@ import { measurementsQuery } from "./measurements-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { RecordingHistory } from "./recording-history.tsx";
 
-/** The History tab at `/biometrics/recordings`: the recording history. */
+/**
+ * The History tab at `/biometrics/recordings`, a list whose items open in place: the recording
+ * history, at the width of its rows, never stretched across a wide screen.
+ */
 export function RecordingsPage() {
   const client = useClient();
   const page = useQueries({
@@ -30,7 +33,7 @@ export function RecordingsPage() {
   return (
     <PageLoad query={page}>
       {({ measurements, prefs }) => (
-        <div className="flex flex-col gap-6">
+        <div className="flex max-w-3xl flex-col gap-6">
           <RecordingHistory measurements={measurements} prefs={prefs} />
         </div>
       )}

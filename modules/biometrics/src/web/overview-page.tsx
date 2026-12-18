@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { type Capabilities, useClient } from "@wellkin/client";
-import { PageLoad, type PageQuery } from "@wellkin/core/web";
+import { Dashboard, PageLoad, type PageQuery } from "@wellkin/core/web";
 import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import type { Measurement } from "./display.ts";
 import { measurementsQuery } from "./measurements-query.ts";
@@ -18,7 +18,7 @@ interface Overview {
 }
 
 /**
- * The Overview tab at `/biometrics`: an invitation to the user's first check-in, cards for the
+ * The Overview tab at `/biometrics`, a dashboard: an invitation to the user's first check-in, cards for the
  * measurements they record, a pill for each check-in, and their recent recordings. Before the first
  * reading, an invitation to record one takes the recordings' place. Each section is its own
  * component, so Overview grows by section.
@@ -56,7 +56,7 @@ export function OverviewPage() {
       {({ checkIns, measurements, prefs, recordings }) => {
         const [first] = checkIns;
         return (
-          <div className="flex max-w-5xl flex-col gap-8">
+          <Dashboard>
             {first && <CheckInInvitation checkIn={first} />}
             <OverviewMeasurementCards measurements={measurements} prefs={prefs} />
             <CheckInPills checkIns={checkIns} measurements={measurements} />
@@ -67,7 +67,7 @@ export function OverviewPage() {
             ) : (
               <RecentRecordings recordings={recordings} measurements={measurements} prefs={prefs} />
             )}
-          </div>
+          </Dashboard>
         );
       }}
     </PageLoad>

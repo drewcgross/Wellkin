@@ -1,23 +1,30 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { PageLoad, type PageQuery } from "@wellkin/core/web";
-import { ArrowLeft } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router";
+import { PageLoad, type PageQuery, TextLink, useLeaveTask, useTaskOrigin } from "@wellkin/core/web";
+import { useParams } from "react-router";
 import { TRACKING_GROUPS_PATH } from "./paths.ts";
 import type { Measurement } from "./display.ts";
 import { measurementsQuery } from "./measurements-query.ts";
 import { TrackingGroupEditor } from "./tracking-group-editor.tsx";
 import { type TrackingGroup, trackingGroupsQuery } from "./tracking-groups-query.ts";
-import { useBiometricsText } from "./biometrics-text.ts";
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
+
+/** Where a tracking group's editor returns when opened from its address alone. */
+const GROUPS = {
+  to: TRACKING_GROUPS_PATH,
+  label: { key: "modules.biometrics.tabs.groups" } satisfies BiometricsText,
+};
 
 /**
  * A new tracking group at `/biometrics/tracking-groups/new`, or one to edit at
- * `/biometrics/tracking-groups/:group/edit`. Saving returns to the tracking groups.
+ * `/biometrics/tracking-groups/:group/edit`, a focused task. Cancel returns to where it was
+ * started, and so does saving an edit; a new group shows among the others on Groups.
  */
 export function TrackingGroupPage() {
   const say = useBiometricsText();
   const groupId = useParams().group;
-  const navigate = useNavigate();
+  const leave = useLeaveTask();
+  const back = useTaskOrigin(GROUPS);
   const client = useClient();
   const page = useQueries({
     queries: [trackingGroupsQuery(client), measurementsQuery(client)],
@@ -38,28 +45,30 @@ export function TrackingGroupPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link to={TRACKING_GROUPS_PATH} className="inline-flex min-h-11 items-center gap-1">
-        <ArrowLeft aria-hidden className="size-5" />
-        {say({ key: "modules.biometrics.trackingGroups.title" })}
-      </Link>
-      <PageLoad query={page}>
-        {({ groups, measurements }) => {
-          const group = groups.find(({ id }) => id === groupId);
-          if (groupId !== undefined && !group) {
-            return <p>{say({ key: "modules.biometrics.trackingGroups.notFound" })}</p>;
-          }
+    <PageLoad query={page}>
+      {({ groups, measurements }) => {
+        const group = groups.find(({ id }) => id === groupId);
+        if (groupId !== undefined && !group) {
           return (
-            <TrackingGroupEditor
-              // Keyed so a different tracking group starts a fresh draft.
-              key={group?.id ?? "new"}
-              group={group}
-              measurements={measurements}
-              onSaved={() => void navigate(TRACKING_GROUPS_PATH)}
-            />
+            <div className="flex flex-col items-start gap-2">
+              <p>{say({ key: "modules.biometrics.trackingGroups.notFound" })}</p>
+              <TextLink to={TRACKING_GROUPS_PATH}>
+                {say({ key: "modules.biometrics.trackingGroups.title" })}
+              </TextLink>
+            </div>
           );
-        }}
-      </PageLoad>
-    </div>
+        }
+        return (
+          <TrackingGroupEditor
+            // Keyed so a different tracking group starts a fresh draft.
+            key={group?.id ?? "new"}
+            group={group}
+            measurements={measurements}
+            back={back}
+            onSaved={() => leave(group ? back : GROUPS)}
+          />
+        );
+      }}
+    </PageLoad>
   );
 }

@@ -7,15 +7,16 @@ import {
   errorToastText,
   type FieldErrors,
   fieldErrorsFromFailure,
+  FocusedTask,
+  type FocusedTaskBack,
   FormField,
   Select,
   toast,
   useClock,
   useText,
 } from "@wellkin/core/web";
-import { CircleAlert, LoaderCircle, TriangleAlert } from "lucide-react";
+import { CircleAlert, TriangleAlert } from "lucide-react";
 import { useId, useRef, useState } from "react";
-import { Link } from "react-router";
 import { scaleChanges } from "../custom-scale.ts";
 import { MAX_CUSTOM_MEASUREMENTS } from "../limits.ts";
 import type { CustomMeasurement } from "./display.ts";
@@ -30,10 +31,10 @@ import {
   type MeasurementSent,
   RULE_TEXT,
   SCALE,
+  sameDraft,
 } from "./measurement-draft.ts";
 import { MEASUREMENTS_KEY } from "./measurements-query.ts";
 import { ScaleFields } from "./scale-fields.tsx";
-import { MEASUREMENTS_PATH, measurementPath } from "./paths.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 export const dimensionText = (kind: MeasurementKind): BiometricsText => ({
@@ -43,6 +44,8 @@ export const dimensionText = (kind: MeasurementKind): BiometricsText => ({
 export interface MeasurementFormProps {
   /** The custom measurement to edit; a new one is created without it. */
   measurement?: CustomMeasurement | undefined;
+  /** Where the user started: the way back, and Cancel. */
+  back: FocusedTaskBack;
   /** Called once the server confirms, with the measurement's id. */
   onSaved: (id: string) => void;
 }
@@ -52,16 +55,18 @@ export interface MeasurementFormProps {
  * one dimension or a scale. A quantity's dimension never changes, so editing shows it fixed; a
  * scale's bounds and end labels can change. New bounds start a new definition, so the form says
  * what that means and, when a goal uses the measurement, warns before saving. Saved only once the
- * server confirms; a retry of a create reuses its id, so it is stored once.
+ * server confirms; a retry of a create reuses its id, so it is stored once. A focused task: leaving
+ * with changes asks first, and Cancel returns to where the user started.
  */
-export function MeasurementForm({ measurement, onSaved }: MeasurementFormProps) {
+export function MeasurementForm({ measurement, back, onSaved }: MeasurementFormProps) {
   const text = useText();
   const say = useBiometricsText();
   const client = useClient();
   const clock = useClock();
   const queryClient = useQueryClient();
   const id = useId();
-  const [draft, setDraft] = useState<MeasurementDraft>(() => draftOf(measurement));
+  const [shown] = useState<MeasurementDraft>(() => draftOf(measurement));
+  const [draft, setDraft] = useState<MeasurementDraft>(shown);
   const [errors, setErrors] = useState<FieldErrors>({});
   // The create sent without a confirmed outcome: until the draft changes, saving resends it as it
   // was, id included, so the server stores the measurement at most once.
@@ -184,152 +189,135 @@ export function MeasurementForm({ measurement, onSaved }: MeasurementFormProps) 
     (draft.min.trim() !== String(scale.min) || draft.max.trim() !== String(scale.max));
   const goalCount = boundsChanged ? (goalsUsing.data ?? 0) : 0;
   const descriptionError = errors.description;
-  const title = measurement
-    ? say({ key: "modules.biometrics.customMeasurement.editTitle" })
-    : say({ key: "modules.biometrics.customMeasurement.newTitle" });
+  const dirty = !sameDraft(draft, shown);
   return (
-    <form
-      noValidate
-      aria-labelledby={`${id}-title`}
-      className="flex max-w-xl flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FocusedTask
+      heading={
+        measurement
+          ? ({ key: "modules.biometrics.customMeasurement.editTitle" } satisfies BiometricsText)
+          : ({ key: "modules.biometrics.customMeasurement.newTitle" } satisfies BiometricsText)
+      }
+      intro={
+        measurement
+          ? undefined
+          : ({ key: "modules.biometrics.customMeasurement.intro" } satisfies BiometricsText)
+      }
+      back={back}
+      dirty={dirty}
+      saving={saving}
+      submitLabel={
+        measurement
+          ? ({ key: "modules.biometrics.customMeasurement.save" } satisfies BiometricsText)
+          : ({ key: "modules.biometrics.customMeasurement.create" } satisfies BiometricsText)
+      }
+      onSubmit={submit}
+      submit={
+        goalCount > 0 ? (
+          // Changing the range makes a goal unavailable: the user confirms it first.
+          <ConfirmDialog
+            trigger={
+              <Button disabled={saving}>
+                {say({ key: "modules.biometrics.customMeasurement.save" })}
+              </Button>
+            }
+            title={
+              {
+                key: "modules.biometrics.customMeasurement.goalWarningTitle",
+              } satisfies BiometricsText
+            }
+            description={goalWarning(goalCount)}
+            confirmLabel={
+              { key: "modules.biometrics.customMeasurement.changeRange" } satisfies BiometricsText
+            }
+            onConfirm={submit}
+          />
+        ) : undefined
+      }
     >
+      <FormField
+        label={{ key: "modules.biometrics.customMeasurement.name" } satisfies BiometricsText}
+        value={draft.name}
+        error={errors.name}
+        onChange={(event) => edit({ name: event.target.value })}
+      />
       <div className="flex flex-col gap-1">
-        <h2 id={`${id}-title`} className="text-2xl">
-          {title}
-        </h2>
-        {!measurement && (
-          <p className="text-text-muted">
-            {say({ key: "modules.biometrics.customMeasurement.intro" })}
+        <label htmlFor={`${id}-description`} className="font-semibold">
+          {say({ key: "modules.biometrics.customMeasurement.description" })}
+        </label>
+        <textarea
+          id={`${id}-description`}
+          rows={3}
+          value={draft.description}
+          aria-invalid={descriptionError ? true : undefined}
+          aria-describedby={`${id}-description-hint${descriptionError ? ` ${id}-description-error` : ""}`}
+          className={`border-border-strong bg-surface text-text rounded-lg border px-3 py-2 ${descriptionError ? "border-error border-2" : ""}`}
+          onChange={(event) => edit({ description: event.target.value })}
+        />
+        <p id={`${id}-description-hint`} className="text-text-muted text-sm">
+          {say({ key: "modules.biometrics.customMeasurement.descriptionHint" })}
+        </p>
+        {descriptionError && (
+          <p
+            id={`${id}-description-error`}
+            className="text-error flex items-start gap-1 text-sm font-semibold"
+          >
+            <CircleAlert aria-hidden className="size-4 shrink-0" />
+            {text(descriptionError)}
           </p>
         )}
       </div>
-      <fieldset disabled={saving} className="flex flex-col gap-4">
-        <FormField
-          label={{ key: "modules.biometrics.customMeasurement.name" } satisfies BiometricsText}
-          value={draft.name}
-          error={errors.name}
-          onChange={(event) => edit({ name: event.target.value })}
-        />
+      {measurement ? (
+        <p>
+          {draft.kind === SCALE
+            ? say({ key: "modules.biometrics.customMeasurement.scaleFixed" })
+            : say({
+                key: "modules.biometrics.customMeasurement.dimensionFixed",
+                values: { dimension: say(dimensionText(draft.kind)) },
+              })}
+        </p>
+      ) : (
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-description`} className="font-semibold">
-            {say({ key: "modules.biometrics.customMeasurement.description" })}
+          <label htmlFor={`${id}-dimension`} className="font-semibold">
+            {say({ key: "modules.biometrics.customMeasurement.dimension" })}
           </label>
-          <textarea
-            id={`${id}-description`}
-            rows={3}
-            value={draft.description}
-            aria-invalid={descriptionError ? true : undefined}
-            aria-describedby={`${id}-description-hint${descriptionError ? ` ${id}-description-error` : ""}`}
-            className={`border-border-strong bg-surface text-text rounded-lg border px-3 py-2 ${descriptionError ? "border-error border-2" : ""}`}
-            onChange={(event) => edit({ description: event.target.value })}
-          />
-          <p id={`${id}-description-hint`} className="text-text-muted text-sm">
-            {say({ key: "modules.biometrics.customMeasurement.descriptionHint" })}
-          </p>
-          {descriptionError && (
-            <p
-              id={`${id}-description-error`}
-              className="text-error flex items-start gap-1 text-sm font-semibold"
-            >
-              <CircleAlert aria-hidden className="size-4 shrink-0" />
-              {text(descriptionError)}
-            </p>
-          )}
-        </div>
-        {measurement ? (
-          <p>
-            {draft.kind === SCALE
-              ? say({ key: "modules.biometrics.customMeasurement.scaleFixed" })
-              : say({
-                  key: "modules.biometrics.customMeasurement.dimensionFixed",
-                  values: { dimension: say(dimensionText(draft.kind)) },
-                })}
-          </p>
-        ) : (
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-dimension`} className="font-semibold">
-              {say({ key: "modules.biometrics.customMeasurement.dimension" })}
-            </label>
-            <Select
-              id={`${id}-dimension`}
-              aria-describedby={`${id}-dimension-hint`}
-              value={draft.kind}
-              onChange={(event) =>
-                edit({
-                  kind: MEASUREMENT_KINDS.find((kind) => kind === event.target.value) ?? draft.kind,
-                })
-              }
-            >
-              {MEASUREMENT_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {say(dimensionText(kind))}
-                </option>
-              ))}
-            </Select>
-            <p id={`${id}-dimension-hint`} className="text-text-muted text-sm">
-              {say({ key: "modules.biometrics.customMeasurement.dimensionHint" })}
-            </p>
-          </div>
-        )}
-        {draft.kind === SCALE && (
-          <ScaleFields
-            draft={draft}
-            errors={errors}
-            boundsHint={
-              measurement ? { key: "modules.biometrics.customMeasurement.boundsHint" } : undefined
+          <Select
+            id={`${id}-dimension`}
+            aria-describedby={`${id}-dimension-hint`}
+            value={draft.kind}
+            onChange={(event) =>
+              edit({
+                kind: MEASUREMENT_KINDS.find((kind) => kind === event.target.value) ?? draft.kind,
+              })
             }
-            onChange={edit}
-          />
-        )}
-        {goalCount > 0 && (
-          <p className="flex items-start gap-2 font-semibold">
-            <TriangleAlert aria-hidden className="text-warning mt-0.5 size-5 shrink-0" />
-            {say(goalWarning(goalCount))}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-4">
-          {goalCount > 0 ? (
-            // Changing the range makes a goal unavailable: the user confirms it first.
-            <ConfirmDialog
-              trigger={
-                <Button disabled={saving}>
-                  {say({ key: "modules.biometrics.customMeasurement.save" })}
-                </Button>
-              }
-              title={
-                {
-                  key: "modules.biometrics.customMeasurement.goalWarningTitle",
-                } satisfies BiometricsText
-              }
-              description={goalWarning(goalCount)}
-              confirmLabel={
-                { key: "modules.biometrics.customMeasurement.changeRange" } satisfies BiometricsText
-              }
-              onConfirm={submit}
-            />
-          ) : (
-            <Button type="submit" disabled={saving}>
-              {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-              {saving && text({ key: "core.actions.saving" })}
-              {!saving &&
-                (measurement
-                  ? say({ key: "modules.biometrics.customMeasurement.save" })
-                  : say({ key: "modules.biometrics.customMeasurement.create" }))}
-            </Button>
-          )}
-          <Link
-            to={measurement ? measurementPath(measurement.id) : MEASUREMENTS_PATH}
-            className="inline-flex min-h-11 items-center"
           >
-            {text({ key: "core.actions.cancel" })}
-          </Link>
+            {MEASUREMENT_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {say(dimensionText(kind))}
+              </option>
+            ))}
+          </Select>
+          <p id={`${id}-dimension-hint`} className="text-text-muted text-sm">
+            {say({ key: "modules.biometrics.customMeasurement.dimensionHint" })}
+          </p>
         </div>
-      </fieldset>
-    </form>
+      )}
+      {draft.kind === SCALE && (
+        <ScaleFields
+          draft={draft}
+          errors={errors}
+          boundsHint={
+            measurement ? { key: "modules.biometrics.customMeasurement.boundsHint" } : undefined
+          }
+          onChange={edit}
+        />
+      )}
+      {goalCount > 0 && (
+        <p className="flex items-start gap-2 font-semibold">
+          <TriangleAlert aria-hidden className="text-warning mt-0.5 size-5 shrink-0" />
+          {say(goalWarning(goalCount))}
+        </p>
+      )}
+    </FocusedTask>
   );
 }
 

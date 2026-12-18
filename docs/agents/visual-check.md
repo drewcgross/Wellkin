@@ -56,6 +56,17 @@ Read each screenshot beside its mockup page and list every difference in:
 
 Fix and shoot again until the list holds only wording and data differences. Report the screenshot paths and any layout difference you kept, with the reason.
 
+## In a pull request
+
+Attach screenshots to the PR with `gh`'s `--attach`; never commit them. Reference each image in the body file by its path, relative to the body file, and attach the same path; `gh` uploads it and rewrites the reference.
+
+```sh
+gh pr edit 189 --body-file .scratch/pr-body.md \
+  --attach .scratch/shots/before/biometrics-1440.png --attach .scratch/shots/after/biometrics-1440.png
+```
+
+`gh pr create` and `gh pr comment` take `--attach` too, for an image or a video, up to 50 per command. For a before shot, shoot `main` from a worktree (`git worktree add .claude/worktrees/<name> main`, then `pnpm install` there).
+
 ## Reviewing
 
 A review of a diff that changes a screen with a mockup shoots that screen and makes the same comparison. Each layout difference that the implementer didn't report, or that the mockup's known deviations don't cover, is a finding.

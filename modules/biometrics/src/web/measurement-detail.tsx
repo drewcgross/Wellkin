@@ -1,4 +1,4 @@
-import { ButtonLink, useText } from "@wellkin/core/web";
+import { ButtonLink, useStartTaskHere, useText } from "@wellkin/core/web";
 import { useId } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { DerivedDetail } from "./derived-value.tsx";
@@ -34,6 +34,7 @@ export function MeasurementDetail({ measurement, measurements, prefs }: Measurem
   const name = text(measurementName(measurement));
   // Record opens the recording sheet for this measurement over the detail.
   const record = useSheetLinks()({ mode: "measurement", measurement: measurement.id });
+  const startHere = useStartTaskHere(measurementName(measurement));
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -47,7 +48,11 @@ export function MeasurementDetail({ measurement, measurements, prefs }: Measurem
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {measurement.origin === "custom" && (
-            <ButtonLink to={editMeasurementPath(measurement.id)} variant="secondary">
+            <ButtonLink
+              to={editMeasurementPath(measurement.id)}
+              state={startHere}
+              variant="secondary"
+            >
               <Pencil aria-hidden className="size-4" />
               {say({ key: "modules.biometrics.customMeasurement.edit" })}
             </ButtonLink>

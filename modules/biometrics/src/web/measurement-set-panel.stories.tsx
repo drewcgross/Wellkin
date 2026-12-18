@@ -1,6 +1,5 @@
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { Button, TextProvider } from "@wellkin/core/web";
-import { Plus } from "lucide-react";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
@@ -31,8 +30,6 @@ function Panel({ sets, busy = false, onMove, onEdit, onDelete }: PanelProps) {
     <TextProvider render={renderText}>
       <div style={{ width: 480 }}>
         <MeasurementSetPanel
-          tone="record"
-          icon={<Plus className="size-5" />}
           title="Check-ins"
           purpose="What I record together"
           create={<Button variant="secondary">New check-in</Button>}
@@ -105,6 +102,9 @@ export const Default = meta.story({
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Weight", "Resting heart rate"]);
+    // Compact: the measurements sit side by side as tags, not a row each.
+    const [weight, heartRate] = within(daily).getAllByRole("listitem");
+    await expect(weight?.getBoundingClientRect().top).toBe(heartRate?.getBoundingClientRect().top);
     await expect(canvas.getAllByRole("button", { name: "Start" })).toHaveLength(2);
 
     await expect(await menuItemsOf("Daily")).toEqual(["Edit", "Move down", "Delete"]);

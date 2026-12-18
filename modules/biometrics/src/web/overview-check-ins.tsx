@@ -1,8 +1,15 @@
-import { ButtonLink, TextLink, useText } from "@wellkin/core/web";
+import {
+  ButtonLink,
+  DashboardCards,
+  DashboardSection,
+  TextLink,
+  useStartTaskHere,
+  useText,
+} from "@wellkin/core/web";
 import { ChevronRight, Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
-import { useBiometricsText } from "./biometrics-text.ts";
+import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 import { type CheckIn, checkInDescription, checkInName } from "./check-ins-query.ts";
 import { type Measurement, measurementName } from "./display.ts";
 import { CHECK_INS_PATH, NEW_CHECK_IN_PATH } from "./paths.ts";
@@ -53,35 +60,36 @@ export function CheckInPills({
   measurements: readonly Measurement[];
 }) {
   const say = useBiometricsText();
-  const titleId = useId();
+  const startHere = useStartTaskHere({
+    key: "modules.biometrics.tabs.overview",
+  } satisfies BiometricsText);
   return (
-    <section aria-labelledby={titleId} className="@container flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id={titleId} className="text-text-strong text-2xl">
-          {say({ key: "modules.biometrics.overview.checkInsTitle" })}
-        </h2>
+    <DashboardSection
+      heading={{ key: "modules.biometrics.overview.checkInsTitle" } satisfies BiometricsText}
+      link={
         <TextLink to={CHECK_INS_PATH} chevron>
           {say({ key: "modules.biometrics.overview.manageGroups" })}
         </TextLink>
-      </div>
+      }
+    >
       {checkIns.length === 0 ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-text-muted">
             {say({ key: "modules.biometrics.overview.noCheckIns" })}
           </p>
-          <ButtonLink to={NEW_CHECK_IN_PATH} variant="secondary">
+          <ButtonLink to={NEW_CHECK_IN_PATH} state={startHere} variant="secondary">
             <Plus aria-hidden className="size-5" />
             {say({ key: "modules.biometrics.checkIns.new" })}
           </ButtonLink>
         </div>
       ) : (
-        <ul className="grid gap-3 @xl:grid-cols-3">
+        <DashboardCards columns={3}>
           {checkIns.map((checkIn) => (
             <CheckInPill key={checkIn.id} checkIn={checkIn} measurements={measurements} />
           ))}
-        </ul>
+        </DashboardCards>
       )}
-    </section>
+    </DashboardSection>
   );
 }
 

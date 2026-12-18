@@ -1,7 +1,13 @@
 import { newEntityId } from "@wellkin/core";
-import { Button, FormField, toast, useClock, useText } from "@wellkin/core/web";
-import { LoaderCircle } from "lucide-react";
-import { useId, useState } from "react";
+import {
+  type FocusedTaskBack,
+  FocusedTask,
+  FormField,
+  toast,
+  useClock,
+  useText,
+} from "@wellkin/core/web";
+import { useState } from "react";
 import { MeasurementMembers } from "./measurement-members.tsx";
 import { GROUP_DESCRIPTION_MAX_LENGTH } from "../group-description.ts";
 import {
@@ -10,9 +16,9 @@ import {
   checkInName,
   useCheckInCommand,
 } from "./check-ins-query.ts";
-import { knownMembers } from "./set-command.ts";
+import { knownMembers, sameMembers } from "./set-command.ts";
 import type { Measurement } from "./display.ts";
-import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
+import type { BiometricsText } from "./biometrics-text.ts";
 
 type CreateInput = { id: string; name: string; description: string; members: string[] };
 
@@ -21,26 +27,27 @@ export interface CheckInEditorProps {
   checkIn?: CheckIn | undefined;
   /** The measurements the user can make members. */
   measurements: readonly Measurement[];
+  /** Where the user started, which Cancel returns to. */
+  back: FocusedTaskBack;
   onSaved: (checkIn: CheckIn) => void;
 }
 
 /**
  * Creates a check-in or changes one's name, description and members. A provided check-in keeps its
  * translated name and default description unless the user types different ones; clearing the
- * description leaves it with none.
+ * description leaves it with none. A focused task: leaving with changes asks first.
  */
-export function CheckInEditor({ checkIn, measurements, onSaved }: CheckInEditorProps) {
+export function CheckInEditor({ checkIn, measurements, back, onSaved }: CheckInEditorProps) {
   const text = useText();
-  const say = useBiometricsText();
   const clock = useClock();
-  const id = useId();
   const shownName = checkIn ? checkInName(checkIn, text) : "";
   const [name, setName] = useState(shownName);
   const shownDescription = checkIn ? (checkInDescription(checkIn, text) ?? "") : "";
   const [description, setDescription] = useState(shownDescription);
-  const [members, setMembers] = useState<Measurement["id"][]>(() =>
+  const [shownMembers] = useState<Measurement["id"][]>(() =>
     checkIn ? knownMembers(checkIn.members, measurements) : [],
   );
+  const [members, setMembers] = useState(shownMembers);
   const [nameError, setNameError] = useState<BiometricsText | undefined>();
   // The create sent without a confirmed outcome: sending again resends it, id included, until
   // the draft changes, so the server stores it at most once.
@@ -59,6 +66,9 @@ export function CheckInEditor({ checkIn, measurements, onSaved }: CheckInEditorP
     setPending(null);
   };
 
+  const dirty =
+    name !== shownName || description !== shownDescription || !sameMembers(members, shownMembers);
+
   const submit = () => {
     if (name.trim() === "") {
       setNameError({ key: "modules.biometrics.checkIns.enterName" });
@@ -73,9 +83,7 @@ export function CheckInEditor({ checkIn, measurements, onSaved }: CheckInEditorP
     }
     const renamed = name.trim() !== shownName.trim();
     const described = description.trim() !== shownDescription.trim();
-    const reordered =
-      members.length !== checkIn.members.length ||
-      members.some((member, index) => member !== checkIn.members[index]);
+    const reordered = !sameMembers(members, checkIn.members);
     if (!renamed && !described && !reordered) {
       onSaved(checkIn);
       return;
@@ -90,60 +98,48 @@ export function CheckInEditor({ checkIn, measurements, onSaved }: CheckInEditorP
   };
 
   return (
-    <form
-      noValidate
-      aria-labelledby={`${id}-title`}
-      className="flex max-w-xl flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
-      <h2 id={`${id}-title`} className="text-2xl">
-        {say({
+    <FocusedTask
+      heading={
+        {
           key: checkIn
             ? "modules.biometrics.checkIns.editTitle"
             : "modules.biometrics.checkIns.new",
-        })}
-      </h2>
-      <fieldset disabled={saving} className="flex flex-col gap-6">
-        <FormField
-          className="w-full max-w-72"
-          label={{ key: "modules.biometrics.checkIns.name" } satisfies BiometricsText}
-          maxLength={100}
-          autoComplete="off"
-          value={name}
-          error={nameError}
-          onChange={(event) => change(() => setName(event.target.value))}
-        />
-        <FormField
-          label={{ key: "modules.biometrics.checkIns.description" } satisfies BiometricsText}
-          maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
-          autoComplete="off"
-          value={description}
-          hint={
-            {
-              key: "modules.biometrics.groups.descriptionHint",
-              values: { limit: String(GROUP_DESCRIPTION_MAX_LENGTH) },
-            } satisfies BiometricsText
-          }
-          onChange={(event) => change(() => setDescription(event.target.value))}
-        />
-        <MeasurementMembers
-          of="checkIn"
-          measurements={measurements}
-          members={members}
-          onChange={(next) => change(() => setMembers(next))}
-        />
-        <div>
-          <Button type="submit" disabled={saving}>
-            {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-            {saving
-              ? text({ key: "core.actions.saving" })
-              : say({ key: "modules.biometrics.checkIns.save" })}
-          </Button>
-        </div>
-      </fieldset>
-    </form>
+        } satisfies BiometricsText
+      }
+      back={back}
+      dirty={dirty}
+      saving={saving}
+      submitLabel={{ key: "modules.biometrics.checkIns.save" } satisfies BiometricsText}
+      onSubmit={submit}
+    >
+      <FormField
+        className="w-full max-w-72"
+        label={{ key: "modules.biometrics.checkIns.name" } satisfies BiometricsText}
+        maxLength={100}
+        autoComplete="off"
+        value={name}
+        error={nameError}
+        onChange={(event) => change(() => setName(event.target.value))}
+      />
+      <FormField
+        label={{ key: "modules.biometrics.checkIns.description" } satisfies BiometricsText}
+        maxLength={GROUP_DESCRIPTION_MAX_LENGTH}
+        autoComplete="off"
+        value={description}
+        hint={
+          {
+            key: "modules.biometrics.groups.descriptionHint",
+            values: { limit: String(GROUP_DESCRIPTION_MAX_LENGTH) },
+          } satisfies BiometricsText
+        }
+        onChange={(event) => change(() => setDescription(event.target.value))}
+      />
+      <MeasurementMembers
+        of="checkIn"
+        measurements={measurements}
+        members={members}
+        onChange={(next) => change(() => setMembers(next))}
+      />
+    </FocusedTask>
   );
 }

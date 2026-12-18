@@ -31,22 +31,30 @@ const TABS: readonly ModuleTab[] = [
  * for it. Pages start at h2.
  */
 export function BiometricsLayout() {
-  const record = useSheetLinks()({ mode: "empty" });
-  const say = useBiometricsText();
   return (
     <div className="flex flex-col gap-6">
       <ModuleHeader
         title={{ key: "modules.biometrics.name" } satisfies BiometricsText}
         tabs={TABS}
-        action={
-          <ButtonLink to={record} className="shrink-0">
-            <Plus aria-hidden className="size-5" />
-            {say({ key: "modules.biometrics.record" })}
-          </ButtonLink>
-        }
+        action={<Record />}
       />
       <Outlet />
       <RecordingSheet />
     </div>
+  );
+}
+
+/**
+ * The module's Record, secondary on every tab: it stays where and how the user expects it, and a
+ * view's own action, such as Record reading, takes the primary emphasis.
+ */
+function Record() {
+  const record = useSheetLinks()({ mode: "empty" });
+  const say = useBiometricsText();
+  return (
+    <ButtonLink to={record} variant="secondary" className="shrink-0">
+      <Plus aria-hidden className="size-5" />
+      {say({ key: "modules.biometrics.record" })}
+    </ButtonLink>
   );
 }

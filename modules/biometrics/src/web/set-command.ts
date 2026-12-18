@@ -13,6 +13,10 @@ export const knownMembers = (
 ): Measurement["id"][] =>
   members.flatMap((member) => measurements.filter(({ id }) => id === member).map(({ id }) => id));
 
+/** The same members in the same order: a reorder is a change. */
+export const sameMembers = (one: readonly string[], other: readonly string[]) =>
+  one.length === other.length && one.every((member, index) => member === other[index]);
+
 /** The check-ins or the tracking groups: the list a command refreshes, and what says it is full. */
 export interface SetCommands {
   listKey: string;

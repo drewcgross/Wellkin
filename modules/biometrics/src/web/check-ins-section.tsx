@@ -1,6 +1,14 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { ButtonLink, PageLoad, type PageQuery, toast, useText } from "@wellkin/core/web";
+import {
+  ButtonLink,
+  PageLoad,
+  type PageQuery,
+  TextLink,
+  toast,
+  useStartTaskHere,
+  useText,
+} from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
 import {
@@ -22,12 +30,16 @@ import { editCheckInPath, NEW_CHECK_IN_PATH } from "./paths.ts";
 import { useSheetLinks } from "./sheet-request.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
+/** The page the section is on, which a task started from it returns to. */
+const GROUPS = { key: "modules.biometrics.tabs.groups" } satisfies BiometricsText;
+
 /**
  * The user's check-ins, what they record together: start one, create one, or edit, reorder and
  * delete one from its ⋯ menu. Nothing here is ever due, missed or scored.
  */
 export function CheckInsSection() {
   const say = useBiometricsText();
+  const startHere = useStartTaskHere(GROUPS);
   const client = useClient();
   const page = useQueries({
     queries: [checkInsQuery(client), measurementsQuery(client)],
@@ -49,12 +61,10 @@ export function CheckInsSection() {
 
   return (
     <MeasurementSetPanel
-      tone="record"
-      icon={<Plus className="size-5" />}
       title={say({ key: "modules.biometrics.checkIns.title" })}
       purpose={say({ key: "modules.biometrics.checkIns.purpose" })}
       create={
-        <ButtonLink to={NEW_CHECK_IN_PATH} variant="secondary">
+        <ButtonLink to={NEW_CHECK_IN_PATH} state={startHere} variant="secondary">
           <Plus aria-hidden className="size-5" />
           {say({ key: "modules.biometrics.checkIns.new" })}
         </ButtonLink>
@@ -87,6 +97,7 @@ function CheckInList({
   const navigate = useNavigate();
   const sheetLink = useSheetLinks();
   const say = useBiometricsText();
+  const startHere = useStartTaskHere(GROUPS);
   const reorder = useCheckInCommand("modules.biometrics.reorderCheckIns");
   const remove = useCheckInCommand("modules.biometrics.deleteCheckIn", () =>
     toast.success({ key: "modules.biometrics.checkIns.deleted" } satisfies BiometricsText),
@@ -112,15 +123,16 @@ function CheckInList({
             description={checkInDescription(checkIn, text)}
             members={namedMembers(checkIn.members, measurements, text)}
             renderPrimaryAction={(nameId) => (
-              <ButtonLink
+              <TextLink
                 to={sheetLink({ mode: "checkIn", checkIn: checkIn.id })}
+                chevron
                 aria-describedby={nameId}
               >
                 {say({ key: "modules.biometrics.checkIns.start" })}
-              </ButtonLink>
+              </TextLink>
             )}
             order={{ index, count: checkIns.length, onMove: move, busy }}
-            onEdit={() => void navigate(editCheckInPath(checkIn.id))}
+            onEdit={() => void navigate(editCheckInPath(checkIn.id), { state: startHere })}
             onDelete={() => remove.mutate({ id: checkIn.id, expectedVersion: checkIn.version })}
           />
         );

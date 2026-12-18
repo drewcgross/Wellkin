@@ -215,6 +215,32 @@ export const Edit = meta.story({
   },
 });
 
+// Removing a member is a change: leaving by the way back asks first. Cancel discards it at once.
+export const EditLeaving = meta.story({
+  args: { path: "/biometrics/tracking-groups" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([MORNING, SHAPE]));
+  },
+  play: async ({ canvas }) => {
+    await chooseAction(canvas, "Shape", "Edit");
+    const form = await canvas.findByRole("form", { name: "Edit tracking group" });
+    await userEvent.click(within(form).getByRole("button", { name: "Remove Waist" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Groups" }));
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    await userEvent.click(within(form).getByRole("link", { name: "Cancel" }));
+    const members = await canvas.findByRole("list", { name: "Measurements in Shape" });
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await expect(
+      within(members)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Waist", "Hips"]);
+  },
+});
+
 // A description, up to its limit, shows above the group's measurements; clearing it leaves them.
 export const Describe = meta.story({
   args: { path: "/biometrics/tracking-groups" },
