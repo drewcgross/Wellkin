@@ -18,8 +18,9 @@ function checkoutOffset(path: string): number {
   return (hash % (PORT_SPREAD / MAX_WORKERS)) * MAX_WORKERS;
 }
 
+/** 4 locally, 2 on CI so a 4-vCPU runner isn't overloaded; E2E_WORKERS overrides either. */
 function workerCount(value: string | undefined): number {
-  const count = Number(value ?? 1);
+  const count = Number(value ?? (process.env.CI ? 2 : 4));
   if (!Number.isInteger(count) || count < 1 || count > MAX_WORKERS) {
     throw new Error(`E2E_WORKERS must be a whole number from 1 to ${MAX_WORKERS}, not ${value}`);
   }
