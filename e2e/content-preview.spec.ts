@@ -92,14 +92,12 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await customize(page, core, "core.preferences.saved", "Preferences saved", "Preferences stored");
   await preview(page, core);
   await expect(rail(page).getByRole("link", { name: "Start" })).toBeVisible();
-  // A notification the page raises reads in the previewed wording too.
+  // The save bar's confirmation reads in the previewed wording too.
   await openFromUserMenu(page, "Preferences");
   for (const system of [/Imperial/, /Metric/]) {
     await page.getByRole("radio", { name: system }).check();
     await page.getByRole("button", { name: "Save" }).click();
-    const saved = page
-      .getByRole("region", { name: /Notifications/ })
-      .getByText("Preferences stored");
+    const saved = page.getByRole("status").filter({ hasText: "Preferences stored" });
     await expect(saved.first()).toBeVisible();
   }
   await rail(page).getByRole("link", { name: "Goals" }).click();

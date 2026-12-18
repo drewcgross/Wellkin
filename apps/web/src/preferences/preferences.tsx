@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CoreCatalogue, DescriptorOf, ErrorCode } from "@wellkin/core";
 import {
-  errorToastText,
   PageLoad,
   SaveBar,
+  saveFailure,
   SettingsCard,
   SettingsChoiceSection,
   SettingsPage,
   SettingsSection,
-  toast,
   UnsavedChangesGuard,
   useClock,
   useText,
@@ -65,6 +64,7 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
 
   const reload = () => {
     setDraft(null);
+    save.reset();
     void queryClient.invalidateQueries({ queryKey: prefsQuery().queryKey });
   };
 
@@ -74,16 +74,19 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
     onSuccess: async (updated) => {
       queryClient.setQueryData(prefsQuery().queryKey, updated);
       setDraft(null);
-      toast.success({ key: "core.preferences.saved" } satisfies CoreText);
       // Every cached value was shaped by the old preferences; refetch them all.
       await queryClient.invalidateQueries();
     },
-    onError: (error, prefs) => {
-      const code: ErrorCode = error instanceof FailedResult ? error.failure.code : "internal";
-      if (code === "conflict") toast.error(errorToastText(code), { onReload: reload });
-      else toast.error(errorToastText(code), { onRetry: () => save.mutate(prefs) });
-    },
   });
+  // The outcome shows in the save bar, beside Save: Try again resubmits, Reload follows a conflict.
+  const failure = save.isError
+    ? saveFailure(
+        save.error instanceof FailedResult
+          ? save.error.failure.code
+          : ("internal" satisfies ErrorCode),
+        reload,
+      )
+    : null;
   const saving = save.isPending;
 
   return (
@@ -119,7 +122,16 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
             />
           </SettingsSection>
         </fieldset>
-        <SaveBar dirty={dirty} saving={saving} onDiscard={() => setDraft(null)} />
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          saved={save.isSuccess ? ({ key: "core.preferences.saved" } satisfies CoreText) : null}
+          failure={failure}
+          onDiscard={() => {
+            setDraft(null);
+            save.reset();
+          }}
+        />
       </SettingsCard>
       <UnsavedChangesGuard dirty={dirty} page={TITLE} />
     </form>

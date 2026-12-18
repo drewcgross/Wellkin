@@ -85,9 +85,7 @@ export function PersonalDetailsPage() {
       <PageLoad query={page}>
         {({ account, details, avatar, timeZone }) => (
           <>
-            {/* A saved change (another version) opens a fresh draft from it. */}
             <PersonalDetailsForm
-              key={details.version}
               saved={details}
               timeZone={timeZone}
               header={

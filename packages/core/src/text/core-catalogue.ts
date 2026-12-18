@@ -20,6 +20,7 @@ export const coreCatalogue = {
   "core.userMenu.avatar": "Your avatar",
   "core.account.title": "My account",
   "core.saveBar.unsaved": "Unsaved changes",
+  "core.saveBar.saving": "Saving changes…",
   "core.unsavedChanges.title": "Discard unsaved changes?",
   "core.unsavedChanges.description":
     "Your changes to {page} aren't saved. Discarding them keeps what was saved before.",

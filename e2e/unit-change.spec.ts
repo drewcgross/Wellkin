@@ -50,9 +50,7 @@ test.describe("unit system change", () => {
     await openFromUserMenu(page, "Preferences");
     await page.getByRole("radio", { name: /Imperial/ }).check();
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(
-      page.getByRole("region", { name: /Notifications/ }).getByText("Preferences saved"),
-    ).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Preferences saved" })).toBeVisible();
 
     await page.getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();

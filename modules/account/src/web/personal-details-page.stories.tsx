@@ -126,7 +126,6 @@ const meta = preview.meta({
   beforeEach: () => () => toast.dismissAll(),
 });
 
-const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
 const field = (canvas: ReturnType<typeof within>, name: string) =>
   canvas.findByRole("textbox", { name });
 /** `b` comes after `a` on the page. */
@@ -259,7 +258,7 @@ export const SaveAndClear = meta.story({
     );
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    await expect(await within(toastRegion()).findByText("Personal details saved")).toBeVisible();
+    await expect(await canvas.findByText("Personal details saved")).toBeVisible();
     await expect(api.updates).toEqual([
       {
         firstName: "Ada",
@@ -355,8 +354,8 @@ export const Conflict = meta.story({
     await userEvent.type(await field(canvas, "Last name"), "-King");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    const region = toastRegion();
-    await expect(await within(region).findByRole("button", { name: "Reload" })).toBeVisible();
+    await expect(await canvas.findByRole("button", { name: "Reload" })).toBeVisible();
+    await expect(canvas.getByText(/This changed since you opened it/)).toBeVisible();
     await expect(canvas.getByRole("textbox", { name: "Last name" })).toHaveValue("Lovelace-King");
   },
 });

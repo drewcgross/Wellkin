@@ -49,9 +49,7 @@ test.describe("My account", () => {
     await unitSystem.getByRole("radio", { name: /Imperial/ }).check();
     await expect(page.getByRole("status").filter({ hasText: "Unsaved changes" })).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(
-      page.getByRole("region", { name: /Notifications/ }).getByText("Preferences saved"),
-    ).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Preferences saved" })).toBeVisible();
 
     await page.reload();
     await expect(unitSystem.getByRole("radio", { name: /Imperial/ })).toBeChecked();

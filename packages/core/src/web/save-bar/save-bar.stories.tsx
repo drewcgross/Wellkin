@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
-import { SaveBar } from "./save-bar.tsx";
+import { SaveBar, type SaveBarProps, saveFailure } from "./save-bar.tsx";
 
 /** A one-field form over a saved value, as a My account tab holds it. */
 function Form({ saving = false, onSave }: { saving?: boolean; onSave: (value: string) => void }) {
   const [saved, setSaved] = useState("Ada");
+  const [confirmed, setConfirmed] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? saved;
   return (
@@ -16,6 +17,7 @@ function Form({ saving = false, onSave }: { saving?: boolean; onSave: (value: st
         onSave(shown);
         setSaved(shown);
         setDraft(null);
+        setConfirmed(true);
       }}
     >
       <label className="flex flex-col gap-1 p-6">
@@ -26,7 +28,12 @@ function Form({ saving = false, onSave }: { saving?: boolean; onSave: (value: st
           onChange={(event) => setDraft(event.target.value)}
         />
       </label>
-      <SaveBar dirty={shown !== saved} saving={saving} onDiscard={() => setDraft(null)} />
+      <SaveBar
+        dirty={shown !== saved}
+        saving={saving}
+        saved={confirmed ? { key: "core.preferences.saved" } : null}
+        onDiscard={() => setDraft(null)}
+      />
     </form>
   );
 }
@@ -59,13 +66,18 @@ export const DiscardPutsTheSavedValueBack = meta.story({
   },
 });
 
+// A save confirms beside Save, until the form changes again.
 export const SaveSubmitsTheForm = meta.story({
   play: async ({ canvas, args }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " Lovelace");
+    const name = canvas.getByRole("textbox", { name: "Name" });
+    await userEvent.type(name, " Lovelace");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await expect(args.onSave).toHaveBeenCalledWith("Ada Lovelace");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
-    await expect(canvas.getByRole("status")).toBeEmptyDOMElement();
+    await expect(canvas.getByRole("status")).toHaveTextContent("Preferences saved");
+
+    await userEvent.type(name, "!");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
   },
 });
 
@@ -73,7 +85,59 @@ export const Saving = meta.story({
   args: { saving: true },
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), "!");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Saving changes…");
     await expect(canvas.getByRole("button", { name: "Saving…" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Discard" })).toBeDisabled();
+  },
+});
+
+const bar = (title: string, props: Partial<SaveBarProps>) => (
+  <section aria-label={title} className="flex flex-col gap-1">
+    <h3 className="text-text-muted text-sm">{title}</h3>
+    <form className="border-border bg-surface rounded-lg border">
+      <SaveBar dirty={false} saving={false} onDiscard={() => {}} {...props} />
+    </form>
+  </section>
+);
+
+/** The bar alone, in each state the form can be in. */
+function States() {
+  return (
+    <div className="flex flex-col gap-4">
+      {bar("Unchanged", {})}
+      {bar("Modified", { dirty: true })}
+      {bar("Saving", { dirty: true, saving: true })}
+      {bar("Saved", { saved: { key: "core.preferences.saved" } })}
+      {bar("Failed", { dirty: true, failure: saveFailure("internal", () => {}) })}
+      {bar("Changed elsewhere", { dirty: true, failure: saveFailure("conflict", () => {}) })}
+    </div>
+  );
+}
+
+// A failure says why in the bar, in the error colour: Try again resubmits, and a conflict offers
+// Reload instead.
+export const AllStates = meta.story({
+  render: () => <States />,
+  play: async ({ canvas }) => {
+    const state = (name: string) => within(canvas.getByRole("region", { name }));
+    await expect(state("Saved").getByRole("status")).toHaveTextContent("Preferences saved");
+    await expect(state("Failed").getByRole("status")).toHaveTextContent(
+      "Something went wrong. Nothing was saved.",
+    );
+    await expect(state("Failed").getByRole("button", { name: "Try again" })).toBeEnabled();
+    await expect(state("Failed").getByRole("button", { name: "Discard" })).toBeEnabled();
+    await expect(state("Changed elsewhere").getByRole("button", { name: "Reload" })).toBeEnabled();
+  },
+});
+
+// On a phone a long status takes its own line, with the actions below it on the right.
+export const Narrow = meta.story({
+  render: () => <States />,
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    const failed = within(canvas.getByRole("region", { name: "Changed elsewhere" }));
+    const status = failed.getByRole("status").getBoundingClientRect();
+    const reload = failed.getByRole("button", { name: "Reload" }).getBoundingClientRect();
+    await expect(reload.top).toBeGreaterThanOrEqual(status.bottom);
   },
 });

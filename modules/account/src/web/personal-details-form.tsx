@@ -3,16 +3,15 @@ import { FailedResult, useClient, valueOf } from "@wellkin/client";
 import { ErrorCode, plainDateIn } from "@wellkin/core";
 import {
   ControlWidth,
-  errorToastText,
   FieldGrid,
   type FieldErrors,
   fieldErrorsFromFailure,
   FieldRow,
   FormField,
   SaveBar,
+  saveFailure,
   SettingsCard,
   SettingsSection,
-  toast,
   UnsavedChangesGuard,
   useClock,
   useText,
@@ -45,7 +44,8 @@ export interface PersonalDetailsFormProps {
 
 /**
  * The user's names, pronouns and date of birth, saved together against the version shown, so a
- * stale save never overwrites newer details. The age follows the date of birth as it's typed.
+ * stale save never overwrites newer details. The age follows the date of birth as it's typed. A new
+ * version, saved here or loaded after a conflict, starts a fresh draft from it.
  */
 export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetailsFormProps) {
   const text = useText();
@@ -54,9 +54,16 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
   const clock = useClock();
   const queryClient = useQueryClient();
   const id = useId();
-  const [initial] = useState(() => draftOf(saved));
+  const [version, setVersion] = useState(saved.version);
+  const [initial, setInitial] = useState(() => draftOf(saved));
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
+  if (saved.version !== version) {
+    setVersion(saved.version);
+    setInitial(draftOf(saved));
+    setDraft(draftOf(saved));
+    setErrors({});
+  }
   const today = plainDateIn(clock.now(), timeZone);
   const dirty = DRAFT_FIELDS.some((field) => draft[field] !== initial[field]);
   const dateOfBirth = validDateOfBirth(draft, today);
@@ -70,22 +77,23 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
         }),
       ),
     onSuccess: async (updated) => {
-      toast.success({ key: "system.account.personalDetails.saved" } satisfies AccountText);
       queryClient.setQueryData(personalDetailsQuery(client).queryKey, updated);
       await invalidateAccount(queryClient);
     },
-    onError: (error, change) => {
-      const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      if (code === ErrorCode.Conflict) {
-        toast.error(errorToastText(code), { onReload: () => void invalidateAccount(queryClient) });
-        return;
-      }
-      const fieldErrors =
-        error instanceof FailedResult ? fieldErrorsFromFailure(error.failure, errorMessages) : {};
-      if (Object.keys(fieldErrors).length > 0) setErrors(fieldErrors);
-      else toast.error(errorToastText(code), { onRetry: () => save.mutate(change) });
+    onError: (error) => {
+      if (error instanceof FailedResult)
+        setErrors(fieldErrorsFromFailure(error.failure, errorMessages));
     },
   });
+  // A refusal the fields explain shows on them; any other failure shows in the save bar.
+  const code = save.error instanceof FailedResult ? save.error.failure.code : ErrorCode.Internal;
+  const failure =
+    save.isError && Object.keys(errors).length === 0
+      ? saveFailure(code, () => {
+          save.reset();
+          void invalidateAccount(queryClient);
+        })
+      : null;
 
   const edit = (field: keyof Draft) => ({
     value: draft[field],
@@ -173,9 +181,16 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
         <SaveBar
           dirty={dirty}
           saving={save.isPending}
+          saved={
+            save.isSuccess
+              ? ({ key: "system.account.personalDetails.saved" } satisfies AccountText)
+              : null
+          }
+          failure={failure}
           onDiscard={() => {
             setDraft(initial);
             setErrors({});
+            save.reset();
           }}
         />
       </SettingsCard>

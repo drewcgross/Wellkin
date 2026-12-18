@@ -18,13 +18,7 @@ async function saveFormats(page: Page, dateFormat: string, timeFormat: string) {
   await page.getByRole("combobox", { name: "Date format" }).selectOption(dateFormat);
   await page.getByRole("combobox", { name: "Time format" }).selectOption(timeFormat);
   await page.getByRole("button", { name: "Save" }).click();
-  // An earlier save's toast may still be showing; this save's is the newest.
-  await expect(
-    page
-      .getByRole("region", { name: /Notifications/ })
-      .getByText("Preferences saved")
-      .last(),
-  ).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Preferences saved" })).toBeVisible();
 }
 
 /** The newest recording on the History tab, named by when it was taken. */

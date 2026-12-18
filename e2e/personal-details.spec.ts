@@ -18,7 +18,7 @@ async function ageToday(page: Page): Promise<string> {
 }
 
 const saved = (page: Page) =>
-  page.getByRole("region", { name: /Notifications/ }).getByText("Personal details saved");
+  page.getByRole("status").filter({ hasText: "Personal details saved" });
 
 test.describe("Personal details", () => {
   restoreAccountAfterEach(PersonaKey.New);
