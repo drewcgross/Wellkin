@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { dated, latestValue, readingAction, readingRows, recordFromDetail } from "./biometrics.ts";
 
 // A backdated entry, a corrected value and a removed duplicate leave the latest value accurate.

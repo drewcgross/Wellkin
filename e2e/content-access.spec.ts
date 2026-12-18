@@ -1,10 +1,9 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { PersonaKey, personaUserId } from "@wellkin/dev-seed";
-import { E2E_API_PORT } from "./stack.ts";
 
 // The Content Studio's menu and pages are hidden from other users, but that protects nothing:
 // each content capability refuses them itself, whoever calls it.
-const listOwners = `http://localhost:${E2E_API_PORT}/api/capabilities/system/content/listOwners`;
+const listOwners = "/api/capabilities/system/content/listOwners";
 const as = (persona: PersonaKey) => ({ "X-Wellkin-Dev-User": personaUserId(persona) });
 
 test("a user who isn't an administrator calling a content capability directly is refused", async ({

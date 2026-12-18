@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import {
   biometricsTab,

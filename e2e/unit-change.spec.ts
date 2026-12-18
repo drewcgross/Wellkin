@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 import { PersonaKey } from "@wellkin/dev-seed";
 import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
