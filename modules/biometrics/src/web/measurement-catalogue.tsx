@@ -9,14 +9,7 @@ import {
 import { Plus, X } from "lucide-react";
 import { useId } from "react";
 import { NavLink } from "react-router";
-import {
-  ANY,
-  byCategory,
-  type CatalogueFilter,
-  filterMeasurements,
-  isFiltered,
-  NO_FILTER,
-} from "./catalogue-filter.ts";
+import { ANY, byCategory, filterMeasurements, isFiltered, NO_FILTER } from "./catalogue-filter.ts";
 import { CatalogueFilters, sectionKey } from "./catalogue-filters.tsx";
 import { useCatalogueFilter } from "./use-catalogue-filter.ts";
 import { DerivedSummary } from "./derived-value.tsx";
@@ -58,15 +51,10 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
   );
   // Recorded by default; All for a user with no readings, so the list never starts empty, and for
   // a tracking group, whose members may not be recorded yet.
-  const {
-    filter,
-    change: setFilter,
-    linkTo,
-  } = useCatalogueFilter({
+  const { filter, change, linkTo } = useCatalogueFilter({
     anyReadings: measurements.some(({ hasReadings }) => hasReadings),
     categories,
   });
-  const change = (patch: Partial<CatalogueFilter>) => setFilter({ ...filter, ...patch });
   const shown = filterMeasurements(
     measurements,
     filter,
@@ -98,7 +86,7 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
   // Clearing keeps Recorded or All: that is which measurements to browse, not a filter on them.
   const { withReadingsOnly } = filter;
   const clear = isFiltered({ ...filter, withReadingsOnly: false, group: group?.id ?? ANY }) && (
-    <Button variant="secondary" onClick={() => setFilter({ ...NO_FILTER, withReadingsOnly })}>
+    <Button variant="secondary" onClick={() => change({ ...NO_FILTER, withReadingsOnly })}>
       <X aria-hidden className="size-5" />
       {say({ key: "modules.biometrics.catalogue.clear" })}
     </Button>

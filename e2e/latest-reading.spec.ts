@@ -29,9 +29,9 @@ test.describe("record a reading", () => {
     await sheet.getByRole("textbox", { name: "Weight" }).fill("81.6");
     await sheet.getByRole("button", { name: "Save" }).click();
 
-    // The sheet closes on the detail it was opened from.
+    // The sheet closes on the detail it was opened from, with the catalogue's filter it was opened with.
     await expect(sheet).toBeHidden();
-    await expect(page).toHaveURL(/\/biometrics\/measurements\/weight$/);
+    await expect(page).toHaveURL(/\/biometrics\/measurements\/weight(\?show=all)?$/);
     // The success toast fades in; check contrast once it has settled.
     const toast = page.getByRole("region", { name: /Notifications/ }).getByRole("listitem");
     await expect(toast).toContainText("1 reading saved");

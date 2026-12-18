@@ -4,7 +4,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
@@ -294,6 +294,30 @@ export const FiltersSurviveTheTrip = meta.story({
       "aria-pressed",
       "true",
     );
+  },
+});
+
+// With readings, so Recorded is the default: All, a search and a category combine, each change
+// keeping the others, even when one comes before the last has rendered.
+export const FiltersCombine = meta.story({
+  args: { path: "/biometrics/measurements" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, [readingOf("weight", 80, "2026-02-20T08:00:00.000Z")]));
+  },
+  play: async ({ canvas }) => {
+    const nav = within(await canvas.findByRole("navigation", { name: "Measurements" }));
+    // In one go, as a fast hand or a test runner would: the search lands before All has rendered.
+    nav.getByRole("button", { name: "All" }).click();
+    void fireEvent.change(nav.getByRole("searchbox", { name: "Find a measurement" }), {
+      target: { value: "circumference" },
+    });
+    await userEvent.click(nav.getByRole("button", { name: "Filters" }));
+    await userEvent.selectOptions(
+      nav.getByRole("combobox", { name: "Category" }),
+      "Body circumference",
+    );
+    await expect(nav.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    await expect(nav.getByRole("status")).toHaveTextContent("8 measurements");
   },
 });
 
