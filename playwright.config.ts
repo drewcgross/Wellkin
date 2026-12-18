@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 import { E2E_WEB_URL } from "./e2e/stack.ts";
 
 // The thin E2E top (spec #21 "Testing Decisions", layer 3): a few smoke journeys in Chromium
-// against the real Vite + Hono + Postgres stack, which the global setup starts and seeds.
+// against the real stack (a development build of the SPA, Hono, Postgres), which the global setup
+// starts and seeds.
 export default defineConfig({
   testDir: "e2e",
   globalSetup: "./e2e/global-setup.ts",
