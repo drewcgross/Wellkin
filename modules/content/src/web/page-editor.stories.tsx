@@ -27,6 +27,7 @@ import {
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { contentMessages } from "../../messages.ts";
 import { contentFrame } from "./content-frame.tsx";
 import { API, ok, owner } from "./content-studio-story.tsx";
@@ -269,7 +270,11 @@ type Canvas = ReturnType<typeof within>;
 async function openDock(canvas: Canvas) {
   await userEvent.click(canvas.getByRole("button", { name: "Administration" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Edit this page" }));
-  return canvas.findByRole("complementary", { name: "Page editor" });
+  return canvas.findByRole(
+    "complementary",
+    { name: "Page editor" },
+    { timeout: LAZY_LOAD_TIMEOUT_MS },
+  );
 }
 
 async function chooseDraft(dock: HTMLElement) {

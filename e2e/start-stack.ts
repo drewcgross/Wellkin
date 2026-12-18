@@ -1,80 +1,89 @@
-// Starts the real stack: a Postgres container (the Compose image), migrated and seeded with
-// every persona at the given anchor; the Hono server; and Vite proxying to it. Shared by the
-// E2E global setup and `pnpm shoot`.
-import { type ChildProcess, spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { PostgreSqlContainer } from "@testcontainers/postgresql";
-import { connectDatabase, migrateCore, migrateModules } from "@wellkin/core/server";
-import { composePostgresImage } from "@wellkin/core/testing";
-import { seedPersonas } from "@wellkin/dev-seed";
-import { createServer } from "vite";
-import { serverModules } from "../apps/server/modules.ts";
+// Starts a stack from its parts. The shared parts, Postgres with the seeded template and the web
+// build, start once; a worker stack, a database copied from the template with an API server on it
+// and the build served in front of that, starts on top of them, once per E2E worker. `pnpm shoot`
+// starts both for its one stack.
+import { startApiServer } from "./stack-api.ts";
+import { createDatabaseFromTemplate, startSeededPostgres } from "./stack-postgres.ts";
+import type { SharedParts, WorkerPorts } from "./stack.ts";
+import { buildWeb, serveWeb } from "./stack-web.ts";
 
-const repoRoot = fileURLToPath(new URL("../", import.meta.url));
+type Stop = () => Promise<void>;
 
-export interface StackOptions {
-  apiPort: number;
-  webPort: number;
-  anchor: Date;
-}
-
-async function waitForServer(url: string, server: ChildProcess): Promise<void> {
-  const deadline = performance.now() + 30_000;
-  while (performance.now() < deadline) {
-    if (server.exitCode !== null) throw new Error(`Server exited with ${server.exitCode}`);
-    try {
-      if ((await fetch(url, { signal: AbortSignal.timeout(1_000) })).ok) return;
-    } catch {
-      // Not listening yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 200));
+/** Runs every stop, most recently started first, even when one fails; then throws the first failure. */
+async function stopAll(stops: readonly Stop[]): Promise<void> {
+  const results = [];
+  for (const stop of stops.toReversed()) {
+    results.push(
+      await stop().then(
+        () => null,
+        (error: unknown) => ({ error }),
+      ),
+    );
   }
-  throw new Error(`Server did not answer ${url} within 30s`);
+  const failed = results.find((result) => result !== null);
+  if (failed) throw failed.error;
 }
 
-/** Starts the stack and resolves to its teardown, which stops all three parts. */
-export async function startStack({
-  apiPort,
-  webPort,
-  anchor,
-}: StackOptions): Promise<() => Promise<void>> {
-  const postgres = await new PostgreSqlContainer(await composePostgresImage()).start();
-  const databaseUrl = postgres.getConnectionUri();
+/**
+ * Stops what started before a failure, then throws the failure: it is the cause worth reporting,
+ * so a stop that fails too is not.
+ */
+async function abandon(stop: Stop, failure: unknown): Promise<never> {
+  await stop().catch(() => {});
+  throw failure;
+}
 
-  const { db, close } = connectDatabase(databaseUrl);
+/** Starts Postgres with the template seeded at `anchor` and builds the web app. */
+export async function startSharedParts(anchor: Date): Promise<{ parts: SharedParts; stop: Stop }> {
+  // The build and Postgres don't depend on each other, so they start together.
+  const [postgres, web] = await Promise.allSettled([startSeededPostgres(anchor), buildWeb()]);
+  const stop = () =>
+    stopAll([
+      ...(postgres.status === "fulfilled" ? [postgres.value.stop] : []),
+      ...(web.status === "fulfilled" ? [web.value.remove] : []),
+    ]);
+  if (postgres.status === "rejected") return abandon(stop, postgres.reason);
+  if (web.status === "rejected") return abandon(stop, web.reason);
+  return { parts: { adminUrl: postgres.value.adminUrl, webDir: web.value.dir }, stop };
+}
+
+export interface WorkerStackOptions {
+  shared: SharedParts;
+  /** A database name not used before in this run. */
+  databaseName: string;
+  ports: WorkerPorts;
+}
+
+export interface WorkerStack {
+  webUrl: string;
+  apiUrl: string;
+  stop: Stop;
+}
+
+/** Copies the template into `databaseName` and serves the app on it, on its own ports. */
+export async function startWorkerStack(options: WorkerStackOptions): Promise<WorkerStack> {
+  const { shared, databaseName, ports } = options;
+  const databaseUrl = await createDatabaseFromTemplate(shared.adminUrl, databaseName);
+  const api = await startApiServer(databaseUrl, ports.apiPort);
   try {
-    await migrateCore(db);
-    await migrateModules(db, serverModules);
-    await seedPersonas(db, { anchor });
-  } finally {
-    await close();
+    const web = await serveWeb(shared.webDir, ports.webPort, ports.apiPort);
+    return { webUrl: web.url, apiUrl: api.url, stop: () => stopAll([api.stop, web.stop]) };
+  } catch (error) {
+    return abandon(api.stop, error);
   }
+}
 
-  const server = spawn(process.execPath, ["apps/server/main.ts"], {
-    cwd: repoRoot,
-    env: {
-      ...process.env,
-      DATABASE_URL: databaseUrl,
-      WELLKIN_AUTH: "dev",
-      NODE_ENV: "development",
-      PORT: String(apiPort),
-    },
-    stdio: ["ignore", "ignore", "inherit"],
-  });
-  await waitForServer(`http://localhost:${apiPort}/api/dev/users`, server);
-
-  // apps/web/vite.config.ts proxies /api to PORT.
-  process.env.PORT = String(apiPort);
-  const vite = await createServer({
-    root: fileURLToPath(new URL("../apps/web/", import.meta.url)),
-    logLevel: "error",
-    server: { port: webPort, strictPort: true },
-  });
-  await vite.listen();
-
-  return async () => {
-    await vite.close();
-    server.kill();
-    await postgres.stop();
-  };
+/** Starts one whole stack on `ports` and resolves to its teardown, which stops every part. */
+export async function startStack(ports: WorkerPorts, anchor: Date): Promise<Stop> {
+  const shared = await startSharedParts(anchor);
+  try {
+    const worker = await startWorkerStack({
+      shared: shared.parts,
+      databaseName: "wellkin_e2e",
+      ports,
+    });
+    return () => stopAll([shared.stop, worker.stop]);
+  } catch (error) {
+    return abandon(shared.stop, error);
+  }
 }

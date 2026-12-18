@@ -16,7 +16,23 @@ docker exec "$(docker ps -qf publish=5432)" createdb -U wellkin wellkin_<checkou
 pnpm db:reset
 ```
 
-`pnpm e2e` and `pnpm shoot` start their own Postgres on ports derived from the checkout path (`e2e/stack.ts`), so they never touch the dev database.
+`pnpm e2e` and `pnpm shoot` start their own Postgres in a container (Testcontainers picks its port), so they never touch the dev database or port 5432.
+
+## E2E stacks
+
+`pnpm e2e` seeds one template database and builds the SPA once, then gives each Playwright worker its own stack: a database copied from the template, an API server and a web server. Workers never see each other's writes. Journeys that change content or a persona's account put it back after each test (`e2e/restore.ts`), because the next journey on that worker shares the database.
+
+`E2E_WORKERS` sets how many workers run at once: 4 by default locally, 2 on CI, at most 8. Each worker is a Chromium, an API server and a web server, so turn it down when the machine is busy:
+
+```sh
+E2E_WORKERS=2 pnpm e2e
+```
+
+Locally, `pnpm check` runs `test` and `e2e` side by side after the other gates, so both load the machine at once; `E2E_WORKERS` is the lever there too. On CI each gate runs alone.
+
+Each checkout keeps a block of 8 ports for its workers, at an offset derived from its path (`e2e/stack.ts`), so checkouts can run `pnpm e2e` side by side: API servers on 3200 + offset to 3207 + offset, web servers on 5200 + offset to 5207 + offset, where the offset is a multiple of 8 from 0 to 792. `E2E_API_PORT` and `E2E_WEB_PORT` override the first port of each block. Two checkouts can land on the same offset; if `pnpm e2e` fails with a port in use, set those to a free range. A run asked for more than 8 workers (`--workers 10`) stops with an error rather than take the next checkout's ports.
+
+`pnpm shoot` starts one stack on its own ports at the same offset: API 4000 + offset, web 6100 + offset, Storybook 7100 + offset. It can run while `pnpm e2e` does.
 
 ## Agent worktrees
 

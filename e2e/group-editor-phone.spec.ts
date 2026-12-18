@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 
 // On a phone, a group editor fits the screen: every control is in reach without scrolling

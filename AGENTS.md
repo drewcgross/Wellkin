@@ -23,6 +23,6 @@ Run `pnpm check`. A change is complete only when it passes; the pre-commit hook 
 - `ADMIN_COPY_VOICE.md`: how administration screens read, where they differ from `COPY_VOICE.md`. Read before writing or reviewing administration UI text.
 - `UI_COMPOSITION.md`: how screens are composed: hierarchy, navigation, layout, interaction and feedback. Read before building or reviewing UI.
 - `docs/agents/visual-check.md`: screenshot a UI change and compare it to its mockup. Read before building or reviewing UI that has a design in `docs/reference/`.
-- `docs/agents/dev-stack.md`: the shared local Postgres and agent worktree cleanup. Read before starting the dev stack, seeding, or removing worktrees.
+- `docs/agents/dev-stack.md`: the shared local Postgres, E2E stacks and worker count, and agent worktree cleanup. Read before starting the dev stack, seeding, changing E2E setup, or removing worktrees.
 - `GLOSSARY.md`: domain vocabulary. Use its terms in code, docs and tickets.
 - `docs/adr/`: hard-to-reverse decisions and why. Read before changing architecture, boundaries or tooling.
