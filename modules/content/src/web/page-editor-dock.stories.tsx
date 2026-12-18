@@ -395,8 +395,10 @@ export const PublishesTheDraft = meta.story({
     const dock = await canAlsoShow(canvas);
     await userEvent.click(dock.getByRole("button", { name: "Publish" }));
     const sheet = await screen.findByRole("dialog", { name: "Publish version 2 for Sleep" });
+    // Publish stays disabled until the changes load; a click before then does nothing.
+    await within(sheet).findByRole("heading", { name: "No content entries changed" });
     await expect(invoked).not.toContain("publishDraft");
-    await userEvent.click(await within(sheet).findByRole("button", { name: "Publish" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Publish" }));
 
     await expect(
       await dock.findByText("Choose a draft to save edits to, or create one.", { exact: false }),
