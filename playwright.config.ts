@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_WORKERS } from "./e2e/stack.ts";
 
-// The thin E2E top (spec #21 "Testing Decisions", layer 3): a few smoke journeys in Chromium
-// against the real stack (a development build of the SPA, Hono, Postgres). The global setup seeds
+// The thin top of the tests: a few smoke journeys in Chromium against the real stack (a
+// development build of the SPA, Hono, Postgres), for what only the parts together can show; unit,
+// integration and story tests cover the rest faster, so journeys stay few. The global setup seeds
 // one template database and builds the SPA; each worker gets its own copy and servers
 // (e2e/fixtures.ts), so the journeys' `baseURL` is the worker's own.
 export default defineConfig({
