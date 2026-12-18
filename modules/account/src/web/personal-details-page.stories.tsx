@@ -273,6 +273,14 @@ export const SaveAndClear = meta.story({
       expect(canvas.getByRole("textbox", { name: "Preferred name" })).toHaveValue("Countess"),
     );
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    // Typing and then deleting it leaves nothing unsaved, but the confirmation was for the save.
+    const preferred = canvas.getByRole("textbox", { name: "Preferred name" });
+    await userEvent.type(preferred, "x");
+    await expect(canvas.getByText("Unsaved changes")).toBeVisible();
+    await userEvent.type(preferred, "{Backspace}");
+    await expect(canvas.queryByText("Unsaved changes")).toBeNull();
+    await expect(canvas.queryByText("Personal details saved")).toBeNull();
   },
 });
 

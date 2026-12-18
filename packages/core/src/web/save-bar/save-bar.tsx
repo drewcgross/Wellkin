@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { useState } from "react";
 import { ErrorCode } from "../../capability/result.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
@@ -25,7 +26,11 @@ export interface SaveBarProps {
   /** The form differs from what is saved. */
   dirty: boolean;
   saving: boolean;
-  /** What the last save confirmed, such as "Preferences saved"; shown until the form changes. */
+  /**
+   * What the last save confirmed, such as "Preferences saved". Shown until the form first changes,
+   * and not again if the change is undone by hand: the confirmation was for that save, not for the
+   * form matching it. Null it (a new save, a discard) to start over.
+   */
   saved?: TextDescriptor | null | undefined;
   /** The last save failed: shown until the next save or a discard. */
   failure?: SaveFailure | null | undefined;
@@ -42,8 +47,12 @@ export interface SaveBarProps {
  */
 export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarProps) {
   const text = useText();
+  // Whether the form has changed since `saved` was confirmed, for as long as it stays confirmed.
+  const [editedSince, setEditedSince] = useState(false);
+  if (saved && dirty && !editedSince) setEditedSince(true);
+  if (!saved && editedSince) setEditedSince(false);
   const failed = !saving && failure ? failure : null;
-  const confirmed = !saving && !failed && !dirty ? saved : null;
+  const confirmed = !saving && !failed && !dirty && !editedSince ? saved : null;
 
   let status: TextDescriptor | null = null;
   if (saving) status = { key: "core.saveBar.saving" };

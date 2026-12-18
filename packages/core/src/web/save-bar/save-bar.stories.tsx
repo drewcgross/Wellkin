@@ -78,6 +78,9 @@ export const SaveSubmitsTheForm = meta.story({
 
     await userEvent.type(name, "!");
     await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
+    // Undoing the edit by hand doesn't bring back the confirmation: it was for the earlier save.
+    await userEvent.type(name, "{Backspace}");
+    await expect(canvas.getByRole("status")).toBeEmptyDOMElement();
   },
 });
 
