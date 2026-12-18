@@ -57,11 +57,6 @@ export {
   useModuleAvailabilities,
 } from "./src/web/module-availability/module-availability.tsx";
 export type { ModuleAvailabilities } from "./src/web/module-availability/module-availability.tsx";
-export {
-  ModuleActionScope,
-  useModuleActionRecedes,
-  useOwnPrimaryAction,
-} from "./src/web/module-header/module-action.tsx";
 export { ModuleHeader } from "./src/web/module-header/module-header.tsx";
 export type { ModuleHeaderProps } from "./src/web/module-header/module-header.tsx";
 export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";

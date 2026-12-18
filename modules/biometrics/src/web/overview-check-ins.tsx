@@ -3,7 +3,6 @@ import {
   DashboardCards,
   DashboardSection,
   TextLink,
-  useOwnPrimaryAction,
   useStartTaskHere,
   useText,
 } from "@wellkin/core/web";
@@ -27,8 +26,6 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
   const start = useSheetLinks()({ mode: "checkIn", checkIn: checkIn.id });
   const titleId = useId();
   const introId = useId();
-  // Start check-in is the page's primary action, so the module's Record recedes beside it.
-  useOwnPrimaryAction(true);
   return (
     <section
       aria-labelledby={titleId}

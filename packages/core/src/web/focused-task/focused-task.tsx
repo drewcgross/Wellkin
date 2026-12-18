@@ -6,7 +6,6 @@ import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
 import { ButtonLink } from "../button/button-link.tsx";
 import { BackLink, type Destination } from "../link/back-link.tsx";
-import { useOwnPrimaryAction } from "../module-header/module-action.tsx";
 import { LEAVE_ON_PURPOSE, UnsavedChangesGuard } from "../save-bar/unsaved-changes-guard.tsx";
 import { useText } from "../text/text.tsx";
 
@@ -83,7 +82,7 @@ export interface FocusedTaskProps {
  * primary action with Cancel. On a narrow screen the actions stay in reach at the bottom of the
  * screen while the fields scroll. Unsaved changes are protected: leaving any other way asks first,
  * while Cancel is an explicit discard and leaves at once. Leave after saving with `useLeaveTask`.
- * Its submit is the view's primary action, so a module's main action recedes while it shows.
+ * Its submit is the view's primary action.
  */
 export function FocusedTask({
   heading,
@@ -98,7 +97,6 @@ export function FocusedTask({
 }: FocusedTaskProps) {
   const text = useText();
   const id = useId();
-  useOwnPrimaryAction(true);
   return (
     <div className="flex max-w-xl flex-col gap-2">
       <BackLink back={back} />

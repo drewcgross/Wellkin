@@ -334,8 +334,8 @@ function background(element: HTMLElement): string {
 }
 
 // The detail names the measurement, describes it and offers to record it; a derived measurement can't be
-// recorded, so it offers no Record. Record reading is the
-// view's primary action, so the module's Record recedes beside it.
+// recorded, so it offers no Record. Record reading is the view's primary action; the module's
+// Record stays secondary, with or without it.
 export const DetailActions = meta.story({
   args: { path: "/biometrics/measurements/weight" },
   beforeEach: ({ msw }) => {
@@ -349,11 +349,11 @@ export const DetailActions = meta.story({
       "/biometrics/measurements/weight?record=weight",
     );
     await expect(within(detail).queryByRole("link", { name: "Edit" })).toBeNull();
-    // Record reading is this view's primary action; the module's Record recedes beside it.
+    // Record reading is this view's primary action; the module's Record stays secondary.
     const record = canvas.getByRole("link", { name: "Record" });
     const own = within(detail).getByRole("link", { name: "Record reading" });
     const primary = background(own);
-    await waitFor(() => expect(background(record)).not.toBe(primary));
+    await expect(background(record)).not.toBe(primary);
 
     const list = canvas.getByRole("navigation", { name: "Measurements" });
     // BMI is not available without a height, so it is listed under All.
@@ -361,8 +361,8 @@ export const DetailActions = meta.story({
     await userEvent.click(within(list).getByRole("link", { name: /^BMI/ }));
     const bmi = await canvas.findByRole("region", { name: "BMI" });
     await expect(within(bmi).queryByRole("link", { name: /^Record / })).toBeNull();
-    // Nothing to record here, so Record is the view's primary action again.
-    await waitFor(() => expect(background(record)).toBe(primary));
+    // Nothing to record here, and Record still stays secondary: the frame doesn't change.
+    await expect(background(record)).not.toBe(primary);
   },
 });
 

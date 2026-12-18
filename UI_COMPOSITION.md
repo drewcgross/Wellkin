@@ -67,8 +67,8 @@ The **app frame** is what surrounds the pages a signed-in user works in: global 
 
 ### Actions
 
-- Each interaction context (a page, a form, a dialog, a panel) has one primary action: what the user most likely came to do there. The page's main action sits beside the page heading; a form's submit action sits at the end of the form.
-- When contexts nest, the focused task's primary action takes the primary emphasis, and the surrounding page or module action, such as Record beside the heading, recedes.
+- Each interaction context (a page, a form, a dialog, a panel) has at most one primary action: what the user most likely came to do there. The page's main action sits beside the page heading; a form's submit action sits at the end of the form.
+- Persistent application and module actions retain consistent placement, appearance and emphasis across their ordinary views. Contextual actions establish their hierarchy within the content they serve. When a focused task temporarily takes precedence, the surrounding actions may recede or be removed.
 - Secondary actions sit beside the primary action or beside their subject, with less emphasis. When an item has many actions, the rarely used ones go behind a menu on that item.
 - An action sits next to what it acts on: edit beside the item, never in a distant toolbar.
 - A destructive action is never the primary action and never sits where a common action is expected. Section 6 covers confirmation.
