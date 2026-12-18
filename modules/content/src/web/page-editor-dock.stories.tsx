@@ -13,6 +13,7 @@ import { http } from "msw";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { expect, screen, spyOn, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { contentMessages } from "../../messages.ts";
 import { contentFrame } from "./content-frame.tsx";
 import { API, ok, owner } from "./content-studio-story.tsx";
@@ -197,8 +198,11 @@ const meta = preview.meta({
 /** Opens the dock and edits the draft, returning the dock. */
 async function canAlsoShow(canvas: ReturnType<typeof within>) {
   await userEvent.click(await canvas.findByRole("button", { name: "Edit this page" }));
-  // The dock loads lazily; the first open in a run compiles it.
-  const dock = await canvas.findByRole("complementary", { name: "Page editor" }, { timeout: 5000 });
+  const dock = await canvas.findByRole(
+    "complementary",
+    { name: "Page editor" },
+    { timeout: LAZY_LOAD_TIMEOUT_MS },
+  );
   await userEvent.selectOptions(
     await within(dock).findByRole("combobox", { name: "Draft" }),
     "Version 2",

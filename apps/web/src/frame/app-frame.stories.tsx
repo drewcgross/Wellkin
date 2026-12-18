@@ -10,6 +10,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { appCatalogue } from "../../modules.ts";
 import { routes } from "../routes.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
+import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 
 const USER_GET = "/api/capabilities/core/user/get";
 const PREFS_GET = "/api/capabilities/core/prefs/get";
@@ -158,11 +159,10 @@ export const ForAnAdministrator = meta.story({
 
     await userEvent.click(administration);
     await userEvent.click(await screen.findByRole("menuitem", { name: "Edit this page" }));
-    // The dock loads lazily; the first open in a run compiles it.
     const dock = await canvas.findByRole(
       "complementary",
       { name: "Page editor" },
-      { timeout: 5000 },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
     );
     await expect(await within(dock).findByText("Owner: Core")).toBeVisible();
 
@@ -185,7 +185,11 @@ export const ForAnAdministrator = meta.story({
 export const OnModulePage = meta.story({
   args: { path: "/biometrics/measurements/waist" },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 2, name: "Measurements" }, { timeout: 5000 });
+    await canvas.findByRole(
+      "heading",
+      { level: 2, name: "Measurements" },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
+    );
     await expect(canvas.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
       "Biometrics",
     ]);
@@ -209,7 +213,11 @@ export const OnModuleOverview = meta.story({
   args: { path: "/biometrics" },
   play: async ({ canvas }) => {
     // The layout and the page load lazily, one after the other; the first visit compiles both.
-    await canvas.findByRole("heading", { level: 1, name: "Biometrics" }, { timeout: 5000 });
+    await canvas.findByRole(
+      "heading",
+      { level: 1, name: "Biometrics" },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
+    );
     const tabs = canvas.getByRole("navigation", { name: "Biometrics" });
     await expect(within(tabs).getByRole("link", { name: "Overview" })).toHaveAttribute(
       "aria-current",
@@ -293,7 +301,11 @@ export const UserMenuOpen = meta.story({
 export const AccountOpensFirstTab = meta.story({
   args: { path: "/account" },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 2, name: "Personal details" }, { timeout: 5000 });
+    await canvas.findByRole(
+      "heading",
+      { level: 2, name: "Personal details" },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
+    );
     await expect(await canvas.findByRole("textbox", { name: "First name" })).toHaveValue("Ada");
     const tabs = canvas.getByRole("navigation", { name: "My account" });
     await expect(
@@ -318,7 +330,11 @@ export const AccountModuleDark = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 2, name: "Preferences" }, { timeout: 5000 });
+    await canvas.findByRole(
+      "heading",
+      { level: 2, name: "Preferences" },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
+    );
     const tabNames = () =>
       within(canvas.getByRole("navigation", { name: "My account" }))
         .getAllByRole("link")
