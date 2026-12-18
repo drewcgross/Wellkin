@@ -35,16 +35,55 @@ export const E2E_ANCHOR = new Date("2026-03-01T09:30:00Z");
 /** How many workers run the journeys at once, each on its own stack. */
 export const E2E_WORKERS = workerCount(process.env.E2E_WORKERS);
 
-/** The ports of the worker with Playwright parallel index `index`. */
-export function e2eWorkerPorts(index: number): { apiPort: number; webPort: number } {
+export interface WorkerPorts {
+  apiPort: number;
+  webPort: number;
+}
+
+/**
+ * The ports of the worker with Playwright parallel index `index`. A checkout keeps ports for
+ * {@link MAX_WORKERS} workers; one past them is another checkout's, so it throws, as `--workers`
+ * on the command line can ask for more than E2E_WORKERS allows.
+ */
+export function e2eWorkerPorts(index: number): WorkerPorts {
+  if (index >= MAX_WORKERS) {
+    throw new Error(
+      `Worker ${index + 1} has no ports of its own: a checkout keeps ports for ${MAX_WORKERS} workers. Run with --workers ${MAX_WORKERS} or fewer.`,
+    );
+  }
   return { apiPort: baseApiPort + index, webPort: baseWebPort + index };
 }
 
-/** The env vars through which the global setup hands the shared stack parts to the workers. */
-export const E2E_SHARED_ENV = {
+/** What every worker's stack starts on, started once per run by the global setup. */
+export interface SharedParts {
+  /** Connection URL from which databases are copied from the seeded template. */
+  adminUrl: string;
+  /** The web build's directory. */
+  webDir: string;
+}
+
+// Workers start after the global setup and inherit its environment, so it carries the parts.
+const SHARED_ENV = {
   adminUrl: "WELLKIN_E2E_ADMIN_URL",
   webDir: "WELLKIN_E2E_WEB_DIR",
-} as const;
+} as const satisfies Record<keyof SharedParts, string>;
+
+/** Hands `parts` to the workers the global setup starts. */
+export function handOverSharedParts(parts: SharedParts): void {
+  process.env[SHARED_ENV.adminUrl] = parts.adminUrl;
+  process.env[SHARED_ENV.webDir] = parts.webDir;
+}
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is unset: run the journeys through playwright.config.ts`);
+  return value;
+}
+
+/** The parts the global setup handed over; throws outside a Playwright run. */
+export function handedOverSharedParts(): SharedParts {
+  return { adminUrl: requiredEnv(SHARED_ENV.adminUrl), webDir: requiredEnv(SHARED_ENV.webDir) };
+}
 
 // Web 6100–6899 steps around Storybook's 6006; api 4000–4799 sits above the E2E range; Storybook
 // 7100–7899 clears both, so `pnpm shoot --story` runs beside `pnpm storybook`.

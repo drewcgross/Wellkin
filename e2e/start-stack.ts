@@ -4,6 +4,7 @@
 // starts both for its one stack.
 import { startApiServer } from "./stack-api.ts";
 import { createDatabaseFromTemplate, startSeededPostgres } from "./stack-postgres.ts";
+import type { SharedParts, WorkerPorts } from "./stack.ts";
 import { buildWeb, serveWeb } from "./stack-web.ts";
 
 type Stop = () => Promise<void>;
@@ -23,40 +24,34 @@ async function stopAll(stops: readonly Stop[]): Promise<void> {
   if (failed) throw failed.error;
 }
 
-export interface SharedParts {
-  /** Connection URL from which databases are copied from the seeded template. */
-  adminUrl: string;
-  /** The web build's directory. */
-  webDir: string;
-  stop: Stop;
+/**
+ * Stops what started before a failure, then throws the failure: it is the cause worth reporting,
+ * so a stop that fails too is not.
+ */
+async function abandon(stop: Stop, failure: unknown): Promise<never> {
+  await stop().catch(() => {});
+  throw failure;
 }
 
 /** Starts Postgres with the template seeded at `anchor` and builds the web app. */
-export async function startSharedParts(anchor: Date): Promise<SharedParts> {
+export async function startSharedParts(anchor: Date): Promise<{ parts: SharedParts; stop: Stop }> {
   // The build and Postgres don't depend on each other, so they start together.
   const [postgres, web] = await Promise.allSettled([startSeededPostgres(anchor), buildWeb()]);
-  const stops: Stop[] = [];
-  if (postgres.status === "fulfilled") stops.push(postgres.value.stop);
-  if (web.status === "fulfilled") stops.push(web.value.remove);
-  const stop = () => stopAll(stops);
-  if (postgres.status === "rejected") {
-    await stop().catch(() => {});
-    throw postgres.reason;
-  }
-  if (web.status === "rejected") {
-    await stop().catch(() => {});
-    throw web.reason;
-  }
-  return { adminUrl: postgres.value.adminUrl, webDir: web.value.dir, stop };
+  const stop = () =>
+    stopAll([
+      ...(postgres.status === "fulfilled" ? [postgres.value.stop] : []),
+      ...(web.status === "fulfilled" ? [web.value.remove] : []),
+    ]);
+  if (postgres.status === "rejected") return abandon(stop, postgres.reason);
+  if (web.status === "rejected") return abandon(stop, web.reason);
+  return { parts: { adminUrl: postgres.value.adminUrl, webDir: web.value.dir }, stop };
 }
 
 export interface WorkerStackOptions {
-  adminUrl: string;
-  webDir: string;
+  shared: SharedParts;
   /** A database name not used before in this run. */
   databaseName: string;
-  apiPort: number;
-  webPort: number;
+  ports: WorkerPorts;
 }
 
 export interface WorkerStack {
@@ -67,39 +62,28 @@ export interface WorkerStack {
 
 /** Copies the template into `databaseName` and serves the app on it, on its own ports. */
 export async function startWorkerStack(options: WorkerStackOptions): Promise<WorkerStack> {
-  const { adminUrl, webDir, databaseName, apiPort, webPort } = options;
-  const databaseUrl = await createDatabaseFromTemplate(adminUrl, databaseName);
-  const api = await startApiServer(databaseUrl, apiPort);
+  const { shared, databaseName, ports } = options;
+  const databaseUrl = await createDatabaseFromTemplate(shared.adminUrl, databaseName);
+  const api = await startApiServer(databaseUrl, ports.apiPort);
   try {
-    const web = await serveWeb(webDir, webPort, apiPort);
+    const web = await serveWeb(shared.webDir, ports.webPort, ports.apiPort);
     return { webUrl: web.url, apiUrl: api.url, stop: () => stopAll([api.stop, web.stop]) };
   } catch (error) {
-    await api.stop().catch(() => {});
-    throw error;
+    return abandon(api.stop, error);
   }
 }
 
-export interface StackOptions {
-  apiPort: number;
-  webPort: number;
-  anchor: Date;
-}
-
-/** Starts one whole stack and resolves to its teardown, which stops every part. */
-export async function startStack({ apiPort, webPort, anchor }: StackOptions): Promise<Stop> {
+/** Starts one whole stack on `ports` and resolves to its teardown, which stops every part. */
+export async function startStack(ports: WorkerPorts, anchor: Date): Promise<Stop> {
   const shared = await startSharedParts(anchor);
   try {
-    const { adminUrl, webDir } = shared;
     const worker = await startWorkerStack({
-      adminUrl,
-      webDir,
+      shared: shared.parts,
       databaseName: "wellkin_e2e",
-      apiPort,
-      webPort,
+      ports,
     });
     return () => stopAll([shared.stop, worker.stop]);
   } catch (error) {
-    await shared.stop().catch(() => {});
-    throw error;
+    return abandon(shared.stop, error);
   }
 }

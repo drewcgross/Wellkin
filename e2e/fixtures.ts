@@ -3,17 +3,11 @@
 // The global setup starts the parts every worker shares and hands them over through env vars.
 import { test as base } from "@playwright/test";
 import { startWorkerStack, type WorkerStack } from "./start-stack.ts";
-import { E2E_SHARED_ENV, e2eWorkerPorts } from "./stack.ts";
+import { e2eWorkerPorts, handedOverSharedParts } from "./stack.ts";
 
 // Copying the template and starting the API server can outlast the default 30s fixture timeout
 // when several workers start at once.
 const STACK_TIMEOUT_MS = 90_000;
-
-function shared(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is unset: run the journeys through playwright.config.ts`);
-  return value;
-}
 
 export const test = base.extend<object, { stack: WorkerStack }>({
   stack: [
@@ -22,10 +16,9 @@ export const test = base.extend<object, { stack: WorkerStack }>({
       // Ports follow the parallel index, so a worker restarted after a failure takes over its
       // predecessor's ports; the database follows the worker index, so it starts from the template.
       const stack = await startWorkerStack({
-        adminUrl: shared(E2E_SHARED_ENV.adminUrl),
-        webDir: shared(E2E_SHARED_ENV.webDir),
+        shared: handedOverSharedParts(),
         databaseName: `wellkin_e2e_${workerIndex}`,
-        ...e2eWorkerPorts(parallelIndex),
+        ports: e2eWorkerPorts(parallelIndex),
       });
       try {
         await use(stack);

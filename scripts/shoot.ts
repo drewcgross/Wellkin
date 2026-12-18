@@ -112,7 +112,7 @@ async function shootEach(
 
 async function shootRoutes(browser: Browser, args: ShootArgs): Promise<void> {
   const anchor = args.anchor ?? systemClock.now();
-  const stop = await startStack({ apiPort: SHOOT_API_PORT, webPort: SHOOT_WEB_PORT, anchor });
+  const stop = await startStack({ apiPort: SHOOT_API_PORT, webPort: SHOOT_WEB_PORT }, anchor);
   try {
     const userId = personaUserId(args.persona);
     await shootEach(
