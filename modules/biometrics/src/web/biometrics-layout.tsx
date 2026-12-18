@@ -1,4 +1,10 @@
-import { ButtonLink, type ModuleTab, ModuleHeader } from "@wellkin/core/web";
+import {
+  ButtonLink,
+  ModuleActionScope,
+  type ModuleTab,
+  ModuleHeader,
+  useModuleActionRecedes,
+} from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { Outlet } from "react-router";
 import {
@@ -8,7 +14,6 @@ import {
   RECORDINGS_PATH,
   TRACKING_GROUPS_PATH,
 } from "./paths.ts";
-import { CatalogueFilterMemory } from "./catalogue-filter-memory.tsx";
 import { RecordingSheet } from "./recording-sheet.tsx";
 import { useSheetLinks } from "./sheet-request.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
@@ -29,27 +34,36 @@ const TABS: readonly ModuleTab[] = [
 /**
  * The frame of every Biometrics page: the module's name as the h1 with the Record action beside
  * it, the tabs below, the routed page under them, and the recording sheet over it when the URL asks
- * for it. Pages start at h2. The catalogue's search and filters last across its pages.
+ * for it. Pages start at h2. Record recedes while the page shows a primary action of its own.
  */
 export function BiometricsLayout() {
+  return (
+    <ModuleActionScope>
+      <div className="flex flex-col gap-6">
+        <ModuleHeader
+          title={{ key: "modules.biometrics.name" } satisfies BiometricsText}
+          tabs={TABS}
+          action={<Record />}
+        />
+        <Outlet />
+        <RecordingSheet />
+      </div>
+    </ModuleActionScope>
+  );
+}
+
+/** The module's Record: primary, unless the page shows its own primary action. */
+function Record() {
   const record = useSheetLinks()({ mode: "empty" });
   const say = useBiometricsText();
   return (
-    <div className="flex flex-col gap-6">
-      <ModuleHeader
-        title={{ key: "modules.biometrics.name" } satisfies BiometricsText}
-        tabs={TABS}
-        action={
-          <ButtonLink to={record} className="shrink-0">
-            <Plus aria-hidden className="size-5" />
-            {say({ key: "modules.biometrics.record" })}
-          </ButtonLink>
-        }
-      />
-      <CatalogueFilterMemory>
-        <Outlet />
-      </CatalogueFilterMemory>
-      <RecordingSheet />
-    </div>
+    <ButtonLink
+      to={record}
+      variant={useModuleActionRecedes() ? "secondary" : "primary"}
+      className="shrink-0"
+    >
+      <Plus aria-hidden className="size-5" />
+      {say({ key: "modules.biometrics.record" })}
+    </ButtonLink>
   );
 }

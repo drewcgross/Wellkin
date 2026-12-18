@@ -1,29 +1,30 @@
 import { useState } from "react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { FormField } from "../form-field/form-field.tsx";
-import { FocusedTask, useLeaveTask } from "./focused-task.tsx";
+import { FocusedTask, useLeaveTask, useStartTaskHere, useTaskOrigin } from "./focused-task.tsx";
 
 const BACK = { to: "/nights", label: demo({ key: "demo.tabs.nights" }) };
 
 /** A one-field task: Save waits a moment, as a server would, then leaves for the list. */
 function NewNight({ saveTakes = 0 }: { saveTakes?: number }) {
   const leave = useLeaveTask();
+  const back = useTaskOrigin(BACK);
   const [bedtime, setBedtime] = useState("");
   const [saving, setSaving] = useState(false);
   return (
     <FocusedTask
       heading={demo({ key: "demo.newNight" })}
       intro={demo({ key: "demo.newNightIntro" })}
-      back={BACK}
+      back={back}
       dirty={bedtime !== ""}
       saving={saving}
       submitLabel={demo({ key: "demo.saveNight" })}
       onSubmit={() => {
         setSaving(true);
-        setTimeout(() => leave("/nights"), saveTakes);
+        setTimeout(() => leave(back), saveTakes);
       }}
     >
       <FormField
@@ -36,15 +37,41 @@ function NewNight({ saveTakes = 0 }: { saveTakes?: number }) {
   );
 }
 
-function Routed({ saveTakes = 0 }: { saveTakes?: number }) {
+/** Another page that starts the task, showing its address and the view state it was left in. */
+function Overview() {
+  const { search, state } = useLocation();
+  const start = useStartTaskHere(demo({ key: "demo.tabs.overview" }));
+  const note =
+    typeof state === "object" && state !== null && "note" in state ? String(state.note) : "none";
+  return (
+    <>
+      <h1>Overview</h1>
+      <p>{`Showing ${search}, note ${note}`}</p>
+      <Link to="/nights/new" state={start}>
+        New night
+      </Link>
+    </>
+  );
+}
+
+function Routed({ saveTakes = 0, startOnOverview = false }: Args) {
   const router = createMemoryRouter(
     [
       { path: "/nights/new", element: <NewNight saveTakes={saveTakes} /> },
       { path: "/nights", element: <h1>Nights</h1> },
+      { path: "/", Component: Overview },
     ],
-    { initialEntries: ["/nights", "/nights/new"], initialIndex: 1 },
+    startOnOverview
+      ? { initialEntries: [{ pathname: "/", search: "?week=2", state: { note: "kept" } }] }
+      : { initialEntries: ["/nights", "/nights/new"], initialIndex: 1 },
   );
   return <RouterProvider router={router} />;
+}
+
+interface Args {
+  saveTakes?: number;
+  /** Starts on another page, which opens the task by a link. */
+  startOnOverview?: boolean;
 }
 
 const meta = preview.meta({
@@ -118,5 +145,26 @@ export const Narrow = meta.story({
     const form = canvas.getByRole("form", { name: "New night" }).getBoundingClientRect();
     // One column: the field takes the form's width.
     await expect(field.width).toBeGreaterThan(form.width * 0.9);
+  },
+});
+
+/**
+ * Started from another page, the task returns there, to the view as the user left it: the way
+ * back names it, and Cancel and saving lead to it.
+ */
+export const ReturnsWhereStarted = meta.story({
+  args: { startOnOverview: true },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("link", { name: "New night" }));
+    await expect(await canvas.findByRole("link", { name: "Overview" })).toBeVisible();
+    await userEvent.type(bedtime(), "22:30");
+    await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
+    await expect(await canvas.findByText("Showing ?week=2, note kept")).toBeVisible();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    await userEvent.click(canvas.getByRole("link", { name: "New night" }));
+    await userEvent.type(await screen.findByRole("textbox", { name: "Bedtime" }), "22:30");
+    await userEvent.click(canvas.getByRole("button", { name: "Save night" }));
+    await expect(await canvas.findByText("Showing ?week=2, note kept")).toBeVisible();
   },
 });

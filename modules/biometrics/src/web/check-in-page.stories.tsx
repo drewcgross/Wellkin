@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider, Toaster, toast } from "@wellkin/core/web";
+import { TextProvider, Toaster, toast, useStartTaskHere } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
+import { createMemoryRouter, Link, RouterProvider, useLocation } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
@@ -29,9 +29,23 @@ function Elsewhere() {
   return <p>{`Opened ${pathname}${search}`}</p>;
 }
 
+/** Overview, stood in for: it starts a new check-in. */
+function OverviewStandIn() {
+  const startHere = useStartTaskHere({ key: "modules.biometrics.tabs.overview" });
+  return (
+    <>
+      <p>Overview page</p>
+      <Link to="/biometrics/check-ins/new" state={startHere}>
+        Start a new check-in
+      </Link>
+    </>
+  );
+}
+
 function Routed({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
+      { path: "/biometrics", Component: OverviewStandIn },
       { path: "/biometrics/check-ins/new", Component: NewCheckInPage },
       { path: "/biometrics/check-ins/:checkIn", Component: OpenCheckIn },
       { path: "/biometrics/check-ins/:checkIn/edit", Component: EditCheckInPage },
@@ -241,5 +255,24 @@ export const LeavingAsks = meta.story({
     await userEvent.click(back);
     await expect(await canvas.findByText("Opened /biometrics/check-ins")).toBeVisible();
     await expect(screen.queryByRole("alertdialog")).toBeNull();
+  },
+});
+
+// Started from Overview, the way back and Cancel return there, not to Groups, where check-ins are
+// kept; once saved, the new check-in shows on Groups among the others.
+export const StartedFromOverview = meta.story({
+  args: { path: "/biometrics" },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("link", { name: "Start a new check-in" }));
+    const form = await canvas.findByRole("form", { name: "New check-in" });
+    await expect(canvas.getByRole("link", { name: "Overview" })).toBeVisible();
+    await userEvent.click(within(form).getByRole("link", { name: "Cancel" }));
+    await expect(await canvas.findByText("Overview page")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("link", { name: "Start a new check-in" }));
+    const again = await canvas.findByRole("form", { name: "New check-in" });
+    await userEvent.type(within(again).getByRole("textbox", { name: "Name" }), "Evening");
+    await userEvent.click(within(again).getByRole("button", { name: "Save check-in" }));
+    await expect(await canvas.findByText("Opened /biometrics/check-ins")).toBeVisible();
   },
 });

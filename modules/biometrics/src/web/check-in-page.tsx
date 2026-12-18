@@ -1,6 +1,12 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type FocusedTaskBack, PageLoad, type PageQuery, useLeaveTask } from "@wellkin/core/web";
+import {
+  type FocusedTaskBack,
+  PageLoad,
+  type PageQuery,
+  useLeaveTask,
+  useTaskOrigin,
+} from "@wellkin/core/web";
 import type { ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { CheckInEditor } from "./check-in-editor.tsx";
@@ -78,31 +84,35 @@ export function OpenCheckIn() {
   );
 }
 
-/** Where a check-in's editor starts from and returns to: the check-ins. */
-const BACK: FocusedTaskBack = {
+/** Where a check-in's editor returns when opened from its address alone: the check-ins. */
+const GROUPS: FocusedTaskBack = {
   to: CHECK_INS_PATH,
   label: { key: "modules.biometrics.tabs.groups" } satisfies BiometricsText,
 };
 
-/** Creates a check-in at `/biometrics/check-ins/new`, a focused task. */
+/**
+ * Creates a check-in at `/biometrics/check-ins/new`, a focused task. Cancel returns to where it
+ * was started; once saved, the check-in shows among the others on Groups.
+ */
 export function NewCheckInPage() {
   const leave = useLeaveTask();
+  const back = useTaskOrigin(GROUPS);
   return (
     <PageLoad query={useCheckInData()}>
       {({ measurements }) => (
-        <CheckInEditor
-          measurements={measurements}
-          back={BACK}
-          onSaved={() => leave(CHECK_INS_PATH)}
-        />
+        <CheckInEditor measurements={measurements} back={back} onSaved={() => leave(GROUPS)} />
       )}
     </PageLoad>
   );
 }
 
-/** Changes a check-in's name and members at `/biometrics/check-ins/:checkIn/edit`, a focused task. */
+/**
+ * Changes a check-in's name and members at `/biometrics/check-ins/:checkIn/edit`, a focused task
+ * that returns to where it was started, on Cancel or once saved.
+ */
 export function EditCheckInPage() {
   const leave = useLeaveTask();
+  const back = useTaskOrigin(GROUPS);
   return (
     <PageLoad query={useCheckInData()}>
       {(data) => (
@@ -112,8 +122,8 @@ export function EditCheckInPage() {
               key={checkIn.id}
               checkIn={checkIn}
               measurements={data.measurements}
-              back={BACK}
-              onSaved={() => leave(CHECK_INS_PATH)}
+              back={back}
+              onSaved={() => leave(back)}
             />
           )}
         </WithCheckIn>

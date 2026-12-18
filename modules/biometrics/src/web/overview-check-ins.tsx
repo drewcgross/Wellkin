@@ -1,4 +1,12 @@
-import { ButtonLink, DashboardCards, DashboardSection, TextLink, useText } from "@wellkin/core/web";
+import {
+  ButtonLink,
+  DashboardCards,
+  DashboardSection,
+  TextLink,
+  useOwnPrimaryAction,
+  useStartTaskHere,
+  useText,
+} from "@wellkin/core/web";
 import { ChevronRight, Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
@@ -19,6 +27,8 @@ export function CheckInInvitation({ checkIn }: { checkIn: CheckIn }) {
   const start = useSheetLinks()({ mode: "checkIn", checkIn: checkIn.id });
   const titleId = useId();
   const introId = useId();
+  // Start check-in is the page's primary action, so the module's Record recedes beside it.
+  useOwnPrimaryAction(true);
   return (
     <section
       aria-labelledby={titleId}
@@ -53,6 +63,9 @@ export function CheckInPills({
   measurements: readonly Measurement[];
 }) {
   const say = useBiometricsText();
+  const startHere = useStartTaskHere({
+    key: "modules.biometrics.tabs.overview",
+  } satisfies BiometricsText);
   return (
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.checkInsTitle" } satisfies BiometricsText}
@@ -67,7 +80,7 @@ export function CheckInPills({
           <p className="text-text-muted">
             {say({ key: "modules.biometrics.overview.noCheckIns" })}
           </p>
-          <ButtonLink to={NEW_CHECK_IN_PATH} variant="secondary">
+          <ButtonLink to={NEW_CHECK_IN_PATH} state={startHere} variant="secondary">
             <Plus aria-hidden className="size-5" />
             {say({ key: "modules.biometrics.checkIns.new" })}
           </ButtonLink>

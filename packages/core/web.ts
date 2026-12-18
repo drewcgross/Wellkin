@@ -39,7 +39,12 @@ export type {
   DashboardCardsProps,
   DashboardSectionProps,
 } from "./src/web/dashboard/dashboard-layout.tsx";
-export { FocusedTask, useLeaveTask } from "./src/web/focused-task/focused-task.tsx";
+export {
+  FocusedTask,
+  useLeaveTask,
+  useStartTaskHere,
+  useTaskOrigin,
+} from "./src/web/focused-task/focused-task.tsx";
 export type { FocusedTaskBack, FocusedTaskProps } from "./src/web/focused-task/focused-task.tsx";
 export { ListDetailLayout } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { ListDetailLayoutProps } from "./src/web/list-detail/list-detail-layout.tsx";
@@ -52,6 +57,11 @@ export {
   useModuleAvailabilities,
 } from "./src/web/module-availability/module-availability.tsx";
 export type { ModuleAvailabilities } from "./src/web/module-availability/module-availability.tsx";
+export {
+  ModuleActionScope,
+  useModuleActionRecedes,
+  useOwnPrimaryAction,
+} from "./src/web/module-header/module-action.tsx";
 export { ModuleHeader } from "./src/web/module-header/module-header.tsx";
 export type { ModuleHeaderProps } from "./src/web/module-header/module-header.tsx";
 export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";
@@ -83,6 +93,8 @@ export {
 export type { UnsavedChangesGuardProps } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
+export { BackLink } from "./src/web/link/back-link.tsx";
+export type { BackLinkProps, Destination } from "./src/web/link/back-link.tsx";
 export { TextLink } from "./src/web/link/text-link.tsx";
 export type { TextLinkProps } from "./src/web/link/text-link.tsx";
 export {

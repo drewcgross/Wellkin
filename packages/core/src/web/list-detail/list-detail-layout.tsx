@@ -1,8 +1,7 @@
-import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { cn } from "../cn.ts";
+import { BackLink, type Destination } from "../link/back-link.tsx";
 import { useText } from "../text/text.tsx";
 
 export interface ListDetailLayoutProps {
@@ -17,8 +16,11 @@ export interface ListDetailLayoutProps {
   detail?: ReactNode;
   /** Beside the list on a wide screen while no item is chosen: what choosing one shows. */
   placeholder: ReactNode;
-  /** The list's own address and its name: the way back from an item on a narrow screen. */
-  back: { to: string; label: TextDescriptor };
+  /**
+   * The list's own address, with its search and filters, and its name: the way back from an item
+   * on a narrow screen.
+   */
+  back: Destination;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface ListDetailLayoutProps {
  * room for both, never choosing an item for the user. Where there isn't, the two take turns: the
  * list, then an item's detail with a visible way back to the list. Width is the layout's own, not
  * the screen's, so the turns follow the space the page gives it. The list stays mounted while an
- * item shows, so its search, filters and scroll survive the trip there and back.
+ * item shows, so its search and filters survive the trip there and back.
  */
 export function ListDetailLayout({
   heading,
@@ -44,13 +46,7 @@ export function ListDetailLayout({
         <div className={cn("@3xl:w-72 @3xl:shrink-0", chosen && "@max-3xl:hidden")}>{list}</div>
         {chosen ? (
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <Link
-              to={back.to}
-              className="text-text-muted hover:text-text inline-flex min-h-11 items-center gap-1 self-start no-underline @3xl:hidden"
-            >
-              <ChevronLeft aria-hidden className="size-4" />
-              {text(back.label)}
-            </Link>
+            <BackLink back={back} className="@3xl:hidden" />
             {detail}
           </div>
         ) : (

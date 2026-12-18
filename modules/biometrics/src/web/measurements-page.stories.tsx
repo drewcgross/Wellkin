@@ -3,7 +3,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
@@ -58,6 +58,19 @@ const imperial = { ...metric, unitSystem: "imperial" } as const;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
 
+/** History, stood in for, with the browser's Back. */
+function HistoryStandIn() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <p>History page</p>
+      <button type="button" onClick={() => void navigate(-1)}>
+        Browser back
+      </button>
+    </>
+  );
+}
+
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
@@ -67,7 +80,7 @@ function RoutedPage({ path }: { path: string }) {
         children: [
           { path: "/biometrics/measurements/:measurement?", Component: MeasurementsPage },
           // Somewhere else in Biometrics, to leave Measurements for and come back from.
-          { path: "/biometrics/recordings", element: <p>History page</p> },
+          { path: "/biometrics/recordings", Component: HistoryStandIn },
         ],
       },
     ],
@@ -242,23 +255,59 @@ export const NoneChosen = meta.story({
   },
 });
 
-// The catalogue's search and filters survive leaving Measurements for another tab and coming back.
-export const FiltersSurviveLeaving = meta.story({
+// The catalogue as the user left it survives opening a measurement, and returning to it with the
+// browser's Back after leaving; the tabs open Measurements afresh.
+export const FiltersSurviveTheTrip = meta.story({
   args: { path: "/biometrics/measurements" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, [readingOf("weight", 80, "2026-02-20T08:00:00.000Z")]));
+  },
+  play: async ({ canvas }) => {
+    const nav = within(await canvas.findByRole("navigation", { name: "Measurements" }));
+    await userEvent.click(nav.getByRole("button", { name: "All" }));
+    await userEvent.type(nav.getByRole("searchbox", { name: "Find a measurement" }), "wai");
+    await userEvent.click(nav.getByRole("link", { name: "Waist" }));
+    await canvas.findByRole("region", { name: "Waist" });
+    const listed = () => within(canvas.getByRole("navigation", { name: "Measurements" }));
+    await expect(listed().getByRole("searchbox", { name: "Find a measurement" })).toHaveValue(
+      "wai",
+    );
+
+    await userEvent.click(canvas.getByRole("link", { name: "History" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Browser back" }));
+    await canvas.findByRole("region", { name: "Waist" });
+    await expect(listed().getByRole("searchbox", { name: "Find a measurement" })).toHaveValue(
+      "wai",
+    );
+    await expect(listed().getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(listed().queryByRole("link", { name: "Weight" })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("link", { name: "History" }));
+    await userEvent.click(await canvas.findByRole("link", { name: "Measurements" }));
+    await expect(
+      await listed().findByRole("searchbox", { name: "Find a measurement" }),
+    ).toHaveValue("");
+    await expect(listed().getByRole("button", { name: "Recorded" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  },
+});
+
+// A link can open the catalogue filtered, by anything but a search.
+export const LinkedFiltered = meta.story({
+  args: { path: "/biometrics/measurements?category=cardiovascular&show=all" },
   beforeEach: ({ msw }) => {
     msw.use(...api(metric));
   },
   play: async ({ canvas }) => {
-    const search = await canvas.findByRole("searchbox", { name: "Find a measurement" });
-    await userEvent.type(search, "wai");
-    await userEvent.click(canvas.getByRole("link", { name: "History" }));
-    await expect(await canvas.findByText("History page")).toBeVisible();
-    await userEvent.click(canvas.getByRole("link", { name: "Measurements" }));
-    await expect(await canvas.findByRole("searchbox", { name: "Find a measurement" })).toHaveValue(
-      "wai",
-    );
-    await expect(canvas.getByRole("link", { name: "Waist" })).toBeVisible();
-    await expect(canvas.queryByRole("link", { name: "Weight" })).toBeNull();
+    const nav = within(await canvas.findByRole("navigation", { name: "Measurements" }));
+    await expect(nav.getByRole("heading", { name: "Cardiovascular" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /Resting heart rate/ })).toBeVisible();
+    await expect(nav.queryByRole("link", { name: /Weight/ })).toBeNull();
   },
 });
 
@@ -279,8 +328,14 @@ export const NoReadings = meta.story({
   },
 });
 
+/** An element's computed background colour, to compare button emphasis. */
+function background(element: HTMLElement): string {
+  return getComputedStyle(element).backgroundColor;
+}
+
 // The detail names the measurement, describes it and offers to record it; a derived measurement can't be
-// recorded, so it offers no Record.
+// recorded, so it offers no Record. Record reading is the
+// view's primary action, so the module's Record recedes beside it.
 export const DetailActions = meta.story({
   args: { path: "/biometrics/measurements/weight" },
   beforeEach: ({ msw }) => {
@@ -294,6 +349,11 @@ export const DetailActions = meta.story({
       "/biometrics/measurements/weight?record=weight",
     );
     await expect(within(detail).queryByRole("link", { name: "Edit" })).toBeNull();
+    // Record reading is this view's primary action; the module's Record recedes beside it.
+    const record = canvas.getByRole("link", { name: "Record" });
+    const own = within(detail).getByRole("link", { name: "Record reading" });
+    const primary = background(own);
+    await waitFor(() => expect(background(record)).not.toBe(primary));
 
     const list = canvas.getByRole("navigation", { name: "Measurements" });
     // BMI is not available without a height, so it is listed under All.
@@ -301,6 +361,8 @@ export const DetailActions = meta.story({
     await userEvent.click(within(list).getByRole("link", { name: /^BMI/ }));
     const bmi = await canvas.findByRole("region", { name: "BMI" });
     await expect(within(bmi).queryByRole("link", { name: /^Record / })).toBeNull();
+    // Nothing to record here, so Record is the view's primary action again.
+    await waitFor(() => expect(background(record)).toBe(primary));
   },
 });
 

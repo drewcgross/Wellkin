@@ -8,6 +8,7 @@ import {
   type FieldErrors,
   fieldErrorsFromFailure,
   FocusedTask,
+  type FocusedTaskBack,
   FormField,
   Select,
   toast,
@@ -18,7 +19,7 @@ import { CircleAlert, TriangleAlert } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { scaleChanges } from "../custom-scale.ts";
 import { MAX_CUSTOM_MEASUREMENTS } from "../limits.ts";
-import { type CustomMeasurement, measurementName } from "./display.ts";
+import type { CustomMeasurement } from "./display.ts";
 import { goalsUsingQuery } from "./goals-using-query.ts";
 import { limitReached } from "./limit-reached.ts";
 import {
@@ -34,7 +35,6 @@ import {
 } from "./measurement-draft.ts";
 import { MEASUREMENTS_KEY } from "./measurements-query.ts";
 import { ScaleFields } from "./scale-fields.tsx";
-import { MEASUREMENTS_PATH, measurementPath } from "./paths.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
 export const dimensionText = (kind: MeasurementKind): BiometricsText => ({
@@ -44,6 +44,8 @@ export const dimensionText = (kind: MeasurementKind): BiometricsText => ({
 export interface MeasurementFormProps {
   /** The custom measurement to edit; a new one is created without it. */
   measurement?: CustomMeasurement | undefined;
+  /** Where the user started: the way back, and Cancel. */
+  back: FocusedTaskBack;
   /** Called once the server confirms, with the measurement's id. */
   onSaved: (id: string) => void;
 }
@@ -56,7 +58,7 @@ export interface MeasurementFormProps {
  * server confirms; a retry of a create reuses its id, so it is stored once. A focused task: leaving
  * with changes asks first, and Cancel returns to where the user started.
  */
-export function MeasurementForm({ measurement, onSaved }: MeasurementFormProps) {
+export function MeasurementForm({ measurement, back, onSaved }: MeasurementFormProps) {
   const text = useText();
   const say = useBiometricsText();
   const client = useClient();
@@ -200,13 +202,7 @@ export function MeasurementForm({ measurement, onSaved }: MeasurementFormProps) 
           ? undefined
           : ({ key: "modules.biometrics.customMeasurement.intro" } satisfies BiometricsText)
       }
-      back={{
-        to: measurement ? measurementPath(measurement.id) : MEASUREMENTS_PATH,
-        // Editing started on the measurement's own page, so the way back names it.
-        label: measurement
-          ? measurementName(measurement)
-          : ({ key: "modules.biometrics.measurements" } satisfies BiometricsText),
-      }}
+      back={back}
       dirty={dirty}
       saving={saving}
       submitLabel={
