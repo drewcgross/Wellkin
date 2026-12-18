@@ -31,7 +31,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
   - **Modal drawer**: a longer task with more space, the page still visible but not usable until it closes.
   - **Contextual panel** (non-modal): supporting work beside the page, both staying usable.
 - **Don't use when**: the task is a destination of its own, or needs another dialog on top (Focused task).
-- **Composition**: a heading naming the task, its fields, then the primary action with a way to cancel or close. On narrow screens a dialog or drawer takes the full screen, with its actions easy to reach.
+- **Composition**: a heading naming the task, its fields, then the primary action with a way to cancel or close. On narrow screens, a dialog or drawer uses the available space needed to keep its content readable and actions reachable. Use full-screen presentation when a bounded layout would constrain the task.
 - **Interaction**: closing it returns the user to where they were on the page; a completed change may update what the page shows. Focus follows section 9.
 - **Avoid**: a dialog opening another dialog; a dialog that only says something a message on the page could say; closing on a stray click while it holds unsaved input.
 - **Examples**: the avatar dialog; the recording sheet over any Biometrics page; closing a goal. **Administration**: the page editor dock is a contextual panel beside the page it edits; publishing confirms in a modal drawer listing every change.
@@ -62,7 +62,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Use when**: a form holds changes that aren't saved yet.
 - **Don't use when**: nothing has changed; leaving is then silent.
 - **Composition**: the form shows that it has unsaved changes, with save and discard together.
-- **Interaction**: leaving, closing or switching item with unsaved changes asks whether to discard them; discarding puts back the saved values. Saving one part never drops another part's changes.
+- **Interaction**: leaving, closing or switching item with unsaved changes asks whether to discard them; discarding puts back the saved values. Saving one part never drops another part's changes. An explicit discard needs no further confirmation. Incidental closure or navigation protects unsaved input. When confirmation is needed within a contextual interaction, present it within that interaction rather than opening another modal.
 - **Avoid**: losing input without warning; warning when nothing changed; a warning that doesn't say what would be lost.
 - **Examples**: Personal details and Preferences; the recording sheet. **Administration**: the page editor dock warns before an unsaved content entry edit is lost.
 

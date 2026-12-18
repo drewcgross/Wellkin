@@ -4,8 +4,8 @@ import {
   errorToastText,
   PageLoad,
   SaveBar,
-  SettingsBlock,
   SettingsCard,
+  SettingsChoiceSection,
   SettingsPage,
   SettingsSection,
   toast,
@@ -96,13 +96,14 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
     >
       <SettingsCard>
         <fieldset disabled={saving}>
-          {/* One choice, named by its own legend: a heading over it would only repeat it. */}
-          <SettingsBlock>
+          <SettingsChoiceSection
+            heading={{ key: "core.preferences.unitSystem" } satisfies CoreText}
+          >
             <UnitSystemField
               value={shown.unitSystem}
               onChange={(unitSystem) => setDraft({ ...shown, unitSystem })}
             />
-          </SettingsBlock>
+          </SettingsChoiceSection>
           <SettingsSection heading={{ key: "core.preferences.dateAndTime" } satisfies CoreText}>
             <TimeZoneField
               value={shown.timeZone}

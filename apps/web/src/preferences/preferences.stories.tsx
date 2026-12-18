@@ -74,6 +74,10 @@ export const Default = meta.story({
     // The heading shows at once, before the saved preferences load.
     await expect(canvas.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
     const units = await canvas.findByRole("group", { name: "Unit system" });
+    // The choice's label is its section's heading.
+    await expect(
+      within(units).getByRole("heading", { level: 3, name: "Unit system" }),
+    ).toBeVisible();
     await expect(canvas.getByRole("region", { name: "Date and time" })).toContainElement(
       canvas.getByRole("combobox", { name: "Time zone" }),
     );

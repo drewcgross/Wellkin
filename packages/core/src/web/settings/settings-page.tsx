@@ -35,11 +35,7 @@ export function SettingsCard({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * A part of a card with no heading of its own: the card's subject before its sections, such as the
- * user's avatar, or a lone choice that its own label names, such as the unit system. A heading over
- * one control would only repeat its label.
- */
+/** A part of a card with no heading of its own: its subject before its sections, such as an avatar. */
 export function SettingsBlock({ children }: { children: ReactNode }) {
   return <div className="p-4 sm:p-5">{children}</div>;
 }
@@ -61,5 +57,23 @@ export function SettingsSection({ heading, children }: SettingsSectionProps) {
       </h3>
       {children}
     </section>
+  );
+}
+
+/**
+ * A section that is one choice, such as a set of radio cards: the choice's label is the section's
+ * heading, an h3 inside its legend, so it names the group without a second label repeating it.
+ */
+export function SettingsChoiceSection({ heading, children }: SettingsSectionProps) {
+  const text = useText();
+  return (
+    <div className="p-4 sm:p-5">
+      <fieldset className="flex min-w-0 flex-col gap-3">
+        <legend className="mb-3">
+          <h3 className="text-xl">{text(heading)}</h3>
+        </legend>
+        {children}
+      </fieldset>
+    </div>
   );
 }

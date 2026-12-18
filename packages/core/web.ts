@@ -58,6 +58,7 @@ export type { SettingsLayoutProps, SettingsPageLink } from "./src/web/settings/s
 export {
   SettingsCard,
   SettingsBlock,
+  SettingsChoiceSection,
   SettingsPage,
   SettingsSection,
 } from "./src/web/settings/settings-page.tsx";

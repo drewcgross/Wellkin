@@ -19,7 +19,7 @@ export function SaveBar({ dirty, saving, onDiscard }: SaveBarProps) {
   const text = useText();
   return (
     <div
-      className={`flex items-center justify-end gap-3 rounded-b-lg p-4 ${dirty ? "bg-warning-subtle" : "bg-bg"}`}
+      className={`flex items-center justify-end gap-3 rounded-b-lg p-4 ${dirty ? "bg-warning-subtle" : "bg-surface"}`}
     >
       <p role="status" className="mr-auto font-semibold">
         {dirty && text({ key: "core.saveBar.unsaved" })}

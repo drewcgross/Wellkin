@@ -63,7 +63,7 @@ The **app frame** is what surrounds the pages a signed-in user works in: global 
 ### Headings
 
 - One page heading names what the page is about: the module, the item or the task. Section headings divide the page by meaning and nest in order, never skipping a level.
-- A heading names its content ("Your name", "Readings"); it never repeats the page heading or titles a single control.
+- A heading names its content ("Your name", "Readings"). It never repeats the page heading or duplicates a control's label. A section containing a single choice may use the choice's label as its visual heading.
 
 ### Actions
 
