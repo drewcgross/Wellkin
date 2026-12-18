@@ -9,6 +9,8 @@ export interface ModuleHeaderProps {
   tabs: readonly ModuleTab[];
   /** The module's main action, beside the title on every tab (Biometrics' Record). */
   action?: ReactNode;
+  /** The `to` of the current tab, when the address alone can't tell (`ModuleTabs`). */
+  currentTab?: string | undefined;
 }
 
 /**
@@ -16,7 +18,7 @@ export interface ModuleHeaderProps {
  * and the module's tabs below across the full width. Each tab's page starts under this with its own
  * h2s, so the module and app navigation stay visibly distinct.
  */
-export function ModuleHeader({ title, tabs, action }: ModuleHeaderProps) {
+export function ModuleHeader({ title, tabs, action, currentTab }: ModuleHeaderProps) {
   const text = useText();
   return (
     <header className="flex flex-col gap-4">
@@ -24,7 +26,7 @@ export function ModuleHeader({ title, tabs, action }: ModuleHeaderProps) {
         <h1 className="text-4xl">{text(title)}</h1>
         {action}
       </div>
-      <ModuleTabs label={title} tabs={tabs} />
+      <ModuleTabs label={title} tabs={tabs} current={currentTab} />
     </header>
   );
 }

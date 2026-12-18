@@ -9,8 +9,8 @@ import {
   quantityDisplay,
 } from "@wellkin/core";
 import {
-  Button,
   errorToastText,
+  FocusedTask,
   type FieldErrors,
   fieldErrorsFromFailure,
   FormField,
@@ -18,11 +18,11 @@ import {
   type PageQuery,
   toast,
   useClock,
+  useLeaveTask,
+  useTaskOrigin,
   useText,
 } from "@wellkin/core/web";
-import { LoaderCircle } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { useNavigate } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { Direction, GoalState } from "../goal-terms.ts";
 import { type GoalMetric, type Prefs } from "./display.ts";
@@ -41,11 +41,12 @@ import {
   metricsQuery,
   prefsQuery,
 } from "./goals-query.ts";
+import { GOALS_PATH } from "./paths.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 
 /**
- * New goal at `/goals/new` (spec #21 "Goals"). Composed from general capabilities, never a
+ * New goal at `/goals/new`. Composed from general capabilities, never a
  * UI-shaped one: the metrics, each one's latest value through its own values capability, and
  * the active goals (at most one per metric).
  */
@@ -82,8 +83,9 @@ export function NewGoalPage() {
 /**
  * Pick a measurement (each with its latest value; one with an active goal is disabled), a target in
  * the user's unit, the direction (inferred from the latest value, which the user can override,
- * or chosen when there is none) and an optional deadline. Saved only once the server confirms; a
- * retry of the same goal reuses its id, so it is stored once.
+ * or chosen when there is none) and an optional deadline: a focused task, so leaving with changes
+ * asks first and Cancel returns where it was started. Saved only once the server confirms, then
+ * shown among the active goals; a retry of the same goal reuses its id, so it is stored once.
  */
 function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }) {
   const text = useText();
@@ -91,7 +93,11 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
   const client = useClient();
   const clock = useClock();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
+  const leave = useLeaveTask();
+  const back = useTaskOrigin({
+    to: GOALS_PATH,
+    label: { key: "modules.goals.name" } satisfies GoalsText,
+  });
   const id = useId();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -114,7 +120,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
       setPending(null);
       toast.success({ key: "modules.goals.new.saved" } satisfies GoalsText);
       await invalidateGoals(queryClient);
-      await navigate("/goals");
+      leave(GOALS_PATH);
     },
     onError: (error, input) => {
       const failure = error instanceof FailedResult ? error.failure : null;
@@ -133,6 +139,11 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
     },
   });
   const saving = create.isPending;
+  const dirty =
+    draft.metricId !== emptyDraft.metricId ||
+    draft.target !== emptyDraft.target ||
+    draft.direction !== emptyDraft.direction ||
+    draft.deadline !== emptyDraft.deadline;
 
   const edit = (change: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...change }));
@@ -156,111 +167,97 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
   };
 
   return (
-    <form
-      noValidate
-      aria-labelledby={`${id}-title`}
-      className="flex max-w-xl flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <FocusedTask
+      heading={{ key: "modules.goals.new.title" } satisfies GoalsText}
+      back={back}
+      dirty={dirty}
+      saving={saving}
+      submitLabel={{ key: "modules.goals.new.submit" } satisfies GoalsText}
+      onSubmit={submit}
     >
-      <h1 id={`${id}-title`} className="text-3xl">
-        {say({ key: "modules.goals.new.title" })}
-      </h1>
-      <fieldset disabled={saving} className="flex flex-col gap-6">
-        <ChoiceGroup legend={say({ key: "modules.goals.new.measurement" })} error={errors.metricId}>
-          {metrics.length === 0 && (
-            <p className="text-text-muted">{say({ key: "modules.goals.new.noMeasurements" })}</p>
-          )}
-          {metrics.map((option) => {
-            const optionDisplay = quantityDisplay(option, prefs.unitSystem);
-            const taken = option.activeGoalId !== null;
-            return (
-              <Choice
-                key={option.id}
-                name={`${id}-metric`}
-                label={option.name}
-                detail={
-                  taken
-                    ? say({ key: "modules.goals.new.alreadyActive" })
-                    : option.latest
-                      ? say({
-                          key: "modules.goals.new.latest",
-                          values: {
-                            value: optionDisplay.format(option.latest.value),
-                            date: formatDate(new Date(option.latest.takenAt), prefs),
-                          },
-                        })
-                      : say({ key: "modules.goals.new.noReadings" })
-                }
-                disabled={taken}
-                checked={draft.metricId === option.id}
-                onChange={() => edit({ metricId: option.id, direction: null })}
-              />
-            );
-          })}
-        </ChoiceGroup>
-        {metric && display && (
-          <>
-            <FormField
-              className="w-48"
-              label={{ key: "modules.goals.new.target" } satisfies GoalsText}
-              unit={display.symbol}
-              inputMode={display.bounds ? "numeric" : "decimal"}
-              autoComplete="off"
-              value={draft.target}
-              error={errors.target}
-              onChange={(event) => edit({ target: event.target.value })}
-            />
-            <ChoiceGroup
-              legend={say({ key: "modules.goals.new.direction" })}
-              error={errors.direction}
-              hint={
-                metric.latest === null
-                  ? say({ key: "modules.goals.new.directionManual" })
-                  : inferred
-                    ? say({
-                        key: `modules.goals.new.directionInferred.${inferred}`,
-                        values: { latest: display.format(metric.latest.value) },
-                      })
-                    : undefined
-              }
-            >
-              <Choice
-                name={`${id}-direction`}
-                label={say({ key: "modules.goals.new.atMost" })}
-                checked={direction === Direction.AtMost}
-                onChange={() => edit({ direction: Direction.AtMost })}
-              />
-              <Choice
-                name={`${id}-direction`}
-                label={say({ key: "modules.goals.new.atLeast" })}
-                checked={direction === Direction.AtLeast}
-                onChange={() => edit({ direction: Direction.AtLeast })}
-              />
-            </ChoiceGroup>
-            <FormField
-              type="date"
-              className="w-48"
-              label={{ key: "modules.goals.new.deadline" } satisfies GoalsText}
-              min={today()}
-              value={draft.deadline}
-              error={errors.deadline}
-              onChange={(event) => edit({ deadline: event.target.value })}
-            />
-          </>
+      <ChoiceGroup legend={say({ key: "modules.goals.new.measurement" })} error={errors.metricId}>
+        {metrics.length === 0 && (
+          <p className="text-text-muted">{say({ key: "modules.goals.new.noMeasurements" })}</p>
         )}
-        <div>
-          <Button type="submit" disabled={saving}>
-            {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-            {saving
-              ? text({ key: "core.actions.saving" })
-              : say({ key: "modules.goals.new.submit" })}
-          </Button>
-        </div>
-      </fieldset>
-    </form>
+        {metrics.map((option) => {
+          const optionDisplay = quantityDisplay(option, prefs.unitSystem);
+          const taken = option.activeGoalId !== null;
+          return (
+            <Choice
+              key={option.id}
+              name={`${id}-metric`}
+              label={option.name}
+              detail={
+                taken
+                  ? say({ key: "modules.goals.new.alreadyActive" })
+                  : option.latest
+                    ? say({
+                        key: "modules.goals.new.latest",
+                        values: {
+                          value: optionDisplay.format(option.latest.value),
+                          date: formatDate(new Date(option.latest.takenAt), prefs),
+                        },
+                      })
+                    : say({ key: "modules.goals.new.noReadings" })
+              }
+              disabled={taken}
+              checked={draft.metricId === option.id}
+              onChange={() => edit({ metricId: option.id, direction: null })}
+            />
+          );
+        })}
+      </ChoiceGroup>
+      {metric && display && (
+        <>
+          <FormField
+            className="w-48"
+            label={{ key: "modules.goals.new.target" } satisfies GoalsText}
+            unit={display.symbol}
+            inputMode={display.bounds ? "numeric" : "decimal"}
+            autoComplete="off"
+            value={draft.target}
+            error={errors.target}
+            onChange={(event) => edit({ target: event.target.value })}
+          />
+          <ChoiceGroup
+            legend={say({ key: "modules.goals.new.direction" })}
+            error={errors.direction}
+            hint={
+              metric.latest === null
+                ? say({ key: "modules.goals.new.directionManual" })
+                : inferred
+                  ? say({
+                      key: `modules.goals.new.directionInferred.${inferred}`,
+                      values: { latest: display.format(metric.latest.value) },
+                    })
+                  : undefined
+            }
+          >
+            <Choice
+              name={`${id}-direction`}
+              label={say({ key: "modules.goals.new.atMost" })}
+              checked={direction === Direction.AtMost}
+              onChange={() => edit({ direction: Direction.AtMost })}
+            />
+            <Choice
+              name={`${id}-direction`}
+              label={say({ key: "modules.goals.new.atLeast" })}
+              checked={direction === Direction.AtLeast}
+              onChange={() => edit({ direction: Direction.AtLeast })}
+            />
+          </ChoiceGroup>
+          <FormField
+            type="date"
+            className="w-48"
+            label={{ key: "modules.goals.new.deadline" } satisfies GoalsText}
+            min={today()}
+            value={draft.deadline}
+            error={errors.deadline}
+            onChange={(event) => edit({ deadline: event.target.value })}
+          />
+        </>
+      )}
+    </FocusedTask>
   );
 }
 

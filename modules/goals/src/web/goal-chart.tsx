@@ -61,9 +61,9 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
       className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h3 id={titleId} className="text-lg font-semibold">
           {say({ key: "modules.goals.chart.title" })}
-        </h2>
+        </h3>
         <RangePicker value={range} onChange={setRange} />
       </div>
       {points.isError ? (

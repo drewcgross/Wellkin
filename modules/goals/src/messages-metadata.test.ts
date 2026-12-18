@@ -59,7 +59,7 @@ describe("Goals' content entry metadata", () => {
       "modules.goals.new.inPast",
     ];
     const hidden = [
-      "modules.goals.lists",
+      "modules.goals.detail.actions",
       "modules.goals.past.caption",
       "modules.goals.detail.progress",
     ];

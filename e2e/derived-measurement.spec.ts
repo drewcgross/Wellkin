@@ -70,7 +70,7 @@ test.describe("derived measurement", () => {
     await page.getByRole("textbox", { name: "Target" }).fill("20");
     await page.getByRole("button", { name: "Set goal" }).click();
     await page.getByRole("link", { name: "BMI" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "At or below 20.0" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "At or below 20.0" })).toBeVisible();
     await expect(
       page.getByRole("list", { name: "Progress" }).getByRole("listitem", { name: "To go" }),
     ).toBeVisible();

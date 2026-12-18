@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
@@ -45,10 +45,6 @@ const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMes
 function GoalDestination() {
   return <h1>Goal {useParams().id}</h1>;
 }
-function PastDestination() {
-  return <h1>Past goals</h1>;
-}
-
 type Goal = ReturnType<typeof goalOf>;
 
 function RoutedPage({ goalId }: { goalId: string }) {
@@ -56,7 +52,6 @@ function RoutedPage({ goalId }: { goalId: string }) {
     [
       { path: "/goals/:id/edit", Component: EditGoalPage },
       { path: "/goals/:id", Component: GoalDestination },
-      { path: "/goals", Component: PastDestination },
     ],
     { initialEntries: [`/goals/${goalId}/edit`] },
   );
@@ -86,15 +81,21 @@ const editBody = z.looseObject({ id: z.string(), expectedVersion: z.number() });
 function fakeApi(prefs: Prefs, stored: Goal, editAnswer?: () => Response) {
   const requests: unknown[] = [];
   let current = stored;
+  let reads = 0;
   return {
     requests,
+    /** How many times the goal has been read. */
+    reads: () => reads,
     replace: (goal: Goal) => {
       current = goal;
     },
     handlers: [
       http.post(`${API}/core/prefs/get`, () => ok(prefs)),
       http.post(`${API}/core/metrics/list`, () => ok(METRICS)),
-      http.post(`${API}/modules/goals/getGoal`, () => ok(current)),
+      http.post(`${API}/modules/goals/getGoal`, () => {
+        reads += 1;
+        return ok(current);
+      }),
       http.post(`${API}/modules/goals/editGoal`, async ({ request }) => {
         const body = editBody.parse(await request.json());
         requests.push(body);
@@ -238,29 +239,91 @@ export const Conflict = meta.story({
     await within(region).findByText(
       "This changed since you opened it. Reload to see the latest version.",
     );
-    api.replace({ ...goal, target: { value: 78, unit: "kg" }, version: 3 });
+    api.replace({ ...goal, target: { value: 78, unit: "kg" }, deadline: "2099-06-30", version: 3 });
     await userEvent.click(within(region).getByRole("button", { name: "Reload" }));
 
-    await waitFor(() => expect(canvas.getByRole("textbox", { name: "Target" })).toHaveValue("78"));
+    // The newer deadline comes in; the target the user typed stays.
+    await waitFor(() =>
+      expect(within(form).getByLabelText("Deadline (optional)")).toHaveValue("2099-06-30"),
+    );
+    await expect(within(form).getByRole("textbox", { name: "Target" })).toHaveValue("79");
   },
 });
 
-// Closing starts from the edit page too; once closed, the Past tab opens.
-export const CloseFromEdit = meta.story({
+// A newer version loaded while the user types, as on returning to the window, never replaces
+// their input: saving finds the change and offers Reload, which brings in the newer goal and keeps
+// what the user typed.
+export const ChangedWhileEditing = meta.story({
   beforeEach: ({ msw }) => {
-    api = fakeApi(metric, goal);
-    msw.use(
-      ...api.handlers,
-      http.post(`${API}/modules/goals/closeGoal`, () => ok({ ...goal, state: "closed" })),
-    );
+    api = fakeApi(metric, goal, () => failed("conflict", 409, { currentVersion: 3 }));
+    msw.use(...api.handlers);
+    return () => focusManager.setFocused(undefined);
   },
   play: async ({ canvas }) => {
     const form = await openForm(canvas);
-    await userEvent.click(within(form).getByRole("button", { name: "Close goal" }));
-    const dialog = await within(document.body).findByRole("alertdialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Close goal" }));
+    const target = within(form).getByRole("textbox", { name: "Target" });
+    await userEvent.clear(target);
+    await userEvent.type(target, "79");
 
-    await expect(await canvas.findByRole("heading", { name: "Past goals" })).toBeVisible();
+    api.replace({ ...goal, target: { value: 78, unit: "kg" }, deadline: "2099-06-30", version: 3 });
+    const reads = api.reads();
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(api.reads()).toBeGreaterThan(reads));
+    await expect(canvas.getByRole("textbox", { name: "Target" })).toHaveValue("79");
+
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+    const region = toastRegion();
+    await userEvent.click(await within(region).findByRole("button", { name: "Reload" }));
+    // The newer deadline comes in; the target the user typed stays.
+    await waitFor(() =>
+      expect(within(form).getByLabelText("Deadline (optional)")).toHaveValue("2099-06-30"),
+    );
+    await expect(within(form).getByRole("textbox", { name: "Target" })).toHaveValue("79");
+  },
+});
+
+// A Reload that fails says so and offers Retry, and the form keeps what the user typed.
+export const ReloadFails = meta.story({
+  beforeEach: ({ msw }) => {
+    api = fakeApi(metric, goal, () => failed("conflict", 409, { currentVersion: 3 }));
+    msw.use(...api.handlers);
+  },
+  play: async ({ canvas, msw }) => {
+    const form = await openForm(canvas);
+    const target = within(form).getByRole("textbox", { name: "Target" });
+    await userEvent.clear(target);
+    await userEvent.type(target, "79");
+    await userEvent.click(within(form).getByRole("button", { name: "Save" }));
+    const region = toastRegion();
+    const reload = await within(region).findByRole("button", { name: "Reload" });
+
+    msw.use(http.post(`${API}/modules/goals/getGoal`, () => failed("unavailable", 503)));
+    await userEvent.click(reload);
+    await expect(await within(region).findByRole("button", { name: "Retry" })).toBeVisible();
+    await expect(target).toHaveValue("79");
+  },
+});
+
+// A focused task: Save and Cancel end the form, Cancel back to the goal's page by default.
+// Closing, which can't be undone, is on the goal's page, never beside Save.
+export const Actions = meta.story({
+  beforeEach: ({ msw }) => {
+    api = fakeApi(metric, goal);
+    msw.use(...api.handlers);
+  },
+  play: async ({ canvas }) => {
+    const form = await openForm(canvas);
+    await expect(within(form).getByText("Weight")).toBeVisible();
+    await expect(
+      within(form)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Save"]);
+    await expect(within(form).getByRole("link", { name: "Cancel" })).toHaveAttribute(
+      "href",
+      `/goals/${goal.id}`,
+    );
   },
 });
 

@@ -17,6 +17,7 @@ import {
   type SeedMetric,
   seedGoalOutputs,
 } from "../../seed.ts";
+import { GoalsLayout } from "./goals-layout.tsx";
 import { GoalsPage } from "./goals-page.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
@@ -62,14 +63,20 @@ const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMes
 
 // Where the page navigates to, so a story can see it arrive.
 function Destination() {
-  return <h1>New goal</h1>;
+  return <h2>New goal</h2>;
 }
 
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
-      { path: "/goals", Component: GoalsPage },
-      { path: "/goals/new", Component: Destination },
+      {
+        path: "/goals",
+        Component: GoalsLayout,
+        children: [
+          { path: "/goals", Component: GoalsPage },
+          { path: "/goals/new", Component: Destination },
+        ],
+      },
     ],
     { initialEntries: [path] },
   );
@@ -176,20 +183,19 @@ export const ActiveGoals = meta.story({
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 1, name: "Goals" });
-    const tabs = canvas.getByRole("navigation", { name: "Goal lists" });
-    await expect(within(tabs).getByRole("link", { name: "Active (2)" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await expect(within(tabs).getByRole("link", { name: "Past (1)" })).not.toHaveAttribute(
-      "aria-current",
-    );
+    const tabs = canvas.getByRole("navigation", { name: "Goals" });
+    const active = within(tabs).getByRole("link", { name: "Active" });
+    const past = within(tabs).getByRole("link", { name: "Past" });
+    await waitFor(() => expect(active).toHaveAccessibleDescription("2"));
+    await waitFor(() => expect(past).toHaveAccessibleDescription("1"));
+    await expect(active).toHaveAttribute("aria-current", "page");
+    await expect(past).not.toHaveAttribute("aria-current");
     await expect(canvas.getByRole("link", { name: "New goal" })).toHaveAttribute(
       "href",
       "/goals/new",
     );
 
-    const weight = canvas.getByRole("article", { name: "Weight" });
+    const weight = await canvas.findByRole("article", { name: "Weight" });
     await expect(within(weight).getByText("At or below 82.0 kg")).toBeVisible();
     await expect(within(weight).getByText("By Mar 31, 2027")).toBeVisible();
     // The current value's date is in the user's timezone (Kathmandu is already Mar 1).
@@ -245,9 +251,10 @@ export const NoActiveGoals = meta.story({
     msw.use(...api(metric, []));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("link", { name: "Active (0)" })).toBeVisible();
+    const active = canvas.getByRole("link", { name: "Active" });
+    await waitFor(() => expect(active).toHaveAccessibleDescription("0"));
     await expect(
-      canvas.getByText("No active goals. Set one on any measurement to follow it here."),
+      await canvas.findByText("No active goals. Set one on any measurement to follow it here."),
     ).toBeVisible();
   },
 });
@@ -259,10 +266,11 @@ export const PastTab = meta.story({
     msw.use(...api(metric, [weightGoal, closedGoal]));
   },
   play: async ({ canvas }) => {
-    const past = await canvas.findByRole("link", { name: "Past (1)" });
+    const past = canvas.getByRole("link", { name: "Past" });
+    await waitFor(() => expect(past).toHaveAccessibleDescription("1"));
     await expect(past).toHaveAttribute("aria-current", "page");
-    await expect(canvas.getByRole("table", { name: "Past goals" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("link", { name: "Active (1)" }));
+    await expect(await canvas.findByRole("table", { name: "Past goals" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("link", { name: "Active" }));
     await expect(await canvas.findByRole("article", { name: "Weight" })).toBeVisible();
   },
 });
@@ -369,7 +377,7 @@ export const EdgePersona = meta.story({
     await expect(within(weight).getByText("By Mar 1, 2026")).toBeVisible();
     await expect(within(weight).getByText("49.8 kg to go")).toBeVisible();
 
-    await userEvent.click(canvas.getByRole("link", { name: "Past (1)" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Past" }));
     const table = await canvas.findByRole("table", { name: "Past goals" });
     const [waist] = within(table).getAllByRole("row").slice(1);
     await expect(cellsOf(waist).slice(0, 3)).toEqual([

@@ -13,6 +13,7 @@ import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { chartScale, type Goal, type GoalMetric, type Prefs } from "./display.ts";
 import { goalValuesQuery } from "./goals-query.ts";
+import { goalPath } from "./paths.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 
@@ -60,7 +61,7 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
     >
       <div className="flex min-w-48 flex-1 flex-col gap-1">
         <h2 className="text-lg font-semibold">
-          <Link to={`/goals/${goal.id}`}>{metric?.name ?? goal.metricId}</Link>
+          <Link to={goalPath(goal.id)}>{metric?.name ?? goal.metricId}</Link>
         </h2>
         <p className="tabular-nums">{say(targetText(goal, display))}</p>
         <p className="text-text-muted text-sm">{say(deadlineText(goal, prefs))}</p>

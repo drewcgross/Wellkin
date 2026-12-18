@@ -59,13 +59,15 @@ test("Long history's goals show as active and past, met and past their deadline"
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Goals" }).click();
-  const tabs = page.getByRole("navigation", { name: "Goal lists" });
-  await expect(tabs.getByRole("link", { name: "Active (2)" })).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Goals" });
+  await expect(tabs.getByRole("link", { name: "Active" })).toHaveAccessibleDescription("2");
   await expect(page.getByRole("article", { name: "Body fat" })).toContainText(/Target met/);
   await expect(page.getByRole("article", { name: "Weight" })).toContainText(/Deadline passed/);
   await expectNoAxeViolations(page);
 
-  await tabs.getByRole("link", { name: "Past (2)" }).click();
+  const past = tabs.getByRole("link", { name: "Past" });
+  await expect(past).toHaveAccessibleDescription("2");
+  await past.click();
   const rows = page.getByRole("table", { name: "Past goals" }).getByRole("row");
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(1)).toContainText("Not met before closing");

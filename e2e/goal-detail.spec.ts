@@ -21,7 +21,7 @@ test.describe("goal detail", () => {
     await page.getByRole("link", { name: "Waist" }).click();
     await expect(page).toHaveURL(/\/goals\/[0-9a-f-]{36}$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "At or below 79.0 cm" }),
+      page.getByRole("heading", { level: 2, name: "At or below 79.0 cm" }),
     ).toBeVisible();
     const tiles = page.getByRole("list", { name: "Progress" });
     await expect(tiles.getByRole("listitem", { name: "To go" })).toBeVisible();
