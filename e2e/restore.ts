@@ -8,27 +8,27 @@ import { type Capabilities, createClient } from "@wellkin/client";
 import { PersonaKey, personaUserId } from "@wellkin/dev-seed";
 import { test } from "./fixtures.ts";
 
-/**
- * Invokes capability `id` as `persona` on the worker's API at `api`; a failure throws, failing the
- * test it restores after.
- */
-async function call<Id extends keyof Capabilities>(
-  api: string,
-  persona: PersonaKey,
+type Invoke = <Id extends keyof Capabilities>(
   id: Id,
   input: Capabilities[Id]["input"],
-): Promise<Capabilities[Id]["output"]> {
+) => Promise<Capabilities[Id]["output"]>;
+
+/**
+ * Invokes capabilities as `persona` on the worker's API at `api`; a failure throws, failing the
+ * test it restores after.
+ */
+function invokerAs(persona: PersonaKey, api: string): Invoke {
   const client = createClient({
     // The client posts to a path; the worker's API is on its own port.
     fetch: (path, init) => fetch(typeof path === "string" ? new URL(path, api) : path, init),
     devUserStorage: { getItem: () => personaUserId(persona) },
   });
-  const result = await client.invoke(id, input);
-  if (!result.ok) throw new Error(`${id} failed: ${result.error.message}`);
-  return result.value;
+  return async (id, input) => {
+    const result = await client.invoke(id, input);
+    if (!result.ok) throw new Error(`${id} failed: ${result.error.message}`);
+    return result.value;
+  };
 }
-
-const admin = PersonaKey.Admin;
 
 interface ContentState {
   drafts: Set<string>;
@@ -36,13 +36,11 @@ interface ContentState {
   live: Map<string, string>;
 }
 
-async function draftsOf(api: string, owner: string): Promise<string[]> {
+async function draftsOf(invoke: Invoke, owner: string): Promise<string[]> {
   const ids: string[] = [];
   let cursor: string | undefined;
   do {
-    const page = await call(
-      api,
-      admin,
+    const page = await invoke(
       "system.content.listVersions",
       cursor === undefined ? { owner, limit: 100 } : { owner, cursor, limit: 100 },
     );
@@ -52,13 +50,13 @@ async function draftsOf(api: string, owner: string): Promise<string[]> {
   return ids;
 }
 
-async function contentState(api: string): Promise<ContentState> {
+async function contentState(invoke: Invoke): Promise<ContentState> {
   const [{ items: owners }, { items: live }] = await Promise.all([
-    call(api, admin, "system.content.listOwners", {}),
-    call(api, admin, "system.content.liveCustomizations", {}),
+    invoke("system.content.listOwners", {}),
+    invoke("system.content.liveCustomizations", {}),
   ]);
   const withDrafts = owners.filter(({ drafts }) => drafts > 0);
-  const drafts = await Promise.all(withDrafts.map(({ owner }) => draftsOf(api, owner)));
+  const drafts = await Promise.all(withDrafts.map(({ owner }) => draftsOf(invoke, owner)));
   return {
     drafts: new Set(drafts.flat()),
     live: new Map(live.map(({ key, wording }) => [key, wording])),
@@ -68,10 +66,10 @@ async function contentState(api: string): Promise<ContentState> {
 /** The owner of a content key: `core`, `modules.<id>` or `system.<id>`. */
 const ownerOf = (key: string) => (key.startsWith("core.") ? "core" : key.split(".", 2).join("."));
 
-async function restoreContent(api: string, before: ContentState) {
-  const now = await contentState(api);
+async function restoreContent(invoke: Invoke, before: ContentState) {
+  const now = await contentState(invoke);
   for (const id of now.drafts) {
-    if (!before.drafts.has(id)) await call(api, admin, "system.content.discardDraft", { id });
+    if (!before.drafts.has(id)) await invoke("system.content.discardDraft", { id });
   }
   const moved = new Map<string, string[]>();
   for (const key of new Set([...before.live.keys(), ...now.live.keys()])) {
@@ -81,7 +79,7 @@ async function restoreContent(api: string, before: ContentState) {
   // A new draft starts from the live wording, so it puts back only the keys that moved.
   for (const [owner, keys] of moved) {
     const version = randomUUIDv7();
-    await call(api, admin, "system.content.createDraft", {
+    await invoke("system.content.createDraft", {
       id: version,
       owner,
       description: "Restored after an E2E journey",
@@ -89,10 +87,10 @@ async function restoreContent(api: string, before: ContentState) {
     for (const key of keys) {
       const wording = before.live.get(key);
       await (wording === undefined
-        ? call(api, admin, "system.content.resetEntry", { version, key })
-        : call(api, admin, "system.content.saveEntry", { version, key, wording }));
+        ? invoke("system.content.resetEntry", { version, key })
+        : invoke("system.content.saveEntry", { version, key, wording }));
     }
-    await call(api, admin, "system.content.publishDraft", { id: version });
+    await invoke("system.content.publishDraft", { id: version });
   }
 }
 
@@ -100,10 +98,10 @@ async function restoreContent(api: string, before: ContentState) {
 export function restoreContentAfterEach(): void {
   let before: ContentState;
   test.beforeEach(async ({ stack }) => {
-    before = await contentState(stack.apiUrl);
+    before = await contentState(invokerAs(PersonaKey.Admin, stack.apiUrl));
   });
   test.afterEach(async ({ stack }) => {
-    await restoreContent(stack.apiUrl, before);
+    await restoreContent(invokerAs(PersonaKey.Admin, stack.apiUrl), before);
   });
 }
 
@@ -113,11 +111,11 @@ interface AccountState {
   avatar: Capabilities["system.account.getAvatar"]["output"];
 }
 
-async function accountState(api: string, persona: PersonaKey): Promise<AccountState> {
+async function accountState(invoke: Invoke): Promise<AccountState> {
   const [preferences, details, avatar] = await Promise.all([
-    call(api, persona, "core.prefs.get", {}),
-    call(api, persona, "system.account.getPersonalDetails", {}),
-    call(api, persona, "system.account.getAvatar", {}),
+    invoke("core.prefs.get", {}),
+    invoke("system.account.getPersonalDetails", {}),
+    invoke("system.account.getAvatar", {}),
   ]);
   return { preferences, details, avatar };
 }
@@ -126,12 +124,12 @@ async function accountState(api: string, persona: PersonaKey): Promise<AccountSt
 const differ = (fields: object, now: object) =>
   Object.entries(fields).some(([field, value]) => Reflect.get(now, field) !== value);
 
-async function restoreAccount(api: string, persona: PersonaKey, before: AccountState) {
-  const now = await accountState(api, persona);
+async function restoreAccount(invoke: Invoke, before: AccountState) {
+  const now = await accountState(invoke);
   const { unitSystem, timeZone, dateFormat, timeFormat, firstDayOfWeek } = before.preferences;
   const preferences = { unitSystem, timeZone, dateFormat, timeFormat, firstDayOfWeek };
   if (differ(preferences, now.preferences)) {
-    await call(api, persona, "core.prefs.update", {
+    await invoke("core.prefs.update", {
       ...preferences,
       expectedVersion: now.preferences.version,
     });
@@ -139,16 +137,16 @@ async function restoreAccount(api: string, persona: PersonaKey, before: AccountS
   const { firstName, lastName, preferredName, pronouns, dateOfBirth } = before.details;
   const details = { firstName, lastName, preferredName, pronouns, dateOfBirth };
   if (differ(details, now.details)) {
-    await call(api, persona, "system.account.updatePersonalDetails", {
+    await invoke("system.account.updatePersonalDetails", {
       ...details,
       expectedVersion: now.details.version,
     });
   }
   // A picture can't be put back without its file, so only one added since is undone.
   if (before.avatar.picture === null && now.avatar.picture !== null) {
-    await call(api, persona, "system.account.removePicture", {});
+    await invoke("system.account.removePicture", {});
   } else if (before.avatar.choice !== now.avatar.choice) {
-    await call(api, persona, "system.account.chooseAvatar", { choice: before.avatar.choice });
+    await invoke("system.account.chooseAvatar", { choice: before.avatar.choice });
   }
 }
 
@@ -156,9 +154,9 @@ async function restoreAccount(api: string, persona: PersonaKey, before: AccountS
 export function restoreAccountAfterEach(persona: PersonaKey): void {
   let before: AccountState;
   test.beforeEach(async ({ stack }) => {
-    before = await accountState(stack.apiUrl, persona);
+    before = await accountState(invokerAs(persona, stack.apiUrl));
   });
   test.afterEach(async ({ stack }) => {
-    await restoreAccount(stack.apiUrl, persona, before);
+    await restoreAccount(invokerAs(persona, stack.apiUrl), before);
   });
 }
