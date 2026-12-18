@@ -8,6 +8,7 @@ import {
   RECORDINGS_PATH,
   TRACKING_GROUPS_PATH,
 } from "./paths.ts";
+import { CatalogueFilterMemory } from "./catalogue-filter-memory.tsx";
 import { RecordingSheet } from "./recording-sheet.tsx";
 import { useSheetLinks } from "./sheet-request.ts";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
@@ -28,7 +29,7 @@ const TABS: readonly ModuleTab[] = [
 /**
  * The frame of every Biometrics page: the module's name as the h1 with the Record action beside
  * it, the tabs below, the routed page under them, and the recording sheet over it when the URL asks
- * for it. Pages start at h2.
+ * for it. Pages start at h2. The catalogue's search and filters last across its pages.
  */
 export function BiometricsLayout() {
   const record = useSheetLinks()({ mode: "empty" });
@@ -45,7 +46,9 @@ export function BiometricsLayout() {
           </ButtonLink>
         }
       />
-      <Outlet />
+      <CatalogueFilterMemory>
+        <Outlet />
+      </CatalogueFilterMemory>
       <RecordingSheet />
     </div>
   );

@@ -24,6 +24,16 @@ export interface MeasurementDraft {
   highLabel: string;
 }
 
+/** The same form, field for field: nothing to lose. */
+export const sameDraft = (one: MeasurementDraft, other: MeasurementDraft) =>
+  one.name === other.name &&
+  one.description === other.description &&
+  one.kind === other.kind &&
+  one.min === other.min &&
+  one.max === other.max &&
+  one.lowLabel === other.lowLabel &&
+  one.highLabel === other.highLabel;
+
 /** The inline copy for each rule the server reports on the form's fields. */
 export const RULE_TEXT = {
   name: {

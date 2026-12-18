@@ -4,7 +4,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useParams } from "react-router";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
 import { customMeasurementOf, measurementList } from "../../seed.ts";
@@ -220,6 +220,28 @@ export const Edit = meta.story({
     await expect(sent.edit).toEqual([
       { id: WATER.id, expectedVersion: 3, name: "Water (glasses)" },
     ]);
+  },
+});
+
+// The way back names the measurement it leads to. Cancel discards a change at once; leaving another
+// way with a change asks first.
+export const EditLeaving = meta.story({
+  args: { path: `/biometrics/measurements/${WATER.id}/edit` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "Edit measurement" });
+    await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "!");
+    await userEvent.click(canvas.getByRole("link", { name: "Glasses of water" }));
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    await userEvent.click(within(form).getByRole("link", { name: "Cancel" }));
+    await expect(await canvas.findByText(`Opened ${WATER.id}`)).toBeVisible();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await expect(sent.edit).toEqual([]);
   },
 });
 

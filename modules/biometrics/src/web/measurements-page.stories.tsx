@@ -64,7 +64,11 @@ function RoutedPage({ path }: { path: string }) {
       {
         path: "/biometrics",
         Component: BiometricsLayout,
-        children: [{ path: "/biometrics/measurements/:measurement?", Component: MeasurementsPage }],
+        children: [
+          { path: "/biometrics/measurements/:measurement?", Component: MeasurementsPage },
+          // Somewhere else in Biometrics, to leave Measurements for and come back from.
+          { path: "/biometrics/recordings", element: <p>History page</p> },
+        ],
       },
     ],
     { initialEntries: [path] },
@@ -235,6 +239,26 @@ export const NoneChosen = meta.story({
     const weight = await canvas.findByRole("link", { name: "Weight" });
     await expect(weight).not.toHaveAttribute("aria-current");
     await expect(canvas.getByText("Choose a measurement to see its readings.")).toBeVisible();
+  },
+});
+
+// The catalogue's search and filters survive leaving Measurements for another tab and coming back.
+export const FiltersSurviveLeaving = meta.story({
+  args: { path: "/biometrics/measurements" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric));
+  },
+  play: async ({ canvas }) => {
+    const search = await canvas.findByRole("searchbox", { name: "Find a measurement" });
+    await userEvent.type(search, "wai");
+    await userEvent.click(canvas.getByRole("link", { name: "History" }));
+    await expect(await canvas.findByText("History page")).toBeVisible();
+    await userEvent.click(canvas.getByRole("link", { name: "Measurements" }));
+    await expect(await canvas.findByRole("searchbox", { name: "Find a measurement" })).toHaveValue(
+      "wai",
+    );
+    await expect(canvas.getByRole("link", { name: "Waist" })).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Weight" })).toBeNull();
   },
 });
 

@@ -4,7 +4,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
@@ -203,5 +203,43 @@ export const TooMany = meta.story({
       ),
     ).toBeVisible();
     await expect(within(region).queryByRole("button", { name: "Retry" })).toBeNull();
+  },
+});
+
+// Cancel is an explicit discard: back to the check-ins at once, nothing sent, even with a change.
+export const Cancel = meta.story({
+  args: { path: `/biometrics/check-ins/${weekly?.id}/edit` },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "Edit check-in" });
+    await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), " plus");
+    await userEvent.click(within(form).getByRole("link", { name: "Cancel" }));
+    await expect(await canvas.findByText("Opened /biometrics/check-ins")).toBeVisible();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await expect(sent.edit).toEqual([]);
+  },
+});
+
+// Leaving another way with a change asks first; Keep editing keeps it. Unchanged, it leaves quietly.
+export const LeavingAsks = meta.story({
+  args: { path: `/biometrics/check-ins/${weekly?.id}/edit` },
+  play: async ({ canvas }) => {
+    const form = await canvas.findByRole("form", { name: "Edit check-in" });
+    const back = canvas.getByRole("link", { name: "Groups" });
+    const name = within(form).getByRole("textbox", { name: "Name" });
+    await userEvent.type(name, " plus");
+    await userEvent.click(back);
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await expect(warning).toHaveAccessibleDescription(
+      "Your changes to Edit check-in aren't saved. Discarding them keeps what was saved before.",
+    );
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(name).toHaveValue("Weekly check-in plus");
+
+    // Typed back to how it was: nothing to lose, so no question.
+    await userEvent.type(name, "{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}");
+    await userEvent.click(back);
+    await expect(await canvas.findByText("Opened /biometrics/check-ins")).toBeVisible();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
   },
 });

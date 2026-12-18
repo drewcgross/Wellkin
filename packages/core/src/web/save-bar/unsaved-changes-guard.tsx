@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useBlocker } from "react-router";
+import { NavigationType, useBlocker } from "react-router";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
 import { ConfirmDialog } from "../confirm-dialog/confirm-dialog.tsx";
@@ -17,16 +17,31 @@ export interface UnsavedChangesGuardProps {
 const askBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
 
 /**
+ * Navigation state for leaving on purpose, such as Cancel or the page a save leads to: an explicit
+ * discard or a kept change, so the guard lets it through without asking.
+ */
+export const LEAVE_ON_PURPOSE = { leaveOnPurpose: true } as const;
+
+const leavesOnPurpose = (state: unknown) =>
+  typeof state === "object" && state !== null && "leaveOnPurpose" in state;
+
+/**
  * Asks before unsaved changes are lost: leaving for another page asks whether to discard them,
  * and so does closing or reloading the tab, through the browser's own prompt. A change of search
- * only, such as opening a dialog over the page, keeps the form and is let through. Keep editing
- * stays and returns focus to what was used to leave.
+ * only, such as opening a dialog over the page, keeps the form and is let through, and so is a
+ * navigation carrying `LEAVE_ON_PURPOSE`. Keep editing stays and returns focus to what was used to
+ * leave.
  */
 export function UnsavedChangesGuard({ dirty, page }: UnsavedChangesGuardProps) {
   const text = useText();
   const leftFrom = useRef<HTMLElement | null>(null);
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    const leaving = dirty && currentLocation.pathname !== nextLocation.pathname;
+  const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) => {
+    // Back and Forward return to an entry with the state it was made with, so a page once left
+    // on purpose would let them through; only a fresh navigation can be on purpose.
+    const leaving =
+      dirty &&
+      currentLocation.pathname !== nextLocation.pathname &&
+      (historyAction === NavigationType.Pop || !leavesOnPurpose(nextLocation.state));
     if (leaving && document.activeElement instanceof HTMLElement) {
       leftFrom.current = document.activeElement;
     }

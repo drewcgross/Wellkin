@@ -1,8 +1,8 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { PageLoad, type PageQuery } from "@wellkin/core/web";
+import { type FocusedTaskBack, PageLoad, type PageQuery, useLeaveTask } from "@wellkin/core/web";
 import type { ReactNode } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useParams } from "react-router";
 import { CheckInEditor } from "./check-in-editor.tsx";
 import { type CheckIn, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, type RecordedMeasurement } from "./display.ts";
@@ -10,7 +10,7 @@ import { measurementsQuery } from "./measurements-query.ts";
 import { prefsQuery } from "./readings-query.ts";
 import { CHECK_INS_PATH } from "./paths.ts";
 import { withSheet } from "./sheet-request.ts";
-import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface CheckInData {
   checkIns: CheckIn[];
@@ -78,21 +78,31 @@ export function OpenCheckIn() {
   );
 }
 
-/** Creates a check-in at `/biometrics/check-ins/new`. */
+/** Where a check-in's editor starts from and returns to: the check-ins. */
+const BACK: FocusedTaskBack = {
+  to: CHECK_INS_PATH,
+  label: { key: "modules.biometrics.tabs.groups" } satisfies BiometricsText,
+};
+
+/** Creates a check-in at `/biometrics/check-ins/new`, a focused task. */
 export function NewCheckInPage() {
-  const navigate = useNavigate();
+  const leave = useLeaveTask();
   return (
     <PageLoad query={useCheckInData()}>
       {({ measurements }) => (
-        <CheckInEditor measurements={measurements} onSaved={() => void navigate(CHECK_INS_PATH)} />
+        <CheckInEditor
+          measurements={measurements}
+          back={BACK}
+          onSaved={() => leave(CHECK_INS_PATH)}
+        />
       )}
     </PageLoad>
   );
 }
 
-/** Changes a check-in's name and members at `/biometrics/check-ins/:checkIn/edit`. */
+/** Changes a check-in's name and members at `/biometrics/check-ins/:checkIn/edit`, a focused task. */
 export function EditCheckInPage() {
-  const navigate = useNavigate();
+  const leave = useLeaveTask();
   return (
     <PageLoad query={useCheckInData()}>
       {(data) => (
@@ -102,7 +112,8 @@ export function EditCheckInPage() {
               key={checkIn.id}
               checkIn={checkIn}
               measurements={data.measurements}
-              onSaved={() => void navigate(CHECK_INS_PATH)}
+              back={BACK}
+              onSaved={() => leave(CHECK_INS_PATH)}
             />
           )}
         </WithCheckIn>

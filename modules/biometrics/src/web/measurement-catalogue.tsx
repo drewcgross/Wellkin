@@ -1,6 +1,6 @@
 import { Button, ButtonLink, FormField, PillToggle, useText } from "@wellkin/core/web";
 import { Plus, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { NavLink } from "react-router";
 import {
   ANY,
@@ -11,6 +11,7 @@ import {
   NO_FILTER,
 } from "./catalogue-filter.ts";
 import { CatalogueFilters, sectionKey } from "./catalogue-filters.tsx";
+import { useCatalogueFilter } from "./catalogue-filter-memory.tsx";
 import { DerivedSummary } from "./derived-value.tsx";
 import {
   isDerived,
@@ -49,16 +50,20 @@ export function MeasurementCatalogue({
   const text = useText();
   const say = useBiometricsText();
   const id = useId();
-  // UI state only: which part of the catalogue is on screen. Kept while switching measurement.
-  // Recorded by default; All for a user with no readings, so the list never starts empty, and
-  // when opened to a tracking group, whose members may not be recorded yet.
-  const [filter, setFilter] = useState<CatalogueFilter>(() => ({
-    ...NO_FILTER,
-    withReadingsOnly:
-      initialGroup === undefined && measurements.some(({ hasReadings }) => hasReadings),
-    group: initialGroup ?? ANY,
-  }));
-  const change = (patch: Partial<CatalogueFilter>) => setFilter((was) => ({ ...was, ...patch }));
+  // UI state only: which part of the catalogue is on screen. Kept while switching measurement,
+  // and on return to Measurements from elsewhere in Biometrics. Recorded by default; All for a
+  // user with no readings, so the list never starts empty, and when opened to a tracking group,
+  // whose members may not be recorded yet.
+  const [filter, setFilter] = useCatalogueFilter(
+    () => ({
+      ...NO_FILTER,
+      withReadingsOnly:
+        initialGroup === undefined && measurements.some(({ hasReadings }) => hasReadings),
+      group: initialGroup ?? ANY,
+    }),
+    initialGroup !== undefined,
+  );
+  const change = (patch: Partial<CatalogueFilter>) => setFilter({ ...filter, ...patch });
   const shown = filterMeasurements(
     measurements,
     filter,

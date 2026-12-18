@@ -1,14 +1,13 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { TextLink } from "@wellkin/core/web";
-import { useId } from "react";
+import { DashboardCards, DashboardSection, TextLink } from "@wellkin/core/web";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measurement } from "./display.ts";
 import { type CardLatest, MeasurementCard } from "./measurement-card.tsx";
 import { measurementCards } from "./measurement-cards.ts";
 import { MEASUREMENTS_PATH } from "./paths.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface MeasurementCardsProps {
   measurements: readonly Measurement[];
@@ -23,7 +22,6 @@ interface MeasurementCardsProps {
  */
 export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCardsProps) {
   const say = useBiometricsText();
-  const titleId = useId();
   const client = useClient();
   const withReadings = measurements.filter(({ hasReadings }) => hasReadings);
   const recorded = withReadings.filter(isRecorded);
@@ -55,12 +53,11 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
   if (cards.length === 0) return null;
 
   return (
-    <section aria-labelledby={titleId} className="@container flex flex-col gap-4">
-      <h2 id={titleId} className="text-text-strong text-2xl">
-        {say({ key: "modules.biometrics.overview.measurementsTitle" })}
-      </h2>
-      {/* Two to a row where there is room, as on a desktop; one on a phone. */}
-      <ul className="grid gap-4 @xl:grid-cols-2">
+    <DashboardSection
+      heading={{ key: "modules.biometrics.overview.measurementsTitle" } satisfies BiometricsText}
+    >
+      {/* Two to a row, room for each card's chart. */}
+      <DashboardCards columns={2}>
         {cards.map((measurement) => {
           const latest = latests.get(measurement.id);
           return latest ? (
@@ -70,10 +67,11 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
             />
           ) : null;
         })}
-      </ul>
-      <TextLink to={MEASUREMENTS_PATH} chevron className="-mt-2 self-start">
+      </DashboardCards>
+      {/* Under the cards, as the list's last word: the catalogue holds more than these. */}
+      <TextLink to={MEASUREMENTS_PATH} chevron className="-mt-1 self-start">
         {say({ key: "modules.biometrics.overview.viewAllMeasurements" })}
       </TextLink>
-    </section>
+    </DashboardSection>
   );
 }

@@ -30,6 +30,19 @@ export type {
   FieldIssue,
 } from "./src/web/field-errors/field-errors.ts";
 export { DashboardCardEmpty, DashboardCardFrame } from "./src/web/dashboard/dashboard-card.tsx";
+export {
+  Dashboard,
+  DashboardCards,
+  DashboardSection,
+} from "./src/web/dashboard/dashboard-layout.tsx";
+export type {
+  DashboardCardsProps,
+  DashboardSectionProps,
+} from "./src/web/dashboard/dashboard-layout.tsx";
+export { FocusedTask, useLeaveTask } from "./src/web/focused-task/focused-task.tsx";
+export type { FocusedTaskBack, FocusedTaskProps } from "./src/web/focused-task/focused-task.tsx";
+export { ListDetailLayout } from "./src/web/list-detail/list-detail-layout.tsx";
+export type { ListDetailLayoutProps } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
 export { FormField } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
@@ -63,7 +76,10 @@ export {
   SettingsSection,
 } from "./src/web/settings/settings-page.tsx";
 export type { SettingsPageProps, SettingsSectionProps } from "./src/web/settings/settings-page.tsx";
-export { UnsavedChangesGuard } from "./src/web/save-bar/unsaved-changes-guard.tsx";
+export {
+  LEAVE_ON_PURPOSE,
+  UnsavedChangesGuard,
+} from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export type { UnsavedChangesGuardProps } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";

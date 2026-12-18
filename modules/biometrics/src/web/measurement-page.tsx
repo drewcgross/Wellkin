@@ -1,17 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
-import { Link, useNavigate, useParams } from "react-router";
+import { PageLoad, type PageQuery, TextLink, useLeaveTask, useText } from "@wellkin/core/web";
+import { useParams } from "react-router";
 import type { CustomMeasurement } from "./display.ts";
 import { MeasurementForm } from "./measurement-form.tsx";
 import { measurementsQuery } from "./measurements-query.ts";
 import { MEASUREMENTS_PATH, measurementPath } from "./paths.ts";
 import type { BiometricsText } from "./biometrics-text.ts";
 
-/** New custom measurement at `/biometrics/measurements/new`; once created it opens the measurement. */
+/**
+ * New custom measurement at `/biometrics/measurements/new`, a focused task; once created it opens the
+ * measurement.
+ */
 export function NewMeasurementPage() {
-  const navigate = useNavigate();
-  return <MeasurementForm onSaved={(id) => void navigate(measurementPath(id))} />;
+  const leave = useLeaveTask();
+  return <MeasurementForm onSaved={(id) => leave(measurementPath(id))} />;
 }
 
 /**
@@ -21,7 +24,7 @@ export function NewMeasurementPage() {
 export function EditMeasurementPage() {
   const text = useText();
   const client = useClient();
-  const navigate = useNavigate();
+  const leave = useLeaveTask();
   const { measurement: measurementId } = useParams();
   const measurements = useQuery(measurementsQuery(client));
   const page: PageQuery<CustomMeasurement | null> = measurements.isSuccess
@@ -44,18 +47,18 @@ export function EditMeasurementPage() {
           <MeasurementForm
             key={measurement.version}
             measurement={measurement}
-            onSaved={(id) => void navigate(measurementPath(id))}
+            onSaved={(id) => leave(measurementPath(id))}
           />
         ) : (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col items-start gap-2">
             <p>
               {text({
                 key: "modules.biometrics.customMeasurement.notFound",
               } satisfies BiometricsText)}
             </p>
-            <Link to={MEASUREMENTS_PATH} className="inline-flex min-h-11 items-center">
+            <TextLink to={MEASUREMENTS_PATH}>
               {text({ key: "modules.biometrics.measurements" } satisfies BiometricsText)}
-            </Link>
+            </TextLink>
           </div>
         )
       }

@@ -1,4 +1,4 @@
-import { ButtonLink, TextLink } from "@wellkin/core/web";
+import { ButtonLink, DashboardSection, TextLink } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
@@ -7,7 +7,12 @@ import { RECORDINGS_PATH } from "./paths.ts";
 import { RecordingRow } from "./recording-row.tsx";
 import type { Recording } from "./recordings-query.ts";
 import { useSheetLinks } from "./sheet-request.ts";
-import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
+import {
+  type BiometricsText,
+  type Prefs,
+  useBiometricsText,
+  useTakenOn,
+} from "./biometrics-text.ts";
 
 interface RecentRecordingsProps {
   recordings: readonly Recording[];
@@ -21,19 +26,17 @@ interface RecentRecordingsProps {
  */
 export function RecentRecordings({ recordings, measurements, prefs }: RecentRecordingsProps) {
   const say = useBiometricsText();
-  const titleId = useId();
   const takenOn = useTakenOn(prefs);
   const byId = new Map(measurements.map((measurement) => [measurement.id, measurement]));
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id={titleId} className="text-text-strong text-2xl">
-          {say({ key: "modules.biometrics.overview.recentTitle" })}
-        </h2>
+    <DashboardSection
+      heading={{ key: "modules.biometrics.overview.recentTitle" } satisfies BiometricsText}
+      link={
         <TextLink to={RECORDINGS_PATH} chevron>
           {say({ key: "modules.biometrics.overview.viewHistory" })}
         </TextLink>
-      </div>
+      }
+    >
       <ul className="card divide-border flex flex-col divide-y">
         {recordings.map((recording) => (
           <li key={recording.id}>
@@ -51,7 +54,7 @@ export function RecentRecordings({ recordings, measurements, prefs }: RecentReco
           </li>
         ))}
       </ul>
-    </section>
+    </DashboardSection>
   );
 }
 

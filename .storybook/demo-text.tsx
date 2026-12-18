@@ -31,6 +31,11 @@ const demoCatalogue = {
   "demo.settings.bedtimeHint": "When you usually go to sleep.",
   "demo.settings.routine": "Your routine",
   "demo.settings.firstDay": "First day of week",
+  "demo.newNight": "New night",
+  "demo.newNightIntro": "Note how a night went.",
+  "demo.saveNight": "Save night",
+  "demo.nights.backToList": "All nights",
+  "demo.nights.recent": "Recent nights",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */
