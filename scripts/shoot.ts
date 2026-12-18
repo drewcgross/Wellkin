@@ -35,11 +35,41 @@ function slug(route: string): string {
   return route.replaceAll(/[^a-z0-9]+/gi, "-").replaceAll(/^-|-$/g, "") || "root";
 }
 
+const MAX_FIT_ROUNDS = 5;
+
 // The app scrolls inside a fixed-height frame, so Playwright's fullPage capture stops at the
 // window. Growing the viewport by the deepest scroller's hidden height shows all of it. With a
 // dialog open only its scrollers count, so a sheet keeps its own height over a long page.
+//
+// A resize lands a frame or more later, and content can still arrive after it, so each round
+// waits for the page to redraw at the new size and measures again; it stops once nothing is
+// hidden. Without this a shot could be taken at the old height, cutting the page off.
 async function fitToContent(page: Page, width: number): Promise<void> {
-  const hidden = await page.evaluate(() => {
+  let height = FIRST_VIEWPORT_HEIGHT;
+  for (let round = 0; round < MAX_FIT_ROUNDS; round++) {
+    await settle(page, height);
+    const hidden = await hiddenHeight(page);
+    if (hidden <= 0 || height >= MAX_HEIGHT) return;
+    height = Math.min(height + hidden, MAX_HEIGHT);
+    await page.setViewportSize({ width, height });
+  }
+  throw new Error(`Page height kept changing after ${MAX_FIT_ROUNDS} resizes`);
+}
+
+/** Waits until the window reports `height` and two frames have drawn at that size. */
+async function settle(page: Page, height: number): Promise<void> {
+  await page.waitForFunction((expected) => window.innerHeight === expected, height);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+  });
+}
+
+/** How far the deepest scroller (or the document) runs past the window. */
+async function hiddenHeight(page: Page): Promise<number> {
+  return page.evaluate(() => {
     const dialog = document.querySelector("dialog[open], [role='dialog']");
     let most = 0;
     for (const element of (dialog ?? document).querySelectorAll("*")) {
@@ -51,8 +81,6 @@ async function fitToContent(page: Page, width: number): Promise<void> {
     if (dialog) return most;
     return Math.max(most, document.documentElement.scrollHeight - window.innerHeight);
   });
-  const height = Math.min(FIRST_VIEWPORT_HEIGHT + hidden, MAX_HEIGHT);
-  await page.setViewportSize({ width, height });
 }
 
 /** Opens each target at each width, fits the viewport to it and saves it as `<name>-<width>.png`. */
