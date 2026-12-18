@@ -10,12 +10,27 @@ import {
   toast,
   useText,
 } from "@wellkin/core/web";
-import { type ComponentProps, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type Dispatch,
+  type SetStateAction,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { AvatarChoice, PictureRule } from "../account-terms.ts";
 import { type Avatar, avatarQuery, invalidateAccount } from "./account-queries.ts";
 import type { AccountText } from "./account-text.ts";
 import { AvatarImage } from "./avatar.tsx";
-import { type AvatarChange, changeFrom, choose, draftOf, pick, remove } from "./avatar-draft.ts";
+import {
+  type AvatarChange,
+  type AvatarDraft,
+  changeFrom,
+  choose,
+  draftOf,
+  pick,
+  remove,
+} from "./avatar-draft.ts";
 import { PrepareError, PrepareFailure, preparePicture } from "./prepare-picture.ts";
 
 const prepareMessages: Record<PrepareFailure, AccountText> = {
@@ -73,17 +88,29 @@ export interface AvatarDialogProps {
  * Where the user changes their avatar: their initials or a picture they upload, previewed until they
  * save. It reads the avatar itself, so anything that opens it (the Personal details tab, later the
  * user menu or onboarding) only says when it closes. Nothing is sent until Save, and Save sends one
- * command; closing any other way drops the changes.
+ * command. Cancel drops the changes; Close, Esc and Back ask first.
  */
 export function AvatarDialog({ onClose }: AvatarDialogProps) {
   const text = useText();
   const avatar = useQuery(avatarQuery(useClient()));
+  // Held here, not in the form, so the dialog knows whether closing would lose a change.
+  const [draft, setDraft] = useState<AvatarDraft | null>(null);
+  const unsaved =
+    avatar.data !== undefined && draft !== null && changeFrom(avatar.data, draft) !== null;
   return (
     <Dialog
       title={text({ key: "system.account.avatar.change" } satisfies AccountText)}
       onClose={onClose}
+      unsaved={unsaved}
     >
-      {avatar.data && <AvatarForm saved={avatar.data} onClose={onClose} />}
+      {avatar.data && (
+        <AvatarForm
+          saved={avatar.data}
+          draft={draft ?? draftOf(avatar.data)}
+          setDraft={setDraft}
+          onClose={onClose}
+        />
+      )}
     </Dialog>
   );
 }
@@ -92,7 +119,15 @@ export function AvatarDialog({ onClose }: AvatarDialogProps) {
  * The choice over the saved avatar. A picked file is cropped and resized in the browser; a picture
  * the server refuses says why and leaves the saved one in place.
  */
-function AvatarForm({ saved, onClose }: { saved: Avatar; onClose: () => void }) {
+interface AvatarFormProps {
+  saved: Avatar;
+  /** The avatar as chosen so far: the saved one until the user changes it. */
+  draft: AvatarDraft;
+  setDraft: Dispatch<SetStateAction<AvatarDraft | null>>;
+  onClose: () => void;
+}
+
+function AvatarForm({ saved, draft, setDraft, onClose }: AvatarFormProps) {
   const text = useText();
   const say = (descriptor: AccountText) => text(descriptor);
   const client = useClient();
@@ -100,7 +135,6 @@ function AvatarForm({ saved, onClose }: { saved: Avatar; onClose: () => void }) 
   const id = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const uploadButton = useRef<HTMLButtonElement>(null);
-  const [draft, setDraft] = useState(() => draftOf(saved));
   const [error, setError] = useState<TextDescriptor | null>(null);
   const change = changeFrom(saved, draft);
 
@@ -119,7 +153,7 @@ function AvatarForm({ saved, onClose }: { saved: Avatar; onClose: () => void }) 
           ? fieldErrorsFromFailure(failure.failure, serverMessages).image
           : undefined;
       if (refused) {
-        setDraft(draftOf(saved));
+        setDraft(null);
         setError(refused);
         return;
       }
@@ -144,7 +178,7 @@ function AvatarForm({ saved, onClose }: { saved: Avatar; onClose: () => void }) 
     name: `${id}-choice`,
     value: choice,
     checked: draft.choice === choice,
-    onChange: () => setDraft((current) => choose(saved, current, choice)),
+    onChange: () => setDraft(choose(saved, draft, choice)),
   });
 
   return (

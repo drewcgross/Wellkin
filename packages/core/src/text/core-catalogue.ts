@@ -25,6 +25,8 @@ export const coreCatalogue = {
     "Your changes to {page} aren't saved. Discarding them keeps what was saved before.",
   "core.unsavedChanges.discard": "Discard changes",
   "core.unsavedChanges.keepEditing": "Keep editing",
+  "core.unsavedChanges.inDialog":
+    "Your changes here aren't saved. Discarding them keeps what was saved before.",
   "core.home.greeting": "Hello, {name}",
   "core.home.greetingNoName": "Hello",
   "core.pageLoad.loading": "Loading",
