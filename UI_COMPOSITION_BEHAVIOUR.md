@@ -41,10 +41,10 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Purpose**: make it clear when a change is kept.
 - **Use when**: explicit save suits most edits: several fields, a change with wide effect, or a form the user may abandon. Immediate save suits a single choice whose effect is visible at once and is undone by choosing again.
 - **Don't use when**: a change is hard to undo or reaches other data, such as new bounds for a scale a goal uses: save it explicitly, never immediately.
-- **Composition**: one editing scope uses one save model. Independent interactions on a page may each use their own when their boundaries and save behaviour are clear, such as Personal details saved explicitly beside the Avatar changed through its dialog. An explicit save sits at the end of the form or in a bar that appears once something has changed, with a way to discard. An immediate save confirms quietly beside the choice.
+- **Composition**: one editing scope uses one save model. Independent interactions on a page may each use their own when their boundaries and save behaviour are clear, such as Personal details saved explicitly beside the Avatar changed through its dialog. An explicit save sits at the end of the form or in a bar that appears once something has changed, with a way to discard. A form with a save bar shows where it stands in that bar, beside Save: unsaved changes, saving, saved, or why the save failed with the way forward. The saved confirmation lasts until the form next changes. An immediate save confirms quietly beside the choice.
 - **Interaction**: a change is kept only once Wellkin confirms it; until then it may show as pending, and the form says it is saving. A failed save follows section 7.
 - **Avoid**: saving silently what the user meant only to try; an enabled save that does nothing; showing a change as kept before it is.
-- **Examples**: Personal details and Preferences, with an unsaved-changes bar; the recording sheet's Save.
+- **Examples**: Personal details and Preferences, with a save bar; the recording sheet's Save.
 
 ### Destructive and consequential actions
 
