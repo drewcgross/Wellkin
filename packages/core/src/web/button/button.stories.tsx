@@ -37,11 +37,31 @@ export const Link = meta.story({
   },
 });
 
+// Disabled shows without hovering: a grey fill and muted text in place of Wellkin Green, for
+// each variant, and hovering changes nothing.
 export const Disabled = meta.story({
   args: { disabled: true },
+  render: (args) => (
+    <div className="flex gap-3">
+      <Button {...args} />
+      <Button {...args} variant="secondary">
+        Cancel
+      </Button>
+      <Button {...args} variant="link">
+        Change
+      </Button>
+    </div>
+  ),
   play: async ({ args, canvas }) => {
     const button = canvas.getByRole("button", { name: "Save" });
     await expect(button).toBeDisabled();
+    const muted = { color: "rgb(96, 115, 111)" };
+    const grey = { backgroundColor: "rgb(227, 232, 228)" };
+    await expect(button).toHaveStyle({ ...grey, ...muted });
+    await expect(canvas.getByRole("button", { name: "Cancel" })).toHaveStyle({ ...grey, ...muted });
+    await expect(canvas.getByRole("button", { name: "Change" })).toHaveStyle(muted);
+    await userEvent.hover(button);
+    await expect(button).toHaveStyle(grey);
     await userEvent.click(button, { pointerEventsCheck: 0 });
     await expect(args.onClick).not.toHaveBeenCalled();
   },

@@ -36,6 +36,9 @@
   --wk-border: #dde5df;
   --wk-border-strong: #7e8f8a;
 
+  /* A control that can't be used yet: a flat grey fill under muted text, never the brand colour. */
+  --wk-disabled: #e3e8e4;
+
   --wk-focus: #247a65;
   /* Applied at 50% as a background tint (bg-selected/50), always with a non-colour cue. */
   --wk-selected: #b8e6ce;
@@ -82,6 +85,7 @@
   --color-accent-border: var(--wk-accent-border);
   --color-border: var(--wk-border);
   --color-border-strong: var(--wk-border-strong);
+  --color-disabled: var(--wk-disabled);
   --color-focus: var(--wk-focus);
   --color-selected: var(--wk-selected);
   --color-error: var(--wk-error);
