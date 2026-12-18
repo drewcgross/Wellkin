@@ -24,3 +24,6 @@ The PNGs are pages of `Wellkin_Account_UI_UX_Design_Concept.pdf`. Requirements: 
 - Each tab keeps the existing Save/Discard bar instead of the page's "Save changes" button.
 - The v2 mockups' "Profile picture" reads "Avatar" (`GLOSSARY.md`): "Change avatar", "Save avatar".
 - Preferences adds date format examples and a first day of week field labelled for future weekly views.
+- Controls are sized to their content, not to the mockups' half and full widths. Date of birth is a short field with Age beside it, and the selects are sized to their options (`UI_COMPOSITION.md` §4 Width and density).
+- Preferences is one card with headed sections, not a card for each section, so its one save bar plainly covers the whole form (`UI_COMPOSITION.md` §4 Cards).
+- The save bar shows where the form stands, saving, saved or why a save failed, in place of toasts (`UI_COMPOSITION_BEHAVIOUR.md` Saving).

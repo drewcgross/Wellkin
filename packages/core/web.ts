@@ -47,9 +47,24 @@ export { PillToggle } from "./src/web/pill-toggle/pill-toggle.tsx";
 export type { PillOption, PillToggleProps } from "./src/web/pill-toggle/pill-toggle.tsx";
 export { PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
-export { SaveBar } from "./src/web/save-bar/save-bar.tsx";
-export type { SaveBarProps } from "./src/web/save-bar/save-bar.tsx";
+export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
+export type { SaveBarProps, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
+export { ControlWidth } from "./src/web/form-field/control-width.ts";
+export { Field, FieldGrid, FieldRow } from "./src/web/settings/field-layout.tsx";
+export type { FieldControl, FieldProps } from "./src/web/settings/field-layout.tsx";
+export { SettingsLayout } from "./src/web/settings/settings-layout.tsx";
+export type { SettingsLayoutProps, SettingsPageLink } from "./src/web/settings/settings-layout.tsx";
+export {
+  SettingsCard,
+  SettingsBlock,
+  SettingsChoiceSection,
+  SettingsPage,
+  SettingsSection,
+} from "./src/web/settings/settings-page.tsx";
+export type { SettingsPageProps, SettingsSectionProps } from "./src/web/settings/settings-page.tsx";
+export { UnsavedChangesGuard } from "./src/web/save-bar/unsaved-changes-guard.tsx";
+export type { UnsavedChangesGuardProps } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { TextLink } from "./src/web/link/text-link.tsx";

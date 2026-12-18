@@ -1,36 +1,102 @@
-import { LoaderCircle } from "lucide-react";
+import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { useState } from "react";
+import { ErrorCode } from "../../capability/result.ts";
+import type { TextDescriptor } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
+import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
+import { errorToastText } from "../toast/error-toast-text.ts";
+
+/** Why the last save failed, and how to recover when Try again won't help. */
+export interface SaveFailure {
+  message: TextDescriptor;
+  /** Set when the item changed elsewhere: the way forward is Reload, not Try again. */
+  onReload?: (() => void) | undefined;
+}
+
+/** The failure a save's error `code` shows in its bar. A conflict offers Reload through `onReload`. */
+export function saveFailure(code: ErrorCode, onReload: () => void): SaveFailure {
+  return {
+    message: errorToastText(code),
+    onReload: code === ErrorCode.Conflict ? onReload : undefined,
+  };
+}
 
 export interface SaveBarProps {
   /** The form differs from what is saved. */
   dirty: boolean;
   saving: boolean;
+  /**
+   * What the last save confirmed, such as "Preferences saved". Shown until the form first changes,
+   * and not again if the change is undone by hand: the confirmation was for that save, not for the
+   * form matching it. Null it (a new save, a discard) to start over.
+   */
+  saved?: TextDescriptor | null | undefined;
+  /** The last save failed: shown until the next save or a discard. */
+  failure?: SaveFailure | null | undefined;
   /** Puts the form back to what is saved. */
   onDiscard: () => void;
 }
 
 /**
- * The foot of a form that edits what is saved, such as a My account tab: "Unsaved changes" while
- * the form differs from what is saved, then Discard and Save, each enabled only then. Save submits
- * the form it sits in.
+ * The foot of a form that edits what is saved, such as a My account tab. Its left says where the
+ * form stands: nothing while unchanged, then "Unsaved changes", "Saving changes…", the save's
+ * confirmation, or why it failed. Discard and Save sit on its right, enabled only when there is
+ * something to discard or save; after a failure Save reads Try again, or Reload when the item
+ * changed elsewhere. Save submits the form it sits in.
  */
-export function SaveBar({ dirty, saving, onDiscard }: SaveBarProps) {
+export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarProps) {
   const text = useText();
+  // Whether the form has changed since `saved` was confirmed, for as long as it stays confirmed.
+  const [editedSince, setEditedSince] = useState(false);
+  if (saved && dirty && !editedSince) setEditedSince(true);
+  if (!saved && editedSince) setEditedSince(false);
+  const failed = !saving && failure ? failure : null;
+  const confirmed = !saving && !failed && !dirty && !editedSince ? saved : null;
+
+  let status: TextDescriptor | null = null;
+  if (saving) status = { key: "core.saveBar.saving" };
+  else if (failed) status = failed.message;
+  else if (dirty) status = { key: "core.saveBar.unsaved" };
+  else if (confirmed) status = confirmed;
+
   return (
     <div
-      className={`flex items-center justify-end gap-3 rounded-b-lg p-4 ${dirty ? "bg-warning-subtle" : "bg-bg"}`}
+      className={cn(
+        "flex flex-wrap items-center justify-end gap-3 rounded-b-lg p-4",
+        failed ? "bg-error-subtle" : !saving && dirty ? "bg-warning-subtle" : "bg-surface",
+      )}
     >
-      <p role="status" className="mr-auto font-semibold">
-        {dirty && text({ key: "core.saveBar.unsaved" })}
+      <p
+        role="status"
+        className={cn(
+          "mr-auto flex min-w-0 items-start gap-2 font-semibold",
+          failed && "text-error",
+        )}
+      >
+        {failed && <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />}
+        {confirmed && <CircleCheck aria-hidden className="text-success mt-0.5 size-5 shrink-0" />}
+        {status && text(status)}
       </p>
-      <Button variant="secondary" disabled={!dirty || saving} onClick={onDiscard}>
-        {text({ key: "core.actions.discard" })}
-      </Button>
-      <Button type="submit" disabled={!dirty || saving}>
-        {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-        {text({ key: saving ? "core.actions.saving" : "core.actions.save" })}
-      </Button>
+      <div className="flex gap-3">
+        <Button variant="secondary" disabled={!dirty || saving} onClick={onDiscard}>
+          {text({ key: "core.actions.discard" })}
+        </Button>
+        {failed?.onReload ? (
+          <Button onClick={failed.onReload}>{text({ key: "core.actions.reload" })}</Button>
+        ) : (
+          <Button type="submit" disabled={!dirty || saving}>
+            {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+            {text({
+              key: saving
+                ? "core.actions.saving"
+                : failed
+                  ? "core.actions.tryAgain"
+                  : "core.actions.save",
+            })}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

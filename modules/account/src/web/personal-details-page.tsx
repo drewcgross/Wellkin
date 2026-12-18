@@ -1,6 +1,15 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { Button, PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import {
+  Button,
+  PageLoad,
+  type PageQuery,
+  SettingsCard,
+  SettingsBlock,
+  SettingsPage,
+  SettingsSection,
+  useText,
+} from "@wellkin/core/web";
 import { Lock } from "lucide-react";
 import { useSearchParams } from "react-router";
 import {
@@ -12,7 +21,7 @@ import {
   personalDetailsQuery,
   prefsQuery,
 } from "./account-queries.ts";
-import type { AccountText } from "./account-text.ts";
+import { type AccountText, PERSONAL_DETAILS_TITLE } from "./account-text.ts";
 import { AvatarImage } from "./avatar.tsx";
 import { AvatarDialog } from "./avatar-dialog.tsx";
 import { PersonalDetailsForm } from "./personal-details-form.tsx";
@@ -33,7 +42,6 @@ interface PageData {
  * The avatar is changed in a dialog, open while the URL says so, so a link can open it.
  */
 export function PersonalDetailsPage() {
-  const text = useText();
   const client = useClient();
   const [search, setSearch] = useSearchParams();
   const page = useQueries({
@@ -73,34 +81,27 @@ export function PersonalDetailsPage() {
     );
 
   return (
-    <div className="max-w-3xl">
+    <SettingsPage heading={PERSONAL_DETAILS_TITLE}>
       <PageLoad query={page}>
         {({ account, details, avatar, timeZone }) => (
           <>
-            <h2 className="mb-6 text-3xl">
-              {text({ key: "system.account.personalDetails.title" } satisfies AccountText)}
-            </h2>
-            <div className="flex flex-col gap-6">
-              {/* A saved change (another version) opens a fresh draft from it. */}
-              <PersonalDetailsForm
-                key={details.version}
-                saved={details}
-                timeZone={timeZone}
-                header={
-                  <Identity
-                    avatar={avatar}
-                    fullName={details.fullName}
-                    onChangeAvatar={() => avatarDialog(true)}
-                  />
-                }
-              />
-              <AccountCard account={account} />
-            </div>
+            <PersonalDetailsForm
+              saved={details}
+              timeZone={timeZone}
+              header={
+                <Identity
+                  avatar={avatar}
+                  fullName={details.fullName}
+                  onChangeAvatar={() => avatarDialog(true)}
+                />
+              }
+            />
+            <AccountCard account={account} />
             {search.has(AVATAR_DIALOG) && <AvatarDialog onClose={() => avatarDialog(false)} />}
           </>
         )}
       </PageLoad>
-    </div>
+    </SettingsPage>
   );
 }
 
@@ -115,18 +116,20 @@ function Identity({ avatar, fullName, onChangeAvatar }: IdentityProps) {
   const text = useText();
   const say = (descriptor: AccountText) => text(descriptor);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-6">
-      <AvatarImage avatar={avatar} large />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        {fullName !== null && (
-          <p className="text-text-strong text-xl font-bold wrap-break-word">{fullName}</p>
-        )}
-        <p className="text-text-muted">{say({ key: "system.account.avatar.title" })}</p>
+    <SettingsBlock>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <AvatarImage avatar={avatar} large />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {fullName !== null && (
+            <p className="text-text-strong text-xl font-bold wrap-break-word">{fullName}</p>
+          )}
+          <p className="text-text-muted">{say({ key: "system.account.avatar.title" })}</p>
+        </div>
+        <Button variant="secondary" onClick={onChangeAvatar}>
+          {say({ key: "system.account.avatar.change" })}
+        </Button>
       </div>
-      <Button variant="secondary" onClick={onChangeAvatar}>
-        {say({ key: "system.account.avatar.change" })}
-      </Button>
-    </div>
+    </SettingsBlock>
   );
 }
 
@@ -139,29 +142,25 @@ function AccountCard({ account }: { account: Account }) {
     [{ key: "system.account.account.email" }, account.email],
   ];
   return (
-    <section
-      aria-labelledby="account-details"
-      className="border-border bg-surface flex flex-col rounded-lg border px-6 pt-6 pb-2"
-    >
-      <h3 id="account-details" className="text-xl">
-        {say({ key: "system.account.account.title" })}
-      </h3>
-      <dl className="divide-border divide-y">
-        {rows.map(([label, value]) => (
-          <div key={label.key} className="flex flex-col gap-1 py-4">
-            {/* The lock sits on the label's line, leaving the value the row's full width. */}
-            <dt className="text-text-muted flex items-center justify-between gap-4">
-              {say(label)}
-              <Lock
-                role="img"
-                aria-label={say({ key: "system.account.account.locked" })}
-                className="size-4 shrink-0"
-              />
-            </dt>
-            <dd className="wrap-break-word">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <SettingsCard>
+      <SettingsSection heading={{ key: "system.account.account.title" } satisfies AccountText}>
+        <dl className="divide-border divide-y">
+          {rows.map(([label, value]) => (
+            <div key={label.key} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+              {/* The lock sits on the label's line, leaving the value the row's full width. */}
+              <dt className="text-text-muted flex items-center justify-between gap-4">
+                {say(label)}
+                <Lock
+                  role="img"
+                  aria-label={say({ key: "system.account.account.locked" })}
+                  className="size-4 shrink-0"
+                />
+              </dt>
+              <dd className="wrap-break-word">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </SettingsSection>
+    </SettingsCard>
   );
 }

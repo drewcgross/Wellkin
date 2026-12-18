@@ -31,7 +31,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
   - **Modal drawer**: a longer task with more space, the page still visible but not usable until it closes.
   - **Contextual panel** (non-modal): supporting work beside the page, both staying usable.
 - **Don't use when**: the task is a destination of its own, or needs another dialog on top (Focused task).
-- **Composition**: a heading naming the task, its fields, then the primary action with a way to cancel or close. On narrow screens a dialog or drawer takes the full screen, with its actions easy to reach.
+- **Composition**: a heading naming the task, its fields, then the primary action with a way to cancel or close. On narrow screens, a dialog or drawer uses the available space needed to keep its content readable and actions reachable. Use full-screen presentation when a bounded layout would constrain the task.
 - **Interaction**: closing it returns the user to where they were on the page; a completed change may update what the page shows. Focus follows section 9.
 - **Avoid**: a dialog opening another dialog; a dialog that only says something a message on the page could say; closing on a stray click while it holds unsaved input.
 - **Examples**: the avatar dialog; the recording sheet over any Biometrics page; closing a goal. **Administration**: the page editor dock is a contextual panel beside the page it edits; publishing confirms in a modal drawer listing every change.
@@ -41,10 +41,10 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Purpose**: make it clear when a change is kept.
 - **Use when**: explicit save suits most edits: several fields, a change with wide effect, or a form the user may abandon. Immediate save suits a single choice whose effect is visible at once and is undone by choosing again.
 - **Don't use when**: a change is hard to undo or reaches other data, such as new bounds for a scale a goal uses: save it explicitly, never immediately.
-- **Composition**: one editing scope uses one save model. Independent interactions on a page may each use their own when their boundaries and save behaviour are clear, such as Personal details saved explicitly beside the Avatar changed through its dialog. An explicit save sits at the end of the form or in a bar that appears once something has changed, with a way to discard. An immediate save confirms quietly beside the choice.
+- **Composition**: one editing scope uses one save model. Independent interactions on a page may each use their own when their boundaries and save behaviour are clear, such as Personal details saved explicitly beside the Avatar changed through its dialog. An explicit save sits at the end of the form or in a bar that appears once something has changed, with a way to discard. A form with a save bar shows where it stands in that bar, beside Save: unsaved changes, saving, saved, or why the save failed with the way forward. The saved confirmation lasts until the form next changes. An immediate save confirms quietly beside the choice.
 - **Interaction**: a change is kept only once Wellkin confirms it; until then it may show as pending, and the form says it is saving. A failed save follows section 7.
 - **Avoid**: saving silently what the user meant only to try; an enabled save that does nothing; showing a change as kept before it is.
-- **Examples**: Personal details and Preferences, with an unsaved-changes bar; the recording sheet's Save.
+- **Examples**: Personal details and Preferences, with a save bar; the recording sheet's Save.
 
 ### Destructive and consequential actions
 
@@ -62,7 +62,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Use when**: a form holds changes that aren't saved yet.
 - **Don't use when**: nothing has changed; leaving is then silent.
 - **Composition**: the form shows that it has unsaved changes, with save and discard together.
-- **Interaction**: leaving, closing or switching item with unsaved changes asks whether to discard them; discarding puts back the saved values. Saving one part never drops another part's changes.
+- **Interaction**: leaving, closing or switching item with unsaved changes asks whether to discard them; discarding puts back the saved values. Saving one part never drops another part's changes. An explicit discard needs no further confirmation. Incidental closure or navigation protects unsaved input. When confirmation is needed within a contextual interaction, present it within that interaction rather than opening another modal.
 - **Avoid**: losing input without warning; warning when nothing changed; a warning that doesn't say what would be lost.
 - **Examples**: Personal details and Preferences; the recording sheet. **Administration**: the page editor dock warns before an unsaved content entry edit is lost.
 

@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CoreCatalogue, DescriptorOf, ErrorCode } from "@wellkin/core";
-import { errorToastText, PageLoad, SaveBar, toast, useClock, useText } from "@wellkin/core/web";
+import {
+  PageLoad,
+  SaveBar,
+  saveFailure,
+  SettingsCard,
+  SettingsChoiceSection,
+  SettingsPage,
+  SettingsSection,
+  UnsavedChangesGuard,
+  useClock,
+  useText,
+} from "@wellkin/core/web";
 import type { Capabilities } from "@wellkin/client";
 import { useState } from "react";
 import { client, FailedResult, valueOf } from "../api.ts";
@@ -21,23 +32,15 @@ const DRAFT_FIELDS = [
   "firstDayOfWeek",
 ] as const satisfies readonly (keyof Draft)[];
 
-/** Core's Preferences tab in My account. */
+const TITLE = { key: "core.preferences.title" } satisfies CoreText;
+
+/** Core's Preferences tab in My account: the unit system, then date and time. */
 export function Preferences() {
-  const text = useText();
   const prefs = useQuery(prefsQuery());
   return (
-    <div className="max-w-3xl">
-      <PageLoad query={prefs}>
-        {(saved) => (
-          <>
-            <h2 className="mb-6 text-3xl">
-              {text({ key: "core.preferences.title" } satisfies CoreText)}
-            </h2>
-            <PreferencesForm saved={saved} />
-          </>
-        )}
-      </PageLoad>
-    </div>
+    <SettingsPage heading={TITLE}>
+      <PageLoad query={prefs}>{(saved) => <PreferencesForm saved={saved} />}</PageLoad>
+    </SettingsPage>
   );
 }
 
@@ -46,6 +49,7 @@ export function Preferences() {
  * the saved values, so a refetch is reflected unless the user is mid-edit.
  */
 function PreferencesForm({ saved }: { saved: Prefs }) {
+  const text = useText();
   const queryClient = useQueryClient();
   const clock = useClock();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -60,6 +64,7 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
 
   const reload = () => {
     setDraft(null);
+    save.reset();
     void queryClient.invalidateQueries({ queryKey: prefsQuery().queryKey });
   };
 
@@ -69,51 +74,66 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
     onSuccess: async (updated) => {
       queryClient.setQueryData(prefsQuery().queryKey, updated);
       setDraft(null);
-      toast.success({ key: "core.preferences.saved" } satisfies CoreText);
       // Every cached value was shaped by the old preferences; refetch them all.
       await queryClient.invalidateQueries();
     },
-    onError: (error, prefs) => {
-      const code: ErrorCode = error instanceof FailedResult ? error.failure.code : "internal";
-      if (code === "conflict") toast.error(errorToastText(code), { onReload: reload });
-      else toast.error(errorToastText(code), { onRetry: () => save.mutate(prefs) });
-    },
   });
+  // The outcome shows in the save bar, beside Save: Try again resubmits, Reload follows a conflict.
+  const failure = save.isError
+    ? saveFailure(
+        save.error instanceof FailedResult
+          ? save.error.failure.code
+          : ("internal" satisfies ErrorCode),
+        reload,
+      )
+    : null;
   const saving = save.isPending;
 
   return (
     <form
-      className="border-border bg-surface divide-border divide-y rounded-lg border"
+      aria-label={text(TITLE)}
       onSubmit={(event) => {
         event.preventDefault();
         save.mutate(shown);
       }}
     >
-      <fieldset disabled={saving} className="divide-border min-w-0 divide-y">
-        <div className="p-6">
-          <UnitSystemField
-            value={shown.unitSystem}
-            onChange={(unitSystem) => setDraft({ ...shown, unitSystem })}
-          />
-        </div>
-        <div className="p-6">
-          <TimeZoneField
-            value={shown.timeZone}
-            onChange={(timeZone) => setDraft({ ...shown, timeZone })}
-            deviceTimeZone={deviceTimeZone}
-            now={now}
-          />
-        </div>
-        <div className="p-6">
-          <DateTimeFields
-            value={shown}
-            onChange={(formats) => setDraft({ ...shown, ...formats })}
-            timeZone={shown.timeZone}
-            now={now}
-          />
-        </div>
-      </fieldset>
-      <SaveBar dirty={dirty} saving={saving} onDiscard={() => setDraft(null)} />
+      <SettingsCard>
+        <fieldset disabled={saving}>
+          <SettingsChoiceSection
+            heading={{ key: "core.preferences.unitSystem" } satisfies CoreText}
+          >
+            <UnitSystemField
+              value={shown.unitSystem}
+              onChange={(unitSystem) => setDraft({ ...shown, unitSystem })}
+            />
+          </SettingsChoiceSection>
+          <SettingsSection heading={{ key: "core.preferences.dateAndTime" } satisfies CoreText}>
+            <TimeZoneField
+              value={shown.timeZone}
+              onChange={(timeZone) => setDraft({ ...shown, timeZone })}
+              deviceTimeZone={deviceTimeZone}
+              now={now}
+            />
+            <DateTimeFields
+              value={shown}
+              onChange={(formats) => setDraft({ ...shown, ...formats })}
+              timeZone={shown.timeZone}
+              now={now}
+            />
+          </SettingsSection>
+        </fieldset>
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          saved={save.isSuccess ? ({ key: "core.preferences.saved" } satisfies CoreText) : null}
+          failure={failure}
+          onDiscard={() => {
+            setDraft(null);
+            save.reset();
+          }}
+        />
+      </SettingsCard>
+      <UnsavedChangesGuard dirty={dirty} page={TITLE} />
     </form>
   );
 }

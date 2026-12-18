@@ -1,4 +1,9 @@
-import { type ContentMetadata, NotificationKind, Presentation } from "./content-metadata.ts";
+import {
+  type ContentMetadata,
+  type DialogPart,
+  NotificationKind,
+  Presentation,
+} from "./content-metadata.ts";
 import type { CoreCatalogue } from "./core-catalogue.ts";
 
 const notification = { presentation: Presentation.Notification } as const;
@@ -40,6 +45,13 @@ const weekday = {
   runtime: { description: "A day of the week, chosen by the first day of week setting." },
 } as const;
 
+/** A part of the warning before unsaved changes are lost. */
+const unsavedChanges = (part: DialogPart) =>
+  ({
+    presentation: Presentation.Dialog,
+    dialog: { group: "discard-unsaved-changes", part },
+  }) as const;
+
 /** Metadata for core's content entries, beside `coreCatalogue`. */
 export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
   entries: {
@@ -57,6 +69,15 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
       },
     },
     "core.pageLoad.loading": screenReaderText,
+    "core.unsavedChanges.title": unsavedChanges("title"),
+    "core.unsavedChanges.description": {
+      ...unsavedChanges("description"),
+      parameters: {
+        page: { description: "The page's heading, already written", sample: "Personal details" },
+      },
+    },
+    "core.unsavedChanges.discard": unsavedChanges("action"),
+    "core.unsavedChanges.keepEditing": unsavedChanges("action"),
     "core.preferences.timeZoneOption": {
       parameters: {
         zone,

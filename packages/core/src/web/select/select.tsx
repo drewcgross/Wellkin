@@ -9,7 +9,7 @@ export function Select({ className, ...props }: ComponentProps<"select">) {
   return (
     <select
       className={cn(
-        "border-border-strong bg-surface text-text min-h-11 w-full rounded-lg border px-3",
+        "border-border-strong bg-surface text-text disabled:bg-bg disabled:text-text-muted min-h-11 w-full rounded-lg border px-3 disabled:cursor-not-allowed",
         className,
       )}
       {...props}

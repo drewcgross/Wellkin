@@ -311,15 +311,44 @@ export const Choose = meta.story({
   },
 });
 
-// Cancel, Close and Esc each drop what was chosen: nothing is sent, and the dialog opens again on
-// the saved avatar.
+// Esc with nothing changed closes at once; with a change it asks, and Keep editing returns to the
+// change as it was.
+export const AskedBeforeLosingAChange = meta.story({
+  beforeEach: opening(PICTURE),
+  play: async ({ canvas }) => {
+    let dialog = await openDialog(canvas);
+    await userEvent.keyboard("{Escape}");
+    await closed();
+
+    dialog = await openDialog(canvas);
+    await userEvent.click(dialog.getByRole("radio", { name: "Use my initials" }));
+    await userEvent.keyboard("{Escape}");
+    await expect(dialog.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Keep editing" }));
+    await expect(dialog.getByRole("radio", { name: "Use my initials" })).toBeChecked();
+    await expect(dialog.getByRole("radio", { name: "Use my initials" })).toHaveFocus();
+    await expect(commands()).toEqual([]);
+  },
+});
+
+const discard = (dialog: Canvas) =>
+  userEvent.click(dialog.getByRole("button", { name: "Discard changes" }));
+
+// Cancel drops what was chosen at once. Close and Esc ask first, inside the dialog, and Discard
+// changes drops it. Either way nothing is sent, and the dialog opens again on the saved avatar.
 export const Discarded = meta.story({
   beforeEach: opening(PICTURE),
   play: async ({ canvas }) => {
     for (const close of [
       (dialog: Canvas) => userEvent.click(dialog.getByRole("button", { name: "Cancel" })),
-      (dialog: Canvas) => userEvent.click(dialog.getByRole("button", { name: "Close" })),
-      () => userEvent.keyboard("{Escape}"),
+      async (dialog: Canvas) => {
+        await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+        await discard(dialog);
+      },
+      async (dialog: Canvas) => {
+        await userEvent.keyboard("{Escape}");
+        await discard(dialog);
+      },
     ]) {
       const dialog = await openDialog(canvas);
       await expect(dialog.getByRole("radio", { name: "Use a picture" })).toBeChecked();

@@ -26,13 +26,15 @@ export interface UnitSystemFieldProps {
   onChange: (value: UnitSystem) => void;
 }
 
-/** Metric or Imperial as radio cards, with what the choice does and does not change. */
+/**
+ * Metric or Imperial as radio cards, with what the choice does and does not change. The group
+ * around it names the choice.
+ */
 export function UnitSystemField({ value, onChange }: UnitSystemFieldProps) {
   const text = useText();
   const say = (descriptor: DescriptorOf<CoreCatalogue>) => text(descriptor);
   return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-semibold">{say({ key: "core.preferences.unitSystem" })}</legend>
+    <>
       <div className="flex flex-wrap gap-2">
         {OPTIONS.map((option) => (
           <label
@@ -55,6 +57,6 @@ export function UnitSystemField({ value, onChange }: UnitSystemFieldProps) {
         ))}
       </div>
       <p className="text-text-muted text-sm">{say({ key: "core.preferences.unitSystemNote" })}</p>
-    </fieldset>
+    </>
   );
 }

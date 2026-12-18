@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClockProvider, toast, Toaster } from "@wellkin/core/web";
 import { delay, HttpResponse, http } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { ReactNode } from "react";
+import { createMemoryRouter, Link, RouterProvider } from "react-router";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
@@ -23,17 +25,37 @@ const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 const failure = (code: string, status: number) =>
   HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
 
+function Routed({ page }: { page: ReactNode }) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/account/preferences",
+        element: (
+          <>
+            <Link to="/account/personal">Personal details</Link>
+            {page}
+          </>
+        ),
+      },
+      { path: "/account/personal", element: <h2>Personal details</h2> },
+    ],
+    { initialEntries: ["/account/preferences"] },
+  );
+  return <RouterProvider router={router} />;
+}
+
 const meta = preview.meta({
   title: "App/Preferences",
   component: Preferences,
-  // A fresh cache per story, with the toaster the app shell mounts, on the story clock.
+  // A fresh cache per story, with the toaster the app shell mounts, on the story clock, at its
+  // route, so leaving with unsaved changes can be asked about.
   decorators: [
     (Story) => (
       <ClockProvider clock={storyClock}>
         <QueryClientProvider
           client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
         >
-          <Story />
+          <Routed page={<Story />} />
           <Toaster />
         </QueryClientProvider>
       </ClockProvider>
@@ -49,8 +71,16 @@ export const Default = meta.story({
     msw.use(http.post(PREFS_GET, () => ok(saved)));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 2, name: "Preferences" });
-    const units = canvas.getByRole("group", { name: "Unit system" });
+    // The heading shows at once, before the saved preferences load.
+    await expect(canvas.getByRole("heading", { level: 2, name: "Preferences" })).toBeVisible();
+    const units = await canvas.findByRole("group", { name: "Unit system" });
+    // The choice's label is its section's heading.
+    await expect(
+      within(units).getByRole("heading", { level: 3, name: "Unit system" }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "Date and time" })).toContainElement(
+      canvas.getByRole("combobox", { name: "Time zone" }),
+    );
     await expect(within(units).getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(within(units).getByRole("radio", { name: /Imperial/ })).not.toBeChecked();
     await expect(units).toHaveTextContent(
@@ -134,6 +164,35 @@ export const Dirty = meta.story({
   },
 });
 
+// Leaving with unsaved changes asks first; Keep editing stays with them, Discard changes leaves.
+export const LeavingAsks = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(PREFS_GET, () => ok(saved)));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
+    const leave = canvas.getByRole("link", { name: "Personal details" });
+    await userEvent.click(leave);
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await expect(warning).toHaveAccessibleDescription(
+      "Your changes to Preferences aren't saved. Discarding them keeps what was saved before.",
+    );
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
+
+    await userEvent.click(leave);
+    await userEvent.click(
+      within(
+        await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" }),
+      ).getByRole("button", { name: "Discard changes" }),
+    );
+    await expect(
+      await canvas.findByRole("heading", { level: 2, name: "Personal details" }),
+    ).toBeVisible();
+  },
+});
+
 // Changing a format, then changing it back, leaves nothing to save.
 export const FormatChangedBack = meta.story({
   beforeEach: ({ msw }) => {
@@ -191,7 +250,8 @@ export const Saving = meta.story({
 // What the Saved story's handlers received, reset before it runs.
 const savedCalls = { prefsGet: 0, update: [] as unknown[] };
 
-// Save sends the draft with the loaded version, toasts, and refetches every cached query.
+// Save sends the draft with the loaded version, confirms in the save bar, and refetches every
+// cached query.
 export const Saved = meta.story({
   beforeEach: ({ msw }) => {
     const calls = savedCalls;
@@ -220,8 +280,7 @@ export const Saved = meta.story({
     );
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    // Visible once mounted (toast motion is off in stories).
-    await waitFor(() => expect(within(toastRegion()).getByText("Preferences saved")).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Preferences saved"));
     await expect(calls.update).toEqual([
       {
         unitSystem: "imperial",
@@ -241,7 +300,7 @@ export const Saved = meta.story({
   },
 });
 
-// A failed save keeps the draft and raises a sticky toast whose Retry saves again.
+// A failed save keeps the draft and says why in the save bar, whose Try again saves again.
 export const ErrorThenRetry = meta.story({
   name: "Error + retry",
   beforeEach: ({ msw }) => {
@@ -257,15 +316,15 @@ export const ErrorThenRetry = meta.story({
     await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    const region = toastRegion();
-    await within(region).findByText("Something went wrong. Nothing was saved.");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
+    const status = canvas.getByRole("status");
+    await waitFor(() =>
+      expect(status).toHaveTextContent("Something went wrong. Nothing was saved."),
+    );
     await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
+    await expect(within(toastRegion()).queryByRole("status")).toBeNull();
 
-    await userEvent.click(within(region).getByRole("button", { name: "Retry" }));
-    await waitFor(() => expect(canvas.queryByText("Unsaved changes")).toBeNull());
-    // Shown once mounted; with toast motion off in stories, no fade-in to race.
-    await waitFor(() => expect(within(region).getByText("Preferences saved")).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(status).toHaveTextContent("Preferences saved"));
   },
 });
 
@@ -286,11 +345,12 @@ export const Conflict = meta.story({
     await userEvent.click(await canvas.findByRole("radio", { name: /Imperial/ }));
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    const region = toastRegion();
-    await within(region).findByText(
-      "This changed since you opened it. Reload to see the latest version.",
+    await waitFor(() =>
+      expect(canvas.getByRole("status")).toHaveTextContent(
+        "This changed since you opened it. Reload to see the latest version.",
+      ),
     );
-    await userEvent.click(within(region).getByRole("button", { name: "Reload" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Reload" }));
 
     await waitFor(() =>
       expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(StoryTimeZone.London),

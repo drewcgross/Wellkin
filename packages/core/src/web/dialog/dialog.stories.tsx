@@ -7,7 +7,7 @@ import { FormField } from "../form-field/form-field.tsx";
 import { Dialog } from "./dialog.tsx";
 
 /** A page with a button that opens the dialog, as a focused, infrequent edit does. */
-function Opener({ onClose }: { onClose: () => void }) {
+function Opener({ onClose, unsaved }: { onClose: () => void; unsaved?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -15,12 +15,16 @@ function Opener({ onClose }: { onClose: () => void }) {
       {open && (
         <Dialog
           title="Change avatar"
+          unsaved={unsaved}
           onClose={() => {
             onClose();
             setOpen(false);
           }}
         >
           <FormField label={demo({ key: "demo.weight" })} />
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
         </Dialog>
       )}
     </>
@@ -66,6 +70,52 @@ export const Closing = meta.story({
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(trigger).toHaveFocus();
     await expect(args.onClose).toHaveBeenCalledTimes(2);
+  },
+});
+
+// With unsaved changes, Close and Esc ask inside the dialog: Keep editing returns to the changes
+// as they were, and a second Esc answers the question rather than closing. Discard closes.
+export const AskingBeforeClosing = meta.story({
+  args: { unsaved: true },
+  play: async ({ args, canvas }) => {
+    const { dialog, trigger } = await openDialog(canvas);
+    const weight = screen.getByRole("textbox", { name: "Weight" });
+    await userEvent.type(weight, "82");
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    const keep = screen.getByRole("button", { name: "Keep editing" });
+    await expect(screen.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();
+    await expect(keep).toHaveFocus();
+    await expect(weight).not.toBeVisible();
+    // No second dialog: the question is inside this one.
+    await expect(screen.getAllByRole("dialog")).toEqual([dialog]);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(weight).toBeVisible());
+    await expect(weight).toHaveValue("82");
+    await expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+
+    await userEvent.click(weight);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await expect(weight).toHaveFocus();
+    await expect(args.onClose).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(trigger).toHaveFocus();
+    await expect(args.onClose).toHaveBeenCalledOnce();
+  },
+});
+
+// The content's own Cancel is an explicit discard: it closes at once, without asking.
+export const CancelDiscards = meta.story({
+  args: { unsaved: true },
+  play: async ({ canvas }) => {
+    await openDialog(canvas);
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },
 });
 
