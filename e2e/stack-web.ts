@@ -1,15 +1,18 @@
 // The stack's web part: the SPA built once in development mode (so the dev user switcher is in
 // it), served by a small static server that proxies /api to an API server. Several servers can
 // serve one build, each in front of its own API server.
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { createReadStream } from "node:fs";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, request, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build } from "vite";
 
 const webRoot = fileURLToPath(new URL("../apps/web/", import.meta.url));
+const viteCli = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
+const BUILD_TIMEOUT_MS = 180_000;
 const PROXY_TIMEOUT_MS = 30_000;
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -31,26 +34,49 @@ export interface WebBuild {
   remove: () => Promise<void>;
 }
 
+/**
+ * Runs Vite's build in a child process, because Vite reads and sets `process.env.NODE_ENV`, which
+ * the seeding that runs beside the build in this process reads too. NODE_ENV, not the mode, is
+ * what Vite derives import.meta.env.DEV from.
+ */
+async function viteBuild(outDir: string): Promise<void> {
+  const child = spawn(
+    process.execPath,
+    [
+      viteCli,
+      "build",
+      "--mode",
+      "development",
+      "--outDir",
+      outDir,
+      "--emptyOutDir",
+      "--minify",
+      "false",
+      "--logLevel",
+      "error",
+    ],
+    {
+      cwd: webRoot,
+      env: { ...process.env, NODE_ENV: "development" },
+      stdio: ["ignore", "inherit", "inherit"],
+      timeout: BUILD_TIMEOUT_MS,
+    },
+  );
+  await once(child, "exit");
+  if (child.exitCode !== 0) {
+    throw new Error(`The web build failed (exit ${child.exitCode ?? child.signalCode})`);
+  }
+}
+
 /** Builds the SPA in development mode into a fresh temporary directory. */
 export async function buildWeb(): Promise<WebBuild> {
   const dir = await mkdtemp(join(tmpdir(), "wellkin-e2e-web-"));
   const remove = () => rm(dir, { recursive: true, force: true });
-  // Vite derives import.meta.env.DEV from NODE_ENV, not from the mode.
-  const nodeEnv = process.env.NODE_ENV;
-  process.env.NODE_ENV = "development";
   try {
-    await build({
-      root: webRoot,
-      mode: "development",
-      logLevel: "error",
-      build: { outDir: dir, emptyOutDir: true, minify: false },
-    });
+    await viteBuild(dir);
   } catch (error) {
     await remove();
     throw error;
-  } finally {
-    if (nodeEnv === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = nodeEnv;
   }
   return { dir, remove };
 }
@@ -84,10 +110,19 @@ async function fileFor(dir: string, url: string): Promise<string> {
 
 async function serveFile(dir: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
   const path = await fileFor(dir, req.url ?? "/");
-  res.writeHead(200, {
-    "content-type": CONTENT_TYPES[extname(path)] ?? "application/octet-stream",
+  const file = createReadStream(path);
+  // A file that can't be read is a 500 if nothing was sent yet; part-way through, the response is
+  // cut short, so the browser sees a failed load rather than a truncated file.
+  file.on("error", () => {
+    if (res.headersSent) res.destroy();
+    else res.writeHead(500).end();
   });
-  createReadStream(path).pipe(res);
+  file.once("open", () => {
+    res.writeHead(200, {
+      "content-type": CONTENT_TYPES[extname(path)] ?? "application/octet-stream",
+    });
+    file.pipe(res);
+  });
 }
 
 export interface WebServer {
