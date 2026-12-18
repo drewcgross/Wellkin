@@ -32,7 +32,9 @@ function runGate(gate: Gate, held: boolean): Promise<GateResult> {
   child.stdout?.on("data", (chunk: Buffer) => output.push(chunk));
   child.stderr?.on("data", (chunk: Buffer) => output.push(chunk));
   return new Promise((resolve) => {
-    child.on("error", () => resolve({ gate, status: null, seconds: seconds(started) }));
+    child.on("error", (error) =>
+      resolve({ gate, status: null, startError: error.message, seconds: seconds(started) }),
+    );
     child.on("close", (status) => {
       if (held) {
         process.stdout.write(`\n▶ pnpm ${gate}\n`);

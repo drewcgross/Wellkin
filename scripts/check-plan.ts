@@ -17,15 +17,22 @@ export function planGates(gates: readonly Gate[], { ci }: { ci: boolean }): Stag
 
 export interface GateResult {
   gate: Gate;
-  /** Exit code, or null when a signal ended the gate. */
+  /** Exit code, or null when a signal ended the gate or it never started. */
   status: number | null;
+  /** Why the gate's process could not be started, when it couldn't. */
+  startError?: string;
   seconds: string;
+}
+
+function outcome({ status, startError }: GateResult): string {
+  if (startError !== undefined) return `could not start: ${startError}`;
+  return `exit ${status ?? "signal"}`;
 }
 
 /** Names every gate that failed (two can, when they ran side by side) and what to re-run. */
 export function failureMessage(failed: readonly GateResult[], passed: readonly Gate[]): string {
   const at = failed
-    .map(({ gate, status, seconds }) => `\`pnpm ${gate}\` (exit ${status ?? "signal"}, ${seconds})`)
+    .map((result) => `\`pnpm ${result.gate}\` (${outcome(result)}, ${result.seconds})`)
     .join(" and ");
   const rerun = failed.map(({ gate }) => `\`pnpm ${gate}\``).join(" and ");
   return `✖ pnpm check failed at ${at}. Passed: ${passed.join(", ") || "none"}. Fix ${failed.length > 1 ? "them" : "it"}, then re-run ${rerun} before the full check.`;

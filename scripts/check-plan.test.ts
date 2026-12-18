@@ -3,16 +3,9 @@ import { exitLine, failureMessage, planGates } from "./check-plan.ts";
 import { ALL_GATES, DOCS_GATES } from "./check-scope.ts";
 
 test("locally, test and e2e run together after the fast gates", () => {
+  const fast = ALL_GATES.filter((gate) => gate !== "test" && gate !== "e2e");
   expect(planGates(ALL_GATES, { ci: false })).toEqual([
-    ["format:check"],
-    ["lint"],
-    ["typecheck"],
-    ["refs"],
-    ["migrations"],
-    ["api:lint"],
-    ["deps"],
-    ["theme"],
-    ["bundle:check"],
+    ...fast.map((gate) => [gate]),
     ["test", "e2e"],
   ]);
 });
@@ -42,6 +35,17 @@ test("when gates side by side both fail, both are named", () => {
     ),
   ).toBe(
     "✖ pnpm check failed at `pnpm test` (exit 1, 40.0s) and `pnpm e2e` (exit signal, 60.0s). Passed: none. Fix them, then re-run `pnpm test` and `pnpm e2e` before the full check.",
+  );
+});
+
+test("a gate that could not start says why, not that a signal ended it", () => {
+  expect(
+    failureMessage(
+      [{ gate: "lint", status: null, seconds: "0.1s", startError: "spawn pnpm ENOENT" }],
+      [],
+    ),
+  ).toBe(
+    "✖ pnpm check failed at `pnpm lint` (could not start: spawn pnpm ENOENT, 0.1s). Passed: none. Fix it, then re-run `pnpm lint` before the full check.",
   );
 });
 
