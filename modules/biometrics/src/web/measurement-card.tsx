@@ -85,11 +85,10 @@ export function MeasurementCard({
     const scale = { unit: display.unit, step: display.step, minSpan: measurement.minChartSpan };
     // A latest reading under an earlier definition isn't among the points, so they can't show
     // how it came to be: neither a trend nor a change.
-    const trend =
-      points.isSuccess &&
-      presentation === "trend" &&
-      !isEarlierDefinition(measurement, latest.reading);
-    const change = trend ? rangeSummary(points.data, scale, prefs.timeZone)?.change : null;
+    const comparable = points.isSuccess && !isEarlierDefinition(measurement, latest.reading);
+    const trend = comparable && presentation === "trend";
+    // A change needs only two readings to compare; a trend needs more to have a shape.
+    const change = comparable ? rangeSummary(points.data, scale, prefs.timeZone)?.change : null;
     body = (
       <ValueBeside
         value={<Headline value={display.format(latest.reading.value)} />}

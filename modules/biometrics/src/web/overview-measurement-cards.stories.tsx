@@ -169,7 +169,8 @@ export const PercentageChange = meta.story({
   },
 });
 
-// Two waist readings show no trend yet: the value and date, and the way to its history.
+// Two waist readings show their change but no trend yet: too few for a shape. The way to its
+// history stands where a trend would.
 const waists = [readingOf("waist", 91, daysAgo(30)), readingOf("waist", 90, daysAgo(5))];
 
 export const QuantityWithFewReadings = meta.story({
@@ -182,9 +183,26 @@ export const QuantityWithFewReadings = meta.story({
     await expect(card).toHaveTextContent("90.0 cm");
     await expect(card).toHaveTextContent(`Last recorded ${dateOf(daysAgo(5))}`);
     await expect(await within(card).findByText("View Waist history")).toHaveClass("sr-only");
-    // Too few to compare: neither a trend (no line, no lone dot) nor a change.
+    await expect(card).toHaveTextContent(`−1.0 cm since ${dateOf(daysAgo(30))}`);
+    // No trend: neither a line nor a lone dot.
     await expect(card.querySelector("polyline, circle")).toBeNull();
+  },
+});
+
+// A single reading has nothing to compare: neither a change nor a trend.
+const oneWaist = waists.slice(-1);
+
+export const QuantityWithOneReading = meta.story({
+  args: { readings: oneWaist },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(oneWaist));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Waist");
+    await expect(card).toHaveTextContent("90.0 cm");
+    await expect(await within(card).findByText("View Waist history")).toHaveClass("sr-only");
     await expect(card).not.toHaveTextContent(/since/);
+    await expect(card.querySelector("polyline, circle")).toBeNull();
   },
 });
 
@@ -304,7 +322,7 @@ export const NewestFirstAndCapped = meta.story({
         .map((heading) => heading.textContent),
     ).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
     // Only a chosen group says it shows its first few.
-    await expect(within(cards).queryByText(/^The first/)).toBeNull();
+    await expect(within(cards).queryByText(/^Showing the first/)).toBeNull();
     const viewAll = within(cards).getByRole("link", { name: "View all measurements" });
     await expect(viewAll).toHaveAttribute("href", "/biometrics/measurements");
     // Under the cards, as the list's last word rather than beside its title.

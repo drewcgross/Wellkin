@@ -7,7 +7,7 @@ export const measurementCardMessages = {
   "modules.biometrics.overview.recentlyRecorded": "Recently recorded",
   // Above the cards when the chosen tracking group holds more than fit.
   "modules.biometrics.overview.groupFirstFew":
-    "{shown, plural, other {The first #}} of its {total, plural, other {# measurements}}, in the group's order",
+    "Showing the first {shown, plural, other {#}} of {total, plural, other {# measurements}} in this group.",
   // A card's bare chevron, to a screen reader: the card's visible text leaves its target unsaid.
   "modules.biometrics.overview.viewMeasurementHistory": "View {measurement} history",
 } as const;

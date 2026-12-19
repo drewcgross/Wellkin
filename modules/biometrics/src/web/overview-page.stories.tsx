@@ -273,7 +273,7 @@ export const LargeTrackingGroup = meta.story({
     const cards = await canvas.findByRole("region", { name: "Your measurements" });
     await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
     await expect(
-      within(cards).getByText("The first 6 of its 8 measurements, in the group's order"),
+      within(cards).getByText("Showing the first 6 of 8 measurements in this group."),
     ).toBeVisible();
   },
 });
