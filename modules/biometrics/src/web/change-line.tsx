@@ -1,4 +1,4 @@
-import { formatQuantity } from "@wellkin/core";
+import { formatQuantity, quantityParts } from "@wellkin/core";
 import type { ChartScale } from "@wellkin/core/web";
 import { type BiometricsText, useBiometricsText } from "./biometrics-text.ts";
 
@@ -29,7 +29,7 @@ export function ChangeLine({ difference, since, scale, date, className }: Change
     line = { key: "modules.biometrics.detail.noChange", values };
   } else if (scale.unit === "percent") {
     // The number alone: "points" names the unit.
-    const points = formatQuantity({ value: amount, unit: "percent" }, scale.step).replace("%", "");
+    const { number: points } = quantityParts({ value: amount, unit: "percent" }, scale.step);
     line = {
       key: "modules.biometrics.detail.changePoints",
       values: { ...values, change: `${sign}${points}` },

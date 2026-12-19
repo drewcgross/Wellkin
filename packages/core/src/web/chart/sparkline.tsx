@@ -35,8 +35,8 @@ export interface SparklineProps {
  * Core's sparkline: a small trend line over a fixed 90 days, the last 3 months, with the same
  * time-proportional x and never-zero-based y as the full chart. No points shows "Not recorded yet";
  * one point is a single dot. `fill` stretches it across its container. The SVG is hidden from
- * assistive technology: the row it sits in states the latest value. Every sparkline covers the same period, which `SparklinePeriod` states
- * once beside them, so no card carries it.
+ * assistive technology: the row it sits in states the latest value. Every sparkline covers the
+ * same period, which `SparklinePeriod` states once beside them, so no card carries it.
  */
 export function Sparkline({ points, scale, from, to, fill = false }: SparklineProps) {
   const text = useText();

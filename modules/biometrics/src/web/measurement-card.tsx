@@ -229,7 +229,7 @@ function HistoryChevron({ measurement }: { measurement: Measurement }) {
 }
 
 /** A scale's bar beside the value: below it where the bar and its end labels won't fit. */
-function Beside({ children }: { children: ReactNode }) {
+function ScaleBar({ children }: { children: ReactNode }) {
   return <div className="flex min-w-28 grow basis-28 flex-col gap-1">{children}</div>;
 }
 
@@ -279,7 +279,7 @@ function ScaleBody({
       details={<LastRecorded takenAt={reading.takenAt} prefs={prefs} />}
       wrap
     >
-      <Beside>
+      <ScaleBar>
         {/* The value beside it states the reading; the bar only shows where it sits in the range. */}
         <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">
           <div className="bg-chart-series h-full rounded-full" style={{ width: `${share}%` }} />
@@ -288,7 +288,7 @@ function ScaleBody({
           <span>{end(scale.low, scale.min)}</span>
           <span className="text-right">{end(scale.high, scale.max)}</span>
         </p>
-      </Beside>
+      </ScaleBar>
     </ValueBeside>
   );
 }

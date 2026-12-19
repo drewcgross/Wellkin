@@ -18,10 +18,10 @@ interface Overview {
 }
 
 /**
- * The Overview tab at `/biometrics`, a dashboard: an invitation to the user's first check-in, cards for
- * a few of the measurements they record (see `OverviewMeasurementCards`), a pill for each check-in, and their recent recordings. Before the first
- * reading, an invitation to record one takes the recordings' place. Each section is its own
- * component, so Overview grows by section.
+ * The Overview tab at `/biometrics`, a dashboard: an invitation to the user's first check-in, cards
+ * for a few of the measurements they record (see `OverviewMeasurementCards`), a pill for each
+ * check-in, and their recent recordings. Before the first reading, an invitation to record one
+ * takes the recordings' place. Each section is its own component, so Overview grows by section.
  */
 export function OverviewPage() {
   const client = useClient();

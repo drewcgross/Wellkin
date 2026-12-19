@@ -132,6 +132,25 @@ describe("measurementCards from a chosen tracking group", () => {
     ]);
   });
 
+  test("keeps a member that could not be read in its place: no later member moves up into its slot", () => {
+    const recorded = ["weight", "waist", "hips", "chest", "neck", "thigh", "calf"];
+    const measurements = measurementsWith(recorded);
+    // Waist's latest failed to load; calf, seventh, stays past the cap.
+    const at = new Map(
+      recorded.filter((id) => id !== "waist").map((id) => [id, "2026-02-26T08:00:00.000Z"]),
+    );
+
+    const { cards, total } = measurementCards(measurements, at, recorded);
+    expect(ids(cards.map(({ measurement }) => measurement))).toEqual([
+      "weight",
+      "hips",
+      "chest",
+      "neck",
+      "thigh",
+    ]);
+    expect(total).toBe(7);
+  });
+
   test("caps a large group at its first few in the group's order, and says how many it holds", () => {
     const recorded = ["weight", "waist", "hips", "chest", "neck", "thigh", "calf", "energy"];
     const measurements = measurementsWith(recorded);

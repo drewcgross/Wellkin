@@ -11,7 +11,7 @@ import { type ChangeEvent, useId } from "react";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measurement } from "./display.ts";
 import { type CardLatest, MeasurementCard, NoValueCard } from "./measurement-card.tsx";
-import { measurementCards } from "./measurement-cards.ts";
+import { MEASUREMENT_CARD_LIMIT, measurementCards } from "./measurement-cards.ts";
 import { overviewSourceQuery, useSetOverviewSource } from "./overview-source-query.ts";
 import { MEASUREMENTS_PATH } from "./paths.ts";
 import { latestReadingQuery } from "./readings-query.ts";
@@ -81,30 +81,37 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
       heading={{ key: "modules.biometrics.overview.measurementsTitle" } satisfies BiometricsText}
       link={groups.length > 0 ? <SourcePicker groups={groups} chosen={group} /> : undefined}
     >
-      {group && total > cards.length ? (
+      {group && total > MEASUREMENT_CARD_LIMIT ? (
         <p className="text-text-muted text-sm">
           {say({
             key: "modules.biometrics.overview.groupFirstFew",
-            values: { shown: cards.length, total },
+            values: { shown: MEASUREMENT_CARD_LIMIT, total },
           })}
         </p>
       ) : null}
-      <SparklinePeriod />
+      {/* A group holding none of the user's measurements says so, rather than leave a blank. */}
+      {group && total === 0 ? (
+        <p className="text-text-muted">{say({ key: "modules.biometrics.overview.groupEmpty" })}</p>
+      ) : (
+        <SparklinePeriod />
+      )}
       {/* Compact, so three fit a row; each card's trend fills the room beside its value. */}
-      <DashboardCards columns={3}>
-        {cards.map(({ measurement, state }) => {
-          if (state === "notRecorded" || state === "unavailable") {
-            return <NoValueCard key={measurement.id} measurement={measurement} state={state} />;
-          }
-          const latest = latests.get(measurement.id);
-          return latest ? (
-            <MeasurementCard
-              key={measurement.id}
-              {...{ measurement, latest, measurements, prefs }}
-            />
-          ) : null;
-        })}
-      </DashboardCards>
+      {cards.length > 0 && (
+        <DashboardCards columns={3}>
+          {cards.map(({ measurement, state }) => {
+            if (state === "notRecorded" || state === "unavailable") {
+              return <NoValueCard key={measurement.id} measurement={measurement} state={state} />;
+            }
+            const latest = latests.get(measurement.id);
+            return latest ? (
+              <MeasurementCard
+                key={measurement.id}
+                {...{ measurement, latest, measurements, prefs }}
+              />
+            ) : null;
+          })}
+        </DashboardCards>
+      )}
       {/* Under the cards, as the list's last word: the catalogue holds more than these. */}
       <TextLink to={MEASUREMENTS_PATH} chevron className="-mt-1 self-start">
         {say({ key: "modules.biometrics.overview.viewAllMeasurements" })}

@@ -34,16 +34,17 @@ export function measurementCards<M extends Pick<Measurement, "id" | "hasReadings
   latestAt: ReadonlyMap<string, string | null>,
   members: readonly string[] | null,
 ): { cards: OverviewCard<M>[]; total: number } {
-  const cards =
-    members === null
-      ? newest(measurements, latestAt)
-      : members.flatMap((id) => {
-          const measurement = measurements.find((candidate) => candidate.id === id);
-          if (!measurement) return [];
-          const state = stateOf(measurement, latestAt);
-          return state ? [{ measurement, state }] : [];
-        });
-  return { cards: cards.slice(0, MEASUREMENT_CARD_LIMIT), total: cards.length };
+  if (members === null) {
+    const cards = newest(measurements, latestAt);
+    return { cards: cards.slice(0, MEASUREMENT_CARD_LIMIT), total: cards.length };
+  }
+  const chosen = members.flatMap((id) => measurements.filter((candidate) => candidate.id === id));
+  // Capped before leaving out what couldn't be read, so no later member takes its slot.
+  const cards = chosen.slice(0, MEASUREMENT_CARD_LIMIT).flatMap((measurement) => {
+    const state = stateOf(measurement, latestAt);
+    return state ? [{ measurement, state }] : [];
+  });
+  return { cards, total: chosen.length };
 }
 
 function newest<M extends Pick<Measurement, "id" | "hasReadings">>(
