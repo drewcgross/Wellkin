@@ -71,11 +71,11 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
   await expect(page.getByRole("heading", { level: 2, name: "Measurements" })).toBeVisible();
   await expect(dock).toBeVisible();
 
-  // An unsaved edit asks before leaving; saving it doesn't.
+  // An unsaved edit asks before leaving, inside the dock; saving it doesn't.
   await edit(page, "modules.biometrics.tabs.groups");
   await dock.getByRole("textbox", { name: `Wording in version ${number}` }).fill("Groupings");
   await rail(page).getByRole("link", { name: "Goals" }).click();
-  const warning = page.getByRole("alertdialog", { name: "Discard unsaved edit?" });
+  const warning = dock.getByRole("region", { name: "Discard unsaved edit?" });
   await warning.getByRole("button", { name: "Keep editing" }).click();
   await expect(tabs(page)).toBeVisible();
   await save(page);

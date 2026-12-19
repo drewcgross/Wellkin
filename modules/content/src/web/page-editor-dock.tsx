@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { Button, ConfirmDialog, ContextualPanel, useText } from "@wellkin/core/web";
+import { Button, ContextualPanel, useText } from "@wellkin/core/web";
 import { ArrowLeft, CircleAlert, LoaderCircle, MousePointerClick } from "lucide-react";
-import { type RefObject, useCallback, useId, useRef, useState } from "react";
+import { type RefObject, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { useHighlightOnPage } from "./highlight-on-page.ts";
 import { ContentList } from "./content-list.tsx";
 import { DockDraftChooser } from "./dock-draft-chooser.tsx";
@@ -15,6 +15,7 @@ import { type DockDraft, type DockSession, usePageEditor } from "./page-editor.t
 import { keyAt, usePickFromPage } from "./pick-from-page.ts";
 import { PAGE_EDITOR_UI, useTextOnPage } from "./text-on-page.ts";
 import { VersionState } from "../version-terms.ts";
+import { UnsavedEditQuestion } from "./unsaved-edit-question.tsx";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import { type ContentText, useContentText } from "./content-text.ts";
 
@@ -29,11 +30,9 @@ export function PageEditorDock({ session }: { session: DockSession }) {
   const text = useText();
   const say = useContentText();
   const client = useClient();
-  const { close, choose, switchTo, rendered, pending } = usePageEditor();
+  const { close, choose, switchTo, rendered } = usePageEditor();
   const onPage = useTextOnPage(rendered);
   const heading = useRef<HTMLHeadingElement>(null);
-  // Confirming the warning also closes it; only Keep editing (or Esc) stays.
-  const proceeding = useRef(false);
   const owners = useQuery(ownersQuery(client));
   const ownerKey = owners.data?.items.find(({ owner }) => owner === session.owner)?.name;
   const ownerName = ownerKey ? text({ key: ownerKey }) : session.owner;
@@ -67,22 +66,6 @@ export function PageEditorDock({ session }: { session: DockSession }) {
           <OtherOwners owner={session.owner} onPage={onPage} picked={null} onSwitch={switchTo} />
         </>
       )}
-      <ConfirmDialog
-        open={pending !== null}
-        onOpenChange={(open) => {
-          if (!open && !proceeding.current) pending?.stay();
-          proceeding.current = false;
-        }}
-        returnFocusTo={heading}
-        title={{ key: "system.content.dock.unsavedTitle" } satisfies ContentText}
-        description={{ key: "system.content.dock.unsavedDescription" } satisfies ContentText}
-        confirmLabel={{ key: "system.content.dock.discard" } satisfies ContentText}
-        cancelLabel={{ key: "system.content.dock.keepEditing" } satisfies ContentText}
-        onConfirm={() => {
-          proceeding.current = true;
-          pending?.proceed();
-        }}
-      />
     </ContextualPanel>
   );
 }
@@ -112,7 +95,7 @@ function DraftContent({
 }: DraftContentProps) {
   const say = useContentText();
   const client = useClient();
-  const { setUnsaved, rendered, switchTo } = usePageEditor();
+  const { setUnsaved, rendered, switchTo, pending } = usePageEditor();
   const entries = useQuery(entriesQuery(client, draft.id));
   const [editing, setEditing] = useState<string | null>(null);
   const [pointed, setPointed] = useState<string | null>(null);
@@ -151,13 +134,33 @@ function DraftContent({
     [setUnsaved, setDirty],
   );
   const [askingBack, setAskingBack] = useState(false);
-  const back = useRef<HTMLButtonElement>(null);
-  const returnTo = useRef<HTMLElement | null>(null);
-  const goBack = () => {
-    if (!dirty) return stopEditing();
-    returnTo.current = back.current;
-    setAskingBack(true);
-  };
+  const goBack = () => (dirty ? setAskingBack(true) : stopEditing());
+  // An unsaved edit asks before it is lost: by going back here, or by closing the dock or leaving
+  // the page, which the page editor holds as pending until answered.
+  const question = pending
+    ? { keep: pending.stay, discard: pending.proceed }
+    : askingBack && {
+        keep: () => setAskingBack(false),
+        discard: () => {
+          setAskingBack(false);
+          stopEditing();
+          heading.current?.focus();
+        },
+      };
+  // Where focus was when the question was asked, so Keep editing puts it back. A layout effect, so
+  // it reads focus before the question moves it to Keep editing.
+  const askedFrom = useRef<Element | null>(null);
+  const asking = Boolean(question);
+  useLayoutEffect(() => {
+    if (asking) {
+      askedFrom.current = document.activeElement;
+      return;
+    }
+    if (askedFrom.current instanceof HTMLElement && askedFrom.current.isConnected) {
+      askedFrom.current.focus();
+    }
+    askedFrom.current = null;
+  }, [asking]);
 
   return (
     <>
@@ -209,8 +212,7 @@ function DraftContent({
           <div className="flex items-center gap-1">
             <Button
               variant="link"
-              className="text-text-muted hover:text-text -ms-2 px-2"
-              ref={back}
+              className={`text-text-muted hover:text-text -ms-2 px-2 ${question ? "hidden" : ""}`}
               aria-label={say({ key: "system.content.dock.back" })}
               onClick={goBack}
             >
@@ -220,15 +222,19 @@ function DraftContent({
               {say({ key: "system.content.editor.title" })}
             </h3>
           </div>
-          <EntryEditor
-            key={entry.key}
-            draft={draft}
-            liveVersion={entries.data.liveVersion}
-            ownerName={ownerName}
-            entry={entry}
-            onUnsavedChange={reportUnsaved}
-            onDone={stopEditing}
-          />
+          {question && <UnsavedEditQuestion onKeep={question.keep} onDiscard={question.discard} />}
+          {/* Hidden, not unmounted, while asking: Keep editing returns to the edit as it was. */}
+          <div className={question ? "hidden" : "contents"}>
+            <EntryEditor
+              key={entry.key}
+              draft={draft}
+              liveVersion={entries.data.liveVersion}
+              ownerName={ownerName}
+              entry={entry}
+              onUnsavedChange={reportUnsaved}
+              onDone={stopEditing}
+            />
+          </div>
         </section>
       )}
       {entries.data && !entry && (
@@ -268,20 +274,6 @@ function DraftContent({
           onSwitch={switchTo}
         />
       )}
-      {/* Outside the editor, so it outlives the editor it discards. */}
-      <ConfirmDialog
-        open={askingBack}
-        onOpenChange={setAskingBack}
-        returnFocusTo={returnTo}
-        title={{ key: "system.content.dock.unsavedTitle" } satisfies ContentText}
-        description={{ key: "system.content.dock.unsavedDescription" } satisfies ContentText}
-        confirmLabel={{ key: "system.content.dock.discard" } satisfies ContentText}
-        cancelLabel={{ key: "system.content.dock.keepEditing" } satisfies ContentText}
-        onConfirm={() => {
-          returnTo.current = heading.current;
-          stopEditing();
-        }}
-      />
     </>
   );
 }

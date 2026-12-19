@@ -38,7 +38,7 @@ test("unregistering an owner's module hides its versions: re-registered, they ar
     ["system.content.listVersions", { owner: OWNER }],
     ["system.content.createDraft", { id: ctx.ids.next(), owner: OWNER }],
     ["system.content.listEntries", { version: draft.id }],
-    ["system.content.listChanges", { version: draft.id }],
+    ["system.content.changeSummary", { version: draft.id }],
     ["system.content.saveEntry", { version: draft.id, key: LAST_NIGHT, wording: "Night" }],
     ["system.content.resetEntry", { version: draft.id, key: LAST_NIGHT }],
     ["system.content.describeDraft", { id: draft.id, description: "Renamed" }],

@@ -68,8 +68,8 @@ function api(items: readonly Version[], nextCursor: string | null = null) {
     http.post(`${API}/createDraft`, recordAs("create", version(3, "draft", "Plainer wording"))),
     http.post(`${API}/describeDraft`, recordAs("describe", version(2, "draft", "Shortest labels"))),
     http.post(`${API}/discardDraft`, recordAs("discard", {})),
-    http.post(`${API}/listChanges`, () =>
-      ok({ version: version(2, "draft"), liveVersion: 1, items: CHANGES }),
+    http.post(`${API}/changeSummary`, () =>
+      ok({ version: version(2, "draft"), liveVersion: 1, changed: CHANGES.length }),
     ),
     http.post(
       `${API}/publishDraft`,
@@ -183,8 +183,12 @@ export const MakesAPastVersionLive = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(liveAndPast));
     msw.use(
-      http.post(`${API}/listChanges`, () =>
-        ok({ version: version(1, "past", "First wording"), liveVersion: 2, items: CHANGES }),
+      http.post(`${API}/changeSummary`, () =>
+        ok({
+          version: version(1, "past", "First wording"),
+          liveVersion: 2,
+          changed: CHANGES.length,
+        }),
       ),
     );
   },
@@ -409,8 +413,8 @@ export const CancelsPublishing = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(twoDrafts));
     msw.use(
-      http.post(`${API}/listChanges`, () =>
-        ok({ version: version(2, "draft"), liveVersion: null, items: [] }),
+      http.post(`${API}/changeSummary`, () =>
+        ok({ version: version(2, "draft"), liveVersion: null, changed: 0 }),
       ),
     );
   },

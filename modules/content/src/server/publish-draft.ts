@@ -23,7 +23,7 @@ export function publishDraft(registered: readonly ServerModule[]) {
     kind: "command",
     ...ADMINISTRATOR_ONLY,
     description:
-      "Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only.",
+      "Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and each content entry whose wording changed, with its earlier and new wording. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only.",
     input: z.strictObject({ id: versionId }),
     output: z.object({ version: versionOutput, changes: z.array(changeOutput) }),
     async handler(ctx, { id }) {

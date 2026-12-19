@@ -116,7 +116,7 @@ function api() {
       items: Object.entries(DRAFTED).map(([key, wording]) => ({ key, wording })),
     }),
     record("listEntries", { version, liveVersion: 1, items: ENTRIES, unused: [] }),
-    record("listChanges", { version, liveVersion: 1, items: [] }),
+    record("changeSummary", { version, liveVersion: 1, changed: 0 }),
     record("publishDraft", { ...version, state: "live" }),
     http.post(`${API}/*`, ({ request }) => {
       invoked.push(new URL(request.url).pathname);

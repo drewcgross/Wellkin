@@ -1164,6 +1164,23 @@ export interface Capabilities {
       picture: string | null;
     };
   };
+  /** Sum up what publishing or making live a content version would change: the version, the live version's number (null with none, when the defaults are live), and how many content entries of its owner would show different wording. The confirmation before publishing or making live shows it. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
+  "system.content.changeSummary": {
+    input: {
+      version: string;
+    };
+    output: {
+      version: {
+        id: string;
+        owner: string;
+        number: number;
+        description: string | null;
+        state: "draft" | "live" | "past";
+      };
+      liveVersion: number | null;
+      changed: number;
+    };
+  };
   /** Create a draft content version for a content owner, with an optional description. It takes the owner's next version number, never one used before, even by a discarded draft. It starts with the live version's customizations; with no live version it has none, so every content entry has its default wording. Several drafts can exist for one owner. Idempotent on its id: a retry with the same input returns the stored draft (outcome `replayed`); a different input under the same id fails with conflict. Fails with not_found for an owner that isn't registered. Administrators only. */
   "system.content.createDraft": {
     input: {
@@ -1199,27 +1216,6 @@ export interface Capabilities {
       id: string;
     };
     output: Record<string, never>;
-  };
-  /** List what publishing a content version would change: each content entry of its owner whose wording in the version differs from the live version's, with both wordings, in catalogue order, and the live version's number (null with none, when the defaults are live). The confirmation before publishing shows it. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
-  "system.content.listChanges": {
-    input: {
-      version: string;
-    };
-    output: {
-      version: {
-        id: string;
-        owner: string;
-        number: number;
-        description: string | null;
-        state: "draft" | "live" | "past";
-      };
-      liveVersion: number | null;
-      items: {
-        key: string;
-        liveWording: string;
-        wording: string;
-      }[];
-    };
   };
   /** List every content entry of a content version's owner, in catalogue order: its key, key group, presentation type, default wording, the version's wording, whether the version customizes it, the live version's wording, and the parameters the default uses with their descriptions and sample values. Also lists the version's customizations of keys no longer in the owner's catalogue: kept, but used nowhere. Unpaged: an owner's catalogue is fixed in code, so the list is bounded. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered. Administrators only. */
   "system.content.listEntries": {
@@ -1305,7 +1301,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** Make a past version its owner's live version again: that exact version, not a copy, so no new version is created and the version list stays as it was. The live version becomes a past version; other owners are untouched. It brings back wording only: entries the version doesn't customize show today's default wording. Users see the wording the next time they load the app. Returns the version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` for a draft (`draft`: publish it instead) or the version already live (`live`). Administrators only. */
+  /** Make a past version its owner's live version again: that exact version, not a copy, so no new version is created and the version list stays as it was. The live version becomes a past version; other owners are untouched. It brings back wording only: entries the version doesn't customize show today's default wording. Users see the wording the next time they load the app. Returns the version and each content entry whose wording changed, with its earlier and new wording. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` for a draft (`draft`: publish it instead) or the version already live (`live`). Administrators only. */
   "system.content.makeLive": {
     input: {
       id: string;
@@ -1325,7 +1321,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and the content entries whose wording changed, as `system.content.listChanges` listed them. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only. */
+  /** Publish a draft: it becomes its owner's live version, all its customizations at once, and never changes again. The previous live version becomes a past version; other owners are untouched. Publishes exactly the draft's own customizations, even if it started from an older live version: nothing is merged. Users see the new wording the next time they load the app. Returns the published version and each content entry whose wording changed, with its earlier and new wording. Fails with not_found for a version that doesn't exist or was discarded, or whose owner isn't registered, and with rule_violation on `id` (`published`) for a version already published. Administrators only. */
   "system.content.publishDraft": {
     input: {
       id: string;
@@ -1612,6 +1608,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/system/account/uploadPicture",
     kind: "command",
   },
+  "system.content.changeSummary": {
+    path: "/api/capabilities/system/content/changeSummary",
+    kind: "query",
+  },
   "system.content.createDraft": {
     path: "/api/capabilities/system/content/createDraft",
     kind: "command",
@@ -1623,10 +1623,6 @@ export const capabilityRoutes = {
   "system.content.discardDraft": {
     path: "/api/capabilities/system/content/discardDraft",
     kind: "command",
-  },
-  "system.content.listChanges": {
-    path: "/api/capabilities/system/content/listChanges",
-    kind: "query",
   },
   "system.content.listEntries": {
     path: "/api/capabilities/system/content/listEntries",

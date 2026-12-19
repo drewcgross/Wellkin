@@ -83,10 +83,10 @@ async function renderedForAUser() {
   });
 }
 
-/** What publishing `version` would change, as the Publish and Make live sheets list it. */
+/** How many content entries publishing `version` would change, as its confirmation says. */
 async function changesIn(version: string) {
-  const listed = await administer("system.content.listChanges", { version });
-  return z.object({ items: z.array(changeOutput) }).parse(listed).items;
+  const summary = await administer("system.content.changeSummary", { version });
+  return z.object({ changed: z.number() }).parse(summary).changed;
 }
 
 describe("a customization whose key has left the catalogue", () => {
@@ -147,9 +147,13 @@ describe("a customization whose parameters the entry no longer receives", () => 
     await administer("system.content.resetEntry", { version: next.id, key: HOURS });
     const replacing = await draftFromEarlierRelease({ [HOURS]: "{count} hours" });
 
-    expect(publishing).toEqual([]);
-    expect(await changesIn(next.id)).toEqual([]);
-    expect(await changesIn(replacing.id)).toEqual([
+    expect(publishing).toBe(0);
+    expect(await changesIn(next.id)).toBe(0);
+    expect(await changesIn(replacing.id)).toBe(1);
+    const published = z
+      .object({ changes: z.array(changeOutput) })
+      .parse(await administer("system.content.publishDraft", { id: replacing.id }));
+    expect(published.changes).toEqual([
       { key: HOURS, liveWording: standInModule.messages[HOURS], wording: "{count} hours" },
     ]);
   });

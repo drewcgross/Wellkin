@@ -180,6 +180,39 @@ export const OpensTheEditor = meta.story({
   },
 });
 
+// An unsaved edit asks inside the editor before Close or Esc drops it; Cancel discards at once.
+export const AsksBeforeLosingAnEdit = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("link", { name: "Overnight" }));
+    const sheet = within(document.body).getByRole("dialog", { name: "Edit content" });
+    const field = within(sheet).getByRole("textbox", { name: "Wording in version 7" });
+    await userEvent.type(field, "!");
+
+    await userEvent.keyboard("{Escape}");
+    await expect(
+      within(sheet).getByRole("heading", { name: "Discard unsaved changes?" }),
+    ).toBeVisible();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Keep editing" }));
+    await expect(field).toHaveValue("Overnight!");
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+
+    // Nothing changed, nothing asked; Cancel never asks.
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
+    await userEvent.type(
+      within(document.body).getByRole("textbox", { name: "Wording in version 7" }),
+      "!",
+    );
+    await userEvent.click(within(document.body).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+  },
+});
+
 // The search, filters and open entry are in the address, so a link or a reload opens the page as
 // it was left.
 export const FromItsAddress = meta.story({

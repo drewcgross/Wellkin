@@ -64,7 +64,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Composition**: the form shows that it has unsaved changes, with save and discard together.
 - **Interaction**: leaving, closing or switching item with unsaved changes asks whether to discard them; discarding puts back the saved values. Saving one part never drops another part's changes. An explicit discard needs no further confirmation. Incidental closure or navigation protects unsaved input. Within a modal interaction, confirm inside it rather than opening another modal.
 - **Avoid**: losing input without warning; warning when nothing changed; a warning that doesn't say what would be lost.
-- **Examples**: Personal details and Preferences; the recording sheet. **Administration**: the page editor dock warns before an unsaved content entry edit is lost.
+- **Examples**: Personal details and Preferences; the recording sheet. **Administration**: the page editor dock asks within itself before an unsaved content entry edit is lost; the content entry drawer asks within itself before Close or Esc drops one.
 
 ### Search and filtering
 

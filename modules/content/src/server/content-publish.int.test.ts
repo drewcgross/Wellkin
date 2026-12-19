@@ -26,14 +26,14 @@ async function publish(id: string, administratorId?: string) {
   );
 }
 
-const changesOutput = z.object({
+const summaryOutput = z.object({
   version: versionOutput,
   liveVersion: z.number().nullable(),
-  items: z.array(changeOutput),
+  changed: z.number(),
 });
 
-async function listChanges(version: string) {
-  return changesOutput.parse(await administer("system.content.listChanges", { version }));
+async function changeSummary(version: string) {
+  return summaryOutput.parse(await administer("system.content.changeSummary", { version }));
 }
 
 describe("system.content.publishDraft", () => {
@@ -169,22 +169,22 @@ describe("system.content.createDraft from a live version", () => {
       customized: true,
     });
     expect(await entryIn(draft.id, SLEEP_NAME)).toMatchObject({ customized: false });
-    expect((await listChanges(draft.id)).items).toEqual([]);
+    expect((await changeSummary(draft.id)).changed).toBe(0);
   });
 });
 
-describe("system.content.listChanges", () => {
-  test("lists what publishing would change, as publishing then reports it", async () => {
+describe("system.content.changeSummary", () => {
+  test("counts what publishing would change, as publishing then reports it", async () => {
     const draft = await createDraft(SLEEP);
     await save(draft.id, SLEEP_NAME, "Rest and recovery");
 
-    const listed = await listChanges(draft.id);
+    const summary = await changeSummary(draft.id);
     const { changes } = await publish(draft.id);
 
-    expect(listed).toEqual({
+    expect(summary).toEqual({
       version: { ...draft, state: "draft" },
       liveVersion: expect.any(Number),
-      items: changes,
+      changed: changes.length,
     });
     expect(changes).toContainEqual({
       key: SLEEP_NAME,

@@ -326,7 +326,8 @@ export const FollowsItsOwnersPages = meta.story({
   },
 });
 
-// An unsaved edit asks before the page changes or the dock closes.
+// An unsaved edit asks before the page changes or the dock closes, inside the dock: it isn't modal,
+// so no modal opens over the page.
 export const WarnsBeforeLosingAnUnsavedEdit = meta.story({
   args: { path: "/sleep" },
   play: async ({ canvas }) => {
@@ -336,14 +337,16 @@ export const WarnsBeforeLosingAnUnsavedEdit = meta.story({
     await userEvent.type(within(dock).getByRole("textbox", { name: "Wording in version 2" }), "!");
 
     await userEvent.click(pages(canvas).getByRole("link", { name: "Home" }));
-    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved edit?" });
+    const warning = await within(dock).findByRole("region", { name: "Discard unsaved edit?" });
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await expect(within(warning).getByRole("button", { name: "Keep editing" })).toHaveFocus();
     await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
     await expect(canvas.getByRole("heading", { level: 1, name: "Rest" })).toBeVisible();
     await expect(within(dock).getByRole("textbox")).toHaveValue("Last nights!");
 
     await userEvent.click(within(dock).getByRole("button", { name: "Close page editor" }));
     await userEvent.click(
-      within(await screen.findByRole("alertdialog", { name: "Discard unsaved edit?" })).getByRole(
+      within(await within(dock).findByRole("region", { name: "Discard unsaved edit?" })).getByRole(
         "button",
         { name: "Discard edit" },
       ),
@@ -354,7 +357,8 @@ export const WarnsBeforeLosingAnUnsavedEdit = meta.story({
   },
 });
 
-// Back to the list with an unsaved edit asks first; Keep editing keeps it, Discard edit drops it.
+// Back to the list with an unsaved edit asks first, in place of the editor; Keep editing (or Esc)
+// keeps the edit and focus where it was, Discard edit drops it.
 export const WarnsBeforeGoingBackFromAnUnsavedEdit = meta.story({
   args: { path: "/sleep" },
   play: async ({ canvas }) => {
@@ -365,13 +369,20 @@ export const WarnsBeforeGoingBackFromAnUnsavedEdit = meta.story({
     const back = within(dock).getByRole("button", { name: "Back to the content list" });
 
     await userEvent.click(back);
-    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved edit?" });
+    const warning = await within(dock).findByRole("region", { name: "Discard unsaved edit?" });
+    await expect(within(dock).queryByRole("textbox")).toBeNull();
     await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
     await expect(within(dock).getByRole("textbox")).toHaveValue("Last nights!");
+    await expect(back).toHaveFocus();
+
+    await userEvent.click(back);
+    await userEvent.keyboard("{Escape}");
+    await expect(within(dock).queryByRole("region", { name: "Discard unsaved edit?" })).toBeNull();
+    await expect(back).toHaveFocus();
 
     await userEvent.click(back);
     await userEvent.click(
-      within(await screen.findByRole("alertdialog", { name: "Discard unsaved edit?" })).getByRole(
+      within(await within(dock).findByRole("region", { name: "Discard unsaved edit?" })).getByRole(
         "button",
         { name: "Discard edit" },
       ),
@@ -385,7 +396,7 @@ export const WarnsBeforeGoingBackFromAnUnsavedEdit = meta.story({
   },
 });
 
-// On a phone the dock lies over the page; the warning still opens over both, all of it usable.
+// On a phone the dock lies over the page; the warning shows in it, all of it usable.
 export const WarnsOverTheDockOnAPhone = meta.story({
   args: { path: "/sleep" },
   globals: { viewport: { value: "mobile1" } },
@@ -395,10 +406,7 @@ export const WarnsOverTheDockOnAPhone = meta.story({
     await userEvent.click(await within(content).findByRole("button", { name: /Last nights/ }));
     await userEvent.type(within(dock).getByRole("textbox", { name: "Wording in version 2" }), "!");
     await userEvent.click(within(dock).getByRole("button", { name: "Back to the content list" }));
-    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved edit?" });
-    // The open warning turns off pointer events around it, which hit testing would skip over;
-    // turned back on, the dock is found wherever it paints over the warning.
-    dock.style.pointerEvents = "auto";
+    const warning = await within(dock).findByRole("region", { name: "Discard unsaved edit?" });
     for (const button of within(warning).getAllByRole("button")) {
       const box = button.getBoundingClientRect();
       await expect(

@@ -5,6 +5,7 @@ import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import { useText } from "../text/text.tsx";
 import { useModal } from "../dialog/use-modal.ts";
+import { useUnsavedQuestion } from "../dialog/use-unsaved-question.tsx";
 
 export interface SheetProps {
   /** The sheet's heading and accessible name, already rendered (it may hold user text). */
@@ -13,6 +14,11 @@ export interface SheetProps {
   description?: string | undefined;
   /** Close or Esc was chosen; the owner stops rendering the sheet. */
   onClose: () => void;
+  /**
+   * The content holds changes not yet saved. Close and Esc then ask first, inside the sheet,
+   * whether to discard them. The content's own Cancel is an explicit discard and closes at once.
+   */
+  unsaved?: boolean | undefined;
   children: ReactNode;
 }
 
@@ -23,10 +29,11 @@ const CLOSE: DescriptorOf<typeof coreCatalogue> = { key: "core.actions.close" };
  * right edge on a wider screen. Esc or Close closes it. A native modal `<dialog>`, so the page
  * behind is inert, Tab stays inside, and focus returns to what opened it.
  */
-export function Sheet({ title, description, onClose, children }: SheetProps) {
+export function Sheet({ title, description, onClose, unsaved = false, children }: SheetProps) {
   const text = useText();
   const id = useId();
-  const modal = useModal(onClose);
+  const { asking, requestClose, question } = useUnsavedQuestion(unsaved, onClose);
+  const modal = useModal(requestClose);
 
   return (
     <dialog
@@ -51,16 +58,21 @@ export function Sheet({ title, description, onClose, children }: SheetProps) {
             </p>
           )}
         </div>
+        {/* Hidden, not unmounted, while asking, so Keep editing can give it focus back. */}
         <Button
           variant="link"
-          className="text-text-muted hover:text-text -mt-1 -mr-3 shrink-0"
+          className={`text-text-muted hover:text-text -mt-1 -mr-3 shrink-0 ${asking ? "hidden" : ""}`}
           aria-label={text(CLOSE)}
-          onClick={onClose}
+          onClick={requestClose}
         >
           <X aria-hidden className="size-5" />
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+        {/* Hidden, not unmounted, while asking: Keep editing returns to the changes as they were. */}
+        <div className={asking ? "hidden" : "contents"}>{children}</div>
+        {question}
+      </div>
     </dialog>
   );
 }

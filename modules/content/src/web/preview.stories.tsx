@@ -86,11 +86,11 @@ function api() {
       const { version: id } = versionBody.parse(await request.json());
       return ok({ version: WORDING[id]?.version, liveVersion: 1, items: [], unused: [] });
     }),
-    http.post(`${API}/listChanges`, () =>
+    http.post(`${API}/changeSummary`, () =>
       ok({
         version: SLEEP_DRAFT,
         liveVersion: 1,
-        items: [{ key: "modules.sleep.name", liveWording: "Slumber", wording: "Rest" }],
+        changed: 1,
       }),
     ),
     http.post(`${API}/publishDraft`, async ({ request }) => {

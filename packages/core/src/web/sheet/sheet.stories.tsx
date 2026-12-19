@@ -7,7 +7,15 @@ import { FormField } from "../form-field/form-field.tsx";
 import { Sheet } from "./sheet.tsx";
 
 /** A page with a button that opens the sheet, as a module's Record action does. */
-function Opener({ onClose, description }: { onClose: () => void; description?: string }) {
+function Opener({
+  onClose,
+  description,
+  unsaved,
+}: {
+  onClose: () => void;
+  description?: string;
+  unsaved?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -16,6 +24,7 @@ function Opener({ onClose, description }: { onClose: () => void; description?: s
         <Sheet
           title="New recording"
           description={description}
+          unsaved={unsaved}
           onClose={() => {
             onClose();
             setOpen(false);
@@ -80,6 +89,36 @@ export const Closing = meta.story({
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(trigger).toHaveFocus();
     await expect(args.onClose).toHaveBeenCalledTimes(2);
+  },
+});
+
+// With unsaved changes, Close and Esc ask inside the sheet: Keep editing returns to the changes as
+// they were, and a second Esc answers the question rather than closing. Discard closes.
+export const AskingBeforeClosing = meta.story({
+  args: { unsaved: true },
+  play: async ({ args, canvas }) => {
+    const { sheet, trigger } = await openSheet(canvas);
+    const weight = screen.getByRole("textbox", { name: "Weight" });
+    await userEvent.type(weight, "82");
+
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    await expect(screen.getByRole("heading", { name: "Discard unsaved changes?" })).toBeVisible();
+    await expect(screen.getByRole("button", { name: "Keep editing" })).toHaveFocus();
+    await expect(weight).not.toBeVisible();
+    // No second dialog: the question is inside this one.
+    await expect(screen.getAllByRole("dialog")).toEqual([sheet]);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(weight).toBeVisible());
+    await expect(weight).toHaveValue("82");
+    await expect(args.onClose).not.toHaveBeenCalled();
+
+    await userEvent.click(weight);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(trigger).toHaveFocus();
+    await expect(args.onClose).toHaveBeenCalledOnce();
   },
 });
 

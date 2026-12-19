@@ -5,15 +5,12 @@ import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 import { failureCode, invalidateContent, type Version } from "./versions-query.ts";
 import { type ContentText, useContentText } from "./content-text.ts";
 
-/**
- * What publishing `version` would change: the live version, and each entry whose wording differs
- * from it.
- */
-export const changesQuery = (client: WellkinClient, version: string) =>
+/** What publishing `version` would change: the live version it replaces, and how many entries. */
+export const changeSummaryQuery = (client: WellkinClient, version: string) =>
   queryOptions({
-    queryKey: ["system.content.listChanges", { version }],
+    queryKey: ["system.content.changeSummary", { version }],
     queryFn: ({ signal }) =>
-      valueOf(client.invoke("system.content.listChanges", { version }, { signal })),
+      valueOf(client.invoke("system.content.changeSummary", { version }, { signal })),
   });
 
 export interface PublishDialogProps {
@@ -124,7 +121,7 @@ function ChangesDialog({ version, onClose, onDone, capability, text: keys }: Cha
   const say = useContentText();
   const client = useClient();
   const queryClient = useQueryClient();
-  const changes = useQuery(changesQuery(client, version.id));
+  const changes = useQuery(changeSummaryQuery(client, version.id));
   const number = String(version.number);
   const confirm = useMutation({
     mutationFn: () => valueOf(client.invoke(capability, { id: version.id })),
@@ -162,9 +159,9 @@ function ChangesDialog({ version, onClose, onDone, capability, text: keys }: Cha
               number={number}
               description={changes.data.version.description}
               liveVersion={changes.data.liveVersion}
-              changed={changes.data.items.length}
+              changed={changes.data.changed}
             />
-            <p>{say(changes.data.items.length === 0 ? keys.noChanges : keys.check)}</p>
+            <p>{say(changes.data.changed === 0 ? keys.noChanges : keys.check)}</p>
           </>
         )}
         <p className="text-text-muted text-sm">{say(keys.description)}</p>

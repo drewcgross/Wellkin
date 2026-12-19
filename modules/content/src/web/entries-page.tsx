@@ -115,12 +115,17 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
     setFilter(changed);
     void navigate({ search: addressOfView({ filter: changed, entry: null }) }, { replace: true });
   };
+  // The open entry's edit isn't saved yet, so Close and Esc ask first. Back isn't guarded: the
+  // page editor holds the router's one blocker.
+  const [unsaved, setUnsaved] = useState(false);
   // Opened from the list, closing goes back to it, so Back after closing leaves the page rather
   // than landing on the same list again. Opened from a link, there is no list entry to go back to.
-  const close = () =>
+  const close = () => {
+    setUnsaved(false);
     void (openedFromList(location.state)
       ? navigate(-1)
       : navigate({ search: addressWith(null) }, { replace: true }));
+  };
   // Published wording never changes: only a draft's entries can be edited.
   const editable = version.state === VersionState.Draft;
 
@@ -218,8 +223,13 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
       {shown.length > 0 && <EntriesTable items={shown} addressWith={addressWith} />}
       {unused.length > 0 && <UnusedCustomizations items={unused} />}
       {open && editable && (
-        <Sheet title={say({ key: "system.content.editor.title" })} onClose={close}>
+        <Sheet
+          title={say({ key: "system.content.editor.title" })}
+          onClose={close}
+          unsaved={unsaved}
+        >
           <EntryEditor
+            onUnsavedChange={setUnsaved}
             draft={version}
             liveVersion={liveVersion}
             ownerName={ownerName}
