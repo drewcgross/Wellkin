@@ -1,3 +1,4 @@
+import { Identifier } from "@wellkin/core/web";
 import type { Entry } from "./entries-query.ts";
 import { EntryStatusLabel } from "./entry-status-label.tsx";
 import { PRESENTATION_NAMES } from "./presentation-name.ts";
@@ -22,7 +23,7 @@ export function EntryFacts({ ownerName, entry, liveVersion }: EntryFactsProps) {
     <>
       <div className="border-border flex flex-col gap-2 border-b pb-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
+          <Identifier>{entry.key}</Identifier>
           <EntryStatusLabel customized={entry.customized} />
         </div>
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 text-sm">

@@ -54,8 +54,9 @@ const ENTRIES = [
   }),
 ];
 
-function Page() {
-  return <ContentStudioStory path={`/system/content/${SLEEP}/${DRAFT.id}`} />;
+/** `search`: the page's address after its path, such as a link to it filtered. */
+function Page({ search = "" }: { search?: string }) {
+  return <ContentStudioStory path={`/system/content/${SLEEP}/${DRAFT.id}${search}`} />;
 }
 
 const meta = preview.meta({
@@ -76,7 +77,7 @@ const meta = preview.meta({
 const rowNames = (canvas: ReturnType<typeof within>) =>
   within(canvas.getByRole("table", { name: "Content entries" }))
     .getAllByRole("rowheader")
-    .map((cell) => within(cell).getByRole("button").textContent);
+    .map((cell) => within(cell).getByRole("link").textContent);
 
 // Wording first and key second, customized entries marked.
 export const Lists = meta.story({
@@ -157,10 +158,11 @@ export const SearchesAndFilters = meta.story({
   },
 });
 
-// Choosing an entry opens the shared editor over the list.
+// Choosing an entry opens the shared editor over the list, which is as the user left it after.
 export const OpensTheEditor = meta.story({
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Overnight" }));
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "Customized only" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
     const sheet = within(document.body).getByRole("dialog", { name: "Edit content" });
     await expect(within(sheet).getByRole("textbox", { name: "Wording in version 7" })).toHaveValue(
       "Overnight",
@@ -169,6 +171,31 @@ export const OpensTheEditor = meta.story({
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByRole("checkbox", { name: "Customized only" })).toBeChecked();
+    await expect(rowNames(canvas)).toEqual(["Overnight", "Your night is recorded"]);
+  },
+});
+
+// The search, filters and open entry are in the address, so a link or a reload opens the page as
+// it was left.
+export const FromItsAddress = meta.story({
+  args: {
+    search: "?search=night&type=notification&entry=modules.sleep.log.saved",
+  },
+  play: async ({ canvas }) => {
+    const sheet = await within(document.body).findByRole("dialog", { name: "Edit content" });
+    await expect(within(sheet).getByRole("textbox", { name: "Wording in version 7" })).toHaveValue(
+      "Your night is recorded",
+    );
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByRole("searchbox", { name: "Search by wording or key" })).toHaveValue(
+      "night",
+    );
+    await expect(canvas.getByRole("combobox", { name: "Presentation type" })).toHaveDisplayValue(
+      "Notification",
+    );
+    await expect(rowNames(canvas)).toEqual(["Your night is recorded"]);
   },
 });
 
@@ -237,7 +264,7 @@ export const ViewOnlyPastVersion = meta.story({
         "Version 7 is view-only, as it has been published. To change its wording, create a draft.",
       ),
     ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Overnight" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
     const sheet = within(document.body).getByRole("dialog", { name: "Content entry" });
     await expect(sheet).toHaveTextContent("Wording in version 7Overnight");
     await expect(sheet).toHaveTextContent("Default wordingLast night");

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { PageLoad, useText } from "@wellkin/core/web";
+import { Identifier, PageLoad, useText } from "@wellkin/core/web";
 import { ChevronRight, FilePen } from "lucide-react";
 import { Link } from "react-router";
 import { ownersQuery } from "./owners-query.ts";
@@ -70,7 +70,7 @@ function OwnerCard({ owner }: { owner: Owner }) {
           </h2>
           <p className="text-text-muted">
             {say({ key: "system.content.owners.entries", values: { count: owner.entries } })}
-            <span className="ms-3 text-sm">{owner.owner}</span>
+            <Identifier className="ms-3">{owner.owner}</Identifier>
           </p>
         </div>
         <ChevronRight aria-hidden className="text-primary ms-auto size-6 shrink-0" />

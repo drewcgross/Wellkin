@@ -99,7 +99,11 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
   await page
     .getByRole("searchbox", { name: "Search by wording or key" })
     .fill("modules.biometrics.tabs.history");
-  await expect(page.getByRole("button", { name: "Past readings", exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Content entries" })
+      .getByRole("link", { name: "Past readings", exact: true }),
+  ).toBeVisible();
 });
 
 test("an administrator picks text from the page without acting, and switches to another owner", async ({

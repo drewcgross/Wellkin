@@ -1,22 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { Presentation, type PresentationType } from "@wellkin/core";
 import {
+  Breadcrumb,
   Button,
   FormField,
+  Identifier,
+  ItemRow,
+  ItemTable,
+  NarrowPlace,
   PageLoad,
   type PageQuery,
   Select,
   Sheet,
   useText,
 } from "@wellkin/core/web";
-import { ChevronRight, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useId, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { type Entry, entriesQuery, type UnusedCustomization } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
 import { InvalidLabel } from "./entry-status-label.tsx";
 import { EntryView } from "./entry-view.tsx";
+import {
+  addressOfView,
+  type EntriesFilter,
+  filtered,
+  PRESENTATIONS,
+  presentationFrom,
+  viewOfAddress,
+} from "./entries-view.ts";
 import { ownersQuery } from "./owners-query.ts";
 import { PRESENTATION_NAMES } from "./presentation-name.ts";
 import { usePreview } from "./preview.tsx";
@@ -28,9 +40,10 @@ import { type ContentText, useContentText } from "./content-text.ts";
 /**
  * A version's content entries at `/system/content/<owner>/<version id>`: every entry of the owner,
  * wording first and key second, searchable by either and filtered by key group, presentation type
- * and customized only. Choosing an entry opens the shared entry editor in a draft; a live or past
- * version is view-only, so its entries open to be read. Preview version shows the owner's pages
- * with the version's wording.
+ * and customized only. Choosing an entry opens the shared entry editor over the list in a draft; a
+ * live or past version is view-only, so its entries open to be read. The search, the filters and
+ * the open entry are in the address, so back, reload and a shared link find the page as it was.
+ * Preview version shows the owner's pages with the version's wording.
  */
 export function EntriesPage() {
   const params = useParams();
@@ -72,35 +85,6 @@ export function EntriesPage() {
   );
 }
 
-interface Filter {
-  search: string;
-  /** A key group, or "" for all. */
-  group: string;
-  presentation: PresentationType | "";
-  customizedOnly: boolean;
-}
-
-const NO_FILTER: Filter = { search: "", group: "", presentation: "", customizedOnly: false };
-
-const PRESENTATIONS: readonly PresentationType[] = Object.values(Presentation);
-
-/** The entries the search and filters let through, all of them applying together. */
-function filtered(
-  items: readonly Entry[],
-  { search, group, presentation, customizedOnly }: Filter,
-) {
-  const needle = search.trim().toLowerCase();
-  return items.filter(
-    (entry) =>
-      (group === "" || entry.group === group) &&
-      (presentation === "" || entry.presentation === presentation) &&
-      (!customizedOnly || entry.customized) &&
-      (needle === "" ||
-        entry.wording.toLowerCase().includes(needle) ||
-        entry.key.toLowerCase().includes(needle)),
-  );
-}
-
 interface EntriesProps {
   owner: string;
   ownerNameKey: string;
@@ -115,46 +99,41 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
   const say = useContentText();
   const id = useId();
   const preview = usePreview();
+  const location = useLocation();
+  const navigate = useNavigate();
   const ownerName = text({ key: ownerNameKey });
   const number = String(version.number);
-  const [filter, setFilter] = useState(NO_FILTER);
-  const [editing, setEditing] = useState<string | null>(null);
   const groups = [...new Set(items.map((entry) => entry.group))].toSorted();
+  const view = viewOfAddress(location.search, groups);
+  // Held here as well as in the address, so typing in the search isn't slowed by navigation.
+  const [filter, setFilter] = useState(view.filter);
   const shown = filtered(items, filter);
-  const edited = items.find((entry) => entry.key === editing);
-  const change = (next: Partial<Filter>) => setFilter({ ...filter, ...next });
+  const open = items.find((entry) => entry.key === view.entry);
+  const addressWith = (entry: string | null) => addressOfView({ filter, entry });
+  const change = (next: Partial<EntriesFilter>) => {
+    const changed = { ...filter, ...next };
+    setFilter(changed);
+    void navigate({ search: addressOfView({ filter: changed, entry: null }) }, { replace: true });
+  };
+  // Opened from the list, closing goes back to it, so Back after closing leaves the page rather
+  // than landing on the same list again. Opened from a link, there is no list entry to go back to.
+  const close = () =>
+    void (openedFromList(location.state)
+      ? navigate(-1)
+      : navigate({ search: addressWith(null) }, { replace: true }));
   // Published wording never changes: only a draft's entries can be edited.
   const editable = version.state === VersionState.Draft;
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <nav aria-label={say({ key: "system.content.breadcrumb" })}>
-        <ol className="text-primary flex flex-wrap gap-2 font-semibold">
-          <li>
-            <Link
-              to="/system/content"
-              className="inline-flex min-h-11 items-center hover:underline"
-            >
-              {say({ key: "system.content.studio" })}
-            </Link>
-          </li>
-          <li className="flex items-center gap-2">
-            <span aria-hidden className="text-text-muted">
-              /
-            </span>
-            <Link
-              to={`/system/content/${owner}`}
-              className="inline-flex min-h-11 items-center hover:underline"
-            >
-              {ownerName}
-            </Link>
-          </li>
-          <li aria-current="page" className="text-text-muted flex min-h-11 items-center gap-2">
-            <span aria-hidden>/</span>
-            {say({ key: "system.content.entries.title", values: { number } })}
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb
+        label={{ key: "system.content.breadcrumb" } satisfies ContentText}
+        trail={[
+          { to: "/system/content", name: say({ key: "system.content.studio" }) },
+          { to: `/system/content/${owner}`, name: ownerName },
+        ]}
+        current={say({ key: "system.content.entries.title", values: { number } })}
+      />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-4">
@@ -183,7 +162,7 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
           value={filter.search}
           onChange={(event) => change({ search: event.target.value })}
         />
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <label htmlFor={`${id}-group`} className="sr-only">
             {say({ key: "system.content.entries.keyGroup" })}
           </label>
@@ -233,26 +212,26 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
           ? say({ key: "system.content.entries.noMatch" })
           : say({ key: "system.content.entries.shown", values: { count: shown.length } })}
       </p>
-      {shown.length > 0 && <EntriesTable items={shown} onEdit={setEditing} />}
+      {shown.length > 0 && <EntriesTable items={shown} addressWith={addressWith} />}
       {unused.length > 0 && <UnusedCustomizations items={unused} />}
-      {edited && editable && (
-        <Sheet title={say({ key: "system.content.editor.title" })} onClose={() => setEditing(null)}>
+      {open && editable && (
+        <Sheet title={say({ key: "system.content.editor.title" })} onClose={close}>
           <EntryEditor
             draft={version}
             liveVersion={liveVersion}
             ownerName={ownerName}
-            entry={edited}
-            onDone={() => setEditing(null)}
+            entry={open}
+            onDone={close}
           />
         </Sheet>
       )}
-      {edited && !editable && (
-        <Sheet title={say({ key: "system.content.entries.view" })} onClose={() => setEditing(null)}>
+      {open && !editable && (
+        <Sheet title={say({ key: "system.content.entries.view" })} onClose={close}>
           <EntryView
             version={version}
             liveVersion={liveVersion}
             ownerName={ownerName}
-            entry={edited}
+            entry={open}
           />
         </Sheet>
       )}
@@ -260,78 +239,72 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
   );
 }
 
-function EntriesTable({
-  items,
-  onEdit,
-}: {
+/** History state for an entry opened from the list, which closing it goes back to. */
+const OPENED_FROM_LIST = { openedFromList: true } as const;
+
+const openedFromList = (state: unknown) =>
+  typeof state === "object" && state !== null && "openedFromList" in state;
+
+interface EntriesTableProps {
   items: readonly Entry[];
-  onEdit: (key: string) => void;
-}) {
+  /** The page's address, as the list is now, with `entry` open. */
+  addressWith: (entry: string) => string;
+}
+
+/** Each content entry's wording, which opens it, its key under that, then its type and status. */
+function EntriesTable({ items, addressWith }: EntriesTableProps) {
   const say = useContentText();
-  const th = "text-text-muted px-3 py-3 text-start font-semibold";
   return (
-    <div className="border-border bg-surface rounded-xl border px-3">
-      <table className="w-full border-collapse">
-        <caption className="sr-only">{say({ key: "system.content.entries.list" })}</caption>
-        <thead>
-          <tr className="border-border border-b">
-            <th scope="col" className={th}>
-              {say({ key: "system.content.entries.content" })}
-            </th>
-            {/* As wide as the widest type label, so every row's label is the same width. */}
-            <th scope="col" className={`${th} w-px whitespace-nowrap`}>
-              {say({ key: "system.content.entries.status" })}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((entry) => (
-            <tr
-              key={entry.key}
-              className="border-border even:bg-selected/25 hover:bg-selected/50 relative border-b last:border-b-0"
+    <ItemTable
+      caption={{ key: "system.content.entries.list" } satisfies ContentText}
+      nameHeading={{ key: "system.content.entries.content" } satisfies ContentText}
+      columns={[
+        {
+          heading: { key: "system.content.entries.status" } satisfies ContentText,
+          fit: true,
+          narrow: NarrowPlace.Under,
+        },
+      ]}
+    >
+      {items.map((entry) => (
+        <ItemRow
+          key={entry.key}
+          to={{ search: addressWith(entry.key) }}
+          state={OPENED_FROM_LIST}
+          marked={entry.customized}
+          name={entry.wording}
+          details={
+            <>
+              <Identifier>{entry.key}</Identifier>
+              {entry.runtimeDescription && (
+                <p className="text-text-muted text-sm">
+                  {say({
+                    key: "system.content.runtime",
+                    values: { description: entry.runtimeDescription },
+                  })}
+                </p>
+              )}
+            </>
+          }
+          cells={[
+            <div
+              key="status"
+              className="flex flex-col items-start gap-1.5 @max-lg:flex-row @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-3"
             >
-              <th scope="row" className="px-3 py-4 text-start font-normal">
-                <div className="flex flex-col items-start gap-1.5">
-                  {/* The whole row opens the editor; the wording names it. */}
-                  <button
-                    type="button"
-                    className="text-text-strong text-start font-bold after:absolute after:inset-0 hover:underline"
-                    onClick={() => onEdit(entry.key)}
-                  >
-                    {entry.wording}
-                  </button>
-                  <p className="text-text-muted font-mono text-sm break-all">{entry.key}</p>
-                  {entry.runtimeDescription && (
-                    <p className="text-text-muted text-sm">
-                      {say({
-                        key: "system.content.runtime",
-                        values: { description: entry.runtimeDescription },
-                      })}
-                    </p>
-                  )}
-                </div>
-              </th>
-              <td className="px-3 py-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-1 flex-col items-start gap-1.5">
-                    <span className="bg-bg text-text-muted inline-flex min-h-8 w-full items-center justify-center rounded-md px-3 text-sm font-semibold whitespace-nowrap">
-                      {say(PRESENTATION_NAMES[entry.presentation])}
-                    </span>
-                    {entry.customized && (
-                      <span className="text-primary text-sm font-semibold">
-                        {say({ key: "system.content.entries.customized" })}
-                      </span>
-                    )}
-                    {entry.invalid && <InvalidLabel />}
-                  </div>
-                  <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              <span className="bg-bg text-text-muted inline-flex min-h-8 items-center justify-center rounded-md px-3 text-sm font-semibold whitespace-nowrap @lg:w-full">
+                {say(PRESENTATION_NAMES[entry.presentation])}
+              </span>
+              {entry.customized && (
+                <span className="text-primary text-sm font-semibold">
+                  {say({ key: "system.content.entries.customized" })}
+                </span>
+              )}
+              {entry.invalid && <InvalidLabel />}
+            </div>,
+          ]}
+        />
+      ))}
+    </ItemTable>
   );
 }
 
@@ -354,15 +327,10 @@ function UnusedCustomizations({ items }: { items: readonly UnusedCustomization[]
         {items.map(({ key, wording }) => (
           <li key={key} className="border-border border-b px-3 py-3 last:border-b-0">
             <p className="text-text-strong font-bold whitespace-pre-wrap">{wording}</p>
-            <p className="text-text-muted font-mono text-sm break-all">{key}</p>
+            <Identifier className="block">{key}</Identifier>
           </li>
         ))}
       </ul>
     </section>
   );
-}
-
-/** The presentation type a filter option names; "" (all types) for anything else. */
-function presentationFrom(value: string): PresentationType | "" {
-  return PRESENTATIONS.find((type) => type === value) ?? "";
 }
