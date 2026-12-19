@@ -47,20 +47,6 @@ export const latestValueQuery = (client: WellkinClient, metric: Pick<Metric, "id
     },
   });
 
-/** The goal's metric values since it started: its sparkline. */
-export const goalValuesQuery = (client: WellkinClient, goal: Pick<Goal, "id" | "createdAt">) =>
-  queryOptions({
-    queryKey: ["modules.goals.goalValues", { id: goal.id, from: goal.createdAt }],
-    queryFn: ({ signal }) =>
-      valueOf(
-        client.invoke(
-          "modules.goals.goalValues",
-          { id: goal.id, from: goal.createdAt },
-          { signal },
-        ),
-      ),
-  });
-
 /** How the goal evolved, newest first: its timeline. */
 export const goalHistoryQuery = (client: WellkinClient, id: string) =>
   queryOptions({

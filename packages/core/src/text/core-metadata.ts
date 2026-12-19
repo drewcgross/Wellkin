@@ -24,8 +24,6 @@ const lastRange = {
 } as const;
 
 const count = { description: "How many readings the chart shows", sample: 12 } as const;
-const start = { description: "The date the chart starts, already formatted", sample: "3 Mar" };
-const end = { description: "The date the chart ends, already formatted", sample: "2 Apr" };
 const range = { description: "The chart's range, such as month", sample: "month" };
 const value = {
   description: "A reading's value with its unit, already formatted",
@@ -111,9 +109,16 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.chart.lastRange.1M": lastRange,
     "core.chart.lastRange.3M": lastRange,
     "core.chart.lastRange.1Y": lastRange,
-    "core.chart.summary.window": { parameters: { count, range, start, end } },
-    "core.chart.summary.all": { parameters: { count, start, end } },
-    "core.chart.valueOn": { parameters: { value, date } },
+    "core.chart.caption": {
+      parameters: {
+        span: {
+          description: "The dates of the first and latest readings, already formatted",
+          sample: "3 Mar – 2 Apr",
+        },
+        count,
+      },
+    },
+    "core.chart.factTakenOn": { ...screenReaderText, parameters: { date } },
     "core.chart.noneInRange": { parameters: { range, value, date } },
   },
 };

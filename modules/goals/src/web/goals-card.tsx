@@ -8,6 +8,7 @@ import type { GoalsMessages } from "../../messages.ts";
 import { type Goal, goalDisplay, type Prefs } from "./display.ts";
 import { deadlineText, targetText } from "./goal-row.tsx";
 import { goalsQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
+import { goalPath } from "./paths.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 
@@ -39,7 +40,7 @@ export function GoalsCard(_props: { userId: string }) {
         return (
           <li key={goal.id}>
             <Link
-              to={`/goals/${goal.id}`}
+              to={goalPath(goal.id)}
               className="text-text hover:bg-selected/50 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md px-3 py-3 no-underline"
             >
               <span className="flex min-w-48 flex-1 flex-col">

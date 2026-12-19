@@ -3,7 +3,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { Button, TextProvider, Toaster, toast } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
@@ -18,21 +18,20 @@ const goal = goalOf("modules.biometrics.weight", "at_most", 80, "2026-01-05T08:0
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMessages } });
 
-// The dialog as a page hosts it: opened from its own trigger, with a toaster for the outcome.
+// The dialog as a page hosts it: opened by the page, with a toaster for the outcome.
 function Host() {
-  const [closed, setClosed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <CloseGoalDialog
-            goal={goal}
-            trigger={<Button variant="secondary">Close goal</Button>}
-            onClosed={() => setClosed(true)}
-          />
-          {closed && <p>Host saw the goal close</p>}
+          <Button ref={opener} variant="secondary" onClick={() => setOpen(true)}>
+            Close goal
+          </Button>
+          <CloseGoalDialog goal={goal} open={open} onOpenChange={setOpen} returnFocusTo={opener} />
           <Toaster />
         </TextProvider>
       </ClientProvider>
@@ -99,7 +98,7 @@ export const CloseWithNote = meta.story({
     await expect(api.requests).toEqual([
       { id: goal.id, note: "Switched to strength goals", expectedVersion: 3 },
     ]);
-    await expect(canvas.getByText("Host saw the goal close")).toBeVisible();
+    await waitFor(() => expect(body().queryByRole("alertdialog")).toBeNull());
   },
 });
 
@@ -170,7 +169,6 @@ export const Conflict = meta.story({
       "This changed since you opened it. Reload to see the latest version.",
     );
     await expect(within(toastRegion()).getByRole("button", { name: "Reload" })).toBeInTheDocument();
-    await expect(canvas.queryByText("Host saw the goal close")).toBeNull();
   },
 });
 

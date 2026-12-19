@@ -1,7 +1,7 @@
 import { expect } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import type { ChartPoint, ChartScale } from "./series.ts";
-import { Sparkline } from "./sparkline.tsx";
+import { Sparkline, SparklinePeriod } from "./sparkline.tsx";
 
 const kg: ChartScale = { unit: "kg", step: 0.1, minSpan: { value: 2, unit: "kg" } };
 const to = new Date("2026-03-01T09:30:00Z");
@@ -80,5 +80,23 @@ export const TimeProportional = meta.story({
     const width = Number(canvasElement.querySelector("svg")?.getAttribute("width"));
     await expect(xs[1]).toBeCloseTo(width / 2, 0);
     await expect(xs[0]).toBeLessThan(xs[1] ?? 0);
+  },
+});
+
+// The period every sparkline covers, said once above them, muted.
+export const Period = meta.story({
+  render: () => (
+    <div className="flex flex-col gap-2">
+      <SparklinePeriod />
+      <Sparkline
+        points={[weight(84.2, "2025-12-03T07:30:00.000Z")]}
+        scale={kg}
+        from={from}
+        to={to}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Trends show the last 3 months")).toHaveClass("text-text-muted");
   },
 });

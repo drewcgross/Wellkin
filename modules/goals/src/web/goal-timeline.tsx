@@ -60,9 +60,9 @@ export function GoalTimeline({ events, display, prefs }: GoalTimelineProps) {
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-3">
-      <h2 id={titleId} className="text-xl font-semibold">
+      <h3 id={titleId} className="text-xl font-semibold">
         {say({ key: "modules.goals.history.title" })}
-      </h2>
+      </h3>
       <ol className="border-border ml-2 flex flex-col gap-4 border-l-2 pl-6 text-sm">
         {events.map((event) => {
           const { title, detail } = describe(event);

@@ -112,7 +112,7 @@ export const ChooseMeasurement = meta.story({
     msw.use(...api(metric));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("heading", { level: 1, name: "New goal" });
+    await canvas.findByRole("heading", { level: 2, name: "New goal" });
     const weight = canvas.getByRole("radio", { name: "Weight" });
     await expect(weight).toBeEnabled();
     await expect(weight).toHaveAccessibleDescription("Latest 83.5 kg, Mar 1, 2026");
@@ -283,5 +283,28 @@ export const ScaleTarget = meta.story({
     await expect(sent.createGoal).toMatchObject([
       { metricId: "modules.biometrics.pain", target: { value: 3, unit: "scale:0-10" } },
     ]);
+  },
+});
+
+// A focused task: leaving with a choice made asks first, while Cancel discards and leaves at once
+// for where the task started, Goals when opened from its address.
+export const LeavingAsksCancelDoesNot = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("radio", { name: "Weight" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Goals" }));
+    const warning = await within(document.body).findByRole("alertdialog", {
+      name: "Discard unsaved changes?",
+    });
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await expect(canvas.getByRole("radio", { name: "Weight" })).toBeChecked();
+
+    const cancel = canvas.getByRole("link", { name: "Cancel" });
+    await expect(cancel).toHaveAttribute("href", "/goals");
+    await userEvent.click(cancel);
+    await expect(await canvas.findByRole("heading", { name: "Goals list" })).toBeVisible();
+    await expect(within(document.body).queryByRole("alertdialog")).toBeNull();
   },
 });

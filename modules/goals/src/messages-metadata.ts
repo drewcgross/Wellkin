@@ -24,7 +24,6 @@ const inferred = runtime(
 
 const date = (description: string) => ({ description, sample: "14 Mar 2026" });
 const value = (description: string) => ({ description, sample: "82.4 kg" });
-const count = (what: string) => ({ description: `How many ${what}`, sample: "3" });
 const bound = (end: "lowest" | "highest", sample: string) => ({
   description: `The ${end} target allowed, already formatted`,
   sample,
@@ -44,9 +43,6 @@ const deadlineChange = (which: "previous" | "new", sample: string) => ({
 /** Metadata for Goals' content entries, beside `goalsMessages`. */
 export const goalsMetadata: ContentMetadata<keyof GoalsMessages> = {
   entries: {
-    "modules.goals.lists": screenReaderText,
-    "modules.goals.tab.active": { parameters: { count: count("goals are active") } },
-    "modules.goals.tab.past": { parameters: { count: count("goals are closed") } },
     "modules.goals.past.caption": screenReaderText,
     "modules.goals.past.periodRange": {
       parameters: { from: date("The date the goal was set, already formatted"), to: closedOn },
@@ -63,6 +59,7 @@ export const goalsMetadata: ContentMetadata<keyof GoalsMessages> = {
       },
     },
     "modules.goals.metOn": { parameters: { date: firstMet } },
+    "modules.goals.metBefore": { parameters: { date: firstMet } },
     "modules.goals.edit.saved": notification,
     "modules.goals.close.action": closeDialog("action"),
     "modules.goals.close.title": closeDialog("title"),
@@ -94,6 +91,7 @@ export const goalsMetadata: ContentMetadata<keyof GoalsMessages> = {
     "modules.goals.detail.eyebrow.active": { ...eyebrow, parameters: { measurement } },
     "modules.goals.detail.eyebrow.closed": { ...eyebrow, parameters: { measurement } },
     "modules.goals.detail.progress": screenReaderText,
+    "modules.goals.detail.actions": { ...screenReaderText, parameters: { measurement } },
     "modules.goals.detail.closingNote": {
       parameters: {
         note: { description: "The note the user wrote when closing the goal", sample: "Made it!" },

@@ -23,7 +23,8 @@ export interface GoalTilesProps {
 }
 
 /**
- * A goal's facts as four tiles: Current, To go (or Target met with the date first met), Deadline
+ * A goal's facts as four tiles: Current, To go (with when it was first met, if met before but not
+ * now) or Target met with the date first met, Deadline
  * (with "Passed") and Started (Period, once closed). Descriptive only: no percentages, no
  * projections, and a met target or passed deadline never closes or fails the goal.
  */
@@ -69,7 +70,12 @@ export function GoalTiles({ goal, progress, display, prefs }: GoalTilesProps) {
               ? say({ key: "modules.goals.tile.unknown" })
               : display.format(progress.remaining)
           }
-          sub={null}
+          sub={
+            // Met earlier but not now: said, so it isn't read as never met or as met now.
+            progress.firstMetAt === null
+              ? null
+              : say({ key: "modules.goals.metBefore", values: { date: date(progress.firstMetAt) } })
+          }
         />
       )}
       <Tile

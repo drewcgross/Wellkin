@@ -1,92 +1,118 @@
 import type { ChartRange } from "../../chart/range.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
-import { type DateDisplay, formatDateAsOf } from "../../time/date-time-format.ts";
+import {
+  type DateDisplay,
+  formatDateAsOf,
+  formatDateRangeAsOf,
+} from "../../time/date-time-format.ts";
 import { formatQuantity } from "../../units/format.ts";
 import { useClock } from "../clock/clock.tsx";
 import { useText } from "../text/text.tsx";
-import type { ChartGoal } from "./time-series-chart.tsx";
-import {
-  type ChartPoint,
-  type ChartScale,
-  type PlotPoint,
-  plotPoints,
-  seriesFacts,
-} from "./series.ts";
+import { type ChartPoint, type ChartScale, plotPoints, seriesFacts } from "./series.ts";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
 
-export interface ChartSummaryProps {
-  /** The same points the chart shows; at least one. */
+/** Keeps a value and its spoken date apart for assistive technology; a bare `{" "}` is a literal. */
+const WORD_SPACE = " ";
+
+export interface ChartCaptionProps {
+  /** The same points the chart shows. */
   points: readonly ChartPoint[];
   scale: ChartScale;
-  range: ChartRange;
-  /** The range's start, or `null` for All (which starts at the first point). */
-  from: Date | null;
-  to: Date;
   /** The user's calendar and date format. */
   prefs: DateDisplay;
-  /** The goal line the chart shows, if any: the summary states it too. */
-  goal?: ChartGoal;
 }
 
 /**
- * The chart's visible text alternative (spec #21 "Charting"): the reading count, the range and
- * its dates, and the first, lowest, highest and latest values with their dates. Descriptive
- * only: no change or delta figure. States the goal when the chart shows one. Values in the user's unit, dates in their timezone.
+ * A time-series chart's caption, under its title: the span of the readings it shows and how many
+ * there are, "Mar 3 – Apr 2 · 12 readings". Nothing while there are none.
  */
-export function ChartSummary({ points, scale, range, from, to, prefs, goal }: ChartSummaryProps) {
+export function ChartCaption({ points, scale, prefs }: ChartCaptionProps) {
   const text = useText();
-  const say = (descriptor: CoreText) => text(descriptor);
   const now = useClock().now();
   const facts = seriesFacts(plotPoints(points, scale.unit, prefs.timeZone));
   if (!facts) return null;
-  const date = (instant: Date) => formatDateAsOf(instant, prefs, now);
-  const span = { start: date(from ?? new Date(facts.first.time)), end: date(to) };
-  const valueOn = (point: PlotPoint) =>
-    say({
-      key: "core.chart.valueOn",
-      values: {
-        value: formatQuantity({ value: point.value, unit: scale.unit }, scale.step),
-        date: date(new Date(point.time)),
-      },
-    });
-  const rows = [
-    { key: "core.chart.first", point: facts.first },
-    { key: "core.chart.lowest", point: facts.lowest },
-    { key: "core.chart.highest", point: facts.highest },
-    { key: "core.chart.latest", point: facts.latest },
-  ] as const;
-
+  const span = formatDateRangeAsOf(
+    new Date(facts.first.takenAt),
+    new Date(facts.latest.takenAt),
+    prefs,
+    now,
+  );
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <p>
-        {range === "All"
-          ? say({ key: "core.chart.summary.all", values: { count: facts.count, ...span } })
-          : say({
-              key: "core.chart.summary.window",
-              values: {
-                count: facts.count,
-                range: say({ key: `core.chart.lastRange.${range}` }),
-                ...span,
-              },
-            })}
-      </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        {rows.map(({ key, point }) => (
-          <div key={key} className="contents">
-            <dt className="text-text-muted">{say({ key })}</dt>
-            <dd className="tabular-nums">{valueOn(point)}</dd>
+    <p className="text-text-muted text-sm tabular-nums">
+      {text({
+        key: "core.chart.caption",
+        values: { span, count: facts.count },
+      } satisfies CoreText)}
+    </p>
+  );
+}
+
+export interface ChartFactsProps {
+  /** The same points the chart shows. */
+  points: readonly ChartPoint[];
+  scale: ChartScale;
+  /** The user's calendar and date format. */
+  prefs: DateDisplay;
+  /**
+   * How a formatted value is shown and read aloud when they differ, such as a scale's "7 / 10",
+   * read "7 out of 10"; both as formatted by default.
+   */
+  words?: (formatted: string) => { shown: string; spoken: string };
+}
+
+/**
+ * The facts under a time-series chart: its first, lowest and highest values, in a row below a
+ * rule. The chart is hidden from assistive technology, so with the caption these are its text;
+ * each date is read out but not shown, as the chart shows where each value falls. The latest value
+ * is the page's own headline, so it isn't repeated. Descriptive only: no change or delta figure.
+ */
+export function ChartFacts({
+  points,
+  scale,
+  prefs,
+  words = (formatted) => ({ shown: formatted, spoken: formatted }),
+}: ChartFactsProps) {
+  const text = useText();
+  const now = useClock().now();
+  const facts = seriesFacts(plotPoints(points, scale.unit, prefs.timeZone));
+  if (!facts) return null;
+  const rows = [
+    ["core.chart.first", facts.first],
+    ["core.chart.lowest", facts.lowest],
+    ["core.chart.highest", facts.highest],
+  ] as const;
+  return (
+    <dl className="border-border @container grid grid-cols-3 gap-4 border-t pt-4">
+      {rows.map(([key, point]) => {
+        const { shown, spoken } = words(
+          formatQuantity({ value: point.value, unit: scale.unit }, scale.step),
+        );
+        return (
+          <div key={key} className="flex flex-col @md:flex-row @md:items-baseline @md:gap-2">
+            <dt className="text-text-muted text-sm">{text({ key } satisfies CoreText)}</dt>
+            <dd className="font-semibold tabular-nums">
+              {shown === spoken ? (
+                shown
+              ) : (
+                <>
+                  <span aria-hidden>{shown}</span>
+                  <span className="sr-only">{spoken}</span>
+                </>
+              )}
+              <span className="sr-only">
+                {WORD_SPACE}
+                {text({
+                  key: "core.chart.factTakenOn",
+                  values: { date: formatDateAsOf(new Date(point.takenAt), prefs, now) },
+                } satisfies CoreText)}
+              </span>
+            </dd>
           </div>
-        ))}
-        {goal && (
-          <div className="contents">
-            <dt className="text-text-muted">{say({ key: "core.chart.goal" })}</dt>
-            <dd className="tabular-nums">{goal.label}</dd>
-          </div>
-        )}
-      </dl>
-    </div>
+        );
+      })}
+    </dl>
   );
 }
 

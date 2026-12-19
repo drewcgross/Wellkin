@@ -17,7 +17,7 @@ import {
   formatTime,
 } from "../../time/date-time-format.ts";
 import { type Quantity, convertDifference, convertQuantity } from "../../units/convert.ts";
-import { formatQuantity, quantityParts } from "../../units/format.ts";
+import { formatQuantity, quantityParts, unitSymbol } from "../../units/format.ts";
 import { useClock } from "../clock/clock.tsx";
 import { type ChartPoint, type ChartScale, type PlotPoint, plotPoints } from "./series.ts";
 
@@ -78,119 +78,133 @@ export function TimeSeriesChart({
     { length: X_TICKS + 1 },
     (_, index) => x[0] + ((x[1] - x[0]) * index) / X_TICKS,
   );
-  // The headline names the unit; the ticks are bare numbers.
+  // The ticks are bare numbers; the unit heads their column, once.
   const tick = (value: number) => quantityParts({ value, unit: scale.unit }, scale.step).number;
+  const unit = unitSymbol(scale.unit);
   const dotted = data.length <= MAX_DOTTED_POINTS;
 
   return (
-    <div aria-hidden="true" className="text-text-muted h-48 w-full text-xs">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} accessibilityLayer={false} margin={{ top: 8, right: 16 }}>
-          <CartesianGrid stroke="var(--wk-chart-grid)" vertical={false} />
-          <XAxis
-            dataKey="time"
-            type="number"
-            scale="time"
-            domain={x}
-            ticks={xTicks}
-            tickFormatter={(time: number) => formatShortDate(new Date(time), prefs)}
-            tickLine={false}
-            stroke="var(--wk-border-strong)"
-            tick={{ fill: "var(--wk-text-muted)" }}
-          />
-          <YAxis
-            dataKey="value"
-            type="number"
-            domain={y.domain}
-            ticks={y.ticks}
-            allowDataOverflow
-            tickFormatter={tick}
-            width={72}
-            axisLine={false}
-            tickLine={false}
-            stroke="var(--wk-border-strong)"
-            tick={{ fill: "var(--wk-text-muted)" }}
-          />
-          <Tooltip
-            isAnimationActive={false}
-            cursor={{ stroke: "var(--wk-border-strong)" }}
-            content={<PointTooltip points={data} scale={scale} prefs={prefs} />}
-          />
-          {goalValue !== undefined && goal && (
-            <ReferenceLine
-              className="wk-chart-goal"
-              y={goalValue}
-              stroke="var(--wk-chart-goal)"
-              strokeWidth={2}
-              strokeDasharray="6 4"
-              label={{
-                value: goal.label,
-                position: "insideTopRight",
-                fill: "var(--wk-chart-goal)",
-                fontSize: 12,
-              }}
-            />
-          )}
-          {scale.bounds?.highLabel && (
-            <ReferenceLine
-              className="wk-chart-scale-end"
-              y={scale.bounds.max}
-              stroke="none"
-              label={{
-                value: scale.bounds.highLabel,
-                position: "insideBottomLeft",
-                fill: "var(--wk-text-muted)",
-                fontSize: 12,
-              }}
-            />
-          )}
-          {scale.bounds?.lowLabel && (
-            <ReferenceLine
-              className="wk-chart-scale-end"
-              y={scale.bounds.min}
-              stroke="none"
-              label={{
-                value: scale.bounds.lowLabel,
-                position: "insideTopLeft",
-                fill: "var(--wk-text-muted)",
-                fontSize: 12,
-              }}
-            />
-          )}
-          {marker && (
-            <ReferenceLine
-              className="wk-chart-marker"
-              x={marker.at.getTime()}
+    <div aria-hidden="true" className="text-text-muted flex w-full flex-col text-xs">
+      {/* Over the y-axis ticks, right-aligned to them as they end. A scale has no unit. */}
+      {unit !== "" && <span className="w-16 text-right">{unit}</span>}
+      <div className="h-48">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} accessibilityLayer={false} margin={{ top: 8, right: 16 }}>
+            <CartesianGrid stroke="var(--wk-chart-grid)" vertical={false} />
+            <XAxis
+              dataKey="time"
+              type="number"
+              scale="time"
+              domain={x}
+              ticks={xTicks}
+              tickFormatter={(time: number) => formatShortDate(new Date(time), prefs)}
+              tickLine={false}
               stroke="var(--wk-border-strong)"
-              label={{
-                value: marker.label,
-                position: "insideTopLeft",
-                fill: "var(--wk-text-muted)",
-                fontSize: 12,
-              }}
+              tick={{ fill: "var(--wk-text-muted)" }}
             />
-          )}
-          {/* The fill runs down to the foot of the y-axis, which is never zero. */}
-          <Area
-            dataKey="value"
-            type="linear"
-            stroke="none"
-            fill="var(--wk-accent-surface)"
-            fillOpacity={1}
-            activeDot={false}
-            isAnimationActive={false}
-          />
-          <Line
-            dataKey="value"
-            type="linear"
-            stroke="var(--wk-chart-series)"
-            strokeWidth={2}
-            dot={dotted ? <SeriesDot latest={data.length - 1} /> : false}
-            activeDot={{ r: 5 }}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
+            <YAxis
+              dataKey="value"
+              type="number"
+              domain={y.domain}
+              ticks={y.ticks}
+              allowDataOverflow
+              tickFormatter={tick}
+              width={72}
+              axisLine={false}
+              tickLine={false}
+              stroke="var(--wk-border-strong)"
+              tick={{ fill: "var(--wk-text-muted)" }}
+            />
+            <Tooltip
+              isAnimationActive={false}
+              cursor={{ stroke: "var(--wk-border-strong)" }}
+              content={<PointTooltip points={data} scale={scale} prefs={prefs} />}
+            />
+            {goalValue !== undefined && goal && (
+              <ReferenceLine
+                className="wk-chart-goal"
+                y={goalValue}
+                stroke="var(--wk-chart-goal)"
+                strokeWidth={2}
+                strokeDasharray="6 4"
+                label={{
+                  value: goal.label,
+                  // On the side of the line toward the middle of the plot, never against an axis:
+                  // above a line in the lower half, below one in the upper half.
+                  position:
+                    goalValue < (y.domain[0] + y.domain[1]) / 2
+                      ? "insideBottomRight"
+                      : "insideTopRight",
+                  fill: "var(--wk-chart-goal)",
+                  fontSize: 12,
+                  // A halo in the card's colour keeps it readable over the series and the gridlines.
+                  stroke: "var(--wk-surface)",
+                  strokeWidth: 4,
+                  paintOrder: "stroke",
+                }}
+              />
+            )}
+            {scale.bounds?.highLabel && (
+              <ReferenceLine
+                className="wk-chart-scale-end"
+                y={scale.bounds.max}
+                stroke="none"
+                label={{
+                  value: scale.bounds.highLabel,
+                  position: "insideBottomLeft",
+                  fill: "var(--wk-text-muted)",
+                  fontSize: 12,
+                }}
+              />
+            )}
+            {scale.bounds?.lowLabel && (
+              <ReferenceLine
+                className="wk-chart-scale-end"
+                y={scale.bounds.min}
+                stroke="none"
+                label={{
+                  value: scale.bounds.lowLabel,
+                  position: "insideTopLeft",
+                  fill: "var(--wk-text-muted)",
+                  fontSize: 12,
+                }}
+              />
+            )}
+            {marker && (
+              <ReferenceLine
+                className="wk-chart-marker"
+                x={marker.at.getTime()}
+                stroke="var(--wk-border-strong)"
+                label={{
+                  value: marker.label,
+                  position: "insideTopLeft",
+                  fill: "var(--wk-text-muted)",
+                  fontSize: 12,
+                }}
+              />
+            )}
+            {/* The fill runs down to the foot of the y-axis, which is never zero. */}
+            <Area
+              dataKey="value"
+              type="linear"
+              stroke="none"
+              fill="var(--wk-accent-surface)"
+              fillOpacity={1}
+              activeDot={false}
+              isAnimationActive={false}
+            />
+            <Line
+              dataKey="value"
+              type="linear"
+              stroke="var(--wk-chart-series)"
+              strokeWidth={2}
+              dot={dotted ? <SeriesDot latest={data.length - 1} /> : false}
+              activeDot={{ r: 5 }}
+              isAnimationActive={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

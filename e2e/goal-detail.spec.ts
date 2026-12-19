@@ -21,7 +21,7 @@ test.describe("goal detail", () => {
     await page.getByRole("link", { name: "Waist" }).click();
     await expect(page).toHaveURL(/\/goals\/[0-9a-f-]{36}$/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "At or below 79.0 cm" }),
+      page.getByRole("heading", { level: 2, name: "At or below 79.0 cm" }),
     ).toBeVisible();
     const tiles = page.getByRole("list", { name: "Progress" });
     await expect(tiles.getByRole("listitem", { name: "To go" })).toBeVisible();
@@ -32,8 +32,7 @@ test.describe("goal detail", () => {
     // Seeded readings sit before the seed anchor: All holds them whatever today is.
     const chart = page.getByRole("region", { name: "Over time" });
     await chart.getByRole("button", { name: "All" }).click();
-    await expect(chart.getByText(/^2 readings in all, /)).toBeVisible();
-    await expect(chart.getByRole("definition").last()).toHaveText("At or below 79.0 cm");
+    await expect(chart.getByText(/· 2 readings$/)).toBeVisible();
     await expect(chart.locator(".wk-chart-goal line")).toHaveAttribute(
       "stroke",
       "var(--wk-chart-goal)",

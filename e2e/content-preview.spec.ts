@@ -79,7 +79,7 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await expect(rail(page).getByRole("link", { name: "Aims" })).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole("link", { name: "New goal" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "New goal" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "New goal" })).toBeVisible();
   await expect(previewBanner(page)).toBeVisible();
   await rail(page).getByRole("link", { name: "Home" }).click();
   await expect(previewBanner(page)).toHaveCount(0);

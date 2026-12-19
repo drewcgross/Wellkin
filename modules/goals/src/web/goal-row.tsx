@@ -6,13 +6,15 @@ import {
   formatDate,
   instantAt,
   type QuantityDisplay,
+  sparklineWindow,
 } from "@wellkin/core";
 import { Sparkline, useClock, useText } from "@wellkin/core/web";
-import { CircleCheck } from "lucide-react";
+import { ChevronRight, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { chartScale, type Goal, type GoalMetric, type Prefs } from "./display.ts";
-import { goalValuesQuery } from "./goals-query.ts";
+import { goalValuesFromQuery } from "./goals-query.ts";
+import { goalPath } from "./paths.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 
@@ -43,86 +45,118 @@ export function deadlineText(goal: Goal, prefs: DateDisplay): GoalsText {
 }
 
 /**
- * An active goal's row: the measurement, the target, the deadline fact, a sparkline since the goal
- * started, the current value and what remains or "Target met". Facts only: no percentages and no
- * projections. While the metric's module is unavailable, the row says so and shows the goal as set.
+ * An active goal's card: the measurement, the target, the deadline fact, a sparkline of the last
+ * 3 months, the current value and what remains or "Target met". Facts only: no percentages and no
+ * projections. While the metric's module is unavailable, the card says so and shows the goal as set.
+ *
+ * The whole card is one link to the goal's page, as a Biometrics measurement card is, with a chevron
+ * saying so. Its columns are fixed widths, so the sparkline and current value line up from card to
+ * card whatever the measurement's name or target; on a narrow screen they stack.
  */
 export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
   const date = (instant: string) => formatDate(new Date(instant), prefs);
   const { progress } = goal;
+  const name = metric?.name ?? goal.metricId;
 
   return (
-    <article
-      aria-label={metric?.name ?? goal.metricId}
-      className="border-border bg-surface flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border p-5"
-    >
-      <div className="flex min-w-48 flex-1 flex-col gap-1">
-        <h2 className="text-lg font-semibold">
-          <Link to={`/goals/${goal.id}`}>{metric?.name ?? goal.metricId}</Link>
-        </h2>
-        <p className="tabular-nums">{say(targetText(goal, display))}</p>
-        <p className="text-text-muted text-sm">{say(deadlineText(goal, prefs))}</p>
-      </div>
-      {progress.available ? (
-        <>
-          <GoalSparkline goal={goal} display={display} />
-          <div className="flex min-w-48 flex-col gap-1 tabular-nums">
-            <p>
-              {progress.current === null
-                ? say({ key: "modules.goals.current.none" })
-                : say({
-                    key: "modules.goals.current",
-                    values: {
-                      value: display.format(progress.current.value),
-                      date: date(progress.current.takenAt),
-                    },
-                  })}
+    <article aria-label={name}>
+      {/* On hover its muted text turns full strength: the tint leaves it short of 4.5:1. */}
+      <Link
+        to={goalPath(goal.id)}
+        className="card text-text hover:bg-selected/50 group flex items-center gap-4 p-5 no-underline"
+      >
+        <div className="grid min-w-0 grow items-center gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_7.5rem_18rem]">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-text-strong text-lg font-semibold">{name}</h2>
+            <p className="tabular-nums">{say(targetText(goal, display))}</p>
+            <p className="text-text-muted group-hover:text-text text-sm">
+              {say(deadlineText(goal, prefs))}
             </p>
-            {progress.met && progress.firstMetAt !== null && (
-              <p className="text-success flex items-center gap-1 font-semibold">
-                <CircleCheck aria-hidden className="size-4" />
-                {say({ key: "modules.goals.metOn", values: { date: date(progress.firstMetAt) } })}
-              </p>
-            )}
-            {progress.met && progress.firstMetAt === null && (
-              <p className="text-success flex items-center gap-1 font-semibold">
-                <CircleCheck aria-hidden className="size-4" />
-                {say({ key: "modules.goals.met" })}
-              </p>
-            )}
-            {!progress.met && progress.remaining !== null && (
-              <p className="font-semibold">
-                {say({
-                  key: "modules.goals.remaining",
-                  values: { value: display.format(progress.remaining) },
-                })}
-              </p>
-            )}
           </div>
-        </>
-      ) : (
-        <p className="text-text-muted">{say({ key: "modules.goals.unavailable" })}</p>
-      )}
+          {progress.available ? (
+            <>
+              <GoalSparkline goal={goal} display={display} timeZone={prefs.timeZone} />
+              <div className="flex flex-col gap-1 tabular-nums">
+                <p>
+                  {progress.current === null
+                    ? say({ key: "modules.goals.current.none" })
+                    : say({
+                        key: "modules.goals.current",
+                        values: {
+                          value: display.format(progress.current.value),
+                          date: date(progress.current.takenAt),
+                        },
+                      })}
+                </p>
+                {progress.met ? (
+                  <p className="text-success flex items-center gap-1 font-semibold">
+                    <CircleCheck aria-hidden className="size-4 shrink-0" />
+                    {progress.firstMetAt === null
+                      ? say({ key: "modules.goals.met" })
+                      : say({
+                          key: "modules.goals.metOn",
+                          values: { date: date(progress.firstMetAt) },
+                        })}
+                  </p>
+                ) : (
+                  <>
+                    {progress.remaining !== null && (
+                      <p className="font-semibold">
+                        {say({
+                          key: "modules.goals.remaining",
+                          values: { value: display.format(progress.remaining) },
+                        })}
+                      </p>
+                    )}
+                    {/* Met earlier but not now: said, so it isn't read as never met or met now. */}
+                    {progress.firstMetAt !== null && (
+                      <p className="text-text-muted group-hover:text-text text-sm">
+                        {say({
+                          key: "modules.goals.metBefore",
+                          values: { date: date(progress.firstMetAt) },
+                        })}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-text-muted group-hover:text-text sm:col-span-2">
+              {say({ key: "modules.goals.unavailable" })}
+            </p>
+          )}
+        </div>
+        <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
+      </Link>
     </article>
   );
 }
 
-/** Core's sparkline over the goal's metric values since it started, up to now. */
-function GoalSparkline({ goal, display }: { goal: Goal; display: QuantityDisplay }) {
-  const values = useQuery(goalValuesQuery(useClient(), goal));
-  const clock = useClock();
-  // Decorative: loading, failing or no values draws nothing, the row's text carries the facts.
-  if (!values.data?.length) return null;
+/**
+ * Core's sparkline over the goal's metric values in the last 3 months, the period every sparkline
+ * covers, so it reads as a measurement card's does.
+ */
+function GoalSparkline({
+  goal,
+  display,
+  timeZone,
+}: {
+  goal: Goal;
+  display: QuantityDisplay;
+  timeZone: string;
+}) {
+  // Starts at the start of the user's day, so the query key is stable through the day.
+  const window = sparklineWindow(useClock().now(), timeZone);
+  const values = useQuery(goalValuesFromQuery(useClient(), goal.id, window.from.toISOString()));
+  // Decorative: loading, failing or no values draws nothing, the card's text carries the facts. The
+  // cell stays, so the columns line up either way.
+  if (!values.data?.length) return <span className="hidden sm:block" />;
   return (
-    <span data-testid="goal-sparkline" className="contents">
-      <Sparkline
-        points={values.data}
-        scale={chartScale(display)}
-        from={new Date(goal.createdAt)}
-        to={clock.now()}
-      />
+    <span data-testid="goal-sparkline" className="flex">
+      <Sparkline points={values.data} scale={chartScale(display)} {...window} />
     </span>
   );
 }

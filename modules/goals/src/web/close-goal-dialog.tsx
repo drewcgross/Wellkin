@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type DescriptorOf, ErrorCode } from "@wellkin/core";
 import { ConfirmDialog, errorToastText, toast, useText } from "@wellkin/core/web";
-import { type ReactElement, useId, useState } from "react";
+import { type RefObject, useId, useState } from "react";
 import type { GoalsMessages } from "../../messages.ts";
 import type { Goal } from "./display.ts";
 import { closeGoal, failureCode, isStaleGoal, noteTooLong } from "./goal-change.ts";
@@ -12,10 +12,11 @@ type GoalsText = DescriptorOf<GoalsMessages>;
 
 export interface CloseGoalDialogProps {
   goal: Pick<Goal, "id" | "version">;
-  /** The element that opens the dialog, e.g. a "Close goal" button on the goal's page. */
-  trigger: ReactElement;
-  /** The goal closed; it is now read-only. */
-  onClosed?: () => void;
+  /** Opened by the caller, such as from the goal's ⋯ menu. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Gets focus back when the dialog closes: what opened it. */
+  returnFocusTo: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -23,7 +24,7 @@ export interface CloseGoalDialogProps {
  * an optional note of up to 500 characters, sent against the version shown. A goal changed or
  * closed since offers a reload; any other failure a retry.
  */
-export function CloseGoalDialog({ goal, trigger, onClosed }: CloseGoalDialogProps) {
+export function CloseGoalDialog({ goal, open, onOpenChange, returnFocusTo }: CloseGoalDialogProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
   const client = useClient();
@@ -38,7 +39,6 @@ export function CloseGoalDialog({ goal, trigger, onClosed }: CloseGoalDialogProp
     onSuccess: async () => {
       setNote("");
       toast.success({ key: "modules.goals.close.closed" } satisfies GoalsText);
-      onClosed?.();
       await invalidateGoals(queryClient);
     },
     onError: (error, input) => {
@@ -54,7 +54,9 @@ export function CloseGoalDialog({ goal, trigger, onClosed }: CloseGoalDialogProp
 
   return (
     <ConfirmDialog
-      trigger={trigger}
+      open={open}
+      onOpenChange={onOpenChange}
+      returnFocusTo={returnFocusTo}
       title={{ key: "modules.goals.close.title" } satisfies GoalsText}
       description={{ key: "modules.goals.close.description" } satisfies GoalsText}
       confirmLabel={{ key: "modules.goals.close.action" } satisfies GoalsText}

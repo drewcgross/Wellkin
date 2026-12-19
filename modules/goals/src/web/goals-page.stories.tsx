@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import {
@@ -17,6 +18,7 @@ import {
   type SeedMetric,
   seedGoalOutputs,
 } from "../../seed.ts";
+import { GoalsLayout } from "./goals-layout.tsx";
 import { GoalsPage } from "./goals-page.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
@@ -62,14 +64,20 @@ const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMes
 
 // Where the page navigates to, so a story can see it arrive.
 function Destination() {
-  return <h1>New goal</h1>;
+  return <h2>New goal</h2>;
 }
 
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
     [
-      { path: "/goals", Component: GoalsPage },
-      { path: "/goals/new", Component: Destination },
+      {
+        path: "/goals",
+        Component: GoalsLayout,
+        children: [
+          { path: "/goals", Component: GoalsPage },
+          { path: "/goals/new", Component: Destination },
+        ],
+      },
     ],
     { initialEntries: [path] },
   );
@@ -79,7 +87,9 @@ function RoutedPage({ path }: { path: string }) {
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <RouterProvider router={router} />
+          <ClockProvider clock={storyClock}>
+            <RouterProvider router={router} />
+          </ClockProvider>
         </TextProvider>
       </ClientProvider>
     </QueryClientProvider>
@@ -107,8 +117,10 @@ function api(
       return ok(goalPage(...goals.filter((goal) => goal.state === state)));
     }),
     http.post(`${API}/modules/goals/goalValues`, async ({ request }) => {
-      const { id } = z.object({ id: z.string() }).parse(await request.json());
-      return ok(values[id] ?? []);
+      const { id, from } = z
+        .object({ id: z.string(), from: z.string().optional() })
+        .parse(await request.json());
+      return ok((values[id] ?? []).filter(({ takenAt }) => from === undefined || takenAt >= from));
     }),
   ];
 }
@@ -168,6 +180,8 @@ export const ActiveGoals = meta.story({
     msw.use(
       ...api(metric, [weightGoal, waistGoal, closedGoal], {
         [weightGoal.id]: [
+          // Before the sparkline's 3 months, which start Dec 1 in the user's zone.
+          pointOf(WEIGHT, 86, "2025-11-20T08:00:00.000Z"),
           pointOf(WEIGHT, 85, "2026-01-10T08:00:00.000Z"),
           pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z"),
         ],
@@ -176,26 +190,29 @@ export const ActiveGoals = meta.story({
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 1, name: "Goals" });
-    const tabs = canvas.getByRole("navigation", { name: "Goal lists" });
-    await expect(within(tabs).getByRole("link", { name: "Active (2)" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await expect(within(tabs).getByRole("link", { name: "Past (1)" })).not.toHaveAttribute(
-      "aria-current",
-    );
+    const tabs = canvas.getByRole("navigation", { name: "Goals" });
+    const active = within(tabs).getByRole("link", { name: "Active" });
+    const past = within(tabs).getByRole("link", { name: "Past" });
+    await waitFor(() => expect(active).toHaveAccessibleDescription("2"));
+    await waitFor(() => expect(past).toHaveAccessibleDescription("1"));
+    await expect(active).toHaveAttribute("aria-current", "page");
+    await expect(past).not.toHaveAttribute("aria-current");
     await expect(canvas.getByRole("link", { name: "New goal" })).toHaveAttribute(
       "href",
       "/goals/new",
     );
 
-    const weight = canvas.getByRole("article", { name: "Weight" });
+    const weight = await canvas.findByRole("article", { name: "Weight" });
     await expect(within(weight).getByText("At or below 82.0 kg")).toBeVisible();
     await expect(within(weight).getByText("By Mar 31, 2027")).toBeVisible();
     // The current value's date is in the user's timezone (Kathmandu is already Mar 1).
     await expect(within(weight).getByText("Current 83.5 kg, Mar 1, 2026")).toBeVisible();
     await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
     await waitFor(() => expect(within(weight).getByTestId("goal-sparkline")).toBeInTheDocument());
+    // The last 3 months, as every sparkline, said once above the cards.
+    const line = within(weight).getByTestId("goal-sparkline").querySelector("polyline");
+    await expect(line?.getAttribute("points")?.split(" ")).toHaveLength(2);
+    await expect(canvas.getByText("Trends show the last 3 months")).toBeVisible();
 
     const waist = canvas.getByRole("article", { name: "Waist" });
     await expect(within(waist).getByText("At or below 90.0 cm")).toBeVisible();
@@ -209,6 +226,40 @@ export const ActiveGoals = meta.story({
     ).not.toBeNull();
     // Facts only: no percentage complete.
     await expect(canvas.queryByText(/%/)).toBeNull();
+  },
+});
+
+/** Where `text` starts across the page, inside `card`. */
+const left = (card: HTMLElement, text: string) =>
+  within(card).getByText(text).getBoundingClientRect().left;
+
+// Each card is one link to its goal, with a chevron saying so. Its sparkline and current value
+// line up from card to card, whatever the name or target. A goal met before but not now says when
+// it was first met, apart from what remains.
+export const Cards = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    const metBefore = {
+      ...weightGoal,
+      progress: { ...weightGoal.progress, firstMetAt: "2026-01-20T08:00:00.000Z" },
+    };
+    msw.use(...api(metric, [metBefore, waistGoal], {}));
+  },
+  play: async ({ canvas }) => {
+    const weight = await canvas.findByRole("article", { name: "Weight" });
+    const waist = canvas.getByRole("article", { name: "Waist" });
+    const [link, ...others] = within(weight).getAllByRole("link");
+    await expect(others).toEqual([]);
+    await expect(link).toHaveAttribute("href", `/goals/${weightGoal.id}`);
+    await expect(link).toHaveAccessibleName(/^Weight/);
+    // The link is the card: its surface, not a name inside it.
+    await expect(link).toHaveClass("card");
+    await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
+    await expect(within(weight).getByText("Met before, first on Jan 20, 2026")).toBeVisible();
+
+    await expect(left(weight, "Current 83.5 kg, Mar 1, 2026")).toBe(
+      left(waist, "Current 89.5 cm, Feb 20, 2026"),
+    );
   },
 });
 
@@ -245,9 +296,10 @@ export const NoActiveGoals = meta.story({
     msw.use(...api(metric, []));
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("link", { name: "Active (0)" })).toBeVisible();
+    const active = canvas.getByRole("link", { name: "Active" });
+    await waitFor(() => expect(active).toHaveAccessibleDescription("0"));
     await expect(
-      canvas.getByText("No active goals. Set one on any measurement to follow it here."),
+      await canvas.findByText("No active goals. Set one on any measurement to follow it here."),
     ).toBeVisible();
   },
 });
@@ -259,10 +311,11 @@ export const PastTab = meta.story({
     msw.use(...api(metric, [weightGoal, closedGoal]));
   },
   play: async ({ canvas }) => {
-    const past = await canvas.findByRole("link", { name: "Past (1)" });
+    const past = canvas.getByRole("link", { name: "Past" });
+    await waitFor(() => expect(past).toHaveAccessibleDescription("1"));
     await expect(past).toHaveAttribute("aria-current", "page");
-    await expect(canvas.getByRole("table", { name: "Past goals" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("link", { name: "Active (1)" }));
+    await expect(await canvas.findByRole("table", { name: "Past goals" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("link", { name: "Active" }));
     await expect(await canvas.findByRole("article", { name: "Weight" })).toBeVisible();
   },
 });
@@ -369,7 +422,7 @@ export const EdgePersona = meta.story({
     await expect(within(weight).getByText("By Mar 1, 2026")).toBeVisible();
     await expect(within(weight).getByText("49.8 kg to go")).toBeVisible();
 
-    await userEvent.click(canvas.getByRole("link", { name: "Past (1)" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Past" }));
     const table = await canvas.findByRole("table", { name: "Past goals" });
     const [waist] = within(table).getAllByRole("row").slice(1);
     await expect(cellsOf(waist).slice(0, 3)).toEqual([

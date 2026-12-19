@@ -85,19 +85,6 @@ export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
     "modules.biometrics.detail.noChange": {
       parameters: { date: date("The date of the reading it is compared with, already formatted") },
     },
-    "modules.biometrics.detail.chartCaption": {
-      parameters: {
-        span: {
-          description: "The dates of the first and latest readings, already formatted",
-          sample: "3 Mar – 2 Apr",
-        },
-        count: count("readings the chart shows", 12),
-      },
-    },
-    "modules.biometrics.detail.factTakenOn": {
-      ...screenReaderText,
-      parameters: { date: date("The date of the reading, already formatted") },
-    },
     "modules.biometrics.checkIns.actions": { ...screenReaderText, parameters: { name: checkIn } },
     "modules.biometrics.trackingGroups.actions": {
       ...screenReaderText,
