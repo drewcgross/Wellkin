@@ -115,7 +115,7 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await preview(page, goals);
   await previewBanner(page).getByRole("button", { name: "Publish" }).click();
   const sheet = page.getByRole("dialog", { name: `Publish version ${goals} for Aims` });
-  await expect(sheet.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
+  await expect(sheet.getByRole("definition").last()).toHaveText("1");
   await sheet.getByRole("button", { name: "Publish" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Aims" })).toBeVisible();

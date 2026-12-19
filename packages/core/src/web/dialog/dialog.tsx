@@ -9,8 +9,6 @@ import { useModal } from "./use-modal.ts";
 export interface DialogProps {
   /** The dialog's heading and accessible name, already rendered. */
   title: string;
-  /** A line under the heading saying what the dialog does, which also describes it. */
-  description?: string | undefined;
   /** Close, Esc or a phone's Back was chosen; the owner stops rendering the dialog. */
   onClose: () => void;
   /**
@@ -30,7 +28,7 @@ const CLOSE: CoreText = { key: "core.actions.close" };
  * A native modal `<dialog>`, so the page behind is inert, Tab stays inside, and focus returns to
  * what opened it.
  */
-export function Dialog({ title, description, onClose, unsaved = false, children }: DialogProps) {
+export function Dialog({ title, onClose, unsaved = false, children }: DialogProps) {
   const text = useText();
   const id = useId();
   const [asking, setAsking] = useState(false);
@@ -65,20 +63,12 @@ export function Dialog({ title, description, onClose, unsaved = false, children 
     <dialog
       {...modal}
       aria-labelledby={`${id}-title`}
-      aria-describedby={description ? `${id}-description` : undefined}
       className="bg-surface text-text backdrop:bg-text/50 m-auto flex max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100vw-2rem))] flex-col gap-6 overflow-y-auto rounded-xl p-6 shadow-lg"
     >
       <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-2">
-          <h2 id={`${id}-title`} className="text-text-strong text-2xl font-bold">
-            {title}
-          </h2>
-          {description && (
-            <p id={`${id}-description`} className="text-text-muted">
-              {description}
-            </p>
-          )}
-        </div>
+        <h2 id={`${id}-title`} className="text-text-strong text-2xl font-bold">
+          {title}
+        </h2>
         {/* Hidden, not unmounted, while asking, so Keep editing can give it focus back. */}
         <Button
           variant="link"

@@ -178,8 +178,7 @@ test("an administrator publishes the draft they edited in place, and a user sees
   // Publish asks first, through the same confirmation as the Content Studio.
   await dock.getByRole("button", { name: "Publish" }).press("Enter");
   const publish = page.getByRole("dialog", { name: `Publish version ${number} for Core` });
-  await expect(publish.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
-  await expect(publish.getByRole("listitem")).toContainText("Good to see you, {name}");
+  await expect(publish.getByRole("definition").last()).toHaveText("1");
   await expectNoAxeViolations(page);
   await publish.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();

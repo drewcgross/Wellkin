@@ -38,8 +38,8 @@ async function openNewCoreDraft(page: Page, description: string) {
   return number;
 }
 
-/** Publishes draft `number` from its versions page, after confirming `changed` entries. */
-async function publish(page: Page, number: string, changed: string) {
+/** Publishes draft `number` from its versions page, after checking it changes one entry. */
+async function publish(page: Page, number: string) {
   await page
     .getByRole("navigation", { name: "Breadcrumb" })
     .getByRole("link", { name: "Core" })
@@ -47,21 +47,19 @@ async function publish(page: Page, number: string, changed: string) {
   await page.getByRole("button", { name: `Actions for version ${number}` }).click();
   await page.getByRole("menuitem", { name: "Publish" }).click();
   const sheet = page.getByRole("dialog", { name: `Publish version ${number} for Core` });
-  await expect(sheet.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
-  await expect(sheet.getByRole("listitem")).toContainText(changed);
+  await expect(sheet.getByRole("definition").last()).toHaveText("1");
   await expectNoAxeViolations(page);
   await sheet.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();
 }
 
-/** Makes past version `number` of core live again, after confirming `changed` entries. */
-async function makeLive(page: Page, number: string, changed: string) {
+/** Makes past version `number` of core live again, after checking it changes one entry. */
+async function makeLive(page: Page, number: string) {
   await openCoreVersions(page);
   await page.getByRole("button", { name: `Actions for version ${number}` }).click();
   await page.getByRole("menuitem", { name: "Make live" }).click();
   const sheet = page.getByRole("dialog", { name: `Make version ${number} live for Core` });
-  await expect(sheet.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
-  await expect(sheet.getByRole("listitem")).toContainText(changed);
+  await expect(sheet.getByRole("definition").last()).toHaveText("1");
   await expectNoAxeViolations(page);
   await sheet.getByRole("button", { name: "Make live" }).click();
   await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();
@@ -89,7 +87,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(`Content entry saved to version ${number}`)).toBeVisible();
 
-  await publish(page, number, "Welcome back, {name}");
+  await publish(page, number);
 
   await switchTo(page, /Nova New/);
   await page.reload();
@@ -107,7 +105,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
     .getByRole("button", { name: "Reset to default" })
     .click();
   await expect(page.getByText("Customization removed; default wording applies")).toBeVisible();
-  await publish(page, next, "Hello, {name}");
+  await publish(page, next);
 
   await switchTo(page, /Nova New/);
   await page.reload();
@@ -115,7 +113,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
 
   // Make live brings back the earlier version as it was, and its wording stays view-only.
   await switchTo(page, /Alex Admin/);
-  await makeLive(page, number, "Welcome back, {name}");
+  await makeLive(page, number);
   await openVersion(page, number);
   await expect(page.getByText(`Version ${number} is view-only`)).toBeVisible();
   await page.getByRole("link", { name: "Welcome back, {name}" }).click();

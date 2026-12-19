@@ -1,11 +1,14 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf, type WellkinClient } from "@wellkin/client";
-import { Button, Dialog, errorToastText, Identifier, toast, useText } from "@wellkin/core/web";
+import { Button, Dialog, errorToastText, toast, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 import { failureCode, invalidateContent, type Version } from "./versions-query.ts";
 import { type ContentText, useContentText } from "./content-text.ts";
 
-/** What publishing `version` would change: each entry whose wording differs from the live one. */
+/**
+ * What publishing `version` would change: the live version, and each entry whose wording differs
+ * from it.
+ */
 export const changesQuery = (client: WellkinClient, version: string) =>
   queryOptions({
     queryKey: ["system.content.listChanges", { version }],
@@ -24,8 +27,8 @@ export interface PublishDialogProps {
 }
 
 /**
- * The confirmation before publishing: every content entry whose wording changes, live wording
- * then the draft's, and Publish. Publishing is never implicit.
+ * The confirmation before publishing: the draft, the live version it replaces and how many content
+ * entries change, a reminder to check the wording first, and Publish. Publishing is never implicit.
  */
 export function PublishDialog({ draft, ownerName, onClose, onPublished }: PublishDialogProps) {
   return (
@@ -39,6 +42,7 @@ export function PublishDialog({ draft, ownerName, onClose, onPublished }: Publis
           key: "system.content.publish.title",
           values: { number: String(draft.number), owner: ownerName },
         },
+        check: { key: "system.content.publish.check", values: { owner: ownerName } },
         description: { key: "system.content.publish.description" },
         noChanges: { key: "system.content.publish.noChanges" },
         action: { key: "system.content.publish.action" },
@@ -62,8 +66,8 @@ export interface MakeLiveDialogProps {
 }
 
 /**
- * The confirmation before making a past version live again: every content entry whose wording
- * changes, live wording then the version's, and Make live.
+ * The confirmation before making a past version live again: the version, the live version it
+ * replaces and how many content entries change, a reminder to check the wording, and Make live.
  */
 export function MakeLiveDialog({ version, ownerName, onClose, onMadeLive }: MakeLiveDialogProps) {
   return (
@@ -77,6 +81,7 @@ export function MakeLiveDialog({ version, ownerName, onClose, onMadeLive }: Make
           key: "system.content.makeLive.title",
           values: { number: String(version.number), owner: ownerName },
         },
+        check: { key: "system.content.makeLive.check", values: { owner: ownerName } },
         description: { key: "system.content.makeLive.description" },
         noChanges: { key: "system.content.makeLive.noChanges" },
         action: { key: "system.content.makeLive.action" },
@@ -97,7 +102,11 @@ interface ChangesDialogProps {
   capability: "system.content.publishDraft" | "system.content.makeLive";
   text: {
     title: ContentText;
+    /** Asks the administrator to check the wording where it shows before confirming. */
+    check: ContentText;
+    /** What confirming does, and what can't be undone. */
     description: ContentText;
+    /** Said in place of `check` when no wording changes. */
     noChanges: ContentText;
     action: ContentText;
     /** The notification once done. */
@@ -105,7 +114,11 @@ interface ChangesDialogProps {
   };
 }
 
-/** Lists what making `version` live changes, and makes it live once confirmed. */
+/**
+ * Sums up what making `version` live changes, and makes it live once confirmed. It counts the
+ * changed entries rather than listing them: a key alone doesn't say where its wording shows, so the
+ * wording is checked on its pages (preview, or the page editor) before confirming.
+ */
 function ChangesDialog({ version, onClose, onDone, capability, text: keys }: ChangesDialogProps) {
   const text = useText();
   const say = useContentText();
@@ -126,8 +139,8 @@ function ChangesDialog({ version, onClose, onDone, capability, text: keys }: Cha
   });
 
   return (
-    <Dialog title={say(keys.title)} description={say(keys.description)} onClose={onClose}>
-      <div className="border-border flex flex-col gap-6 border-t pt-6">
+    <Dialog title={say(keys.title)} onClose={onClose}>
+      <div className="flex flex-col gap-6">
         {changes.isPending && (
           <div role="status" aria-label={say({ key: "system.content.publish.loading" })}>
             <LoaderCircle aria-hidden className="text-primary size-8 animate-spin" />
@@ -144,8 +157,17 @@ function ChangesDialog({ version, onClose, onDone, capability, text: keys }: Cha
           </div>
         )}
         {changes.isSuccess && (
-          <Changes number={number} items={changes.data.items} none={say(keys.noChanges)} />
+          <>
+            <Summary
+              number={number}
+              description={changes.data.version.description}
+              liveVersion={changes.data.liveVersion}
+              changed={changes.data.items.length}
+            />
+            <p>{say(changes.data.items.length === 0 ? keys.noChanges : keys.check)}</p>
+          </>
         )}
+        <p className="text-text-muted text-sm">{say(keys.description)}</p>
         <div className="border-border flex flex-wrap justify-end gap-3 border-t pt-6">
           <Button variant="secondary" onClick={onClose}>
             {text({ key: "core.actions.cancel" })}
@@ -163,50 +185,47 @@ function ChangesDialog({ version, onClose, onDone, capability, text: keys }: Cha
   );
 }
 
-interface ChangesProps {
+interface SummaryProps {
   /** The version's number, as text. */
   number: string;
-  items: readonly { key: string; liveWording: string; wording: string }[];
-  /** Said when nothing changes, already rendered. */
-  none: string;
+  description: string | null;
+  /** The live version's number; null while the defaults are live. */
+  liveVersion: number | null;
+  /** How many content entries change. */
+  changed: number;
 }
 
-/**
- * Each changed entry's key, then its live wording and the version's, as quoted text: read-only,
- * so nothing looks like a field. The version's wording is marked as the one going live.
- */
-function Changes({ number, items, none }: ChangesProps) {
+/** The version, then the live version it replaces and how many content entries change. */
+function Summary({ number, description, liveVersion, changed }: SummaryProps) {
   const say = useContentText();
-  const heading = say({ key: "system.content.publish.changes", values: { count: items.length } });
-  const term = "text-text-muted text-sm font-semibold";
-  const wording = "border-s-2 ps-3 whitespace-pre-wrap";
+  const fact = "flex flex-wrap justify-between gap-x-4";
   return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-lg font-semibold">{heading}</h3>
-      {items.length === 0 ? (
-        <p className="text-text-muted">{none}</p>
-      ) : (
-        <ul className="flex flex-col gap-4">
-          {items.map((change) => (
-            <li
-              key={change.key}
-              className="border-border flex flex-col gap-2 border-b pb-4 last:border-b-0 last:pb-0"
-            >
-              <Identifier>{change.key}</Identifier>
-              <dl className="grid gap-1">
-                <dt className={term}>{say({ key: "system.content.publish.liveWording" })}</dt>
-                <dd className={`${wording} border-border-strong text-text-muted mb-2`}>
-                  {change.liveWording}
-                </dd>
-                <dt className={term}>
-                  {say({ key: "system.content.publish.draftWording", values: { number } })}
-                </dt>
-                <dd className={`${wording} border-primary`}>{change.wording}</dd>
-              </dl>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="border-border bg-bg flex flex-col gap-3 rounded-lg border px-4 py-3">
+      <div className="flex flex-col gap-1">
+        <p className="text-text-muted text-sm">
+          {say({ key: "system.content.publish.version", values: { number } })}
+        </p>
+        {description && <p className="font-semibold">{description}</p>}
+      </div>
+      <dl className="border-border flex flex-col gap-2 border-t pt-3">
+        <div className={fact}>
+          <dt className="text-text-muted">{say({ key: "system.content.publish.live" })}</dt>
+          <dd className="font-semibold">
+            {say(
+              liveVersion === null
+                ? { key: "system.content.publish.liveDefault" }
+                : {
+                    key: "system.content.publish.liveVersion",
+                    values: { number: String(liveVersion) },
+                  },
+            )}
+          </dd>
+        </div>
+        <div className={fact}>
+          <dt className="text-text-muted">{say({ key: "system.content.publish.changed" })}</dt>
+          <dd className="font-semibold">{changed}</dd>
+        </div>
+      </dl>
     </div>
   );
 }
