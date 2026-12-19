@@ -69,6 +69,9 @@ function api(readings: Reading[], derived: Reading[] = readings): HttpHandler[] 
       return ok(metricPointsOf(...inWindow));
     }),
     http.post(`${API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...derived))),
+    // No tracking groups: Recently recorded.
+    http.post(`${API}/listTrackingGroups`, () => ok({ items: [] })),
+    http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: null })),
   ];
 }
 
@@ -141,7 +144,28 @@ export const QuantityWithTrend = meta.story({
     await expect(card).toHaveTextContent("81.6 kg");
     await expect(card).toHaveTextContent(`Last recorded ${dateOf(daysAgo(2))}`);
     await waitFor(() => expect(card.querySelector("svg polyline")).not.toBeNull());
+    // The change over the trend, from its first reading, in neutral words.
+    await expect(card).toHaveTextContent(`−2.6 kg since ${dateOf(daysAgo(80))}`);
     await expect(card).not.toHaveTextContent(/history/);
+  },
+});
+
+// Body fat, a percentage: its change is in percentage points, never a relative percent.
+const bodyFats = [
+  readingOf("body-fat", 24.0, daysAgo(60)),
+  readingOf("body-fat", 23.1, daysAgo(30)),
+  readingOf("body-fat", 22.4, daysAgo(3)),
+];
+
+export const PercentageChange = meta.story({
+  args: { readings: bodyFats },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(bodyFats));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Body fat");
+    await expect(card).toHaveTextContent("22.4%");
+    await waitFor(() => expect(card).toHaveTextContent(`−1.6 points since ${dateOf(daysAgo(60))}`));
   },
 });
 
@@ -158,8 +182,9 @@ export const QuantityWithFewReadings = meta.story({
     await expect(card).toHaveTextContent("90.0 cm");
     await expect(card).toHaveTextContent(`Last recorded ${dateOf(daysAgo(5))}`);
     await expect(await within(card).findByText("View Waist history")).toHaveClass("sr-only");
-    // No trend: neither a line nor a lone dot.
+    // Too few to compare: neither a trend (no line, no lone dot) nor a change.
     await expect(card.querySelector("polyline, circle")).toBeNull();
+    await expect(card).not.toHaveTextContent(/since/);
   },
 });
 
@@ -278,6 +303,8 @@ export const NewestFirstAndCapped = meta.story({
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
+    // Only a chosen group says it shows its first few.
+    await expect(within(cards).queryByText(/^The first/)).toBeNull();
     const viewAll = within(cards).getByRole("link", { name: "View all measurements" });
     await expect(viewAll).toHaveAttribute("href", "/biometrics/measurements");
     // Under the cards, as the list's last word rather than beside its title.

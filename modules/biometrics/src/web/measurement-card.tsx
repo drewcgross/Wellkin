@@ -8,15 +8,18 @@ import { Link } from "react-router";
 import {
   asAssessed,
   type DerivedValue,
+  isEarlierDefinition,
   isRecorded,
   type Measurement,
   measurementName,
   type Reading,
   scaleOf,
 } from "./display.ts";
+import { ChangeLine } from "./change-line.tsx";
 import { DerivedInputs } from "./derived-inputs.tsx";
 import { cardPresentation } from "./measurement-cards.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
+import { rangeSummary } from "./range-summary.ts";
 import { useValueWords, ValueText } from "./value-text.tsx";
 import { measurementPath } from "./paths.ts";
 import {
@@ -47,8 +50,8 @@ export function MeasurementCard({
   measurements,
   prefs,
 }: MeasurementCardProps) {
-  const text = useText();
   const client = useClient();
+  const takenOn = useTakenOn(prefs);
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(useClock().now(), prefs.timeZone);
   // Only a quantity draws a trend; the other presentations never need its points.
@@ -79,39 +82,89 @@ export function MeasurementCard({
     );
   } else {
     const display = quantityDisplay(asAssessed(measurement, latest.reading), prefs.unitSystem);
+    const scale = { unit: display.unit, step: display.step, minSpan: measurement.minChartSpan };
+    // A latest reading under an earlier definition isn't among the points, so they can't show
+    // how it came to be: neither a trend nor a change.
+    const trend =
+      points.isSuccess &&
+      presentation === "trend" &&
+      !isEarlierDefinition(measurement, latest.reading);
+    const change = trend ? rangeSummary(points.data, scale, prefs.timeZone)?.change : null;
     body = (
       <ValueBeside
         value={<Headline value={display.format(latest.reading.value)} />}
-        takenAt={latest.reading.takenAt}
-        prefs={prefs}
+        details={
+          <>
+            {change && (
+              <ChangeLine
+                {...change}
+                scale={scale}
+                date={takenOn}
+                className="group-hover:text-text text-sm"
+              />
+            )}
+            <LastRecorded takenAt={latest.reading.takenAt} prefs={prefs} />
+          </>
+        }
       >
-        {points.isSuccess && presentation === "trend" ? (
-          <Beside>
-            <Sparkline
-              points={points.data ?? []}
-              scale={{ unit: display.unit, step: display.step, minSpan: measurement.minChartSpan }}
-              fill
-              {...window}
-            />
-          </Beside>
+        {trend ? (
+          // Always beside, so cards keep one shape: a trend reads even narrow, and the details
+          // wrap first.
+          <div className="min-w-12 grow basis-12">
+            <Sparkline points={points.data} scale={scale} fill {...window} />
+          </div>
         ) : null}
         {/* Until its points load, neither: a trend could replace the way to its history. A bare
             chevron, named for a screen reader only. */}
-        {!points.isSuccess || presentation === "trend" ? null : (
-          <span className="text-primary ml-auto self-end">
-            <ChevronRight aria-hidden className="size-5" />
-            <span className="sr-only">
-              {text({
-                key: "modules.biometrics.overview.viewMeasurementHistory",
-                values: { measurement: text(measurementName(measurement)) },
-              } satisfies BiometricsText)}
-            </span>
-          </span>
-        )}
+        {!points.isSuccess || trend ? null : <HistoryChevron measurement={measurement} />}
       </ValueBeside>
     );
   }
 
+  return (
+    <CardShell measurement={measurement} footer={footer}>
+      {body}
+    </CardShell>
+  );
+}
+
+/**
+ * The card of a measurement chosen for Overview that has no value: not recorded yet, or, for a derived
+ * one, unavailable. Says which in words, never with a value or trend.
+ */
+export function NoValueCard({
+  measurement,
+  state,
+}: {
+  measurement: Measurement;
+  state: "notRecorded" | "unavailable";
+}) {
+  const text = useText();
+  return (
+    <CardShell measurement={measurement}>
+      <div className="flex items-end justify-between gap-4">
+        <p className="text-text-muted group-hover:text-text text-sm">
+          {state === "notRecorded"
+            ? text({ key: "core.chart.notRecordedYet" })
+            : text({ key: "modules.biometrics.derived.unavailable" } satisfies BiometricsText)}
+        </p>
+        <HistoryChevron measurement={measurement} />
+      </div>
+    </CardShell>
+  );
+}
+
+/** A card leading to `measurement`'s detail: its name over `children`, and a `footer` of its own links. */
+function CardShell({
+  measurement,
+  footer,
+  children,
+}: {
+  measurement: Measurement;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  const text = useText();
   return (
     <li>
       {/* On hover its muted text turns full strength: the tint leaves it short of 4.5:1. */}
@@ -125,7 +178,7 @@ export function MeasurementCard({
           <h3 className="text-text-strong text-base font-semibold">
             {text(measurementName(measurement))}
           </h3>
-          {body}
+          {children}
         </Link>
         {footer}
       </div>
@@ -134,32 +187,49 @@ export function MeasurementCard({
 }
 
 /**
- * The latest value over when it was recorded, with `children` (a trend, a scale's bar, or the way to
- * its history) beside them.
+ * The latest value over its `details` (when it was recorded, and any change), with `children` (a trend,
+ * a scale's bar, or the way to its history) beside them, or below them where the card is too narrow.
  */
 function ValueBeside({
   value,
-  takenAt,
-  prefs,
+  details,
+  wrap = false,
   children,
 }: {
   value: ReactNode;
-  takenAt: string;
-  prefs: Prefs;
+  details: ReactNode;
+  /** Whether what is beside may move below the value, where it can't be read at its narrowest. */
+  wrap?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex flex-col">
+    <div className={`flex items-center gap-x-4 gap-y-2 ${wrap ? "flex-wrap" : ""}`}>
+      <div className="flex min-w-0 flex-col">
         {value}
-        <LastRecorded takenAt={takenAt} prefs={prefs} />
+        {details}
       </div>
       {children}
     </div>
   );
 }
 
-/** A trend or bar beside the value: never narrower than it can be read at, below the value if it must. */
+/** The way to a measurement's history where no trend leads there: a bare chevron, named for a screen reader. */
+function HistoryChevron({ measurement }: { measurement: Measurement }) {
+  const text = useText();
+  return (
+    <span className="text-primary ml-auto self-end">
+      <ChevronRight aria-hidden className="size-5" />
+      <span className="sr-only">
+        {text({
+          key: "modules.biometrics.overview.viewMeasurementHistory",
+          values: { measurement: text(measurementName(measurement)) },
+        } satisfies BiometricsText)}
+      </span>
+    </span>
+  );
+}
+
+/** A scale's bar beside the value: below it where the bar and its end labels won't fit. */
 function Beside({ children }: { children: ReactNode }) {
   return <div className="flex min-w-28 grow basis-28 flex-col gap-1">{children}</div>;
 }
@@ -207,8 +277,8 @@ function ScaleBody({
           value={<ValueText words={valueWords(display.format(reading.value), display.bounds)} />}
         />
       }
-      takenAt={reading.takenAt}
-      prefs={prefs}
+      details={<LastRecorded takenAt={reading.takenAt} prefs={prefs} />}
+      wrap
     >
       <Beside>
         {/* The value beside it states the reading; the bar only shows where it sits in the range. */}

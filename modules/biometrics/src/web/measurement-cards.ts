@@ -7,34 +7,67 @@ export const MEASUREMENT_CARD_LIMIT = 6;
 // nothing about a trend.
 const TREND_MIN_POINTS = 3;
 
+/** What a card shows: the latest value, or why there is none. */
+export type CardState = "value" | "notRecorded" | "unavailable";
+
+export interface OverviewCard<M> {
+  measurement: M;
+  state: CardState;
+}
+
 /**
- * The measurements Overview shows a card for, at most `MEASUREMENT_CARD_LIMIT`, and whether `chosen`
- * picked them. The user chooses them
- * with their first tracking group (`chosen`, its members in order): its members with something to
- * show, in the group's order. Without one, or when none of its members has anything to show, the
- * measurements with the newest readings, newest first; ties keep the catalogue's order.
+ * The cards Overview shows, at most `MEASUREMENT_CARD_LIMIT`, from the source the user chose. `total`
+ * is how many the source holds, so a group that holds more can say it shows only its first few.
  *
- * Only a measurement the user has recorded has something to show, and only once `latestAt` knows when
- * its latest reading (or, for a derived measurement, its value) was taken: absent while loading or
- * after a failed read, null for a derived measurement that is unavailable.
+ * - Recently recorded (`members` null): the measurements with the newest readings, newest first; ties
+ *   keep the catalogue's order. Only those with a value.
+ * - A tracking group (`members`, its measurement ids in order): each of its measurements in the group's
+ *   order, even without a value: never topped up with others. One never recorded says so; a derived
+ *   one that can't be calculated is unavailable.
+ *
+ * `latestAt` holds when each measurement's latest reading (or derived value) was taken: absent while
+ * loading or after a failed read, which leaves its card out; null for a derived measurement that is
+ * unavailable.
  */
-export function measurementCards<M extends Pick<Measurement, "id" | "hasReadings">>(
+export function measurementCards<M extends Pick<Measurement, "id" | "hasReadings" | "recordable">>(
   measurements: readonly M[],
   latestAt: ReadonlyMap<string, string | null>,
-  chosen: readonly string[] = [],
-): { cards: M[]; chosen: boolean } {
-  const showable = measurements.flatMap((measurement) => {
-    const at = latestAt.get(measurement.id);
-    return measurement.hasReadings && at ? [{ measurement, at: Date.parse(at) }] : [];
-  });
-  const byId = new Map(showable.map((card) => [card.measurement.id, card]));
-  const fromGroup = chosen.flatMap((id) => byId.get(id) ?? []);
-  const fromChosen = fromGroup.length > 0;
-  const cards = fromChosen ? fromGroup : showable.toSorted((a, b) => b.at - a.at);
-  return {
-    cards: cards.slice(0, MEASUREMENT_CARD_LIMIT).map(({ measurement }) => measurement),
-    chosen: fromChosen,
-  };
+  members: readonly string[] | null,
+): { cards: OverviewCard<M>[]; total: number } {
+  const cards =
+    members === null
+      ? newest(measurements, latestAt)
+      : members.flatMap((id) => {
+          const measurement = measurements.find((candidate) => candidate.id === id);
+          if (!measurement) return [];
+          const state = stateOf(measurement, latestAt);
+          return state ? [{ measurement, state }] : [];
+        });
+  return { cards: cards.slice(0, MEASUREMENT_CARD_LIMIT), total: cards.length };
+}
+
+function newest<M extends Pick<Measurement, "id" | "hasReadings">>(
+  measurements: readonly M[],
+  latestAt: ReadonlyMap<string, string | null>,
+): OverviewCard<M>[] {
+  return measurements
+    .flatMap((measurement) => {
+      const at = latestAt.get(measurement.id);
+      return measurement.hasReadings && at ? [{ measurement, at: Date.parse(at) }] : [];
+    })
+    .toSorted((a, b) => b.at - a.at)
+    .map(({ measurement }) => ({ measurement, state: "value" as const }));
+}
+
+/** A chosen measurement's card state; undefined when its latest hasn't been read. */
+function stateOf(
+  measurement: Pick<Measurement, "id" | "hasReadings" | "recordable">,
+  latestAt: ReadonlyMap<string, string | null>,
+): CardState | undefined {
+  if (!measurement.hasReadings) return measurement.recordable ? "notRecorded" : "unavailable";
+  const at = latestAt.get(measurement.id);
+  if (at === undefined) return undefined;
+  return at === null ? "unavailable" : "value";
 }
 
 /** How a measurement's card presents it. */

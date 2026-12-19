@@ -5,7 +5,7 @@ import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { z } from "zod";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
@@ -69,6 +69,10 @@ type Recording = ReturnType<typeof recordingOf>;
 const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 
 const listBody = z.object({ measurement: z.string() });
+const sourceBody = z.object({ trackingGroup: z.string().nullable() });
+
+/** Each source the user chose for their cards, in order. */
+let sourcesSet: (string | null)[] = [];
 
 const provided = providedCheckIns();
 const [daily, weekly] = provided;
@@ -77,11 +81,15 @@ function api({
   checkIns = provided,
   recordings = [],
   trackingGroups = [],
+  overviewSource = null,
 }: {
   checkIns?: ReturnType<typeof providedCheckIns>;
   recordings?: Recording[];
   trackingGroups?: ReturnType<typeof trackingGroupOf>[];
+  /** The tracking group the user chose for their cards, or null for Recently recorded. */
+  overviewSource?: string | null;
 }) {
+  let source = overviewSource;
   const readings = recordings.flatMap(({ readings: inRecording }) => inRecording);
   const recorded = [...new Set(readings.map(({ measurement }) => measurement))];
   return [
@@ -99,6 +107,12 @@ function api({
     http.post(`${API}/listCheckIns`, () => ok({ items: checkIns })),
     http.post(`${API}/listRecordings`, () => ok({ items: recordings, nextCursor: null })),
     http.post(`${API}/listTrackingGroups`, () => ok({ items: trackingGroups })),
+    http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: source })),
+    http.post(`${API}/setOverviewSource`, async ({ request }) => {
+      ({ trackingGroup: source } = sourceBody.parse(await request.json()));
+      sourcesSet.push(source);
+      return ok({ trackingGroup: source });
+    }),
   ];
 }
 
@@ -176,44 +190,109 @@ const cardNames = (region: HTMLElement) =>
     .getAllByRole("heading", { level: 3 })
     .map((heading) => heading.textContent);
 
-// The user's first tracking group chooses the cards, in its order, and is named above them; a member
-// never recorded has no card.
-export const ChosenByTrackingGroup = meta.story({
-  beforeEach: ({ msw }) => {
-    msw.use(
-      ...api({
-        recordings: [morningWeighIn, eveningBodyFat],
-        trackingGroups: [
-          trackingGroupOf("Body composition", ["body-fat", "hips", "weight"]),
-          trackingGroupOf("Heart health", ["waist"]),
-        ],
-      }),
-    );
-  },
-  play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
-    await expect(cardNames(cards)).toEqual(["Body fat", "Weight"]);
-    await expect(
-      within(cards).getByText("From Body composition, your first tracking group"),
-    ).toHaveClass("text-text-muted");
-  },
-});
+const bodyComposition = trackingGroupOf("Body composition", ["body-fat", "hips", "weight"]);
+const heartHealth = trackingGroupOf("Heart health", ["waist"]);
+const sourcePicker = (region: HTMLElement) =>
+  within(region).getByRole("combobox", { name: "Show" });
 
-// A first tracking group with nothing recorded leaves the newest readings' cards, and says nothing
-// of the group.
-export const TrackingGroupWithNothingRecorded = meta.story({
+// Without tracking groups there is nothing to choose: Recently recorded, and no picker.
+export const NoTrackingGroups = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(
-      ...api({
-        recordings: [morningWeighIn, eveningBodyFat],
-        trackingGroups: [trackingGroupOf("Heart health", ["resting-heart-rate"])],
-      }),
-    );
+    msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
     const cards = await canvas.findByRole("region", { name: "Your measurements" });
     await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]);
-    await expect(within(cards).queryByText(/tracking group/)).toBeNull();
+    await expect(within(cards).queryByRole("combobox")).toBeNull();
+  },
+});
+
+// The user picks a tracking group beside the heading: its measurements in its order, the choice
+// kept for them; and back to Recently recorded.
+export const ChoosesATrackingGroup = meta.story({
+  beforeEach: ({ msw }) => {
+    sourcesSet = [];
+    msw.use(
+      ...api({
+        recordings: [morningWeighIn, eveningBodyFat],
+        trackingGroups: [bodyComposition, heartHealth],
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const picker = sourcePicker(cards);
+    await expect(picker).toHaveDisplayValue("Recently recorded");
+
+    await userEvent.selectOptions(picker, "Heart health");
+    await waitFor(() => expect(cardNames(cards)).toEqual(["Waist"]));
+    await waitFor(() => expect(sourcesSet).toEqual([heartHealth.id]));
+
+    await userEvent.selectOptions(picker, "Recently recorded");
+    await waitFor(() => expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]));
+    await waitFor(() => expect(sourcesSet).toEqual([heartHealth.id, null]));
+  },
+});
+
+// A chosen group shows only its own measurements, in its order: one never recorded says so, with no
+// value or trend, and nothing tops the group up.
+export const ChosenTrackingGroup = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api({
+        recordings: [morningWeighIn, eveningBodyFat],
+        trackingGroups: [heartHealth, bodyComposition],
+        overviewSource: bodyComposition.id,
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(sourcePicker(cards)).toHaveDisplayValue("Body composition");
+    await expect(cardNames(cards)).toEqual(["Body fat", "Hips", "Weight"]);
+    await expect(within(cards).getByRole("link", { name: /^Hips/ })).toHaveTextContent(
+      /^HipsNot recorded yet/,
+    );
+  },
+});
+
+// A group holding more than fit shows its first six, in its order, and says so.
+export const LargeTrackingGroup = meta.story({
+  beforeEach: ({ msw }) => {
+    const members = ["weight", "waist", "hips", "chest", "neck", "thigh", "calf", "body-fat"];
+    const everything = trackingGroupOf("Everything", members);
+    msw.use(
+      ...api({
+        recordings: [morningWeighIn, eveningBodyFat],
+        trackingGroups: [everything],
+        overviewSource: everything.id,
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
+    await expect(
+      within(cards).getByText("The first 6 of its 8 measurements, in the group's order"),
+    ).toBeVisible();
+  },
+});
+
+// A chosen group since deleted leaves Recently recorded.
+export const ChosenGroupDeleted = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api({
+        recordings: [morningWeighIn, eveningBodyFat],
+        trackingGroups: [heartHealth],
+        overviewSource: bodyComposition.id,
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(sourcePicker(cards)).toHaveDisplayValue("Recently recorded");
+    await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]);
   },
 });
 

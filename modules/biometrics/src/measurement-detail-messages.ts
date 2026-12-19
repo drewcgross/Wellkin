@@ -7,4 +7,6 @@ export const measurementDetailMessages = {
   // Neutral: a change is stated, never judged good or bad.
   "modules.biometrics.detail.change": "{change} since {date}",
   "modules.biometrics.detail.noChange": "No change since {date}",
+  // A percentage's change: in points, as "+0.4%" would read as a relative change.
+  "modules.biometrics.detail.changePoints": "{change} points since {date}",
 } as const;

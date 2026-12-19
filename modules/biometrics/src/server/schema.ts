@@ -219,3 +219,18 @@ export const trackingGroup = biometricsSchema.table(
       .where(sql`${table.deletedAt} IS NULL`),
   ],
 );
+
+/**
+ * Where the user's Overview measurement cards come from: one of their tracking groups, or, when
+ * `tracking_group_id` is null, the measurements they recorded most recently. One row per user, made
+ * the first time they choose. A choice of a since-deleted tracking group reads as null. History is
+ * kept by core's trigger (`overview_source_history`).
+ */
+export const overviewSource = biometricsSchema.table("overview_source", {
+  id: uuid("id").primaryKey(),
+  // A FK to core's user, for integrity only, is added in the migration.
+  userId: uuid("user_id").notNull().unique("overview_source_user_unique"),
+  trackingGroupId: uuid("tracking_group_id").references(() => trackingGroup.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+});

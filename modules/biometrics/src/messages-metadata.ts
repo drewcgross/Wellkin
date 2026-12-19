@@ -82,6 +82,15 @@ export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
         date: date("The date of the reading it is compared with, already formatted"),
       },
     },
+    "modules.biometrics.detail.changePoints": {
+      parameters: {
+        change: {
+          description: "The change in percentage points with its sign, already formatted",
+          sample: "+0.4",
+        },
+        date: date("The date of the reading it is compared with, already formatted"),
+      },
+    },
     "modules.biometrics.detail.noChange": {
       parameters: { date: date("The date of the reading it is compared with, already formatted") },
     },
@@ -110,7 +119,12 @@ export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
       parameters: { value, when },
     },
     "modules.biometrics.overview.checkInIntro": { parameters: { name: checkIn } },
-    "modules.biometrics.overview.fromTrackingGroup": { parameters: { name: trackingGroup } },
+    "modules.biometrics.overview.groupFirstFew": {
+      parameters: {
+        shown: count("measurements are shown", 6),
+        total: count("measurements the group holds", 9),
+      },
+    },
     "modules.biometrics.userText": {
       parameters: {
         text: {
