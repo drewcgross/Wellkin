@@ -4,7 +4,7 @@ import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { Button } from "../button/button.tsx";
 import { FocusedTask } from "../focused-task/focused-task.tsx";
-import { FocusedTaskProvider } from "../focused-task/focused-task-frame.tsx";
+import { FocusedTaskProvider } from "../focused-task/focused-task-context.tsx";
 import type { ModuleTab } from "../module-tabs/module-tabs.tsx";
 import { ModuleHeader } from "./module-header.tsx";
 

@@ -9,6 +9,7 @@ import {
   useFocusedTaskOpen,
   useText,
 } from "@wellkin/core/web";
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, measurementName, type RecordedMeasurement } from "./display.ts";
@@ -22,13 +23,19 @@ import type { BiometricsText, Prefs } from "./biometrics-text.ts";
 /**
  * The recording sheet, over whichever Biometrics page is showing, while the URL asks for it
  * (`?record=`). Closing it, or saving, leaves the user on that page. Never over a focused task,
- * which Record leaves while it shows: only a typed address could ask for it there.
+ * which Record leaves while it shows: only a typed address could ask for it there, and the ask is
+ * dropped from the address, so the sheet doesn't open on leaving the task.
  */
 export function RecordingSheet() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const focusedTaskOpen = useFocusedTaskOpen();
   const request = sheetRequestOf(new URLSearchParams(search));
+  const askedOverATask = request !== null && focusedTaskOpen;
+  useEffect(() => {
+    if (askedOverATask)
+      void navigate({ pathname, search: withoutSheet(search) }, { replace: true });
+  }, [askedOverATask, navigate, pathname, search]);
   if (!request || focusedTaskOpen) return null;
   return (
     <OpenSheet

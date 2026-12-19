@@ -8,19 +8,19 @@ import {
   useState,
 } from "react";
 
-interface FocusedTaskFrame {
+interface FocusedTaskState {
   /** A focused task is showing. */
   open: boolean;
   /** Says a focused task is showing, until the returned function says it no longer is. */
   declare: () => () => void;
 }
 
-const FocusedTaskContext = createContext<FocusedTaskFrame | null>(null);
+const FocusedTaskContext = createContext<FocusedTaskState | null>(null);
 
 /**
- * Lets the app frame and module headers know when a focused task is showing, so the navigation
- * around it recedes rather than competing with the task. The app frame provides it once around
- * every page; a task declares itself by rendering `FocusedTask`.
+ * Lets what surrounds a focused task (the app frame, module headers, a module's overlays) know when
+ * one is showing, so it recedes rather than competing with the task. The app frame provides it
+ * once around every page; a task declares itself by rendering `FocusedTask`.
  */
 export function FocusedTaskProvider({ children }: { children: ReactNode }) {
   // A count rather than a flag: leaving one task for another mounts the next before the first
@@ -30,8 +30,8 @@ export function FocusedTaskProvider({ children }: { children: ReactNode }) {
     setOpenTasks((count) => count + 1);
     return () => setOpenTasks((count) => count - 1);
   }, []);
-  const frame = useMemo(() => ({ open: openTasks > 0, declare }), [openTasks, declare]);
-  return <FocusedTaskContext value={frame}>{children}</FocusedTaskContext>;
+  const state = useMemo(() => ({ open: openTasks > 0, declare }), [openTasks, declare]);
+  return <FocusedTaskContext value={state}>{children}</FocusedTaskContext>;
 }
 
 /** Whether a focused task is showing, so what surrounds it recedes. False outside the provider. */

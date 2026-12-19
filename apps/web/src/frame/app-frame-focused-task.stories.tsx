@@ -1,7 +1,7 @@
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
-import { frameHandlers, RoutedApp } from "./app-frame.fixtures.tsx";
+import { frameHandlers, frameRouter, RoutedApp } from "./app-frame.fixtures.tsx";
 
 const meta = preview.meta({
   title: "App/Frame during a focused task",
@@ -32,12 +32,13 @@ export const DuringAFocusedTask = meta.story({
     await expect(canvas.queryByRole("link", { name: "Record" })).toBeNull();
     const rail = canvas.getByRole("navigation", { name: "Main" });
     await expect(rail).toBeVisible();
-    await expect(within(rail).getByRole("link", { name: "Biometrics" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    const goals = within(rail).getByRole("link", { name: "Goals" });
-    const recededColour = getComputedStyle(goals).color;
+    const current = within(rail).getByRole("link", { name: "Biometrics" });
+    await expect(current).toHaveAttribute("aria-current", "page");
+    // The current entry keeps full strength; the rest are muted.
+    const fullColour = getComputedStyle(current).color;
+    await expect(within(rail).getByRole("link", { name: "Goals" })).not.toHaveStyle({
+      color: fullColour,
+    });
     await expect(canvas.getByRole("link", { name: "Groups" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
@@ -45,7 +46,7 @@ export const DuringAFocusedTask = meta.story({
     await expect(canvas.getByRole("link", { name: "Record" })).toBeVisible();
     await expect(
       within(canvas.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Goals" }),
-    ).not.toHaveStyle({ color: recededColour });
+    ).toHaveStyle({ color: fullColour });
   },
 });
 
@@ -83,9 +84,13 @@ export const LeavingAFocusedTaskByTheRail = meta.story({
   },
 });
 
-// The recording sheet never opens over a focused task, even when the address asks for it.
+const sheetAskedOverATask = frameRouter("/biometrics/tracking-groups/new?record=");
+
+// The recording sheet never opens over a focused task, even when the address asks for it, and the
+// ask is dropped from the address.
+
 export const NoRecordingSheetOverAFocusedTask = meta.story({
-  args: { path: "/biometrics/tracking-groups/new?record=" },
+  args: { path: "/biometrics/tracking-groups/new?record=", router: sheetAskedOverATask },
   play: async ({ canvas }) => {
     await canvas.findByRole(
       "heading",
@@ -94,6 +99,7 @@ export const NoRecordingSheetOverAFocusedTask = meta.story({
     );
     await expect(screen.queryByRole("dialog")).toBeNull();
     await expect(canvas.getByRole("form", { name: "New tracking group" })).toBeVisible();
+    await waitFor(() => expect(sheetAskedOverATask.state.location.search).toBe(""));
   },
 });
 

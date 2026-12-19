@@ -24,6 +24,8 @@ export const AVATAR_GET = "/api/capabilities/system/account/getAvatar";
 export const ACCOUNT_GET = "/api/capabilities/system/account/getAccount";
 export const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
 
+type FrameRouter = ReturnType<typeof frameRouter>;
+
 const renderText = createTextRenderer({ bundled: appCatalogue });
 
 /** How the server answers a dark module's capability. */
@@ -33,15 +35,19 @@ export const unavailable = () =>
     { status: 503 },
   );
 
-// The app's real route tree in memory, so the frame is exercised exactly as the SPA mounts it.
-export function RoutedApp({ path }: { path: string }) {
+/** The app's real route tree in memory, opened at `path`. */
+export const frameRouter = (path: string) => createMemoryRouter(routes, { initialEntries: [path] });
+
+// The app's real route tree in memory, so the frame is exercised exactly as the SPA mounts it. A
+// story that reads where the app ends up passes its own `router`.
+export function RoutedApp({ path, router }: { path: string; router?: FrameRouter }) {
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+          <RouterProvider router={router ?? frameRouter(path)} />
         </TextProvider>
       </ClientProvider>
     </QueryClientProvider>

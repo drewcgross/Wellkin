@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { type ModuleTab, ModuleTabs } from "../module-tabs/module-tabs.tsx";
-import { useFocusedTaskOpen } from "../focused-task/focused-task-frame.tsx";
+import { useFocusedTaskOpen } from "../focused-task/focused-task-context.tsx";
 import { useText } from "../text/text.tsx";
 
 export interface ModuleHeaderProps {

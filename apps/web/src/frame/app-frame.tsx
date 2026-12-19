@@ -28,18 +28,21 @@ interface RailEntry {
   end: boolean;
 }
 
-// Home, then each wellness module's entry in registry order.
 /**
  * A rail entry's look: highlighted when current; muted while a focused task shows. The current
  * entry stays at full strength even then, as muted text on its highlight fails contrast.
  */
 function railEntryClass(current: boolean, receded: boolean): string {
-  const base =
-    "flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center hover:bg-selected/50";
-  if (current) return `${base} bg-selected/50 text-text`;
-  return receded ? `${base} text-text-muted hover:text-text` : `${base} text-text`;
+  return `flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center hover:bg-selected/50 ${railEntryLook(current, receded)}`;
 }
 
+function railEntryLook(current: boolean, receded: boolean): string {
+  if (current) return "bg-selected/50 text-text";
+  if (receded) return "text-text-muted hover:text-text";
+  return "text-text";
+}
+
+// Home, then each wellness module's entry in registry order.
 const RAIL: readonly RailEntry[] = [
   { to: "/", icon: House, label: "core.nav.home", end: true },
   ...webModules.flatMap(({ nav }) =>

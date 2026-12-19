@@ -8,7 +8,7 @@ import { ButtonLink } from "../button/button-link.tsx";
 import { BackLink, type Destination } from "../link/back-link.tsx";
 import { LEAVE_ON_PURPOSE, UnsavedChangesGuard } from "../save-bar/unsaved-changes-guard.tsx";
 import { useText } from "../text/text.tsx";
-import { useDeclareFocusedTask } from "./focused-task-frame.tsx";
+import { useDeclareFocusedTask } from "./focused-task-context.tsx";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
 
