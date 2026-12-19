@@ -1,7 +1,7 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { quantityDisplay, sparklineWindow } from "@wellkin/core";
-import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
+import { type ChartScale, Sparkline, SparklinePeriod, useClock, useText } from "@wellkin/core/web";
 import { Link } from "react-router";
 import { isRecorded, measurementName } from "./display.ts";
 import { measurementsQuery } from "./measurements-query.ts";
@@ -47,43 +47,46 @@ export function BiometricsCard(_props: { userId: string }) {
   });
 
   return (
-    <ul className="flex flex-col gap-1">
-      {measurements.items.map((measurement, index) => {
-        const latest = latests[index]?.data;
-        const points = series[index]?.data ?? [];
-        const display = quantityDisplay(measurement, prefs.unitSystem);
-        const scale: ChartScale = {
-          unit: display.unit,
-          step: display.step,
-          minSpan: measurement.minChartSpan,
-        };
-        return (
-          <li key={measurement.id}>
-            <Link
-              to={measurementPath(measurement.id)}
-              className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-bold">{text(measurementName(measurement))}</span>
-                {latest && (
-                  <span className="text-sm tabular-nums">
-                    {display.format(latest.value)}
-                    {" · "}
-                    {takenOn(latest.takenAt)}
-                  </span>
-                )}
-              </span>
-              {latest && points.length === 0 ? (
-                <span className="text-text-muted text-sm">
-                  {text({ key: "modules.biometrics.card.noRecent" } satisfies BiometricsText)}
+    <div className="flex flex-col gap-2">
+      <SparklinePeriod />
+      <ul className="flex flex-col gap-1">
+        {measurements.items.map((measurement, index) => {
+          const latest = latests[index]?.data;
+          const points = series[index]?.data ?? [];
+          const display = quantityDisplay(measurement, prefs.unitSystem);
+          const scale: ChartScale = {
+            unit: display.unit,
+            step: display.step,
+            minSpan: measurement.minChartSpan,
+          };
+          return (
+            <li key={measurement.id}>
+              <Link
+                to={measurementPath(measurement.id)}
+                className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-bold">{text(measurementName(measurement))}</span>
+                  {latest && (
+                    <span className="text-sm tabular-nums">
+                      {display.format(latest.value)}
+                      {" · "}
+                      {takenOn(latest.takenAt)}
+                    </span>
+                  )}
                 </span>
-              ) : (
-                <Sparkline points={points} scale={scale} {...window} />
-              )}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+                {latest && points.length === 0 ? (
+                  <span className="text-text-muted text-sm">
+                    {text({ key: "modules.biometrics.card.noRecent" } satisfies BiometricsText)}
+                  </span>
+                ) : (
+                  <Sparkline points={points} scale={scale} {...window} />
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

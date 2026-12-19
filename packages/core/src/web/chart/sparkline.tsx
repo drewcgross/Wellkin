@@ -23,10 +23,11 @@ export interface SparklineProps {
 }
 
 /**
- * Core's sparkline (spec #21 "Charting"): a small trend line over a fixed 90 days, with the same
+ * Core's sparkline: a small trend line over a fixed 90 days, the last 3 months, with the same
  * time-proportional x and never-zero-based y as the full chart. No points shows "Not recorded yet";
  * one point is a single dot. The SVG is hidden from assistive technology: the row it sits in
- * states the latest value.
+ * states the latest value. Every sparkline covers the same period, which `SparklinePeriod` states
+ * once beside them, so no card carries it.
  */
 export function Sparkline({ points, scale, from, to }: SparklineProps) {
   const text = useText();
@@ -78,5 +79,18 @@ export function Sparkline({ points, scale, from, to }: SparklineProps) {
         />
       )}
     </svg>
+  );
+}
+
+/**
+ * The period every sparkline covers, said once where they appear: under the heading, above the
+ * cards or rows that carry them. Muted, as it explains the trends rather than adding a fact.
+ */
+export function SparklinePeriod() {
+  const text = useText();
+  return (
+    <p className="text-text-muted text-sm">
+      {text({ key: "core.chart.sparklinePeriod" } satisfies CoreText)}
+    </p>
   );
 }

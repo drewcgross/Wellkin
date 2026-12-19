@@ -88,6 +88,8 @@ export const coreCatalogue = {
   // After a First, Lowest or Highest value, for assistive technology: the chart shows the date.
   "core.chart.factTakenOn": "on {date}",
   "core.chart.notRecordedYet": "Not recorded yet",
+  // Said once wherever sparklines appear, so each needn't carry its period.
+  "core.chart.sparklinePeriod": "Trends show the last 3 months",
   "core.chart.noneInRange": "No readings in the last {range}. Last: {value} · {date}",
 } as const;
 

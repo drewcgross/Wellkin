@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { DashboardCards, DashboardSection, TextLink } from "@wellkin/core/web";
+import { DashboardCards, DashboardSection, SparklinePeriod, TextLink } from "@wellkin/core/web";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measurement } from "./display.ts";
 import { type CardLatest, MeasurementCard } from "./measurement-card.tsx";
@@ -56,6 +56,7 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.measurementsTitle" } satisfies BiometricsText}
     >
+      <SparklinePeriod />
       {/* Two to a row, room for each card's chart. */}
       <DashboardCards columns={2}>
         {cards.map((measurement) => {

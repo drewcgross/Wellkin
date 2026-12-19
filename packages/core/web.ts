@@ -140,7 +140,7 @@ export { RangePicker } from "./src/web/chart/range-picker.tsx";
 export type { RangePickerProps } from "./src/web/chart/range-picker.tsx";
 export type { ChartPoint, ChartScale, PlotPoint } from "./src/web/chart/series.ts";
 export { plotPoints, seriesFacts } from "./src/web/chart/series.ts";
-export { Sparkline } from "./src/web/chart/sparkline.tsx";
+export { Sparkline, SparklinePeriod } from "./src/web/chart/sparkline.tsx";
 export type { SparklineProps } from "./src/web/chart/sparkline.tsx";
 export { TimeSeriesChart } from "./src/web/chart/time-series-chart.tsx";
 export type { ChartGoal, TimeSeriesChartProps } from "./src/web/chart/time-series-chart.tsx";

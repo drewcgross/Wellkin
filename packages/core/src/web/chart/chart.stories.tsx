@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { expect, fireEvent, userEvent, waitFor } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { StoryTimeZone } from "../../../../../.storybook/time-zones.ts";
@@ -103,6 +103,8 @@ export const Default = meta.story({
     await waitFor(() => expect(dotsIn(canvasElement)).toBe(12));
     // The y-axis is fitted to the data, never starting at zero; its ticks are bare numbers.
     await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["82.0", "83.0", "84.0"]));
+    // The ticks are bare numbers: the unit heads them.
+    await expect(within(canvasElement).getByText("kg")).toBeVisible();
   },
 });
 
@@ -155,6 +157,8 @@ export const Scale = meta.story({
     await chartSvg(canvasElement);
     await waitFor(() => expect(yTicksIn(canvasElement)).toEqual(["0", "2", "4", "6", "8", "10"]));
     await expect(canvas.getByText("None")).toBeInTheDocument();
+    // A scale has no unit to head its ticks.
+    await expect(canvasElement.querySelector("[aria-hidden='true'] > span")).toBeNull();
     await expect(canvas.getByText("Worst imaginable")).toBeInTheDocument();
   },
 });

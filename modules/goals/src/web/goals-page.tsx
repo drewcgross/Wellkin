@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { type DescriptorOf, formatDate } from "@wellkin/core";
-import { PageLoad, type PageQuery, useText } from "@wellkin/core/web";
+import { PageLoad, type PageQuery, SparklinePeriod, useText } from "@wellkin/core/web";
 import { useSearchParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { type Goal, goalDisplay, type Metric as ListedMetric, type Prefs } from "./display.ts";
@@ -73,21 +73,24 @@ function ActiveGoals({ active, metrics, prefs }: GoalsPageData) {
     );
   }
   return (
-    <ul className="flex max-w-3xl flex-col gap-3">
-      {active.map((goal) => {
-        const metric = metrics.get(goal.metricId) ?? null;
-        return (
-          <li key={goal.id}>
-            <GoalRow
-              goal={goal}
-              metric={metric}
-              display={goalDisplay(goal, metric, prefs)}
-              prefs={prefs}
-            />
-          </li>
-        );
-      })}
-    </ul>
+    <div className="flex max-w-3xl flex-col gap-3">
+      <SparklinePeriod />
+      <ul className="flex flex-col gap-3">
+        {active.map((goal) => {
+          const metric = metrics.get(goal.metricId) ?? null;
+          return (
+            <li key={goal.id}>
+              <GoalRow
+                goal={goal}
+                metric={metric}
+                display={goalDisplay(goal, metric, prefs)}
+                prefs={prefs}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

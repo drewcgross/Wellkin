@@ -6,13 +6,14 @@ import {
   formatDate,
   instantAt,
   type QuantityDisplay,
+  sparklineWindow,
 } from "@wellkin/core";
 import { Sparkline, useClock, useText } from "@wellkin/core/web";
 import { ChevronRight, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { chartScale, type Goal, type GoalMetric, type Prefs } from "./display.ts";
-import { goalValuesQuery } from "./goals-query.ts";
+import { goalValuesFromQuery } from "./goals-query.ts";
 import { goalPath } from "./paths.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
@@ -44,8 +45,8 @@ export function deadlineText(goal: Goal, prefs: DateDisplay): GoalsText {
 }
 
 /**
- * An active goal's card: the measurement, the target, the deadline fact, a sparkline since the goal
- * started, the current value and what remains or "Target met". Facts only: no percentages and no
+ * An active goal's card: the measurement, the target, the deadline fact, a sparkline of the last
+ * 3 months, the current value and what remains or "Target met". Facts only: no percentages and no
  * projections. While the metric's module is unavailable, the card says so and shows the goal as set.
  *
  * The whole card is one link to the goal's page, as a Biometrics measurement card is, with a chevron
@@ -76,7 +77,7 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
           </div>
           {progress.available ? (
             <>
-              <GoalSparkline goal={goal} display={display} />
+              <GoalSparkline goal={goal} display={display} timeZone={prefs.timeZone} />
               <div className="flex flex-col gap-1 tabular-nums">
                 <p>
                   {progress.current === null
@@ -134,21 +135,28 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
   );
 }
 
-/** Core's sparkline over the goal's metric values since it started, up to now. */
-function GoalSparkline({ goal, display }: { goal: Goal; display: QuantityDisplay }) {
-  const values = useQuery(goalValuesQuery(useClient(), goal));
-  const clock = useClock();
+/**
+ * Core's sparkline over the goal's metric values in the last 3 months, the period every sparkline
+ * covers, so it reads as a measurement card's does.
+ */
+function GoalSparkline({
+  goal,
+  display,
+  timeZone,
+}: {
+  goal: Goal;
+  display: QuantityDisplay;
+  timeZone: string;
+}) {
+  // Starts at the start of the user's day, so the query key is stable through the day.
+  const window = sparklineWindow(useClock().now(), timeZone);
+  const values = useQuery(goalValuesFromQuery(useClient(), goal.id, window.from.toISOString()));
   // Decorative: loading, failing or no values draws nothing, the card's text carries the facts. The
   // cell stays, so the columns line up either way.
   if (!values.data?.length) return <span className="hidden sm:block" />;
   return (
     <span data-testid="goal-sparkline" className="flex">
-      <Sparkline
-        points={values.data}
-        scale={chartScale(display)}
-        from={new Date(goal.createdAt)}
-        to={clock.now()}
-      />
+      <Sparkline points={values.data} scale={chartScale(display)} {...window} />
     </span>
   );
 }

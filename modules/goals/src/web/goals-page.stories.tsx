@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
 import {
@@ -86,7 +87,9 @@ function RoutedPage({ path }: { path: string }) {
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
-          <RouterProvider router={router} />
+          <ClockProvider clock={storyClock}>
+            <RouterProvider router={router} />
+          </ClockProvider>
         </TextProvider>
       </ClientProvider>
     </QueryClientProvider>
@@ -114,8 +117,10 @@ function api(
       return ok(goalPage(...goals.filter((goal) => goal.state === state)));
     }),
     http.post(`${API}/modules/goals/goalValues`, async ({ request }) => {
-      const { id } = z.object({ id: z.string() }).parse(await request.json());
-      return ok(values[id] ?? []);
+      const { id, from } = z
+        .object({ id: z.string(), from: z.string().optional() })
+        .parse(await request.json());
+      return ok((values[id] ?? []).filter(({ takenAt }) => from === undefined || takenAt >= from));
     }),
   ];
 }
@@ -175,6 +180,8 @@ export const ActiveGoals = meta.story({
     msw.use(
       ...api(metric, [weightGoal, waistGoal, closedGoal], {
         [weightGoal.id]: [
+          // Before the sparkline's 3 months, which start Dec 1 in the user's zone.
+          pointOf(WEIGHT, 86, "2025-11-20T08:00:00.000Z"),
           pointOf(WEIGHT, 85, "2026-01-10T08:00:00.000Z"),
           pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z"),
         ],
@@ -202,6 +209,10 @@ export const ActiveGoals = meta.story({
     await expect(within(weight).getByText("Current 83.5 kg, Mar 1, 2026")).toBeVisible();
     await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
     await waitFor(() => expect(within(weight).getByTestId("goal-sparkline")).toBeInTheDocument());
+    // The last 3 months, as every sparkline, said once above the cards.
+    const line = within(weight).getByTestId("goal-sparkline").querySelector("polyline");
+    await expect(line?.getAttribute("points")?.split(" ")).toHaveLength(2);
+    await expect(canvas.getByText("Trends show the last 3 months")).toBeVisible();
 
     const waist = canvas.getByRole("article", { name: "Waist" });
     await expect(within(waist).getByText("At or below 90.0 cm")).toBeVisible();
