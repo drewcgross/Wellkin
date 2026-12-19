@@ -79,7 +79,7 @@ export { ModuleTabs } from "./src/web/module-tabs/module-tabs.tsx";
 export type { ModuleTab, ModuleTabsProps } from "./src/web/module-tabs/module-tabs.tsx";
 export { PillToggle } from "./src/web/pill-toggle/pill-toggle.tsx";
 export type { PillOption, PillToggleProps } from "./src/web/pill-toggle/pill-toggle.tsx";
-export { PageLoad } from "./src/web/page-load/page-load.tsx";
+export { DelayedSpinner, PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
 export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
 export type { SaveBarProps, SaveFailure } from "./src/web/save-bar/save-bar.tsx";

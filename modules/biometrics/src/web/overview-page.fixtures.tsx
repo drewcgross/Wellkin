@@ -6,7 +6,7 @@ import { ClockProvider, TextProvider, Toaster } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { z } from "zod";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
-import { within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
@@ -86,6 +86,7 @@ export function api({
   trackingGroups = [],
   overviewSource = null,
   setSourceFails = false,
+  setSourceKept,
 }: {
   checkIns?: ReturnType<typeof providedCheckIns>;
   recordings?: Recording[];
@@ -94,6 +95,8 @@ export function api({
   overviewSource?: string | null;
   /** Whether choosing a source fails, leaving the choice as it was. */
   setSourceFails?: boolean;
+  /** Settles once Wellkin keeps a chosen source: until then the choice is saving. */
+  setSourceKept?: Promise<void>;
 }) {
   let source = overviewSource;
   const readings = recordings.flatMap(({ readings: inRecording }) => inRecording);
@@ -119,6 +122,7 @@ export function api({
     http.post(`${API}/setOverviewSource`, async ({ request }) => {
       const { trackingGroup } = sourceBody.parse(await request.json());
       sourcesSet.push(trackingGroup);
+      await setSourceKept;
       if (setSourceFails) {
         return HttpResponse.json(
           { ok: false, error: { code: "unavailable", message: "Down" } },
@@ -148,3 +152,18 @@ export const cardNames = (region: HTMLElement) =>
   within(region)
     .getAllByRole("heading", { level: 3 })
     .map((heading) => heading.textContent);
+
+/**
+ * The "Your measurements" section once its cards have loaded: it shows at once, holding the cards'
+ * place until then.
+ */
+export async function loadedMeasurements(canvas: ReturnType<typeof within>) {
+  const region = await canvas.findByRole("region", { name: "Your measurements" });
+  await waitFor(() =>
+    expect(
+      within(region).queryAllByRole("list").length > 0 ||
+        within(region).queryByText(/no measurements yet/) !== null,
+    ).toBe(true),
+  );
+  return region;
+}

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
-import { HttpResponse, http, type HttpHandler } from "msw";
+import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
@@ -18,6 +18,7 @@ import {
   readingPage,
 } from "../../seed.ts";
 import { OverviewMeasurementCards } from "./overview-measurement-cards.tsx";
+import { loadedMeasurements } from "./overview-page.fixtures.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities/modules/biometrics";
@@ -123,7 +124,7 @@ const hitAt = (element: Element) => {
 };
 
 const cardOf = async (canvas: ReturnType<typeof within>, name: string) => {
-  const cards = await canvas.findByRole("region", { name: "Your measurements" });
+  const cards = await loadedMeasurements(canvas);
   return within(cards).getByRole("link", { name: new RegExp(`^${name}`) });
 };
 
@@ -236,11 +237,20 @@ export const DerivedAvailable = meta.story({
   },
   play: async ({ canvas }) => {
     const card = await cardOf(canvas, "BMI");
-    await expect(card).toHaveAccessibleName("BMI 25.2");
     const item = card.closest("li");
     if (!item) throw new Error("The BMI card is not in the list");
-    await expect(item).toHaveTextContent(
-      /^BMI25\.2Calculated fromWeight 81\.6 kg·Height 180\.0 cm$/,
+    // Its change, as a quantity's, from its first value over the trend's period.
+    const since = dateOf(daysAgo(80));
+    await waitFor(() =>
+      expect(item).toHaveTextContent(
+        new RegExp(
+          `^BMI25\\.2−0\\.8 since ${since}Calculated fromWeight 81\\.6 kg·Height 180\\.0 cm$`,
+        ),
+      ),
+    );
+    // The date is held together by non-breaking spaces.
+    await expect(card).toHaveAccessibleName(
+      new RegExp(`^BMI 25\\.2 −0\\.8 since ${since.replaceAll(" ", "\\s")}$`),
     );
     // Each input is its own link beside the card's, never nested in it.
     const weight = within(item).getByRole("link", { name: "Weight" });
@@ -255,6 +265,20 @@ export const DerivedAvailable = meta.story({
 });
 
 // An input's link leads to its measurement, not to BMI, though the card's link covers the card.
+// A scale's change is a bare signed number: a difference, not a value out of its top.
+const energies = [readingOf("energy", 5, daysAgo(20)), readingOf("energy", 7, daysAgo(1))];
+
+export const ScaleChange = meta.story({
+  args: { readings: energies },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(energies));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Energy");
+    await waitFor(() => expect(card).toHaveTextContent(`+2 since ${dateOf(daysAgo(20))}`));
+  },
+});
+
 export const DerivedInputOpensItsMeasurement = meta.story({
   args: { readings: bmiInputs },
   beforeEach: ({ msw }) => {
@@ -296,7 +320,7 @@ export const DerivedUnavailable = meta.story({
     msw.use(...api(bmiInputs, weights));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await within(cards).findByRole("link", { name: /^Weight/ });
     await expect(within(cards).queryByRole("link", { name: /^BMI/ })).toBeNull();
   },
@@ -315,7 +339,7 @@ export const NewestFirstAndCapped = meta.story({
     msw.use(...api(eight));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(
       within(cards)
         .getAllByRole("heading", { level: 3 })
@@ -355,6 +379,27 @@ export const NothingRecorded = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("region", { name: "Your measurements" })).toBeNull();
+  },
+});
+
+// While the latest values load, the section holds its place: its heading at once, and a spinner
+// where the cards will be, never a guess at them.
+export const Loading = meta.story({
+  args: { readings: weights },
+  beforeEach: ({ msw }) => {
+    // Ahead of the rest: the first handler that matches answers.
+    msw.use(
+      http.post(`${API}/listReadings`, async () => {
+        await delay("infinite");
+        return ok(readingPage());
+      }),
+      ...api(weights),
+    );
+  },
+  play: async ({ canvas }) => {
+    const section = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(await within(section).findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(within(section).queryByRole("list")).toBeNull();
   },
 });
 

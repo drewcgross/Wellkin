@@ -6,6 +6,7 @@ import {
   api,
   cardNames,
   eveningBodyFat,
+  loadedMeasurements,
   morningWeighIn,
   RoutedOverview,
   sourcesSet,
@@ -27,7 +28,7 @@ export const NoTrackingGroups = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]);
     await expect(within(cards).queryByRole("combobox")).toBeNull();
   },
@@ -46,7 +47,7 @@ export const ChoosesATrackingGroup = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     const picker = sourcePicker(cards);
     await expect(picker).toHaveDisplayValue("Recently recorded");
 
@@ -73,7 +74,7 @@ export const ChosenTrackingGroup = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(sourcePicker(cards)).toHaveDisplayValue("Body composition");
     await expect(cardNames(cards)).toEqual(["Body fat", "Hips", "Weight"]);
     await expect(within(cards).getByRole("link", { name: /^Hips/ })).toHaveTextContent(
@@ -96,11 +97,41 @@ export const LargeTrackingGroup = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
     await expect(
       within(cards).getByText("Showing the first 6 of 8 measurements in this group."),
     ).toBeVisible();
+  },
+});
+
+/** Lets SavingAChoice's choice be kept. */
+let keep = () => {};
+
+// A choice shows as saving, and the cards stay as they were, until Wellkin keeps it.
+export const SavingAChoice = meta.story({
+  beforeEach: ({ msw }) => {
+    const kept = new Promise<void>((resolve) => {
+      keep = resolve;
+    });
+    msw.use(
+      ...api({
+        recordings: [morningWeighIn, eveningBodyFat],
+        trackingGroups: [bodyComposition, heartHealth],
+        setSourceKept: kept,
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const cards = await loadedMeasurements(canvas);
+    await userEvent.selectOptions(sourcePicker(cards), "Heart health");
+    const status = within(cards).getByRole("status");
+    await waitFor(() => expect(status).toHaveTextContent("Saving…"));
+    await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]);
+
+    keep();
+    await waitFor(() => expect(cardNames(cards)).toEqual(["Waist"]));
+    await expect(status).toHaveTextContent("");
   },
 });
 
@@ -118,7 +149,7 @@ export const ChoosingFails = meta.story({
     return () => toast.dismissAll();
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     const picker = sourcePicker(cards);
     await userEvent.selectOptions(picker, "Heart health");
     const toasts = within(document.body).getByRole("region", { name: /Notifications/ });
@@ -144,7 +175,7 @@ export const ChosenGroupWithUnavailable = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(cardNames(cards)).toEqual(["BMI", "Weight"]);
     await expect(within(cards).getByRole("link", { name: /^BMI/ })).toHaveTextContent(
       /^BMIUnavailable/,
@@ -165,7 +196,7 @@ export const ChosenGroupEmpty = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(within(cards).getByText("This group has no measurements yet.")).toBeVisible();
     await expect(within(cards).queryByRole("list")).toBeNull();
     await expect(sourcePicker(cards)).toHaveDisplayValue("Someday");
@@ -184,7 +215,7 @@ export const ChosenGroupDeleted = meta.story({
     );
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(sourcePicker(cards)).toHaveDisplayValue("Recently recorded");
     await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]);
   },

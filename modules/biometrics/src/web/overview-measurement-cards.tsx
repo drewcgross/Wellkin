@@ -3,11 +3,13 @@ import { useClient } from "@wellkin/client";
 import {
   DashboardCards,
   DashboardSection,
+  DelayedSpinner,
   Select,
   SparklinePeriod,
   TextLink,
+  useText,
 } from "@wellkin/core/web";
-import { type ChangeEvent, useId } from "react";
+import { type ChangeEvent, type ReactNode, useId } from "react";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measurement } from "./display.ts";
 import { type CardLatest, MeasurementCard, NoValueCard } from "./measurement-card.tsx";
@@ -32,10 +34,11 @@ const RECENT = "recent";
  * user; a chosen group since deleted shows Recently recorded again. Without tracking groups there is
  * nothing to choose and no picker. View all under the cards leads to Measurements.
  *
- * Nothing shows until the source and every latest value have loaded, so cards never reorder as they
- * arrive. Recently recorded shows nothing at all before the first reading. A failed read of a latest
- * value leaves its card out, and of the source or the groups leaves Recently recorded; each is retried
- * on the next refetch.
+ * The section keeps its place while loading: the heading at once, then the picker once the source
+ * is known, and a spinner where the cards will be until every latest value has loaded, so cards
+ * never reorder as they arrive. Recently recorded shows no section before the first reading. A
+ * failed read of a latest value leaves its card out, and of the source or the groups leaves
+ * Recently recorded; each is retried on the next refetch.
  */
 export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCardsProps) {
   const say = useBiometricsText();
@@ -51,67 +54,82 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
   const values = useQueries({
     queries: derived.map((measurement) => derivedValueQuery(client, measurement.id)),
   });
-  const pending = [source, trackingGroups, ...readings, ...values].some(
-    ({ isPending }) => isPending,
-  );
-  if (pending) return null;
-
-  const latests = new Map<string, CardLatest>();
-  const latestAt = new Map<string, string | null>();
-  recorded.forEach(({ id }, index) => {
-    const reading = readings[index]?.data;
-    if (!reading) return;
-    latests.set(id, { reading });
-    latestAt.set(id, reading.takenAt);
-  });
-  derived.forEach(({ id }, index) => {
-    const value = values[index]?.data;
-    if (!value) return;
-    latests.set(id, { derived: value });
-    // Null while unavailable: no card in Recently recorded, an unavailable one in a group.
-    latestAt.set(id, value.value ? value.takenAt : null);
-  });
+  const choosing = source.isPending || trackingGroups.isPending;
   const groups = trackingGroups.data?.items ?? [];
   const group = groups.find(({ id }) => id === source.data?.trackingGroup);
-  const { cards, total } = measurementCards(measurements, latestAt, group?.members ?? null);
-  if (!group && cards.length === 0) return null;
+  // Until the source is known the section is expected only where something was recorded; a group
+  // chosen by a user yet to record anything shows once it is known.
+  if (choosing && withReadings.length === 0) return null;
+  // The cards wait for every latest value, so they never reorder as they arrive.
+  const loading = choosing || [...readings, ...values].some(({ isPending }) => isPending);
+  let content: ReactNode;
+  if (loading) {
+    content = <DelayedSpinner className="min-h-40" />;
+  } else {
+    const latests = new Map<string, CardLatest>();
+    const latestAt = new Map<string, string | null>();
+    recorded.forEach(({ id }, index) => {
+      const reading = readings[index]?.data;
+      if (!reading) return;
+      latests.set(id, { reading });
+      latestAt.set(id, reading.takenAt);
+    });
+    derived.forEach(({ id }, index) => {
+      const value = values[index]?.data;
+      if (!value) return;
+      latests.set(id, { derived: value });
+      // Null while unavailable: no card in Recently recorded, an unavailable one in a group.
+      latestAt.set(id, value.value ? value.takenAt : null);
+    });
+    const { cards, total } = measurementCards(measurements, latestAt, group?.members ?? null);
+    if (!group && cards.length === 0) return null;
+    content = (
+      <>
+        {group && total > MEASUREMENT_CARD_LIMIT ? (
+          <p className="text-text-muted text-sm">
+            {say({
+              key: "modules.biometrics.overview.groupFirstFew",
+              values: { shown: MEASUREMENT_CARD_LIMIT, total },
+            })}
+          </p>
+        ) : null}
+        {/* A group holding none of the user's measurements says so, rather than leave a blank. */}
+        {group && total === 0 ? (
+          <p className="text-text-muted">
+            {say({ key: "modules.biometrics.overview.groupEmpty" })}
+          </p>
+        ) : (
+          <SparklinePeriod />
+        )}
+        {/* Compact, so three fit a row; each card's trend fills the room beside its value. */}
+        {cards.length > 0 && (
+          <DashboardCards columns={3}>
+            {cards.map(({ measurement, state }) => {
+              if (state === "notRecorded" || state === "unavailable") {
+                return <NoValueCard key={measurement.id} measurement={measurement} state={state} />;
+              }
+              const latest = latests.get(measurement.id);
+              return latest ? (
+                <MeasurementCard
+                  key={measurement.id}
+                  {...{ measurement, latest, measurements, prefs }}
+                />
+              ) : null;
+            })}
+          </DashboardCards>
+        )}
+      </>
+    );
+  }
 
   return (
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.measurementsTitle" } satisfies BiometricsText}
-      link={groups.length > 0 ? <SourcePicker groups={groups} chosen={group} /> : undefined}
+      link={
+        !choosing && groups.length > 0 ? <SourcePicker groups={groups} chosen={group} /> : undefined
+      }
     >
-      {group && total > MEASUREMENT_CARD_LIMIT ? (
-        <p className="text-text-muted text-sm">
-          {say({
-            key: "modules.biometrics.overview.groupFirstFew",
-            values: { shown: MEASUREMENT_CARD_LIMIT, total },
-          })}
-        </p>
-      ) : null}
-      {/* A group holding none of the user's measurements says so, rather than leave a blank. */}
-      {group && total === 0 ? (
-        <p className="text-text-muted">{say({ key: "modules.biometrics.overview.groupEmpty" })}</p>
-      ) : (
-        <SparklinePeriod />
-      )}
-      {/* Compact, so three fit a row; each card's trend fills the room beside its value. */}
-      {cards.length > 0 && (
-        <DashboardCards columns={3}>
-          {cards.map(({ measurement, state }) => {
-            if (state === "notRecorded" || state === "unavailable") {
-              return <NoValueCard key={measurement.id} measurement={measurement} state={state} />;
-            }
-            const latest = latests.get(measurement.id);
-            return latest ? (
-              <MeasurementCard
-                key={measurement.id}
-                {...{ measurement, latest, measurements, prefs }}
-              />
-            ) : null;
-          })}
-        </DashboardCards>
-      )}
+      {content}
       {/* Under the cards, as the list's last word: the catalogue holds more than these. */}
       <TextLink to={MEASUREMENTS_PATH} chevron className="-mt-1 self-start">
         {say({ key: "modules.biometrics.overview.viewAllMeasurements" })}
@@ -120,7 +138,11 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
   );
 }
 
-/** Beside the heading: which measurements the cards show, Recently recorded or a tracking group. */
+/**
+ * Beside the heading: which measurements the cards show, Recently recorded or a tracking group. A
+ * choice saves at once: until it is kept the picker shows it as saving, and the cards stay as they
+ * were; a failure puts the picker back.
+ */
 function SourcePicker({
   groups,
   chosen,
@@ -128,9 +150,12 @@ function SourcePicker({
   groups: readonly TrackingGroup[];
   chosen: TrackingGroup | undefined;
 }) {
+  const text = useText();
   const say = useBiometricsText();
   const id = useId();
   const setSource = useSetOverviewSource();
+  const saving = setSource.isPending ? setSource.variables : undefined;
+  const value = saving ? (saving.trackingGroup ?? RECENT) : (chosen?.id ?? RECENT);
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="text-text-muted text-sm">
@@ -139,10 +164,10 @@ function SourcePicker({
       <Select
         id={id}
         className="w-auto"
-        value={chosen?.id ?? RECENT}
+        value={value}
         onChange={(event: ChangeEvent<HTMLSelectElement>) => {
-          const { value } = event.target;
-          setSource.mutate({ trackingGroup: value === RECENT ? null : value });
+          const { value: picked } = event.target;
+          setSource.mutate({ trackingGroup: picked === RECENT ? null : picked });
         }}
       >
         <option value={RECENT}>
@@ -154,6 +179,10 @@ function SourcePicker({
           </option>
         ))}
       </Select>
+      {/* Confirms quietly beside the choice, and only while it is being kept. */}
+      <p role="status" className="text-text-muted text-sm">
+        {saving ? text({ key: "core.actions.saving" }) : null}
+      </p>
     </div>
   );
 }

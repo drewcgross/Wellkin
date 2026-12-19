@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { quantityDisplay, sparklineWindow, type TextDescriptor } from "@wellkin/core";
-import { Sparkline, useClock, useText } from "@wellkin/core/web";
+import {
+  type QuantityDisplay,
+  quantityDisplay,
+  sparklineWindow,
+  type TextDescriptor,
+} from "@wellkin/core";
+import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -9,7 +14,6 @@ import {
   asAssessed,
   type DerivedValue,
   isEarlierDefinition,
-  isRecorded,
   type Measurement,
   measurementName,
   type Reading,
@@ -54,12 +58,29 @@ export function MeasurementCard({
   const takenOn = useTakenOn(prefs);
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(useClock().now(), prefs.timeZone);
-  // Only a quantity draws a trend; the other presentations never need its points.
+  // The points over the trend's window: a quantity's trend, and every card's change. None for a
+  // derived measurement without a value: there is nothing to compare.
   const points = useQuery({
     ...metricValuesQuery(client, measurement, window.from.toISOString()),
-    enabled: isRecorded(measurement) && !measurement.scale,
+    enabled: !("derived" in latest) || latest.derived.value !== null,
   });
   const presentation = cardPresentation(measurement, points.data?.length ?? 0);
+  // The change since the first of the points, where two can be compared. A latest reading under an
+  // earlier definition isn't among the points, so they can't show how it came to be.
+  const changeLine = (scale: ChartScale) => {
+    const comparable =
+      points.isSuccess &&
+      ("derived" in latest || !isEarlierDefinition(measurement, latest.reading));
+    const change = comparable ? rangeSummary(points.data, scale, prefs.timeZone)?.change : null;
+    return change ? (
+      <ChangeLine
+        {...change}
+        scale={scale}
+        date={takenOn}
+        className="group-hover:text-text text-sm"
+      />
+    ) : null;
+  };
 
   let body: ReactNode = null;
   // Shown beside the card's link rather than in it, as it holds links of its own.
@@ -67,8 +88,12 @@ export function MeasurementCard({
   if ("derived" in latest) {
     const { derived } = latest;
     if (derived.value) {
+      const display = quantityDisplay(measurement, prefs.unitSystem);
       body = (
-        <Headline value={quantityDisplay(measurement, prefs.unitSystem).format(derived.value)} />
+        <>
+          <Headline value={display.format(derived.value)} />
+          {changeLine(chartScaleOf(measurement, display))}
+        </>
       );
       footer = <DerivedInputsFooter derived={derived} {...{ measurements, prefs }} />;
     }
@@ -78,30 +103,24 @@ export function MeasurementCard({
         measurement={asAssessed(measurement, latest.reading)}
         reading={latest.reading}
         prefs={prefs}
+        changeLine={changeLine}
       />
     );
   } else {
     const display = quantityDisplay(asAssessed(measurement, latest.reading), prefs.unitSystem);
-    const scale = { unit: display.unit, step: display.step, minSpan: measurement.minChartSpan };
-    // A latest reading under an earlier definition isn't among the points, so they can't show
-    // how it came to be: neither a trend nor a change.
-    const comparable = points.isSuccess && !isEarlierDefinition(measurement, latest.reading);
-    const trend = comparable && presentation === "trend";
-    // A change needs only two readings to compare; a trend needs more to have a shape.
-    const change = comparable ? rangeSummary(points.data, scale, prefs.timeZone)?.change : null;
+    const scale = chartScaleOf(measurement, display);
+    // As for the change, a latest reading under an earlier definition has no trend; and a trend
+    // needs more points than a change to have a shape.
+    const trend =
+      points.isSuccess &&
+      presentation === "trend" &&
+      !isEarlierDefinition(measurement, latest.reading);
     body = (
       <ValueBeside
         value={<Headline value={display.format(latest.reading.value)} />}
         details={
           <>
-            {change && (
-              <ChangeLine
-                {...change}
-                scale={scale}
-                date={takenOn}
-                className="group-hover:text-text text-sm"
-              />
-            )}
+            {changeLine(scale)}
             <LastRecorded takenAt={latest.reading.takenAt} prefs={prefs} />
           </>
         }
@@ -251,14 +270,23 @@ function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
 }
 
 /** A scale's value over the top of its range, beside a bar bounded by the scale's ends, with their labels. */
+/** The scale a measurement's points are charted and compared in, in the units shown. */
+const chartScaleOf = (
+  measurement: Measurement,
+  display: Pick<QuantityDisplay, "unit" | "step">,
+): ChartScale => ({ unit: display.unit, step: display.step, minSpan: measurement.minChartSpan });
+
 function ScaleBody({
   measurement,
   reading,
   prefs,
+  changeLine,
 }: {
   measurement: Measurement;
   reading: Reading;
   prefs: Prefs;
+  /** The change since the first point compared, written in the scale's terms; null if none. */
+  changeLine: (scale: ChartScale) => ReactNode;
 }) {
   const text = useText();
   const valueWords = useValueWords();
@@ -276,7 +304,12 @@ function ScaleBody({
           value={<ValueText words={valueWords(display.format(reading.value), display.bounds)} />}
         />
       }
-      details={<LastRecorded takenAt={reading.takenAt} prefs={prefs} />}
+      details={
+        <>
+          {changeLine(chartScaleOf(measurement, display))}
+          <LastRecorded takenAt={reading.takenAt} prefs={prefs} />
+        </>
+      }
       wrap
     >
       <ScaleBar>

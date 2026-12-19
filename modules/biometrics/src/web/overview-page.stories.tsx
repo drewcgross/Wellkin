@@ -7,6 +7,7 @@ import {
   api,
   daily,
   eveningBodyFat,
+  loadedMeasurements,
   morningWeighIn,
   provided,
   RoutedOverview,
@@ -43,7 +44,7 @@ export const SectionOrder = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("region", { name: "Your measurements" });
+    await loadedMeasurements(canvas);
     await expect(
       canvas.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(["A moment to check in", "Your measurements", "Check-ins", "Recent recordings"]);
@@ -63,7 +64,7 @@ export const MeasurementCardsThreeWide = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     const tops = within(cards)
       .getAllByRole("listitem")
       .map((card) => Math.round(card.getBoundingClientRect().top));
@@ -246,7 +247,7 @@ export const Narrow = meta.story({
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("region", { name: "Recent recordings" });
-    const measurements = await canvas.findByRole("region", { name: "Your measurements" });
+    const measurements = await loadedMeasurements(canvas);
     const phone = canvas.getByTestId("phone");
     const { right } = phone.getBoundingClientRect();
     const overflowing = [...phone.querySelectorAll("*")].filter(

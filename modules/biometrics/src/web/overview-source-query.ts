@@ -22,8 +22,8 @@ export const overviewSourceQuery = (client: WellkinClient) =>
   });
 
 /**
- * Chooses Overview's source. The cards follow at once; a failure puts the earlier choice back and
- * says so, offering Retry.
+ * Chooses Overview's source. The cards follow only once Wellkin has kept the choice; a failure
+ * leaves the earlier one and says so, offering Retry.
  */
 export function useSetOverviewSource() {
   const client = useClient();
@@ -34,18 +34,11 @@ export function useSetOverviewSource() {
       if (!result.ok) throw new FailedResult(result.error);
       return result.value;
     },
-    onMutate: async (source) => {
-      await queryClient.cancelQueries({ queryKey: OVERVIEW_SOURCE_KEY });
-      const earlier = queryClient.getQueryData<OverviewSource>(OVERVIEW_SOURCE_KEY);
-      queryClient.setQueryData(OVERVIEW_SOURCE_KEY, source);
-      return { earlier };
-    },
-    onError: (error, source, context) => {
-      queryClient.setQueryData(OVERVIEW_SOURCE_KEY, context?.earlier);
+    onSuccess: (kept) => queryClient.setQueryData(OVERVIEW_SOURCE_KEY, kept),
+    onError: (error, source) => {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
       toast.error(errorToastText(code), { onRetry: () => mutation.mutate(source) });
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: OVERVIEW_SOURCE_KEY }),
   });
   return mutation;
 }
