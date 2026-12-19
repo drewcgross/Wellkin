@@ -80,25 +80,25 @@ export function MeasurementCard({
   } else {
     const display = quantityDisplay(asAssessed(measurement, latest.reading), prefs.unitSystem);
     body = (
-      <>
-        {/* The trend sits beside the value, wrapping below it where the card is narrow. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-col gap-2">
-            <Headline value={display.format(latest.reading.value)} />
-            <LastRecorded takenAt={latest.reading.takenAt} prefs={prefs} />
-          </div>
-          {points.isSuccess && presentation === "trend" ? (
+      <ValueBeside
+        value={<Headline value={display.format(latest.reading.value)} />}
+        takenAt={latest.reading.takenAt}
+        prefs={prefs}
+      >
+        {points.isSuccess && presentation === "trend" ? (
+          <Beside>
             <Sparkline
               points={points.data ?? []}
               scale={{ unit: display.unit, step: display.step, minSpan: measurement.minChartSpan }}
+              fill
               {...window}
             />
-          ) : null}
-        </div>
+          </Beside>
+        ) : null}
         {/* Until its points load, neither: a trend could replace the way to its history. A bare
             chevron, named for a screen reader only. */}
         {!points.isSuccess || presentation === "trend" ? null : (
-          <span className="text-primary mt-auto self-end">
+          <span className="text-primary ml-auto self-end">
             <ChevronRight aria-hidden className="size-5" />
             <span className="sr-only">
               {text({
@@ -108,21 +108,23 @@ export function MeasurementCard({
             </span>
           </span>
         )}
-      </>
+      </ValueBeside>
     );
   }
 
   return (
     <li>
       {/* On hover its muted text turns full strength: the tint leaves it short of 4.5:1. */}
-      <div className="card text-text hover:bg-selected/50 group relative flex h-full flex-col gap-2 p-4">
+      <div className="card text-text hover:bg-selected/50 group relative flex h-full flex-col gap-1 p-4">
         {/* Stretched over the whole card, so all of it leads to the measurement; a footer's links are
             positioned above it. */}
         <Link
           to={measurementPath(measurement.id)}
-          className="text-text flex grow flex-col gap-2 no-underline after:absolute after:inset-0 after:rounded-2xl"
+          className="text-text flex grow flex-col gap-1 no-underline after:absolute after:inset-0 after:rounded-2xl"
         >
-          <h3 className="text-text-strong text-xl">{text(measurementName(measurement))}</h3>
+          <h3 className="text-text-strong text-base font-semibold">
+            {text(measurementName(measurement))}
+          </h3>
           {body}
         </Link>
         {footer}
@@ -131,8 +133,39 @@ export function MeasurementCard({
   );
 }
 
-function Headline({ value }: { value: string }) {
-  return <p className="text-3xl font-bold tabular-nums">{value}</p>;
+/**
+ * The latest value over when it was recorded, with `children` (a trend, a scale's bar, or the way to
+ * its history) beside them.
+ */
+function ValueBeside({
+  value,
+  takenAt,
+  prefs,
+  children,
+}: {
+  value: ReactNode;
+  takenAt: string;
+  prefs: Prefs;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-col">
+        {value}
+        <LastRecorded takenAt={takenAt} prefs={prefs} />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** A trend or bar beside the value: never narrower than it can be read at, below the value if it must. */
+function Beside({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-28 grow basis-28 flex-col gap-1">{children}</div>;
+}
+
+function Headline({ value }: { value: ReactNode }) {
+  return <p className="text-2xl font-bold tabular-nums">{value}</p>;
 }
 
 function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
@@ -148,7 +181,7 @@ function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
   );
 }
 
-/** A scale's value over the top of its range, on a bar bounded by the scale's ends, with their labels. */
+/** A scale's value over the top of its range, beside a bar bounded by the scale's ends, with their labels. */
 function ScaleBody({
   measurement,
   reading,
@@ -168,20 +201,26 @@ function ScaleBody({
   const end = (label: TextDescriptor | null, bound: number) =>
     label ? `${String(bound)} ${text(label)}` : String(bound);
   return (
-    <>
-      <p className="text-3xl font-bold tabular-nums">
-        <ValueText words={valueWords(display.format(reading.value), display.bounds)} />
-      </p>
-      {/* The value above states the reading; the bar only shows where it sits in the range. */}
-      <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">
-        <div className="bg-chart-series h-full rounded-full" style={{ width: `${share}%` }} />
-      </div>
-      <p className="text-text-muted group-hover:text-text flex justify-between gap-4 text-sm">
-        <span>{end(scale.low, scale.min)}</span>
-        <span className="text-right">{end(scale.high, scale.max)}</span>
-      </p>
-      <LastRecorded takenAt={reading.takenAt} prefs={prefs} />
-    </>
+    <ValueBeside
+      value={
+        <Headline
+          value={<ValueText words={valueWords(display.format(reading.value), display.bounds)} />}
+        />
+      }
+      takenAt={reading.takenAt}
+      prefs={prefs}
+    >
+      <Beside>
+        {/* The value beside it states the reading; the bar only shows where it sits in the range. */}
+        <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">
+          <div className="bg-chart-series h-full rounded-full" style={{ width: `${share}%` }} />
+        </div>
+        <p className="text-text-muted group-hover:text-text flex justify-between gap-2 text-xs">
+          <span>{end(scale.low, scale.min)}</span>
+          <span className="text-right">{end(scale.high, scale.max)}</span>
+        </p>
+      </Beside>
+    </ValueBeside>
   );
 }
 

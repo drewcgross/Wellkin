@@ -18,6 +18,7 @@ import {
   readingOf,
   readingPage,
   recordingOf,
+  trackingGroupOf,
 } from "../../seed.ts";
 import { OverviewPage } from "./overview-page.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
@@ -75,9 +76,11 @@ const [daily, weekly] = provided;
 function api({
   checkIns = provided,
   recordings = [],
+  trackingGroups = [],
 }: {
   checkIns?: ReturnType<typeof providedCheckIns>;
   recordings?: Recording[];
+  trackingGroups?: ReturnType<typeof trackingGroupOf>[];
 }) {
   const readings = recordings.flatMap(({ readings: inRecording }) => inRecording);
   const recorded = [...new Set(readings.map(({ measurement }) => measurement))];
@@ -95,6 +98,7 @@ function api({
     http.post(PREFS_GET, () => ok(prefs)),
     http.post(`${API}/listCheckIns`, () => ok({ items: checkIns })),
     http.post(`${API}/listRecordings`, () => ok({ items: recordings, nextCursor: null })),
+    http.post(`${API}/listTrackingGroups`, () => ok({ items: trackingGroups })),
   ];
 }
 
@@ -145,8 +149,8 @@ export const SectionOrder = meta.story({
   },
 });
 
-// On a wide screen the measurement cards sit two to a row.
-export const MeasurementCardsTwoWide = meta.story({
+// On a wide screen the compact measurement cards sit three to a row.
+export const MeasurementCardsThreeWide = meta.story({
   decorators: [
     (Story) => (
       <div style={{ width: 1024 }}>
@@ -162,10 +166,54 @@ export const MeasurementCardsTwoWide = meta.story({
     const tops = within(cards)
       .getAllByRole("listitem")
       .map((card) => Math.round(card.getBoundingClientRect().top));
-    // Three cards: two on the first row, the third below them.
     await expect(tops).toHaveLength(3);
-    await expect(tops[1]).toBe(tops[0]);
-    await expect(tops[2]).toBeGreaterThan(tops[0] ?? 0);
+    await expect(new Set(tops).size).toBe(1);
+  },
+});
+
+const cardNames = (region: HTMLElement) =>
+  within(region)
+    .getAllByRole("heading", { level: 3 })
+    .map((heading) => heading.textContent);
+
+// The user's first tracking group chooses the cards, in its order, and is named above them; a member
+// never recorded has no card.
+export const ChosenByTrackingGroup = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api({
+        recordings: [morningWeighIn, eveningBodyFat],
+        trackingGroups: [
+          trackingGroupOf("Body composition", ["body-fat", "hips", "weight"]),
+          trackingGroupOf("Heart health", ["waist"]),
+        ],
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(cardNames(cards)).toEqual(["Body fat", "Weight"]);
+    await expect(
+      within(cards).getByText("From Body composition, your first tracking group"),
+    ).toHaveClass("text-text-muted");
+  },
+});
+
+// A first tracking group with nothing recorded leaves the newest readings' cards, and says nothing
+// of the group.
+export const TrackingGroupWithNothingRecorded = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...api({
+        recordings: [morningWeighIn, eveningBodyFat],
+        trackingGroups: [trackingGroupOf("Heart health", ["resting-heart-rate"])],
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]);
+    await expect(within(cards).queryByText(/tracking group/)).toBeNull();
   },
 });
 

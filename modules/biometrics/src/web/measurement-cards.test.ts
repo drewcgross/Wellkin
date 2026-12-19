@@ -5,6 +5,8 @@ import { cardPresentation, measurementCards } from "./measurement-cards.ts";
 const measurementsWith = (withReadings: readonly string[]) =>
   measurementList({}, withReadings).items;
 const ids = (measurements: readonly { id: string }[]) => measurements.map(({ id }) => id);
+const cardIds = (...args: Parameters<typeof measurementCards>) =>
+  ids(measurementCards(...args).cards);
 
 describe("measurementCards", () => {
   test("orders the measurements the user has recorded by their newest reading, newest first", () => {
@@ -15,7 +17,7 @@ describe("measurementCards", () => {
       ["energy", "2026-02-27T08:00:00.000Z"],
     ]);
 
-    expect(ids(measurementCards(measurements, latestAt))).toEqual(["waist", "energy", "weight"]);
+    expect(cardIds(measurements, latestAt)).toEqual(["waist", "energy", "weight"]);
   });
 
   test("compares instants, not their text: an offset can put the later reading first in text", () => {
@@ -26,7 +28,7 @@ describe("measurementCards", () => {
       ["waist", "2026-02-28T04:00:00.000Z"],
     ]);
 
-    expect(ids(measurementCards(measurements, latestAt))).toEqual(["waist", "weight"]);
+    expect(cardIds(measurements, latestAt)).toEqual(["waist", "weight"]);
   });
 
   test("gives a measurement never recorded no card, even if a latest time is known for it", () => {
@@ -36,7 +38,7 @@ describe("measurementCards", () => {
       ["waist", "2026-02-28T08:00:00.000Z"],
     ]);
 
-    expect(ids(measurementCards(measurements, latestAt))).toEqual(["weight"]);
+    expect(cardIds(measurements, latestAt)).toEqual(["weight"]);
   });
 
   test("gives no card to a measurement whose latest is unknown or unavailable", () => {
@@ -49,7 +51,7 @@ describe("measurementCards", () => {
       ["bmi", null],
     ]);
 
-    expect(ids(measurementCards(measurements, latestAt))).toEqual(["weight", "height"]);
+    expect(cardIds(measurements, latestAt)).toEqual(["weight", "height"]);
   });
 
   test("shows an available derived measurement by the time its value came to be", () => {
@@ -61,7 +63,7 @@ describe("measurementCards", () => {
     ]);
 
     // Ties keep the catalogue's order: weight comes before BMI there.
-    expect(ids(measurementCards(measurements, latestAt))).toEqual(["weight", "bmi", "height"]);
+    expect(cardIds(measurements, latestAt)).toEqual(["weight", "bmi", "height"]);
   });
 
   test("caps the cards at the newest few", () => {
@@ -72,7 +74,52 @@ describe("measurementCards", () => {
       recorded.map((id, day) => [id, new Date(Date.UTC(2026, 1, 28 - day)).toISOString()]),
     );
 
-    expect(ids(measurementCards(measurements, latestAt))).toEqual(recorded.slice(0, 6));
+    expect(cardIds(measurements, latestAt)).toEqual(recorded.slice(0, 6));
+  });
+});
+
+describe("measurementCards from the user's first tracking group", () => {
+  const latestAt = new Map([
+    ["weight", "2026-02-26T08:00:00.000Z"],
+    ["waist", "2026-02-28T08:00:00.000Z"],
+    ["energy", "2026-02-27T08:00:00.000Z"],
+  ]);
+
+  test("shows the group's measurements in the group's order, not by their newest reading", () => {
+    const measurements = measurementsWith(["weight", "waist", "energy"]);
+
+    expect(cardIds(measurements, latestAt, ["energy", "weight"])).toEqual(["energy", "weight"]);
+  });
+
+  test("leaves out a member with nothing to show", () => {
+    // Hips was never recorded; waist's latest has not loaded.
+    const measurements = measurementsWith(["weight", "waist", "energy"]);
+    const loaded = new Map([...latestAt].filter(([id]) => id !== "waist"));
+
+    expect(cardIds(measurements, loaded, ["hips", "waist", "weight"])).toEqual(["weight"]);
+  });
+
+  test("says whether the group chose the cards", () => {
+    const measurements = measurementsWith(["weight", "waist", "energy"]);
+
+    expect(measurementCards(measurements, latestAt, ["weight"]).chosen).toBe(true);
+    expect(measurementCards(measurements, latestAt, ["hips"]).chosen).toBe(false);
+    expect(measurementCards(measurements, latestAt).chosen).toBe(false);
+  });
+
+  test("falls back to the newest when no member has anything to show", () => {
+    const measurements = measurementsWith(["weight", "waist", "energy"]);
+
+    expect(cardIds(measurements, latestAt, ["hips"])).toEqual(["waist", "energy", "weight"]);
+  });
+
+  test("caps a large group at its first few", () => {
+    const recorded = ["weight", "waist", "hips", "chest", "neck", "thigh", "calf", "energy"];
+    const measurements = measurementsWith(recorded);
+    const at = new Map(recorded.map((id) => [id, "2026-02-26T08:00:00.000Z"]));
+    const group = recorded.toReversed();
+
+    expect(cardIds(measurements, at, group)).toEqual(group.slice(0, 6));
   });
 });
 

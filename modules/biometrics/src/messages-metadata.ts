@@ -110,6 +110,7 @@ export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
       parameters: { value, when },
     },
     "modules.biometrics.overview.checkInIntro": { parameters: { name: checkIn } },
+    "modules.biometrics.overview.fromTrackingGroup": { parameters: { name: trackingGroup } },
     "modules.biometrics.userText": {
       parameters: {
         text: {
