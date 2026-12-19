@@ -2,7 +2,7 @@ import { Presentation, type PresentationType } from "@wellkin/core";
 import type { Entry } from "./entries-query.ts";
 
 /** What narrows a version's content entries; every part applies together. */
-export interface Filter {
+export interface EntriesFilter {
   /** Matched against each entry's wording and key. */
   search: string;
   /** A key group, or "" for all. */
@@ -11,11 +11,16 @@ export interface Filter {
   customizedOnly: boolean;
 }
 
-export const NO_FILTER: Filter = { search: "", group: "", presentation: "", customizedOnly: false };
+export const NO_FILTER: EntriesFilter = {
+  search: "",
+  group: "",
+  presentation: "",
+  customizedOnly: false,
+};
 
 /** The entries page as an address holds it: the list's filter, and the content entry open over it. */
 export interface EntriesView {
-  filter: Filter;
+  filter: EntriesFilter;
   /** The open content entry's key, or null with none open. */
   entry: string | null;
 }
@@ -70,7 +75,7 @@ export function addressOfView({ filter, entry }: EntriesView): string {
 /** The entries `filter` lets through. */
 export function filtered(
   items: readonly Entry[],
-  { search, group, presentation, customizedOnly }: Filter,
+  { search, group, presentation, customizedOnly }: EntriesFilter,
 ): Entry[] {
   const needle = search.trim().toLowerCase();
   return items.filter(

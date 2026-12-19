@@ -32,6 +32,8 @@ function Nights({ menus }: { menus: boolean }) {
           key={id}
           to={`/nights/${id}`}
           name={night}
+          // A restless night stands out, as the quality cell says in words.
+          marked={quality === "Restless"}
           details={<Identifier>{`sleep.nights.${id}`}</Identifier>}
           cells={[
             note,
@@ -89,6 +91,9 @@ export const Default = meta.story({
         .getAllByRole("columnheader")
         .map((heading) => heading.textContent),
     ).toEqual(["Night", "Note", "Quality"]);
+    const tint = (night: RegExp) =>
+      getComputedStyle(within(table).getByRole("row", { name: night })).backgroundColor;
+    await expect(tint(/Tuesday/)).not.toBe(tint(/Monday/));
     const monday = within(table).getByRole("row", { name: /Monday/ });
     await expect(within(monday).getByRole("rowheader")).toHaveTextContent("Mondaysleep.nights.mon");
     await expect(within(monday).getAllByRole("cell")[0]).toHaveTextContent("Woke once");
@@ -121,7 +126,11 @@ export const Narrow = meta.story({
   args: { width: 320, menus: true },
   play: async ({ canvas }) => {
     const table = canvas.getByRole("table", { name: "Nights you recorded" });
-    await expect(within(table).queryAllByRole("columnheader")).toHaveLength(0);
+    // The headings are out of sight but still name each cell for assistive technology.
+    const headings = within(table).getAllByRole("columnheader");
+    await expect(headings).toHaveLength(3);
+    const firstRow = within(table).getAllByRole("row")[1]?.getBoundingClientRect().top ?? 0;
+    await expect(firstRow - table.getBoundingClientRect().top).toBeLessThan(2);
     const monday = within(table).getByRole("row", { name: /Monday/ });
     const name = within(monday).getByRole("link", { name: "Monday" }).getBoundingClientRect();
     const note = within(monday)

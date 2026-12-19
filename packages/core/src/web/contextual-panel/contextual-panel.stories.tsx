@@ -4,8 +4,11 @@ import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { ContextualPanel } from "./contextual-panel.tsx";
 
-/** A page with a panel of notes beside it; the page counts presses, to show it stays usable. */
-function PageWithNotes() {
+/**
+ * A page with a panel of notes beside it; the page counts presses, to show it stays usable.
+ * `long`: the panel holds more than fits, so it scrolls.
+ */
+function PageWithNotes({ long = false }: { long?: boolean }) {
   const [open, setOpen] = useState(true);
   const [presses, setPresses] = useState(0);
   return (
@@ -27,6 +30,13 @@ function PageWithNotes() {
             Note
             <textarea className="border-border-strong rounded-lg border" />
           </label>
+          {long && (
+            <ol className="flex flex-col gap-3">
+              {Array.from({ length: 30 }, (_, index) => (
+                <li key={index}>Earlier note {index + 1}</li>
+              ))}
+            </ol>
+          )}
         </ContextualPanel>
       )}
     </div>
@@ -57,5 +67,37 @@ export const Default = meta.story({
 
     await userEvent.click(canvas.getByRole("button", { name: "Close night notes" }));
     await expect(canvas.queryByRole("complementary")).toBeNull();
+  },
+});
+
+/**
+ * Narrow: no room beside the page, so the panel sits along the bottom, over the page, at most 60%
+ * of the screen high. The page above stays usable; the panel scrolls within itself, its heading
+ * and Close staying in view.
+ */
+export const Narrow = meta.story({
+  args: { long: true },
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    const panel = canvas.getByRole("complementary", { name: "Night notes" });
+    const box = panel.getBoundingClientRect();
+    await expect(box.bottom).toBeCloseTo(window.innerHeight, 0);
+    await expect(box.height).toBeLessThanOrEqual(window.innerHeight * 0.6 + 1);
+    await expect(box.width).toBeCloseTo(window.innerWidth, 0);
+
+    panel.scrollTop = panel.scrollHeight;
+    const close = canvas.getByRole("button", { name: "Close night notes" });
+    await expect(close.getBoundingClientRect().top).toBeGreaterThanOrEqual(box.top);
+    await expect(
+      document
+        .elementFromPoint(
+          close.getBoundingClientRect().left + 5,
+          close.getBoundingClientRect().top + 5,
+        )
+        ?.closest("button"),
+    ).toBe(close);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Mark a night" }));
+    await expect(canvas.getByText("Nights marked: 1")).toBeVisible();
   },
 });

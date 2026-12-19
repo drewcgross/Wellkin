@@ -21,8 +21,9 @@ export interface ContextualPanelProps
 /**
  * Supporting work beside the page, both staying usable: not modal, so focus moves freely between
  * the panel and the page. On a wide screen it sits at the page's side, as tall as the page; on a
- * narrow one, where there is no room beside, it sits along the bottom over the page, scrolling
- * within itself, so the page above stays in view and usable.
+ * narrow one, where there is no room beside, it sits along the bottom over the page, at most 60%
+ * of the screen high, so the page above stays in view and usable; what the page has under it is
+ * reached by closing the panel. Its heading and Close stay in view as its content scrolls.
  */
 export function ContextualPanel({
   heading,
@@ -41,7 +42,7 @@ export function ContextualPanel({
       aria-labelledby={id}
       className="border-border bg-surface fixed inset-x-0 bottom-0 z-10 flex max-h-[60dvh] flex-col gap-4 overflow-y-auto border-t p-5 shadow-lg lg:static lg:max-h-none lg:w-96 lg:shrink-0 lg:border-t-0 lg:border-l lg:shadow-none"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="bg-surface sticky top-0 z-10 -mx-5 -mt-5 flex items-start justify-between gap-2 px-5 pt-5 pb-1">
         <div className="flex flex-col gap-1">
           <h2
             id={id}

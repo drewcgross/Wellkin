@@ -123,6 +123,11 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await expect(entry.getByRole("textbox")).toHaveCount(0);
   await expectNoAxeViolations(page);
   await entry.getByRole("button", { name: "Close" }).click();
+  // Closing went back to the list, so Back leaves it rather than landing on the same list.
+  await expect(entry).toHaveCount(0);
+  await expect(page).not.toHaveURL(/entry=/);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Core versions" })).toBeVisible();
 
   await switchTo(page, /Nova New/);
   await page.reload();

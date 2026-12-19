@@ -23,7 +23,7 @@ import { InvalidLabel } from "./entry-status-label.tsx";
 import { EntryView } from "./entry-view.tsx";
 import {
   addressOfView,
-  type Filter,
+  type EntriesFilter,
   filtered,
   PRESENTATIONS,
   presentationFrom,
@@ -110,12 +110,17 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
   const shown = filtered(items, filter);
   const open = items.find((entry) => entry.key === view.entry);
   const addressWith = (entry: string | null) => addressOfView({ filter, entry });
-  const change = (next: Partial<Filter>) => {
+  const change = (next: Partial<EntriesFilter>) => {
     const changed = { ...filter, ...next };
     setFilter(changed);
     void navigate({ search: addressOfView({ filter: changed, entry: null }) }, { replace: true });
   };
-  const close = () => void navigate({ search: addressWith(null) }, { replace: true });
+  // Opened from the list, closing goes back to it, so Back after closing leaves the page rather
+  // than landing on the same list again. Opened from a link, there is no list entry to go back to.
+  const close = () =>
+    void (openedFromList(location.state)
+      ? navigate(-1)
+      : navigate({ search: addressWith(null) }, { replace: true }));
   // Published wording never changes: only a draft's entries can be edited.
   const editable = version.state === VersionState.Draft;
 
@@ -234,6 +239,12 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
   );
 }
 
+/** History state for an entry opened from the list, which closing it goes back to. */
+const OPENED_FROM_LIST = { openedFromList: true } as const;
+
+const openedFromList = (state: unknown) =>
+  typeof state === "object" && state !== null && "openedFromList" in state;
+
 interface EntriesTableProps {
   items: readonly Entry[];
   /** The page's address, as the list is now, with `entry` open. */
@@ -259,6 +270,8 @@ function EntriesTable({ items, addressWith }: EntriesTableProps) {
         <ItemRow
           key={entry.key}
           to={{ search: addressWith(entry.key) }}
+          state={OPENED_FROM_LIST}
+          marked={entry.customized}
           name={entry.wording}
           details={
             <>

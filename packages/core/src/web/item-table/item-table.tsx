@@ -52,7 +52,7 @@ export function ItemTable({ caption, nameHeading, columns, children }: ItemTable
     <div className="card @container px-3 @max-lg:px-1">
       <table className="w-full border-collapse">
         <caption className="sr-only">{text(caption)}</caption>
-        <thead className="@max-lg:hidden">
+        <thead className="@max-lg:sr-only">
           <tr className="border-border border-b">
             <th scope="col" className={cn(cell, th)}>
               {text(nameHeading)}
@@ -91,20 +91,28 @@ export interface ItemRowProps {
   cells: readonly ReactNode[];
   /** The item's ⋯ menu; without one, a chevron shows the row opens the item. */
   menu?: ReactNode;
+  /**
+   * Tints the row so items that stand out, such as those changed from their default, are found
+   * at a glance. A cell says the same in words, as the tint alone says nothing to some users.
+   */
+  marked?: boolean | undefined;
 }
 
 /**
  * One item of an `ItemTable`: hovering tints the row, and the name's link covers it, so the whole
  * row opens the item while its ⋯ menu keeps its own behaviour.
  */
-export function ItemRow({ to, state, name, details, cells, menu }: ItemRowProps) {
+export function ItemRow({ to, state, name, details, cells, menu, marked }: ItemRowProps) {
   const columns = useContext(ItemTableColumns);
   const beside = columns.filter((column) => column.narrow !== NarrowPlace.Under).length;
   return (
     <tr
       // Only applied once the row is a grid, on a narrow table: name, beside cells, then the menu.
       style={{ gridTemplateColumns: `minmax(0,1fr) repeat(${beside + 1}, auto)` }}
-      className="border-border hover:bg-selected/40 relative border-b last:border-b-0 @max-lg:grid @max-lg:items-center"
+      className={cn(
+        "border-border hover:bg-selected/50 relative border-b last:border-b-0 @max-lg:grid @max-lg:items-center",
+        marked && "bg-selected/30",
+      )}
     >
       <th scope="row" className={cn(cell, "text-start font-normal @max-lg:row-start-1")}>
         <div className="flex flex-col items-start gap-1">
