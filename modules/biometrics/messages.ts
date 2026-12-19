@@ -95,7 +95,7 @@ export const biometricsMessages = {
   "modules.biometrics.trackingGroups.empty": "You have no tracking groups yet.",
   "modules.biometrics.trackingGroups.new": "New tracking group",
   "modules.biometrics.trackingGroups.editTitle": "Edit tracking group",
-  "modules.biometrics.trackingGroups.notFound": "This tracking group no longer exists.",
+  "modules.biometrics.trackingGroups.notFound": "This tracking group couldn't be found.",
   "modules.biometrics.trackingGroups.name": "Name",
   "modules.biometrics.trackingGroups.enterName": "Enter a name.",
   "modules.biometrics.trackingGroups.description": "Description (optional)",
@@ -261,7 +261,7 @@ export const biometricsMessages = {
   "modules.biometrics.checkIns.saved": "Check-in saved",
   "modules.biometrics.checkIns.tooMany":
     "You've reached the limit of {limit} check-ins. Delete one to add another.",
-  "modules.biometrics.checkIns.notFound": "This check-in no longer exists.",
+  "modules.biometrics.checkIns.notFound": "This check-in couldn't be found.",
   "modules.biometrics.checkIns.back": "All check-ins",
 } as const;
 

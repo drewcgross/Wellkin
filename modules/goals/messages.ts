@@ -33,6 +33,8 @@ export const goalsMessages = {
   "modules.goals.edit.deadlineHint": "Leave empty for no deadline.",
   "modules.goals.edit.saved": "Goal updated",
   "modules.goals.edit.closedReadOnly": "This goal is closed, so it can't be changed.",
+  "modules.goals.edit.unavailable":
+    "This goal's measurement is unavailable, so it can't be changed.",
   "modules.goals.edit.back": "Back to goal",
   "modules.goals.close.action": "Close goal",
   "modules.goals.close.title": "Close this goal?",

@@ -52,6 +52,7 @@ function RoutedPage({ goalId }: { goalId: string }) {
     [
       { path: "/goals/:id/edit", Component: EditGoalPage },
       { path: "/goals/:id", Component: GoalDestination },
+      { path: "/goals", element: <h1>Goals</h1> },
     ],
     { initialEntries: [`/goals/${goalId}/edit`] },
   );
@@ -327,35 +328,37 @@ export const Actions = meta.story({
   },
 });
 
-// A closed goal is read-only: no form, just the reason and a way back.
+// A closed goal can't be edited: the editor leaves for Goals, in its place in history, and an
+// error toast says why.
 export const ClosedGoal = meta.story({
   beforeEach: ({ msw }) => {
     api = fakeApi(metric, { ...goal, state: "closed", closedAt: "2026-02-01T08:00:00.000Z" });
     msw.use(...api.handlers);
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("This goal is closed, so it can't be changed."),
-    ).toBeVisible();
+    await canvas.findByRole("heading", { level: 1, name: "Goals" });
     await expect(canvas.queryByRole("form")).toBeNull();
-    await expect(canvas.getByRole("link", { name: "Back to goal" })).toHaveAttribute(
-      "href",
-      `/goals/${goal.id}`,
-    );
+    const toasts = within(toastRegion()).getAllByRole("listitem");
+    await expect(toasts.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("This goal is closed, so it can't be changed."),
+    ]);
   },
 });
 
-// While the metric's module is unavailable the goal is kept read-only.
+// While the metric's module is unavailable the goal can't be edited: the editor leaves for Goals
+// and an error toast says why.
 export const MetricUnavailable = meta.story({
   beforeEach: ({ msw }) => {
     api = fakeApi(metric, { ...goal, progress: { available: false } });
     msw.use(...api.handlers);
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Unavailable. This goal is kept read-only."),
-    ).toBeVisible();
+    await canvas.findByRole("heading", { level: 1, name: "Goals" });
     await expect(canvas.queryByRole("form")).toBeNull();
+    const toasts = within(toastRegion()).getAllByRole("listitem");
+    await expect(toasts.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("This goal's measurement is unavailable, so it can't be changed."),
+    ]);
   },
 });
 

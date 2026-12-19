@@ -1,97 +1,26 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { measurementList } from "@wellkin/biometrics/seed";
-import { ClientProvider, createClient } from "@wellkin/client";
-import { createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
-import { appCatalogue } from "../../modules.ts";
-import { routes } from "../routes.tsx";
-import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
-
-const USER_GET = "/api/capabilities/core/user/get";
-const PREFS_GET = "/api/capabilities/core/prefs/get";
-const LIST_MEASUREMENTS = "/api/capabilities/modules/biometrics/listMeasurements";
-const LIST_TRACKING_GROUPS = "/api/capabilities/modules/biometrics/listTrackingGroups";
-const LIST_CHECK_INS = "/api/capabilities/modules/biometrics/listCheckIns";
-const LIST_RECORDINGS = "/api/capabilities/modules/biometrics/listRecordings";
-const LIST_OWNERS = "/api/capabilities/system/content/listOwners";
-const LIST_VERSIONS = "/api/capabilities/system/content/listVersions";
-const PERSONAL_DETAILS_GET = "/api/capabilities/system/account/getPersonalDetails";
-const AVATAR_GET = "/api/capabilities/system/account/getAvatar";
-const ACCOUNT_GET = "/api/capabilities/system/account/getAccount";
-const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
-
-const renderText = createTextRenderer({ bundled: appCatalogue });
-
-/** How the server answers a dark module's capability. */
-const unavailable = () =>
-  HttpResponse.json(
-    { ok: false, error: { code: "unavailable", message: "Capability unavailable" } },
-    { status: 503 },
-  );
-
-// The app's real route tree in memory, so the frame is exercised exactly as the SPA mounts it.
-function RoutedApp({ path }: { path: string }) {
-  return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
-        </TextProvider>
-      </ClientProvider>
-    </QueryClientProvider>
-  );
-}
+import {
+  ACCOUNT_GET,
+  ADA_ID,
+  AVATAR_GET,
+  frameHandlers,
+  LIST_OWNERS,
+  LIST_VERSIONS,
+  PERSONAL_DETAILS_GET,
+  RoutedApp,
+  unavailable,
+  USER_GET,
+} from "./app-frame.fixtures.tsx";
 
 const meta = preview.meta({
   title: "App/Frame",
   component: RoutedApp,
   parameters: { layout: "fullscreen" },
   beforeEach: ({ msw }) => {
-    msw.use(
-      http.post(USER_GET, () =>
-        HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: false } }),
-      ),
-      http.post(PERSONAL_DETAILS_GET, () =>
-        HttpResponse.json({
-          ok: true,
-          value: {
-            firstName: "Ada",
-            lastName: null,
-            preferredName: null,
-            pronouns: null,
-            dateOfBirth: null,
-            shortName: "Ada",
-            fullName: "Ada",
-            version: 1,
-          },
-        }),
-      ),
-      http.post(AVATAR_GET, () =>
-        HttpResponse.json({ ok: true, value: { choice: "initials", initials: "A" } }),
-      ),
-      http.post(ACCOUNT_GET, () =>
-        HttpResponse.json({ ok: true, value: { username: "ada", email: "ada@example.com" } }),
-      ),
-      http.post(PREFS_GET, () =>
-        HttpResponse.json({
-          ok: true,
-          value: { unitSystem: "metric", timeZone: "UTC", ...StoryFormats.Default, version: 1 },
-        }),
-      ),
-      http.post(LIST_MEASUREMENTS, () => HttpResponse.json({ ok: true, value: measurementList() })),
-      http.post(LIST_TRACKING_GROUPS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
-      http.post(LIST_CHECK_INS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
-      http.post(LIST_RECORDINGS, () =>
-        HttpResponse.json({ ok: true, value: { items: [], nextCursor: null } }),
-      ),
-    );
+    msw.use(...frameHandlers());
   },
 });
 
@@ -205,63 +134,6 @@ export const OnModulePage = meta.story({
     await expect(within(rail).getByRole("link", { name: "Home" })).not.toHaveAttribute(
       "aria-current",
     );
-  },
-});
-
-// A focused task, such as a new tracking group, makes the navigation around it recede: the rail
-// stays on a wide screen but quietly, all but the current entry, and the module's tabs and Record
-// leave, while its name stays as the h1. The task's way back and Cancel stay; Cancel returns to
-// Groups and brings it all back.
-export const DuringAFocusedTask = meta.story({
-  args: { path: "/biometrics/tracking-groups/new" },
-  play: async ({ canvas }) => {
-    const heading = await canvas.findByRole(
-      "heading",
-      { level: 2, name: "New tracking group" },
-      { timeout: LAZY_LOAD_TIMEOUT_MS },
-    );
-    await expect(heading).toBeVisible();
-    await expect(canvas.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
-      "Biometrics",
-    ]);
-    await expect(canvas.queryByRole("navigation", { name: "Biometrics" })).toBeNull();
-    await expect(canvas.queryByRole("link", { name: "Record" })).toBeNull();
-    const rail = canvas.getByRole("navigation", { name: "Main" });
-    await expect(rail).toBeVisible();
-    await expect(within(rail).getByRole("link", { name: "Biometrics" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    const goals = within(rail).getByRole("link", { name: "Goals" });
-    const recededColour = getComputedStyle(goals).color;
-    await expect(canvas.getByRole("link", { name: "Groups" })).toBeVisible();
-
-    await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
-    await canvas.findByRole("navigation", { name: "Biometrics" });
-    await expect(canvas.getByRole("link", { name: "Record" })).toBeVisible();
-    await expect(
-      within(canvas.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Goals" }),
-    ).not.toHaveStyle({ color: recededColour });
-  },
-});
-
-// On a phone the rail gives a focused task its width; the way back and Cancel lead out of it.
-export const DuringAFocusedTaskNarrow = meta.story({
-  args: { path: "/biometrics/tracking-groups/new" },
-  globals: { viewport: { value: "mobile1" } },
-  play: async ({ canvas }) => {
-    await canvas.findByRole(
-      "heading",
-      { level: 2, name: "New tracking group" },
-      { timeout: LAZY_LOAD_TIMEOUT_MS },
-    );
-    await expect(canvas.queryByRole("navigation", { name: "Main" })).toBeNull();
-    await expect(canvas.getByRole("link", { name: "Groups" })).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Cancel" })).toBeVisible();
-
-    await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
-    await canvas.findByRole("navigation", { name: "Biometrics" });
-    await expect(canvas.getByRole("navigation", { name: "Main" })).toBeVisible();
   },
 });
 

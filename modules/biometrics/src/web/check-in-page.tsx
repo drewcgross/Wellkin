@@ -50,7 +50,7 @@ function useCheckInData(): PageQuery<CheckInData> {
   });
 }
 
-/** The check-in named in the route, or a way back when it no longer exists. */
+/** The check-in named in the route, or a way back when it can't be found. */
 function WithCheckIn({
   data,
   children,

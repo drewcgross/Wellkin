@@ -1,7 +1,14 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import type { RenderText } from "@wellkin/core";
-import { PageLoad, type PageQuery, Sheet, toast, useText } from "@wellkin/core/web";
+import {
+  PageLoad,
+  type PageQuery,
+  Sheet,
+  toast,
+  useFocusedTaskOpen,
+  useText,
+} from "@wellkin/core/web";
 import { useLocation, useNavigate } from "react-router";
 import { type CheckIn, checkInName, checkInsQuery } from "./check-ins-query.ts";
 import { isRecorded, measurementName, type RecordedMeasurement } from "./display.ts";
@@ -14,13 +21,15 @@ import type { BiometricsText, Prefs } from "./biometrics-text.ts";
 
 /**
  * The recording sheet, over whichever Biometrics page is showing, while the URL asks for it
- * (`?record=`). Closing it, or saving, leaves the user on that page.
+ * (`?record=`). Closing it, or saving, leaves the user on that page. Never over a focused task,
+ * which Record leaves while it shows: only a typed address could ask for it there.
  */
 export function RecordingSheet() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  const focusedTaskOpen = useFocusedTaskOpen();
   const request = sheetRequestOf(new URLSearchParams(search));
-  if (!request) return null;
+  if (!request || focusedTaskOpen) return null;
   return (
     <OpenSheet
       // A different request is a new sheet with a fresh draft.
