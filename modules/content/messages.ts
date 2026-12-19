@@ -9,7 +9,7 @@ export const contentMessages = {
   "system.content.owners.entries":
     "{count, plural, one {# content entry} other {# content entries}}",
   "system.content.owners.live": "Live version: {number}",
-  "system.content.owners.noLive": "Live version: none",
+  "system.content.owners.noLive": "Live version: default",
   "system.content.owners.drafts": "{count, plural, =0 {No drafts} one {# draft} other {# drafts}}",
   "system.content.breadcrumb": "Breadcrumb",
   "system.content.versions.title": "{owner} versions",
@@ -51,21 +51,26 @@ export const contentMessages = {
   "system.content.discard.discarded": "Version {number} discarded",
   "system.content.publish.action": "Publish",
   "system.content.publish.title": "Publish version {number} for {owner}",
+  "system.content.publish.check":
+    "Before publishing, check its wording reads well everywhere it shows in {owner}.",
   "system.content.publish.description":
-    "Its wording replaces the live version's for every user, all at once, from their next load. A published version can't be changed.",
-  "system.content.publish.changes":
-    "{count, plural, =0 {No content entries changed} one {# content entry changed} other {# content entries changed}}",
+    "Publishing replaces the live version's wording for every user, all at once, from their next load. A published version can't be changed.",
+  "system.content.publish.version": "Version {number}",
+  "system.content.publish.live": "Currently live",
+  "system.content.publish.liveVersion": "Version {number}",
+  "system.content.publish.liveDefault": "Default wording",
+  "system.content.publish.changed": "Content entries changed",
   "system.content.publish.noChanges":
     "This draft's wording matches the live version. Publishing it still makes it the live version.",
-  "system.content.publish.liveWording": "Live",
-  "system.content.publish.draftWording": "Version {number}",
-  "system.content.publish.loading": "Loading the changes",
-  "system.content.publish.loadFailed": "Couldn't load the changes.",
+  "system.content.publish.loading": "Loading the version's details",
+  "system.content.publish.loadFailed": "Couldn't load the version's details.",
   "system.content.publish.published": "Version {number} is live for {owner}",
   "system.content.makeLive.action": "Make live",
   "system.content.makeLive.title": "Make version {number} live for {owner}",
+  "system.content.makeLive.check":
+    "Before making it live, check its wording reads well everywhere it shows in {owner}.",
   "system.content.makeLive.description":
-    "Its wording replaces the live version's for every user, all at once, from their next load. Content entries it doesn't customize show today's default wording.",
+    "Making it live replaces the live version's wording for every user, all at once, from their next load. Content entries it doesn't customize show today's default wording.",
   "system.content.makeLive.noChanges":
     "This version's wording matches the live version. Making it live still makes it the live version.",
   "system.content.makeLive.done": "Version {number} is live for {owner}",

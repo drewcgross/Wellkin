@@ -86,11 +86,11 @@ function api() {
       const { version: id } = versionBody.parse(await request.json());
       return ok({ version: WORDING[id]?.version, liveVersion: 1, items: [], unused: [] });
     }),
-    http.post(`${API}/listChanges`, () =>
+    http.post(`${API}/changeSummary`, () =>
       ok({
         version: SLEEP_DRAFT,
         liveVersion: 1,
-        items: [{ key: "modules.sleep.name", liveWording: "Slumber", wording: "Rest" }],
+        changed: 1,
       }),
     ),
     http.post(`${API}/publishDraft`, async ({ request }) => {
@@ -266,7 +266,7 @@ export const ExitsThePreview = meta.story({
   },
 });
 
-// Publishing from the banner confirms the changes, then ends the preview.
+// Publishing from the banner asks first, then ends the preview.
 export const PublishesFromTheBanner = meta.story({
   args: { path: `/system/content/${SLEEP}` },
   play: async ({ canvas }) => {
@@ -276,7 +276,7 @@ export const PublishesFromTheBanner = meta.story({
     const sheet = within(document.body).getByRole("dialog", {
       name: "Publish version 2 for Rest",
     });
-    await within(sheet).findByText("Slumber");
+    await within(sheet).findByText("Content entries changed");
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Publish" }));
 

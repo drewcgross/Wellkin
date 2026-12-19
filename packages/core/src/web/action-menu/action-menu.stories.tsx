@@ -79,3 +79,28 @@ export const TargetSize = meta.story({
     }
   },
 });
+
+// A destructive action stands apart: last, after a separator, in the error colour.
+export const Destructive = meta.story({
+  args: {
+    items: [
+      { label: demo({ key: "demo.correct" }), onSelect: correct },
+      { label: demo({ key: "demo.remove" }), onSelect: remove, destructive: true },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Actions for 81.6 kg" }));
+    const menu = await screen.findByRole("menu");
+    const correctItem = screen.getByRole("menuitem", { name: "Correct" });
+    const removeItem = screen.getByRole("menuitem", { name: "Remove" });
+    await expect(getComputedStyle(removeItem).color).not.toBe(getComputedStyle(correctItem).color);
+    await expect([...menu.children].map((child) => child.getAttribute("role"))).toEqual([
+      "menuitem",
+      "separator",
+      "menuitem",
+    ]);
+
+    await userEvent.click(removeItem);
+    await expect(remove).toHaveBeenCalledOnce();
+  },
+});

@@ -45,7 +45,7 @@ test("the Content Studio lists every content owner from the registry", async ({ 
     "Content management",
     "Account",
   ]);
-  await expect(owners.first()).toContainText("Live version: none");
+  await expect(owners.first()).toContainText("Live version: default");
   await expect(owners.first()).toContainText("No drafts");
   await expectNoAxeViolations(page);
 });

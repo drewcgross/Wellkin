@@ -1,6 +1,6 @@
 import { toast } from "@wellkin/core/web";
 import { http } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { API, ContentStudioStory, ok, owner } from "./content-studio-story.tsx";
 import type { Entry } from "./entries-query.ts";
@@ -54,8 +54,9 @@ const ENTRIES = [
   }),
 ];
 
-function Page() {
-  return <ContentStudioStory path={`/system/content/${SLEEP}/${DRAFT.id}`} />;
+/** `search`: the page's address after its path, such as a link to it filtered. */
+function Page({ search = "" }: { search?: string }) {
+  return <ContentStudioStory path={`/system/content/${SLEEP}/${DRAFT.id}${search}`} />;
 }
 
 const meta = preview.meta({
@@ -76,7 +77,7 @@ const meta = preview.meta({
 const rowNames = (canvas: ReturnType<typeof within>) =>
   within(canvas.getByRole("table", { name: "Content entries" }))
     .getAllByRole("rowheader")
-    .map((cell) => within(cell).getByRole("button").textContent);
+    .map((cell) => within(cell).getByRole("link").textContent);
 
 // Wording first and key second, customized entries marked.
 export const Lists = meta.story({
@@ -103,11 +104,15 @@ export const Lists = meta.story({
     await expect(canvas.getByRole("row", { name: /Your night is recorded/ })).toHaveTextContent(
       "Notification",
     );
-    await expect(canvas.getByRole("row", { name: /Restful/ })).toHaveTextContent(
-      "Built at runtime: A night's sleep quality, by its id: restful",
-    );
     await expect(canvas.getByRole("row", { name: /Weekly average/ })).not.toHaveTextContent(
       "Customized",
+    );
+    // A row holds enough to find the entry; how runtime text is built shows once it's opened.
+    const restful = canvas.getByRole("row", { name: /Restful/ });
+    await expect(restful).not.toHaveTextContent("Built at runtime");
+    await userEvent.click(within(restful).getByRole("link", { name: "Restful" }));
+    await expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "Built at runtime: A night's sleep quality, by its id: restful",
     );
   },
 });
@@ -157,10 +162,11 @@ export const SearchesAndFilters = meta.story({
   },
 });
 
-// Choosing an entry opens the shared editor over the list.
+// Choosing an entry opens the shared editor over the list, which is as the user left it after.
 export const OpensTheEditor = meta.story({
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Overnight" }));
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "Customized only" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
     const sheet = within(document.body).getByRole("dialog", { name: "Edit content" });
     await expect(within(sheet).getByRole("textbox", { name: "Wording in version 7" })).toHaveValue(
       "Overnight",
@@ -169,6 +175,64 @@ export const OpensTheEditor = meta.story({
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByRole("checkbox", { name: "Customized only" })).toBeChecked();
+    await expect(rowNames(canvas)).toEqual(["Overnight", "Your night is recorded"]);
+  },
+});
+
+// An unsaved edit asks inside the editor before Close or Esc drops it; Cancel discards at once.
+export const AsksBeforeLosingAnEdit = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("link", { name: "Overnight" }));
+    const sheet = within(document.body).getByRole("dialog", { name: "Edit content" });
+    const field = within(sheet).getByRole("textbox", { name: "Wording in version 7" });
+    await userEvent.type(field, "!");
+
+    await userEvent.keyboard("{Escape}");
+    await expect(
+      within(sheet).getByRole("heading", { name: "Discard unsaved changes?" }),
+    ).toBeVisible();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Keep editing" }));
+    await expect(field).toHaveValue("Overnight!");
+
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+
+    // Nothing changed, nothing asked; Cancel never asks.
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
+    await userEvent.type(
+      within(document.body).getByRole("textbox", { name: "Wording in version 7" }),
+      "!",
+    );
+    await userEvent.click(within(document.body).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+  },
+});
+
+// The search, filters and open entry are in the address, so a link or a reload opens the page as
+// it was left.
+export const FromItsAddress = meta.story({
+  args: {
+    search: "?search=night&type=notification&entry=modules.sleep.log.saved",
+  },
+  play: async ({ canvas }) => {
+    const sheet = await within(document.body).findByRole("dialog", { name: "Edit content" });
+    await expect(within(sheet).getByRole("textbox", { name: "Wording in version 7" })).toHaveValue(
+      "Your night is recorded",
+    );
+    await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByRole("searchbox", { name: "Search by wording or key" })).toHaveValue(
+      "night",
+    );
+    await expect(canvas.getByRole("combobox", { name: "Presentation type" })).toHaveDisplayValue(
+      "Notification",
+    );
+    await expect(rowNames(canvas)).toEqual(["Your night is recorded"]);
   },
 });
 
@@ -237,7 +301,7 @@ export const ViewOnlyPastVersion = meta.story({
         "Version 7 is view-only, as it has been published. To change its wording, create a draft.",
       ),
     ).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Overnight" }));
+    await userEvent.click(canvas.getByRole("link", { name: "Overnight" }));
     const sheet = within(document.body).getByRole("dialog", { name: "Content entry" });
     await expect(sheet).toHaveTextContent("Wording in version 7Overnight");
     await expect(sheet).toHaveTextContent("Default wordingLast night");

@@ -47,8 +47,10 @@ export const NoVersionsYet = meta.story({
     await expect(sleep).toHaveTextContent("1 content entry");
     // The owner id is shown beside the readable name, never in place of it.
     await expect(sleep).toHaveTextContent("modules.sleep");
-    await expect(core).toHaveTextContent("Live version: none");
+    await expect(core).toHaveTextContent("Live version: default");
     await expect(core).toHaveTextContent("No drafts");
+    // Compact: name, count and id, then live version and drafts, in two short rows.
+    for (const card of cards) await expect(card.getBoundingClientRect().height).toBeLessThan(120);
   },
 });
 

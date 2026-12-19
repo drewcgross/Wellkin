@@ -91,7 +91,7 @@ These scenarios summarize the principal end-to-end behavior without prescribing 
 2. An administrator creates two drafts from the same active module version, modifies one entry in each, and observes that draft and published content remain independent.
 3. An administrator selects a draft in the contextual editor and saves one change. They move to another page of the same owner with the editor still open, then to another owner's page, where the editor is closed. They find the saved change in the Content Studio.
 4. An unsaved contextual edit prompts a warning before the editor closes or the administrator navigates away. A previously saved but unpublished edit does not.
-5. Publishing a draft first shows each changed content entry with its live and draft wording, and requires confirmation.
+5. Publishing a draft first sums up the draft, the live version it replaces and how many content entries change, and requires confirmation.
 6. Publishing a draft makes all its customizations active together and leaves other modules unchanged.
 7. Restoring a historical version activates it directly without creating a new version; previously published versions cannot be edited or discarded.
 8. Resetting an override inherits the current default. A software upgrade supplies new defaults and preserves custom overrides and version history.

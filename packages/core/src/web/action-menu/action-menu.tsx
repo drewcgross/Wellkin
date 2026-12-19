@@ -1,6 +1,6 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Ellipsis } from "lucide-react";
-import type { Ref } from "react";
+import { Fragment, type Ref } from "react";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
@@ -8,6 +8,8 @@ import { useText } from "../text/text.tsx";
 export interface ActionMenuItem {
   label: TextDescriptor;
   onSelect: () => void;
+  /** It deletes or discards: shown apart, after a separator, in the error colour. Put it last. */
+  destructive?: boolean | undefined;
 }
 
 export interface ActionMenuProps {
@@ -44,14 +46,21 @@ export function ActionMenu({ label, items, ref, className }: ActionMenuProps) {
         sideOffset={4}
         className="border-border bg-surface text-text z-10 flex min-w-40 flex-col rounded-lg border p-1 shadow-lg"
       >
-        {items.map((item) => (
-          <DropdownMenu.Item
-            key={item.label.key}
-            onSelect={item.onSelect}
-            className="data-highlighted:bg-selected/50 flex min-h-11 cursor-pointer items-center rounded-md px-3"
-          >
-            {text(item.label)}
-          </DropdownMenu.Item>
+        {items.map((item, index) => (
+          <Fragment key={item.label.key}>
+            {item.destructive && !items[index - 1]?.destructive && index > 0 && (
+              <DropdownMenu.Separator className="bg-border my-1 h-px" />
+            )}
+            <DropdownMenu.Item
+              onSelect={item.onSelect}
+              className={cn(
+                "data-highlighted:bg-selected/50 flex min-h-11 cursor-pointer items-center rounded-md px-3",
+                item.destructive && "text-error",
+              )}
+            >
+              {text(item.label)}
+            </DropdownMenu.Item>
+          </Fragment>
         ))}
       </DropdownMenu.Content>
     </DropdownMenu.Root>

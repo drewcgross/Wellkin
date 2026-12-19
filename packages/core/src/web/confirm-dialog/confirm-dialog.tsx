@@ -44,7 +44,7 @@ const CANCEL: DescriptorOf<typeof coreCatalogue> = { key: "core.actions.cancel" 
 /**
  * A modal confirm for a deliberate or destructive action. Focus starts on Cancel, Esc cancels,
  * Tab stays within the dialog while it is open, and focus returns to the trigger (or
- * `returnFocusTo`) on close.
+ * `returnFocusTo`) on close. It sits above everything on the page, panels and menus included.
  */
 export function ConfirmDialog({
   trigger,
@@ -68,14 +68,14 @@ export function ConfirmDialog({
     >
       {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="bg-text/50 fixed inset-0" />
+        <AlertDialog.Overlay className="bg-text/50 fixed inset-0 z-30" />
         <AlertDialog.Content
           onCloseAutoFocus={(event) => {
             if (!returnFocusTo) return;
             event.preventDefault();
             returnFocusTo.current?.focus();
           }}
-          className="bg-surface text-text fixed top-1/2 left-1/2 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl p-6 shadow-lg"
+          className="bg-surface text-text fixed top-1/2 left-1/2 z-30 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl p-6 shadow-lg"
         >
           <AlertDialog.Title className="text-xl font-bold">{text(title)}</AlertDialog.Title>
           <AlertDialog.Description>

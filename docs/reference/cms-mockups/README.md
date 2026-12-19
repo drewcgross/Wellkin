@@ -25,5 +25,5 @@ These come from `docs/requirements/CMS_REQUIREMENTS.md` v0.2 and the spec issue.
   - Other owners' text on the page is listed read-only, with "Switch to…".
 - **Publish (07, 09)**:
   - A preview is not required before publishing. The asterisk in 09 no longer applies.
-  - Publishing confirms against a list of changed entries showing old and new wording.
+  - Publishing confirms against a summary (the version, the live version it replaces, how many entries change), not a list of changed entries.
 - **Parameters (05)**: in scope for V1. Parameters are shown as tokens with a description and sample value.

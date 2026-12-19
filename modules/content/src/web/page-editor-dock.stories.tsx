@@ -116,7 +116,7 @@ function api() {
       items: Object.entries(DRAFTED).map(([key, wording]) => ({ key, wording })),
     }),
     record("listEntries", { version, liveVersion: 1, items: ENTRIES, unused: [] }),
-    record("listChanges", { items: [] }),
+    record("changeSummary", { version, liveVersion: 1, changed: 0 }),
     record("publishDraft", { ...version, state: "live" }),
     http.post(`${API}/*`, ({ request }) => {
       invoked.push(new URL(request.url).pathname);
@@ -400,8 +400,8 @@ export const PublishesTheDraft = meta.story({
     const dock = await canAlsoShow(canvas);
     await userEvent.click(dock.getByRole("button", { name: "Publish" }));
     const sheet = await screen.findByRole("dialog", { name: "Publish version 2 for Sleep" });
-    // Publish stays disabled until the changes load; a click before then does nothing.
-    await within(sheet).findByRole("heading", { name: "No content entries changed" });
+    // Publish stays disabled until the summary loads; a click before then does nothing.
+    await within(sheet).findByText("Content entries changed");
     await expect(invoked).not.toContain("publishDraft");
     await userEvent.click(within(sheet).getByRole("button", { name: "Publish" }));
 

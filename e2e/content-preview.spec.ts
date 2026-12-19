@@ -47,7 +47,10 @@ async function newDraft(page: Page, owner: string, description: string) {
 async function customize(page: Page, number: string, key: string, from: string, to: string) {
   await openVersion(page, number);
   await page.getByRole("searchbox", { name: "Search by wording or key" }).fill(key);
-  await page.getByRole("button", { name: from, exact: true }).click();
+  await page
+    .getByRole("table", { name: "Content entries" })
+    .getByRole("link", { name: from, exact: true })
+    .click();
   const editor = page.getByRole("dialog", { name: "Edit content" });
   await editor.getByRole("textbox", { name: `Wording in version ${number}` }).fill(to);
   await editor.getByRole("button", { name: "Save" }).click();
@@ -112,7 +115,7 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await preview(page, goals);
   await previewBanner(page).getByRole("button", { name: "Publish" }).click();
   const sheet = page.getByRole("dialog", { name: `Publish version ${goals} for Aims` });
-  await expect(sheet.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
+  await expect(sheet.getByRole("definition").last()).toHaveText("1");
   await sheet.getByRole("button", { name: "Publish" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Aims" })).toBeVisible();

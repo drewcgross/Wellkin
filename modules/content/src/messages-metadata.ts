@@ -90,13 +90,16 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
         owner: { description: "The content owner's display name", sample: "Biometrics" },
       },
     },
-    "system.content.publish.changes": {
+    "system.content.publish.check": {
       parameters: {
-        count: { description: "How many content entries publishing changes", sample: 3 },
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
       },
     },
-    "system.content.publish.draftWording": {
-      parameters: { number: { description: "The draft's version number", sample: "7" } },
+    "system.content.publish.version": {
+      parameters: { number: { description: "The version's number", sample: "7" } },
+    },
+    "system.content.publish.liveVersion": {
+      parameters: { number: { description: "The live version's number", sample: "5" } },
     },
     "system.content.publish.loading": { presentation: "screen-reader-text" },
     "system.content.publish.published": {
@@ -108,6 +111,11 @@ export const contentMetadata: ContentMetadata<keyof ContentMessages> = {
     },
     "system.content.entries.viewOnly": {
       parameters: { number: { description: "The published version's number", sample: "5" } },
+    },
+    "system.content.makeLive.check": {
+      parameters: {
+        owner: { description: "The content owner's display name", sample: "Biometrics" },
+      },
     },
     "system.content.makeLive.title": {
       parameters: {

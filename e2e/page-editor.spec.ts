@@ -71,11 +71,11 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
   await expect(page.getByRole("heading", { level: 2, name: "Measurements" })).toBeVisible();
   await expect(dock).toBeVisible();
 
-  // An unsaved edit asks before leaving; saving it doesn't.
+  // An unsaved edit asks before leaving, inside the dock; saving it doesn't.
   await edit(page, "modules.biometrics.tabs.groups");
   await dock.getByRole("textbox", { name: `Wording in version ${number}` }).fill("Groupings");
   await rail(page).getByRole("link", { name: "Goals" }).click();
-  const warning = page.getByRole("alertdialog", { name: "Discard unsaved edit?" });
+  const warning = dock.getByRole("region", { name: "Discard unsaved edit?" });
   await warning.getByRole("button", { name: "Keep editing" }).click();
   await expect(tabs(page)).toBeVisible();
   await save(page);
@@ -99,7 +99,11 @@ test("an administrator edits a page's text in place, in a draft of the page's ow
   await page
     .getByRole("searchbox", { name: "Search by wording or key" })
     .fill("modules.biometrics.tabs.history");
-  await expect(page.getByRole("button", { name: "Past readings", exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole("table", { name: "Content entries" })
+      .getByRole("link", { name: "Past readings", exact: true }),
+  ).toBeVisible();
 });
 
 test("an administrator picks text from the page without acting, and switches to another owner", async ({
@@ -174,8 +178,7 @@ test("an administrator publishes the draft they edited in place, and a user sees
   // Publish asks first, through the same confirmation as the Content Studio.
   await dock.getByRole("button", { name: "Publish" }).press("Enter");
   const publish = page.getByRole("dialog", { name: `Publish version ${number} for Core` });
-  await expect(publish.getByRole("heading", { name: "1 content entry changed" })).toBeVisible();
-  await expect(publish.getByRole("listitem")).toContainText("Good to see you, {name}");
+  await expect(publish.getByRole("definition").last()).toHaveText("1");
   await expectNoAxeViolations(page);
   await publish.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();

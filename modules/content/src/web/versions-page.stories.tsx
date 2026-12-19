@@ -39,6 +39,14 @@ const CHANGES = [
   { key: "modules.sleep.lastNight", liveWording: "Overnight", wording: "Last night" },
 ];
 
+/** The publish or Make live summary's facts, each term with its value. */
+async function summaryOf(dialog: HTMLElement) {
+  const terms = await within(dialog).findAllByRole("term");
+  return Object.fromEntries(
+    terms.map((term) => [term.textContent, term.nextElementSibling?.textContent]),
+  );
+}
+
 function api(items: readonly Version[], nextCursor: string | null = null) {
   sent.create = [];
   sent.describe = [];
@@ -60,8 +68,8 @@ function api(items: readonly Version[], nextCursor: string | null = null) {
     http.post(`${API}/createDraft`, recordAs("create", version(3, "draft", "Plainer wording"))),
     http.post(`${API}/describeDraft`, recordAs("describe", version(2, "draft", "Shortest labels"))),
     http.post(`${API}/discardDraft`, recordAs("discard", {})),
-    http.post(`${API}/listChanges`, () =>
-      ok({ version: version(2, "draft"), liveVersion: 1, items: CHANGES }),
+    http.post(`${API}/changeSummary`, () =>
+      ok({ version: version(2, "draft"), liveVersion: 1, changed: CHANGES.length }),
     ),
     http.post(
       `${API}/publishDraft`,
@@ -169,14 +177,18 @@ export const LiveAndPast = meta.story({
   },
 });
 
-// Make live confirms against each changed entry's live wording and the past version's, then
+// Make live sums up the version, the live one it replaces and how many entries change, then
 // focus moves to the heading, as the version's row has moved to head the page.
 export const MakesAPastVersionLive = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(liveAndPast));
     msw.use(
-      http.post(`${API}/listChanges`, () =>
-        ok({ version: version(1, "past"), liveVersion: 2, items: CHANGES }),
+      http.post(`${API}/changeSummary`, () =>
+        ok({
+          version: version(1, "past", "First wording"),
+          liveVersion: 2,
+          changed: CHANGES.length,
+        }),
       ),
     );
   },
@@ -186,17 +198,16 @@ export const MakesAPastVersionLive = meta.story({
     const sheet = within(document.body).getByRole("dialog", {
       name: "Make version 1 live for Sleep",
     });
+    await expect(await summaryOf(sheet)).toEqual({
+      "Currently live": "Version 2",
+      "Content entries changed": "2",
+    });
+    await expect(within(sheet).getByText("First wording")).toBeVisible();
     await expect(
-      await within(sheet).findByRole("heading", { name: "2 content entries changed" }),
+      within(sheet).getByText(
+        "Before making it live, check its wording reads well everywhere it shows in Sleep.",
+      ),
     ).toBeVisible();
-    await expect(
-      within(sheet)
-        .getAllByRole("listitem")
-        .map((change) => change.textContent),
-    ).toEqual([
-      "modules.sleep.nameLiveSleepVersion 1Rest",
-      "modules.sleep.lastNightLiveOvernightVersion 1Last night",
-    ]);
     await expect(sent.makeLive).toEqual([]);
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Make live" }));
@@ -282,6 +293,17 @@ export const DescribesADraft = meta.story({
     });
     const field = within(sheet).getByRole("textbox", { name: "Description (optional)" });
     await expect(field).toHaveValue("Shorter labels");
+    // Nothing to save until it changes; the actions sit at the end, Cancel first.
+    const save = within(sheet).getByRole("button", { name: "Save description" });
+    await expect(save).toBeDisabled();
+    const cancel = within(sheet).getByRole("button", { name: "Cancel" });
+    await expect(save.getBoundingClientRect().right).toBeCloseTo(
+      field.getBoundingClientRect().right,
+      0,
+    );
+    await expect(cancel.getBoundingClientRect().right).toBeLessThan(
+      save.getBoundingClientRect().left,
+    );
     await userEvent.clear(field);
     await userEvent.type(field, "Shortest labels");
     await userEvent.click(within(sheet).getByRole("button", { name: "Save description" }));
@@ -290,6 +312,34 @@ export const DescribesADraft = meta.story({
       await within(toastRegion()).findByText("Description of version 2 saved"),
     ).toBeVisible();
     await expect(sent.describe).toEqual([{ id: twoDrafts[0]?.id, description: "Shortest labels" }]);
+  },
+});
+
+// Esc with a changed description asks first, in the dialog; Keep editing keeps the change, and
+// Cancel discards it at once.
+export const AsksBeforeLosingADescription = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(twoDrafts));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for version 2" }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Edit description" }));
+    const dialog = within(document.body).getByRole("dialog", {
+      name: "Edit the description of version 2",
+    });
+    const field = within(dialog).getByRole("textbox", { name: "Description (optional)" });
+    await userEvent.type(field, " and hints");
+    await userEvent.keyboard("{Escape}");
+
+    await expect(
+      within(dialog).getByRole("heading", { name: "Discard unsaved changes?" }),
+    ).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep editing" }));
+    await expect(field).toHaveValue("Shorter labels and hints");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(sent.describe).toEqual([]);
   },
 });
 
@@ -315,8 +365,9 @@ export const DiscardsADraft = meta.story({
   },
 });
 
-// Publishing confirms against each changed entry's live and draft wording, then focus moves to
-// the heading, as the published draft has no ⋯ menu.
+// Publishing sums up the draft, the live version it replaces and how many entries change rather
+// than listing each one, asks for the wording to be checked first, then focus moves to the
+// heading, as the published draft has no ⋯ menu.
 export const PublishesADraft = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(twoDrafts));
@@ -327,14 +378,22 @@ export const PublishesADraft = meta.story({
     const sheet = within(document.body).getByRole("dialog", {
       name: "Publish version 2 for Sleep",
     });
+    // A centred dialog.
+    const box = sheet.getBoundingClientRect();
+    await expect(box.left).toBeCloseTo(window.innerWidth - box.right, 0);
+    await expect(await summaryOf(sheet)).toEqual({
+      "Currently live": "Version 1",
+      "Content entries changed": "2",
+    });
+    await expect(within(sheet).queryByText("Rest")).toBeNull();
     await expect(
-      await within(sheet).findByRole("heading", { name: "2 content entries changed" }),
+      within(sheet).getByText(
+        "Before publishing, check its wording reads well everywhere it shows in Sleep.",
+      ),
     ).toBeVisible();
-    const changes = within(sheet).getAllByRole("listitem");
-    await expect(changes.map((change) => change.textContent)).toEqual([
-      "modules.sleep.nameLiveSleepVersion 2Rest",
-      "modules.sleep.lastNightLiveOvernightVersion 2Last night",
-    ]);
+    await expect(
+      within(sheet).getByText(/^Publishing replaces the live version's wording/),
+    ).toBeVisible();
     await expect(sent.publish).toEqual([]);
 
     await userEvent.click(within(sheet).getByRole("button", { name: "Publish" }));
@@ -354,8 +413,8 @@ export const CancelsPublishing = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...api(twoDrafts));
     msw.use(
-      http.post(`${API}/listChanges`, () =>
-        ok({ version: version(2, "draft"), liveVersion: 1, items: [] }),
+      http.post(`${API}/changeSummary`, () =>
+        ok({ version: version(2, "draft"), liveVersion: null, changed: 0 }),
       ),
     );
   },
@@ -363,6 +422,11 @@ export const CancelsPublishing = meta.story({
     await userEvent.click(await canvas.findByRole("button", { name: "Actions for version 2" }));
     await userEvent.click(canvas.getByRole("menuitem", { name: "Publish" }));
     const sheet = within(document.body).getByRole("dialog");
+    // With no live version, the defaults are what it replaces.
+    await expect(await summaryOf(sheet)).toEqual({
+      "Currently live": "Default wording",
+      "Content entries changed": "0",
+    });
     await expect(
       await within(sheet).findByText(
         "This draft's wording matches the live version. Publishing it still makes it the live version.",

@@ -3,11 +3,17 @@ import { useClient } from "@wellkin/client";
 import { Button, Select } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
 import { useId, useState } from "react";
-import { NewDraftSheet } from "./draft-sheets.tsx";
+import { NewDraftDialog } from "./draft-dialogs.tsx";
 import type { DockDraft } from "./page-editor.tsx";
 import { VersionState } from "../version-terms.ts";
-import { versionsQuery } from "./versions-query.ts";
+import { type Version, versionsQuery } from "./versions-query.ts";
 import { useContentText } from "./content-text.ts";
+
+const dockDraft = ({ id, number, description }: Version): DockDraft => ({
+  id,
+  number,
+  description,
+});
 
 export interface DockDraftChooserProps {
   owner: string;
@@ -32,6 +38,12 @@ export function DockDraftChooser({ owner, ownerName, onChoose }: DockDraftChoose
     ({ state }) => state === VersionState.Draft,
   );
   const picked = drafts.find((draft) => draft.id === chosen);
+  const newDraft = (
+    <Button variant="secondary" onClick={() => setCreating(true)}>
+      <Plus aria-hidden className="size-5" />
+      {say({ key: "system.content.newDraft.action" })}
+    </Button>
+  );
 
   return (
     <section className="flex flex-col gap-4">
@@ -55,7 +67,7 @@ export function DockDraftChooser({ owner, ownerName, onChoose }: DockDraftChoose
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            if (picked) onChoose({ id: picked.id, number: picked.number });
+            if (picked) onChoose(dockDraft(picked));
           }}
         >
           <div className="flex flex-col gap-1">
@@ -83,23 +95,21 @@ export function DockDraftChooser({ owner, ownerName, onChoose }: DockDraftChoose
               ))}
             </Select>
           </div>
-          <Button type="submit" className="self-start" disabled={!picked}>
-            {say({ key: "system.content.dock.useDraft" })}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={!picked}>
+              {say({ key: "system.content.dock.useDraft" })}
+            </Button>
+            {newDraft}
+          </div>
         </form>
       )}
-      {versions.isSuccess && (
-        <Button variant="secondary" className="self-start" onClick={() => setCreating(true)}>
-          <Plus aria-hidden className="size-5" />
-          {say({ key: "system.content.newDraft.action" })}
-        </Button>
-      )}
+      {versions.isSuccess && drafts.length === 0 && <div>{newDraft}</div>}
       {creating && (
-        <NewDraftSheet
+        <NewDraftDialog
           owner={owner}
           ownerName={ownerName}
           onClose={() => setCreating(false)}
-          onCreated={({ id: draftId, number }) => onChoose({ id: draftId, number })}
+          onCreated={(created) => onChoose(dockDraft(created))}
         />
       )}
     </section>
