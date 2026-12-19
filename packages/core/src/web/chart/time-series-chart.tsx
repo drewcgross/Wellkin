@@ -125,9 +125,18 @@ export function TimeSeriesChart({
               strokeDasharray="6 4"
               label={{
                 value: goal.label,
-                position: "insideTopRight",
+                // On the side of the line toward the middle of the plot, never against an axis:
+                // above a line in the lower half, below one in the upper half.
+                position:
+                  goalValue < (y.domain[0] + y.domain[1]) / 2
+                    ? "insideBottomRight"
+                    : "insideTopRight",
                 fill: "var(--wk-chart-goal)",
                 fontSize: 12,
+                // A halo in the card's colour keeps it readable over the series and the gridlines.
+                stroke: "var(--wk-surface)",
+                strokeWidth: 4,
+                paintOrder: "stroke",
               }}
             />
           )}

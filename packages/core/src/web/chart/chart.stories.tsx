@@ -6,7 +6,7 @@ import { StoryTimeZone } from "../../../../../.storybook/time-zones.ts";
 import { type ChartRange, DEFAULT_CHART_RANGE } from "../../chart/range.ts";
 import { fixedClock } from "../../time/clock.ts";
 import { ClockProvider } from "../clock/clock.tsx";
-import { ChartNoneInRange, ChartSummary } from "./chart-summary.tsx";
+import { ChartCaption, ChartFacts, ChartNoneInRange } from "./chart-summary.tsx";
 import { RangePicker } from "./range-picker.tsx";
 import type { ChartPoint, ChartScale } from "./series.ts";
 import { TimeSeriesChart } from "./time-series-chart.tsx";
@@ -201,57 +201,57 @@ export const Tooltip = meta.story({
   },
 });
 
-// The visible text alternative: count, range and dates, first/lowest/highest/latest.
-export const Summary = meta.story({
-  render: (args) => <ChartSummary {...args} range={DEFAULT_CHART_RANGE} />,
+// The caption under a chart's title: the span of the readings shown and how many there are.
+export const Caption = meta.story({
+  render: (args) => <ChartCaption {...args} />,
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("12 readings in the last 3 months, Dec 1, 2025 to Mar 1."),
-    ).toBeVisible();
-    const facts = canvas.getAllByRole("definition").map((item) => item.textContent);
-    await expect(facts).toEqual([
-      "84.2 kg on Dec 3, 2025",
-      "81.6 kg on Feb 28",
-      "84.6 kg on Dec 27, 2025",
-      "81.6 kg on Feb 28",
-    ]);
+    await expect(canvas.getByText("Dec 3, 2025 – Feb 28, 2026 · 12 readings")).toBeVisible();
+  },
+});
+
+// The facts below a chart: first, lowest and highest, each date read out but not shown.
+export const Facts = meta.story({
+  render: (args) => <ChartFacts {...args} />,
+  play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("term").map((item) => item.textContent)).toEqual([
       "First",
       "Lowest",
       "Highest",
-      "Latest",
     ]);
+    await expect(canvas.getAllByRole("definition").map((item) => item.textContent)).toEqual([
+      "84.2 kg on Dec 3, 2025",
+      "81.6 kg on Feb 28",
+      "84.6 kg on Dec 27, 2025",
+    ]);
+    await expect(canvas.getByText("on Feb 28")).toHaveClass("sr-only");
   },
 });
 
-// With a goal line shown, the text alternative states the goal too.
-export const SummaryWithGoal = meta.story({
+// A value shown one way and read another, as a scale's "7 / 10" is read "7 out of 10".
+export const FactsInWords = meta.story({
   render: (args) => (
-    <ChartSummary
+    <ChartFacts
       {...args}
-      range={DEFAULT_CHART_RANGE}
-      goal={{ value: { value: 78, unit: "kg" }, label: "At or below 78.0 kg" }}
+      words={(formatted) => ({ shown: `${formatted}!`, spoken: `${formatted} spoken` })}
     />
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("term").at(-1)).toHaveTextContent("Goal");
-    await expect(canvas.getAllByRole("definition").at(-1)).toHaveTextContent("At or below 78.0 kg");
+    const [first] = canvas.getAllByRole("definition");
+    await expect(first).toHaveTextContent("84.2 kg!84.2 kg spoken on Dec 3, 2025");
+    await expect(canvas.getByText("84.2 kg!")).toHaveAttribute("aria-hidden", "true");
   },
 });
 
-// All has no range start: the span starts at the first reading.
-export const SummaryAll = meta.story({
-  render: (args) => <ChartSummary {...args} range="All" from={null} />,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("12 readings in all, Dec 3, 2025 to Mar 1.")).toBeVisible();
-  },
-});
-
-export const SummarySinglePoint = meta.story({
+export const CaptionSinglePoint = meta.story({
   args: { points: [weight(82.4, "2026-02-14T08:00:00.000Z")], scale: lb },
-  render: (args) => <ChartSummary {...args} range="1M" />,
+  render: (args) => (
+    <>
+      <ChartCaption {...args} />
+      <ChartFacts {...args} />
+    </>
+  ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/^1 reading in the last month/)).toBeVisible();
+    await expect(canvas.getByText(/· 1 reading$/)).toBeVisible();
     await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^181\.7 lb on Feb 14$/);
   },
 });

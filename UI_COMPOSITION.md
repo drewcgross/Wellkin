@@ -87,6 +87,7 @@ Help, units, limits and status sit beside their subject: a hint under its field,
 - A card is one meaningful unit that could stand alone: a dashboard card, a measurement, a goal, a content owner.
 - A container earns its border by adding meaning: one card holding a page's primary content, or a summary holding the cards of its parts, is fine. Avoid containers that add a boundary without meaning: a card around each field, a nested card that repeats its parent, a container that duplicates the page structure. Group fields under a section heading instead; space and headings separate meaning without a border.
 - No limit on cards or fields: the information decides how many a page holds.
+- When a card represents an item and has one navigational destination, the card's surface opens that destination. Its interactive state is visually apparent. Independent controls within the card retain their own behaviour.
 
 ### Width and density
 

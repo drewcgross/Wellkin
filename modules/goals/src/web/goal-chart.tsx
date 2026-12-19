@@ -9,8 +9,9 @@ import {
 } from "@wellkin/core";
 import {
   Button,
+  ChartCaption,
+  ChartFacts,
   ChartNoneInRange,
-  ChartSummary,
   RangePicker,
   TimeSeriesChart,
   useClock,
@@ -34,9 +35,11 @@ export interface GoalChartProps {
 }
 
 /**
- * The goal's "Over time" chart (spec #21 "Charting"): the metric's observed values in a range that
- * opens on 3M and is never persisted, the dashed goal line, a Started marker, and the visible text
- * summary, which states the goal too.
+ * The goal's "Over time" chart: the metric's observed values in a range that opens on 3M and is
+ * never persisted, the dashed goal line and a Started marker. Laid out as a measurement's chart
+ * is, from core's parts: a caption under the title, and the first, lowest and highest values
+ * below. The target is the page's heading and the current value its first tile, so neither is
+ * repeated.
  */
 export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
   const text = useText();
@@ -56,14 +59,14 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
   const chart = { scale, from: span.from, to, prefs, goal: goalLine };
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h3 id={titleId} className="text-lg font-semibold">
-          {say({ key: "modules.goals.chart.title" })}
-        </h3>
+    <section aria-labelledby={titleId} className="card flex flex-col gap-4 p-6">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <h3 id={titleId} className="text-text-strong text-lg font-semibold">
+            {say({ key: "modules.goals.chart.title" })}
+          </h3>
+          {points.data && <ChartCaption points={points.data} scale={scale} prefs={prefs} />}
+        </div>
         <RangePicker value={range} onChange={setRange} />
       </div>
       {points.isError ? (
@@ -87,7 +90,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
             }}
             {...chart}
           />
-          <ChartSummary points={points.data} range={range} {...chart} />
+          <ChartFacts points={points.data} scale={scale} prefs={prefs} />
         </>
       )}
     </section>

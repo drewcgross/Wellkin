@@ -26,6 +26,7 @@ export const goalsMessages = {
   "modules.goals.remaining": "{value} to go",
   "modules.goals.met": "Target met",
   "modules.goals.metOn": "Target met, first on {date}",
+  "modules.goals.metBefore": "Met before, first on {date}",
   "modules.goals.unavailable": "Unavailable. This goal is kept read-only.",
   "modules.goals.edit.title": "Edit goal",
   "modules.goals.edit.directionFixed": "The direction is fixed once a goal is set.",

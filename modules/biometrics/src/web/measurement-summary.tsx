@@ -3,7 +3,6 @@ import { useClient } from "@wellkin/client";
 import {
   type ChartRange,
   DEFAULT_CHART_RANGE,
-  formatDateRangeAsOf,
   formatQuantity,
   rangeWindow,
   quantityDisplay,
@@ -16,6 +15,8 @@ import {
   type ChartScale,
   RangePicker,
   TimeSeriesChart,
+  ChartCaption,
+  ChartFacts,
   useClock,
   useText,
 } from "@wellkin/core/web";
@@ -33,8 +34,8 @@ import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText, useTakenOn, WORD_SPACE } from "./biometrics-text.ts";
-import { useValueWords, ValueText } from "./value-text.tsx";
+import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
+import { useValueWords } from "./value-text.tsx";
 
 interface RecordedSummaryProps {
   measurement: RecordedMeasurement;
@@ -155,22 +156,7 @@ export function MeasurementSummary({
                   values: { measurement: text(measurementName(measurement)) },
                 })}
               </h3>
-              {summary && (
-                <p className="text-text-muted text-sm tabular-nums">
-                  {say({
-                    key: "modules.biometrics.detail.chartCaption",
-                    values: {
-                      span: formatDateRangeAsOf(
-                        new Date(summary.first.takenAt),
-                        new Date(summary.latest.takenAt),
-                        prefs,
-                        now,
-                      ),
-                      count: summary.count,
-                    },
-                  })}
-                </p>
-              )}
+              {points.data && <ChartCaption points={points.data} scale={scale} prefs={prefs} />}
             </div>
             <RangePicker value={range} onChange={setRange} />
           </div>
@@ -196,36 +182,7 @@ export function MeasurementSummary({
           ) : (
             <>
               <TimeSeriesChart points={points.data ?? []} {...chart} />
-              {/*
-               * The chart is hidden from assistive technology: these facts are its text. Each
-               * date is read out but not shown, as the chart shows where each value falls.
-               */}
-              <dl className="border-border @container grid grid-cols-3 gap-4 border-t pt-4">
-                {(
-                  [
-                    ["core.chart.first", summary.first],
-                    ["core.chart.lowest", summary.lowest],
-                    ["core.chart.highest", summary.highest],
-                  ] as const
-                ).map(([key, point]) => (
-                  <div
-                    key={key}
-                    className="flex flex-col @md:flex-row @md:items-baseline @md:gap-2"
-                  >
-                    <dt className="text-text-muted text-sm">{text({ key })}</dt>
-                    <dd className="font-semibold tabular-nums">
-                      <ValueText words={words(quantity(point.value))} />
-                      <span className="sr-only">
-                        {WORD_SPACE}
-                        {say({
-                          key: "modules.biometrics.detail.factTakenOn",
-                          values: { date: date(point.takenAt) },
-                        })}
-                      </span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <ChartFacts points={points.data ?? []} scale={scale} prefs={prefs} words={words} />
               {hint && <p className="text-text-muted text-sm">{text(hint)}</p>}
             </>
           )}

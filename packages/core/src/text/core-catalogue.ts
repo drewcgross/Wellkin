@@ -80,16 +80,13 @@ export const coreCatalogue = {
   "core.chart.lastRange.1M": "month",
   "core.chart.lastRange.3M": "3 months",
   "core.chart.lastRange.1Y": "year",
-  "core.chart.summary.window":
-    "{count, plural, one {# reading} other {# readings}} in the last {range}, {start} to {end}.",
-  "core.chart.summary.all":
-    "{count, plural, one {# reading} other {# readings}} in all, {start} to {end}.",
+  // The chart's caption: the span of the readings it shows, and how many there are.
+  "core.chart.caption": "{span} · {count, plural, one {# reading} other {# readings}}",
   "core.chart.first": "First",
   "core.chart.lowest": "Lowest",
   "core.chart.highest": "Highest",
-  "core.chart.latest": "Latest",
-  "core.chart.goal": "Goal",
-  "core.chart.valueOn": "{value} on {date}",
+  // After a First, Lowest or Highest value, for assistive technology: the chart shows the date.
+  "core.chart.factTakenOn": "on {date}",
   "core.chart.notRecordedYet": "Not recorded yet",
   "core.chart.noneInRange": "No readings in the last {range}. Last: {value} · {date}",
 } as const;

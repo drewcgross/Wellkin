@@ -218,6 +218,40 @@ export const ActiveGoals = meta.story({
   },
 });
 
+/** Where `text` starts across the page, inside `card`. */
+const left = (card: HTMLElement, text: string) =>
+  within(card).getByText(text).getBoundingClientRect().left;
+
+// Each card is one link to its goal, with a chevron saying so. Its sparkline and current value
+// line up from card to card, whatever the name or target. A goal met before but not now says when
+// it was first met, apart from what remains.
+export const Cards = meta.story({
+  args: { path: "/goals" },
+  beforeEach: ({ msw }) => {
+    const metBefore = {
+      ...weightGoal,
+      progress: { ...weightGoal.progress, firstMetAt: "2026-01-20T08:00:00.000Z" },
+    };
+    msw.use(...api(metric, [metBefore, waistGoal], {}));
+  },
+  play: async ({ canvas }) => {
+    const weight = await canvas.findByRole("article", { name: "Weight" });
+    const waist = canvas.getByRole("article", { name: "Waist" });
+    const [link, ...others] = within(weight).getAllByRole("link");
+    await expect(others).toEqual([]);
+    await expect(link).toHaveAttribute("href", `/goals/${weightGoal.id}`);
+    await expect(link).toHaveAccessibleName(/^Weight/);
+    // The link is the card: its surface, not a name inside it.
+    await expect(link).toHaveClass("card");
+    await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
+    await expect(within(weight).getByText("Met before, first on Jan 20, 2026")).toBeVisible();
+
+    await expect(left(weight, "Current 83.5 kg, Mar 1, 2026")).toBe(
+      left(waist, "Current 89.5 cm, Feb 20, 2026"),
+    );
+  },
+});
+
 // Targets, current values and what remains show in the user's units.
 export const ImperialUnits = meta.story({
   args: { path: "/goals" },

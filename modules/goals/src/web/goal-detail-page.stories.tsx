@@ -179,12 +179,13 @@ export const Active = meta.story({
 
     const chart = canvas.getByRole("region", { name: "Over time" });
     await expect(within(chart).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
+    // Laid out as a measurement's chart: a caption under the title, the facts below.
+    await expect(await within(chart).findByText(/· 3 readings$/)).toBeVisible();
     await expect(
-      await within(chart).findByText(/^3 readings in the last 3 months, /),
-    ).toBeVisible();
-    await expect(within(chart).getAllByRole("definition").at(-1)).toHaveTextContent(
-      "At or below 82.0 kg",
-    );
+      within(chart)
+        .getAllByRole("term")
+        .map((term) => term.textContent),
+    ).toEqual(["First", "Lowest", "Highest"]);
     await waitFor(() => expect(canvasElement.querySelector(".wk-chart-goal line")).not.toBeNull());
     await expect(canvasElement.querySelector(".wk-chart-marker line")).not.toBeNull();
 
@@ -210,9 +211,9 @@ export const ChangeRange = meta.story({
     msw.use(...api(metric, activeGoal, points, history));
   },
   play: async ({ canvas }) => {
-    await canvas.findByText(/^3 readings in the last 3 months/);
+    await canvas.findByText(/· 3 readings$/);
     await userEvent.click(canvas.getByRole("button", { name: "All" }));
-    await expect(await canvas.findByText(/^4 readings in all, /)).toBeVisible();
+    await expect(await canvas.findByText(/· 4 readings$/)).toBeVisible();
   },
 });
 
@@ -241,6 +242,31 @@ export const MetAndPassed = meta.story({
     await expect(within(tiles).getByRole("listitem", { name: "Deadline" })).toHaveTextContent(
       `Deadline${dateOf(daysAhead(-5))}Passed`,
     );
+  },
+});
+
+// Met before but not now: still To go, with when it was first met, so it isn't read as met now
+// or as never met.
+export const MetBeforeNotNow = meta.story({
+  args: { path: "/goals/met-before" },
+  beforeEach: ({ msw }) => {
+    const goal = goalOf(WEIGHT, "at_most", 82, daysAgo(100), {
+      progress: {
+        available: true,
+        current: pointOf(WEIGHT, 83.5, daysAgo(2)),
+        remaining: { value: 1.5, unit: "kg" },
+        met: false,
+        firstMetAt: daysAgo(30),
+      },
+    });
+    msw.use(...api(metric, goal, points, goalEventsOf()));
+  },
+  play: async ({ canvas }) => {
+    const tiles = await canvas.findByRole("list", { name: "Progress" });
+    await expect(within(tiles).getByRole("listitem", { name: "To go" })).toHaveTextContent(
+      `To go1.5 kgMet before, first on ${dateOf(daysAgo(30))}`,
+    );
+    await expect(within(tiles).queryByRole("listitem", { name: "Status" })).toBeNull();
   },
 });
 
