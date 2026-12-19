@@ -9,7 +9,7 @@ import {
   TextLink,
   useText,
 } from "@wellkin/core/web";
-import { type ChangeEvent, type ReactNode, useId } from "react";
+import { type ChangeEvent, type ReactNode, useId, useState } from "react";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measurement } from "./display.ts";
 import { type CardLatest, MeasurementCard, NoValueCard } from "./measurement-card.tsx";
@@ -34,9 +34,9 @@ const RECENT = "recent";
  * user; a chosen group since deleted shows Recently recorded again. Without tracking groups there is
  * nothing to choose and no picker. View all under the cards leads to Measurements.
  *
- * The section keeps its place while loading: the heading at once, then the picker once the source
- * is known, and a spinner where the cards will be until every latest value has loaded, so cards
- * never reorder as they arrive. Recently recorded shows no section before the first reading. A
+ * The section keeps its place while loading: the heading at once, and a spinner where the cards will
+ * be until every latest value has loaded, so cards never reorder as they arrive; the picker comes
+ * with the first cards. Recently recorded shows no section before the first reading. A
  * failed read of a latest value leaves its card out, and of the source or the groups leaves
  * Recently recorded; each is retried on the next refetch.
  */
@@ -55,6 +55,7 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
     queries: derived.map((measurement) => derivedValueQuery(client, measurement.id)),
   });
   const choosing = source.isPending || trackingGroups.isPending;
+  const [settled, setSettled] = useState(false);
   const groups = trackingGroups.data?.items ?? [];
   const group = groups.find(({ id }) => id === source.data?.trackingGroup);
   // Until the source is known the section is expected only where something was recorded; a group
@@ -62,6 +63,9 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
   if (choosing && withReadings.length === 0) return null;
   // The cards wait for every latest value, so they never reorder as they arrive.
   const loading = choosing || [...readings, ...values].some(({ isPending }) => isPending);
+  // The picker arrives with the first cards, so the section moves once as it fills in, not twice;
+  // from then on it stays, also while a newly chosen group's cards load.
+  if (!loading && !settled) setSettled(true);
   let content: ReactNode;
   if (loading) {
     content = <DelayedSpinner className="min-h-40" />;
@@ -126,7 +130,7 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.measurementsTitle" } satisfies BiometricsText}
       aside={
-        !choosing && groups.length > 0 ? <SourcePicker groups={groups} chosen={group} /> : undefined
+        settled && groups.length > 0 ? <SourcePicker groups={groups} chosen={group} /> : undefined
       }
     >
       {content}

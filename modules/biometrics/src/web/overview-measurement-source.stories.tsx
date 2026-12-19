@@ -2,7 +2,9 @@ import { toast } from "@wellkin/core/web";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { trackingGroupOf } from "../../seed.ts";
+import { http } from "msw";
 import {
+  API,
   api,
   cardNames,
   eveningBodyFat,
@@ -31,6 +33,34 @@ export const NoTrackingGroups = meta.story({
     const cards = await loadedMeasurements(canvas);
     await expect(cardNames(cards)).toEqual(["Weight", "Waist", "Body fat"]);
     await expect(within(cards).queryByRole("combobox")).toBeNull();
+  },
+});
+
+/** Lets PickerComesWithTheCards's latest values load. */
+let loadReadings = () => {};
+
+// The picker arrives with the cards, not before them: the section fills in with one move.
+export const PickerComesWithTheCards = meta.story({
+  beforeEach: ({ msw }) => {
+    const loaded = new Promise<void>((resolve) => {
+      loadReadings = resolve;
+    });
+    msw.use(
+      // Holds each read, then answers nothing, so the handlers after it do.
+      http.post(`${API}/listReadings`, async () => {
+        await loaded;
+      }),
+      ...api({ recordings: [morningWeighIn], trackingGroups: [bodyComposition] }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const section = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(await within(section).findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(within(section).queryByRole("combobox")).toBeNull();
+
+    loadReadings();
+    await loadedMeasurements(canvas);
+    await expect(sourcePicker(section)).toBeVisible();
   },
 });
 
