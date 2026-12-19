@@ -50,6 +50,10 @@ export {
   useTaskOrigin,
 } from "./src/web/focused-task/focused-task.tsx";
 export type { FocusedTaskBack, FocusedTaskProps } from "./src/web/focused-task/focused-task.tsx";
+export {
+  FocusedTaskProvider,
+  useFocusedTaskOpen,
+} from "./src/web/focused-task/focused-task-frame.tsx";
 export { Identifier } from "./src/web/identifier/identifier.tsx";
 export type { IdentifierProps } from "./src/web/identifier/identifier.tsx";
 export { ItemRow, ItemTable, NarrowPlace } from "./src/web/item-table/item-table.tsx";

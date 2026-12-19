@@ -208,6 +208,63 @@ export const OnModulePage = meta.story({
   },
 });
 
+// A focused task, such as a new tracking group, makes the navigation around it recede: the rail
+// stays on a wide screen but quietly, all but the current entry, and the module's tabs and Record
+// leave, while its name stays as the h1. The task's way back and Cancel stay; Cancel returns to
+// Groups and brings it all back.
+export const DuringAFocusedTask = meta.story({
+  args: { path: "/biometrics/tracking-groups/new" },
+  play: async ({ canvas }) => {
+    const heading = await canvas.findByRole(
+      "heading",
+      { level: 2, name: "New tracking group" },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
+    );
+    await expect(heading).toBeVisible();
+    await expect(canvas.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
+      "Biometrics",
+    ]);
+    await expect(canvas.queryByRole("navigation", { name: "Biometrics" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: "Record" })).toBeNull();
+    const rail = canvas.getByRole("navigation", { name: "Main" });
+    await expect(rail).toBeVisible();
+    await expect(within(rail).getByRole("link", { name: "Biometrics" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const goals = within(rail).getByRole("link", { name: "Goals" });
+    const recededColour = getComputedStyle(goals).color;
+    await expect(canvas.getByRole("link", { name: "Groups" })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
+    await canvas.findByRole("navigation", { name: "Biometrics" });
+    await expect(canvas.getByRole("link", { name: "Record" })).toBeVisible();
+    await expect(
+      within(canvas.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Goals" }),
+    ).not.toHaveStyle({ color: recededColour });
+  },
+});
+
+// On a phone the rail gives a focused task its width; the way back and Cancel lead out of it.
+export const DuringAFocusedTaskNarrow = meta.story({
+  args: { path: "/biometrics/tracking-groups/new" },
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    await canvas.findByRole(
+      "heading",
+      { level: 2, name: "New tracking group" },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
+    );
+    await expect(canvas.queryByRole("navigation", { name: "Main" })).toBeNull();
+    await expect(canvas.getByRole("link", { name: "Groups" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Cancel" })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
+    await canvas.findByRole("navigation", { name: "Biometrics" });
+    await expect(canvas.getByRole("navigation", { name: "Main" })).toBeVisible();
+  },
+});
+
 // A module's own path opens the page its layout lists first.
 export const OnModuleOverview = meta.story({
   args: { path: "/biometrics" },

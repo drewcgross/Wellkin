@@ -3,10 +3,12 @@ import { pageOwnerOf } from "@wellkin/core";
 import {
   AdministrationMenu,
   type AdministrationMenuItem,
+  FocusedTaskProvider,
   NeutralAvatar,
   Toaster,
   UserMenu,
   useAdministrationActions,
+  useFocusedTaskOpen,
   useText,
   type WebModuleFrame,
   type WebModuleNav,
@@ -63,7 +65,9 @@ export function AppFrame() {
   const pageOwner = pageOwnerOf(pathname, webModules);
   return (
     <ModuleFrames pageOwner={pageOwner}>
-      <Frame />
+      <FocusedTaskProvider>
+        <Frame />
+      </FocusedTaskProvider>
     </ModuleFrames>
   );
 }
@@ -72,7 +76,9 @@ export function AppFrame() {
  * The frame itself: a top bar, the icon rail and the
  * one scrolling content area. It owns the skip link and the header, nav and main landmarks; the
  * routed page supplies its single h1. Heights grow with text rather than clip, so the frame
- * survives 200% zoom and text-spacing overrides.
+ * survives 200% zoom and text-spacing overrides. While a focused task shows, the rail recedes on
+ * a wide screen, all but the current entry, whose highlight muted text would fail contrast on, and
+ * gives a narrow one its width; the task's way back and Cancel lead out of it.
  */
 function Frame() {
   const text = useText();
@@ -82,6 +88,7 @@ function Frame() {
   const administrator = useQuery(currentUserQuery()).data?.administrator === true;
   const actions = useAdministrationActions();
   const userMenu = useUserMenu();
+  const focusedTaskOpen = useFocusedTaskOpen();
   // At most one module supplies the avatar (`assertWebModules`); without it the avatar is neutral.
   const Avatar = FRAMES.find((frame) => frame.Avatar)?.Avatar;
   // An action item shows only while its module's frame offers it on this page.
@@ -126,7 +133,7 @@ function Frame() {
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={text({ key: "core.frame.navigation" })}
-          className="border-border bg-surface w-24 shrink-0 overflow-y-auto border-r py-2"
+          className={`border-border bg-surface w-24 shrink-0 overflow-y-auto border-r py-2 ${focusedTaskOpen ? "hidden sm:block" : ""}`}
         >
           <ul className="flex flex-col gap-1 px-1">
             {RAIL.map(({ to, icon: Icon, label, end }) => (
@@ -135,7 +142,7 @@ function Frame() {
                   to={to}
                   end={end}
                   className={({ isActive }) =>
-                    `flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-text hover:bg-selected/50 ${isActive ? "bg-selected/50" : ""}`
+                    `flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center hover:bg-selected/50 ${isActive ? "bg-selected/50 text-text" : focusedTaskOpen ? "text-text-muted hover:text-text" : "text-text"}`
                   }
                 >
                   {({ isActive }) => (

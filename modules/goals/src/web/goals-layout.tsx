@@ -28,8 +28,7 @@ type GoalsText = DescriptorOf<GoalsMessages>;
 /**
  * The frame of every Goals page: the module's name as the h1 with New goal beside it, the Active
  * and Past tabs below with how many goals each holds, and the routed page under them. A goal's
- * page marks the tab it is listed under, so the user keeps their place. New goal recedes while a
- * goal is being set or edited, a focused task. Pages start at h2.
+ * page marks the tab it is listed under, so the user keeps their place. Pages start at h2.
  */
 export function GoalsLayout() {
   const client = useClient();
@@ -58,15 +57,13 @@ export function GoalsLayout() {
       count: past.data?.items.length,
     },
   ];
-  const focusedTask = settingGoal || edited !== undefined;
-
   return (
     <div className="flex flex-col gap-6">
       <ModuleHeader
         title={{ key: "modules.goals.name" } satisfies GoalsText}
         tabs={tabs}
         currentTab={underPast ? PAST_GOALS_PATH : GOALS_PATH}
-        action={focusedTask ? undefined : <NewGoal goalId={goalId} />}
+        action={<NewGoal goalId={goalId} />}
       />
       <Outlet />
     </div>

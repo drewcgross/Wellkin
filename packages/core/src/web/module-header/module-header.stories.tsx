@@ -3,6 +3,8 @@ import { expect } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { Button } from "../button/button.tsx";
+import { FocusedTask } from "../focused-task/focused-task.tsx";
+import { FocusedTaskProvider } from "../focused-task/focused-task-frame.tsx";
 import type { ModuleTab } from "../module-tabs/module-tabs.tsx";
 import { ModuleHeader } from "./module-header.tsx";
 
@@ -13,7 +15,23 @@ const TABS: readonly ModuleTab[] = [
   { to: "/sleep/bedtimes", label: demo({ key: "demo.tabs.bedtimes" }) },
 ];
 
-function Routed({ width }: { width?: number }) {
+/** A focused task under the header, as a module's editor page renders inside its layout. */
+function NewNight() {
+  return (
+    <FocusedTask
+      heading={demo({ key: "demo.newNight" })}
+      back={{ to: "/sleep/nights", label: demo({ key: "demo.tabs.nights" }) }}
+      dirty={false}
+      saving={false}
+      submitLabel={demo({ key: "demo.saveNight" })}
+      onSubmit={() => {}}
+    >
+      {null}
+    </FocusedTask>
+  );
+}
+
+function Routed({ width, focusedTask = false }: { width?: number; focusedTask?: boolean }) {
   const router = createMemoryRouter(
     [
       {
@@ -25,13 +43,18 @@ function Routed({ width }: { width?: number }) {
               tabs={TABS}
               action={<Button>Record</Button>}
             />
+            {focusedTask && <NewNight />}
           </div>
         ),
       },
     ],
     { initialEntries: ["/sleep"] },
   );
-  return <RouterProvider router={router} />;
+  return (
+    <FocusedTaskProvider>
+      <RouterProvider router={router} />
+    </FocusedTaskProvider>
+  );
 }
 
 const meta = preview.meta({
@@ -62,5 +85,18 @@ export const Phone = meta.story({
   play: async ({ canvas }) => {
     const nav = canvas.getByRole("navigation", { name: "Sleep" });
     await expect(nav.getBoundingClientRect().width).toBeGreaterThanOrEqual(319);
+  },
+});
+
+// While a focused task shows, the action and tabs leave so nothing competes with it; the module's
+// name stays as the h1 and the task's way back leads out.
+export const DuringAFocusedTask = meta.story({
+  args: { focusedTask: true },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { level: 1, name: "Sleep" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { level: 2, name: "New night" })).toBeVisible();
+    await expect(canvas.queryByRole("navigation", { name: "Sleep" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Record" })).toBeNull();
+    await expect(canvas.getByRole("link", { name: "Nights" })).toBeVisible();
   },
 });
