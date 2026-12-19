@@ -8,8 +8,8 @@ Sections 6 to 8 of the UI composition guide: how screens behave, their interacti
 
 Prefer the least disruptive interaction that fits the task. Weigh:
 
-- **Size**: a field or two stays inline; a short, self-contained task takes a dialog or drawer; many fields or steps take a page (Focused task, section 5). For example, rename a tracking group inline, change an avatar in a dialog, create a goal on its own page.
-- **Context**: when the user needs to see the page while they work, use a modal drawer; when they need to work in the page too, a contextual panel; when they need neither, a dialog or a page.
+- **Size**: a small change that reads in place stays inline; a short, self-contained task or a confirmation takes a dialog; a destination or a larger focused task takes a page (Focused task, section 5). For example, rename a tracking group inline, change an avatar in a dialog, create a goal on its own page.
+- **Context**: when the surrounding page matters, or a longer task benefits from it, use a modal drawer to keep the page in view, or a contextual panel to keep working in it too.
 - **Return**: when the user should land back where they started, keep the page underneath; when the task is a destination in itself, give it a page.
 - **Risk**: the more a change affects, the more deliberate its save (Saving, below).
 
@@ -30,11 +30,11 @@ Prefer the least disruptive interaction that fits the task. Weigh:
   - **Modal dialog**: a brief choice or a few fields; the page can't be used until it closes.
   - **Modal drawer**: a longer task with more space, the page still visible but not usable until it closes.
   - **Contextual panel** (non-modal): supporting work beside the page, both staying usable.
-- **Don't use when**: the task is a destination of its own, or needs another dialog on top (Focused task).
+- **Don't use when**: the task is a destination of its own (Focused task).
 - **Composition**: a heading naming the task, its fields, then the primary action with a way to cancel or close. On narrow screens, a dialog or drawer uses the available space needed to keep its content readable and actions reachable. Use full-screen presentation when a bounded layout would constrain the task.
-- **Interaction**: closing it returns the user to where they were on the page; a completed change may update what the page shows. Focus follows section 9.
-- **Avoid**: a dialog opening another dialog; a dialog that only says something a message on the page could say; closing on a stray click while it holds unsaved input.
-- **Examples**: the avatar dialog; the recording sheet over any Biometrics page; closing a goal. **Administration**: the page editor dock is a contextual panel beside the page it edits; publishing confirms in a modal drawer listing every change.
+- **Interaction**: closing it returns the user to where they were on the page; a completed change may update what the page shows. An open modal takes precedence over everything else, panels and open menus included; nothing beneath it responds until it closes. Focus follows section 9.
+- **Avoid**: a modal opening another modal (a contextual panel, being non-modal, may open one); a dialog that only says something a message on the page could say; closing on a stray click while it holds unsaved input.
+- **Examples**: the avatar dialog; the recording sheet over any Biometrics page; closing a goal. **Administration**: the page editor dock is a contextual panel beside the page it edits; a content entry opens in a modal drawer with its own address; publishing confirms in a dialog.
 
 ### Saving
 
@@ -51,10 +51,10 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Purpose**: prevent an unintended destructive action, or one with significant consequences.
 - **Use when**: an action deletes, ends or replaces something the user can't simply recreate, or has a consequence that reversing it won't undo, such as someone else seeing the user's data.
 - **Don't use when**: the action is low-consequence and can be reliably reversed; then act at once and offer undo.
-- **Composition**: the action sits with less emphasis than the common actions, often behind the item's menu (section 4). The confirmation names what changes, who or what is affected, and whether it can be reversed, and its confirm button repeats the action ("Remove reading", not "OK").
+- **Composition**: the action sits with less emphasis than the common actions, often behind the item's menu (section 4). The confirmation names the action, its subject and its material consequences, including whether it can be reversed, and its confirm button repeats the action ("Remove reading", not "OK"). It sums up supporting information rather than reproducing a review or editing workflow.
 - **Interaction**: confirmation matches the consequence: none for a low-consequence action undo restores, a confirm before committing a consequential or irreversible one. Cancel is the easy path.
 - **Avoid**: a confirmation for every small change; a vague "Are you sure?".
-- **Examples**: removing a reading, which says when its recording goes with it; closing a goal, which can't be reopened. **Administration**: discarding a draft version; publishing a content version.
+- **Examples**: removing a reading, which says when its recording goes with it; closing a goal, which can't be reopened. **Administration**: discarding a draft version; publishing a content version, which sums up the version, the live version it replaces and how many content entries change.
 
 ### Unsaved changes
 
@@ -62,7 +62,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Use when**: a form holds changes that aren't saved yet.
 - **Don't use when**: nothing has changed; leaving is then silent.
 - **Composition**: the form shows that it has unsaved changes, with save and discard together.
-- **Interaction**: leaving, closing or switching item with unsaved changes asks whether to discard them; discarding puts back the saved values. Saving one part never drops another part's changes. An explicit discard needs no further confirmation. Incidental closure or navigation protects unsaved input. When confirmation is needed within a contextual interaction, present it within that interaction rather than opening another modal.
+- **Interaction**: leaving, closing or switching item with unsaved changes asks whether to discard them; discarding puts back the saved values. Saving one part never drops another part's changes. An explicit discard needs no further confirmation. Incidental closure or navigation protects unsaved input. Within a modal interaction, confirm inside it rather than opening another modal.
 - **Avoid**: losing input without warning; warning when nothing changed; a warning that doesn't say what would be lost.
 - **Examples**: Personal details and Preferences; the recording sheet. **Administration**: the page editor dock warns before an unsaved content entry edit is lost.
 

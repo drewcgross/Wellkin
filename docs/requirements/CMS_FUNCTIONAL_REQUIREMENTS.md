@@ -143,9 +143,9 @@ A simulated state presents the relevant content without executing the underlying
 
 ### 3.6. Publication and restoration
 
-**CMS-016 — Review before publishing (revised 0.2)**
+**CMS-016 — Confirm before publishing (revised after the #169 review)**
 
-As an administrator, I confirm publication after reviewing a summary of the draft's changes: each changed content entry with its live wording and its draft wording.
+As an administrator, I confirm publication after a summary of the draft: its description, the live version it replaces and how many content entries change, with a reminder to check the wording where it shows. The confirmation doesn't list each change; detailed version comparison and editorial review are deferred.
 
 - Preview is encouraged and one action away, but not required. A required preview couldn't show that changes were actually reviewed, and it would need server-side tracking of preview eligibility. It can be added later.
 

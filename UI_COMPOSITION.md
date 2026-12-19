@@ -54,9 +54,9 @@ The **app frame** is what surrounds the pages a signed-in user works in: global 
 - **Global navigation** lists Home, then each wellness module, labelled by what the user comes to do there, never by how Wellkin is built. The current destination is marked by more than colour.
 - **User access**: the user menu, behind the user's avatar, reaches My account and Preferences from every page. **Administration**: administrators also get the administration menu beside it; administration tools live there, never in global navigation.
 - **Within a module**, tabs name its sections (Biometrics: Overview, Measurements, History, Groups). The module's name is the page heading with the tabs under it, and the module's main action, such as Record, sits beside the heading on every tab.
-- **Every view has an address**: back, reload and opening the address directly return to the same destination: the open tab and a chosen item. Search and filters survive navigation (Orientation, below) and enter the address only when they hold nothing the user wrote about themselves. An address never carries a transient interaction, such as a confirmation, or the user's sensitive information.
-- **Orientation**: moving from a list to an item and back keeps the user's place: the list's search, filter and scroll position survive, and the module and tab stay marked while the item shows.
-- **Narrow screens**: global navigation adapts to stay reachable without crowding the content, and every page below a module's top level shows a visible way back to its parent.
+- **Every view has an address**: back, reload and opening the address directly return to the same destination: the open tab and a chosen item, whether it shows as a page, a pane or a drawer. A transient interaction, such as a confirmation, is not a destination and never enters the address; nor does the user's sensitive information.
+- **Orientation**: moving from a list to an item and back keeps the user's place: the list's search, filters and scroll position survive, and the module and tab stay marked while the item shows. Search, filters, sorting and paging enter the address when nothing in them is sensitive and reload or a shared link benefits; an unrestricted search of personal data stays out of it.
+- **Narrow screens**: global navigation adapts to stay reachable without crowding the content, and every page below a module's top level shows a visible way back: a back link to its one parent, or a breadcrumb when returning straight to an earlier level of a nested list helps.
 
 ## 4. Information hierarchy and layout
 
@@ -71,7 +71,7 @@ The **app frame** is what surrounds the pages a signed-in user works in: global 
 - Persistent application and module actions retain consistent placement, appearance and emphasis across their ordinary views. Contextual actions establish their hierarchy within the content they serve. When a focused task temporarily takes precedence, the surrounding actions may recede or be removed.
 - Secondary actions sit beside the primary action or beside their subject, with less emphasis. When an item has many actions, the rarely used ones go behind a menu on that item.
 - An action sits next to what it acts on: edit beside the item, never in a distant toolbar.
-- A destructive action is never the primary action and never sits where a common action is expected. Section 6 covers confirmation.
+- A destructive action is never the primary action and never sits where a common action is expected; in a menu it comes after the ordinary actions, set apart from them. Section 6 covers confirmation.
 
 ### Supporting information
 
@@ -159,7 +159,7 @@ Each page pattern states its narrow composition; these hold on every screen. Sem
 
 ### Narrow and wide
 
-- A narrow screen gets a reflowed layout, never a shrunken wide one: columns stack in reading order, and side-by-side panes take turns, the second showing a visible way back to the first.
+- A narrow screen gets a reflowed layout, never a shrunken wide one: columns stack in reading order, and side-by-side panes take turns, the second showing a visible way back to the first. A contextual panel may instead sit above or below the page, as long as both stay reachable and usable and neither permanently covers the other's content or controls.
 - On a narrow screen the primary content and action come first.
 - Nothing scrolls sideways except a wide table or a row of tabs, which scroll within themselves.
 - Touch targets are large enough and far enough apart to hit reliably.
