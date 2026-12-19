@@ -125,7 +125,7 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
   return (
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.measurementsTitle" } satisfies BiometricsText}
-      link={
+      aside={
         !choosing && groups.length > 0 ? <SourcePicker groups={groups} chosen={group} /> : undefined
       }
     >

@@ -17,7 +17,7 @@ function SleepDashboard({ columns }: { columns: 2 | 3 }) {
       <Dashboard>
         <DashboardSection
           heading={demo({ key: "demo.nights.recent" })}
-          link={
+          aside={
             <TextLink to="/nights" chevron>
               View all nights
             </TextLink>
