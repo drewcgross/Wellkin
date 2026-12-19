@@ -14,7 +14,12 @@ test.describe("dashboard", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Edie" })).toBeVisible();
 
     const card = page.getByRole("region", { name: "Biometrics" });
-    const rows = card.getByRole("link");
+    // The card's title leads to the module; its rows, each a list item, to their measurements.
+    await expect(card.getByRole("heading").getByRole("link")).toHaveAttribute(
+      "href",
+      "/biometrics",
+    );
+    const rows = card.getByRole("listitem").getByRole("link");
     await expect(rows).toHaveCount(3);
     // Edge's latest weight is the one taken exactly at the seed anchor.
     await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg · /);
@@ -23,7 +28,10 @@ test.describe("dashboard", () => {
     // Goals' card follows Biometrics' (registry order); Edge's one active goal is due on the
     // anchor's day, which the server's real clock may have passed.
     await expect(page.getByRole("main").getByRole("region")).toHaveText([/^Biometrics/, /^Goals/]);
-    const goals = page.getByRole("region", { name: "Goals" }).getByRole("link");
+    const goals = page
+      .getByRole("region", { name: "Goals" })
+      .getByRole("listitem")
+      .getByRole("link");
     await expect(goals).toHaveCount(1);
     await expect(goals.first()).toContainText(/^WeightAt or below 20\.0 kg · .*Mar 1, 2026/);
     await expectNoAxeViolations(page);

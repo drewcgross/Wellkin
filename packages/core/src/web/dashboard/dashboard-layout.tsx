@@ -47,13 +47,16 @@ export interface DashboardCardsProps {
 }
 
 /**
- * A section's cards in columns where its width allows, stacked in the same order where it
- * doesn't. Inside a `DashboardSection`, which sizes them by its own width.
+ * Cards in columns where their width allows, stacked in the same order where it doesn't: a
+ * section's, or a dashboard's own when its cards are the page (Home). Sized by its own width, not
+ * the screen's, so the same cards fit beside a pane.
  */
 export function DashboardCards({ columns, children }: DashboardCardsProps) {
   return (
-    <ul className={cn("grid gap-3", columns === 2 ? "@xl:grid-cols-2" : "@xl:grid-cols-3")}>
-      {children}
-    </ul>
+    <div className="@container">
+      <ul className={cn("grid gap-3", columns === 2 ? "@xl:grid-cols-2" : "@xl:grid-cols-3")}>
+        {children}
+      </ul>
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, recordingSheet } from "./biometrics.ts";
+import { rail } from "./frame.ts";
 
 // Biometrics opens on Overview: the user starts a check-in from its invitation and finds the
 // recording among the recent ones. Specs share Nova's data, so the recording is found by its note.
@@ -11,7 +12,7 @@ test.describe("overview", () => {
   }) => {
     const note = `Overview ${randomUUID().slice(0, 8)}`;
     await page.goto("/");
-    await page.getByRole("link", { name: "Biometrics" }).click();
+    await rail(page).getByRole("link", { name: "Biometrics" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Biometrics" })).toBeVisible();
     await expect(biometricsTab(page, "Overview")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("region", { name: "Check-ins" })).toBeVisible();

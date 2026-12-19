@@ -7,6 +7,7 @@ import {
   recordFromDetail,
   latestDate,
 } from "./biometrics.ts";
+import { rail } from "./frame.ts";
 
 // The measurements the expanded catalogue adds are recorded, charted, shown in the user's unit system
 // and offered in Goals like the original three.
@@ -47,7 +48,7 @@ test.describe("expanded standard catalogue", () => {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Ike" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Biometrics" }).click();
+    await rail(page).getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     await page
       .getByRole("navigation", { name: "Measurements" })

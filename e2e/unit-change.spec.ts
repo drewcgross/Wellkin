@@ -10,6 +10,7 @@ import {
   latestDate,
 } from "./biometrics.ts";
 import { restoreAccountAfterEach } from "./restore.ts";
+import { rail } from "./frame.ts";
 
 test.describe("unit system change", () => {
   restoreAccountAfterEach(PersonaKey.Sparse);
@@ -25,7 +26,7 @@ test.describe("unit system change", () => {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Biometrics" }).click();
+    await rail(page).getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     await openMeasurement(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });
@@ -52,7 +53,7 @@ test.describe("unit system change", () => {
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Preferences saved" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Biometrics" }).click();
+    await rail(page).getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     await openMeasurement(page, "Weight");
     // The latest value and the readings list.

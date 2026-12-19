@@ -3,6 +3,7 @@ import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion } from "./content-studio.ts";
 import { restoreContentAfterEach } from "./restore.ts";
+import { rail } from "./frame.ts";
 
 restoreContentAfterEach();
 
@@ -17,7 +18,6 @@ async function switchTo(page: Page, name: string) {
   ).toBeVisible();
 }
 
-const rail = (page: Page) => page.getByRole("navigation", { name: "Main", exact: true });
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Biometrics" });
 const dockOf = (page: Page) => page.getByRole("complementary", { name: "Page editor" });
 

@@ -49,7 +49,7 @@ export function BiometricsCard(_props: { userId: string }) {
   return (
     <div className="flex flex-col gap-2">
       <SparklinePeriod />
-      <ul className="flex flex-col gap-1">
+      <ul className="@container flex flex-col gap-1">
         {measurements.items.map((measurement, index) => {
           const latest = latests[index]?.data;
           const points = series[index]?.data ?? [];
@@ -63,8 +63,9 @@ export function BiometricsCard(_props: { userId: string }) {
             <li key={measurement.id}>
               <Link
                 to={measurementPath(measurement.id)}
-                className="text-text hover:bg-selected/50 flex items-center gap-4 rounded-md px-3 py-3 no-underline"
+                className="text-text hover:bg-selected/50 flex flex-col items-start gap-x-4 gap-y-1 rounded-md px-3 py-3 no-underline @xs:flex-row @xs:items-center"
               >
+                {/* Never squeezed: in a narrow card every row puts its sparkline underneath. */}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-bold">{text(measurementName(measurement))}</span>
                   {latest && (

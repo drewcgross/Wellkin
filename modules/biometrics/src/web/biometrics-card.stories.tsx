@@ -228,3 +228,26 @@ export const Loading = meta.story({
     await expect(await canvas.findAllByRole("link", {}, { timeout: 3_000 })).toHaveLength(3);
   },
 });
+
+/** The lines a piece of text wraps onto. */
+function linesOf(element: Element): number {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+}
+
+// On a narrow screen nothing is squeezed: each name and its value keep to one line, and the
+// sparkline moves under them where there is no room beside.
+export const Narrow = meta.story({
+  globals: { viewport: { value: "mobile1" } },
+  beforeEach: ({ msw }) => msw.use(...api(metric, readings)),
+  play: async ({ canvas }) => {
+    const [weight, , waist] = await rowsIn(canvas);
+    for (const row of [weight, waist]) {
+      if (!row) throw new Error("no rows");
+      for (const line of row.querySelectorAll(":scope > span:first-child > span")) {
+        await expect(linesOf(line)).toBe(1);
+      }
+    }
+  },
+});

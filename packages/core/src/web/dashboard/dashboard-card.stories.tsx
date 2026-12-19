@@ -1,4 +1,5 @@
 import { lazy, useState } from "react";
+import { MemoryRouter } from "react-router";
 import { expect, userEvent } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { DashboardCardEmpty, DashboardCardFrame } from "./dashboard-card.tsx";
@@ -26,6 +27,24 @@ export const Default = meta.story({
     const card = canvas.getByRole("region", { name: "Sleep" });
     await expect(card.querySelector("h2")).toHaveTextContent("Sleep");
     await expect(card).toHaveTextContent("Slept 7h 40m");
+  },
+});
+
+// The card's way into its full page: its title is a link there, and still names the card.
+export const WayIn = meta.story({
+  args: { to: "/sleep" },
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("region", { name: "Sleep" });
+    const heading = card.querySelector("h2");
+    await expect(heading?.querySelector("a")).toHaveAttribute("href", "/sleep");
+    await expect(canvas.getByRole("link", { name: "Sleep" })).toBeVisible();
   },
 });
 

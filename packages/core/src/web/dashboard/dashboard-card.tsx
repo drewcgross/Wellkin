@@ -4,6 +4,7 @@ import { ErrorCode } from "../../capability/result.ts";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
+import { TextLink } from "../link/text-link.tsx";
 import { useText } from "../text/text.tsx";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
@@ -14,6 +15,11 @@ const SPINNER_DELAY_MS = 300;
 export interface DashboardCardFrameProps {
   /** The card's heading, already rendered. */
   title: string;
+  /**
+   * The card's full page, usually its module's. The title links there, so the card has one way in
+   * beside the links its own summary holds.
+   */
+  to?: string | undefined;
   /**
    * Called by Try again before the card renders again, e.g. TanStack Query's
    * `QueryErrorResetBoundary` reset, so the card's failed queries fetch afresh.
@@ -29,15 +35,22 @@ export interface DashboardCardFrameProps {
  * failed read whose code is `unavailable` (the module is dark) shows the unavailable state;
  * anything else thrown shows the error state with Try again.
  */
-export function DashboardCardFrame({ title, onReset, children }: DashboardCardFrameProps) {
+export function DashboardCardFrame({ title, to, onReset, children }: DashboardCardFrameProps) {
   const titleId = useId();
   return (
+    // Full height, so cards side by side in a row line up.
     <section
       aria-labelledby={titleId}
-      className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-6"
+      className="border-border bg-surface flex h-full flex-col gap-4 rounded-lg border p-6"
     >
       <h2 id={titleId} className="text-xl">
-        {title}
+        {to === undefined ? (
+          title
+        ) : (
+          <TextLink to={to} chevron>
+            {title}
+          </TextLink>
+        )}
       </h2>
       <CardBoundary onReset={onReset}>
         <Suspense fallback={<CardSpinner />}>{children}</Suspense>

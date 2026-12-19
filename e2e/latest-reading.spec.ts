@@ -9,13 +9,14 @@ import {
   recordingSheet,
   latestDate,
 } from "./biometrics.ts";
+import { rail } from "./frame.ts";
 
 test.describe("record a reading", () => {
   test("a reading recorded from the measurement's detail becomes its latest", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Biometrics" }).click();
+    await rail(page).getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     await openMeasurement(page, "Weight");
     const detail = page.getByRole("region", { name: "Weight" });

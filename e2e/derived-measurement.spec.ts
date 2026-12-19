@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, catalogueOfAll, recordFromDetail } from "./biometrics.ts";
+import { rail } from "./frame.ts";
 
 // A derived value is unavailable while an input is missing, appears with its inputs' values once
 // they exist, and can be a goal. Sam Sparse has weights and waists but no height, and no other spec
@@ -17,7 +18,7 @@ test.describe("derived measurement", () => {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Biometrics" }).click();
+    await rail(page).getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     const measurements = await catalogueOfAll(page);
     await measurements.getByRole("link", { name: /^BMI/ }).click();
@@ -63,7 +64,7 @@ test.describe("derived measurement", () => {
     await card.getByRole("link", { name: "Weight", exact: true }).click();
     await expect(page).toHaveURL(/\/biometrics\/measurements\/weight$/);
 
-    await page.getByRole("link", { name: "Goals" }).click();
+    await rail(page).getByRole("link", { name: "Goals" }).click();
     await page.getByRole("link", { name: "New goal" }).click();
     await page.getByRole("radio", { name: /^BMI/ }).click();
     // Sam's BMI is above 20 (about 75 kg at 1.75 m), so the goal is to get to or below it.

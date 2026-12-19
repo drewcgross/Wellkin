@@ -3,7 +3,9 @@ import { FailedResult } from "@wellkin/client";
 import { createTextRenderer, coreCatalogue } from "@wellkin/core";
 import { type DashboardCard, TextProvider, type WebModule } from "@wellkin/core/web";
 import { delay, HttpResponse, http } from "msw";
-import { expect, userEvent } from "storybook/test";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { Home } from "./home.tsx";
 
@@ -42,7 +44,9 @@ const meta = preview.meta({
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <Story />
+        <MemoryRouter>
+          <Story />
+        </MemoryRouter>
       </QueryClientProvider>
     ),
   ],
@@ -232,28 +236,33 @@ const darkSteps = fakeModule("steps", [
   },
 ]);
 
-// One section per card, in registry order then each module's own order, after the greeting;
-// each card gets the user's id.
-export const Cards = meta.story({
-  args: {
-    modules: [
-      sleep,
-      fakeModule("steps", [
-        {
-          id: "today",
-          title: "modules.steps.name",
-          component: readingCard("steps.today", async () => "9,412"),
-        },
-      ]),
-    ],
+const liveSteps = fakeModule("steps", [
+  {
+    id: "today",
+    title: "modules.steps.name",
+    component: readingCard("steps.today", async () => "9,412"),
   },
-  decorators: [
-    (Story) => (
-      <TextProvider render={renderText}>
-        <Story />
-      </TextProvider>
-    ),
-  ],
+]);
+
+const withText = (Story: () => ReactNode) => (
+  <TextProvider render={renderText}>
+    <Story />
+  </TextProvider>
+);
+
+/** The distinct rows the cards sit in, top to bottom. */
+const cardRows = (canvasElement: HTMLElement) =>
+  new Set(
+    within(canvasElement)
+      .getAllByRole("region")
+      .map((card) => card.getBoundingClientRect().top),
+  );
+
+// One card per module card, in registry order then each module's own order, after the greeting;
+// each card gets the user's id, and its title leads to its module.
+export const Cards = meta.story({
+  args: { modules: [sleep, liveSteps] },
+  decorators: [withText],
   beforeEach: ({ msw }) => {
     msw.use(http.post(USER_GET, ada));
   },
@@ -268,19 +277,48 @@ export const Cards = meta.story({
     await expect(canvas.getByRole("region", { name: "Last night" })).toHaveTextContent(
       `7h 40m for ${ADA_ID}`,
     );
+    await expect(canvas.getByRole("link", { name: "Last night" })).toHaveAttribute(
+      "href",
+      "/sleep",
+    );
+    await expect(canvas.getByRole("link", { name: "Steps" })).toHaveAttribute("href", "/steps");
+  },
+});
+
+// On a wide screen the cards sit two to a row.
+export const Wide = meta.story({
+  args: { modules: [sleep, liveSteps] },
+  decorators: [withText],
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(USER_GET, ada));
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText(`9,412 for ${ADA_ID}`);
+    await expect(cardRows(canvasElement).size).toBe(2);
+  },
+});
+
+// On a narrow screen they stack, in the same order.
+export const Narrow = meta.story({
+  args: { modules: [sleep, liveSteps] },
+  decorators: [withText],
+  globals: { viewport: { value: "mobile1" } },
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(USER_GET, ada));
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText(`9,412 for ${ADA_ID}`);
+    await expect(cardRows(canvasElement).size).toBe(3);
+    const [first, , last] = canvas.getAllByRole("region");
+    await expect(first).toHaveAccessibleName("Last night");
+    await expect(last).toHaveAccessibleName("Steps");
   },
 });
 
 // A dark module's card shows unavailable; the rest of Home is unaffected.
 export const DarkModule = meta.story({
   args: { modules: [sleep, darkSteps] },
-  decorators: [
-    (Story) => (
-      <TextProvider render={renderText}>
-        <Story />
-      </TextProvider>
-    ),
-  ],
+  decorators: [withText],
   beforeEach: ({ msw }) => {
     msw.use(http.post(USER_GET, ada));
   },
