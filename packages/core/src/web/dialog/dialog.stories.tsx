@@ -7,7 +7,15 @@ import { FormField } from "../form-field/form-field.tsx";
 import { Dialog } from "./dialog.tsx";
 
 /** A page with a button that opens the dialog, as a focused, infrequent edit does. */
-function Opener({ onClose, unsaved }: { onClose: () => void; unsaved?: boolean }) {
+function Opener({
+  onClose,
+  unsaved,
+  description,
+}: {
+  onClose: () => void;
+  unsaved?: boolean;
+  description?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -15,6 +23,7 @@ function Opener({ onClose, unsaved }: { onClose: () => void; unsaved?: boolean }
       {open && (
         <Dialog
           title="Change avatar"
+          description={description}
           unsaved={unsaved}
           onClose={() => {
             onClose();
@@ -53,6 +62,15 @@ export const Default = meta.story({
     await expect(dialog.matches(":modal")).toBe(true);
     await expect(screen.getByRole("heading", { level: 2, name: "Change avatar" })).toBeVisible();
     await expect(dialog.contains(document.activeElement)).toBe(true);
+  },
+});
+
+// A line under the heading says what the dialog does, and describes it.
+export const Described = meta.story({
+  args: { description: "Shown beside your name across Wellkin." },
+  play: async ({ canvas }) => {
+    const { dialog } = await openDialog(canvas);
+    await expect(dialog).toHaveAccessibleDescription("Shown beside your name across Wellkin.");
   },
 });
 

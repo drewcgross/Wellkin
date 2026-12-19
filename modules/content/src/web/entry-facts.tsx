@@ -60,14 +60,15 @@ export function EntryFacts({ ownerName, entry, liveVersion }: EntryFactsProps) {
   );
 }
 
-/** One wording under its heading, as plain text. */
+/**
+ * One wording under its heading, as quoted text: read-only, so nothing about it looks like a
+ * field, and it stands apart from the wording being edited.
+ */
 export function Wording({ heading, children }: { heading: string; children: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <h3 className="font-semibold">{heading}</h3>
-      <p className="border-border bg-bg rounded-lg border px-3 py-2 whitespace-pre-wrap">
-        {children}
-      </p>
+      <h3 className="text-text-muted text-sm font-semibold">{heading}</h3>
+      <p className="border-border-strong border-s-2 ps-3 whitespace-pre-wrap">{children}</p>
     </div>
   );
 }

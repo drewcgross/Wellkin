@@ -366,6 +366,10 @@ export const PublishesADraft = meta.story({
     const sheet = within(document.body).getByRole("dialog", {
       name: "Publish version 2 for Sleep",
     });
+    // A centred dialog, saying what publishing does.
+    const box = sheet.getBoundingClientRect();
+    await expect(box.left).toBeCloseTo(window.innerWidth - box.right, 0);
+    await expect(sheet).toHaveAccessibleDescription(/replaces the live version's for every user/);
     await expect(
       await within(sheet).findByRole("heading", { name: "2 content entries changed" }),
     ).toBeVisible();

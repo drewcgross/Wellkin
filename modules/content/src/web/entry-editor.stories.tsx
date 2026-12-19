@@ -102,6 +102,12 @@ export const Inherited = meta.story({
     ]);
     const field = canvas.getByRole("textbox", { name: "Wording in version 7" });
     await expect(field).toHaveValue(inherited.defaultWording);
+    // The default wording reads as text: no box or fill like the field's.
+    const reference = getComputedStyle(
+      canvas.getByText(inherited.defaultWording, { selector: "p" }),
+    );
+    await expect(reference.borderTopWidth).toBe("0px");
+    await expect(reference.backgroundColor).not.toBe(getComputedStyle(field).backgroundColor);
     await expect(canvas.getByRole("region", { name: "Preview" })).toHaveTextContent(
       "7 hours of sleep on Dec 14",
     );

@@ -21,7 +21,7 @@ import { useParams } from "react-router";
 import { DescribeDraftDialog, NewDraftDialog } from "./draft-dialogs.tsx";
 import { ownersQuery } from "./owners-query.ts";
 import { usePreview } from "./preview.tsx";
-import { MakeLiveSheet, PublishSheet } from "./publish-sheet.tsx";
+import { MakeLiveDialog, PublishDialog } from "./publish-dialog.tsx";
 import { VersionState } from "../version-terms.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import { failureCode, invalidateContent, type Version, versionsQuery } from "./versions-query.ts";
@@ -158,7 +158,7 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
       )}
       {describing && <DescribeDraftDialog draft={describing} onClose={() => setDescribing(null)} />}
       {publishing && (
-        <PublishSheet
+        <PublishDialog
           draft={publishing}
           ownerName={ownerName}
           onClose={() => setPublishing(null)}
@@ -166,7 +166,7 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
         />
       )}
       {makingLive && (
-        <MakeLiveSheet
+        <MakeLiveDialog
           version={makingLive}
           ownerName={ownerName}
           onClose={() => setMakingLive(null)}

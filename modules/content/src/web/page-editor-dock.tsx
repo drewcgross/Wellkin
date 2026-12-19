@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { Button, ConfirmDialog, ContextualPanel, useText } from "@wellkin/core/web";
 import { ArrowLeft, CircleAlert, LoaderCircle, MousePointerClick } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type RefObject, useCallback, useId, useRef, useState } from "react";
 import { useHighlightOnPage } from "./highlight-on-page.ts";
 import { ContentList } from "./content-list.tsx";
 import { DockDraftChooser } from "./dock-draft-chooser.tsx";
@@ -10,7 +10,7 @@ import { entriesQuery } from "./entries-query.ts";
 import { EntryEditor } from "./entry-editor.tsx";
 import { OtherOwners } from "./other-owners.tsx";
 import { ownersQuery } from "./owners-query.ts";
-import { PublishSheet } from "./publish-sheet.tsx";
+import { PublishDialog } from "./publish-dialog.tsx";
 import { type DockDraft, type DockSession, usePageEditor } from "./page-editor.tsx";
 import { keyAt, usePickFromPage } from "./pick-from-page.ts";
 import { PAGE_EDITOR_UI, useTextOnPage } from "./text-on-page.ts";
@@ -58,6 +58,7 @@ export function PageEditorDock({ session }: { session: DockSession }) {
           ownerName={ownerName}
           draft={session.draft}
           onPage={onPage}
+          heading={heading}
           onChangeDraft={() => choose(null)}
         />
       ) : (
@@ -93,13 +94,22 @@ interface DraftContentProps {
   /** Each content entry on the page, of every owner, with the text it shows there. */
   onPage: ReadonlyMap<string, string>;
   onChangeDraft: () => void;
+  /** The dock's heading, for focus once an edit is discarded and the editor is gone. */
+  heading: RefObject<HTMLHeadingElement | null>;
 }
 
 /**
  * The chosen draft, with a way to change it or publish it, and the owner's content entries to
  * edit in it. The entry pointed at in the list, or edited, is outlined on the page.
  */
-function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftContentProps) {
+function DraftContent({
+  owner,
+  ownerName,
+  draft,
+  onPage,
+  onChangeDraft,
+  heading,
+}: DraftContentProps) {
   const say = useContentText();
   const client = useClient();
   const { setUnsaved, rendered, switchTo } = usePageEditor();
@@ -126,14 +136,32 @@ function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftC
     setPointed(null);
     setEditing(key);
   };
+  // Mirrors what the editor reports to the page editor, so going back can ask first.
+  const [dirty, setDirty] = useState(false);
   const stopEditing = () => {
     setUnsaved(false);
+    setDirty(false);
     setEditing(null);
+  };
+  const reportUnsaved = useCallback(
+    (unsaved: boolean) => {
+      setDirty(unsaved);
+      setUnsaved(unsaved);
+    },
+    [setUnsaved, setDirty],
+  );
+  const [askingBack, setAskingBack] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
+  const goBack = () => {
+    if (!dirty) return stopEditing();
+    returnTo.current = back.current;
+    setAskingBack(true);
   };
 
   return (
     <>
-      <div className="border-border bg-selected/30 flex flex-col gap-1 rounded-lg border px-4 py-3">
+      <div className="border-border bg-bg flex flex-col gap-1 rounded-lg border px-4 py-3">
         <p className="text-text-muted text-sm">
           {say({ key: "system.content.dock.owner", values: { owner: ownerName } })}
         </p>
@@ -158,7 +186,7 @@ function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftC
         )}
       </div>
       {publishing && (
-        <PublishSheet
+        <PublishDialog
           draft={draft}
           ownerName={ownerName}
           onClose={() => setPublishing(false)}
@@ -182,8 +210,9 @@ function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftC
             <Button
               variant="link"
               className="text-text-muted hover:text-text -ms-2 px-2"
+              ref={back}
               aria-label={say({ key: "system.content.dock.back" })}
-              onClick={stopEditing}
+              onClick={goBack}
             >
               <ArrowLeft aria-hidden className="size-5" />
             </Button>
@@ -197,7 +226,7 @@ function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftC
             liveVersion={entries.data.liveVersion}
             ownerName={ownerName}
             entry={entry}
-            onUnsavedChange={setUnsaved}
+            onUnsavedChange={reportUnsaved}
             onDone={stopEditing}
           />
         </section>
@@ -239,6 +268,20 @@ function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftC
           onSwitch={switchTo}
         />
       )}
+      {/* Outside the editor, so it outlives the editor it discards. */}
+      <ConfirmDialog
+        open={askingBack}
+        onOpenChange={setAskingBack}
+        returnFocusTo={returnTo}
+        title={{ key: "system.content.dock.unsavedTitle" } satisfies ContentText}
+        description={{ key: "system.content.dock.unsavedDescription" } satisfies ContentText}
+        confirmLabel={{ key: "system.content.dock.discard" } satisfies ContentText}
+        cancelLabel={{ key: "system.content.dock.keepEditing" } satisfies ContentText}
+        onConfirm={() => {
+          returnTo.current = heading.current;
+          stopEditing();
+        }}
+      />
     </>
   );
 }

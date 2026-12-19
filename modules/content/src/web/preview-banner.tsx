@@ -5,7 +5,7 @@ import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { ownersQuery } from "./owners-query.ts";
 import { type PreviewTarget, usePreview, versionWordingQuery } from "./preview.tsx";
-import { PublishSheet } from "./publish-sheet.tsx";
+import { PublishDialog } from "./publish-dialog.tsx";
 import { VersionState } from "../version-terms.ts";
 import { VersionStateLabel } from "./version-state-label.tsx";
 import { useContentText } from "./content-text.ts";
@@ -78,7 +78,7 @@ export function PreviewBanner({ target }: { target: PreviewTarget }) {
         </Button>
       </div>
       {publishing && version && (
-        <PublishSheet
+        <PublishDialog
           draft={version}
           ownerName={ownerName}
           onClose={() => setPublishing(false)}
