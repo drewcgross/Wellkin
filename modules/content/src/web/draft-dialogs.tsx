@@ -1,58 +1,95 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf } from "@wellkin/client";
 import { newEntityId } from "@wellkin/core";
-import { Button, errorToastText, FormField, Sheet, toast, useClock } from "@wellkin/core/web";
+import {
+  Button,
+  Dialog,
+  errorToastText,
+  FormField,
+  toast,
+  useClock,
+  useText,
+} from "@wellkin/core/web";
 import { LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { DESCRIPTION_MAX } from "../version-terms.ts";
 import { failureCode, invalidateContent, type Version } from "./versions-query.ts";
 import { type ContentText, useContentText } from "./content-text.ts";
 
-interface DescriptionFormProps {
+interface DescriptionDialogProps {
+  /** The dialog's heading, already rendered. */
+  title: string;
+  /** A line saying what the dialog does, above the field. */
+  intro?: string | undefined;
   initial: string;
   submitLabel: ContentText;
+  /** Whether submitting needs a change: none when saving would change nothing. */
+  needsChange: boolean;
   pending: boolean;
   onSubmit: (description: string | null) => void;
+  onClose: () => void;
 }
 
-/** A draft's optional description, checked for length before it is sent; blank means none. */
-function DescriptionForm({ initial, submitLabel, pending, onSubmit }: DescriptionFormProps) {
+/**
+ * A dialog with a draft's optional description, checked for length before it is sent; blank
+ * means none. Closing it with a changed description asks first; Cancel discards at once.
+ */
+function DescriptionDialog({
+  title,
+  intro,
+  initial,
+  submitLabel,
+  needsChange,
+  pending,
+  onSubmit,
+  onClose,
+}: DescriptionDialogProps) {
+  const text = useText();
   const say = useContentText();
   const [description, setDescription] = useState(initial);
   const trimmed = description.trim();
   const tooLong = trimmed.length > DESCRIPTION_MAX;
+  const changed = description !== initial;
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-6"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!tooLong) onSubmit(trimmed === "" ? null : trimmed);
-      }}
-    >
-      <FormField
-        label={{ key: "system.content.draft.descriptionLabel" } satisfies ContentText}
-        hint={{ key: "system.content.draft.descriptionHint" } satisfies ContentText}
-        error={
-          tooLong
-            ? ({
-                key: "system.content.draft.descriptionTooLong",
-                values: { max: String(DESCRIPTION_MAX) },
-              } satisfies ContentText)
-            : undefined
-        }
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-      />
-      <Button type="submit" className="self-start" disabled={pending}>
-        {pending && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-        {say(submitLabel)}
-      </Button>
-    </form>
+    <Dialog title={title} onClose={onClose} unsaved={changed && !pending}>
+      <form
+        noValidate
+        className="flex flex-col gap-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!tooLong) onSubmit(trimmed === "" ? null : trimmed);
+        }}
+      >
+        {intro && <p className="text-text-muted">{intro}</p>}
+        <FormField
+          label={{ key: "system.content.draft.descriptionLabel" } satisfies ContentText}
+          hint={{ key: "system.content.draft.descriptionHint" } satisfies ContentText}
+          error={
+            tooLong
+              ? ({
+                  key: "system.content.draft.descriptionTooLong",
+                  values: { max: String(DESCRIPTION_MAX) },
+                } satisfies ContentText)
+              : undefined
+          }
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+        <div className="border-border flex flex-wrap justify-end gap-3 border-t pt-6">
+          <Button variant="secondary" onClick={onClose}>
+            {text({ key: "core.actions.cancel" })}
+          </Button>
+          <Button type="submit" disabled={pending || (needsChange && !changed)}>
+            {pending && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+            {say(submitLabel)}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
-export interface NewDraftSheetProps {
+export interface NewDraftDialogProps {
   owner: string;
   /** The owner's display name, already rendered. */
   ownerName: string;
@@ -62,7 +99,7 @@ export interface NewDraftSheetProps {
 }
 
 /** Creates a draft of `owner` once its form is submitted: never implicitly, and once per sheet. */
-export function NewDraftSheet({ owner, ownerName, onClose, onCreated }: NewDraftSheetProps) {
+export function NewDraftDialog({ owner, ownerName, onClose, onCreated }: NewDraftDialogProps) {
   const say = useContentText();
   const client = useClient();
   const queryClient = useQueryClient();
@@ -87,28 +124,26 @@ export function NewDraftSheet({ owner, ownerName, onClose, onCreated }: NewDraft
       }),
   });
   return (
-    <Sheet
+    <DescriptionDialog
       title={say({ key: "system.content.newDraft.title", values: { owner: ownerName } })}
-      description={say({ key: "system.content.newDraft.description" })}
+      intro={say({ key: "system.content.newDraft.description" })}
+      initial=""
+      submitLabel={{ key: "system.content.newDraft.create" }}
+      needsChange={false}
+      pending={create.isPending}
+      onSubmit={(description) => create.mutate(description)}
       onClose={onClose}
-    >
-      <DescriptionForm
-        initial=""
-        submitLabel={{ key: "system.content.newDraft.create" }}
-        pending={create.isPending}
-        onSubmit={(description) => create.mutate(description)}
-      />
-    </Sheet>
+    />
   );
 }
 
-export interface DescribeDraftSheetProps {
+export interface DescribeDraftDialogProps {
   draft: Pick<Version, "id" | "number" | "description">;
   onClose: () => void;
 }
 
 /** Changes a draft's description; the last change wins. */
-export function DescribeDraftSheet({ draft, onClose }: DescribeDraftSheetProps) {
+export function DescribeDraftDialog({ draft, onClose }: DescribeDraftDialogProps) {
   const say = useContentText();
   const client = useClient();
   const queryClient = useQueryClient();
@@ -130,16 +165,14 @@ export function DescribeDraftSheet({ draft, onClose }: DescribeDraftSheetProps) 
       }),
   });
   return (
-    <Sheet
+    <DescriptionDialog
       title={say({ key: "system.content.describe.title", values: { number } })}
+      initial={draft.description ?? ""}
+      submitLabel={{ key: "system.content.describe.save" }}
+      needsChange
+      pending={describe.isPending}
+      onSubmit={(description) => describe.mutate(description)}
       onClose={onClose}
-    >
-      <DescriptionForm
-        initial={draft.description ?? ""}
-        submitLabel={{ key: "system.content.describe.save" }}
-        pending={describe.isPending}
-        onSubmit={(description) => describe.mutate(description)}
-      />
-    </Sheet>
+    />
   );
 }

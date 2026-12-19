@@ -57,6 +57,11 @@ export const Default = meta.story({
   play: async ({ canvas }) => {
     const panel = canvas.getByRole("complementary", { name: "Night notes" });
     await expect(panel).toHaveTextContent("Wednesday, March 4");
+    // The heading doesn't cover the top of what follows it.
+    const first = canvas.getByText("Note").getBoundingClientRect();
+    await expect(document.elementFromPoint(first.left + 2, first.top + 1)?.closest("label")).toBe(
+      canvas.getByText("Note").closest("label"),
+    );
 
     await userEvent.click(canvas.getByRole("textbox", { name: "Note" }));
     await userEvent.tab({ shift: true });

@@ -40,9 +40,9 @@ export function ContextualPanel({
     <aside
       {...rest}
       aria-labelledby={id}
-      className="border-border bg-surface fixed inset-x-0 bottom-0 z-10 flex max-h-[60dvh] flex-col gap-4 overflow-y-auto border-t p-5 shadow-lg lg:static lg:max-h-none lg:w-96 lg:shrink-0 lg:border-t-0 lg:border-l lg:shadow-none"
+      className="border-border bg-surface fixed inset-x-0 bottom-0 z-10 flex max-h-[60dvh] flex-col gap-4 overflow-y-auto border-t px-5 pb-5 shadow-lg lg:static lg:max-h-none lg:w-96 lg:shrink-0 lg:border-t-0 lg:border-l lg:shadow-none"
     >
-      <div className="bg-surface sticky top-0 z-10 -mx-5 -mt-5 flex items-start justify-between gap-2 px-5 pt-5 pb-1">
+      <div className="bg-surface sticky top-0 z-1 -mx-5 flex items-start justify-between gap-2 px-5 pt-5 pb-1">
         <div className="flex flex-col gap-1">
           <h2
             id={id}

@@ -19,11 +19,11 @@ import { VersionStateLabel } from "./version-state-label.tsx";
 import { type ContentText, useContentText } from "./content-text.ts";
 
 /**
- * The page editor dock beside the page: the owner and draft it edits, always in view; the draft
- * to choose or create before anything can be edited; then the owner's content entries, by
- * presentation type, each edited with the shared entry editor and saved to the draft, which can
- * be published from here. Other owners' entries on
- * the page are listed read-only, with a switch to their owner.
+ * The page editor dock beside the page. First the draft to choose or create, under the owner it
+ * edits, before anything can be edited; then one card naming the owner and the draft, with ways to
+ * change or publish it, over the owner's content entries, by presentation type, each edited with
+ * the shared entry editor and saved to the draft. Other owners' entries on the page are listed
+ * read-only, with a switch to their owner.
  */
 export function PageEditorDock({ session }: { session: DockSession }) {
   const text = useText();
@@ -42,7 +42,12 @@ export function PageEditorDock({ session }: { session: DockSession }) {
     <ContextualPanel
       {...{ [PAGE_EDITOR_UI]: "" }}
       heading={{ key: "system.content.dock.title" } satisfies ContentText}
-      subject={say({ key: "system.content.dock.owner", values: { owner: ownerName } })}
+      // Once a draft is chosen, its card names the owner with it.
+      subject={
+        session.draft
+          ? undefined
+          : say({ key: "system.content.dock.owner", values: { owner: ownerName } })
+      }
       closeLabel={{ key: "system.content.dock.close" } satisfies ContentText}
       onClose={close}
       headingRef={heading}
@@ -128,15 +133,21 @@ function DraftContent({ owner, ownerName, draft, onPage, onChangeDraft }: DraftC
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <div className="border-border flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2">
+      <div className="border-border bg-selected/30 flex flex-col gap-1 rounded-lg border px-4 py-3">
+        <p className="text-text-muted text-sm">
+          {say({ key: "system.content.dock.owner", values: { owner: ownerName } })}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold">
             {say({ key: "system.content.dock.editing", values: { number: String(draft.number) } })}
           </p>
           <VersionStateLabel state={VersionState.Draft} />
         </div>
+        {draft.description !== null && (
+          <p className="text-text-muted text-sm">{draft.description}</p>
+        )}
         {!entry && (
-          <div className="flex flex-wrap gap-x-6">
+          <div className="border-border mt-2 flex flex-wrap gap-x-6 border-t pt-1">
             <Button variant="link" className="text-sm" onClick={onChangeDraft}>
               {say({ key: "system.content.dock.changeDraft" })}
             </Button>

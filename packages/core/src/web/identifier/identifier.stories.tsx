@@ -19,12 +19,16 @@ const meta = preview.meta({
   component: AfterItsWording,
 });
 
-/** Secondary to the wording above it: muted and monospaced, reading as the key it is. */
+/** Secondary to the wording above it: smaller and muted, in the wording's typeface. */
 export const Default = meta.story({
   play: async ({ canvas }) => {
-    const identifier = canvas.getByText(KEY);
-    await expect(identifier).toBeVisible();
-    await expect(getComputedStyle(identifier).fontFamily).toMatch(/mono/i);
+    const identifier = getComputedStyle(canvas.getByText(KEY));
+    const wording = getComputedStyle(canvas.getByText("Last night"));
+    await expect(Number.parseFloat(identifier.fontSize)).toBeLessThan(
+      Number.parseFloat(wording.fontSize),
+    );
+    await expect(identifier.color).not.toBe(wording.color);
+    await expect(identifier.fontFamily).toBe(wording.fontFamily);
   },
 });
 

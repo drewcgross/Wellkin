@@ -33,7 +33,7 @@ export interface ItemTableProps {
   children: ReactNode;
 }
 
-const cell = "px-3 py-3 @max-lg:px-2";
+const cell = "px-3 py-2.5 @max-lg:px-2";
 
 /** The table's columns, for its rows to place their cells by. */
 const ItemTableColumns = createContext<readonly ItemTableColumn[]>([]);
@@ -115,7 +115,7 @@ export function ItemRow({ to, state, name, details, cells, menu, marked }: ItemR
       )}
     >
       <th scope="row" className={cn(cell, "text-start font-normal @max-lg:row-start-1")}>
-        <div className="flex flex-col items-start gap-1">
+        <div className="flex flex-col items-start gap-0.5">
           <Link
             to={to}
             state={state}

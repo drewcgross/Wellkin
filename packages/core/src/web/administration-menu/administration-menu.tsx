@@ -18,7 +18,8 @@ const itemClass = "flex min-h-11 items-center rounded-md px-3";
 /**
  * The banner's Administration menu (ADR 0008). Core's frame renders it for administrators only;
  * that is cosmetic, as each administration capability enforces access itself. It renders in
- * place (not in a portal), so it stays inside the banner landmark.
+ * place (not in a portal), so it stays inside the banner landmark, stacked above the page and any
+ * contextual panel beside or over it.
  */
 export function AdministrationMenu({ items }: AdministrationMenuProps) {
   const text = useText();
@@ -31,7 +32,7 @@ export function AdministrationMenu({ items }: AdministrationMenuProps) {
       <DropdownMenu.Content
         align="end"
         sideOffset={4}
-        className="border-border bg-surface text-text flex min-w-56 flex-col rounded-lg border p-1 shadow-lg"
+        className="border-border bg-surface text-text z-20 flex min-w-56 flex-col rounded-lg border p-1 shadow-lg"
       >
         {items.length === 0 ? (
           <DropdownMenu.Item disabled className={`${itemClass} text-text-muted`}>

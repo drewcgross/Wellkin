@@ -282,6 +282,17 @@ export const DescribesADraft = meta.story({
     });
     const field = within(sheet).getByRole("textbox", { name: "Description (optional)" });
     await expect(field).toHaveValue("Shorter labels");
+    // Nothing to save until it changes; the actions sit at the end, Cancel first.
+    const save = within(sheet).getByRole("button", { name: "Save description" });
+    await expect(save).toBeDisabled();
+    const cancel = within(sheet).getByRole("button", { name: "Cancel" });
+    await expect(save.getBoundingClientRect().right).toBeCloseTo(
+      field.getBoundingClientRect().right,
+      0,
+    );
+    await expect(cancel.getBoundingClientRect().right).toBeLessThan(
+      save.getBoundingClientRect().left,
+    );
     await userEvent.clear(field);
     await userEvent.type(field, "Shortest labels");
     await userEvent.click(within(sheet).getByRole("button", { name: "Save description" }));
@@ -290,6 +301,34 @@ export const DescribesADraft = meta.story({
       await within(toastRegion()).findByText("Description of version 2 saved"),
     ).toBeVisible();
     await expect(sent.describe).toEqual([{ id: twoDrafts[0]?.id, description: "Shortest labels" }]);
+  },
+});
+
+// Esc with a changed description asks first, in the dialog; Keep editing keeps the change, and
+// Cancel discards it at once.
+export const AsksBeforeLosingADescription = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(twoDrafts));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for version 2" }));
+    await userEvent.click(canvas.getByRole("menuitem", { name: "Edit description" }));
+    const dialog = within(document.body).getByRole("dialog", {
+      name: "Edit the description of version 2",
+    });
+    const field = within(dialog).getByRole("textbox", { name: "Description (optional)" });
+    await userEvent.type(field, " and hints");
+    await userEvent.keyboard("{Escape}");
+
+    await expect(
+      within(dialog).getByRole("heading", { name: "Discard unsaved changes?" }),
+    ).toBeVisible();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Keep editing" }));
+    await expect(field).toHaveValue("Shorter labels and hints");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    await expect(sent.describe).toEqual([]);
   },
 });
 

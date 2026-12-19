@@ -1,6 +1,6 @@
 import { toast } from "@wellkin/core/web";
 import { http } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { API, ContentStudioStory, ok, owner } from "./content-studio-story.tsx";
 import type { Entry } from "./entries-query.ts";
@@ -104,11 +104,15 @@ export const Lists = meta.story({
     await expect(canvas.getByRole("row", { name: /Your night is recorded/ })).toHaveTextContent(
       "Notification",
     );
-    await expect(canvas.getByRole("row", { name: /Restful/ })).toHaveTextContent(
-      "Built at runtime: A night's sleep quality, by its id: restful",
-    );
     await expect(canvas.getByRole("row", { name: /Weekly average/ })).not.toHaveTextContent(
       "Customized",
+    );
+    // A row holds enough to find the entry; how runtime text is built shows once it's opened.
+    const restful = canvas.getByRole("row", { name: /Restful/ });
+    await expect(restful).not.toHaveTextContent("Built at runtime");
+    await userEvent.click(within(restful).getByRole("link", { name: "Restful" }));
+    await expect(await screen.findByRole("dialog")).toHaveTextContent(
+      "Built at runtime: A night's sleep quality, by its id: restful",
     );
   },
 });

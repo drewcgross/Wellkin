@@ -9,13 +9,13 @@ export interface IdentifierProps {
 
 /**
  * An identifier set as secondary text after the readable wording it stands for, as administration
- * screens show keys and owner ids: muted and monospaced. A long one wraps after a dot, so each
+ * screens show keys and owner ids: smaller and muted. A long one wraps after a dot, so each
  * part stays whole; a part too long for the line still breaks rather than overflow.
  */
 export function Identifier({ children, className }: IdentifierProps) {
   const parts = children.split(/(?<=\.)/);
   return (
-    <span className={cn("text-text-muted font-mono text-sm wrap-break-word", className)}>
+    <span className={cn("text-text-muted text-sm wrap-break-word", className)}>
       {parts.map((part, index) => (
         <Fragment key={index}>
           {index > 0 && <wbr />}

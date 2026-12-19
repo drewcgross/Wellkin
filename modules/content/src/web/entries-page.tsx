@@ -154,14 +154,17 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
           {say({ key: "system.content.entries.viewOnly", values: { number } })}
         </p>
       )}
-      <div role="search" className="flex flex-col gap-3">
-        <FormField
-          type="search"
-          labelInside
-          label={{ key: "system.content.entries.search" } satisfies ContentText}
-          value={filter.search}
-          onChange={(event) => change({ search: event.target.value })}
-        />
+      {/* One row where there is room: the search takes what the filters leave. */}
+      <div role="search" className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="min-w-64 grow basis-64">
+          <FormField
+            type="search"
+            labelInside
+            label={{ key: "system.content.entries.search" } satisfies ContentText}
+            value={filter.search}
+            onChange={(event) => change({ search: event.target.value })}
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <label htmlFor={`${id}-group`} className="sr-only">
             {say({ key: "system.content.entries.keyGroup" })}
@@ -195,7 +198,7 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
               </option>
             ))}
           </Select>
-          <label className="flex min-h-11 items-center gap-2 font-semibold">
+          <label className="flex min-h-11 items-center gap-2">
             <input
               type="checkbox"
               className="accent-primary size-5"
@@ -251,7 +254,10 @@ interface EntriesTableProps {
   addressWith: (entry: string) => string;
 }
 
-/** Each content entry's wording, which opens it, its key under that, then its type and status. */
+/**
+ * Each content entry's wording, which opens it, its key under that, then its type and status:
+ * enough to find one. The rest, such as how runtime text is built, is in the entry once opened.
+ */
 function EntriesTable({ items, addressWith }: EntriesTableProps) {
   const say = useContentText();
   return (
@@ -273,25 +279,13 @@ function EntriesTable({ items, addressWith }: EntriesTableProps) {
           state={OPENED_FROM_LIST}
           marked={entry.customized}
           name={entry.wording}
-          details={
-            <>
-              <Identifier>{entry.key}</Identifier>
-              {entry.runtimeDescription && (
-                <p className="text-text-muted text-sm">
-                  {say({
-                    key: "system.content.runtime",
-                    values: { description: entry.runtimeDescription },
-                  })}
-                </p>
-              )}
-            </>
-          }
+          details={<Identifier>{entry.key}</Identifier>}
           cells={[
             <div
               key="status"
               className="flex flex-col items-start gap-1.5 @max-lg:flex-row @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-x-3"
             >
-              <span className="bg-bg text-text-muted inline-flex min-h-8 items-center justify-center rounded-md px-3 text-sm font-semibold whitespace-nowrap @lg:w-full">
+              <span className="bg-bg text-text-muted inline-flex min-h-7 items-center justify-center rounded-md px-3 text-sm font-semibold whitespace-nowrap @lg:w-full">
                 {say(PRESENTATION_NAMES[entry.presentation])}
               </span>
               {entry.customized && (

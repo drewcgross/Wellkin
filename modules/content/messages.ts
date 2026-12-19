@@ -9,7 +9,7 @@ export const contentMessages = {
   "system.content.owners.entries":
     "{count, plural, one {# content entry} other {# content entries}}",
   "system.content.owners.live": "Live version: {number}",
-  "system.content.owners.noLive": "Live version: none",
+  "system.content.owners.noLive": "Live version: default",
   "system.content.owners.drafts": "{count, plural, =0 {No drafts} one {# draft} other {# drafts}}",
   "system.content.breadcrumb": "Breadcrumb",
   "system.content.versions.title": "{owner} versions",

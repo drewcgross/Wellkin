@@ -33,7 +33,7 @@ export function OwnersPage() {
           </div>
           <ul
             aria-label={say({ key: "system.content.owners.list" })}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-3"
           >
             {items.map((owner) => (
               <OwnerCard key={owner.owner} owner={owner} />
@@ -51,16 +51,10 @@ function OwnerCard({ owner }: { owner: Owner }) {
   const name = text({ key: owner.name });
   return (
     // The name is the link; it covers the whole card, so the card is one target with a short name.
-    <li className="border-border bg-surface hover:border-primary has-focus-visible:outline-focus relative flex flex-col rounded-xl border px-6 py-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
-      <div className="flex items-center gap-4 pb-4">
-        <span
-          aria-hidden
-          className="bg-selected text-primary grid size-14 shrink-0 place-items-center rounded-lg text-2xl font-bold"
-        >
-          {name.charAt(0)}
-        </span>
+    <li className="border-border bg-surface hover:border-primary has-focus-visible:outline-focus relative flex flex-col gap-2 rounded-xl border px-5 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+      <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-col">
-          <h2 className="text-2xl">
+          <h2 className="text-lg font-bold">
             <Link
               to={`/system/content/${encodeURIComponent(owner.owner)}`}
               className="text-text no-underline outline-none after:absolute after:inset-0 after:rounded-xl"
@@ -68,15 +62,22 @@ function OwnerCard({ owner }: { owner: Owner }) {
               {name}
             </Link>
           </h2>
-          <p className="text-text-muted">
-            {say({ key: "system.content.owners.entries", values: { count: owner.entries } })}
-            <Identifier className="ms-3">{owner.owner}</Identifier>
+          {/* The count stays whole; where the line is short, the id goes under it. */}
+          <p className="text-text-muted text-sm">
+            <span className="whitespace-nowrap">
+              {say({ key: "system.content.owners.entries", values: { count: owner.entries } })}
+              <span aria-hidden className="mx-1.5">
+                ·
+              </span>
+            </span>
+            <wbr />
+            <Identifier>{owner.owner}</Identifier>
           </p>
         </div>
-        <ChevronRight aria-hidden className="text-primary ms-auto size-6 shrink-0" />
+        <ChevronRight aria-hidden className="text-primary ms-auto size-5 shrink-0" />
       </div>
-      <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <p className="font-bold">
+      <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
+        <p>
           {owner.liveVersion === null
             ? say({ key: "system.content.owners.noLive" })
             : say({
@@ -85,9 +86,13 @@ function OwnerCard({ owner }: { owner: Owner }) {
               })}
         </p>
         <p
-          className={`inline-flex min-h-8 items-center gap-2 rounded-md px-3 text-sm font-semibold ${owner.drafts === 0 ? "bg-bg text-text-muted" : "bg-warning-subtle text-text-strong"}`}
+          className={
+            owner.drafts === 0
+              ? "text-text-muted"
+              : "bg-warning-subtle text-text-strong inline-flex min-h-7 items-center gap-1.5 rounded-md px-2 font-semibold"
+          }
         >
-          <FilePen aria-hidden className="size-4" />
+          {owner.drafts > 0 && <FilePen aria-hidden className="size-4" />}
           {say({ key: "system.content.owners.drafts", values: { count: owner.drafts } })}
         </p>
       </div>

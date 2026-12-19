@@ -188,7 +188,8 @@ function Banner() {
   const navigate = useNavigate();
   const editPage = useAdministrationActions()[EDIT_PAGE_ACTION];
   return (
-    <header>
+    // Administration at the end, as in the app's frame, so its menu opens over the dock's top.
+    <header style={{ display: "flex", justifyContent: "space-between" }}>
       <nav aria-label="Pages">
         <Link to="/">{text({ key: "core.nav.home" })}</Link>{" "}
         <Link to="/sleep">{text({ key: "modules.sleep.name" })}</Link>{" "}
@@ -295,16 +296,22 @@ export const ChoosesADraftBeforeEditing = meta.story({
     await canvas.findByRole("heading", { level: 1, name: "Sleep" });
     const dock = await openDock(canvas);
     await expect(await within(dock).findByText("Owner: Sleep")).toBeVisible();
+    const use = await within(dock).findByRole("button", { name: "Edit this draft" });
+    await expect(use).toBeDisabled();
+    // With room, choosing and creating sit side by side.
     await expect(
-      await within(dock).findByRole("button", { name: "Edit this draft" }),
-    ).toBeDisabled();
+      within(dock).getByRole("button", { name: "New draft" }).getBoundingClientRect().top,
+    ).toBe(use.getBoundingClientRect().top);
     await expect(within(dock).queryByRole("group", { name: "Page content" })).toBeNull();
     await expect(created).toEqual([]);
 
     const content = await chooseDraft(dock);
 
     await canvas.findByRole("heading", { level: 1, name: "Rest" });
-    await expect(within(dock).getByText("Editing version 2")).toBeVisible();
+    // One card names the owner (in the draft's wording) and the draft, with what it is for.
+    const card = within(dock).getByText("Editing version 2").closest(".rounded-lg");
+    await expect(card).toHaveTextContent(/^Owner: RestEditing version 2DraftCalmer wording/);
+    await expect(within(dock).getAllByText(/^Owner:/)).toHaveLength(1);
     await waitFor(() =>
       expect(
         within(content)
@@ -465,6 +472,24 @@ export const WarnsBeforeLosingAnUnsavedEdit = meta.story({
     await expect(canvas.queryByRole("complementary", { name: "Page editor" })).toBeNull();
     await expect(canvas.getByRole("heading", { level: 1, name: "Sleep" })).toBeVisible();
     await expect(saved).toEqual([]);
+  },
+});
+
+// The Administration menu opens over the dock, its items all in view and usable.
+export const MenuOpensOverTheDock = meta.story({
+  args: { path: "/sleep" },
+  play: async ({ canvas }) => {
+    const dock = await openDock(canvas);
+    await chooseDraft(dock);
+    await userEvent.click(canvas.getByRole("button", { name: "Administration" }));
+    for (const item of within(await screen.findByRole("menu")).getAllByRole("menuitem")) {
+      const box = item.getBoundingClientRect();
+      await expect(
+        document
+          .elementFromPoint(box.right - 4, box.top + box.height / 2)
+          ?.closest("[role=menuitem]"),
+      ).toBe(item);
+    }
   },
 });
 

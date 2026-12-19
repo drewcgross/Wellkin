@@ -18,7 +18,7 @@ import {
 import { CircleAlert, LoaderCircle, Plus } from "lucide-react";
 import { type RefObject, useRef, useState } from "react";
 import { useParams } from "react-router";
-import { DescribeDraftSheet, NewDraftSheet } from "./draft-sheets.tsx";
+import { DescribeDraftDialog, NewDraftDialog } from "./draft-dialogs.tsx";
 import { ownersQuery } from "./owners-query.ts";
 import { usePreview } from "./preview.tsx";
 import { MakeLiveSheet, PublishSheet } from "./publish-sheet.tsx";
@@ -154,9 +154,9 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
         </Button>
       )}
       {creating && (
-        <NewDraftSheet owner={owner} ownerName={ownerName} onClose={() => setCreating(false)} />
+        <NewDraftDialog owner={owner} ownerName={ownerName} onClose={() => setCreating(false)} />
       )}
-      {describing && <DescribeDraftSheet draft={describing} onClose={() => setDescribing(null)} />}
+      {describing && <DescribeDraftDialog draft={describing} onClose={() => setDescribing(null)} />}
       {publishing && (
         <PublishSheet
           draft={publishing}
@@ -226,6 +226,7 @@ function VersionsTable({
       },
       {
         label: { key: "system.content.discard.action" } satisfies ContentText,
+        destructive: true,
         onSelect: () => {
           returnFocusTo.current = menus.current.get(draft.id) ?? null;
           setDiscarding(draft);

@@ -30,6 +30,8 @@ export const CONTENT_OWNER = "system.content";
 export interface DockDraft {
   id: string;
   number: number;
+  /** What the draft is for, as it was when chosen; none when it has no description. */
+  description: string | null;
 }
 
 /** What the open dock edits: one owner, and once chosen, one of its drafts. */
