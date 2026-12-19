@@ -4,8 +4,9 @@ import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
 
 /**
- * A dashboard's page: its sections in one column, the most used first, at the width of two or
- * three cards side by side, never stretched across a wide screen.
+ * A dashboard's page: its heading, then its sections, or its cards when they are the page (Home),
+ * in one column, the most used first, at the width of two or three cards side by side, never
+ * stretched across a wide screen.
  */
 export function Dashboard({ children }: { children: ReactNode }) {
   return <div className="flex max-w-5xl flex-col gap-6">{children}</div>;

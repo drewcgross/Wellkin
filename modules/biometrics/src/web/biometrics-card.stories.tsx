@@ -8,7 +8,7 @@ import { coreCatalogue, createTextRenderer, fixedClock } from "@wellkin/core";
 import { ClockProvider, DashboardCardFrame, TextProvider } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
@@ -242,12 +242,20 @@ export const Narrow = meta.story({
   globals: { viewport: { value: "mobile1" } },
   beforeEach: ({ msw }) => msw.use(...api(metric, readings)),
   play: async ({ canvas }) => {
-    const [weight, , waist] = await rowsIn(canvas);
-    for (const row of [weight, waist]) {
-      if (!row) throw new Error("no rows");
-      for (const line of row.querySelectorAll(":scope > span:first-child > span")) {
-        await expect(linesOf(line)).toBe(1);
-      }
+    const rows = await rowsIn(canvas);
+    await expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      const name = within(row).getByText(/^(Weight|Body fat|Waist)$/);
+      await expect(linesOf(name)).toBe(1);
+      const value = name.nextElementSibling;
+      if (value) await expect(linesOf(value)).toBe(1);
     }
+    // Weight's value and its sparkline: the sparkline sits below, not beside.
+    const [weight] = rows;
+    const value = within(weight ?? canvas.getByRole("list")).getByText(/^81\.6 kg/);
+    const sparkline = weight?.querySelector("svg");
+    await expect(sparkline?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      value.getBoundingClientRect().bottom,
+    );
   },
 });

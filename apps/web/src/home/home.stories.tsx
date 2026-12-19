@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, useSuspenseQuery } from "@tanstack/re
 import { FailedResult } from "@wellkin/client";
 import { createTextRenderer, coreCatalogue } from "@wellkin/core";
 import { type DashboardCard, TextProvider, type WebModule } from "@wellkin/core/web";
-import { delay, HttpResponse, http } from "msw";
+import { delay, HttpResponse, type HttpHandler, http } from "msw";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
@@ -258,14 +258,19 @@ const cardRows = (canvasElement: HTMLElement) =>
       .map((card) => card.getBoundingClientRect().top),
   );
 
-// One card per module card, in registry order then each module's own order, after the greeting;
-// each card gets the user's id, and its title leads to its module.
-export const Cards = meta.story({
+/** Ada's Home with Sleep's two cards and Steps' one. */
+const withCards = {
   args: { modules: [sleep, liveSteps] },
   decorators: [withText],
-  beforeEach: ({ msw }) => {
+  beforeEach: ({ msw }: { msw: { use: (...handlers: HttpHandler[]) => void } }) => {
     msw.use(http.post(USER_GET, ada));
   },
+};
+
+// One card per dashboard card, in registry order then each module's own order, after the greeting;
+// each card gets the user's id, and its title leads to its module.
+export const Cards = meta.story({
+  ...withCards,
   play: async ({ canvas }) => {
     await expect(await canvas.findByText(`9,412 for ${ADA_ID}`)).toBeVisible();
     await expect(canvas.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
@@ -287,11 +292,7 @@ export const Cards = meta.story({
 
 // On a wide screen the cards sit two to a row.
 export const Wide = meta.story({
-  args: { modules: [sleep, liveSteps] },
-  decorators: [withText],
-  beforeEach: ({ msw }) => {
-    msw.use(http.post(USER_GET, ada));
-  },
+  ...withCards,
   play: async ({ canvas, canvasElement }) => {
     await canvas.findByText(`9,412 for ${ADA_ID}`);
     await expect(cardRows(canvasElement).size).toBe(2);
@@ -300,12 +301,8 @@ export const Wide = meta.story({
 
 // On a narrow screen they stack, in the same order.
 export const Narrow = meta.story({
-  args: { modules: [sleep, liveSteps] },
-  decorators: [withText],
+  ...withCards,
   globals: { viewport: { value: "mobile1" } },
-  beforeEach: ({ msw }) => {
-    msw.use(http.post(USER_GET, ada));
-  },
   play: async ({ canvas, canvasElement }) => {
     await canvas.findByText(`9,412 for ${ADA_ID}`);
     await expect(cardRows(canvasElement).size).toBe(3);

@@ -1,6 +1,6 @@
 import { lazy, useState } from "react";
 import { MemoryRouter } from "react-router";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { DashboardCardEmpty, DashboardCardFrame } from "./dashboard-card.tsx";
 
@@ -42,9 +42,11 @@ export const WayIn = meta.story({
   ],
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Sleep" });
-    const heading = card.querySelector("h2");
-    await expect(heading?.querySelector("a")).toHaveAttribute("href", "/sleep");
-    await expect(canvas.getByRole("link", { name: "Sleep" })).toBeVisible();
+    const heading = within(card).getByRole("heading", { level: 2 });
+    await expect(within(heading).getByRole("link", { name: "Sleep" })).toHaveAttribute(
+      "href",
+      "/sleep",
+    );
   },
 });
 
