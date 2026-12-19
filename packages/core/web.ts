@@ -11,6 +11,8 @@ export type {
   AdministrationMenuItem,
   AdministrationMenuProps,
 } from "./src/web/administration-menu/administration-menu.tsx";
+export { Breadcrumb } from "./src/web/breadcrumb/breadcrumb.tsx";
+export type { BreadcrumbProps, Crumb } from "./src/web/breadcrumb/breadcrumb.tsx";
 export { Button } from "./src/web/button/button.tsx";
 export type { ButtonProps } from "./src/web/button/button.tsx";
 export { ButtonLink } from "./src/web/button/button-link.tsx";
@@ -18,6 +20,8 @@ export type { ButtonLinkProps } from "./src/web/button/button-link.tsx";
 export { ClockProvider, useClock } from "./src/web/clock/clock.tsx";
 export { ConfirmDialog } from "./src/web/confirm-dialog/confirm-dialog.tsx";
 export type { ConfirmDialogProps } from "./src/web/confirm-dialog/confirm-dialog.tsx";
+export { ContextualPanel } from "./src/web/contextual-panel/contextual-panel.tsx";
+export type { ContextualPanelProps } from "./src/web/contextual-panel/contextual-panel.tsx";
 export { Dialog } from "./src/web/dialog/dialog.tsx";
 export type { DialogProps } from "./src/web/dialog/dialog.tsx";
 export {
@@ -46,6 +50,14 @@ export {
   useTaskOrigin,
 } from "./src/web/focused-task/focused-task.tsx";
 export type { FocusedTaskBack, FocusedTaskProps } from "./src/web/focused-task/focused-task.tsx";
+export { Identifier } from "./src/web/identifier/identifier.tsx";
+export type { IdentifierProps } from "./src/web/identifier/identifier.tsx";
+export { ItemRow, ItemTable, NarrowPlace } from "./src/web/item-table/item-table.tsx";
+export type {
+  ItemRowProps,
+  ItemTableColumn,
+  ItemTableProps,
+} from "./src/web/item-table/item-table.tsx";
 export { ListDetailLayout } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { ListDetailLayoutProps } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";

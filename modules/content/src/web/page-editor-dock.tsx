@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { Button, ConfirmDialog, useText } from "@wellkin/core/web";
-import { ArrowLeft, CircleAlert, LoaderCircle, MousePointerClick, X } from "lucide-react";
+import { Button, ConfirmDialog, ContextualPanel, useText } from "@wellkin/core/web";
+import { ArrowLeft, CircleAlert, LoaderCircle, MousePointerClick } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { useHighlightOnPage } from "./highlight-on-page.ts";
 import { ContentList } from "./content-list.tsx";
@@ -31,7 +31,6 @@ export function PageEditorDock({ session }: { session: DockSession }) {
   const client = useClient();
   const { close, choose, switchTo, rendered, pending } = usePageEditor();
   const onPage = useTextOnPage(rendered);
-  const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   // Confirming the warning also closes it; only Keep editing (or Esc) stays.
   const proceeding = useRef(false);
@@ -40,34 +39,14 @@ export function PageEditorDock({ session }: { session: DockSession }) {
   const ownerName = ownerKey ? text({ key: ownerKey }) : session.owner;
 
   return (
-    <aside
-      aria-labelledby={headingId}
+    <ContextualPanel
       {...{ [PAGE_EDITOR_UI]: "" }}
-      className="border-border bg-surface flex w-96 shrink-0 flex-col gap-4 overflow-y-auto border-l p-5"
+      heading={{ key: "system.content.dock.title" } satisfies ContentText}
+      subject={say({ key: "system.content.dock.owner", values: { owner: ownerName } })}
+      closeLabel={{ key: "system.content.dock.close" } satisfies ContentText}
+      onClose={close}
+      headingRef={heading}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-1">
-          <h2
-            id={headingId}
-            ref={heading}
-            tabIndex={-1}
-            className="text-text-strong text-2xl font-bold"
-          >
-            {say({ key: "system.content.dock.title" })}
-          </h2>
-          <p className="text-text-muted">
-            {say({ key: "system.content.dock.owner", values: { owner: ownerName } })}
-          </p>
-        </div>
-        <Button
-          variant="link"
-          className="text-text-muted hover:text-text -mt-1 -mr-3 shrink-0"
-          aria-label={say({ key: "system.content.dock.close" })}
-          onClick={close}
-        >
-          <X aria-hidden className="size-5" />
-        </Button>
-      </div>
       {session.draft ? (
         <DraftContent
           owner={session.owner}
@@ -98,7 +77,7 @@ export function PageEditorDock({ session }: { session: DockSession }) {
           pending?.proceed();
         }}
       />
-    </aside>
+    </ContextualPanel>
   );
 }
 

@@ -81,7 +81,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await page
     .getByRole("searchbox", { name: "Search by wording or key" })
     .fill("core.home.greeting");
-  await page.getByRole("button", { name: "Hello, {name}" }).click();
+  await page.getByRole("link", { name: "Hello, {name}" }).click();
   const editor = page.getByRole("dialog", { name: "Edit content" });
   await editor
     .getByRole("textbox", { name: `Wording in version ${number}` })
@@ -101,7 +101,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await openCoreVersions(page);
   const next = await openNewCoreDraft(page, "Default greeting");
   await page.getByRole("checkbox", { name: "Customized only" }).check();
-  await page.getByRole("button", { name: "Welcome back, {name}" }).click();
+  await page.getByRole("link", { name: "Welcome back, {name}" }).click();
   await page
     .getByRole("dialog", { name: "Edit content" })
     .getByRole("button", { name: "Reset to default" })
@@ -118,7 +118,7 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await makeLive(page, number, "Welcome back, {name}");
   await openVersion(page, number);
   await expect(page.getByText(`Version ${number} is view-only`)).toBeVisible();
-  await page.getByRole("button", { name: "Welcome back, {name}" }).click();
+  await page.getByRole("link", { name: "Welcome back, {name}" }).click();
   const entry = page.getByRole("dialog", { name: "Content entry" });
   await expect(entry.getByRole("textbox")).toHaveCount(0);
   await expectNoAxeViolations(page);

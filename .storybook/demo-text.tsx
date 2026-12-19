@@ -36,6 +36,15 @@ const demoCatalogue = {
   "demo.saveNight": "Save night",
   "demo.nights.backToList": "All nights",
   "demo.nights.recent": "Recent nights",
+  "demo.breadcrumb": "Breadcrumb",
+  "demo.nights.list": "Nights you recorded",
+  "demo.nights.night": "Night",
+  "demo.nights.note": "Note",
+  "demo.nights.quality": "Quality",
+  "demo.nights.actions": "Actions for {night}",
+  "demo.nights.rename": "Rename",
+  "demo.notes.title": "Night notes",
+  "demo.notes.close": "Close night notes",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */

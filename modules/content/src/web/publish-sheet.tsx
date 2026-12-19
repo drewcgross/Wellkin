@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient, valueOf, type WellkinClient } from "@wellkin/client";
-import { Button, errorToastText, Sheet, toast, useText } from "@wellkin/core/web";
+import { Button, errorToastText, Identifier, Sheet, toast, useText } from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 import { failureCode, invalidateContent, type Version } from "./versions-query.ts";
 import { type ContentText, useContentText } from "./content-text.ts";
@@ -186,7 +186,7 @@ function Changes({ number, items, none }: ChangesProps) {
         <ul className="flex flex-col gap-4">
           {items.map((change) => (
             <li key={change.key} className="border-border flex flex-col gap-2 border-b pb-4">
-              <p className="text-text-muted font-mono text-sm break-all">{change.key}</p>
+              <Identifier>{change.key}</Identifier>
               <dl className="grid gap-1">
                 <dt className={term}>{say({ key: "system.content.publish.liveWording" })}</dt>
                 <dd className={wording}>{change.liveWording}</dd>
