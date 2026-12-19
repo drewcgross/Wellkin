@@ -29,6 +29,17 @@ interface RailEntry {
 }
 
 // Home, then each wellness module's entry in registry order.
+/**
+ * A rail entry's look: highlighted when current; muted while a focused task shows. The current
+ * entry stays at full strength even then, as muted text on its highlight fails contrast.
+ */
+function railEntryClass(current: boolean, receded: boolean): string {
+  const base =
+    "flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center hover:bg-selected/50";
+  if (current) return `${base} bg-selected/50 text-text`;
+  return receded ? `${base} text-text-muted hover:text-text` : `${base} text-text`;
+}
+
 const RAIL: readonly RailEntry[] = [
   { to: "/", icon: House, label: "core.nav.home", end: true },
   ...webModules.flatMap(({ nav }) =>
@@ -76,9 +87,9 @@ export function AppFrame() {
  * The frame itself: a top bar, the icon rail and the
  * one scrolling content area. It owns the skip link and the header, nav and main landmarks; the
  * routed page supplies its single h1. Heights grow with text rather than clip, so the frame
- * survives 200% zoom and text-spacing overrides. While a focused task shows, the rail recedes on
- * a wide screen, all but the current entry, whose highlight muted text would fail contrast on, and
- * gives a narrow one its width; the task's way back and Cancel lead out of it.
+ * survives 200% zoom and text-spacing overrides. While a focused task shows, the rail gives a
+ * narrow screen its width, and recedes on a wide one (`railEntryClass`); the task's way back and
+ * Cancel lead out of it.
  */
 function Frame() {
   const text = useText();
@@ -141,9 +152,7 @@ function Frame() {
                 <NavLink
                   to={to}
                   end={end}
-                  className={({ isActive }) =>
-                    `flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center hover:bg-selected/50 ${isActive ? "bg-selected/50 text-text" : focusedTaskOpen ? "text-text-muted hover:text-text" : "text-text"}`
-                  }
+                  className={({ isActive }) => railEntryClass(isActive, focusedTaskOpen)}
                 >
                   {({ isActive }) => (
                     <>

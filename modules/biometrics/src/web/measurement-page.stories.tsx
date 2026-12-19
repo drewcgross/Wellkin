@@ -270,7 +270,7 @@ export const NotEditable = meta.story({
     msw.use(...api());
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("There's no such measurement of yours.")).toBeVisible();
+    await expect(await canvas.findByText("This measurement couldn't be found.")).toBeVisible();
     await expect(canvas.queryByRole("form")).toBeNull();
   },
 });

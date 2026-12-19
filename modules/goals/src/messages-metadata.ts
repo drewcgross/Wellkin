@@ -61,8 +61,6 @@ export const goalsMetadata: ContentMetadata<keyof GoalsMessages> = {
     "modules.goals.metOn": { parameters: { date: firstMet } },
     "modules.goals.metBefore": { parameters: { date: firstMet } },
     "modules.goals.edit.saved": notification,
-    "modules.goals.edit.closedReadOnly": notification,
-    "modules.goals.edit.unavailable": notification,
     "modules.goals.close.action": closeDialog("action"),
     "modules.goals.close.title": closeDialog("title"),
     "modules.goals.close.description": closeDialog("description"),

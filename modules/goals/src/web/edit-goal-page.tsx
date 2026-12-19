@@ -1,16 +1,25 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { convertible, type DescriptorOf, ErrorCode, quantityDisplay } from "@wellkin/core";
-import { errorToastText, PageLoad, type PageQuery, toast, useTaskOrigin } from "@wellkin/core/web";
-import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import {
+  BackLink,
+  errorToastText,
+  type FocusedTaskBack,
+  PageLoad,
+  type PageQuery,
+  toast,
+  useTaskOrigin,
+  useText,
+} from "@wellkin/core/web";
+import { useState } from "react";
+import { useParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { GoalState } from "../goal-terms.ts";
 import { type Goal, type Metric, type Prefs } from "./display.ts";
 import { EditGoalForm } from "./edit-goal-form.tsx";
 import { failureCode } from "./goal-change.ts";
 import { goalQuery, invalidateGoals, metricsQuery, prefsQuery } from "./goals-query.ts";
-import { GOALS_PATH, goalPath } from "./paths.ts";
+import { goalPath } from "./paths.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
 
@@ -22,7 +31,7 @@ interface EditGoalData {
 
 /**
  * The goal's metric, when its values can be compared with the target. One that can't (say, now a
- * scale) is not the goal's: its progress is unavailable, and the goal can't be edited.
+ * scale) is not the goal's: its progress is unavailable, and the goal read-only.
  */
 const metricOf = (goal: Goal, metrics: readonly Metric[]) =>
   metrics.find(
@@ -32,8 +41,7 @@ const metricOf = (goal: Goal, metrics: readonly Metric[]) =>
 /**
  * Edit goal at `/goals/:id/edit`, a focused task: the target and deadline
  * of an active goal. Cancel returns where it was started, the goal's page by default, and so does
- * saving. A closed goal, or one whose metric is unavailable, can't be edited: the page leaves for
- * Goals and says why.
+ * saving. A closed goal, or one whose metric is unavailable, is read-only.
  */
 export function EditGoalPage() {
   const client = useClient();
@@ -90,11 +98,17 @@ function EditGoal(latest: EditGoalData) {
   };
 
   const { goal, metric, prefs } = shown;
-  if (goal.state === GoalState.Closed) {
-    return <LeaveForGoals reason={{ key: "modules.goals.edit.closedReadOnly" }} />;
-  }
-  if (!goal.progress.available || metric === null) {
-    return <LeaveForGoals reason={{ key: "modules.goals.edit.unavailable" }} />;
+  if (goal.state === GoalState.Closed || !goal.progress.available || metric === null) {
+    return (
+      <ReadOnly
+        back={back}
+        reason={
+          goal.state === GoalState.Closed
+            ? { key: "modules.goals.edit.closedReadOnly" }
+            : { key: "modules.goals.unavailable" }
+        }
+      />
+    );
   }
   return (
     <EditGoalForm
@@ -108,19 +122,14 @@ function EditGoal(latest: EditGoalData) {
   );
 }
 
-/**
- * Leaves the editor of a goal that can't be edited for Goals, replacing it in history so Back
- * doesn't return to it, and says why in an error toast.
- */
-function LeaveForGoals({ reason }: { reason: GoalsText }) {
-  const navigate = useNavigate();
-  // Development's StrictMode runs the effect twice; the toast shows once.
-  const left = useRef(false);
-  useEffect(() => {
-    if (left.current) return;
-    left.current = true;
-    toast.error(reason);
-    void navigate(GOALS_PATH, { replace: true });
-  }, [navigate, reason]);
-  return null;
+/** Why the goal can't be edited, with the way back. */
+function ReadOnly({ back, reason }: { back: FocusedTaskBack; reason: GoalsText }) {
+  const text = useText();
+  return (
+    <div className="flex max-w-xl flex-col gap-2">
+      <BackLink back={back} />
+      <h2 className="text-3xl">{text({ key: "modules.goals.edit.title" } satisfies GoalsText)}</h2>
+      <p>{text(reason)}</p>
+    </div>
+  );
 }

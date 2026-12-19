@@ -226,7 +226,7 @@ export const biometricsMessages = {
   "modules.biometrics.customMeasurement.nameTooLong": "Keep the name to 80 characters or fewer.",
   "modules.biometrics.customMeasurement.descriptionTooLong":
     "Keep the description to 500 characters or fewer.",
-  "modules.biometrics.customMeasurement.notFound": "There's no such measurement of yours.",
+  "modules.biometrics.customMeasurement.notFound": "This measurement couldn't be found.",
   "modules.biometrics.checkIn.daily": "Daily check-in",
   "modules.biometrics.checkIn.weekly": "Weekly check-in",
   "modules.biometrics.checkIn.recovery": "Recovery check-in",
