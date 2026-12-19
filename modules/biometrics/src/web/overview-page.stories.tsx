@@ -1,112 +1,18 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { z } from "zod";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
-import { storyClock } from "../../../../.storybook/story-clock.ts";
-import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
-import { biometricsMessages } from "../../messages.ts";
+import { checkInOf, readingOf, recordingOf } from "../../seed.ts";
 import {
-  checkInOf,
-  measurementList,
-  metricPointsOf,
-  providedCheckIns,
-  readingOf,
-  readingPage,
-  recordingOf,
-} from "../../seed.ts";
-import { OverviewPage } from "./overview-page.tsx";
-import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
-
-const API = "/api/capabilities/modules/biometrics";
-const PREFS_GET = "/api/capabilities/core/prefs/get";
-
-// Kathmandu (UTC+5:45, no DST): 02:15 UTC is 08:00 there.
-const prefs = {
-  unitSystem: "metric",
-  timeZone: StoryTimeZone.Kathmandu,
-  ...StoryFormats.Default,
-  version: 1,
-} as const;
-
-const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
-
-/** Where a link leads, stood in for by its path. */
-function Elsewhere() {
-  return <p>{`Opened ${useLocation().pathname}`}</p>;
-}
-
-function RoutedOverview() {
-  const router = createMemoryRouter(
-    [
-      { path: "/biometrics", Component: OverviewPage },
-      { path: "*", Component: Elsewhere },
-    ],
-    { initialEntries: ["/biometrics"] },
-  );
-  return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ClientProvider client={createClient()}>
-        <ClockProvider clock={storyClock}>
-          <TextProvider render={renderText}>
-            <RouterProvider router={router} />
-          </TextProvider>
-        </ClockProvider>
-      </ClientProvider>
-    </QueryClientProvider>
-  );
-}
-
-type Recording = ReturnType<typeof recordingOf>;
-
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-
-const listBody = z.object({ measurement: z.string() });
-
-const provided = providedCheckIns();
-const [daily, weekly] = provided;
-
-function api({
-  checkIns = provided,
-  recordings = [],
-}: {
-  checkIns?: ReturnType<typeof providedCheckIns>;
-  recordings?: Recording[];
-}) {
-  const readings = recordings.flatMap(({ readings: inRecording }) => inRecording);
-  const recorded = [...new Set(readings.map(({ measurement }) => measurement))];
-  return [
-    http.post(`${API}/listMeasurements`, () => ok(measurementList({}, recorded))),
-    // The latest reading of each recorded measurement, for its card; no trends.
-    http.post(`${API}/listReadings`, async ({ request }) => {
-      const { measurement } = listBody.parse(await request.json());
-      const newest = readings
-        .filter((reading) => reading.measurement === measurement)
-        .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt));
-      return ok(readingPage(...newest.slice(0, 1)));
-    }),
-    http.post(`${API}/metricValues`, () => ok(metricPointsOf())),
-    http.post(PREFS_GET, () => ok(prefs)),
-    http.post(`${API}/listCheckIns`, () => ok({ items: checkIns })),
-    http.post(`${API}/listRecordings`, () => ok({ items: recordings, nextCursor: null })),
-  ];
-}
-
-const morningWeighIn = (() => {
-  const recording = { id: "019ca8bb-b5c0-7000-8000-00000000aaaa", version: 1 };
-  const takenAt = "2026-02-28T02:15:00.000Z";
-  return recordingOf([
-    readingOf("weight", 81.64, takenAt, { recording }),
-    readingOf("waist", 90, takenAt, { recording }),
-  ]);
-})();
-const eveningBodyFat = recordingOf([readingOf("body-fat", 22.46, "2026-02-26T14:15:00.000Z")]);
+  API,
+  api,
+  daily,
+  eveningBodyFat,
+  loadedMeasurements,
+  morningWeighIn,
+  provided,
+  RoutedOverview,
+  weekly,
+} from "./overview-page.fixtures.tsx";
 
 const meta = preview.meta({
   title: "Biometrics/Overview",
@@ -138,15 +44,15 @@ export const SectionOrder = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    await canvas.findByRole("region", { name: "Your measurements" });
+    await loadedMeasurements(canvas);
     await expect(
       canvas.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(["A moment to check in", "Your measurements", "Check-ins", "Recent recordings"]);
   },
 });
 
-// On a wide screen the measurement cards sit two to a row.
-export const MeasurementCardsTwoWide = meta.story({
+// On a wide screen the compact measurement cards sit three to a row.
+export const MeasurementCardsThreeWide = meta.story({
   decorators: [
     (Story) => (
       <div style={{ width: 1024 }}>
@@ -158,14 +64,12 @@ export const MeasurementCardsTwoWide = meta.story({
     msw.use(...api({ recordings: [morningWeighIn, eveningBodyFat] }));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     const tops = within(cards)
       .getAllByRole("listitem")
       .map((card) => Math.round(card.getBoundingClientRect().top));
-    // Three cards: two on the first row, the third below them.
     await expect(tops).toHaveLength(3);
-    await expect(tops[1]).toBe(tops[0]);
-    await expect(tops[2]).toBeGreaterThan(tops[0] ?? 0);
+    await expect(new Set(tops).size).toBe(1);
   },
 });
 
@@ -343,7 +247,7 @@ export const Narrow = meta.story({
   },
   play: async ({ canvas }) => {
     await canvas.findByRole("region", { name: "Recent recordings" });
-    const measurements = await canvas.findByRole("region", { name: "Your measurements" });
+    const measurements = await loadedMeasurements(canvas);
     const phone = canvas.getByTestId("phone");
     const { right } = phone.getBoundingClientRect();
     const overflowing = [...phone.querySelectorAll("*")].filter(

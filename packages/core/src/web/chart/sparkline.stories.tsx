@@ -100,3 +100,35 @@ export const Period = meta.story({
     await expect(canvas.getByText("Trends show the last 3 months")).toHaveClass("text-text-muted");
   },
 });
+
+// Filling its container: as wide as the box it sits in, with a dot on the latest point.
+export const Fill = meta.story({
+  args: { fill: true },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const svg = canvasElement.querySelector("svg");
+    await expect(svg?.getBoundingClientRect().width).toBe(240);
+    await expect(lineIn(canvasElement)?.getAttribute("points")?.split(" ")).toHaveLength(4);
+    const latest = canvasElement.querySelector("svg [data-latest]");
+    // The latest point is the line's last.
+    await expect(latest?.getAttribute("x1")).toBe(
+      lineIn(canvasElement)?.getAttribute("points")?.split(" ").at(-1)?.split(",")[0],
+    );
+  },
+});
+
+// Filling, one reading: the latest point's dot alone, no line.
+export const FillSinglePoint = meta.story({
+  name: "Fill, 1 point",
+  args: { fill: true, points: [weight(82.4, "2026-02-14T07:30:00.000Z")] },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector("svg [data-latest]")).not.toBeNull();
+    await expect(lineIn(canvasElement)).toBeNull();
+  },
+});

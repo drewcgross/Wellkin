@@ -66,7 +66,7 @@ export function CheckInPills({
   return (
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.checkInsTitle" } satisfies BiometricsText}
-      link={
+      aside={
         <TextLink to={CHECK_INS_PATH} chevron>
           {say({ key: "modules.biometrics.overview.manageGroups" })}
         </TextLink>

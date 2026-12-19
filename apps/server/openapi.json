@@ -5661,6 +5661,190 @@
         }
       }
     },
+    "/api/capabilities/modules/biometrics/getOverviewSource": {
+      "post": {
+        "operationId": "modules.biometrics.getOverviewSource",
+        "summary": "modules.biometrics.getOverviewSource",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Get which measurements the user chose to see on Overview: those in one of their tracking groups, or the measurements they recorded most recently. `trackingGroup` is null for the most recently recorded, which is also what a user who never chose sees, and what a user whose chosen tracking group was deleted returns to.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "trackingGroup": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the tracking group whose measurements Overview shows; null for the measurements the user recorded most recently."
+                        }
+                      },
+                      "required": [
+                        "trackingGroup"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/biometrics/setOverviewSource": {
+      "post": {
+        "operationId": "modules.biometrics.setOverviewSource",
+        "summary": "modules.biometrics.setOverviewSource",
+        "tags": [
+          "biometrics"
+        ],
+        "description": "Choose which measurements the user sees on Overview: those in one of their tracking groups, or, with `trackingGroup` null, the measurements they recorded most recently. It changes only what Overview shows; tracking groups and readings are unchanged. The last choice made wins: there is no expectedVersion, since a display choice has nothing for a concurrent change to break. Returns the choice as stored. Fails with not_found when `trackingGroup` is not one of the user's tracking groups, or it was deleted.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "trackingGroup": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "The id of the tracking group whose measurements to show; null for the most recently recorded."
+                  }
+                },
+                "required": [
+                  "trackingGroup"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "trackingGroup": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the tracking group whose measurements Overview shows; null for the measurements the user recorded most recently."
+                        }
+                      },
+                      "required": [
+                        "trackingGroup"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/capabilities/modules/goals/createGoal": {
       "post": {
         "operationId": "modules.goals.createGoal",

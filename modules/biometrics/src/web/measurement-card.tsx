@@ -1,22 +1,29 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { quantityDisplay, sparklineWindow, type TextDescriptor } from "@wellkin/core";
-import { Sparkline, useClock, useText } from "@wellkin/core/web";
+import {
+  type QuantityDisplay,
+  quantityDisplay,
+  sparklineWindow,
+  type TextDescriptor,
+} from "@wellkin/core";
+import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
   asAssessed,
   type DerivedValue,
-  isRecorded,
+  isEarlierDefinition,
   type Measurement,
   measurementName,
   type Reading,
   scaleOf,
 } from "./display.ts";
+import { ChangeLine } from "./change-line.tsx";
 import { DerivedInputs } from "./derived-inputs.tsx";
 import { cardPresentation } from "./measurement-cards.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
+import { rangeSummary } from "./range-summary.ts";
 import { useValueWords, ValueText } from "./value-text.tsx";
 import { measurementPath } from "./paths.ts";
 import {
@@ -47,16 +54,33 @@ export function MeasurementCard({
   measurements,
   prefs,
 }: MeasurementCardProps) {
-  const text = useText();
   const client = useClient();
+  const takenOn = useTakenOn(prefs);
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(useClock().now(), prefs.timeZone);
-  // Only a quantity draws a trend; the other presentations never need its points.
+  // The points over the trend's window: a quantity's trend, and every card's change. None for a
+  // derived measurement without a value: there is nothing to compare.
   const points = useQuery({
     ...metricValuesQuery(client, measurement, window.from.toISOString()),
-    enabled: isRecorded(measurement) && !measurement.scale,
+    enabled: !("derived" in latest) || latest.derived.value !== null,
   });
   const presentation = cardPresentation(measurement, points.data?.length ?? 0);
+  // The change since the first of the points, where two can be compared. A latest reading under an
+  // earlier definition isn't among the points, so they can't show how it came to be.
+  const changeLine = (scale: ChartScale) => {
+    const comparable =
+      points.isSuccess &&
+      ("derived" in latest || !isEarlierDefinition(measurement, latest.reading));
+    const change = comparable ? rangeSummary(points.data, scale, prefs.timeZone)?.change : null;
+    return change ? (
+      <ChangeLine
+        {...change}
+        scale={scale}
+        date={takenOn}
+        className="group-hover:text-text text-sm"
+      />
+    ) : null;
+  };
 
   let body: ReactNode = null;
   // Shown beside the card's link rather than in it, as it holds links of its own.
@@ -64,8 +88,12 @@ export function MeasurementCard({
   if ("derived" in latest) {
     const { derived } = latest;
     if (derived.value) {
+      const display = quantityDisplay(measurement, prefs.unitSystem);
       body = (
-        <Headline value={quantityDisplay(measurement, prefs.unitSystem).format(derived.value)} />
+        <>
+          <Headline value={display.format(derived.value)} />
+          {changeLine(chartScaleOf(measurement, display))}
+        </>
       );
       footer = <DerivedInputsFooter derived={derived} {...{ measurements, prefs }} />;
     }
@@ -75,55 +103,100 @@ export function MeasurementCard({
         measurement={asAssessed(measurement, latest.reading)}
         reading={latest.reading}
         prefs={prefs}
+        changeLine={changeLine}
       />
     );
   } else {
     const display = quantityDisplay(asAssessed(measurement, latest.reading), prefs.unitSystem);
+    const scale = chartScaleOf(measurement, display);
+    // As for the change, a latest reading under an earlier definition has no trend; and a trend
+    // needs more points than a change to have a shape.
+    const trend =
+      points.isSuccess &&
+      presentation === "trend" &&
+      !isEarlierDefinition(measurement, latest.reading);
     body = (
-      <>
-        {/* The trend sits beside the value, wrapping below it where the card is narrow. */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-col gap-2">
-            <Headline value={display.format(latest.reading.value)} />
+      <ValueBeside
+        value={<Headline value={display.format(latest.reading.value)} />}
+        details={
+          <>
+            {changeLine(scale)}
             <LastRecorded takenAt={latest.reading.takenAt} prefs={prefs} />
+          </>
+        }
+      >
+        {trend ? (
+          // Always beside, so cards keep one shape: a trend reads even narrow, and the details
+          // wrap first.
+          <div className="min-w-12 grow basis-12">
+            <Sparkline points={points.data} scale={scale} fill {...window} />
           </div>
-          {points.isSuccess && presentation === "trend" ? (
-            <Sparkline
-              points={points.data ?? []}
-              scale={{ unit: display.unit, step: display.step, minSpan: measurement.minChartSpan }}
-              {...window}
-            />
-          ) : null}
-        </div>
+        ) : null}
         {/* Until its points load, neither: a trend could replace the way to its history. A bare
             chevron, named for a screen reader only. */}
-        {!points.isSuccess || presentation === "trend" ? null : (
-          <span className="text-primary mt-auto self-end">
-            <ChevronRight aria-hidden className="size-5" />
-            <span className="sr-only">
-              {text({
-                key: "modules.biometrics.overview.viewMeasurementHistory",
-                values: { measurement: text(measurementName(measurement)) },
-              } satisfies BiometricsText)}
-            </span>
-          </span>
-        )}
-      </>
+        {!points.isSuccess || trend ? null : <HistoryChevron measurement={measurement} />}
+      </ValueBeside>
     );
   }
 
   return (
+    <CardShell measurement={measurement} footer={footer}>
+      {body}
+    </CardShell>
+  );
+}
+
+/**
+ * The card of a measurement chosen for Overview that has no value: not recorded yet, or, for a derived
+ * one, unavailable. Says which in words, never with a value or trend.
+ */
+export function NoValueCard({
+  measurement,
+  state,
+}: {
+  measurement: Measurement;
+  state: "notRecorded" | "unavailable";
+}) {
+  const text = useText();
+  return (
+    <CardShell measurement={measurement}>
+      <div className="flex items-end justify-between gap-4">
+        <p className="text-text-muted group-hover:text-text text-sm">
+          {state === "notRecorded"
+            ? text({ key: "core.chart.notRecordedYet" })
+            : text({ key: "modules.biometrics.derived.unavailable" } satisfies BiometricsText)}
+        </p>
+        <HistoryChevron measurement={measurement} />
+      </div>
+    </CardShell>
+  );
+}
+
+/** A card leading to `measurement`'s detail: its name over `children`, and a `footer` of its own links. */
+function CardShell({
+  measurement,
+  footer,
+  children,
+}: {
+  measurement: Measurement;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  const text = useText();
+  return (
     <li>
       {/* On hover its muted text turns full strength: the tint leaves it short of 4.5:1. */}
-      <div className="card text-text hover:bg-selected/50 group relative flex h-full flex-col gap-2 p-4">
+      <div className="card text-text hover:bg-selected/50 group relative flex h-full flex-col gap-1 p-4">
         {/* Stretched over the whole card, so all of it leads to the measurement; a footer's links are
             positioned above it. */}
         <Link
           to={measurementPath(measurement.id)}
-          className="text-text flex grow flex-col gap-2 no-underline after:absolute after:inset-0 after:rounded-2xl"
+          className="text-text flex grow flex-col gap-1 no-underline after:absolute after:inset-0 after:rounded-2xl"
         >
-          <h3 className="text-text-strong text-xl">{text(measurementName(measurement))}</h3>
-          {body}
+          <h3 className="text-text-strong text-base font-semibold">
+            {text(measurementName(measurement))}
+          </h3>
+          {children}
         </Link>
         {footer}
       </div>
@@ -131,8 +204,56 @@ export function MeasurementCard({
   );
 }
 
-function Headline({ value }: { value: string }) {
-  return <p className="text-3xl font-bold tabular-nums">{value}</p>;
+/**
+ * The latest value over its `details` (when it was recorded, and any change), with `children` (a trend,
+ * a scale's bar, or the way to its history) beside them, or below them where the card is too narrow.
+ */
+function ValueBeside({
+  value,
+  details,
+  wrap = false,
+  children,
+}: {
+  value: ReactNode;
+  details: ReactNode;
+  /** Whether what is beside may move below the value, where it can't be read at its narrowest. */
+  wrap?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`flex items-center gap-x-4 gap-y-2 ${wrap ? "flex-wrap" : ""}`}>
+      <div className="flex min-w-0 flex-col">
+        {value}
+        {details}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** The way to a measurement's history where no trend leads there: a bare chevron, named for a screen reader. */
+function HistoryChevron({ measurement }: { measurement: Measurement }) {
+  const text = useText();
+  return (
+    <span className="text-primary ml-auto self-end">
+      <ChevronRight aria-hidden className="size-5" />
+      <span className="sr-only">
+        {text({
+          key: "modules.biometrics.overview.viewMeasurementHistory",
+          values: { measurement: text(measurementName(measurement)) },
+        } satisfies BiometricsText)}
+      </span>
+    </span>
+  );
+}
+
+/** A scale's bar beside the value: below it where the bar and its end labels won't fit. */
+function ScaleBar({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-28 grow basis-28 flex-col gap-1">{children}</div>;
+}
+
+function Headline({ value }: { value: ReactNode }) {
+  return <p className="text-2xl font-bold tabular-nums">{value}</p>;
 }
 
 function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
@@ -148,15 +269,24 @@ function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
   );
 }
 
-/** A scale's value over the top of its range, on a bar bounded by the scale's ends, with their labels. */
+/** A scale's value over the top of its range, beside a bar bounded by the scale's ends, with their labels. */
+/** The scale a measurement's points are charted and compared in, in the units shown. */
+const chartScaleOf = (
+  measurement: Measurement,
+  display: Pick<QuantityDisplay, "unit" | "step">,
+): ChartScale => ({ unit: display.unit, step: display.step, minSpan: measurement.minChartSpan });
+
 function ScaleBody({
   measurement,
   reading,
   prefs,
+  changeLine,
 }: {
   measurement: Measurement;
   reading: Reading;
   prefs: Prefs;
+  /** The change since the first point compared, written in the scale's terms; null if none. */
+  changeLine: (scale: ChartScale) => ReactNode;
 }) {
   const text = useText();
   const valueWords = useValueWords();
@@ -168,20 +298,31 @@ function ScaleBody({
   const end = (label: TextDescriptor | null, bound: number) =>
     label ? `${String(bound)} ${text(label)}` : String(bound);
   return (
-    <>
-      <p className="text-3xl font-bold tabular-nums">
-        <ValueText words={valueWords(display.format(reading.value), display.bounds)} />
-      </p>
-      {/* The value above states the reading; the bar only shows where it sits in the range. */}
-      <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">
-        <div className="bg-chart-series h-full rounded-full" style={{ width: `${share}%` }} />
-      </div>
-      <p className="text-text-muted group-hover:text-text flex justify-between gap-4 text-sm">
-        <span>{end(scale.low, scale.min)}</span>
-        <span className="text-right">{end(scale.high, scale.max)}</span>
-      </p>
-      <LastRecorded takenAt={reading.takenAt} prefs={prefs} />
-    </>
+    <ValueBeside
+      value={
+        <Headline
+          value={<ValueText words={valueWords(display.format(reading.value), display.bounds)} />}
+        />
+      }
+      details={
+        <>
+          {changeLine(chartScaleOf(measurement, display))}
+          <LastRecorded takenAt={reading.takenAt} prefs={prefs} />
+        </>
+      }
+      wrap
+    >
+      <ScaleBar>
+        {/* The value beside it states the reading; the bar only shows where it sits in the range. */}
+        <div aria-hidden className="bg-border h-2 overflow-hidden rounded-full">
+          <div className="bg-chart-series h-full rounded-full" style={{ width: `${share}%` }} />
+        </div>
+        <p className="text-text-muted group-hover:text-text flex justify-between gap-2 text-xs">
+          <span>{end(scale.low, scale.min)}</span>
+          <span className="text-right">{end(scale.high, scale.max)}</span>
+        </p>
+      </ScaleBar>
+    </ValueBeside>
   );
 }
 

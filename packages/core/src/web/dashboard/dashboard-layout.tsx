@@ -14,13 +14,16 @@ export function Dashboard({ children }: { children: ReactNode }) {
 export interface DashboardSectionProps {
   /** Names the section's summaries ("Recent recordings"), an h2. */
   heading: TextDescriptor;
-  /** The way into the section's full page ("View history >"), beside the heading. */
-  link?: ReactNode;
+  /**
+   * Beside the heading: the way into the section's full page ("View history >"), or a control over
+   * what the section shows (which measurements its cards are for).
+   */
+  aside?: ReactNode;
   children: ReactNode;
 }
 
-/** A dashboard's section: its heading with the way into its full page beside it, then its summary. */
-export function DashboardSection({ heading, link, children }: DashboardSectionProps) {
+/** A dashboard's section: its heading with its link or control beside it, then its summary. */
+export function DashboardSection({ heading, aside, children }: DashboardSectionProps) {
   const text = useText();
   const id = useId();
   return (
@@ -29,7 +32,7 @@ export function DashboardSection({ heading, link, children }: DashboardSectionPr
         <h2 id={id} className="text-text-strong text-2xl">
           {text(heading)}
         </h2>
-        {link}
+        {aside}
       </div>
       {children}
     </section>

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
-import { HttpResponse, http, type HttpHandler } from "msw";
+import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
@@ -18,6 +18,7 @@ import {
   readingPage,
 } from "../../seed.ts";
 import { OverviewMeasurementCards } from "./overview-measurement-cards.tsx";
+import { loadedMeasurements } from "./overview-page.fixtures.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 const API = "/api/capabilities/modules/biometrics";
@@ -69,6 +70,9 @@ function api(readings: Reading[], derived: Reading[] = readings): HttpHandler[] 
       return ok(metricPointsOf(...inWindow));
     }),
     http.post(`${API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...derived))),
+    // No tracking groups: Recently recorded.
+    http.post(`${API}/listTrackingGroups`, () => ok({ items: [] })),
+    http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: null })),
   ];
 }
 
@@ -120,7 +124,7 @@ const hitAt = (element: Element) => {
 };
 
 const cardOf = async (canvas: ReturnType<typeof within>, name: string) => {
-  const cards = await canvas.findByRole("region", { name: "Your measurements" });
+  const cards = await loadedMeasurements(canvas);
   return within(cards).getByRole("link", { name: new RegExp(`^${name}`) });
 };
 
@@ -141,11 +145,33 @@ export const QuantityWithTrend = meta.story({
     await expect(card).toHaveTextContent("81.6 kg");
     await expect(card).toHaveTextContent(`Last recorded ${dateOf(daysAgo(2))}`);
     await waitFor(() => expect(card.querySelector("svg polyline")).not.toBeNull());
+    // The change over the trend, from its first reading, in neutral words.
+    await expect(card).toHaveTextContent(`−2.6 kg since ${dateOf(daysAgo(80))}`);
     await expect(card).not.toHaveTextContent(/history/);
   },
 });
 
-// Two waist readings show no trend yet: the value and date, and the way to its history.
+// Body fat, a percentage: its change is in percentage points, never a relative percent.
+const bodyFats = [
+  readingOf("body-fat", 24.0, daysAgo(60)),
+  readingOf("body-fat", 23.1, daysAgo(30)),
+  readingOf("body-fat", 22.4, daysAgo(3)),
+];
+
+export const PercentageChange = meta.story({
+  args: { readings: bodyFats },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(bodyFats));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Body fat");
+    await expect(card).toHaveTextContent("22.4%");
+    await waitFor(() => expect(card).toHaveTextContent(`−1.6 points since ${dateOf(daysAgo(60))}`));
+  },
+});
+
+// Two waist readings show their change but no trend yet: too few for a shape. The way to its
+// history stands where a trend would.
 const waists = [readingOf("waist", 91, daysAgo(30)), readingOf("waist", 90, daysAgo(5))];
 
 export const QuantityWithFewReadings = meta.story({
@@ -158,7 +184,25 @@ export const QuantityWithFewReadings = meta.story({
     await expect(card).toHaveTextContent("90.0 cm");
     await expect(card).toHaveTextContent(`Last recorded ${dateOf(daysAgo(5))}`);
     await expect(await within(card).findByText("View Waist history")).toHaveClass("sr-only");
+    await expect(card).toHaveTextContent(`−1.0 cm since ${dateOf(daysAgo(30))}`);
     // No trend: neither a line nor a lone dot.
+    await expect(card.querySelector("polyline, circle")).toBeNull();
+  },
+});
+
+// A single reading has nothing to compare: neither a change nor a trend.
+const oneWaist = waists.slice(-1);
+
+export const QuantityWithOneReading = meta.story({
+  args: { readings: oneWaist },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(oneWaist));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Waist");
+    await expect(card).toHaveTextContent("90.0 cm");
+    await expect(await within(card).findByText("View Waist history")).toHaveClass("sr-only");
+    await expect(card).not.toHaveTextContent(/since/);
     await expect(card.querySelector("polyline, circle")).toBeNull();
   },
 });
@@ -193,11 +237,20 @@ export const DerivedAvailable = meta.story({
   },
   play: async ({ canvas }) => {
     const card = await cardOf(canvas, "BMI");
-    await expect(card).toHaveAccessibleName("BMI 25.2");
     const item = card.closest("li");
     if (!item) throw new Error("The BMI card is not in the list");
-    await expect(item).toHaveTextContent(
-      /^BMI25\.2Calculated fromWeight 81\.6 kg·Height 180\.0 cm$/,
+    // Its change, as a quantity's, from its first value over the trend's period.
+    const since = dateOf(daysAgo(80));
+    await waitFor(() =>
+      expect(item).toHaveTextContent(
+        new RegExp(
+          `^BMI25\\.2−0\\.8 since ${since}Calculated fromWeight 81\\.6 kg·Height 180\\.0 cm$`,
+        ),
+      ),
+    );
+    // The date is held together by non-breaking spaces.
+    await expect(card).toHaveAccessibleName(
+      new RegExp(`^BMI 25\\.2 −0\\.8 since ${since.replaceAll(" ", "\\s")}$`),
     );
     // Each input is its own link beside the card's, never nested in it.
     const weight = within(item).getByRole("link", { name: "Weight" });
@@ -212,6 +265,20 @@ export const DerivedAvailable = meta.story({
 });
 
 // An input's link leads to its measurement, not to BMI, though the card's link covers the card.
+// A scale's change is a bare signed number: a difference, not a value out of its top.
+const energies = [readingOf("energy", 5, daysAgo(20)), readingOf("energy", 7, daysAgo(1))];
+
+export const ScaleChange = meta.story({
+  args: { readings: energies },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(energies));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "Energy");
+    await waitFor(() => expect(card).toHaveTextContent(`+2 since ${dateOf(daysAgo(20))}`));
+  },
+});
+
 export const DerivedInputOpensItsMeasurement = meta.story({
   args: { readings: bmiInputs },
   beforeEach: ({ msw }) => {
@@ -253,7 +320,7 @@ export const DerivedUnavailable = meta.story({
     msw.use(...api(bmiInputs, weights));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await within(cards).findByRole("link", { name: /^Weight/ });
     await expect(within(cards).queryByRole("link", { name: /^BMI/ })).toBeNull();
   },
@@ -272,12 +339,14 @@ export const NewestFirstAndCapped = meta.story({
     msw.use(...api(eight));
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
+    const cards = await loadedMeasurements(canvas);
     await expect(
       within(cards)
         .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(["Weight", "Waist", "Hips", "Chest", "Neck", "Thigh"]);
+    // Only a chosen group says it shows its first few.
+    await expect(within(cards).queryByText(/^Showing the first/)).toBeNull();
     const viewAll = within(cards).getByRole("link", { name: "View all measurements" });
     await expect(viewAll).toHaveAttribute("href", "/biometrics/measurements");
     // Under the cards, as the list's last word rather than beside its title.
@@ -310,6 +379,27 @@ export const NothingRecorded = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("region", { name: "Your measurements" })).toBeNull();
+  },
+});
+
+// While the latest values load, the section holds its place: its heading at once, and a spinner
+// where the cards will be, never a guess at them.
+export const Loading = meta.story({
+  args: { readings: weights },
+  beforeEach: ({ msw }) => {
+    // Ahead of the rest: the first handler that matches answers.
+    msw.use(
+      http.post(`${API}/listReadings`, async () => {
+        await delay("infinite");
+        return ok(readingPage());
+      }),
+      ...api(weights),
+    );
+  },
+  play: async ({ canvas }) => {
+    const section = await canvas.findByRole("region", { name: "Your measurements" });
+    await expect(await within(section).findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(within(section).queryByRole("list")).toBeNull();
   },
 });
 

@@ -1,6 +1,7 @@
 import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Button } from "../button/button.tsx";
+import { cn } from "../cn.ts";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import { useText } from "../text/text.tsx";
@@ -28,7 +29,7 @@ export interface PageLoadProps<T> {
 export function PageLoad<T>({ query, children }: PageLoadProps<T>) {
   if (query.status === "success") return children(query.data);
   if (query.status === "error") return <LoadFailed onTryAgain={() => query.refetch()} />;
-  return <DelayedSpinner />;
+  return <DelayedSpinner className="min-h-80" />;
 }
 
 // Stands in for the page's own heading, so the page keeps exactly one h1.
@@ -48,19 +49,26 @@ function LoadFailed({ onTryAgain }: { onTryAgain: () => void }) {
   );
 }
 
-function DelayedSpinner() {
+/**
+ * The shared loading state: a centred spinner, shown only once loading has taken 300ms. A page's
+ * part that loads on its own, such as a dashboard section, uses it in its content's place, sized
+ * by `className` to the room the content is expected to take.
+ */
+export function DelayedSpinner({ className }: { className?: string }) {
   const text = useText();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setVisible(true), SPINNER_DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
-  if (!visible) return null;
+  // The room is held from the start, so the spinner's arrival moves nothing.
   return (
-    <div className="grid min-h-80 place-items-center">
-      <div role="status" aria-label={text({ key: "core.pageLoad.loading" } satisfies CoreText)}>
-        <LoaderCircle aria-hidden className="text-primary size-8 animate-spin" />
-      </div>
+    <div className={cn("grid place-items-center", className)}>
+      {visible ? (
+        <div role="status" aria-label={text({ key: "core.pageLoad.loading" } satisfies CoreText)}>
+          <LoaderCircle aria-hidden className="text-primary size-8 animate-spin" />
+        </div>
+      ) : null}
     </div>
   );
 }

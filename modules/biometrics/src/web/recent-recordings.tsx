@@ -31,7 +31,7 @@ export function RecentRecordings({ recordings, measurements, prefs }: RecentReco
   return (
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.recentTitle" } satisfies BiometricsText}
-      link={
+      aside={
         <TextLink to={RECORDINGS_PATH} chevron>
           {say({ key: "modules.biometrics.overview.viewHistory" })}
         </TextLink>

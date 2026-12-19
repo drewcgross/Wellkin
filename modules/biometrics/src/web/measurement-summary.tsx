@@ -3,7 +3,6 @@ import { useClient } from "@wellkin/client";
 import {
   type ChartRange,
   DEFAULT_CHART_RANGE,
-  formatQuantity,
   rangeWindow,
   quantityDisplay,
   type TextDescriptor,
@@ -29,6 +28,7 @@ import {
   type RecordedMeasurement,
   scaleOf,
 } from "./display.ts";
+import { ChangeLine } from "./change-line.tsx";
 import { LatestReading } from "./latest-reading.tsx";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
@@ -134,7 +134,6 @@ export function MeasurementSummary({
   const to = lastTaken && Date.parse(lastTaken) > now.getTime() ? new Date(lastTaken) : now;
   const chart = { scale, from: span.from, to, prefs };
   const summary = points.data ? rangeSummary(points.data, scale, prefs.timeZone) : null;
-  const quantity = (value: number) => formatQuantity({ value, unit: scale.unit }, scale.step);
   const words = (formatted: string) => valueWords(formatted, display.bounds);
 
   return (
@@ -143,7 +142,7 @@ export function MeasurementSummary({
         {headline}
         {latest === null && empty}
         {summary?.change && !latestIsEarlier && (
-          <ChangeLine {...summary.change} format={quantity} date={date} />
+          <ChangeLine {...summary.change} scale={scale} date={date} />
         )}
       </div>
       {latest !== null && (
@@ -189,40 +188,5 @@ export function MeasurementSummary({
         </section>
       )}
     </div>
-  );
-}
-
-/**
- * The change since the range's first reading, in neutral words: no colour, no arrow. A change is a
- * difference, not a value out of a scale's top, so a scale's reads as a bare signed number.
- */
-function ChangeLine({
-  difference,
-  since,
-  format,
-  date,
-}: {
-  difference: number;
-  since: string;
-  format: (value: number) => string;
-  date: (iso: string) => string;
-}) {
-  const say = useBiometricsText();
-  const sign = difference > 0 ? "+" : "−";
-  return (
-    <p className="text-text-muted tabular-nums">
-      {difference === 0
-        ? say({
-            key: "modules.biometrics.detail.noChange",
-            values: { date: date(since) },
-          })
-        : say({
-            key: "modules.biometrics.detail.change",
-            values: {
-              change: `${sign}${format(Math.abs(difference))}`,
-              date: date(since),
-            },
-          })}
-    </p>
   );
 }

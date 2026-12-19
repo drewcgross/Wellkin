@@ -428,6 +428,13 @@ export interface Capabilities {
       }[];
     };
   };
+  /** Get which measurements the user chose to see on Overview: those in one of their tracking groups, or the measurements they recorded most recently. `trackingGroup` is null for the most recently recorded, which is also what a user who never chose sees, and what a user whose chosen tracking group was deleted returns to. */
+  "modules.biometrics.getOverviewSource": {
+    input: Record<string, never>;
+    output: {
+      trackingGroup: string | null;
+    };
+  };
   /** Get one of the user's readings by id, with its value in its definition's canonical unit, its recording's time and note, and the versions to pass back as `expectedVersion` when correcting or deleting it or its recording. Fails with not_found if there is no such reading or it was deleted. */
   "modules.biometrics.getReading": {
     input: {
@@ -794,6 +801,15 @@ export interface Capabilities {
         members: string[];
         version: number;
       }[];
+    };
+  };
+  /** Choose which measurements the user sees on Overview: those in one of their tracking groups, or, with `trackingGroup` null, the measurements they recorded most recently. It changes only what Overview shows; tracking groups and readings are unchanged. The last choice made wins: there is no expectedVersion, since a display choice has nothing for a concurrent change to break. Returns the choice as stored. Fails with not_found when `trackingGroup` is not one of the user's tracking groups, or it was deleted. */
+  "modules.biometrics.setOverviewSource": {
+    input: {
+      trackingGroup: string | null;
+    };
+    output: {
+      trackingGroup: string | null;
     };
   };
   /** Close an active goal now, with an optional note. A closed goal is read-only and can't be reopened; its progress is then as of closing, and its metric is free for a new goal. Fails with conflict if expectedVersion is not the goal's current version, with not_found if there is no such goal, with unavailable while no registered module offers its metric (the goal is then read-only), and with rule_violation, naming the field, when the goal is already closed (`state`) or the note is longer than 500 characters (`note`). */
@@ -1504,6 +1520,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/biometrics/getDerivedValue",
     kind: "query",
   },
+  "modules.biometrics.getOverviewSource": {
+    path: "/api/capabilities/modules/biometrics/getOverviewSource",
+    kind: "query",
+  },
   "modules.biometrics.getReading": {
     path: "/api/capabilities/modules/biometrics/getReading",
     kind: "query",
@@ -1550,6 +1570,10 @@ export const capabilityRoutes = {
   },
   "modules.biometrics.reorderTrackingGroups": {
     path: "/api/capabilities/modules/biometrics/reorderTrackingGroups",
+    kind: "command",
+  },
+  "modules.biometrics.setOverviewSource": {
+    path: "/api/capabilities/modules/biometrics/setOverviewSource",
     kind: "command",
   },
   "modules.goals.closeGoal": {

@@ -22,6 +22,7 @@ import { editRecording } from "./src/server/edit-recording.ts";
 import { getDerivedValue } from "./src/server/get-derived-value.ts";
 import { getReading } from "./src/server/get-reading.ts";
 import { listCheckIns } from "./src/server/list-check-ins.ts";
+import { getOverviewSource } from "./src/server/get-overview-source.ts";
 import { getRecording } from "./src/server/get-recording.ts";
 import { listMeasurements } from "./src/server/list-measurements.ts";
 import { listReadings } from "./src/server/list-readings.ts";
@@ -31,6 +32,7 @@ import { biometricsMetrics, metricValues } from "./src/server/metric-values.ts";
 import { recordReadings } from "./src/server/record-readings.ts";
 import { listUserMetrics } from "./src/server/user-metrics.ts";
 import { reorderCheckIns } from "./src/server/reorder-check-ins.ts";
+import { setOverviewSource } from "./src/server/set-overview-source.ts";
 import { syncMeasurements } from "./src/server/sync-measurements.ts";
 
 export type { BiometricsConfig } from "./src/catalogue.ts";
@@ -71,6 +73,8 @@ export function createBiometricsServer(config: BiometricsConfig = {}): ServerMod
       editTrackingGroup(measurements),
       reorderTrackingGroups,
       deleteTrackingGroup,
+      getOverviewSource,
+      setOverviewSource,
     ],
     metrics: biometricsMetrics(measurements),
     userMetrics: listUserMetrics.id,
