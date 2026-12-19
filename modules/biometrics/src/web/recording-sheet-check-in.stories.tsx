@@ -91,7 +91,7 @@ export const AddAndRemove = meta.story({
   },
 });
 
-// A check-in that no longer exists opens the empty sheet.
+// A check-in that can't be found opens the empty sheet.
 export const Missing = meta.story({
   args: { path: "/biometrics?checkIn=019ca8bb-b5c0-7000-8000-ffffffffffff" },
   beforeEach: ({ msw }) => {
