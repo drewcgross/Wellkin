@@ -4,24 +4,16 @@ import { measurementList, metricPointsOf, readingOf, readingPage } from "@wellki
 import type { TextDescriptor } from "@wellkin/core";
 import { ButtonLink, ListDetailLayout, ModuleHeader } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { NavLink } from "react-router";
 import { expect, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, field, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 
-const API = "/api/capabilities";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 const WEIGHT = "/biometrics/measurements/weight";
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
 
 // Ada's weight over the last two months before the story clock's Mar 1, 2026, and one reading of
 // waist and body fat: three measurements in the list, each with its latest value to choose by.

@@ -2,12 +2,13 @@
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import { readingOf, recordingOf } from "@wellkin/biometrics/seed";
 import { Button, Dialog } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { createRoot, type Root } from "react-dom/client";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { BIOMETRICS_API, ok } from "./api.fixtures.ts";
 import { measurementHandlers } from "./biometrics.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 import { PERSONAL_DETAILS, personalDetailsHandlers } from "./personal-details.fixtures.ts";
@@ -100,9 +101,7 @@ export const CorrectBriefNotice = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       ...measurementHandlers(),
-      http.post("/api/capabilities/modules/biometrics/recordReadings", () =>
-        HttpResponse.json({ ok: true, value: recorded }),
-      ),
+      http.post(`${BIOMETRICS_API}/recordReadings`, () => ok(recorded)),
     );
   },
   play: async ({ canvas }) => {

@@ -11,30 +11,22 @@ import {
   Select,
 } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, field, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
+import { WEIGHT_METRIC } from "./weight.fixtures.ts";
 
-const API = "/api/capabilities";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 const NEW_GOAL = "/goals/new";
-const WEIGHT = "modules.biometrics.weight";
 const BODY_FAT = "modules.biometrics.body-fat";
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
 
 // Weight and body fat each have a latest value to set a goal against; body fat already has an
 // active goal, so New goal offers weight.
 const latest: Record<string, ReturnType<typeof pointOf>> = {
-  [WEIGHT]: pointOf(WEIGHT, 81.6, "2026-02-27T07:30:00.000Z"),
+  [WEIGHT_METRIC]: pointOf(WEIGHT_METRIC, 81.6, "2026-02-27T07:30:00.000Z"),
   [BODY_FAT]: pointOf(BODY_FAT, 22.5, "2026-02-26T07:30:00.000Z"),
 };
 const bodyFatGoal = goalOf(BODY_FAT, "at_most", 20, "2026-02-01T08:00:00.000Z");

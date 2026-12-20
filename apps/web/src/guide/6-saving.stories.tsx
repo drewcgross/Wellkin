@@ -25,11 +25,11 @@ import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, BIOMETRICS_API, field, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 
-const PREFS_GET = "/api/capabilities/core/prefs/get";
-const PREFS_UPDATE = "/api/capabilities/core/prefs/update";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+const PREFS_GET = `${API}/core/prefs/get`;
+const PREFS_UPDATE = `${API}/core/prefs/update`;
 
 // Ada's saved preferences: metric, so switching to Imperial is the one change each frame makes.
 const metric = {
@@ -146,15 +146,7 @@ export const Frame4SaveFailed = meta.story({
   },
 });
 
-const BIOMETRICS_API = "/api/capabilities/modules/biometrics";
 const OVERVIEW = "/biometrics";
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
 
 // Ada's latest weigh-in and a body fat reading before the story clock's Mar 1, 2026, and one
 // tracking group to choose for the cards: enough for a choice whose effect shows at once.

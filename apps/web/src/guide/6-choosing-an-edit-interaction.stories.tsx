@@ -7,8 +7,9 @@ import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
-import { goalHandlers, ok, weightHandlers } from "./6-weight.fixtures.ts";
+import { API, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
+import { goalHandlers, weightHandlers } from "./weight.fixtures.ts";
 
 const meta = preview.meta({
   title: "Guide/6 Interaction patterns/Choosing an edit interaction",
@@ -68,7 +69,7 @@ export const CorrectPage = meta.story({
   args: { path: "/goals/new" },
   beforeEach: ({ msw }) => {
     // No active goal yet, so Weight can be chosen.
-    msw.use(http.post("/api/capabilities/modules/goals/listGoals", () => ok(goalPage())));
+    msw.use(http.post(`${API}/modules/goals/listGoals`, () => ok(goalPage())));
   },
   play: async ({ canvas }) => {
     const form = await canvas.findByRole(

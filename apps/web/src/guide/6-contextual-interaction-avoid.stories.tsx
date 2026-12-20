@@ -2,16 +2,15 @@
 // the companion in docs/reference/ui-composition beside the Correct images in
 // 6-contextual-interaction.stories.tsx. Each story is one image: its play leaves the screen as shot.
 import { Button, ContextualPanel, Dialog, FormField, Sheet } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
-import { ADA_ID, frameHandlers, USER_GET } from "../frame/app-frame.fixtures.tsx";
+import { administratorHandler, frameHandlers } from "../frame/app-frame.fixtures.tsx";
 import { Home } from "../home/home.tsx";
 import { Preferences } from "../preferences/preferences.tsx";
-import { goalHandlers, weightHandlers } from "./6-weight.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
+import { goalHandlers, weightHandlers } from "./weight.fixtures.ts";
 
 const meta = preview.meta({
   title: "Guide/6 Interaction patterns/Contextual interaction",
@@ -163,12 +162,6 @@ function ClosesOnAStrayClick() {
 
 const WORDING = "Welcome back, {name}";
 
-/** Ada as an administrator, who has the page editor. */
-const administrator = () =>
-  http.post(USER_GET, () =>
-    HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: true } }),
-  );
-
 /** Types new wording into the page editor, not yet saved; returns the editor. */
 async function typeWording(canvas: ReturnType<typeof within>) {
   await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
@@ -187,7 +180,7 @@ async function typeWording(canvas: ReturnType<typeof within>) {
 export const AvoidFrame1UnsavedInput = meta.story({
   args: { path: "/", page: <ClosesOnAStrayClick /> },
   beforeEach: ({ msw }) => {
-    msw.use(administrator());
+    msw.use(administratorHandler());
   },
   play: async ({ canvas }) => {
     await typeWording(canvas);
@@ -202,7 +195,7 @@ export const AvoidFrame1UnsavedInput = meta.story({
 export const AvoidFrame2ClosedByAStrayClick = meta.story({
   args: { path: "/", page: <ClosesOnAStrayClick /> },
   beforeEach: ({ msw }) => {
-    msw.use(administrator());
+    msw.use(administratorHandler());
   },
   play: async ({ canvas }) => {
     await typeWording(canvas);

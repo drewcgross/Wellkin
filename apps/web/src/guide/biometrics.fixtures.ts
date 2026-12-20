@@ -1,17 +1,20 @@
-// Guide stories on Biometrics pages share these: a few readings of Ada's, so the pages show her
-// measurements as she'd see them rather than an empty module.
+// Guide stories on Biometrics pages share these: the module's tabs, and a few readings of Ada's, so
+// the pages show her measurements as she'd see them rather than an empty module.
 import { measurementList, metricPointsOf, readingOf, readingPage } from "@wellkin/biometrics/seed";
-import { HttpResponse, http } from "msw";
+import type { ModuleTab } from "@wellkin/core/web";
+import { http } from "msw";
+import { API, field, ok } from "./api.fixtures.ts";
 
-const API = "/api/capabilities";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
+/**
+ * Biometrics' tabs, for an illustration drawn in the module's place from core components. They
+ * mirror the module's own, which it keeps to its layout rather than its public entrypoints.
+ */
+export const BIOMETRICS_TABS: readonly ModuleTab[] = [
+  { to: "/biometrics", label: { key: "modules.biometrics.tabs.overview" }, end: true },
+  { to: "/biometrics/measurements", label: { key: "modules.biometrics.tabs.measurements" } },
+  { to: "/biometrics/recordings", label: { key: "modules.biometrics.tabs.history" } },
+  { to: "/biometrics/check-ins", label: { key: "modules.biometrics.tabs.groups" } },
+];
 
 // Ada's waist and weight over the 90 days before the story clock's Mar 1, 2026: enough for the
 // list's latest values and a chart in the waist's detail.

@@ -13,7 +13,7 @@ import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
-import { BIOMETRICS_TABS } from "./4-information-hierarchy.fixtures.ts";
+import { BIOMETRICS_TABS } from "./biometrics.fixtures.ts";
 import { readingsHandlers } from "./8-wellkin-specific.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 

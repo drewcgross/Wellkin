@@ -2,9 +2,10 @@
 // that answers as the server would or with a given failure, so each state shows on a real form.
 import { HttpResponse, http } from "msw";
 import { PERSONAL_DETAILS_GET } from "../frame/app-frame.fixtures.tsx";
+import { API, ok } from "./api.fixtures.ts";
 
 export const PERSONAL_DETAILS = "/account/personal";
-const UPDATE = "/api/capabilities/system/account/updatePersonalDetails";
+const UPDATE = `${API}/system/account/updatePersonalDetails`;
 
 // Ada's details filled in, so every field reads as a detail she keeps, not an empty form.
 export const adaDetails = {
@@ -29,14 +30,14 @@ export const refused = (code: string, status: number, details?: unknown) =>
 export const personalDetailsHandlers = (answer?: () => Response) => {
   let current: Record<string, unknown> = adaDetails;
   return [
-    http.post(PERSONAL_DETAILS_GET, () => HttpResponse.json({ ok: true, value: current })),
+    http.post(PERSONAL_DETAILS_GET, () => ok(current)),
     http.post(UPDATE, async ({ request }) => {
       if (answer) return answer();
       const body: unknown = await request.json();
       const sent = typeof body === "object" && body !== null ? body : {};
       const { expectedVersion, ...details } = Object.fromEntries(Object.entries(sent));
       current = { ...current, ...details, version: Number(expectedVersion) + 1 };
-      return HttpResponse.json({ ok: true, value: current });
+      return ok(current);
     }),
   ];
 };

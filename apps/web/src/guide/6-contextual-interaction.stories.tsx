@@ -2,21 +2,21 @@
 // docs/reference/ui-composition: a modal dialog, a modal drawer and a non-modal contextual panel,
 // each with its likely Avoid item. Each story is one image: its play leaves the screen as shot.
 import { Presentation } from "@wellkin/core";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import {
-  ADA_ID,
+  administratorHandler,
   frameHandlers,
   LIST_OWNERS,
   LIST_VERSIONS,
-  USER_GET,
 } from "../frame/app-frame.fixtures.tsx";
-import { goalHandlers, ok, weightGoal, weightHandlers } from "./6-weight.fixtures.ts";
+import { API, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
+import { goalHandlers, weightGoal, weightHandlers } from "./weight.fixtures.ts";
 
-const CONTENT = "/api/capabilities/system/content";
+const CONTENT = `${API}/system/content`;
 
 const meta = preview.meta({
   title: "Guide/6 Interaction patterns/Contextual interaction",
@@ -103,9 +103,7 @@ const greeting = {
 
 /** Ada as an administrator, with a draft of Core's content to edit. */
 const pageEditorHandlers = () => [
-  http.post(USER_GET, () =>
-    HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: true } }),
-  ),
+  administratorHandler(),
   http.post(LIST_OWNERS, () =>
     ok({ items: [{ owner: "core", name: "core.name", entries: 1, liveVersion: 1, drafts: 1 }] }),
   ),

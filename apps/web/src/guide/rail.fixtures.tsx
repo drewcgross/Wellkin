@@ -2,8 +2,7 @@
 // modules, so an illustration of something wrongly in the rail adds that entry to the drawn rail,
 // shaped exactly like the real ones.
 import type { LucideIcon } from "lucide-react";
-import { flushSync } from "react-dom";
-import { createRoot } from "react-dom/client";
+import { drawn } from "./drawn.fixtures.tsx";
 
 /**
  * Adds an entry reading `label` to the end of the `rail` the frame drew, a copy of one of its
@@ -27,13 +26,7 @@ export function addRailEntry(
   }
   link.setAttribute("href", to);
   name.textContent = label;
-  const holder = document.createElement("span");
-  const root = createRoot(holder);
-  flushSync(() => root.render(<Icon aria-hidden size={24} />));
-  const drawn = holder.querySelector("svg");
-  if (drawn === null) throw new Error("The icon drew no svg");
-  glyph.replaceWith(drawn.cloneNode(true));
-  root.unmount();
+  glyph.replaceWith(drawn(<Icon aria-hidden size={24} />));
   model.parentElement?.append(entry);
   return link;
 }

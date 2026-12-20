@@ -1,10 +1,9 @@
 // UI_COMPOSITION.md section 3, administration, illustrated for the companion in
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import { FileText } from "lucide-react";
-import { HttpResponse, http } from "msw";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
-import { ADA_ID, frameHandlers, USER_GET } from "../frame/app-frame.fixtures.tsx";
+import { administratorHandler, frameHandlers } from "../frame/app-frame.fixtures.tsx";
 import { GuideApp } from "./guide.fixtures.tsx";
 import { addRailEntry } from "./rail.fixtures.tsx";
 
@@ -15,12 +14,7 @@ const meta = preview.meta({
   args: { path: "/" },
   beforeEach: ({ msw }) => {
     // First match wins: Ada is an administrator here.
-    msw.use(
-      http.post(USER_GET, () =>
-        HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: true } }),
-      ),
-      ...frameHandlers(),
-    );
+    msw.use(administratorHandler(), ...frameHandlers());
   },
 });
 

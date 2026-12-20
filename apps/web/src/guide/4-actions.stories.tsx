@@ -8,11 +8,11 @@ import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
 import {
-  BIOMETRICS_TABS,
   contentStudioHandlers,
   VERSIONS_PATH,
   weightHandlers,
 } from "./4-information-hierarchy.fixtures.ts";
+import { BIOMETRICS_TABS } from "./biometrics.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 
 const WEIGHT_PATH = "/biometrics/measurements/weight";

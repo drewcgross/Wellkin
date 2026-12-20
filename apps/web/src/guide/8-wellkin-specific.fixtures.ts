@@ -11,19 +11,10 @@ import {
   recordingOf,
   trackingGroupOf,
 } from "@wellkin/biometrics/seed";
-import { HttpResponse, http } from "msw";
-
-const API = "/api/capabilities/modules/biometrics";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
+import { http } from "msw";
+import { BIOMETRICS_API, field, ok } from "./api.fixtures.ts";
 
 type Reading = ReturnType<typeof readingOf>;
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
 
 /** A unitless measurement of Ada's own: a count, shown bare. */
 export const pushUps = customMeasurementOf("Push-ups", "count", { hasReadings: true });
@@ -75,8 +66,8 @@ export const heartAndBody = trackingGroupOf("Heart and body", [
  * before `readingsHandlers`, as the first handler to match answers.
  */
 export const heartAndBodyHandlers = () => [
-  http.post(`${API}/listTrackingGroups`, () => ok({ items: [heartAndBody] })),
-  http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: heartAndBody.id })),
+  http.post(`${BIOMETRICS_API}/listTrackingGroups`, () => ok({ items: [heartAndBody] })),
+  http.post(`${BIOMETRICS_API}/getOverviewSource`, () => ok({ trackingGroup: heartAndBody.id })),
 ];
 
 /**
@@ -91,13 +82,13 @@ export function readingsHandlers(readings: readonly Reading[] = adaReadings) {
     recordingOf(newestFirst.filter(({ recording }) => recording.id === id)),
   );
   return [
-    http.post(`${API}/listMeasurements`, () => {
+    http.post(`${BIOMETRICS_API}/listMeasurements`, () => {
       const list = measurementList({}, recorded);
       return ok({
         items: [...list.items, ...(recorded.includes(pushUps.id) ? [pushUps] : [])],
       });
     }),
-    http.post(`${API}/listReadings`, async ({ request }) => {
+    http.post(`${BIOMETRICS_API}/listReadings`, async ({ request }) => {
       const body: unknown = await request.json();
       const measurement = field(body, "measurement");
       const to = field(body, "to");
@@ -109,7 +100,7 @@ export function readingsHandlers(readings: readonly Reading[] = adaReadings) {
         ),
       );
     }),
-    http.post(`${API}/metricValues`, async ({ request }) => {
+    http.post(`${BIOMETRICS_API}/metricValues`, async ({ request }) => {
       const body: unknown = await request.json();
       const metricId = field(body, "metricId");
       const from = field(body, "from");
@@ -123,9 +114,11 @@ export function readingsHandlers(readings: readonly Reading[] = adaReadings) {
         ),
       );
     }),
-    http.post(`${API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...readings))),
-    http.post(`${API}/listRecordings`, () => ok({ items: recordings, nextCursor: null })),
+    http.post(`${BIOMETRICS_API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...readings))),
+    http.post(`${BIOMETRICS_API}/listRecordings`, () =>
+      ok({ items: recordings, nextCursor: null }),
+    ),
     // Overview's cards show Recently recorded unless `heartAndBodyHandlers` come first.
-    http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: null })),
+    http.post(`${BIOMETRICS_API}/getOverviewSource`, () => ok({ trackingGroup: null })),
   ];
 }

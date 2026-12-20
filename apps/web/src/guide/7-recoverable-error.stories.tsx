@@ -6,6 +6,7 @@ import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, BIOMETRICS_API, ok } from "./api.fixtures.ts";
 import { measurementHandlers } from "./biometrics.fixtures.ts";
 import { drawn } from "./drawn.fixtures.tsx";
 import { GuideApp } from "./guide.fixtures.tsx";
@@ -96,11 +97,9 @@ export const CorrectOnePartFailing = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       ...measurementHandlers(),
-      http.post("/api/capabilities/modules/biometrics/getOverviewSource", () =>
-        HttpResponse.json({ ok: true, value: { trackingGroup: null } }),
-      ),
+      http.post(`${BIOMETRICS_API}/getOverviewSource`, () => ok({ trackingGroup: null })),
       // A failure, not a dark module: the card offers Try again rather than saying Goals is away.
-      http.post("/api/capabilities/modules/goals/listGoals", () =>
+      http.post(`${API}/modules/goals/listGoals`, () =>
         HttpResponse.json(
           { ok: false, error: { code: "internal", message: "Goals failed" } },
           { status: 500 },

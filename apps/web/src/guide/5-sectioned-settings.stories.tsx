@@ -2,11 +2,12 @@
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import type { TextDescriptor } from "@wellkin/core";
 import { Button, FormField, SettingsCard, SettingsLayout, SettingsPage } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { expect, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers, PERSONAL_DETAILS_GET } from "../frame/app-frame.fixtures.tsx";
+import { ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 
 const PERSONAL_DETAILS = "/account/personal";
@@ -31,7 +32,7 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     // First match wins: Ada's full details answer before the frame's first name alone.
     msw.use(
-      http.post(PERSONAL_DETAILS_GET, () => HttpResponse.json({ ok: true, value: details })),
+      http.post(PERSONAL_DETAILS_GET, () => ok(details)),
       ...frameHandlers(),
     );
   },

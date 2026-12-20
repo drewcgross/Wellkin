@@ -2,7 +2,7 @@
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { ConfirmDialog, TextProvider } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { useEffect, useRef, useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
@@ -10,10 +10,11 @@ import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 
 const PREFERENCES = "/account/preferences";
-const PREFS_GET = "/api/capabilities/core/prefs/get";
+const PREFS_GET = `${API}/core/prefs/get`;
 
 // Ada's saved preferences: metric, so choosing Imperial is the change she hasn't saved.
 const metric = {
@@ -42,7 +43,7 @@ const meta = preview.meta({
   args: { path: PREFERENCES },
   beforeEach: ({ msw }) => {
     msw.use(
-      http.post(PREFS_GET, () => HttpResponse.json({ ok: true, value: metric })),
+      http.post(PREFS_GET, () => ok(metric)),
       ...frameHandlers(),
     );
   },

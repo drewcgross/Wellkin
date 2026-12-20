@@ -8,27 +8,9 @@ import {
   recordingOf,
 } from "@wellkin/biometrics/seed";
 import { goalPage } from "@wellkin/goals/seed";
-import type { ModuleTab } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
-import { ADA_ID, PERSONAL_DETAILS_GET, USER_GET } from "../frame/app-frame.fixtures.tsx";
-
-const API = "/api/capabilities";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
-
-/** Biometrics' tabs, for an illustration drawn in the module's place from core components. */
-export const BIOMETRICS_TABS: readonly ModuleTab[] = [
-  { to: "/biometrics", label: { key: "modules.biometrics.tabs.overview" }, end: true },
-  { to: "/biometrics/measurements", label: { key: "modules.biometrics.tabs.measurements" } },
-  { to: "/biometrics/recordings", label: { key: "modules.biometrics.tabs.history" } },
-  { to: "/biometrics/check-ins", label: { key: "modules.biometrics.tabs.groups" } },
-];
+import { http } from "msw";
+import { administratorHandler, PERSONAL_DETAILS_GET } from "../frame/app-frame.fixtures.tsx";
+import { API, field, ok } from "./api.fixtures.ts";
 
 /** Ada's details filled in, so every section of Personal details has something to show. */
 export const personalDetailsHandlers = () => [
@@ -141,7 +123,7 @@ const version = (number: number, state: string, description: string | null) => (
  * listed among the versions), and its entries.
  */
 export const contentStudioHandlers = () => [
-  http.post(USER_GET, () => ok({ id: ADA_ID, administrator: true })),
+  administratorHandler(),
   http.post(`${API}/system/content/listOwners`, () =>
     ok({
       items: [

@@ -4,7 +4,7 @@
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { goalEventsOf, goalOf, goalPage, metricList, pointOf } from "@wellkin/goals/seed";
 import { ConfirmDialog, TextProvider } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { useEffect, useRef, useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
@@ -12,31 +12,22 @@ import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, field, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
-
-const API = "/api/capabilities";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-const WEIGHT = "modules.biometrics.weight";
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
+import { WEIGHT_METRIC } from "./weight.fixtures.ts";
 
 // Ada's active weight goal, under way since late January, with her weigh-ins since: a goal worth
 // keeping, so closing it, which can't be undone, is a consequence to confirm.
 const points = [
-  pointOf(WEIGHT, 84.6, "2026-01-20T07:30:00.000Z"),
-  pointOf(WEIGHT, 84.0, "2026-02-05T07:30:00.000Z"),
-  pointOf(WEIGHT, 83.5, "2026-02-27T07:30:00.000Z"),
+  pointOf(WEIGHT_METRIC, 84.6, "2026-01-20T07:30:00.000Z"),
+  pointOf(WEIGHT_METRIC, 84.0, "2026-02-05T07:30:00.000Z"),
+  pointOf(WEIGHT_METRIC, 83.5, "2026-02-27T07:30:00.000Z"),
 ];
-const goal = goalOf(WEIGHT, "at_most", 82, "2026-01-20T08:00:00.000Z", {
+const goal = goalOf(WEIGHT_METRIC, "at_most", 82, "2026-01-20T08:00:00.000Z", {
   deadline: "2026-05-30",
   progress: {
     available: true,
-    current: pointOf(WEIGHT, 83.5, "2026-02-27T07:30:00.000Z"),
+    current: pointOf(WEIGHT_METRIC, 83.5, "2026-02-27T07:30:00.000Z"),
     remaining: { value: 1.5, unit: "kg" },
     met: false,
     firstMetAt: null,

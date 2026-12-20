@@ -3,16 +3,14 @@
 import { metricPointsOf, readingPage } from "@wellkin/biometrics/seed";
 import { Button } from "@wellkin/core/web";
 import { CircleAlert, RefreshCw } from "lucide-react";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { expect, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { BIOMETRICS_API, ok } from "./api.fixtures.ts";
 import { drawn } from "./drawn.fixtures.tsx";
 import { GuideApp } from "./guide.fixtures.tsx";
-
-const API = "/api/capabilities/modules/biometrics";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 
 const meta = preview.meta({
   title: "Guide/7 Application states and feedback/Empty",
@@ -22,8 +20,8 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     // Ada hasn't recorded her waist yet: no readings, so nothing to chart.
     msw.use(
-      http.post(`${API}/listReadings`, () => ok(readingPage())),
-      http.post(`${API}/metricValues`, () => ok(metricPointsOf())),
+      http.post(`${BIOMETRICS_API}/listReadings`, () => ok(readingPage())),
+      http.post(`${BIOMETRICS_API}/metricValues`, () => ok(metricPointsOf())),
       ...frameHandlers(),
     );
   },

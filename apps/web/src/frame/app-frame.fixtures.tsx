@@ -93,3 +93,9 @@ export const frameHandlers = () => [
     HttpResponse.json({ ok: true, value: { items: [], nextCursor: null } }),
   ),
 ];
+
+/** Ada as an administrator: put it before `frameHandlers()`, as the first match answers. */
+export const administratorHandler = () =>
+  http.post(USER_GET, () =>
+    HttpResponse.json({ ok: true, value: { id: ADA_ID, administrator: true } }),
+  );

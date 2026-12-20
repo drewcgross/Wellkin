@@ -1,20 +1,19 @@
 // UI_COMPOSITION_BEHAVIOUR.md section 7, Loading, illustrated for the companion in
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import { measurementList } from "@wellkin/biometrics/seed";
-import { delay, HttpResponse, http } from "msw";
+import { delay, http } from "msw";
 import { expect, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { BIOMETRICS_API, ok } from "./api.fixtures.ts";
 import { drawn } from "./drawn.fixtures.tsx";
 import { GuideApp } from "./guide.fixtures.tsx";
-
-const API = "/api/capabilities/modules/biometrics";
 
 /** An answer that never arrives, so what asked for it stays loading. */
 const pending = async () => {
   await delay("infinite");
-  return HttpResponse.json({ ok: true, value: null });
+  return ok(null);
 };
 
 const meta = preview.meta({
@@ -25,11 +24,11 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     // Ada's measurements have arrived; her readings are still on their way, and stay so.
     msw.use(
-      http.post(`${API}/listMeasurements`, () =>
-        HttpResponse.json({ ok: true, value: measurementList({}, ["weight", "waist"]) }),
+      http.post(`${BIOMETRICS_API}/listMeasurements`, () =>
+        ok(measurementList({}, ["weight", "waist"])),
       ),
-      http.post(`${API}/listReadings`, pending),
-      http.post(`${API}/metricValues`, pending),
+      http.post(`${BIOMETRICS_API}/listReadings`, pending),
+      http.post(`${BIOMETRICS_API}/metricValues`, pending),
       ...frameHandlers(),
     );
   },

@@ -33,7 +33,8 @@ const weight = (() => {
   return measurement;
 })();
 
-// Ada's weight on four mornings, each on its own day, so each reads without a time.
+// Ada's weight on four mornings, each on its own day, so each reads without a time. Mirrors
+// `weightReadings` in apps/web's guide/weight.fixtures.ts, which a module can't import.
 const readings = [
   readingOf("weight", 81.6, "2026-02-28T07:30:00.000Z", { note: "After a run" }),
   readingOf("weight", 82.1, "2026-02-21T07:30:00.000Z"),

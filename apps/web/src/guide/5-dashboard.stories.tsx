@@ -1,45 +1,22 @@
 // UI_COMPOSITION.md section 5, Dashboard, illustrated for the companion in
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import { measurementList, metricPointsOf, readingOf, readingPage } from "@wellkin/biometrics/seed";
-import { goalOf, goalPage, metricList, pointOf } from "@wellkin/goals/seed";
+import { goalPage, metricList } from "@wellkin/goals/seed";
 import { Dashboard, DashboardCardFrame, DashboardCards, TextLink } from "@wellkin/core/web";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { expect, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, field, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
+import { weightGoalAt, weightTrend } from "./weight.fixtures.ts";
 
-const API = "/api/capabilities";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-
-/** The string `key` of a request's JSON body, if it has one. */
-const field = (body: unknown, key: string): string | undefined => {
-  const value: unknown =
-    typeof body === "object" && body !== null ? Reflect.get(body, key) : undefined;
-  return typeof value === "string" ? value : undefined;
-};
-
-// Ada's weight easing down over the last 90 days before the story clock's Mar 1, 2026, and one
-// waist reading from the day before: enough for a summary with a trend and a second row.
-const readings = [
-  readingOf("weight", 84.2, "2025-12-10T07:30:00.000Z"),
-  readingOf("weight", 83.4, "2026-01-09T07:30:00.000Z"),
-  readingOf("weight", 82.9, "2026-02-08T07:30:00.000Z"),
-  readingOf("weight", 81.6, "2026-02-27T07:30:00.000Z"),
-  readingOf("waist", 88.5, "2026-02-28T07:30:00.000Z"),
-];
+// Ada's weight easing down over the last 90 days, and one waist reading from the day before the
+// story clock's Mar 1, 2026: enough for a summary with a trend and a second row.
+const readings = [...weightTrend, readingOf("waist", 88.5, "2026-02-28T07:30:00.000Z")];
 
 // One active goal on weight, its current value the latest reading above.
-const weightGoal = goalOf("modules.biometrics.weight", "at_most", 80, "2026-01-05T08:00:00.000Z", {
-  deadline: "2026-06-30",
-  progress: {
-    available: true,
-    current: pointOf("modules.biometrics.weight", 81.6, "2026-02-27T07:30:00.000Z"),
-    remaining: { value: 1.6, unit: "kg" },
-    met: false,
-    firstMetAt: null,
-  },
-});
+const weightGoal = weightGoalAt("2026-02-27T07:30:00.000Z");
 
 /** What Home's Biometrics and Goals cards read, over `readings` and `weightGoal`. */
 const homeCardHandlers = () => [

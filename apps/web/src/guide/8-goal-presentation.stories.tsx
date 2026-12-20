@@ -1,36 +1,26 @@
 // UI_COMPOSITION_BEHAVIOUR.md section 8, Goal presentation, illustrated for the companion in
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import { goalOf, goalPage, metricList, pointOf } from "@wellkin/goals/seed";
-import { HttpResponse, http } from "msw";
+import { http } from "msw";
 import { type ModuleTab, ModuleHeader } from "@wellkin/core/web";
 import { CircleCheck, CircleX } from "lucide-react";
 import { expect, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { API, ok } from "./api.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
+import { weightGoalAt } from "./weight.fixtures.ts";
 
-const API = "/api/capabilities";
-const WEIGHT = "modules.biometrics.weight";
 const BODY_FAT = "modules.biometrics.body-fat";
 const WAIST = "modules.biometrics.waist";
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 const started = "2026-01-05T08:00:00.000Z";
 const latest = "2026-02-28T07:15:00.000Z";
 
 // Three of Ada's goals before the story clock's Mar 1, 2026, one in each state the guide names: on
 // the way, with a deadline ahead; met; and with its deadline passed, not met.
 const goals = [
-  goalOf(WEIGHT, "at_most", 80, started, {
-    deadline: "2026-06-30",
-    progress: {
-      available: true,
-      current: pointOf(WEIGHT, 81.6, latest),
-      remaining: { value: 1.6, unit: "kg" },
-      met: false,
-      firstMetAt: null,
-    },
-  }),
+  weightGoalAt(latest),
   goalOf(BODY_FAT, "at_most", 23, started, {
     progress: {
       available: true,
