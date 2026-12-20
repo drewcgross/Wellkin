@@ -1,10 +1,12 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useClient, valueOf, type WellkinClient } from "@wellkin/client";
 import { quantityDisplay } from "@wellkin/core";
+import { DelayedSpinner } from "@wellkin/core/web";
 import { CircleDashed } from "lucide-react";
 import { DerivedInputs } from "./derived-inputs.tsx";
 import { type DerivedMeasurement, type Measurement } from "./display.ts";
 import { BigValue } from "./big-value.tsx";
+import { LoadFailed } from "./load-failed.tsx";
 import { MeasurementSummary } from "./measurement-summary.tsx";
 import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
@@ -27,7 +29,8 @@ interface DerivedProps {
 /**
  * A derived measurement's summary: its value with the value of each input reading it was calculated
  * from, or Unavailable, naming the inputs with no reading; then, while it has a value, its change,
- * chart and range facts. There is no Record action and no readings list: a derived measurement has no
+ * chart and range facts. As for a recorded measurement's latest reading, the shared delayed spinner
+ * shows while the value loads, and a failure says so with Try again. There is no Record action and no readings list: a derived measurement has no
  * readings of its own.
  */
 export function DerivedDetail({
@@ -37,8 +40,16 @@ export function DerivedDetail({
 }: DerivedProps & { measurements: Measurement[] }) {
   const say = useBiometricsText();
   const derived = useQuery(derivedValueQuery(useClient(), measurement.id));
-  // Loading and failure show nothing, as for a recorded measurement's latest reading.
-  if (derived.data === undefined) return null;
+  // A read that never succeeded: one that fails on a later refetch keeps what it last read.
+  if (derived.isError && derived.data === undefined) {
+    return (
+      <LoadFailed
+        message={{ key: "modules.biometrics.detail.valueFailed" }}
+        onTryAgain={() => void derived.refetch()}
+      />
+    );
+  }
+  if (derived.data === undefined) return <DelayedSpinner className="min-h-40" />;
   const { value, takenAt, inputs } = derived.data;
   const headline = (
     <div className="flex flex-col gap-2">
