@@ -37,11 +37,16 @@ These keep stories, images and the section indexes in step. Follow them for ever
 - One file per pattern, named `<section number>-<pattern in kebab case>.stories.tsx`, such as `5-dashboard.stories.tsx`. Keep each file under the repo's size limit; split a large pattern by Correct and Avoid.
 - A pattern shown in the app frame, or composed of core components: `apps/web/src/guide/`. `GuideApp` in `guide.fixtures.tsx` there renders the real app frame and routes on the story clock, with your own page in place of the app's when an illustration needs one.
 - A pattern drawn from a module's own components, such as measurement presentation or goal presentation: `modules/<module>/src/web/guide/`, since other packages can't import a module's components.
+- Fixtures the stories share sit beside them as `<name>.fixtures.ts`, or `.tsx` when they render. Name a file for what it holds, such as `api.fixtures.ts` (the API helpers), `weight.fixtures.ts` (Ada's weight and goal) or `drawn.fixtures.tsx`; a file of one section's own fixtures takes the section's prefix, such as `4-information-hierarchy.fixtures.ts`. Reuse a fixture before writing its data or handlers again.
 - Use fictional data: Ada and the seed builders, never real people. On-screen text follows `GLOSSARY.md` and `COPY_VOICE.md`, and `ADMIN_COPY_VOICE.md` on administration screens.
 
 ### Avoid stories
 
-An Avoid story passes `pnpm check`, including Storybook's accessibility check, like any other story. If an Avoid item can't be drawn without failing a check, leave it out and list it under **Left out** in its section. Never weaken a check to fit one.
+An Avoid story passes `pnpm check`, including Storybook's accessibility check, like any other story. If an Avoid item can't be drawn without failing a check, leave it out (see Left out). Never weaken a check to fit one.
+
+### Left out
+
+A pattern or Avoid item with no image is listed under **Left out** at the end of its section's index, with the reason: it can't be drawn without failing a check, it happens over time or out of sight, no screen has it yet, or `pnpm shoot` can't shoot it.
 
 ### Images
 
