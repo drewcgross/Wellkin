@@ -5,6 +5,7 @@ Images that illustrate the UI composition guide, `UI_COMPOSITION.md` and `UI_COM
 - **The guide text wins.** The companion illustrates the guide and adds no rules. Where an image and the text differ, follow the text and fix the image.
 - **Not a mockup.** Screens aren't compared against these images, and the companion has no row in the mockup table in `docs/agents/visual-check.md`.
 - **Never copy an Avoid image.** It shows what the guide rules out.
+- **Consult only what's relevant.** Open the section index for the pattern at hand and look at its images alone. Don't load the whole collection.
 
 ## How images are made
 
@@ -13,6 +14,10 @@ Every image is shot from a Storybook story under `Guide/` with `pnpm shoot --sto
 A reshoot can differ from the committed file by a few anti-aliased pixels at rounded corners, so compare reshoots by eye, not by checksum.
 
 Shoot at 1440 wide by default, and also at 390 wherever the narrow composition differs. `pnpm shoot` shoots both widths unless `--width` is given.
+
+## When to add an image
+
+Add companion examples when they illustrate a new pattern or clarify an existing one, not for every new screen or module.
 
 ## Conventions
 
@@ -26,7 +31,8 @@ These keep stories, images and the section indexes in step. Follow them for ever
 - **Export name**, one story for each image:
   - `Correct`: the pattern done right. When a pattern needs more than one Correct image, name what each shows: `CorrectDialog`, `CorrectDrawer`.
   - `Avoid<Item>`: an Avoid item, named after the guide's wording: `AvoidCardThatOnlyLinks`.
-  - `Frame<N><State>`: one frame of a change over time, numbered from 1: `Frame1Unsaved`, `Frame2Saving`, `Frame3Saved`. Prefix `Avoid` for an Avoid series: `AvoidFrame1…`.
+  - `Frame<N><State>`: one frame of a change over time, numbered from 1: `Frame1Unsaved`, `Frame2Saving`. Prefix `Avoid` for an Avoid series: `AvoidFrame1…`.
+  - `Frame<N><State>Outcome`: where a series can end more than one way, each outcome takes the same number: `Frame3SavedOutcome` and `Frame3SaveFailedOutcome` are the two outcomes of Saving, not two steps.
   - Add `Narrow` only when the narrow image needs its own story, such as panes taking turns after a tap. Give that story `globals: { viewport: { value: "mobile1" } }` and shoot it with `--width 390` alone.
 - **Story id**: Storybook makes it from the title and export name, in kebab case: `Guide/5 Page composition patterns/Dashboard` with `AvoidCardThatOnlyLinks` is `guide-5-page-composition-patterns-dashboard--avoid-card-that-only-links`.
 - **Play function**: it leaves the screen in the state the image shows (a menu open, the save bar saving) and asserts that state through what the user sees, so the shot can't be the wrong frame.
