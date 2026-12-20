@@ -15,6 +15,11 @@ export interface CatalogueFilter {
   category: Extract<Measurement, { origin: "standard" }>["category"] | typeof ANY;
   origin: Measurement["origin"] | typeof ANY;
   withReadingsOnly: boolean;
+  /**
+   * The user chose Recorded or All, so it holds when the default changes (their first reading
+   * turns the default to Recorded); otherwise it follows the default.
+   */
+  showChosen: boolean;
   /** A tracking group's id: only its members, in the group's order. */
   group: string;
 }
@@ -24,6 +29,7 @@ export const NO_FILTER: CatalogueFilter = {
   category: ANY,
   origin: ANY,
   withReadingsOnly: false,
+  showChosen: false,
   group: ANY,
 };
 

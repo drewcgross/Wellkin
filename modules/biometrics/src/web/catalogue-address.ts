@@ -40,24 +40,30 @@ export function filterOfAddress(
     origin: ORIGINS.find((origin) => origin === params.get(ORIGIN)) ?? ANY,
     group,
     withReadingsOnly: show === "recorded" || (show !== "all" && recordedByDefault(group, known)),
+    showChosen: show === "recorded" || show === "all",
   };
 }
 
-/** `address` with the filter's facets written in, leaving out defaults and keeping its other parameters. */
+/**
+ * `address` with the filter's facets written in, leaving out defaults and keeping its other
+ * parameters. Recorded or All, once chosen, is written even when it is the default, so a later
+ * default doesn't overturn it.
+ */
 export function addressOfFilter(
   address: string,
   filter: CatalogueFilter,
   known: CatalogueKnown,
 ): string {
   const params = new URLSearchParams(address);
-  const facets: [string, string, string][] = [
+  // Each facet's name, value and the default it is left out at; a chosen Recorded or All has none.
+  const facets: [string, string, string | null][] = [
     [CATEGORY, filter.category, NO_FILTER.category],
     [ORIGIN, filter.origin, NO_FILTER.origin],
     [GROUP, filter.group, NO_FILTER.group],
     [
       SHOW,
       filter.withReadingsOnly ? "recorded" : "all",
-      recordedByDefault(filter.group, known) ? "recorded" : "all",
+      filter.showChosen ? null : recordedByDefault(filter.group, known) ? "recorded" : "all",
     ],
   ];
   for (const [name, value, fallback] of facets) {
