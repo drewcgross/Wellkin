@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClockProvider, toast, Toaster } from "@wellkin/core/web";
 import { delay, HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
@@ -328,13 +328,16 @@ export const ErrorThenRetry = meta.story({
   },
 });
 
-// Saved elsewhere since loading: Reload discards the draft and shows the latest prefs.
+// Saved elsewhere since loading: the save bar says the changes weren't saved, and the draft stays,
+// through a refetch of the newer version and a try at leaving, until Discard and reload shows the
+// latest prefs.
+let conflictGets = 0;
 export const Conflict = meta.story({
   beforeEach: ({ msw }) => {
-    let gets = 0;
+    conflictGets = 0;
     msw.use(
       http.post(PREFS_GET, () =>
-        ++gets === 1
+        ++conflictGets === 1
           ? ok(saved)
           : ok({ ...saved, timeZone: StoryTimeZone.London, timeFormat: "24h", version: 4 }),
       ),
@@ -347,11 +350,28 @@ export const Conflict = meta.story({
 
     await waitFor(() =>
       expect(canvas.getByRole("status")).toHaveTextContent(
-        "This changed since you opened it. Reload to see the latest version.",
+        "This changed since you opened it, so your changes weren't saved. Reloading discards them.",
       ),
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Reload" }));
+    await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
+    await expect(canvas.queryByRole("button", { name: "Discard" })).toBeNull();
 
+    // Coming back to the window refetches the newer version; the draft stays over it.
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(conflictGets).toBe(2));
+    await expect(canvas.getByRole("radio", { name: /Imperial/ })).toBeChecked();
+    await expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(
+      StoryTimeZone.Kathmandu,
+    );
+
+    // Leaving still asks, since the draft isn't saved.
+    await userEvent.click(canvas.getByRole("link", { name: "Personal details" }));
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    await userEvent.click(canvas.getByRole("button", { name: "Discard and reload" }));
     await waitFor(() =>
       expect(canvas.getByRole("combobox", { name: "Time zone" })).toHaveValue(StoryTimeZone.London),
     );
