@@ -16,11 +16,12 @@ import {
   TimeSeriesChart,
   ChartCaption,
   ChartFacts,
+  DelayedSpinner,
   useClock,
   useText,
   useDateAsOf,
 } from "@wellkin/core/web";
-import { Info } from "lucide-react";
+import { CircleAlert, Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import {
   isEarlierDefinition,
@@ -45,11 +46,26 @@ interface RecordedSummaryProps {
 
 /**
  * A recorded measurement's summary: its latest reading, the change and facts of the chosen range, and
- * its chart. Before the first reading there is no chart, only a pointer to recording one.
+ * its chart. Before the first reading there is no chart, only a pointer to recording one. While the
+ * latest reading loads it shows the shared delayed spinner in its place, and if that fails, says so
+ * with Try again: loading, no readings and failed each read as their own state.
  */
 export function RecordedSummary({ measurement, prefs }: RecordedSummaryProps) {
   const text = useText();
+  const say = useBiometricsText();
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
+  if (latest.isPending) return <DelayedSpinner className="min-h-40" />;
+  if (latest.isError) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3">
+        <CircleAlert aria-hidden className="text-error size-5" />
+        <span>{say({ key: "modules.biometrics.detail.latestFailed" })}</span>
+        <Button variant="secondary" onClick={() => void latest.refetch()}>
+          {text({ key: "core.actions.tryAgain" })}
+        </Button>
+      </div>
+    );
+  }
   return (
     <MeasurementSummary
       measurement={measurement}

@@ -23,8 +23,7 @@ export function LatestReading({ measurement, prefs }: LatestProps) {
   const valueWords = useValueWords();
   const takenOn = useDateAsOf(prefs);
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
-  // Loading and failure show nothing here: the page itself has loaded, and a failed read is
-  // retried on the next refetch.
+  // The summary around it shows loading and failure; it draws this only once the reading has loaded.
   if (latest.data === undefined) return null;
   if (latest.data === null) {
     return <p className="text-text-muted">{say({ key: "modules.biometrics.noReadings" })}</p>;
