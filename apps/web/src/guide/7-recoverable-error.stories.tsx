@@ -1,10 +1,12 @@
 // UI_COMPOSITION_BEHAVIOUR.md section 7, Recoverable error, illustrated for the companion in
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
 import { CircleAlert } from "lucide-react";
+import { HttpResponse, http } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
+import { measurementHandlers } from "./biometrics.fixtures.ts";
 import { drawn } from "./drawn.fixtures.tsx";
 import { GuideApp } from "./guide.fixtures.tsx";
 import { PERSONAL_DETAILS, personalDetailsHandlers } from "./personal-details.fixtures.ts";
@@ -81,5 +83,40 @@ export const AvoidInputLostAndErrorAwayFromItsField = meta.story({
     await expect(born).not.toHaveAccessibleDescription();
     await expect(message).not.toBeVisible();
     await expect(atTheTop).toBeVisible();
+  },
+});
+
+/**
+ * One part of a page failing leaves the rest working: on Home, Goals' card couldn't load, so it
+ * says so in plain words, says Ada's data is safe and offers Try again, while Biometrics' card
+ * beside it shows her latest values as usual.
+ */
+export const CorrectOnePartFailing = meta.story({
+  args: { path: "/" },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      ...measurementHandlers(),
+      http.post("/api/capabilities/modules/biometrics/getOverviewSource", () =>
+        HttpResponse.json({ ok: true, value: { trackingGroup: null } }),
+      ),
+      // A failure, not a dark module: the card offers Try again rather than saying Goals is away.
+      http.post("/api/capabilities/modules/goals/listGoals", () =>
+        HttpResponse.json(
+          { ok: false, error: { code: "internal", message: "Goals failed" } },
+          { status: 500 },
+        ),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    const goals = canvas.getByRole("region", { name: "Goals" });
+    await expect(
+      await within(goals).findByText("Couldn't load this. Your data is safe."),
+    ).toBeVisible();
+    await expect(within(goals).getByRole("button", { name: "Try again" })).toBeVisible();
+    const biometrics = canvas.getByRole("region", { name: "Biometrics" });
+    const weight = await within(biometrics).findByRole("link", { name: /Weight/ });
+    await expect(weight).toHaveTextContent("81.6 kg");
   },
 });

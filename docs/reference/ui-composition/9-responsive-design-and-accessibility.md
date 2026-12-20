@@ -12,3 +12,5 @@ Part of the [UI composition companion](README.md).
 **Left out**
 
 - Touch targets, enlarged or respaced text, and Keyboard and assistive technology: these rule how a screen behaves under a finger, a zoom setting or a keyboard, which a still image doesn't show.
+- The primary content and action first on a narrow screen, and a row of tabs scrolling within itself rather than the page sideways: both show in section 3's narrow Within a module image, so they have no image of their own.
+- A contextual panel above or below the page on a narrow screen: `pnpm shoot` can't settle the page height around it (section 6).
