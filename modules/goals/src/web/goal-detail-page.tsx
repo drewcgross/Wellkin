@@ -116,9 +116,7 @@ function GoalDetail({ goal, metric, display, events, prefs }: GoalDetailData) {
       {progress.available ? (
         <>
           <GoalTiles goal={goal} progress={progress} display={display} prefs={prefs} />
-          {progress.current !== null && (
-            <GoalChart goal={goal} latest={progress.current} display={display} prefs={prefs} />
-          )}
+          {progress.current !== null && <GoalChart goal={goal} display={display} prefs={prefs} />}
         </>
       ) : (
         <p className="border-border bg-surface text-text-muted rounded-lg border px-5 py-4">

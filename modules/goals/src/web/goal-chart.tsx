@@ -24,12 +24,9 @@ import { targetText } from "./goal-row.tsx";
 import { goalValuesFromQuery } from "./goals-query.ts";
 
 type GoalsText = DescriptorOf<GoalsMessages>;
-type Point = NonNullable<Extract<Goal["progress"], { available: true }>["current"]>;
 
 export interface GoalChartProps {
   goal: Goal;
-  /** The metric's latest value: there is a chart only once there is one. */
-  latest: Point;
   display: QuantityDisplay;
   prefs: Prefs;
 }
@@ -41,7 +38,7 @@ export interface GoalChartProps {
  * below. The target is the page's heading and the current value its first tile, so neither is
  * repeated.
  */
-export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
+export function GoalChart({ goal, display, prefs }: GoalChartProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
   const titleId = useId();
@@ -65,7 +62,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
           <h3 id={titleId} className="text-text-strong text-lg font-semibold">
             {say({ key: "modules.goals.chart.title" })}
           </h3>
-          {points.data && <ChartCaption points={points.data} scale={scale} prefs={prefs} />}
+          <ChartCaption points={points.data} scale={scale} range={range} prefs={prefs} />
         </div>
         <RangePicker value={range} onChange={setRange} />
       </div>
@@ -77,9 +74,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
           </Button>
         </div>
       ) : points.data === undefined ? null : points.data.length === 0 ? (
-        range !== "All" && (
-          <ChartNoneInRange range={range} latest={latest} scale={scale} prefs={prefs} />
-        )
+        <ChartNoneInRange />
       ) : (
         <>
           <TimeSeriesChart
@@ -90,7 +85,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
             }}
             {...chart}
           />
-          <ChartFacts points={points.data} scale={scale} prefs={prefs} />
+          <ChartFacts points={points.data} scale={scale} range={range} prefs={prefs} />
         </>
       )}
     </section>
