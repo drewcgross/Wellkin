@@ -1,5 +1,6 @@
 // UI_COMPOSITION_BEHAVIOUR.md section 6, Saving, illustrated for the companion in
 // docs/reference/ui-composition. Each story is one image: its play leaves the screen as shot.
+// Saving's frames: 1 Unsaved, 2 Saving, then one of two outcomes, 3 Saved or 3 Save failed.
 import {
   derivedValueOf,
   measurementList,
@@ -9,15 +10,7 @@ import {
   recordingOf,
   trackingGroupOf,
 } from "@wellkin/biometrics/seed";
-import type { TextDescriptor } from "@wellkin/core";
-import {
-  ButtonLink,
-  DashboardSection,
-  DelayedSpinner,
-  ModuleHeader,
-  Select,
-} from "@wellkin/core/web";
-import { CircleCheck, Plus } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { delay, HttpResponse, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
@@ -26,6 +19,7 @@ import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
 import { API, BIOMETRICS_API, field, ok } from "./api.fixtures.ts";
+import { drawn } from "./drawn.fixtures.tsx";
 import { GuideApp } from "./guide.fixtures.tsx";
 
 const PREFS_GET = `${API}/core/prefs/get`;
@@ -94,8 +88,11 @@ export const Frame2Saving = meta.story({
   },
 });
 
-/** Frame 3: Wellkin kept the change; the bar confirms it until the form next changes. */
-export const Frame3Saved = meta.story({
+/**
+ * Frame 3, one outcome of Saving: Wellkin kept the change; the bar confirms it until the form next
+ * changes. The other outcome is `Frame3SaveFailedOutcome`.
+ */
+export const Frame3SavedOutcome = meta.story({
   beforeEach: ({ msw }) => {
     let current: typeof metric | typeof imperial = metric;
     msw.use(
@@ -119,10 +116,10 @@ export const Frame3Saved = meta.story({
 });
 
 /**
- * Frame 4: the save failed. The bar says why and that nothing was saved, Imperial stays chosen,
- * and Save reads Try again: the way forward.
+ * Frame 3, the other outcome of Saving: the save failed. The bar says why and that nothing was
+ * saved, Imperial stays chosen, and Save reads Try again: the way forward.
  */
-export const Frame4SaveFailed = meta.story({
+export const Frame3SaveFailedOutcome = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       http.post(PREFS_GET, () => ok(metric)),
@@ -185,6 +182,22 @@ const overviewHandlers = () => [
   }),
 ];
 
+/** The cards' source picker, once Overview has drawn it, with Body composition chosen. */
+async function chooseBodyComposition(canvas: ReturnType<typeof within>) {
+  const cards = within(
+    await canvas.findByRole(
+      "region",
+      { name: "Your measurements" },
+      { timeout: LAZY_LOAD_TIMEOUT_MS },
+    ),
+  );
+  await userEvent.selectOptions(
+    await cards.findByRole("combobox", { name: "Show" }),
+    "Body composition",
+  );
+  return cards;
+}
+
 /**
  * Immediate save: on Biometrics' Overview, Ada chose Body composition for her cards. The choice is
  * kept at once, and until Wellkin confirms it, "Saving…" shows quietly beside it; the cards stay as
@@ -196,87 +209,43 @@ export const CorrectImmediateSave = meta.story({
     msw.use(...overviewHandlers(), ...frameHandlers());
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole(
-      "region",
-      { name: "Your measurements" },
-      { timeout: LAZY_LOAD_TIMEOUT_MS },
-    );
-    await userEvent.selectOptions(
-      await within(cards).findByRole("combobox", { name: "Show" }),
-      "Body composition",
-    );
-    await expect(await within(cards).findByRole("status")).toHaveTextContent("Saving…");
-    await expect(within(cards).getByRole("link", { name: /^Waist/ })).toBeVisible();
+    const cards = await chooseBodyComposition(canvas);
+    await expect(await cards.findByRole("status")).toHaveTextContent("Saving…");
+    await expect(cards.getByRole("link", { name: /^Waist/ })).toBeVisible();
   },
 });
 
-const label = (key: string): TextDescriptor => ({ key });
-
-// Biometrics' own tabs, so the page reads as its Overview.
-const TABS = [
-  { to: OVERVIEW, label: label("modules.biometrics.tabs.overview"), end: true },
-  { to: "/biometrics/measurements", label: label("modules.biometrics.tabs.measurements") },
-  { to: "/biometrics/recordings", label: label("modules.biometrics.tabs.history") },
-  { to: "/biometrics/check-ins", label: label("modules.biometrics.tabs.groups") },
-];
-
-/** Overview's cards the moment Ada chose Body composition, already marked Saved. */
-function SavedBeforeKept() {
-  return (
-    <div className="flex flex-col gap-6">
-      <ModuleHeader
-        title={label("modules.biometrics.name")}
-        tabs={TABS}
-        action={
-          <ButtonLink to={`${OVERVIEW}?record=`} variant="secondary" className="shrink-0">
-            <Plus aria-hidden className="size-5" />
-            Record
-          </ButtonLink>
-        }
-      />
-      {/* As wide as Overview keeps its sections. */}
-      <div className="max-w-5xl">
-        <DashboardSection
-          heading={label("modules.biometrics.overview.measurementsTitle")}
-          aside={
-            <div className="flex items-center gap-2">
-              <label htmlFor="source" className="text-text-muted text-sm">
-                Show
-              </label>
-              <Select id="source" className="w-auto" defaultValue={bodyComposition.id}>
-                <option value="recent">Recently recorded</option>
-                <option value={bodyComposition.id}>Body composition</option>
-              </Select>
-              <p role="status" className="flex items-center gap-1 text-sm">
-                <CircleCheck aria-hidden className="text-success size-4" />
-                Saved
-              </p>
-            </div>
-          }
-        >
-          <DelayedSpinner className="min-h-40" />
-        </DashboardSection>
-      </div>
-    </div>
-  );
-}
-
 /**
  * Avoid: showing a change as kept before it is. Body composition reads Saved the moment Ada chose
- * it, while Wellkin is still keeping it and its cards are still loading; if the save then fails,
- * the page has told her something that isn't so.
+ * it, while Wellkin is still keeping it: the request hasn't returned, so the cards still show
+ * Recently recorded. If the save then fails, the page has told her something that isn't so. The
+ * app says Saving… there until the choice is kept; the play hides that and draws Saved in its place.
  */
 export const AvoidShowingAChangeAsKeptBeforeItIs = meta.story({
-  args: { path: OVERVIEW, page: <SavedBeforeKept /> },
+  args: { path: OVERVIEW },
   beforeEach: ({ msw }) => {
-    msw.use(...frameHandlers());
+    msw.use(...overviewHandlers(), ...frameHandlers());
   },
   play: async ({ canvas }) => {
-    const cards = await canvas.findByRole("region", { name: "Your measurements" });
-    await expect(within(cards).getByRole("combobox", { name: "Show" })).toHaveDisplayValue(
+    const cards = await chooseBodyComposition(canvas);
+    const saving = await cards.findByRole("status");
+    await expect(saving).toHaveTextContent("Saving…");
+    // Hidden, not removed: the app still owns it.
+    saving.hidden = true;
+    saving.after(
+      drawn(
+        <p className="flex items-center gap-1 text-sm">
+          <CircleCheck aria-hidden className="text-success size-4" />
+          Saved
+        </p>,
+      ),
+    );
+    await expect(saving).not.toBeVisible();
+    await expect(cards.getByText("Saved")).toBeVisible();
+    await expect(cards.getByRole("combobox", { name: "Show" })).toHaveDisplayValue(
       "Body composition",
     );
-    await expect(await within(cards).findByRole("status", { name: "Loading" })).toBeVisible();
-    await expect(within(cards).getByText("Saved")).toBeVisible();
+    // The save is still pending: the cards haven't followed the choice yet.
+    await expect(cards.getByRole("link", { name: /^Waist/ })).toBeVisible();
   },
 });
