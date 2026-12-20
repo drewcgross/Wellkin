@@ -15,46 +15,54 @@ import {
   metricPointsOf,
   readingOf,
   readingPage,
+  trackingGroupOf,
 } from "../../seed.ts";
 import { OverviewMeasurementCards } from "./overview-measurement-cards.tsx";
-import { loadedMeasurements } from "./overview-page.fixtures.tsx";
+import { API, loadedMeasurements, ok } from "./overview-page.fixtures.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 
 /** The harness Overview's measurement card stories share: the cards over a fake read API. */
-export const API = "/api/capabilities/modules/biometrics";
-
 export const listBody = z.object({ measurement: z.string() });
-export const metricBody = z.object({
+const metricBody = z.object({
   metricId: z.string(),
   from: z.string().optional(),
 });
 
 // Kathmandu (UTC+5:45, no DST): dates are the user's, not UTC's.
-export const TIME_ZONE = StoryTimeZone.Kathmandu;
-export const prefs = {
+const TIME_ZONE = StoryTimeZone.Kathmandu;
+const prefs = {
   unitSystem: "metric",
   timeZone: TIME_ZONE,
   ...StoryFormats.Default,
 } as const;
 
-export const renderText = createTextRenderer({
+const renderText = createTextRenderer({
   bundled: { ...coreCatalogue, ...biometricsMessages },
 });
 
 // The sparkline's window ends at the injected now, so the fixtures are dated relative to it.
-export const NOW = new Date("2026-03-01T09:30:00Z");
-export const DAY = 24 * 60 * 60 * 1000;
+const NOW = new Date("2026-03-01T09:30:00Z");
+const DAY = 24 * 60 * 60 * 1000;
 export const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 export const dateOf = (iso: string) => formatDateAsOf(new Date(iso), prefs, NOW);
 
 export type Reading = ReturnType<typeof readingOf>;
 
-export const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 export const failure = () =>
   HttpResponse.json({ ok: false, error: { code: "internal", message: "Failed" } }, { status: 500 });
 
-/** The read API over the user's stored `readings`; `derived` overrides BMI's inputs. */
-export function api(readings: Reading[], derived: Reading[] = readings): HttpHandler[] {
+/** A tracking group the user made, for the picker to list. */
+export const shape = trackingGroupOf("Shape", ["body-fat", "waist", "weight"]);
+
+/**
+ * The read API over the user's stored `readings`; `derived` overrides BMI's inputs. `groups` are
+ * the user's tracking groups; the source is Recently recorded.
+ */
+export function api(
+  readings: Reading[],
+  derived: Reading[] = readings,
+  groups: ReturnType<typeof trackingGroupOf>[] = [],
+): HttpHandler[] {
   return [
     http.post(`${API}/listReadings`, async ({ request }) => {
       const { measurement } = listBody.parse(await request.json());
@@ -74,14 +82,13 @@ export function api(readings: Reading[], derived: Reading[] = readings): HttpHan
       return ok(metricPointsOf(...inWindow));
     }),
     http.post(`${API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...derived))),
-    // No tracking groups: Recently recorded.
-    http.post(`${API}/listTrackingGroups`, () => ok({ items: [] })),
+    http.post(`${API}/listTrackingGroups`, () => ok({ items: groups })),
     http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: null })),
   ];
 }
 
 /** Where a link leads, stood in for by its path. */
-export function Elsewhere() {
+function Elsewhere() {
   // Held in a constant: this file is no story, so the lint against literal text applies to it.
   const opened = `Opened ${useLocation().pathname}`;
   return <p>{opened}</p>;

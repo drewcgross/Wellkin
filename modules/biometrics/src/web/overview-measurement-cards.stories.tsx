@@ -3,7 +3,6 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { readingOf, readingPage } from "../../seed.ts";
 import {
-  API,
   Cards,
   api,
   cardOf,
@@ -11,9 +10,9 @@ import {
   daysAgo,
   failure,
   listBody,
-  ok,
   weights,
 } from "./overview-measurement-cards.fixtures.tsx";
+import { API, ok } from "./overview-page.fixtures.tsx";
 import { loadedMeasurements } from "./overview-page.fixtures.tsx";
 
 const meta = preview.meta({
