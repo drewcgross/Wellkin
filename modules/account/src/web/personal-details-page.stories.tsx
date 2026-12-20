@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
@@ -352,18 +352,57 @@ export const RefusedByTheServer = meta.story({
   },
 });
 
-// Details changed elsewhere since they were shown: the save is refused and offers a reload.
+// Details changed elsewhere since they were shown: the save is refused, and the draft stays,
+// through a refetch of the newer version and a try at leaving, until Discard and reload shows it,
+// focus on the first field.
+let detailsGets = 0;
 export const Conflict = meta.story({
   beforeEach: ({ msw }) => {
     api = fakeApi(ADA, () => failed("conflict", 409, { currentVersion: 4 }));
-    msw.use(...api.handlers);
+    detailsGets = 0;
+    // Ahead of the fake's own, which would always answer the details shown first.
+    msw.use(
+      http.post(`${API}/system/account/getPersonalDetails`, () =>
+        ++detailsGets === 1 ? ok(ADA) : ok({ ...ADA, pronouns: "she/they", version: 4 }),
+      ),
+      ...api.handlers,
+    );
   },
   play: async ({ canvas }) => {
     await userEvent.type(await field(canvas, "Last name"), "-King");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
 
-    await expect(await canvas.findByRole("button", { name: "Reload" })).toBeVisible();
-    await expect(canvas.getByText(/This changed since you opened it/)).toBeVisible();
-    await expect(canvas.getByRole("textbox", { name: "Last name" })).toHaveValue("Lovelace-King");
+    await expect(await canvas.findByRole("button", { name: "Discard and reload" })).toBeVisible();
+    await expect(
+      canvas.getByText(
+        "This changed since you opened it, so your changes weren't saved. Reloading discards them.",
+      ),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Discard" })).toBeNull();
+    const last = canvas.getByRole("textbox", { name: "Last name" });
+    const pronouns = canvas.getByRole("textbox", { name: "Pronouns (optional)" });
+    await expect(last).toHaveValue("Lovelace-King");
+
+    // Coming back to the window refetches the newer version; the draft stays over it.
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(detailsGets).toBeGreaterThanOrEqual(2));
+    await expect(last).toHaveValue("Lovelace-King");
+    await expect(pronouns).toHaveValue("she/her");
+    await expect(canvas.getByRole("button", { name: "Discard and reload" })).toBeVisible();
+
+    // Leaving still asks, since the draft isn't saved.
+    await userEvent.click(canvas.getByRole("link", { name: "Preferences" }));
+    const warning = await screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
+    await userEvent.click(within(warning).getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    await userEvent.click(canvas.getByRole("button", { name: "Discard and reload" }));
+    await waitFor(() => expect(pronouns).toHaveValue("she/they"));
+    await expect(last).toHaveValue("Lovelace");
+    await expect(canvas.queryByText("Unsaved changes")).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    // Focus is on the first field, to carry on editing.
+    await expect(canvas.getByRole("textbox", { name: "First name" })).toHaveFocus();
   },
 });

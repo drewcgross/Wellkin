@@ -27,12 +27,15 @@ const cardOf = async (canvas: ReturnType<typeof within>, name: string) =>
 
 /**
  * Overview showing Ada's Heart and body tracking group, the three cases told apart in words:
- * Resting heart rate not recorded yet, BMI unavailable, and Pain a recorded zero, "0 / 10".
+ * Resting heart rate not recorded yet, BMI unavailable naming what it lacks, Height with no
+ * readings yet, and Pain a recorded zero, "0 / 10".
  */
 export const Correct = meta.story({
   play: async ({ canvas }) => {
     await expect(await cardOf(canvas, "Resting heart rate")).toHaveTextContent("Not recorded yet");
-    await expect(await cardOf(canvas, "BMI")).toHaveTextContent("Unavailable");
+    const bmi = await cardOf(canvas, "BMI");
+    await expect(bmi).toHaveTextContent("Unavailable");
+    await expect(bmi).toHaveTextContent("Height: no readings yet");
     await expect(await cardOf(canvas, "Pain")).toHaveTextContent("0 / 10");
   },
 });

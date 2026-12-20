@@ -45,7 +45,8 @@ export interface PersonalDetailsFormProps {
 /**
  * The user's names, pronouns and date of birth, saved together against the version shown, so a
  * stale save never overwrites newer details. The age follows the date of birth as it's typed. A new
- * version, saved here or loaded after a conflict, starts a fresh draft from it.
+ * version, saved here or loaded, starts a fresh draft from it, except after a conflict: the draft
+ * stays over the newer version until the user chooses Discard and reload.
  */
 export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetailsFormProps) {
   const text = useText();
@@ -58,12 +59,6 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
   const [initial, setInitial] = useState(() => draftOf(saved));
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
-  if (saved.version !== version) {
-    setVersion(saved.version);
-    setInitial(draftOf(saved));
-    setDraft(draftOf(saved));
-    setErrors({});
-  }
   const today = plainDateIn(clock.now(), timeZone);
   const dirty = DRAFT_FIELDS.some((field) => draft[field] !== initial[field]);
   const dateOfBirth = validDateOfBirth(draft, today);
@@ -73,7 +68,7 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
       valueOf(
         client.invoke("system.account.updatePersonalDetails", {
           ...change,
-          expectedVersion: saved.version,
+          expectedVersion: version,
         }),
       ),
     onSuccess: async (updated) => {
@@ -91,9 +86,17 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
     save.isError && Object.keys(errors).length === 0
       ? saveFailure(code, () => {
           save.reset();
+          setDraft(initial);
           void invalidateAccount(queryClient);
         })
       : null;
+  const conflicted = failure?.onReload !== undefined;
+  if (saved.version !== version && !conflicted) {
+    setVersion(saved.version);
+    setInitial(draftOf(saved));
+    setDraft(draftOf(saved));
+    setErrors({});
+  }
 
   const edit = (field: keyof Draft) => ({
     value: draft[field],

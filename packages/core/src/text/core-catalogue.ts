@@ -3,6 +3,7 @@ export const coreCatalogue = {
   "core.actions.cancel": "Cancel",
   "core.actions.close": "Close",
   "core.actions.discard": "Discard",
+  "core.actions.discardAndReload": "Discard and reload",
   "core.actions.dismiss": "Dismiss",
   "core.actions.reload": "Reload",
   "core.actions.retry": "Retry",
@@ -21,6 +22,8 @@ export const coreCatalogue = {
   "core.account.title": "My account",
   "core.saveBar.unsaved": "Unsaved changes",
   "core.saveBar.saving": "Saving changes…",
+  "core.saveBar.conflict":
+    "This changed since you opened it, so your changes weren't saved. Reloading discards them.",
   "core.unsavedChanges.title": "Discard unsaved changes?",
   "core.unsavedChanges.description":
     "Your changes to {page} aren't saved. Discarding them keeps what was saved before.",
@@ -43,7 +46,7 @@ export const coreCatalogue = {
   "core.preferences.imperialUnits": "lb, in, °F",
   "core.preferences.dateAndTime": "Date and time",
   "core.preferences.unitSystemNote":
-    "Choose the units you prefer. Existing measurements are unaffected.",
+    "Choose the units you prefer. Existing readings are unaffected.",
   "core.preferences.timeZone": "Time zone",
   "core.preferences.timeZoneOption": "{zone} ({offset})",
   "core.preferences.useDeviceTimeZone": "Use device time zone",

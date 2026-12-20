@@ -1,10 +1,18 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { formatTime, quantityDisplay } from "@wellkin/core";
-import { ActionMenu, Button, ConfirmDialog, toast, useText, useDateAsOf } from "@wellkin/core/web";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import {
+  ActionMenu,
+  Button,
+  ConfirmDialog,
+  DelayedSpinner,
+  toast,
+  useDateAsOf,
+} from "@wellkin/core/web";
+import { LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { DefinitionLabel } from "./definition-label.tsx";
+import { LoadFailed } from "./load-failed.tsx";
 import { asAssessed, definitionLabel, type Reading, type RecordedMeasurement } from "./display.ts";
 import { type ReadingRow, readingRows } from "./reading-days.ts";
 import { ReadingEditor } from "./reading-editor.tsx";
@@ -28,7 +36,6 @@ interface ReadingsTableProps {
  * in place or removes it after a confirm.
  */
 export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
-  const text = useText();
   const say = useBiometricsText();
   const titleId = useId();
   const { timeZone } = prefs;
@@ -104,6 +111,8 @@ export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
           </Button>
         )}
       </div>
+      {/* Loading, empty and failed each read as their own state: a slow load never looks empty. */}
+      {readings.isPending && <DelayedSpinner className="min-h-24" />}
       {readings.isSuccess && allRows.length === 0 && (
         <p className="text-text-muted">{say({ key: "modules.biometrics.readings.empty" })}</p>
       )}
@@ -181,6 +190,7 @@ export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
                           },
                           {
                             label: { key: "modules.biometrics.readingsTable.remove" },
+                            destructive: true,
                             onSelect: () => {
                               removeReturnsFocusTo.current =
                                 menuButtonsById.current.get(reading.id) ?? null;
@@ -218,18 +228,12 @@ export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
         />
       )}
       {failed && (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <CircleAlert aria-hidden className="text-error size-5" />
-          <span>{say({ key: "modules.biometrics.readings.loadFailed" })}</span>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              void (readings.isFetchNextPageError ? readings.fetchNextPage() : readings.refetch())
-            }
-          >
-            {text({ key: "core.actions.tryAgain" })}
-          </Button>
-        </div>
+        <LoadFailed
+          message={{ key: "modules.biometrics.readings.loadFailed" }}
+          onTryAgain={() =>
+            void (readings.isFetchNextPageError ? readings.fetchNextPage() : readings.refetch())
+          }
+        />
       )}
       {expanded && readings.hasNextPage && !failed && (
         <Button

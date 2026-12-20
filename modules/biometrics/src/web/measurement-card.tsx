@@ -139,18 +139,38 @@ export function MeasurementCard({
 
 /**
  * The card of a measurement chosen for Overview that has no value: not recorded yet, or, for a derived
- * one, unavailable. Says which in words, never with a value or trend.
+ * one, unavailable. Says which in words, never with a value or trend. An unavailable one names the
+ * inputs with no reading, as its detail does.
  */
 export function NoValueCard({
   measurement,
   state,
+  latest,
+  measurements,
+  prefs,
 }: {
   measurement: Measurement;
   state: "notRecorded" | "unavailable";
+  /** What was read of it: an unavailable derived measurement's names its inputs. Undefined if unread. */
+  latest?: CardLatest | undefined;
+  /** Every measurement, to name a derived measurement's inputs. */
+  measurements: readonly Measurement[];
+  prefs: Prefs;
 }) {
   const text = useText();
+  const derived = latest && "derived" in latest ? latest.derived : undefined;
+  const missing = derived?.inputs.filter(({ value }) => value === null) ?? [];
   return (
-    <CardShell measurement={measurement}>
+    <CardShell
+      measurement={measurement}
+      footer={
+        missing.length > 0 ? (
+          <div className="text-text-muted group-hover:text-text text-sm">
+            <DerivedInputs inputs={missing} measurements={measurements} prefs={prefs} inline />
+          </div>
+        ) : null
+      }
+    >
       <div className="flex items-end justify-between gap-4">
         <p className="text-text-muted group-hover:text-text text-sm">
           {state === "notRecorded"

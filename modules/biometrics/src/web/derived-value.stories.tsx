@@ -5,6 +5,7 @@ import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
+import { heldResponse } from "../../../../.storybook/held-response.ts";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { biometricsMessages } from "../../messages.ts";
@@ -159,5 +160,67 @@ export const InputsLinkToTheirMeasurement = meta.story({
     );
     await userEvent.click(weight);
     await expect(await canvas.findByText("Opened /biometrics/measurements/weight")).toBeVisible();
+  },
+});
+
+/** Loading's and LoadFailed's derived value, held until the play releases it. */
+const derivedRead = heldResponse();
+
+// While the value loads: nothing for the first moment so a fast load never flashes, then the
+// shared loading spinner where the summary goes, never Unavailable; the value replaces it.
+export const Loading = meta.story({
+  beforeEach: ({ msw }) => {
+    derivedRead.hold();
+    msw.use(
+      // Answers nothing once released, so the request falls through to the API's own answer.
+      http.post(`${API}/modules/biometrics/getDerivedValue`, async () => {
+        await derivedRead.arrived();
+      }),
+      ...api([height, ...weights]),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("status")).toBeNull();
+    await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(canvas.queryByText("Unavailable")).toBeNull();
+
+    derivedRead.release();
+    await expect(await canvas.findByText("25.0")).toBeVisible();
+    await expect(canvas.queryByRole("status")).toBeNull();
+  },
+});
+
+// The value fails to load: say so where the summary goes, with Try again, so a failure never
+// reads as Unavailable. While it tries again the loading spinner shows instead.
+export const LoadFailed = meta.story({
+  beforeEach: ({ msw }) => {
+    let attempts = 0;
+    derivedRead.hold();
+    msw.use(
+      http.post(`${API}/modules/biometrics/getDerivedValue`, async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return HttpResponse.json(
+            { ok: false, error: { code: "internal", message: "Failed" } },
+            { status: 500 },
+          );
+        }
+        await derivedRead.arrived();
+        return undefined;
+      }),
+      ...api([height, ...weights]),
+    );
+  },
+  play: async ({ canvas }) => {
+    const alert = await canvas.findByRole("alert");
+    await expect(alert).toHaveTextContent("Couldn't load the calculated value. Your data is safe.");
+    await expect(canvas.queryByText("Unavailable")).toBeNull();
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
+
+    derivedRead.release();
+    await expect(await canvas.findByText("25.0")).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 });

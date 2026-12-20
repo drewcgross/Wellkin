@@ -16,6 +16,7 @@ import {
   TimeSeriesChart,
   ChartCaption,
   ChartFacts,
+  DelayedSpinner,
   useClock,
   useText,
   useDateAsOf,
@@ -31,6 +32,7 @@ import {
 } from "./display.ts";
 import { ChangeLine } from "./change-line.tsx";
 import { LatestReading } from "./latest-reading.tsx";
+import { LoadFailed } from "./load-failed.tsx";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
@@ -45,11 +47,23 @@ interface RecordedSummaryProps {
 
 /**
  * A recorded measurement's summary: its latest reading, the change and facts of the chosen range, and
- * its chart. Before the first reading there is no chart, only a pointer to recording one.
+ * its chart. Before the first reading there is no chart, only a pointer to recording one. While the
+ * latest reading loads it shows the shared delayed spinner in its place, and if that fails, says so
+ * with Try again: loading, no readings and failed each read as their own state.
  */
 export function RecordedSummary({ measurement, prefs }: RecordedSummaryProps) {
   const text = useText();
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
+  // A read that never succeeded: one that fails on a later refetch keeps what it last read.
+  if (latest.isError && latest.data === undefined) {
+    return (
+      <LoadFailed
+        message={{ key: "modules.biometrics.detail.latestFailed" }}
+        onTryAgain={() => void latest.refetch()}
+      />
+    );
+  }
+  if (latest.data === undefined) return <DelayedSpinner className="min-h-40" />;
   return (
     <MeasurementSummary
       measurement={measurement}
