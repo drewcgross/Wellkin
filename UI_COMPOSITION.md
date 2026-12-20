@@ -24,6 +24,7 @@ This guide says what a good outcome is, never how to build it. It names no frame
 2. Pick the page pattern (section 5) the screen uses and name it in the ticket or PR.
 3. For each interaction, read its pattern in section 6; for states, section 7; for wellness data, section 8. All three are in `UI_COMPOSITION_BEHAVIOUR.md`, which holds how screens behave; this file holds their layout and composition.
 4. If no page pattern fits, or a mockup conflicts with this guide, follow section 10.
+5. See each pattern in the illustrated companion, `docs/reference/ui-composition/`. It adds no rules; the text wins.
 
 Binding strength:
 
@@ -179,7 +180,7 @@ Each page pattern states its narrow composition; these hold on every screen. Sem
 
 ## 10. Pattern evolution and governance
 
-The guide grows from real needs. A new pattern enters when a screen needs it, never in advance.
+The guide grows from real needs. A new pattern enters when a screen needs it, never in advance. A change to an illustrated pattern updates or reshoots its image and story in the same change.
 
 ### A page with no pattern
 
