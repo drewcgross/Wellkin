@@ -7,3 +7,8 @@ allowBuilds:
   esbuild: false
   protobufjs: false
   ssh2: false
+# Backports vitest-dev/vitest#12304 (#184): a browser page whose first socket to Vitest drops
+# before it opens never reports ready, and the run fails with "Failed to connect to the browser
+# session". Drop the patch when Vitest ships the fix in a stable release (5.2).
+patchedDependencies:
+  "@vitest/browser@5.1.2": patches/@vitest__browser@5.1.2.patch

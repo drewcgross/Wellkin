@@ -1,0 +1,58 @@
+diff --git a/dist/client.js b/dist/client.js
+index c0c541c3a29c412eb98e5e9128e1633150ccbd91..57a56cb2d2033bbbe98bcce2addd6169e5ae3686 100644
+--- a/dist/client.js	
++++ b/dist/client.js	
+@@ -438,7 +438,9 @@ function createClient() {
+ 		deserialize: (e) => parse(e, reviveUndefined),
+ 		timeout: -1
+ 	});
+-	let openPromise;
++	// Backport of vitest-dev/vitest#12304 (#184): every waiter follows the current socket, so a
++	// first socket that drops before it opens no longer leaves the orchestrator waiting forever.
++	const pendingConnections = new Map();
+ 	function reconnect(reset = false) {
+ 		if (reset) {
+ 			tries = reconnectTries;
+@@ -447,19 +449,13 @@ function createClient() {
+ 		registerWS();
+ 	}
+ 	function registerWS() {
+-		openPromise = new Promise((resolve, reject) => {
+-			const timeout = setTimeout(() => {
+-				reject(new Error(`Cannot connect to the server in ${connectTimeout / 1e3} seconds`));
+-			}, connectTimeout);
+-			if (ctx.ws.OPEN === ctx.ws.readyState) {
+-				resolve();
+-			}
+-			// still have a listener even if it's already open to update tries
+-			ctx.ws.addEventListener("open", () => {
+-				tries = reconnectTries;
+-				resolve();
++		ctx.ws.addEventListener("open", () => {
++			tries = reconnectTries;
++			pendingConnections.forEach((timeout, resolve) => {
+ 				clearTimeout(timeout);
++				resolve();
+ 			});
++			pendingConnections.clear();
+ 		});
+ 		ctx.ws.addEventListener("message", (v) => {
+ 			onMessage(v.data);
+@@ -473,7 +469,16 @@ function createClient() {
+ 	}
+ 	registerWS();
+ 	function waitForConnection() {
+-		return openPromise;
++		if (ctx.ws.readyState === WebSocket.OPEN) {
++			return Promise.resolve();
++		}
++		return new Promise((resolve, reject) => {
++			const timeout = setTimeout(() => {
++				pendingConnections.delete(resolve);
++				reject(new Error(`Cannot connect to the server in ${connectTimeout / 1e3} seconds`));
++			}, connectTimeout);
++			pendingConnections.set(resolve, timeout);
++		});
+ 	}
+ 	return ctx;
+ }
