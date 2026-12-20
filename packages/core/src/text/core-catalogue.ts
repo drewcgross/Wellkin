@@ -80,11 +80,16 @@ export const coreCatalogue = {
   "core.chart.lastRange.1M": "month",
   "core.chart.lastRange.3M": "3 months",
   "core.chart.lastRange.1Y": "year",
-  // The chart's caption: the span of the readings it shows, and how many there are.
+  // The chart caption's first line: the selected period, by its range and its dates.
+  "core.chart.period": "Last {range} · {period}",
+  // The chart caption's second line: the span of the readings it shows, and how many there are.
   "core.chart.caption": "{span} · {count, plural, one {# reading} other {# readings}}",
   "core.chart.first": "First",
   "core.chart.lowest": "Lowest",
   "core.chart.highest": "Highest",
+  // Heads First, Lowest and Highest: they cover only the selected period, or every reading on All.
+  "core.chart.factsInPeriod": "In this period",
+  "core.chart.factsAll": "Across all readings",
   // After a First, Lowest or Highest value, for assistive technology: the chart shows the date.
   "core.chart.factTakenOn": "on {date}",
   "core.chart.notRecordedYet": "Not recorded yet",

@@ -130,10 +130,12 @@ export const Default = meta.story({
     await expect(
       await canvas.findByText(`\u22121.8 kg since ${dateOf(recent[0]?.takenAt ?? "")}`),
     ).toBeVisible();
-    // The chart's caption: the span its readings cover, and how many there are.
+    // The chart's caption: the selected period, then the span its readings cover and how many.
+    await expect(within(card).getByText("Last 3 months · Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
     await expect(
       within(card).getByText(/^Dec 11, 2025\s–\sFeb 27, 2026 · 4 readings$/),
     ).toBeVisible();
+    await expect(within(card).getByRole("heading", { name: "In this period" })).toBeVisible();
     const terms = within(card).getAllByRole("term");
     await expect(terms.map((item) => item.textContent)).toEqual(["First", "Lowest", "Highest"]);
     // First, Lowest and Highest sit side by side in one compact row.

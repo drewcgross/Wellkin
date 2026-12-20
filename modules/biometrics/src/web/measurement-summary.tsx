@@ -156,7 +156,9 @@ export function MeasurementSummary({
                   values: { measurement: text(measurementName(measurement)) },
                 })}
               </h3>
-              {points.data && <ChartCaption points={points.data} scale={scale} prefs={prefs} />}
+              {points.data && (
+                <ChartCaption points={points.data} scale={scale} range={range} prefs={prefs} />
+              )}
             </div>
             <RangePicker value={range} onChange={setRange} />
           </div>
@@ -182,7 +184,13 @@ export function MeasurementSummary({
           ) : (
             <>
               <TimeSeriesChart points={points.data ?? []} {...chart} />
-              <ChartFacts points={points.data ?? []} scale={scale} prefs={prefs} words={words} />
+              <ChartFacts
+                points={points.data ?? []}
+                scale={scale}
+                range={range}
+                prefs={prefs}
+                words={words}
+              />
               {hint && <p className="text-text-muted text-sm">{text(hint)}</p>}
             </>
           )}

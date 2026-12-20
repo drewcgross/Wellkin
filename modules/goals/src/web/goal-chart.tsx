@@ -65,7 +65,9 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
           <h3 id={titleId} className="text-text-strong text-lg font-semibold">
             {say({ key: "modules.goals.chart.title" })}
           </h3>
-          {points.data && <ChartCaption points={points.data} scale={scale} prefs={prefs} />}
+          {points.data && (
+            <ChartCaption points={points.data} scale={scale} range={range} prefs={prefs} />
+          )}
         </div>
         <RangePicker value={range} onChange={setRange} />
       </div>
@@ -90,7 +92,7 @@ export function GoalChart({ goal, latest, display, prefs }: GoalChartProps) {
             }}
             {...chart}
           />
-          <ChartFacts points={points.data} scale={scale} prefs={prefs} />
+          <ChartFacts points={points.data} scale={scale} range={range} prefs={prefs} />
         </>
       )}
     </section>

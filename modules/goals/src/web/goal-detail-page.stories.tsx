@@ -183,6 +183,10 @@ export const Active = meta.story({
     // Laid out as a measurement's chart: a caption under the title, the facts below.
     await expect(await within(chart).findByText(/· 3 readings$/)).toBeVisible();
     await expect(
+      within(chart).getByText("Last 3 months · Dec 1, 2025 – Mar 1, 2026"),
+    ).toBeVisible();
+    await expect(within(chart).getByRole("heading", { name: "In this period" })).toBeVisible();
+    await expect(
       within(chart)
         .getAllByRole("term")
         .map((term) => term.textContent),

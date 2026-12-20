@@ -109,6 +109,15 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.chart.lastRange.1M": lastRange,
     "core.chart.lastRange.3M": lastRange,
     "core.chart.lastRange.1Y": lastRange,
+    "core.chart.period": {
+      parameters: {
+        range,
+        period: {
+          description: "The first and last dates of the selected period, already formatted",
+          sample: "Sep 18 – Dec 18",
+        },
+      },
+    },
     "core.chart.caption": {
       parameters: {
         span: {
