@@ -5,6 +5,7 @@ import { expect, screen, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { administratorHandler, frameHandlers } from "../frame/app-frame.fixtures.tsx";
 import { GuideApp } from "./guide.fixtures.tsx";
+import { homeCardHandlers, homeCardsShown } from "./home.fixtures.ts";
 import { addRailEntry } from "./rail.fixtures.tsx";
 
 const meta = preview.meta({
@@ -13,8 +14,8 @@ const meta = preview.meta({
   parameters: { layout: "fullscreen" },
   args: { path: "/" },
   beforeEach: ({ msw }) => {
-    // First match wins: Ada is an administrator here.
-    msw.use(administratorHandler(), ...frameHandlers());
+    // First match wins: Ada is an administrator here, and Home's cards show her data.
+    msw.use(administratorHandler(), ...homeCardHandlers(), ...frameHandlers());
   },
 });
 
@@ -25,6 +26,7 @@ const meta = preview.meta({
 export const Correct = meta.story({
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    await homeCardsShown(canvas);
     const banner = canvas.getByRole("banner");
     await userEvent.click(within(banner).getByRole("button", { name: "Administration" }));
     // Queried via `screen`: the menu is not a descendant of the trigger.
@@ -50,6 +52,7 @@ export const Correct = meta.story({
 export const AvoidToolInGlobalNavigation = meta.story({
   play: async ({ canvas }) => {
     await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    await homeCardsShown(canvas);
     const administration = within(canvas.getByRole("banner")).getByRole("button", {
       name: "Administration",
     });
