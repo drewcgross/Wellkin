@@ -19,6 +19,7 @@ describe("the measurement catalogue's address", () => {
       origin: "custom",
       group: "g1",
       withReadingsOnly: true,
+      showChosen: true,
     });
   });
 
@@ -54,6 +55,24 @@ describe("the measurement catalogue's address", () => {
     );
   });
 
+  test("All chosen with no readings stays All once the user has readings", () => {
+    const none = { ...known, anyReadings: false };
+    const address = addressOfFilter(
+      "",
+      { ...NO_FILTER, withReadingsOnly: false, showChosen: true },
+      none,
+    );
+    expect(filterOfAddress(address, "", known).withReadingsOnly).toBe(false);
+    // Opening a measurement and coming back writes the address again from what it read.
+    const reread = addressOfFilter("", filterOfAddress(address, "", none), none);
+    expect(filterOfAddress(reread, "", known).withReadingsOnly).toBe(false);
+  });
+
+  test("Recorded or All left to the default follows it", () => {
+    const address = addressOfFilter("", NO_FILTER, { ...known, anyReadings: false });
+    expect(filterOfAddress(address, "", known).withReadingsOnly).toBe(true);
+  });
+
   test("what it writes reads back the same", () => {
     const filter = {
       search: "",
@@ -61,6 +80,7 @@ describe("the measurement catalogue's address", () => {
       origin: "custom",
       group: "g1",
       withReadingsOnly: true,
+      showChosen: true,
     } as const;
     expect(filterOfAddress(addressOfFilter("", filter, known), "", known)).toEqual(filter);
   });
