@@ -1,3 +1,4 @@
+import { useDateAsOf } from "@wellkin/core/web";
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { quantityDisplay } from "@wellkin/core";
@@ -5,7 +6,7 @@ import { BigValue } from "./big-value.tsx";
 import { DefinitionLabel } from "./definition-label.tsx";
 import { asAssessed, definitionLabel, type RecordedMeasurement } from "./display.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
+import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 import { useValueWords, ValueText } from "./value-text.tsx";
 
 interface LatestProps {
@@ -20,7 +21,7 @@ interface LatestProps {
 export function LatestReading({ measurement, prefs }: LatestProps) {
   const say = useBiometricsText();
   const valueWords = useValueWords();
-  const takenOn = useTakenOn(prefs);
+  const takenOn = useDateAsOf(prefs);
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
   // Loading and failure show nothing here: the page itself has loaded, and a failed read is
   // retried on the next refetch.

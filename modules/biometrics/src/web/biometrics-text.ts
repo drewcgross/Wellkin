@@ -1,6 +1,6 @@
 import type { Capabilities } from "@wellkin/client";
-import { type DateDisplay, type DescriptorOf, formatDateAsOf } from "@wellkin/core";
-import { useClock, useText } from "@wellkin/core/web";
+import type { DescriptorOf } from "@wellkin/core";
+import { useText } from "@wellkin/core/web";
 import type { BiometricsMessages } from "../../messages.ts";
 
 /** A Biometrics message and its values; a key outside the module's catalogue fails to compile. */
@@ -16,15 +16,6 @@ export type Prefs = Pick<
 export function useBiometricsText(): (descriptor: BiometricsText) => string {
   const text = useText();
   return (descriptor) => text(descriptor);
-}
-
-/**
- * Writes the day a reading was taken, on the user's calendar and in their date format: "Mar 1"
- * this year, "Mar 1, 2025" before it, the current year judged by the injected clock.
- */
-export function useTakenOn(prefs: DateDisplay): (takenAt: string | Date) => string {
-  const now = useClock().now();
-  return (takenAt) => formatDateAsOf(new Date(takenAt), prefs, now);
 }
 
 /**

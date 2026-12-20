@@ -15,30 +15,46 @@ export interface DashboardCardRowProps {
   to: string;
   /** The item's name, the row's lead. */
   title: ReactNode;
-  /** One line under the title: its fact and date ("80.0 kg · Dec 18"). */
+  /**
+   * The item's latest value, the row's most prominent text ("80.0 kg"), under its title, as a
+   * measurement card's value on Overview leads it. The detail follows it on the same line.
+   */
+  value?: ReactNode;
+  /** One line under the title: its fact and date ("At or below 82.0 kg · By Mar 31"), or the value's date. */
   detail?: ReactNode;
   /** The row's summary, across from the title where there is room: a sparkline, a status. */
   children?: ReactNode;
 }
 
-/** One row of a dashboard card: its title and detail, its summary, then a chevron to its page. */
-export function DashboardCardRow({ to, title, detail, children }: DashboardCardRowProps) {
+/**
+ * One row of a dashboard card: its title, value and detail, its summary, then a chevron to its page,
+ * as Overview's cards and the Goals list end in one. Hover tints it as Overview's cards do, never
+ * as fully as a selection; muted text turns full strength on the tint, which leaves it short of 4.5:1.
+ */
+export function DashboardCardRow({ to, title, value, detail, children }: DashboardCardRowProps) {
   return (
     <li>
       <Link
         to={to}
-        className="text-text hover:bg-selected/50 flex items-center gap-3 px-2 py-3 no-underline"
+        className="text-text hover:bg-selected/50 hover:[&_.text-text-muted]:text-text flex items-center gap-3 px-2 py-3 no-underline"
       >
         <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 @xs:flex-row @xs:items-center">
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-bold">{title}</span>
-            {detail !== undefined && <span className="text-sm tabular-nums">{detail}</span>}
+            {value === undefined ? (
+              detail !== undefined && <span className="text-sm tabular-nums">{detail}</span>
+            ) : (
+              <span className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                <span className="text-xl font-bold">{value}</span>
+                {detail !== undefined && <span className="text-text-muted text-sm">{detail}</span>}
+              </span>
+            )}
           </span>
           {children !== undefined && (
             <span className="flex flex-col text-sm tabular-nums @xs:items-end">{children}</span>
           )}
         </span>
-        <ChevronRight aria-hidden className="text-text-muted size-4 shrink-0" />
+        <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
       </Link>
     </li>
   );

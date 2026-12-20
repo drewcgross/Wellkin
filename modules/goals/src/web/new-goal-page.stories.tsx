@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider, Toaster, toast } from "@wellkin/core/web";
+import { TextProvider, Toaster, toast, ClockProvider } from "@wellkin/core/web";
 import { delay, HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
+import { storyClock } from "../../../../.storybook/story-clock.ts";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { goalsMessages } from "../../messages.ts";
@@ -47,10 +48,12 @@ function RoutedPage({ path }: { path: string }) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-          <Toaster />
-        </TextProvider>
+        <ClockProvider clock={storyClock}>
+          <TextProvider render={renderText}>
+            <RouterProvider router={router} />
+            <Toaster />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );
@@ -115,7 +118,7 @@ export const ChooseMeasurement = meta.story({
     await canvas.findByRole("heading", { level: 2, name: "New goal" });
     const weight = canvas.getByRole("radio", { name: "Weight" });
     await expect(weight).toBeEnabled();
-    await expect(weight).toHaveAccessibleDescription("Latest 83.5 kg, Mar 1, 2026");
+    await expect(weight).toHaveAccessibleDescription("Latest 83.5 kg, Mar 1");
     const bodyFat = canvas.getByRole("radio", { name: "Body fat" });
     await expect(bodyFat).toBeDisabled();
     await expect(bodyFat).toHaveAccessibleDescription("Already has an active goal");

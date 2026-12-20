@@ -22,7 +22,7 @@ test.describe("dashboard", () => {
     const rows = card.getByRole("listitem").getByRole("link");
     await expect(rows).toHaveCount(3);
     // Edge's latest weight is the one taken exactly at the seed anchor.
-    await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg · /);
+    await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg/);
     await expect(rows.nth(1)).toContainText(/^Body fat/);
     await expect(rows.nth(2)).toContainText(/^Waist/);
     // Goals' card follows Biometrics' (registry order); Edge's one active goal is due on the

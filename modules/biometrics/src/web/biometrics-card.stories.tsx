@@ -119,25 +119,33 @@ const meta = preview.meta({ title: "Biometrics/Dashboard card", component: Home 
 const rowsIn = async (canvas: { findAllByRole: (role: "link") => Promise<HTMLElement[]> }) =>
   canvas.findAllByRole("link");
 
-// One row per measurement: its latest value and date, and the 90-day sparkline.
+// One row per measurement: its latest value leading over its date, and the 90-day sparkline with a
+// dot on its latest point, as on Overview.
 export const Default = meta.story({
   beforeEach: ({ msw }) => msw.use(...api(metric, readings)),
   play: async ({ canvas, canvasElement }) => {
     const [weight, bodyFat, waist] = await rowsIn(canvas);
     await expect(weight).toHaveTextContent(
       // This year's date drops the year; last year's keeps it.
-      "Weight81.6 kg · Feb 27",
+      "Weight81.6 kgFeb 27",
+    );
+    // The value is the row's most prominent text, larger than the measurement's name.
+    const value = within(weight ?? canvasElement).getByText("81.6 kg");
+    const name = within(weight ?? canvasElement).getByText("Weight");
+    await expect(Number.parseFloat(getComputedStyle(value).fontSize)).toBeGreaterThan(
+      Number.parseFloat(getComputedStyle(name).fontSize),
     );
     await expect(weight).toHaveAttribute("href", "/biometrics/measurements/weight");
     await expect(
       weight?.querySelector("svg polyline")?.getAttribute("points")?.split(" "),
     ).toHaveLength(4);
+    await expect(weight?.querySelector("svg [data-latest]")).not.toBeNull();
     // Never logged: no value, and the sparkline says so.
     await expect(bodyFat).toHaveTextContent("Body fatNot recorded yet");
     // Logged, but not in the last 90 days: the latest value still shows, with no sparkline and
     // never "Not recorded yet", which is only for a measurement never recorded.
     await expect(waist).toHaveTextContent(
-      "Waist90.0 cm · Aug 13, 2025No readings in the last 90 days",
+      "Waist90.0 cmAug 13, 2025No readings in the last 90 days",
     );
     // The only chart is weight's; it is hidden from assistive technology.
     const charts = canvasElement.querySelectorAll("svg:has(polyline)");
@@ -154,6 +162,23 @@ export const RowOpensMeasurement = meta.story({
     if (!weight) throw new Error("no rows");
     await userEvent.click(weight);
     await expect(await canvas.findByText("Measurement page")).toBeVisible();
+  },
+});
+
+// Two readings in the window draw no shape, so no trend shows, as on Overview: the value and its
+// date alone, and never "No readings in the last 90 days".
+export const FewReadings = meta.story({
+  beforeEach: ({ msw }) =>
+    msw.use(
+      ...api(metric, [
+        readingOf("weight", 83.4, daysAgo(50)),
+        readingOf("weight", 82.9, daysAgo(2)),
+      ]),
+    ),
+  play: async ({ canvas, canvasElement }) => {
+    const [weight] = await rowsIn(canvas);
+    await expect(weight).toHaveTextContent(/^Weight82\.9 kgFeb 27$/);
+    await expect(canvasElement.querySelectorAll("svg:has(polyline)")).toHaveLength(0);
   },
 });
 
@@ -249,8 +274,10 @@ export const Narrow = meta.story({
     for (const row of rows) {
       const name = within(row).getByText(/^(Weight|Body fat|Waist)$/);
       await expect(linesOf(name)).toBe(1);
-      const value = name.nextElementSibling;
-      if (value) await expect(linesOf(value)).toBe(1);
+      // The value, and its date beside it, each on one line.
+      for (const part of name.nextElementSibling?.children ?? []) {
+        await expect(linesOf(part)).toBe(1);
+      }
     }
     // Weight's value and its sparkline: the sparkline sits below, not beside.
     const [weight] = rows;

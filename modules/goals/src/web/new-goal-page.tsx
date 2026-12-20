@@ -3,7 +3,6 @@ import { FailedResult, useClient } from "@wellkin/client";
 import {
   type DescriptorOf,
   ErrorCode,
-  formatDate,
   newEntityId,
   plainDateIn,
   quantityDisplay,
@@ -18,6 +17,7 @@ import {
   type PageQuery,
   toast,
   useClock,
+  useDateAsOf,
   useLeaveTask,
   useTaskOrigin,
   useText,
@@ -92,6 +92,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
   const say = (descriptor: GoalsText) => text(descriptor);
   const client = useClient();
   const clock = useClock();
+  const latestOn = useDateAsOf(prefs);
   const queryClient = useQueryClient();
   const leave = useLeaveTask();
   const back = useTaskOrigin({
@@ -195,7 +196,7 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
                         key: "modules.goals.new.latest",
                         values: {
                           value: optionDisplay.format(option.latest.value),
-                          date: formatDate(new Date(option.latest.takenAt), prefs),
+                          date: latestOn(option.latest.takenAt),
                         },
                       })
                     : say({ key: "modules.goals.new.noReadings" })

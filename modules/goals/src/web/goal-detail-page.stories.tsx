@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer, fixedClock, formatDate } from "@wellkin/core";
+import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -33,7 +33,8 @@ const clock = fixedClock(NOW);
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 const daysAhead = (days: number) => daysAgo(-days).slice(0, 10);
-const dateOf = (iso: string) => formatDate(new Date(iso), metric);
+// As the page writes them: the year dropped for a date in the clock's year.
+const dateOf = (iso: string) => formatDateAsOf(new Date(iso), metric, NOW);
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...goalsMessages } });
 

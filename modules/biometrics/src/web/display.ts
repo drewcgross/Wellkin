@@ -1,5 +1,6 @@
 import type { Capabilities } from "@wellkin/client";
-import { scaleBoundsOf, type TextDescriptor } from "@wellkin/core";
+import { type QuantityDisplay, scaleBoundsOf, type TextDescriptor } from "@wellkin/core";
+import type { ChartScale } from "@wellkin/core/web";
 
 export type Measurement =
   Capabilities["modules.biometrics.listMeasurements"]["output"]["items"][number];
@@ -118,3 +119,9 @@ export const namedMembers = (
     const measurement = measurements.find((known) => known.id === id);
     return measurement ? [{ id, name: text(measurementName(measurement)) }] : [];
   });
+
+/** The scale a measurement's points are charted and compared in, in the units shown. */
+export const chartScaleOf = (
+  measurement: Measurement,
+  display: Pick<QuantityDisplay, "unit" | "step">,
+): ChartScale => ({ unit: display.unit, step: display.step, minSpan: measurement.minChartSpan });

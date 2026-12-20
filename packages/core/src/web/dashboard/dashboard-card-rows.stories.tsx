@@ -81,3 +81,29 @@ export const Narrow = meta.story({
     );
   },
 });
+
+/** A measurement's row leads with its value: larger than its name, its date beside it. */
+export const WithValue = meta.story({
+  render: () => (
+    <MemoryRouter>
+      <div className="max-w-md">
+        <DashboardCardRows>
+          <DashboardCardRow to="/biometrics/weight" title="Weight" value="80.0 kg" detail="Dec 19">
+            Trend
+          </DashboardCardRow>
+        </DashboardCardRows>
+      </div>
+    </MemoryRouter>
+  ),
+  play: async ({ canvas }) => {
+    const title = canvas.getByText("Weight");
+    const value = canvas.getByText("80.0 kg");
+    const date = canvas.getByText("Dec 19");
+    await expect(Number.parseFloat(getComputedStyle(value).fontSize)).toBeGreaterThan(
+      Number.parseFloat(getComputedStyle(title).fontSize),
+    );
+    await expect(date.getBoundingClientRect().top).toBeLessThan(
+      value.getBoundingClientRect().bottom,
+    );
+  },
+});

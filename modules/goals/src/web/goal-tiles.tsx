@@ -1,11 +1,10 @@
 import {
   type DateDisplay,
   type DescriptorOf,
-  formatDate,
   instantAt,
   type QuantityDisplay,
 } from "@wellkin/core";
-import { useText } from "@wellkin/core/web";
+import { useDateAsOf, useText } from "@wellkin/core/web";
 import { CircleCheck } from "lucide-react";
 import { useId } from "react";
 import type { GoalsMessages } from "../../messages.ts";
@@ -31,7 +30,7 @@ export interface GoalTilesProps {
 export function GoalTiles({ goal, progress, display, prefs }: GoalTilesProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
-  const date = (instant: string) => formatDate(new Date(instant), prefs);
+  const date = useDateAsOf(prefs);
   const closed = goal.closedAt !== null;
 
   return (
@@ -83,7 +82,7 @@ export function GoalTiles({ goal, progress, display, prefs }: GoalTilesProps) {
         value={
           goal.deadline === null
             ? say({ key: "modules.goals.tile.none" })
-            : formatDate(instantAt(goal.deadline, null, prefs.timeZone), prefs)
+            : date(instantAt(goal.deadline, null, prefs.timeZone))
         }
         sub={goal.deadlinePassed ? say({ key: "modules.goals.tile.passed" }) : null}
       />

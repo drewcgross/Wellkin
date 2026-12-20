@@ -3,13 +3,11 @@ import { useClient } from "@wellkin/client";
 import {
   type DateDisplay,
   type DescriptorOf,
-  formatDate,
-  formatDateAsOf,
   instantAt,
   type QuantityDisplay,
   sparklineWindow,
 } from "@wellkin/core";
-import { Sparkline, useClock, useText } from "@wellkin/core/web";
+import { Sparkline, useClock, useDateAsOf, useText } from "@wellkin/core/web";
 import { ChevronRight, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
@@ -36,16 +34,18 @@ export function targetText(goal: Goal, display: QuantityDisplay): GoalsText {
 }
 
 /**
- * "By Mar 31, 2026", "Deadline passed, Mar 31, 2026" or "No deadline". Given `now`, a date in its
- * year drops the year ("By Mar 31").
+ * "By Mar 31", "Deadline passed, Mar 31" or "No deadline": the date written by `date`, from
+ * `useDateAsOf`, so a deadline in another year keeps its year ("By Mar 31, 2027").
  */
-export function deadlineText(goal: Goal, prefs: DateDisplay, now?: Date): GoalsText {
+export function deadlineText(
+  goal: Goal,
+  prefs: DateDisplay,
+  date: (instant: Date) => string,
+): GoalsText {
   if (goal.deadline === null) return { key: "modules.goals.deadline.none" };
-  const instant = instantAt(goal.deadline, null, prefs.timeZone);
-  const date = now === undefined ? formatDate(instant, prefs) : formatDateAsOf(instant, prefs, now);
   return {
     key: goal.deadlinePassed ? "modules.goals.deadline.passed" : "modules.goals.deadline.by",
-    values: { date },
+    values: { date: date(instantAt(goal.deadline, null, prefs.timeZone)) },
   };
 }
 
@@ -61,7 +61,7 @@ export function deadlineText(goal: Goal, prefs: DateDisplay, now?: Date): GoalsT
 export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
-  const date = (instant: string) => formatDate(new Date(instant), prefs);
+  const date = useDateAsOf(prefs);
   const { progress } = goal;
   const name = metric?.name ?? goal.metricId;
 
@@ -77,7 +77,7 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
             <h2 className="text-text-strong text-lg font-semibold">{name}</h2>
             <p className="tabular-nums">{say(targetText(goal, display))}</p>
             <p className="text-text-muted group-hover:text-text text-sm">
-              {say(deadlineText(goal, prefs))}
+              {say(deadlineText(goal, prefs, date))}
             </p>
           </div>
           {progress.available ? (

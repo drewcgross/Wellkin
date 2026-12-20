@@ -1,16 +1,16 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDateAsOf, type QuantityDisplay } from "@wellkin/core";
+import type { DescriptorOf, QuantityDisplay } from "@wellkin/core";
 import {
   DashboardCardEmpty,
   DashboardCardRow,
   DashboardCardRows,
-  useClock,
+  useDateAsOf,
   useText,
 } from "@wellkin/core/web";
 import { CircleCheck } from "lucide-react";
 import type { GoalsMessages } from "../../messages.ts";
-import { type Goal, goalDisplay, type Prefs } from "./display.ts";
+import { type Goal, goalDisplay } from "./display.ts";
 import { deadlineText, targetText } from "./goal-row.tsx";
 import { goalsQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 import { goalPath } from "./paths.ts";
@@ -26,12 +26,12 @@ type GoalsText = DescriptorOf<GoalsMessages>;
 export function GoalsCard(_props: { userId: string }) {
   const text = useText();
   const client = useClient();
-  // Dates in this year drop the year, as Biometrics' card shows them (COPY_VOICE.md).
-  const now = useClock().now();
   const [{ data: active }, { data: metrics }, { data: prefs }] = useSuspenseQueries({
     queries: [goalsQuery(client, "active"), metricsQuery(client), prefsQuery(client)],
   });
 
+  // Dates in this year drop the year, as Biometrics' card shows them (COPY_VOICE.md).
+  const date = useDateAsOf(prefs);
   if (active.items.length === 0) {
     return (
       <DashboardCardEmpty>
@@ -50,9 +50,9 @@ export function GoalsCard(_props: { userId: string }) {
             key={goal.id}
             to={goalPath(goal.id)}
             title={metric?.name ?? goal.metricId}
-            detail={`${text(targetText(goal, display))} · ${text(deadlineText(goal, prefs, now))}`}
+            detail={`${text(targetText(goal, display))} · ${text(deadlineText(goal, prefs, date))}`}
           >
-            <GoalProgress goal={goal} display={display} prefs={prefs} now={now} />
+            <GoalProgress goal={goal} display={display} date={date} />
           </DashboardCardRow>
         );
       })}
@@ -64,13 +64,12 @@ export function GoalsCard(_props: { userId: string }) {
 function GoalProgress({
   goal,
   display,
-  prefs,
-  now,
+  date,
 }: {
   goal: Goal;
   display: QuantityDisplay;
-  prefs: Prefs;
-  now: Date;
+  /** Writes a date, from `useDateAsOf`. */
+  date: (instant: string) => string;
 }) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
@@ -88,7 +87,7 @@ function GoalProgress({
               key: "modules.goals.current",
               values: {
                 value: display.format(progress.current.value),
-                date: formatDateAsOf(new Date(progress.current.takenAt), prefs, now),
+                date: date(progress.current.takenAt),
               },
             })}
       </span>
