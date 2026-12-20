@@ -117,8 +117,9 @@ function States() {
   );
 }
 
-// A failure says why in the bar, in the error colour: Try again resubmits, and a conflict offers
-// Reload instead.
+// A failure says why in the bar, in the error colour: Try again resubmits. A conflict says the
+// changes weren't saved and offers only Discard and reload, since Discard would end the same way
+// but show the stale version.
 export const AllStates = meta.story({
   render: () => <States />,
   play: async ({ canvas }) => {
@@ -129,7 +130,13 @@ export const AllStates = meta.story({
     );
     await expect(state("Failed").getByRole("button", { name: "Try again" })).toBeEnabled();
     await expect(state("Failed").getByRole("button", { name: "Discard" })).toBeEnabled();
-    await expect(state("Changed elsewhere").getByRole("button", { name: "Reload" })).toBeEnabled();
+    const conflict = state("Changed elsewhere");
+    await expect(conflict.getByRole("status")).toHaveTextContent(
+      "This changed since you opened it, so your changes weren't saved. Reloading discards them.",
+    );
+    await expect(conflict.getByRole("button", { name: "Discard and reload" })).toBeEnabled();
+    await expect(conflict.queryByRole("button", { name: "Discard" })).toBeNull();
+    await expect(conflict.queryByRole("button", { name: /Save|Try again/ })).toBeNull();
   },
 });
 
@@ -140,7 +147,9 @@ export const Narrow = meta.story({
   play: async ({ canvas }) => {
     const failed = within(canvas.getByRole("region", { name: "Changed elsewhere" }));
     const status = failed.getByRole("status").getBoundingClientRect();
-    const reload = failed.getByRole("button", { name: "Reload" }).getBoundingClientRect();
+    const reload = failed
+      .getByRole("button", { name: "Discard and reload" })
+      .getBoundingClientRect();
     await expect(reload.top).toBeGreaterThanOrEqual(status.bottom);
   },
 });
