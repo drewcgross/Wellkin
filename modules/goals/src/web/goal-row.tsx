@@ -5,6 +5,7 @@ import {
   type DescriptorOf,
   instantAt,
   type QuantityDisplay,
+  showsTrend,
   sparklineWindow,
 } from "@wellkin/core";
 import { Sparkline, useClock, useDateAsOf, useText } from "@wellkin/core/web";
@@ -142,7 +143,8 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
 
 /**
  * Core's sparkline over the goal's metric values in the last 3 months, the period every sparkline
- * covers, so it reads as a measurement card's does.
+ * covers, so it reads as a measurement card's does: filling its column, a dot on its latest point,
+ * and only once the window holds enough values to show a trend (`showsTrend`).
  */
 function GoalSparkline({
   goal,
@@ -156,12 +158,12 @@ function GoalSparkline({
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(useClock().now(), timeZone);
   const values = useQuery(goalValuesFromQuery(useClient(), goal.id, window.from.toISOString()));
-  // Decorative: loading, failing or no values draws nothing, the card's text carries the facts. The
-  // cell stays, so the columns line up either way.
-  if (!values.data?.length) return <span className="hidden sm:block" />;
+  // Decorative: loading, failing or too few values draws nothing, the card's text carries the
+  // facts. The cell stays, so the columns line up either way.
+  if (!values.data || !showsTrend(values.data.length)) return <span className="hidden sm:block" />;
   return (
-    <span data-testid="goal-sparkline" className="flex">
-      <Sparkline points={values.data} scale={chartScale(display)} {...window} />
+    <span data-testid="goal-sparkline" className="block w-full max-w-40">
+      <Sparkline points={values.data} scale={chartScale(display)} fill {...window} />
     </span>
   );
 }

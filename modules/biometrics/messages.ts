@@ -124,7 +124,6 @@ export const biometricsMessages = {
   "modules.biometrics.derived.needsInputs":
     "Record a reading of each measurement below to see this value.",
   "modules.biometrics.noReadings": "No readings yet",
-  "modules.biometrics.card.noRecent": "No readings in the last 90 days",
   "modules.biometrics.overTime.title": "{measurement} over time",
   "modules.biometrics.overTime.empty": "Record a reading to start seeing it over time.",
   "modules.biometrics.overTime.earlierDefinition":

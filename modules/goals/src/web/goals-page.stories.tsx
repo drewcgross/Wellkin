@@ -183,6 +183,7 @@ export const ActiveGoals = meta.story({
           // Before the sparkline's 3 months, which start Dec 1 in the user's zone.
           pointOf(WEIGHT, 86, "2025-11-20T08:00:00.000Z"),
           pointOf(WEIGHT, 85, "2026-01-10T08:00:00.000Z"),
+          pointOf(WEIGHT, 84.2, "2026-02-01T08:00:00.000Z"),
           pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z"),
         ],
       }),
@@ -209,9 +210,16 @@ export const ActiveGoals = meta.story({
     await expect(within(weight).getByText("Current 83.5 kg, Mar 1")).toBeVisible();
     await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
     await waitFor(() => expect(within(weight).getByTestId("goal-sparkline")).toBeInTheDocument());
-    // The last 3 months, as every sparkline, said once above the cards.
-    const line = within(weight).getByTestId("goal-sparkline").querySelector("polyline");
-    await expect(line?.getAttribute("points")?.split(" ")).toHaveLength(2);
+    // The last 3 months, as every sparkline, said once above the cards; a dot on the latest point.
+    const sparkline = within(weight).getByTestId("goal-sparkline");
+    await expect(
+      sparkline.querySelector("polyline")?.getAttribute("points")?.split(" "),
+    ).toHaveLength(3);
+    await expect(sparkline.querySelector("[data-latest]")).not.toBeNull();
+    // Waist has too few values in the window to show a trend, so none is drawn.
+    await expect(
+      within(canvas.getByRole("article", { name: "Waist" })).queryByTestId("goal-sparkline"),
+    ).toBeNull();
     await expect(canvas.getByText("Trends show the last 3 months")).toBeVisible();
 
     const waist = canvas.getByRole("article", { name: "Waist" });

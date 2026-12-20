@@ -51,7 +51,9 @@ export function DashboardCardRow({ to, title, value, detail, children }: Dashboa
             )}
           </span>
           {children !== undefined && (
-            <span className="flex flex-col text-sm tabular-nums @xs:items-end">{children}</span>
+            <span className="flex flex-col text-sm tabular-nums empty:hidden @xs:items-end">
+              {children}
+            </span>
           )}
         </span>
         <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
