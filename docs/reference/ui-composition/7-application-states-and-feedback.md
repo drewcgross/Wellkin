@@ -1,6 +1,6 @@
-# UI composition companion: 7. Application states and feedback
+# 7. Application states and feedback
 
-Section 7's rows of the companion's index, kept in their own file for the repo's file-size limit. Everything in [README.md](README.md) applies: how images are made, the conventions, and what an Avoid image is.
+Part of the [UI composition companion](README.md).
 
 | Pattern | Shows | Image | Command |
 | --- | --- | --- | --- |
