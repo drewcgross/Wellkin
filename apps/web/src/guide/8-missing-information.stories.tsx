@@ -6,7 +6,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
 import { BIOMETRICS_TABS } from "./4-information-hierarchy.fixtures.ts";
-import { morningCheckHandlers, readingsHandlers } from "./8-wellkin-specific.fixtures.ts";
+import { heartAndBodyHandlers, readingsHandlers } from "./8-wellkin-specific.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 
 const meta = preview.meta({
@@ -15,7 +15,7 @@ const meta = preview.meta({
   parameters: { layout: "fullscreen" },
   args: { path: "/biometrics" },
   beforeEach: ({ msw }) => {
-    msw.use(...morningCheckHandlers(), ...readingsHandlers(), ...frameHandlers());
+    msw.use(...heartAndBodyHandlers(), ...readingsHandlers(), ...frameHandlers());
   },
 });
 
@@ -26,8 +26,8 @@ const cardOf = async (canvas: ReturnType<typeof within>, name: string) =>
   ).closest("li");
 
 /**
- * Overview showing Ada's Morning check, the three cases told apart in words: Resting heart rate
- * not recorded yet, BMI unavailable, and Pain a recorded zero, "0 / 10".
+ * Overview showing Ada's Heart and body tracking group, the three cases told apart in words:
+ * Resting heart rate not recorded yet, BMI unavailable, and Pain a recorded zero, "0 / 10".
  */
 export const Correct = meta.story({
   play: async ({ canvas }) => {
@@ -51,7 +51,7 @@ export const CorrectUnavailableSaysWhatIsMissing = meta.story({
   },
 });
 
-/** Ada's Morning check with every gap filled in as zero. */
+/** Ada's Heart and body tracking group with every gap filled in as zero. */
 function GapsAsZero() {
   return (
     <div className="flex flex-col gap-6">

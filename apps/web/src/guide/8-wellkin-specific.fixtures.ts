@@ -59,11 +59,11 @@ export const adaReadings: readonly Reading[] = [
   inRecording(MORNING, readingOf("pain", 0, MORNING_AT), MORNING_NOTE),
 ];
 
-/** Ada's last two recordings alone: the morning's check-in and the evening's push-ups. */
+/** Ada's last two recordings alone: the morning's recording and the evening's push-ups. */
 export const recentReadings = adaReadings.filter(({ takenAt }) => takenAt >= EVENING_AT);
 
 /** Ada's tracking group for Overview: one measurement of each kind of missing or present value. */
-export const morningCheck = trackingGroupOf("Morning check", [
+export const heartAndBody = trackingGroupOf("Heart and body", [
   "weight",
   "resting-heart-rate",
   "bmi",
@@ -71,12 +71,12 @@ export const morningCheck = trackingGroupOf("Morning check", [
 ]);
 
 /**
- * The answers that set Overview to show `morningCheck` rather than Recently recorded; put them
+ * The answers that set Overview to show `heartAndBody` rather than Recently recorded; put them
  * before `readingsHandlers`, as the first handler to match answers.
  */
-export const morningCheckHandlers = () => [
-  http.post(`${API}/listTrackingGroups`, () => ok({ items: [morningCheck] })),
-  http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: morningCheck.id })),
+export const heartAndBodyHandlers = () => [
+  http.post(`${API}/listTrackingGroups`, () => ok({ items: [heartAndBody] })),
+  http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: heartAndBody.id })),
 ];
 
 /**
@@ -125,7 +125,7 @@ export function readingsHandlers(readings: readonly Reading[] = adaReadings) {
     }),
     http.post(`${API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...readings))),
     http.post(`${API}/listRecordings`, () => ok({ items: recordings, nextCursor: null })),
-    // Overview's cards show Recently recorded unless `morningCheckHandlers` come first.
+    // Overview's cards show Recently recorded unless `heartAndBodyHandlers` come first.
     http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: null })),
   ];
 }
