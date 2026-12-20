@@ -332,7 +332,8 @@ const toRemove = [
 ];
 let removal = removableReadings(toRemove);
 
-// Remove asks first; once confirmed the reading is gone and focus moves to the heading.
+// Remove is destructive, set apart below a rule as the menu's last item. It asks first; once
+// confirmed the reading is gone and focus moves to the heading.
 export const Remove = meta.story({
   beforeEach: ({ msw }) => {
     removal = removableReadings(toRemove);
@@ -343,6 +344,10 @@ export const Remove = meta.story({
     await userEvent.click(
       await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
     );
+    const menu = await screen.findByRole("menu");
+    const roles = [...menu.children].map((child) => child.getAttribute("role"));
+    await expect(roles).toEqual(["menuitem", "separator", "menuitem"]);
+    await expect(menu.lastElementChild).toHaveTextContent("Remove");
     await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Remove this reading?" });

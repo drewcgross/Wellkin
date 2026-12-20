@@ -191,6 +191,7 @@ export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
                           },
                           {
                             label: { key: "modules.biometrics.readingsTable.remove" },
+                            destructive: true,
                             onSelect: () => {
                               removeReturnsFocusTo.current =
                                 menuButtonsById.current.get(reading.id) ?? null;

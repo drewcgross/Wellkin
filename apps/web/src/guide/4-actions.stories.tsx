@@ -7,11 +7,7 @@ import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers } from "../frame/app-frame.fixtures.tsx";
-import {
-  contentStudioHandlers,
-  VERSIONS_PATH,
-  weightHandlers,
-} from "./4-information-hierarchy.fixtures.ts";
+import { weightHandlers } from "./4-information-hierarchy.fixtures.ts";
 import { BIOMETRICS_TABS } from "./biometrics.fixtures.ts";
 import { GuideApp } from "./guide.fixtures.tsx";
 
@@ -52,27 +48,22 @@ export const Correct = meta.story({
 });
 
 /**
- * A draft's ⋯ menu in the Content Studio, open: its ordinary actions first, then Discard, set apart
- * below a rule in the error colour.
+ * A reading's ⋯ menu on Weight, open: Correct first, then Remove, set apart below a rule in the
+ * error colour.
  */
 export const CorrectDestructiveInMenu = meta.story({
-  args: { path: VERSIONS_PATH },
-  beforeEach: ({ msw }) => {
-    msw.use(...contentStudioHandlers());
-  },
   play: async ({ canvas }) => {
     const actions = await canvas.findByRole(
       "button",
-      { name: "Actions for version 3" },
+      { name: /^Actions for 81\.6 kg / },
       { timeout: LAZY_LOAD_TIMEOUT_MS },
     );
     await userEvent.click(actions);
     const menu = await canvas.findByRole("menu");
     const roles = [...menu.children].map((child) => child.getAttribute("role"));
-    // Discard comes last, alone below the rule.
-    await expect(roles.slice(-2)).toEqual(["separator", "menuitem"]);
-    await expect(roles.filter((role) => role === "separator")).toHaveLength(1);
-    await expect(menu.lastElementChild).toHaveTextContent("Discard");
+    // Remove comes last, alone below the rule.
+    await expect(roles).toEqual(["menuitem", "separator", "menuitem"]);
+    await expect(menu.lastElementChild).toHaveTextContent("Remove");
   },
 });
 
@@ -89,7 +80,11 @@ const readingMenu = (value: string, when: string) => (
     label={{ key: "modules.biometrics.readingsTable.actions", values: { value, when } }}
     items={[
       { label: { key: "modules.biometrics.readingsTable.correct" }, onSelect: () => {} },
-      { label: { key: "modules.biometrics.readingsTable.remove" }, onSelect: () => {} },
+      {
+        label: { key: "modules.biometrics.readingsTable.remove" },
+        destructive: true,
+        onSelect: () => {},
+      },
     ]}
   />
 );

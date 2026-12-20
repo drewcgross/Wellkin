@@ -84,7 +84,7 @@ export const Default = meta.story({
     await expect(within(units).getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(within(units).getByRole("radio", { name: /Imperial/ })).not.toBeChecked();
     await expect(units).toHaveTextContent(
-      "Choose the units you prefer. Existing measurements are unaffected.",
+      "Choose the units you prefer. Existing readings are unaffected.",
     );
 
     const zone = canvas.getByRole("combobox", { name: "Time zone" });

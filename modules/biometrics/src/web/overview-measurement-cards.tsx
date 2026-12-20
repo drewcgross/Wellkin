@@ -53,20 +53,23 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
   const client = useClient();
   const source = useQuery(overviewSourceQuery(client));
   const trackingGroups = useQuery(trackingGroupsQuery(client));
+  const choosing = source.isPending || trackingGroups.isPending;
+  const [settled, setSettled] = useState(false);
+  const groups = trackingGroups.data?.items ?? [];
+  const chosenId = source.data?.trackingGroup;
+  const group = groups.find(({ id }) => id === chosenId);
   const withReadings = measurements.filter(({ hasReadings }) => hasReadings);
   const recorded = withReadings.filter(isRecorded);
-  const derived = withReadings.filter(isDerived);
+  // A chosen group's derived members too, so an unavailable one's card can name the inputs it lacks.
+  const derived = measurements
+    .filter(isDerived)
+    .filter(({ id, hasReadings }) => hasReadings || group?.members.includes(id));
   const readings = useQueries({
     queries: recorded.map((measurement) => latestReadingQuery(client, measurement.id)),
   });
   const values = useQueries({
     queries: derived.map((measurement) => derivedValueQuery(client, measurement.id)),
   });
-  const choosing = source.isPending || trackingGroups.isPending;
-  const [settled, setSettled] = useState(false);
-  const groups = trackingGroups.data?.items ?? [];
-  const chosenId = source.data?.trackingGroup;
-  const group = groups.find(({ id }) => id === chosenId);
   // A read that never succeeded: one that fails on a later refetch keeps what it last read.
   const sourceUnread = source.isError && source.data === undefined;
   const groupsUnread = trackingGroups.isError && trackingGroups.data === undefined;
@@ -133,10 +136,16 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
         {cards.length > 0 && (
           <DashboardCards columns={3}>
             {cards.map(({ measurement, state }) => {
-              if (state === "notRecorded" || state === "unavailable") {
-                return <NoValueCard key={measurement.id} measurement={measurement} state={state} />;
-              }
               const latest = latests.get(measurement.id);
+              if (state === "notRecorded" || state === "unavailable") {
+                return (
+                  <NoValueCard
+                    key={measurement.id}
+                    {...{ measurement, state, measurements, prefs }}
+                    derived={latest && "derived" in latest ? latest.derived : undefined}
+                  />
+                );
+              }
               return latest ? (
                 <MeasurementCard
                   key={measurement.id}
