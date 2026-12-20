@@ -2,4 +2,22 @@
 
 Part of the [UI composition companion](README.md).
 
-None yet.
+| Pattern | Shows | Image | Command |
+| --- | --- | --- | --- |
+| Empty | **Correct**: Waist with no readings yet: the detail says so and that recording one starts it over time, with Record reading above; nothing reads as a failure | `guide-7-application-states-and-feedback-empty--correct-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-empty--correct --width 1440 --out docs/reference/ui-composition` |
+| Empty | **Avoid**: an absence of data shown as a failure: Waist with no readings warns that they couldn't be loaded and offers Try again | `guide-7-application-states-and-feedback-empty--avoid-empty-as-failure-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-empty--avoid-empty-as-failure --width 1440 --out docs/reference/ui-composition` |
+| Loading | **Correct**: Waist's readings loading: the list and the detail's heading in place, and nothing yet where values will go | `guide-7-application-states-and-feedback-loading--correct-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-loading--correct --width 1440 --out docs/reference/ui-composition` |
+| Loading | **Avoid**: a placeholder value that could pass for data: a latest reading of 0.0 cm while the readings load | `guide-7-application-states-and-feedback-loading--avoid-placeholder-value-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-loading--avoid-placeholder-value --width 1440 --out docs/reference/ui-composition` |
+| Success | **Correct**: Personal details just saved: the preferred name stays in its field, and the save bar says Personal details saved; nothing to dismiss | `guide-7-application-states-and-feedback-success--correct-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-success--correct --width 1440 --out docs/reference/ui-composition` |
+| Success | **Avoid**: a confirmation the user must dismiss: a dialog saying Personal details saved, over a save that already shows in place | `guide-7-application-states-and-feedback-success--avoid-confirmation-to-dismiss-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-success--avoid-confirmation-to-dismiss --width 1440 --out docs/reference/ui-composition` |
+| Recoverable error | **Correct**: a date of birth in the future refused: the date stays as Ada typed it, with what to do under its field | `guide-7-application-states-and-feedback-recoverable-error--correct-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-recoverable-error--correct --width 1440 --out docs/reference/ui-composition` |
+| Recoverable error | **Avoid**: input lost and the error away from its field: the date of birth cleared, and what to do at the top of the page, naming no field | `guide-7-application-states-and-feedback-recoverable-error--avoid-input-lost-and-error-away-from-its-field-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-recoverable-error--avoid-input-lost-and-error-away-from-its-field --width 1440 --out docs/reference/ui-composition` |
+| Changed elsewhere | **Correct**: a save refused because Personal details changed since Ada opened them: the save bar says so and offers Reload, and her new last name stays in its field | `guide-7-application-states-and-feedback-changed-elsewhere--correct-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-changed-elsewhere--correct --width 1440 --out docs/reference/ui-composition` |
+| Changed elsewhere | **Avoid**: overwriting the user's input: the form has put in the version saved elsewhere, her new last name gone, with no choice offered | `guide-7-application-states-and-feedback-changed-elsewhere--avoid-overwriting-the-users-input-1440.png` | `pnpm shoot --story guide-7-application-states-and-feedback-changed-elsewhere--avoid-overwriting-the-users-input --width 1440 --out docs/reference/ui-composition` |
+
+**Left out**
+
+- Section 7 is shown at 1440 only: on a narrow screen each state composes the same way, stacked.
+- Loading as it fills in, a brief notice when a result isn't visible, and one part of a page failing while the rest works: these change over time or need a second part failing, which one still image of these screens doesn't show.
+- Changed elsewhere: overwriting the other version silently, on save, happens out of sight; the Avoid image shows the user's input overwritten instead.
+- The section 7 Avoid images show the app's own screen with one thing changed by the story's play, such as a value drawn in or a field cleared, since the app can't draw them itself. Each story's comment says what it changed.
