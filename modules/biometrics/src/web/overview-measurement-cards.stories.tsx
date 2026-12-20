@@ -1,7 +1,7 @@
 import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
-import { readingOf, readingPage } from "../../seed.ts";
+import { readingOf, readingPage, trackingGroupOf } from "../../seed.ts";
 import {
   Cards,
   api,
@@ -214,6 +214,35 @@ export const DerivedUnavailable = meta.story({
     const cards = await loadedMeasurements(canvas);
     await within(cards).findByRole("link", { name: /^Weight/ });
     await expect(within(cards).queryByRole("link", { name: /^BMI/ })).toBeNull();
+  },
+});
+
+// A chosen group holds BMI, but Height has no readings: BMI's card says it's unavailable and names
+// the missing input as its detail does, a link to Height, and stays a compact card.
+const bodyGroup = trackingGroupOf("Body", ["weight", "bmi"]);
+
+export const DerivedUnavailableNamesMissingInputs = meta.story({
+  args: { readings: weights },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(weights, weights, [bodyGroup], bodyGroup.id));
+  },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "BMI");
+    await expect(card).toHaveTextContent("Unavailable");
+    const item = card.closest("li");
+    if (!item) throw new Error("The BMI card is not in the list");
+    await expect(item).toHaveTextContent("Height: no readings yet");
+    await expect(within(item).getByRole("link", { name: "Height" })).toHaveAttribute(
+      "href",
+      "/biometrics/measurements/height",
+    );
+    // Weight has a reading, so only Height is named.
+    await expect(within(item).queryByRole("link", { name: "Weight" })).toBeNull();
+    // As compact as Weight's card beside it.
+    const weight = (await cardOf(canvas, "Weight")).closest("li");
+    await expect(item.getBoundingClientRect().height).toBeLessThanOrEqual(
+      weight?.getBoundingClientRect().height ?? 0,
+    );
   },
 });
 

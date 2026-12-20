@@ -56,12 +56,13 @@ export const shape = trackingGroupOf("Shape", ["body-fat", "waist", "weight"]);
 
 /**
  * The read API over the user's stored `readings`; `derived` overrides BMI's inputs. `groups` are
- * the user's tracking groups; the source is Recently recorded.
+ * the user's tracking groups; the source is the group `source` names, or Recently recorded.
  */
 export function api(
   readings: Reading[],
   derived: Reading[] = readings,
   groups: ReturnType<typeof trackingGroupOf>[] = [],
+  source: string | null = null,
 ): HttpHandler[] {
   return [
     http.post(`${API}/listReadings`, async ({ request }) => {
@@ -83,7 +84,7 @@ export function api(
     }),
     http.post(`${API}/getDerivedValue`, () => ok(derivedValueOf("bmi", ...derived))),
     http.post(`${API}/listTrackingGroups`, () => ok({ items: groups })),
-    http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: null })),
+    http.post(`${API}/getOverviewSource`, () => ok({ trackingGroup: source })),
   ];
 }
 
