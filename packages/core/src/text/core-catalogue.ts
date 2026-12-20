@@ -43,7 +43,7 @@ export const coreCatalogue = {
   "core.preferences.imperialUnits": "lb, in, °F",
   "core.preferences.dateAndTime": "Date and time",
   "core.preferences.unitSystemNote":
-    "Choose the units you prefer. Existing measurements are unaffected.",
+    "Choose the units you prefer. Existing readings are unaffected.",
   "core.preferences.timeZone": "Time zone",
   "core.preferences.timeZoneOption": "{zone} ({offset})",
   "core.preferences.useDeviceTimeZone": "Use device time zone",
