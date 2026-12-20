@@ -1,17 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import {
-  type QuantityDisplay,
-  quantityDisplay,
-  sparklineWindow,
-  type TextDescriptor,
-} from "@wellkin/core";
-import { type ChartScale, Sparkline, useClock, useText } from "@wellkin/core/web";
+import { quantityDisplay, sparklineWindow, type TextDescriptor } from "@wellkin/core";
+import { type ChartScale, Sparkline, useClock, useText, useDateAsOf } from "@wellkin/core/web";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import {
   asAssessed,
+  chartScaleOf,
   type DerivedValue,
   isEarlierDefinition,
   type Measurement,
@@ -26,12 +22,7 @@ import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { useValueWords, ValueText } from "./value-text.tsx";
 import { measurementPath } from "./paths.ts";
-import {
-  type BiometricsText,
-  type Prefs,
-  useBiometricsText,
-  useTakenOn,
-} from "./biometrics-text.ts";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 /** What a card shows of its measurement: its latest reading, or a derived measurement's value. */
 export type CardLatest = { reading: Reading } | { derived: DerivedValue };
@@ -55,7 +46,7 @@ export function MeasurementCard({
   prefs,
 }: MeasurementCardProps) {
   const client = useClient();
-  const takenOn = useTakenOn(prefs);
+  const takenOn = useDateAsOf(prefs);
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(useClock().now(), prefs.timeZone);
   // The points over the trend's window: a quantity's trend, and every card's change. None for a
@@ -258,7 +249,7 @@ function Headline({ value }: { value: ReactNode }) {
 
 function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
   const text = useText();
-  const takenOn = useTakenOn(prefs);
+  const takenOn = useDateAsOf(prefs);
   return (
     <p className="text-text-muted group-hover:text-text text-sm">
       {text({
@@ -270,12 +261,6 @@ function LastRecorded({ takenAt, prefs }: { takenAt: string; prefs: Prefs }) {
 }
 
 /** A scale's value over the top of its range, beside a bar bounded by the scale's ends, with their labels. */
-/** The scale a measurement's points are charted and compared in, in the units shown. */
-const chartScaleOf = (
-  measurement: Measurement,
-  display: Pick<QuantityDisplay, "unit" | "step">,
-): ChartScale => ({ unit: display.unit, step: display.step, minSpan: measurement.minChartSpan });
-
 function ScaleBody({
   measurement,
   reading,

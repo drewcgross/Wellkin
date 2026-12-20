@@ -18,6 +18,7 @@ import {
   ChartFacts,
   useClock,
   useText,
+  useDateAsOf,
 } from "@wellkin/core/web";
 import { Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -34,7 +35,7 @@ import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
 import { latestReadingQuery } from "./readings-query.ts";
-import { type Prefs, useBiometricsText, useTakenOn } from "./biometrics-text.ts";
+import { type Prefs, useBiometricsText } from "./biometrics-text.ts";
 import { useValueWords } from "./value-text.tsx";
 
 interface RecordedSummaryProps {
@@ -101,7 +102,7 @@ export function MeasurementSummary({
   const client = useClient();
   const [range, setRange] = useState<ChartRange>(DEFAULT_CHART_RANGE);
   const now = useClock().now();
-  const date = useTakenOn(prefs);
+  const date = useDateAsOf(prefs);
   const span = rangeWindow(range, now, prefs.timeZone);
   const points = useQuery({
     ...metricValuesQuery(client, measurement, span.from?.toISOString()),

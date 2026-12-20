@@ -1,7 +1,14 @@
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate } from "@wellkin/core";
-import { PageLoad, type PageQuery, SparklinePeriod, useText } from "@wellkin/core/web";
+import { type DescriptorOf, formatDate, formatDateAsOf, plainDateIn } from "@wellkin/core";
+import {
+  PageLoad,
+  type PageQuery,
+  SparklinePeriod,
+  useClock,
+  useDateAsOf,
+  useText,
+} from "@wellkin/core/web";
 import { useSearchParams } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
 import { type Goal, goalDisplay, type Metric as ListedMetric, type Prefs } from "./display.ts";
@@ -101,7 +108,18 @@ function ActiveGoals({ active, metrics, prefs }: GoalsPageData) {
 function PastGoals({ past, metrics, prefs }: GoalsPageData) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
-  const date = (instant: string) => formatDate(new Date(instant), prefs);
+  const date = useDateAsOf(prefs);
+  const now = useClock().now();
+  // A period within this year drops the year from both dates; one reaching into another year
+  // writes it on both, so neither end reads as this year's.
+  const yearOf = (instant: Date) => plainDateIn(instant, prefs.timeZone).slice(0, 4);
+  const periodOf = (from: string, to: string | null) => {
+    const ends = [new Date(from), new Date(to ?? from)] as const;
+    const thisYear = ends.every((end) => yearOf(end) === yearOf(now));
+    const write = (end: Date) =>
+      thisYear ? formatDateAsOf(end, prefs, now) : formatDate(end, prefs);
+    return { from: write(ends[0]), to: to === null ? "" : write(ends[1]) };
+  };
   if (past.length === 0) {
     return <p className="text-text-muted">{say({ key: "modules.goals.past.empty" })}</p>;
   }
@@ -140,10 +158,7 @@ function PastGoals({ past, metrics, prefs }: GoalsPageData) {
                 <td className={`${cell} tabular-nums`}>
                   {say({
                     key: "modules.goals.past.periodRange",
-                    values: {
-                      from: date(goal.createdAt),
-                      to: goal.closedAt === null ? "" : date(goal.closedAt),
-                    },
+                    values: periodOf(goal.createdAt, goal.closedAt),
                   })}
                 </td>
                 <td className={cell}>

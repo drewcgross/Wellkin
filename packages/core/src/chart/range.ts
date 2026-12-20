@@ -57,3 +57,9 @@ export function sparklineWindow(now: Date, timeZone: string): { from: Date; to: 
   const start = new Date(Date.UTC(year, month - 1, day - SPARKLINE_DAYS));
   return { from: instantAt(start.toISOString().slice(0, 10), "00:00", timeZone), to: now };
 }
+
+/**
+ * Whether a sparkline's window of `points` readings shows a trend: fewer than three draw a dot or a
+ * bare segment, which says nothing about one, so a card shows its latest value alone until then.
+ */
+export const showsTrend = (points: number): boolean => points >= 3;

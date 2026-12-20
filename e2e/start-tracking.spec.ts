@@ -8,6 +8,7 @@ import {
   recordFromDetail,
   latestDate,
 } from "./biometrics.ts";
+import { rail } from "./frame.ts";
 
 // With no readings of a measurement, a user finds it in the catalogue, records it once and sees its
 // value and date, with no onboarding first. Specs share one seeded database, so Nova New starts
@@ -17,7 +18,7 @@ test.describe("start tracking", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Biometrics" }).click();
+    await rail(page).getByRole("link", { name: "Biometrics" }).click();
     await biometricsTab(page, "Measurements").click();
     const catalogue = await catalogueOfAll(page);
     const search = catalogue.getByRole("searchbox", { name: "Find a measurement" });

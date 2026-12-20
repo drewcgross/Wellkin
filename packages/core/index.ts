@@ -58,6 +58,7 @@ export {
   DEFAULT_CHART_RANGE,
   rangeWindow,
   SPARKLINE_DAYS,
+  showsTrend,
   sparklineWindow,
 } from "./src/chart/range.ts";
 export {

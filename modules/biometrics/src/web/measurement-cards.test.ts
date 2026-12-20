@@ -199,3 +199,25 @@ describe("cardPresentation", () => {
     expect(cardPresentation(measurement("bmi"), 30)).toBe("derived");
   });
 });
+
+describe("measurementCards with a smaller limit, as Home's card takes them", () => {
+  const recorded = ["weight", "waist", "hips", "chest"];
+  const measurements = measurementsWith(recorded);
+  const at = new Map(recorded.map((id, index) => [id, `2026-02-2${String(index)}T08:00:00.000Z`]));
+
+  test("takes the newest few from Recently recorded", () => {
+    const { cards } = measurementCards(measurements, at, null, 3);
+    expect(ids(cards.map(({ measurement }) => measurement))).toEqual(["chest", "hips", "waist"]);
+  });
+
+  test("takes a group's first few in its order, keeping one never recorded", () => {
+    const withNew = measurementsWith(["weight", "waist"]);
+    const { cards, total } = measurementCards(withNew, at, ["hips", "weight", "waist", "chest"], 3);
+    expect(cards.map(({ measurement, state }) => [measurement.id, state])).toEqual([
+      ["hips", "notRecorded"],
+      ["weight", "value"],
+      ["waist", "value"],
+    ]);
+    expect(total).toBe(4);
+  });
+});

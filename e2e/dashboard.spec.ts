@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 
 test.describe("dashboard", () => {
-  test("Home shows the Biometrics then the Goals card; a row opens its measurement", async ({
+  test("Home shows the Biometrics then the Goals card, from Overview's source; a row opens its measurement", async ({
     page,
   }) => {
     await page.goto("/");
@@ -14,22 +14,31 @@ test.describe("dashboard", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Edie" })).toBeVisible();
 
     const card = page.getByRole("region", { name: "Biometrics" });
-    const rows = card.getByRole("link");
+    // Beside the heading, View all leads to every measurement; each row, to its measurement.
+    await expect(card.getByRole("link", { name: "View all measurements" })).toHaveAttribute(
+      "href",
+      "/biometrics/measurements",
+    );
+    const rows = card.getByRole("listitem").getByRole("link");
     await expect(rows).toHaveCount(3);
-    // Edge's latest weight is the one taken exactly at the seed anchor.
-    await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg · /);
-    await expect(rows.nth(1)).toContainText(/^Body fat/);
+    // Overview's source, Recently recorded, newest first: Edge's latest weight is the one taken
+    // exactly at the seed anchor, and BMI is calculated from it.
+    await expect(rows.nth(0)).toContainText(/^Weight69\.8 kg/);
+    await expect(rows.nth(1)).toContainText(/^BMI/);
     await expect(rows.nth(2)).toContainText(/^Waist/);
     // Goals' card follows Biometrics' (registry order); Edge's one active goal is due on the
     // anchor's day, which the server's real clock may have passed.
     await expect(page.getByRole("main").getByRole("region")).toHaveText([/^Biometrics/, /^Goals/]);
-    const goals = page.getByRole("region", { name: "Goals" }).getByRole("link");
+    const goals = page
+      .getByRole("region", { name: "Goals" })
+      .getByRole("listitem")
+      .getByRole("link");
     await expect(goals).toHaveCount(1);
-    await expect(goals.first()).toContainText(/^WeightAt or below 20\.0 kg · .*Mar 1, 2026/);
+    await expect(goals.first()).toContainText(/^WeightAt or below 20\.0 kg · .*Mar 1(, 2026)?/);
     await expectNoAxeViolations(page);
 
-    await rows.nth(1).click();
-    await expect(page).toHaveURL("/biometrics/measurements/body-fat");
+    await rows.nth(2).click();
+    await expect(page).toHaveURL("/biometrics/measurements/waist");
   });
 
   test("a dark module shows unavailable and the rest of Home still works", async ({ page }) => {

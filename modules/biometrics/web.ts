@@ -11,6 +11,7 @@ import {
   editCheckInPath,
   editMeasurementPath,
   editTrackingGroupPath,
+  MEASUREMENTS_PATH,
   measurementPath,
   NEW_CHECK_IN_PATH,
   NEW_MEASUREMENT_PATH,
@@ -113,6 +114,10 @@ export const biometricsWeb: WebModule = {
     {
       id: "measurements",
       title: "modules.biometrics.name",
+      viewAll: {
+        path: MEASUREMENTS_PATH,
+        label: "modules.biometrics.overview.viewAllMeasurements",
+      },
       component: lazy(async () => ({
         default: (await import("./src/web/biometrics-card.tsx")).BiometricsCard,
       })),

@@ -183,6 +183,7 @@ export const ActiveGoals = meta.story({
           // Before the sparkline's 3 months, which start Dec 1 in the user's zone.
           pointOf(WEIGHT, 86, "2025-11-20T08:00:00.000Z"),
           pointOf(WEIGHT, 85, "2026-01-10T08:00:00.000Z"),
+          pointOf(WEIGHT, 84.2, "2026-02-01T08:00:00.000Z"),
           pointOf(WEIGHT, 83.5, "2026-02-28T20:00:00.000Z"),
         ],
       }),
@@ -206,23 +207,28 @@ export const ActiveGoals = meta.story({
     await expect(within(weight).getByText("At or below 82.0 kg")).toBeVisible();
     await expect(within(weight).getByText("By Mar 31, 2027")).toBeVisible();
     // The current value's date is in the user's timezone (Kathmandu is already Mar 1).
-    await expect(within(weight).getByText("Current 83.5 kg, Mar 1, 2026")).toBeVisible();
+    await expect(within(weight).getByText("Current 83.5 kg, Mar 1")).toBeVisible();
     await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
     await waitFor(() => expect(within(weight).getByTestId("goal-sparkline")).toBeInTheDocument());
-    // The last 3 months, as every sparkline, said once above the cards.
-    const line = within(weight).getByTestId("goal-sparkline").querySelector("polyline");
-    await expect(line?.getAttribute("points")?.split(" ")).toHaveLength(2);
+    // The last 3 months, as every sparkline, said once above the cards; a dot on the latest point.
+    const sparkline = within(weight).getByTestId("goal-sparkline");
+    await expect(
+      sparkline.querySelector("polyline")?.getAttribute("points")?.split(" "),
+    ).toHaveLength(3);
+    await expect(sparkline.querySelector("[data-latest]")).not.toBeNull();
+    // Waist has too few values in the window to show a trend, so none is drawn.
+    await expect(
+      within(canvas.getByRole("article", { name: "Waist" })).queryByTestId("goal-sparkline"),
+    ).toBeNull();
     await expect(canvas.getByText("Trends show the last 3 months")).toBeVisible();
 
     const waist = canvas.getByRole("article", { name: "Waist" });
     await expect(within(waist).getByText("At or below 90.0 cm")).toBeVisible();
-    await expect(within(waist).getByText("Deadline passed, Feb 1, 2026")).toBeVisible();
-    await expect(within(waist).getByText("Target met, first on Feb 10, 2026")).toBeVisible();
+    await expect(within(waist).getByText("Deadline passed, Feb 1")).toBeVisible();
+    await expect(within(waist).getByText("Target met, first on Feb 10")).toBeVisible();
     // Status is icon plus text, never colour alone.
     await expect(
-      within(waist)
-        .getByText("Target met, first on Feb 10, 2026")
-        .querySelector("svg[aria-hidden]"),
+      within(waist).getByText("Target met, first on Feb 10").querySelector("svg[aria-hidden]"),
     ).not.toBeNull();
     // Facts only: no percentage complete.
     await expect(canvas.queryByText(/%/)).toBeNull();
@@ -255,10 +261,10 @@ export const Cards = meta.story({
     // The link is the card: its surface, not a name inside it.
     await expect(link).toHaveClass("card");
     await expect(within(weight).getByText("1.5 kg to go")).toBeVisible();
-    await expect(within(weight).getByText("Met before, first on Jan 20, 2026")).toBeVisible();
+    await expect(within(weight).getByText("Met before, first on Jan 20")).toBeVisible();
 
-    await expect(left(weight, "Current 83.5 kg, Mar 1, 2026")).toBe(
-      left(waist, "Current 89.5 cm, Feb 20, 2026"),
+    await expect(left(weight, "Current 83.5 kg, Mar 1")).toBe(
+      left(waist, "Current 89.5 cm, Feb 20"),
     );
   },
 });
@@ -272,7 +278,7 @@ export const ImperialUnits = meta.story({
   play: async ({ canvas }) => {
     const weight = await canvas.findByRole("article", { name: "Weight" });
     await expect(within(weight).getByText("At or below 180.8 lb")).toBeVisible();
-    await expect(within(weight).getByText("Current 184.1 lb, Mar 1, 2026")).toBeVisible();
+    await expect(within(weight).getByText("Current 184.1 lb, Mar 1")).toBeVisible();
     await expect(within(weight).getByText("3.3 lb to go")).toBeVisible();
   },
 });
@@ -419,7 +425,7 @@ export const EdgePersona = meta.story({
   play: async ({ canvas }) => {
     const weight = await canvas.findByRole("article", { name: "Weight" });
     await expect(within(weight).getByText("At or below 20.0 kg")).toBeVisible();
-    await expect(within(weight).getByText("By Mar 1, 2026")).toBeVisible();
+    await expect(within(weight).getByText("By Mar 1")).toBeVisible();
     await expect(within(weight).getByText("49.8 kg to go")).toBeVisible();
 
     await userEvent.click(canvas.getByRole("link", { name: "Past" }));
@@ -428,9 +434,9 @@ export const EdgePersona = meta.story({
     await expect(cellsOf(waist).slice(0, 3)).toEqual([
       "Waist",
       "At or above 250.0 cm",
-      "Feb 9, 2026 – Mar 1, 2026",
+      "Feb 9 – Mar 1",
     ]);
-    await expect(within(table).getByText("First met Feb 20, 2026")).toBeVisible();
+    await expect(within(table).getByText("First met Feb 20")).toBeVisible();
     await expect(within(table).getByText(/^Hit the café-to-summit ride target/)).toBeVisible();
   },
 });

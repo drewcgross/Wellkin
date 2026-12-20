@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures.ts";
 import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, openMeasurement, readingRows, latestDate } from "./biometrics.ts";
+import { rail } from "./frame.ts";
 
 // Each seeded persona's data loads: Home greets them and Biometrics shows their latest weight.
 const personas = [
@@ -29,7 +30,7 @@ test.describe("the dashboard loads for each persona", () => {
       ).toBeVisible();
       await expectNoAxeViolations(page);
 
-      await page.getByRole("link", { name: "Biometrics" }).click();
+      await rail(page).getByRole("link", { name: "Biometrics" }).click();
       await biometricsTab(page, "Measurements").click();
       await openMeasurement(page, "Weight");
       const detail = page.getByRole("region", { name: "Weight" });
@@ -58,7 +59,7 @@ test("Long history's goals show as active and past, met and past their deadline"
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena" })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Goals" }).click();
+  await rail(page).getByRole("link", { name: "Goals" }).click();
   const tabs = page.getByRole("navigation", { name: "Goals" });
   await expect(tabs.getByRole("link", { name: "Active" })).toHaveAccessibleDescription("2");
   await expect(page.getByRole("article", { name: "Body fat" })).toContainText(/Target met/);
@@ -86,7 +87,7 @@ test("Long history's weight shows its recent readings, then pages through the re
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Biometrics" }).click();
+  await rail(page).getByRole("link", { name: "Biometrics" }).click();
   await biometricsTab(page, "Measurements").click();
   await openMeasurement(page, "Weight");
   const detail = page.getByRole("region", { name: "Weight" });

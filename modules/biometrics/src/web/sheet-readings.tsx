@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { quantityDisplay } from "@wellkin/core";
-import { Button, type FieldErrors, Select, useText } from "@wellkin/core/web";
+import { Button, type FieldErrors, Select, useText, useDateAsOf } from "@wellkin/core/web";
 import { CircleAlert, Plus, X } from "lucide-react";
 import { type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { asAssessed, measurementName, type RecordedMeasurement } from "./display.ts";
@@ -9,12 +9,7 @@ import { MeasurementInput } from "./measurement-input.tsx";
 import { useValueWords, ValueText } from "./value-text.tsx";
 import { latestReadingQuery } from "./readings-query.ts";
 import { type Draft, valueField } from "./recording-draft.ts";
-import {
-  type BiometricsText,
-  type Prefs,
-  useBiometricsText,
-  useTakenOn,
-} from "./biometrics-text.ts";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 type DraftReadings = Draft["readings"];
 
@@ -211,7 +206,7 @@ function ReadingRow({
 function useLatestText(measurement: RecordedMeasurement, prefs: Prefs): ReactNode {
   const text = useText();
   const valueWords = useValueWords();
-  const takenOn = useTakenOn(prefs);
+  const takenOn = useDateAsOf(prefs);
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
   if (latest.data === undefined) return null;
   if (latest.data === null)

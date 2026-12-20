@@ -1,8 +1,11 @@
 import { useQuery, useQueryErrorResetBoundary } from "@tanstack/react-query";
 import {
+  Dashboard,
   DashboardCardFrame,
+  DashboardCards,
   PageLoad,
   type PageQuery,
+  TextLink,
   useText,
   type WebModule,
 } from "@wellkin/core/web";
@@ -30,8 +33,10 @@ function useGreeted(): PageQuery<{ id: string; name: string | null }> {
 }
 
 /**
- * The greeting, then every module's dashboard cards in registry order and, within a module, its
- * own order. Core frames each card, so one failing or dark module never breaks Home.
+ * Home, a dashboard: the greeting, then every module's dashboard cards in registry order and,
+ * within a module, its own order, two to a row where there is room, each sized to its content. A
+ * card summarising a collection has its View all link beside its heading. Core frames each card, so
+ * one failing or dark module never breaks Home.
  */
 export function Home({ modules = webModules }: HomeProps) {
   const text = useText();
@@ -43,23 +48,38 @@ export function Home({ modules = webModules }: HomeProps) {
   );
 
   return (
-    <div className="max-w-3xl">
-      <PageLoad query={user}>
-        {({ id, name }) => (
-          <div className="flex flex-col gap-6">
-            <h1 className="text-3xl">
-              {name === null
-                ? text({ key: "core.home.greetingNoName" })
-                : text({ key: "core.home.greeting", values: { name } })}
-            </h1>
-            {cards.map(({ key, title, component: Card }) => (
-              <DashboardCardFrame key={key} title={text({ key: title })} onReset={reset}>
-                <Card userId={id} />
-              </DashboardCardFrame>
-            ))}
-          </div>
-        )}
-      </PageLoad>
-    </div>
+    <PageLoad query={user}>
+      {({ id, name }) => (
+        <Dashboard>
+          <h1 className="text-3xl">
+            {name === null
+              ? text({ key: "core.home.greetingNoName" })
+              : text({ key: "core.home.greeting", values: { name } })}
+          </h1>
+          {/* Two to a row: the cards hold charts and two-sided rows. */}
+          {cards.length > 0 && (
+            <DashboardCards columns={2}>
+              {cards.map(({ key, title, viewAll, component: Card }) => (
+                <li key={key}>
+                  <DashboardCardFrame
+                    title={text({ key: title })}
+                    aside={
+                      viewAll && (
+                        <TextLink to={viewAll.path} chevron>
+                          {text({ key: viewAll.label })}
+                        </TextLink>
+                      )
+                    }
+                    onReset={reset}
+                  >
+                    <Card userId={id} />
+                  </DashboardCardFrame>
+                </li>
+              ))}
+            </DashboardCards>
+          )}
+        </Dashboard>
+      )}
+    </PageLoad>
   );
 }

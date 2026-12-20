@@ -107,7 +107,7 @@ Every page uses one of these. Contextual interaction (a dialog, drawer or panel 
 - **Use when**: the page is a starting point gathering summaries from several sources, and the user's next step varies.
 - **Don't use when**: the user edits, or browses many items of one kind (List and detail).
 - **Composition**: a heading, then cards, each a summary with its latest values and one way in, the most used first and related cards together. Cards sit in columns on wide screens and stack in the same order on narrow screens.
-- **Interaction**: a card leads to its full page; a quick action on a card, such as starting a check-in, opens the task in place. A failing card shows its own error while the rest still work.
+- **Interaction**: a card leads to its full page; a quick action on a card, such as starting a check-in, opens the task in place. A failing card shows its own error while the rest still work. A card summarizing a collection keeps an ordinary heading with a separate View all link beside it; each of its rows that opens its own item ends in a chevron.
 - **Avoid**: full lists or editing on the dashboard; a card that only links, with no summary; ranking or scoring the user's data.
 - **Examples**: Home, with each module's dashboard cards; Biometrics Overview.
 

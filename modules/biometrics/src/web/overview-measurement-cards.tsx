@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import {
+  Button,
   DashboardCards,
   DashboardSection,
   DelayedSpinner,
@@ -9,6 +10,7 @@ import {
   TextLink,
   useText,
 } from "@wellkin/core/web";
+import { CircleAlert, RefreshCw } from "lucide-react";
 import { type ChangeEvent, type ReactNode, useId, useState } from "react";
 import { derivedValueQuery } from "./derived-value.tsx";
 import { isDerived, isRecorded, type Measurement } from "./display.ts";
@@ -37,8 +39,14 @@ const RECENT = "recent";
  * The section keeps its place while loading: the heading at once, and a spinner where the cards will
  * be until every latest value has loaded, so cards never reorder as they arrive; the picker comes
  * with the first cards. Recently recorded shows no section before the first reading. A
- * failed read of a latest value leaves its card out, and of the source or the groups leaves
- * Recently recorded; each is retried on the next refetch.
+ * failed read of a latest value leaves its card out, retried on the next refetch.
+ *
+ * Recently recorded is what the server returns for a user who never chose and for one whose
+ * chosen group was deleted; a failed read is neither, so it never stands in for a choice. A failed
+ * read of the source shows the section's error with Try again in place of the cards; so does one
+ * of the groups when the source is a group. When the source is Recently recorded, its cards need
+ * no groups and still show; only the picker, which needs them, is hidden until they load. View all
+ * stays in every case. A read that fails on a later refetch keeps what it last read.
  */
 export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCardsProps) {
   const say = useBiometricsText();
@@ -57,17 +65,33 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
   const choosing = source.isPending || trackingGroups.isPending;
   const [settled, setSettled] = useState(false);
   const groups = trackingGroups.data?.items ?? [];
-  const group = groups.find(({ id }) => id === source.data?.trackingGroup);
+  const chosenId = source.data?.trackingGroup;
+  const group = groups.find(({ id }) => id === chosenId);
+  // A read that never succeeded: one that fails on a later refetch keeps what it last read.
+  const sourceUnread = source.isError && source.data === undefined;
+  const groupsUnread = trackingGroups.isError && trackingGroups.data === undefined;
+  // Which cards to show can't be known: the source, or the group it names, couldn't be read.
+  const failed = sourceUnread || (groupsUnread && chosenId !== null && chosenId !== undefined);
   // Until the source is known the section is expected only where something was recorded; a group
   // chosen by a user yet to record anything shows once it is known.
-  if (choosing && withReadings.length === 0) return null;
+  if (!failed && choosing && withReadings.length === 0) return null;
   // The cards wait for every latest value, so they never reorder as they arrive.
-  const loading = choosing || [...readings, ...values].some(({ isPending }) => isPending);
+  const loading =
+    !failed && (choosing || [...readings, ...values].some(({ isPending }) => isPending));
   // The picker arrives with the first cards, so the section moves once as it fills in, not twice;
   // from then on it stays, also while a newly chosen group's cards load.
-  if (!loading && !settled) setSettled(true);
+  if (!failed && !loading && !settled) setSettled(true);
   let content: ReactNode;
-  if (loading) {
+  if (failed) {
+    content = (
+      <SourceFailed
+        onTryAgain={() => {
+          if (sourceUnread) void source.refetch();
+          if (groupsUnread) void trackingGroups.refetch();
+        }}
+      />
+    );
+  } else if (loading) {
     content = <DelayedSpinner className="min-h-40" />;
   } else {
     const latests = new Map<string, CardLatest>();
@@ -130,7 +154,9 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
     <DashboardSection
       heading={{ key: "modules.biometrics.overview.measurementsTitle" } satisfies BiometricsText}
       aside={
-        settled && groups.length > 0 ? <SourcePicker groups={groups} chosen={group} /> : undefined
+        !failed && settled && groups.length > 0 ? (
+          <SourcePicker groups={groups} chosen={group} />
+        ) : undefined
       }
     >
       {content}
@@ -139,6 +165,23 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
         {say({ key: "modules.biometrics.overview.viewAllMeasurements" })}
       </TextLink>
     </DashboardSection>
+  );
+}
+
+/** In place of the cards when which measurements to show couldn't be read. */
+function SourceFailed({ onTryAgain }: { onTryAgain: () => void }) {
+  const text = useText();
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-4">
+      <p className="flex items-center gap-2">
+        <CircleAlert aria-hidden className="text-error size-5 shrink-0" />
+        {text({ key: "core.card.failed" })}
+      </p>
+      <Button variant="secondary" onClick={onTryAgain}>
+        <RefreshCw aria-hidden className="size-5" />
+        {text({ key: "core.actions.tryAgain" })}
+      </Button>
+    </div>
   );
 }
 

@@ -106,6 +106,32 @@ describe("webModuleProblems", () => {
     ]);
   });
 
+  test("reports a card's View all link outside the module or with a label it does not own", () => {
+    expect(
+      webModuleProblems(
+        webModule({
+          cards: [
+            {
+              id: "nights",
+              title: "modules.sleep.name",
+              viewAll: { path: "/sleep/nights", label: "modules.sleep.name" },
+              component: Page,
+            },
+            {
+              id: "trend",
+              title: "modules.sleep.name",
+              viewAll: { path: "/goals", label: "modules.sleep.viewAll" },
+              component: Page,
+            },
+          ],
+        }),
+      ),
+    ).toEqual([
+      "card trend: View all /goals is not under /sleep",
+      "card trend: View all label modules.sleep.viewAll is not a key of its messages",
+    ]);
+  });
+
   test("reports an id that is not kebab-case", () => {
     expect(webModuleProblems(webModule({ id: "Sleep" }))).toContain("id Sleep is not kebab-case");
   });

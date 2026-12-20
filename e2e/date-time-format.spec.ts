@@ -4,6 +4,7 @@ import { openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, latestDate, openMeasurement } from "./biometrics.ts";
 import { restoreAccountAfterEach } from "./restore.ts";
+import { rail } from "./frame.ts";
 
 // A date with its year only outside the current year, in each format.
 const MONTH_FIRST = /^[A-Z][a-z]{2} \d{1,2}(?:, \d{4})?$/;
@@ -23,14 +24,14 @@ async function saveFormats(page: Page, dateFormat: string, timeFormat: string) {
 
 /** The newest recording on the History tab, named by when it was taken. */
 async function newestRecording(page: Page) {
-  await page.getByRole("link", { name: "Biometrics" }).click();
+  await rail(page).getByRole("link", { name: "Biometrics" }).click();
   await biometricsTab(page, "History").click();
   return page.getByRole("article").first();
 }
 
 /** The date Weight's detail shows its latest reading on. */
 async function latestWeightDate(page: Page) {
-  await page.getByRole("link", { name: "Biometrics" }).click();
+  await rail(page).getByRole("link", { name: "Biometrics" }).click();
   await biometricsTab(page, "Measurements").click();
   await openMeasurement(page, "Weight");
   return latestDate(page.getByRole("region", { name: "Weight" }));

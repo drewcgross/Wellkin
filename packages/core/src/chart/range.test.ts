@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { ChartRange, DEFAULT_CHART_RANGE, rangeWindow, sparklineWindow } from "../../index.ts";
+import {
+  ChartRange,
+  DEFAULT_CHART_RANGE,
+  rangeWindow,
+  showsTrend,
+  sparklineWindow,
+} from "../../index.ts";
 
 const now = new Date("2026-03-01T09:30:00Z");
 
@@ -75,5 +81,12 @@ describe("sparklineWindow", () => {
     expect(sparklineWindow(now, "Pacific/Auckland").from.toISOString()).toBe(
       "2025-11-30T11:00:00.000Z",
     );
+  });
+});
+
+describe("showsTrend", () => {
+  test("needs three points in the window: fewer draw a dot or a bare segment, not a shape", () => {
+    expect(showsTrend(2)).toBe(false);
+    expect(showsTrend(3)).toBe(true);
   });
 });

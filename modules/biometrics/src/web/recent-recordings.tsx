@@ -1,4 +1,4 @@
-import { ButtonLink, DashboardSection, TextLink } from "@wellkin/core/web";
+import { ButtonLink, DashboardSection, TextLink, useDateAsOf } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
@@ -7,12 +7,7 @@ import { RECORDINGS_PATH } from "./paths.ts";
 import { RecordingRow } from "./recording-row.tsx";
 import type { Recording } from "./recordings-query.ts";
 import { useSheetLinks } from "./sheet-request.ts";
-import {
-  type BiometricsText,
-  type Prefs,
-  useBiometricsText,
-  useTakenOn,
-} from "./biometrics-text.ts";
+import { type BiometricsText, type Prefs, useBiometricsText } from "./biometrics-text.ts";
 
 interface RecentRecordingsProps {
   recordings: readonly Recording[];
@@ -26,7 +21,7 @@ interface RecentRecordingsProps {
  */
 export function RecentRecordings({ recordings, measurements, prefs }: RecentRecordingsProps) {
   const say = useBiometricsText();
-  const takenOn = useTakenOn(prefs);
+  const takenOn = useDateAsOf(prefs);
   const byId = new Map(measurements.map((measurement) => [measurement.id, measurement]));
   return (
     <DashboardSection

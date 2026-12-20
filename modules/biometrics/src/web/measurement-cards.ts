@@ -1,11 +1,8 @@
+import { showsTrend } from "@wellkin/core";
 import type { Measurement } from "./display.ts";
 
 /** About a screenful of cards: Overview stays calm, and View all leads to every measurement. */
 export const MEASUREMENT_CARD_LIMIT = 6;
-
-// Fewer points than this in the sparkline's window draw a dot or a bare segment, which says
-// nothing about a trend.
-const TREND_MIN_POINTS = 3;
 
 /** What a card shows: the latest value, or why there is none. */
 export type CardState = "value" | "notRecorded" | "unavailable";
@@ -16,7 +13,8 @@ export interface OverviewCard<M> {
 }
 
 /**
- * The cards Overview shows, at most `MEASUREMENT_CARD_LIMIT`, from the source the user chose. `total`
+ * The cards Overview shows, at most `limit`, from the source the user chose; Home's card takes fewer
+ * from the same source. `total`
  * is how many the source holds, so a group that holds more can say it shows only its first few.
  *
  * - Recently recorded (`members` null): the measurements with the newest readings, newest first; ties
@@ -33,14 +31,15 @@ export function measurementCards<M extends Pick<Measurement, "id" | "hasReadings
   measurements: readonly M[],
   latestAt: ReadonlyMap<string, string | null>,
   members: readonly string[] | null,
+  limit = MEASUREMENT_CARD_LIMIT,
 ): { cards: OverviewCard<M>[]; total: number } {
   if (members === null) {
     const cards = newest(measurements, latestAt);
-    return { cards: cards.slice(0, MEASUREMENT_CARD_LIMIT), total: cards.length };
+    return { cards: cards.slice(0, limit), total: cards.length };
   }
   const chosen = members.flatMap((id) => measurements.filter((candidate) => candidate.id === id));
   // Capped before leaving out what couldn't be read, so no later member takes its slot.
-  const cards = chosen.slice(0, MEASUREMENT_CARD_LIMIT).flatMap((measurement) => {
+  const cards = chosen.slice(0, limit).flatMap((measurement) => {
     const state = stateOf(measurement, latestAt);
     return state ? [{ measurement, state }] : [];
   });
@@ -85,5 +84,5 @@ export function cardPresentation(
 ): CardPresentation {
   if (!measurement.recordable) return "derived";
   if (measurement.scale) return "scale";
-  return points >= TREND_MIN_POINTS ? "trend" : "latest";
+  return showsTrend(points) ? "trend" : "latest";
 }

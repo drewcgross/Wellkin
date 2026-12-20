@@ -1,11 +1,16 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type DescriptorOf, formatDate, type QuantityDisplay } from "@wellkin/core";
-import { DashboardCardEmpty, useText } from "@wellkin/core/web";
+import type { DescriptorOf, QuantityDisplay } from "@wellkin/core";
+import {
+  DashboardCardEmpty,
+  DashboardCardRow,
+  DashboardCardRows,
+  useDateAsOf,
+  useText,
+} from "@wellkin/core/web";
 import { CircleCheck } from "lucide-react";
-import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
-import { type Goal, goalDisplay, type Prefs } from "./display.ts";
+import { type Goal, goalDisplay } from "./display.ts";
 import { deadlineText, targetText } from "./goal-row.tsx";
 import { goalsQuery, metricsQuery, prefsQuery } from "./goals-query.ts";
 import { goalPath } from "./paths.ts";
@@ -25,6 +30,8 @@ export function GoalsCard(_props: { userId: string }) {
     queries: [goalsQuery(client, "active"), metricsQuery(client), prefsQuery(client)],
   });
 
+  // Dates in this year drop the year, as Biometrics' card shows them (COPY_VOICE.md).
+  const date = useDateAsOf(prefs);
   if (active.items.length === 0) {
     return (
       <DashboardCardEmpty>
@@ -34,29 +41,22 @@ export function GoalsCard(_props: { userId: string }) {
   }
   const metricsById = new Map(metrics.items.map((metric) => [metric.id, metric]));
   return (
-    <ul className="flex flex-col gap-1">
+    <DashboardCardRows>
       {active.items.map((goal) => {
         const metric = metricsById.get(goal.metricId) ?? null;
+        const display = goalDisplay(goal, metric, prefs);
         return (
-          <li key={goal.id}>
-            <Link
-              to={goalPath(goal.id)}
-              className="text-text hover:bg-selected/50 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md px-3 py-3 no-underline"
-            >
-              <span className="flex min-w-48 flex-1 flex-col">
-                <span className="font-bold">{metric?.name ?? goal.metricId}</span>
-                <span className="text-sm tabular-nums">
-                  {text(targetText(goal, goalDisplay(goal, metric, prefs)))}
-                  {" · "}
-                  {text(deadlineText(goal, prefs))}
-                </span>
-              </span>
-              <GoalProgress goal={goal} display={goalDisplay(goal, metric, prefs)} prefs={prefs} />
-            </Link>
-          </li>
+          <DashboardCardRow
+            key={goal.id}
+            to={goalPath(goal.id)}
+            title={metric?.name ?? goal.metricId}
+            detail={`${text(targetText(goal, display))} · ${text(deadlineText(goal, prefs, date))}`}
+          >
+            <GoalProgress goal={goal} display={display} date={date} />
+          </DashboardCardRow>
         );
       })}
-    </ul>
+    </DashboardCardRows>
   );
 }
 
@@ -64,22 +64,22 @@ export function GoalsCard(_props: { userId: string }) {
 function GoalProgress({
   goal,
   display,
-  prefs,
+  date,
 }: {
   goal: Goal;
   display: QuantityDisplay;
-  prefs: Prefs;
+  /** Writes a date, from `useDateAsOf`. */
+  date: (instant: string) => string;
 }) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
   const { progress } = goal;
   if (!progress.available) {
-    return (
-      <span className="text-text-muted text-sm">{say({ key: "modules.goals.unavailable" })}</span>
-    );
+    return <span className="text-text-muted">{say({ key: "modules.goals.unavailable" })}</span>;
   }
+  // The row stacks these and sets their size; they read as one summary.
   return (
-    <span className="flex flex-col text-sm tabular-nums sm:items-end">
+    <>
       <span>
         {progress.current === null
           ? say({ key: "modules.goals.current.none" })
@@ -87,7 +87,7 @@ function GoalProgress({
               key: "modules.goals.current",
               values: {
                 value: display.format(progress.current.value),
-                date: formatDate(new Date(progress.current.takenAt), prefs),
+                date: date(progress.current.takenAt),
               },
             })}
       </span>
@@ -105,6 +105,6 @@ function GoalProgress({
           })}
         </span>
       )}
-    </span>
+    </>
   );
 }

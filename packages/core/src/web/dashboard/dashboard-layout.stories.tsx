@@ -82,3 +82,21 @@ export const Narrow = meta.story({
     await expect(within(last ?? canvasElement).getByText("Wednesday")).toBeVisible();
   },
 });
+
+/** A dashboard whose cards are the page, as Home's are: no section around them, still in a row. */
+export const WithoutSection = meta.story({
+  render: () => (
+    <Dashboard>
+      <DashboardCards columns={3}>
+        {NIGHTS.map(({ night, slept }) => (
+          <li key={night} className="card p-4">
+            {`${night}: ${slept}`}
+          </li>
+        ))}
+      </DashboardCards>
+    </Dashboard>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(cardTops(canvasElement).size).toBe(1);
+  },
+});

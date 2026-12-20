@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
+import { rail } from "./frame.ts";
 
 test.describe("goal detail", () => {
   test("creating a goal shows it on the chart", async ({ page }) => {
@@ -11,7 +12,7 @@ test.describe("goal detail", () => {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Sam" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Goals" }).click();
+    await rail(page).getByRole("link", { name: "Goals" }).click();
     await page.getByRole("link", { name: "New goal" }).click();
     await page.getByRole("radio", { name: "Waist", exact: true }).click();
     await page.getByRole("textbox", { name: "Target" }).fill("79");

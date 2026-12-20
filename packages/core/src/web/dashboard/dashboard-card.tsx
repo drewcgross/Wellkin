@@ -15,6 +15,11 @@ export interface DashboardCardFrameProps {
   /** The card's heading, already rendered. */
   title: string;
   /**
+   * Beside the heading: for a card summarising a collection, its link to the page holding all of
+   * it ("View all goals"). The heading itself stays ordinary text.
+   */
+  aside?: ReactNode;
+  /**
    * Called by Try again before the card renders again, e.g. TanStack Query's
    * `QueryErrorResetBoundary` reset, so the card's failed queries fetch afresh.
    */
@@ -29,16 +34,20 @@ export interface DashboardCardFrameProps {
  * failed read whose code is `unavailable` (the module is dark) shows the unavailable state;
  * anything else thrown shows the error state with Try again.
  */
-export function DashboardCardFrame({ title, onReset, children }: DashboardCardFrameProps) {
+export function DashboardCardFrame({ title, aside, onReset, children }: DashboardCardFrameProps) {
   const titleId = useId();
   return (
+    // Sized to its content: beside a taller card in a row, it keeps its own height.
     <section
       aria-labelledby={titleId}
-      className="border-border bg-surface flex flex-col gap-4 rounded-lg border p-6"
+      className="border-border bg-surface flex flex-col gap-3 rounded-lg border p-5"
     >
-      <h2 id={titleId} className="text-xl">
-        {title}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <h2 id={titleId} className="text-xl">
+          {title}
+        </h2>
+        {aside}
+      </div>
       <CardBoundary onReset={onReset}>
         <Suspense fallback={<CardSpinner />}>{children}</Suspense>
       </CardBoundary>

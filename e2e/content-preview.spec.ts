@@ -5,6 +5,7 @@ import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { openVersion } from "./content-studio.ts";
 import { restoreAccountAfterEach, restoreContentAfterEach } from "./restore.ts";
+import { rail } from "./frame.ts";
 
 restoreContentAfterEach();
 restoreAccountAfterEach(PersonaKey.Admin);
@@ -64,7 +65,6 @@ async function preview(page: Page, number: string) {
 }
 
 const previewBanner = (page: Page) => page.getByRole("region", { name: "Content preview" });
-const rail = (page: Page) => page.getByRole("navigation", { name: "Main", exact: true });
 
 test("an administrator previews an owner's versions, then publishes from the preview", async ({
   page,

@@ -3,12 +3,12 @@ import { useClient } from "@wellkin/client";
 import {
   type DateDisplay,
   type DescriptorOf,
-  formatDate,
   instantAt,
   type QuantityDisplay,
+  showsTrend,
   sparklineWindow,
 } from "@wellkin/core";
-import { Sparkline, useClock, useText } from "@wellkin/core/web";
+import { Sparkline, useClock, useDateAsOf, useText } from "@wellkin/core/web";
 import { ChevronRight, CircleCheck } from "lucide-react";
 import { Link } from "react-router";
 import type { GoalsMessages } from "../../messages.ts";
@@ -34,13 +34,19 @@ export function targetText(goal: Goal, display: QuantityDisplay): GoalsText {
   };
 }
 
-/** "By Mar 31, 2026", "Deadline passed, Mar 31, 2026" or "No deadline". */
-export function deadlineText(goal: Goal, prefs: DateDisplay): GoalsText {
+/**
+ * "By Mar 31", "Deadline passed, Mar 31" or "No deadline": the date written by `date`, from
+ * `useDateAsOf`, so a deadline in another year keeps its year ("By Mar 31, 2027").
+ */
+export function deadlineText(
+  goal: Goal,
+  prefs: DateDisplay,
+  date: (instant: Date) => string,
+): GoalsText {
   if (goal.deadline === null) return { key: "modules.goals.deadline.none" };
-  const date = formatDate(instantAt(goal.deadline, null, prefs.timeZone), prefs);
   return {
     key: goal.deadlinePassed ? "modules.goals.deadline.passed" : "modules.goals.deadline.by",
-    values: { date },
+    values: { date: date(instantAt(goal.deadline, null, prefs.timeZone)) },
   };
 }
 
@@ -56,7 +62,7 @@ export function deadlineText(goal: Goal, prefs: DateDisplay): GoalsText {
 export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
   const text = useText();
   const say = (descriptor: GoalsText) => text(descriptor);
-  const date = (instant: string) => formatDate(new Date(instant), prefs);
+  const date = useDateAsOf(prefs);
   const { progress } = goal;
   const name = metric?.name ?? goal.metricId;
 
@@ -72,7 +78,7 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
             <h2 className="text-text-strong text-lg font-semibold">{name}</h2>
             <p className="tabular-nums">{say(targetText(goal, display))}</p>
             <p className="text-text-muted group-hover:text-text text-sm">
-              {say(deadlineText(goal, prefs))}
+              {say(deadlineText(goal, prefs, date))}
             </p>
           </div>
           {progress.available ? (
@@ -137,7 +143,8 @@ export function GoalRow({ goal, metric, display, prefs }: GoalRowProps) {
 
 /**
  * Core's sparkline over the goal's metric values in the last 3 months, the period every sparkline
- * covers, so it reads as a measurement card's does.
+ * covers, so it reads as a measurement card's does: filling its column, a dot on its latest point,
+ * and only once the window holds enough values to show a trend (`showsTrend`).
  */
 function GoalSparkline({
   goal,
@@ -151,12 +158,12 @@ function GoalSparkline({
   // Starts at the start of the user's day, so the query key is stable through the day.
   const window = sparklineWindow(useClock().now(), timeZone);
   const values = useQuery(goalValuesFromQuery(useClient(), goal.id, window.from.toISOString()));
-  // Decorative: loading, failing or no values draws nothing, the card's text carries the facts. The
-  // cell stays, so the columns line up either way.
-  if (!values.data?.length) return <span className="hidden sm:block" />;
+  // Decorative: loading, failing or too few values draws nothing, the card's text carries the
+  // facts. The cell stays, so the columns line up either way.
+  if (!values.data || !showsTrend(values.data.length)) return <span className="hidden sm:block" />;
   return (
-    <span data-testid="goal-sparkline" className="flex">
-      <Sparkline points={values.data} scale={chartScale(display)} {...window} />
+    <span data-testid="goal-sparkline" className="block w-full max-w-40">
+      <Sparkline points={values.data} scale={chartScale(display)} fill {...window} />
     </span>
   );
 }
