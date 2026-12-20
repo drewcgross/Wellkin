@@ -4,6 +4,7 @@ import {
   AdministrationMenu,
   type AdministrationMenuItem,
   FocusedTaskProvider,
+  LeaveGuards,
   NeutralAvatar,
   Toaster,
   UserMenu,
@@ -72,17 +73,20 @@ function ModuleFrames({ pageOwner, children }: { pageOwner: string; children: Re
 
 /**
  * The fixed frame every page renders in, inside what system modules add around it, which follow
- * the page owner (`pageOwnerOf`): each module owns its routes, core owns home and My account.
+ * the page owner (`pageOwnerOf`): each module owns its routes, core owns home and My account. The
+ * guards against losing unsaved work, a page's and the page editor's, share one router blocker.
  */
 export function AppFrame() {
   const { pathname } = useLocation();
   const pageOwner = pageOwnerOf(pathname, webModules);
   return (
-    <ModuleFrames pageOwner={pageOwner}>
-      <FocusedTaskProvider>
-        <Frame />
-      </FocusedTaskProvider>
-    </ModuleFrames>
+    <LeaveGuards>
+      <ModuleFrames pageOwner={pageOwner}>
+        <FocusedTaskProvider>
+          <Frame />
+        </FocusedTaskProvider>
+      </ModuleFrames>
+    </LeaveGuards>
   );
 }
 

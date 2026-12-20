@@ -107,6 +107,7 @@ export {
   UnsavedChangesGuard,
 } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export type { UnsavedChangesGuardProps } from "./src/web/save-bar/unsaved-changes-guard.tsx";
+export { LeaveGuards, useLeaveGuard } from "./src/web/save-bar/leave-guards.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { BackLink } from "./src/web/link/back-link.tsx";
