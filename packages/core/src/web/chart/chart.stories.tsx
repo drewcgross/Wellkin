@@ -273,6 +273,16 @@ export const FactsAll = meta.story({
   },
 });
 
+// No readings: no facts, and no heading over nothing.
+export const FactsNone = meta.story({
+  args: { points: [] },
+  render: (args) => <ChartFacts {...args} range="1M" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("heading")).toBeNull();
+    await expect(canvas.queryByRole("term")).toBeNull();
+  },
+});
+
 // A value shown one way and read another, as a scale's "7 / 10" is read "7 out of 10".
 export const FactsInWords = meta.story({
   render: (args) => (

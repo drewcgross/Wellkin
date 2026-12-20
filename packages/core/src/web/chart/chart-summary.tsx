@@ -38,17 +38,18 @@ export function ChartCaption({ points, scale, range, prefs }: ChartCaptionProps)
   const say = (descriptor: CoreText) => text(descriptor);
   const now = useClock().now();
   const facts = seriesFacts(plotPoints(points, scale.unit, prefs.timeZone));
-  const { from } = rangeWindow(range, now, prefs.timeZone);
-  if (range === ChartRange.All && !facts) return null;
+  // All has no `from`: it starts at the first reading, so its period would repeat the span.
+  const period = rangeWindow(range, now, prefs.timeZone);
+  if (!period.from && !facts) return null;
   return (
     <div className="text-text-muted flex flex-col text-sm tabular-nums">
-      {range !== ChartRange.All && from && (
+      {period.from && range !== ChartRange.All && (
         <p>
           {say({
             key: "core.chart.period",
             values: {
               range: say({ key: `core.chart.lastRange.${range}` }),
-              period: formatDateRangeAsOf(from, now, prefs, now),
+              period: formatDateRangeAsOf(period.from, period.to, prefs, now),
             },
           })}
         </p>
@@ -114,16 +115,13 @@ export function ChartFacts({
     ["core.chart.highest", facts.highest],
   ] as const;
   return (
-    <section
-      aria-labelledby={headingId}
-      className="border-border @container flex flex-col gap-2 border-t pt-4"
-    >
+    <div className="border-border @container flex flex-col gap-2 border-t pt-4">
       <h4 id={headingId} className="text-text-muted text-sm font-semibold">
         {text({
           key: range === ChartRange.All ? "core.chart.factsAll" : "core.chart.factsInPeriod",
         } satisfies CoreText)}
       </h4>
-      <dl className="grid grid-cols-3 gap-4">
+      <dl aria-labelledby={headingId} className="grid grid-cols-3 gap-4">
         {rows.map(([key, point]) => {
           const { shown, spoken } = words(
             formatQuantity({ value: point.value, unit: scale.unit }, scale.step),
@@ -152,7 +150,7 @@ export function ChartFacts({
           );
         })}
       </dl>
-    </section>
+    </div>
   );
 }
 
