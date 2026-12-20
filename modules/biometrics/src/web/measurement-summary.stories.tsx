@@ -259,20 +259,19 @@ export const NeverLogged = meta.story({
   },
 });
 
-/** Releases LatestLoading's held latest reading. */
-let releaseLatest = () => {};
+/** LatestLoading's latest reading, held until the play releases it. */
+const latestRead = heldResponse();
 
 // The latest reading still loading: nothing for the first moment so a fast load never flashes,
 // then the shared loading spinner where the summary goes, never "No readings yet". The summary
 // replaces it.
 export const LatestLoading = meta.story({
   beforeEach: ({ msw }) => {
-    const held = heldResponse();
-    releaseLatest = held.release;
+    latestRead.hold();
     msw.use(
       // Answers nothing once released, so the request falls through to the API's own answer.
       http.post(`${API}/modules/biometrics/listReadings`, async () => {
-        await held.arrived;
+        await latestRead.arrived();
       }),
       ...api(recent),
     );
@@ -282,7 +281,7 @@ export const LatestLoading = meta.story({
     await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
     await expect(canvas.queryByText("No readings yet")).toBeNull();
 
-    releaseLatest();
+    latestRead.release();
     await headline(canvas, "81.6", "kg");
     await expect(canvas.queryByRole("status")).toBeNull();
   },

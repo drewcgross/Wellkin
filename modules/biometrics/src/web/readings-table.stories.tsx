@@ -241,19 +241,18 @@ export const Narrow = meta.story({
   },
 });
 
-/** Releases Loading's held readings. */
-let releaseReadings = () => {};
+/** Loading's readings, held until the play releases them. */
+const readingsRead = heldResponse();
 
 // While the readings load: nothing for the first moment so a fast load never flashes, then the
 // shared loading spinner under the heading, never the empty state; the rows replace it.
 export const Loading = meta.story({
   beforeEach: ({ msw }) => {
-    const held = heldResponse();
-    releaseReadings = held.release;
+    readingsRead.hold();
     const readings = [readingOf("weight", 81.6, "2026-02-27T08:00:00.000Z")];
     msw.use(
       http.post(`${API}/listReadings`, async ({ request }) => {
-        await held.arrived;
+        await readingsRead.arrived();
         return answerList(readings, request);
       }),
     );
@@ -264,7 +263,7 @@ export const Loading = meta.story({
     await expect(await within(region).findByRole("status", { name: "Loading" })).toBeVisible();
     await expect(within(region).queryByText("Readings you record appear here.")).toBeNull();
 
-    releaseReadings();
+    readingsRead.release();
     await expect(await within(region).findByText("81.6 kg")).toBeVisible();
     await expect(within(region).queryByRole("status")).toBeNull();
   },

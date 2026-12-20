@@ -15,6 +15,7 @@ import { biometricsMessages } from "../../messages.ts";
 import { measurementList, metricPointsOf, readingOf, readingPage } from "../../seed.ts";
 import { isRecorded } from "./display.ts";
 import { MeasurementDetail } from "./measurement-detail.tsx";
+import { LATEST_READING_LIMIT } from "./readings-query.ts";
 
 const API = "/api/capabilities/modules/biometrics";
 const listBody = z.object({ limit: z.number() });
@@ -57,18 +58,17 @@ const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
 /** Which part's read is held: the summary's latest reading, or the readings table's page. */
 type Part = "summary" | "readings";
 
-/** Releases the held part's read. */
-let release = () => {};
+/** The held part's read, waiting until the play releases it. */
+const heldRead = heldResponse();
 
 /** Weight's API with one reading, `held`'s read waiting until the play releases it. */
 function api(held: Part) {
-  const gate = heldResponse();
-  release = gate.release;
+  heldRead.hold();
   return [
     http.post(`${API}/listReadings`, async ({ request }) => {
-      // The summary asks for the latest reading alone; the table for a page of them.
       const { limit } = listBody.parse(await request.json());
-      if ((limit === 1 ? "summary" : "readings") === held) await gate.arrived;
+      const part: Part = limit === LATEST_READING_LIMIT ? "summary" : "readings";
+      if (part === held) await heldRead.arrived();
       return ok(readingPage(reading));
     }),
     http.post(`${API}/metricValues`, () => ok(metricPointsOf(reading))),
@@ -98,7 +98,7 @@ export const ReadingsBeforeSummary = meta.story({
     await expect(readings.queryByRole("status")).toBeNull();
     await expect(detail.queryByText("Latest reading")).toBeNull();
 
-    release();
+    heldRead.release();
     await expect(await detail.findByText("Latest reading")).toBeVisible();
     await expect(detail.queryByRole("status")).toBeNull();
   },
@@ -117,7 +117,7 @@ export const SummaryBeforeReadings = meta.story({
     await expect(await readings.findByRole("status", { name: "Loading" })).toBeVisible();
     await expect(detail.getAllByRole("status")).toHaveLength(1);
 
-    release();
+    heldRead.release();
     await expect(await readings.findByText("81.6 kg")).toBeVisible();
     await expect(detail.queryByRole("status")).toBeNull();
   },
