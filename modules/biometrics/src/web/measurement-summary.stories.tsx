@@ -5,6 +5,7 @@ import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
+import { heldResponse } from "../../../../.storybook/held-response.ts";
 import preview from "../../../../.storybook/preview.tsx";
 import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
@@ -255,6 +256,63 @@ export const NeverLogged = meta.story({
     ).toBeVisible();
     await expect(canvas.queryByRole("region", { name: "Weight over time" })).toBeNull();
     await expect(canvas.queryByRole("group", { name: "Range" })).toBeNull();
+  },
+});
+
+/** Releases LatestLoading's held latest reading. */
+let releaseLatest = () => {};
+
+// The latest reading still loading: nothing for the first moment so a fast load never flashes,
+// then the shared loading spinner where the summary goes, never "No readings yet". The summary
+// replaces it.
+export const LatestLoading = meta.story({
+  beforeEach: ({ msw }) => {
+    const held = heldResponse();
+    releaseLatest = held.release;
+    msw.use(
+      // Answers nothing once released, so the request falls through to the API's own answer.
+      http.post(`${API}/modules/biometrics/listReadings`, async () => {
+        await held.arrived;
+      }),
+      ...api(recent),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("status")).toBeNull();
+    await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(canvas.queryByText("No readings yet")).toBeNull();
+
+    releaseLatest();
+    await headline(canvas, "81.6", "kg");
+    await expect(canvas.queryByRole("status")).toBeNull();
+  },
+});
+
+// The latest reading fails to load: say so where the summary goes and offer Try again, so a
+// failure never reads as no readings.
+export const LatestFailed = meta.story({
+  beforeEach: ({ msw }) => {
+    let attempts = 0;
+    msw.use(
+      http.post(`${API}/modules/biometrics/listReadings`, () => {
+        attempts += 1;
+        return attempts === 1
+          ? HttpResponse.json(
+              { ok: false, error: { code: "internal", message: "Failed" } },
+              { status: 500 },
+            )
+          : undefined;
+      }),
+      ...api(recent),
+    );
+  },
+  play: async ({ canvas }) => {
+    const alert = await canvas.findByRole("alert");
+    await expect(alert).toHaveTextContent("Couldn't load the latest reading. Your data is safe.");
+    await expect(canvas.queryByText("No readings yet")).toBeNull();
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await headline(canvas, "81.6", "kg");
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 });
 

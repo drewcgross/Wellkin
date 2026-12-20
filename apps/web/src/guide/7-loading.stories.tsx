@@ -38,32 +38,47 @@ const meta = preview.meta({
 const waistDetail = async (canvas: ReturnType<typeof within>) =>
   within(await canvas.findByRole("region", { name: "Waist" }, { timeout: LAZY_LOAD_TIMEOUT_MS }));
 
+/** The detail's two loading spinners, once their delay has passed: the summary's, then the readings'. */
+async function spinners(detail: ReturnType<typeof within>) {
+  const readings = detail.getByRole("region", { name: "Readings" });
+  await expect(await within(readings).findByRole("status", { name: "Loading" })).toBeVisible();
+  const all = await detail.findAllByRole("status", { name: "Loading" });
+  const summary = all.find((status: HTMLElement) => !readings.contains(status));
+  if (summary === undefined) throw new Error("The summary shows its own spinner");
+  return { summary, readings };
+}
+
 /**
- * Waist's readings loading: the page keeps its shape, the list and the detail's heading in place,
- * and where values will go nothing shows yet, so nothing could pass for a reading.
+ * Waist's readings loading: the page keeps its shape, the list and the detail's heading in place.
+ * The summary and the readings each show the shared loading spinner, once loading has taken long
+ * enough to notice, and nothing could pass for a reading.
  */
 export const Correct = meta.story({
   play: async ({ canvas }) => {
     const detail = await waistDetail(canvas);
     await expect(detail.getByRole("heading", { level: 2, name: "Waist" })).toBeVisible();
     await expect(canvas.getByRole("navigation", { name: "Measurements" })).toBeVisible();
-    // No value, unit or reading shows before one has arrived.
+    const { summary } = await spinners(detail);
+    await expect(summary).toBeVisible();
+    // No value, unit or reading shows before one has arrived, and nothing says there are none.
     await expect(detail.queryByText(/\d+(\.\d+)? cm/)).toBeNull();
     await expect(detail.queryByText("Latest reading")).toBeNull();
+    await expect(detail.queryByText("No readings yet")).toBeNull();
   },
 });
 
 /**
  * Avoid: a placeholder value that could pass for data. While Waist's readings load, the detail
  * already shows a latest reading of 0.0 cm, which Ada can't tell from a real one. The app shows
- * nothing there until a reading arrives; the play draws the placeholder in its place.
+ * its loading spinner there until a reading arrives; the play draws the placeholder in its place.
  */
 export const AvoidPlaceholderValue = meta.story({
   play: async ({ canvas }) => {
     const detail = await waistDetail(canvas);
-    const readings = detail.getByRole("heading", { level: 3, name: "Readings" }).closest("section");
-    if (readings === null) throw new Error("The detail's readings are a section");
-    readings.before(
+    const { summary } = await spinners(detail);
+    const room = summary.parentElement;
+    if (room === null) throw new Error("The summary's spinner sits in its room");
+    room.before(
       drawn(
         <div className="card flex flex-col gap-1 p-6">
           <p className="text-text-muted text-sm">Latest reading</p>
@@ -73,6 +88,7 @@ export const AvoidPlaceholderValue = meta.story({
         </div>,
       ),
     );
+    room.style.display = "none";
     await expect(detail.getByText("Latest reading")).toBeVisible();
     await expect(detail.getByText(/^0\.0/)).toBeVisible();
   },

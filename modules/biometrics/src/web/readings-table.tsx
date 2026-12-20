@@ -1,7 +1,15 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { formatTime, quantityDisplay } from "@wellkin/core";
-import { ActionMenu, Button, ConfirmDialog, toast, useText, useDateAsOf } from "@wellkin/core/web";
+import {
+  ActionMenu,
+  Button,
+  ConfirmDialog,
+  DelayedSpinner,
+  toast,
+  useText,
+  useDateAsOf,
+} from "@wellkin/core/web";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { DefinitionLabel } from "./definition-label.tsx";
@@ -104,6 +112,8 @@ export function ReadingsTable({ measurement, prefs }: ReadingsTableProps) {
           </Button>
         )}
       </div>
+      {/* Loading, empty and failed each read as their own state: a slow load never looks empty. */}
+      {readings.isPending && <DelayedSpinner className="min-h-24" />}
       {readings.isSuccess && allRows.length === 0 && (
         <p className="text-text-muted">{say({ key: "modules.biometrics.readings.empty" })}</p>
       )}
