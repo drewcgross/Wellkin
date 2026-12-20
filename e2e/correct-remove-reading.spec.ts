@@ -7,10 +7,14 @@ test.describe("correct and remove a reading", () => {
     await page.goto("/biometrics/measurements/waist");
     const detail = page.getByRole("region", { name: "Waist" });
     const readings = detail.getByRole("region", { name: "Readings" });
+    // The chart loads apart from the readings, above them: until it has, a menu opened on a reading
+    // moves down with its button as the chart arrives, and can end up below the screen.
+    const chart = detail.getByRole("region", { name: "Waist over time" });
     await expect(detail.getByText("No readings yet")).toBeVisible();
 
     await recordFromDetail(page, "Waist", "90");
     await expect(readingRows(readings)).toHaveText([dated(/90\.0 cm$/)]);
+    await expect(chart.getByRole("definition").first()).toHaveText(/^90\.0 cm on /);
 
     await readingAction(readings, "90.0 cm", "Correct");
     const editor = readings.getByRole("form", { name: "Correct reading" });
@@ -27,6 +31,7 @@ test.describe("correct and remove a reading", () => {
     await expect(latestValue(detail)).toHaveText("89.5 cm");
     await page.reload();
     await expect(readingRows(readings)).toHaveText([dated(/\s*After the run89\.5 cm$/)]);
+    await expect(chart.getByRole("definition").first()).toHaveText(/^89\.5 cm on /);
 
     await readings.getByRole("button", { name: /^Actions for 89\.5 cm on / }).click();
     await expect(page.getByRole("menu")).toBeVisible();
