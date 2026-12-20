@@ -95,11 +95,21 @@ None yet.
 
 ## 6. Interaction patterns
 
-None yet.
+| Pattern | Shows | Image | Command |
+| --- | --- | --- | --- |
+| Search and filtering | **Correct**: Biometrics Measurements searched for "arm" in Body circumference: search and Recorded or All above the list, results updated as Ada types, the category behind Filters, which, closed, says 1 filter on | `guide-6-interaction-patterns-search-and-filtering--correct-1440.png`, `guide-6-interaction-patterns-search-and-filtering--correct-390.png` | `pnpm shoot --story guide-6-interaction-patterns-search-and-filtering--correct --out docs/reference/ui-composition` |
+| Search and filtering | **Correct**, no results: nothing matches "weight" in Body circumference; the list says so, with Clear search and filters above it | `guide-6-interaction-patterns-search-and-filtering--correct-no-results-1440.png`, `guide-6-interaction-patterns-search-and-filtering--correct-no-results-390.png` | `pnpm shoot --story guide-6-interaction-patterns-search-and-filtering--correct-no-results --out docs/reference/ui-composition` |
+| Search and filtering | **Avoid**: hiding that a list is filtered: the list narrowed to Body circumference behind closed Filters, with nothing saying a filter is on | `guide-6-interaction-patterns-search-and-filtering--avoid-hiding-that-the-list-is-filtered-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-search-and-filtering--avoid-hiding-that-the-list-is-filtered --width 1440 --out docs/reference/ui-composition` |
+| Search and filtering | **Avoid**: a search button where results could update as the user types: "arm" typed, every measurement still listed until Search is pressed | `guide-6-interaction-patterns-search-and-filtering--avoid-search-button-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-search-and-filtering--avoid-search-button --width 1440 --out docs/reference/ui-composition` |
+
+**Left out**
+
+- Search and filtering: the search and filters surviving a trip to an item and back, and its Avoid item, resetting filters when the user returns, happen over time, not on one screen.
+- The Search and filtering Avoid images show the app's own screen with one thing changed by the story's play, such as a line hidden or a button added, since the app can't draw them itself. Each story's comment says what it changed.
 
 ## 7. Application states and feedback
 
-None yet.
+In [7-application-states-and-feedback.md](7-application-states-and-feedback.md), for the repo's file-size limit.
 
 ## 8. Wellkin-specific patterns
 
