@@ -21,7 +21,7 @@ import {
   useText,
   useDateAsOf,
 } from "@wellkin/core/web";
-import { CircleAlert, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import {
   isEarlierDefinition,
@@ -32,6 +32,7 @@ import {
 } from "./display.ts";
 import { ChangeLine } from "./change-line.tsx";
 import { LatestReading } from "./latest-reading.tsx";
+import { LoadFailed } from "./load-failed.tsx";
 import { metricValuesQuery } from "./metric-values-query.ts";
 import { rangeSummary } from "./range-summary.ts";
 import { valueInput } from "./reading-fields.ts";
@@ -52,20 +53,17 @@ interface RecordedSummaryProps {
  */
 export function RecordedSummary({ measurement, prefs }: RecordedSummaryProps) {
   const text = useText();
-  const say = useBiometricsText();
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
-  if (latest.isPending) return <DelayedSpinner className="min-h-40" />;
-  if (latest.isError) {
+  // A read that never succeeded: one that fails on a later refetch keeps what it last read.
+  if (latest.isError && latest.data === undefined) {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-3">
-        <CircleAlert aria-hidden className="text-error size-5" />
-        <span>{say({ key: "modules.biometrics.detail.latestFailed" })}</span>
-        <Button variant="secondary" onClick={() => void latest.refetch()}>
-          {text({ key: "core.actions.tryAgain" })}
-        </Button>
-      </div>
+      <LoadFailed
+        message={{ key: "modules.biometrics.detail.latestFailed" }}
+        onTryAgain={() => void latest.refetch()}
+      />
     );
   }
+  if (latest.data === undefined) return <DelayedSpinner className="min-h-40" />;
   return (
     <MeasurementSummary
       measurement={measurement}

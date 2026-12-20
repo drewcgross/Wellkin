@@ -4,6 +4,8 @@ export const measurementDetailMessages = {
   "modules.biometrics.detail.latestReading": "Latest reading",
   // In the summary's place when the latest reading can't be read; Try again follows.
   "modules.biometrics.detail.latestFailed": "Couldn't load the latest reading. Your data is safe.",
+  // In a derived measurement's summary's place when its value can't be read; Try again follows.
+  "modules.biometrics.detail.valueFailed": "Couldn't load the calculated value. Your data is safe.",
   // The measurement's name is the page's heading, so the label stays fixed.
   "modules.biometrics.detail.record": "Record reading",
   // Neutral: a change is stated, never judged good or bad.

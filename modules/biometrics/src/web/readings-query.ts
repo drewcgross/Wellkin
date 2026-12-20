@@ -16,13 +16,20 @@ export const invalidateReadings = (queryClient: QueryClient) =>
       typeof id === "string" && id.startsWith("modules.biometrics."),
   });
 
-/** The measurement's latest reading (`limit: 1`), or `null` before the first one is logged. */
+/** How many readings the latest reading's request asks for: the one, alone. */
+export const LATEST_READING_LIMIT = 1;
+
+/** The measurement's latest reading, or `null` before the first one is logged. */
 export const latestReadingQuery = (client: WellkinClient, measurement: RecordedMeasurement["id"]) =>
   queryOptions({
-    queryKey: [READINGS_KEY, { measurement, limit: 1 }],
+    queryKey: [READINGS_KEY, { measurement, limit: LATEST_READING_LIMIT }],
     queryFn: async ({ signal }) => {
       const page = await valueOf(
-        client.invoke("modules.biometrics.listReadings", { measurement, limit: 1 }, { signal }),
+        client.invoke(
+          "modules.biometrics.listReadings",
+          { measurement, limit: LATEST_READING_LIMIT },
+          { signal },
+        ),
       );
       return page.items[0] ?? null;
     },

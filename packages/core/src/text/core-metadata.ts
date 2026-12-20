@@ -84,7 +84,6 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.preferences.saved": notification,
     "core.toast.region": screenReaderText,
     "core.toast.conflict": errorNotification,
-    "core.saveBar.conflict": errorNotification,
     "core.toast.unavailable": errorNotification,
     "core.toast.internal": errorNotification,
     "core.toast.failed": errorNotification,

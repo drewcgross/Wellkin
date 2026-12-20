@@ -330,7 +330,7 @@ export const ErrorThenRetry = meta.story({
 
 // Saved elsewhere since loading: the save bar says the changes weren't saved, and the draft stays,
 // through a refetch of the newer version and a try at leaving, until Discard and reload shows the
-// latest prefs.
+// latest prefs, focus on the first field.
 let conflictGets = 0;
 export const Conflict = meta.story({
   beforeEach: ({ msw }) => {
@@ -378,5 +378,7 @@ export const Conflict = meta.story({
     await expect(canvas.getByRole("combobox", { name: "Time format" })).toHaveValue("24h");
     await expect(canvas.getByRole("radio", { name: /Metric/ })).toBeChecked();
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
+    // Focus is on the first field, to carry on editing.
+    await expect(canvas.getByRole("radio", { name: /Metric/ })).toHaveFocus();
   },
 });

@@ -353,7 +353,8 @@ export const RefusedByTheServer = meta.story({
 });
 
 // Details changed elsewhere since they were shown: the save is refused, and the draft stays,
-// through a refetch of the newer version and a try at leaving, until Discard and reload shows it.
+// through a refetch of the newer version and a try at leaving, until Discard and reload shows it,
+// focus on the first field.
 let detailsGets = 0;
 export const Conflict = meta.story({
   beforeEach: ({ msw }) => {
@@ -401,5 +402,7 @@ export const Conflict = meta.story({
     await expect(last).toHaveValue("Lovelace");
     await expect(canvas.queryByText("Unsaved changes")).toBeNull();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
+    // Focus is on the first field, to carry on editing.
+    await expect(canvas.getByRole("textbox", { name: "First name" })).toHaveFocus();
   },
 });

@@ -78,7 +78,8 @@ function PreferencesForm({ saved }: { saved: Prefs }) {
       await queryClient.invalidateQueries();
     },
   });
-  // The outcome shows in the save bar, beside Save: Try again resubmits, Reload follows a conflict.
+  // The outcome shows in the save bar, beside Save: Try again resubmits; after a conflict, Discard
+  // and reload drops the draft for the latest prefs.
   const failure = save.isError
     ? saveFailure(
         save.error instanceof FailedResult

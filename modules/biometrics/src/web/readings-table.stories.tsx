@@ -1,131 +1,24 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { ClockProvider, TextProvider, Toaster, toast } from "@wellkin/core/web";
-import { HttpResponse, http, type HttpHandler } from "msw";
-import { MemoryRouter } from "react-router";
+import { toast } from "@wellkin/core/web";
+import { http } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
-import { z } from "zod";
 import { heldResponse } from "../../../../.storybook/held-response.ts";
 import preview from "../../../../.storybook/preview.tsx";
-import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
-import { biometricsMessages } from "../../messages.ts";
-import { isRecorded } from "./display.ts";
-import { edgeReadings, measurementList, readingOf, seedReadingOutputs } from "../../seed.ts";
-import { ReadingsTable } from "./readings-table.tsx";
-import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
-
-const API = "/api/capabilities/modules/biometrics";
-
-const listBody = z.object({
-  to: z.string().optional(),
-  cursor: z.string().optional(),
-  limit: z.number(),
-});
-
-const prefs = {
-  unitSystem: "metric",
-  timeZone: StoryTimeZone.Kathmandu,
-  ...StoryFormats.Default,
-} as const;
-const weight = (() => {
-  const measurement = measurementList()
-    .items.filter(isRecorded)
-    .find(({ id }) => id === "weight");
-  if (!measurement) throw new Error("The catalogue has no weight measurement");
-  return measurement;
-})();
-
-const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...biometricsMessages } });
-
-function Readings() {
-  return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ClientProvider client={createClient()}>
-        <ClockProvider clock={storyClock}>
-          <TextProvider render={renderText}>
-            <MemoryRouter>
-              <ReadingsTable measurement={weight} prefs={prefs} />
-            </MemoryRouter>
-            <Toaster />
-          </TextProvider>
-        </ClockProvider>
-      </ClientProvider>
-    </QueryClientProvider>
-  );
-}
-
-type Reading = ReturnType<typeof readingOf>;
-
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-const failure = (code = "internal", status = 500) =>
-  HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
-
-/** A fake `listReadings` answer over `readings`: newest first, honouring `to`, `cursor`, `limit`. */
-async function answerList(readings: Reading[], request: Request): Promise<Response> {
-  const { to, cursor, limit } = listBody.parse(await request.json());
-  const matching = readings
-    .toSorted((a, b) => b.takenAt.localeCompare(a.takenAt))
-    .filter(({ takenAt }) => to === undefined || takenAt < to);
-  // The fake's cursor is an offset; the real one is opaque.
-  const start = cursor === undefined ? 0 : Number(cursor);
-  const end = start + limit;
-  return ok({
-    items: matching.slice(start, end),
-    nextCursor: end < matching.length ? String(end) : null,
-  });
-}
-
-const listReadings = (readings: Reading[]): HttpHandler =>
-  http.post(`${API}/listReadings`, ({ request }) => answerList(readings, request));
-
-/** A fake API over `readings` that removes them on `deleteReading`, keeping the requests. */
-function removableReadings(readings: Reading[], answer?: () => Response) {
-  let current = readings;
-  const requests: unknown[] = [];
-  const handlers = [
-    http.post(`${API}/listReadings`, ({ request }) => answerList(current, request)),
-    http.post(`${API}/deleteReading`, async ({ request }) => {
-      const body = z
-        .object({ id: z.string(), expectedVersion: z.number() })
-        .parse(await request.json());
-      requests.push(body);
-      if (answer) return answer();
-      current = current.filter(({ id }) => id !== body.id);
-      return ok({ id: body.id, version: body.expectedVersion + 1, recordingDeleted: true });
-    }),
-  ];
-  return {
-    handlers,
-    requests,
-    /** Stands in for a change made elsewhere. */
-    replace: (changed: Reading[]) => {
-      current = changed;
-    },
-  };
-}
+import { edgeReadings, readingOf, seedReadingOutputs } from "../../seed.ts";
+import {
+  API,
+  answerList,
+  failure,
+  listReadings,
+  Readings,
+  rowsOf,
+} from "./readings-table.fixtures.tsx";
 
 const meta = preview.meta({
   title: "Biometrics/Readings table",
   component: Readings,
   beforeEach: () => () => toast.dismissAll(),
 });
-
-const toastRegion = () => within(document.body).getByRole("region", { name: /Notifications/ });
-
-/** The table's reading rows (not its header row), each as its cells' text. */
-const rowsOf = (region: HTMLElement) =>
-  within(region)
-    .getAllByRole("row")
-    .filter((row) => within(row).queryAllByRole("cell").length > 0)
-    .map((row) =>
-      within(row)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    );
 
 // Newest first; a time only on a day (in the user's timezone) with more than one reading.
 export const Default = meta.story({
@@ -241,19 +134,18 @@ export const Narrow = meta.story({
   },
 });
 
-/** Releases Loading's held readings. */
-let releaseReadings = () => {};
+/** Loading's and LoadFailed's readings, held until the play releases them. */
+const readingsRead = heldResponse();
 
 // While the readings load: nothing for the first moment so a fast load never flashes, then the
 // shared loading spinner under the heading, never the empty state; the rows replace it.
 export const Loading = meta.story({
   beforeEach: ({ msw }) => {
-    const held = heldResponse();
-    releaseReadings = held.release;
+    readingsRead.hold();
     const readings = [readingOf("weight", 81.6, "2026-02-27T08:00:00.000Z")];
     msw.use(
       http.post(`${API}/listReadings`, async ({ request }) => {
-        await held.arrived;
+        await readingsRead.arrived();
         return answerList(readings, request);
       }),
     );
@@ -264,7 +156,7 @@ export const Loading = meta.story({
     await expect(await within(region).findByRole("status", { name: "Loading" })).toBeVisible();
     await expect(within(region).queryByText("Readings you record appear here.")).toBeNull();
 
-    releaseReadings();
+    readingsRead.release();
     await expect(await within(region).findByText("81.6 kg")).toBeVisible();
     await expect(within(region).queryByRole("status")).toBeNull();
   },
@@ -282,15 +174,18 @@ export const Empty = meta.story({
   },
 });
 
-// A failed load says so in place, with Try again.
+// A failed load says so in place, with Try again; while it tries again, the loading spinner shows.
 export const LoadFailed = meta.story({
   beforeEach: ({ msw }) => {
     let attempts = 0;
+    readingsRead.hold();
     const readings = [readingOf("weight", 81.6, "2026-02-27T08:00:00.000Z")];
     msw.use(
-      http.post(`${API}/listReadings`, ({ request }) => {
+      http.post(`${API}/listReadings`, async ({ request }) => {
         attempts += 1;
-        return attempts === 1 ? failure() : answerList(readings, request);
+        if (attempts === 1) return failure();
+        await readingsRead.arrived();
+        return answerList(readings, request);
       }),
     );
   },
@@ -300,7 +195,11 @@ export const LoadFailed = meta.story({
     await expect(alert).toHaveTextContent("Couldn't load readings. Your data is safe.");
 
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    // While it tries again, the loading spinner shows instead.
+    await expect(await within(region).findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(within(region).queryByRole("alert")).toBeNull();
 
+    readingsRead.release();
     await expect(await within(region).findByText("81.6 kg")).toBeVisible();
     await expect(within(region).queryByRole("alert")).toBeNull();
   },
@@ -323,158 +222,5 @@ export const EdgePersona = meta.story({
     await expect(await within(region).findByText("400.0 kg")).toBeVisible();
     await expect(within(region).getByText("20.0 kg")).toBeVisible();
     await expect(within(region).getByText(/^Weighed after a long café ride/)).toBeVisible();
-  },
-});
-
-const toRemove = [
-  readingOf("weight", 81.64, "2026-02-28T02:15:00.000Z", { version: 3 }),
-  readingOf("weight", 82.9, "2026-02-20T08:00:00.000Z"),
-];
-let removal = removableReadings(toRemove);
-
-// Remove is destructive, set apart below a rule as the menu's last item. It asks first; once
-// confirmed the reading is gone and focus moves to the heading.
-export const Remove = meta.story({
-  beforeEach: ({ msw }) => {
-    removal = removableReadings(toRemove);
-    msw.use(...removal.handlers);
-  },
-  play: async ({ canvas }) => {
-    const region = await canvas.findByRole("region", { name: "Readings" });
-    await userEvent.click(
-      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
-    );
-    const menu = await screen.findByRole("menu");
-    const roles = [...menu.children].map((child) => child.getAttribute("role"));
-    await expect(roles).toEqual(["menuitem", "separator", "menuitem"]);
-    await expect(menu.lastElementChild).toHaveTextContent("Remove");
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
-
-    const dialog = await screen.findByRole("alertdialog", { name: "Remove this reading?" });
-    await expect(dialog).toHaveAccessibleDescription(
-      "81.6 kg on Feb 28 is removed. This can't be undone.",
-    );
-    await userEvent.click(within(dialog).getByRole("button", { name: "Remove" }));
-
-    await within(toastRegion()).findByText("Reading removed");
-    await expect(removal.requests).toEqual([{ id: toRemove[0]?.id, expectedVersion: 3 }]);
-    await waitFor(() => expect(rowsOf(region)).toEqual([["Feb 20", "", "82.9 kg", ""]]));
-    await expect(within(region).getByRole("heading", { name: "Readings" })).toHaveFocus();
-  },
-});
-
-// Cancelling the confirm removes nothing and returns focus to the reading's ⋯ button.
-export const RemoveCancelled = meta.story({
-  beforeEach: ({ msw }) => {
-    removal = removableReadings(toRemove);
-    msw.use(...removal.handlers);
-  },
-  play: async ({ canvas }) => {
-    const region = await canvas.findByRole("region", { name: "Readings" });
-    const actions = await within(region).findByRole("button", {
-      name: "Actions for 81.6 kg on Feb 28",
-    });
-    await userEvent.click(actions);
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
-    await screen.findByRole("alertdialog");
-
-    await userEvent.keyboard("{Escape}");
-
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    await waitFor(() => expect(actions).toHaveFocus());
-    await expect(removal.requests).toEqual([]);
-    await expect(rowsOf(region)).toHaveLength(2);
-  },
-});
-
-// A failed remove keeps the reading and offers Retry, which sends the same request.
-export const RemoveFailed = meta.story({
-  beforeEach: ({ msw }) => {
-    removal = removableReadings(toRemove, () => failure());
-    msw.use(...removal.handlers);
-  },
-  play: async ({ canvas }) => {
-    const region = await canvas.findByRole("region", { name: "Readings" });
-    await userEvent.click(
-      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
-    );
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
-
-    const toasts = toastRegion();
-    await within(toasts).findByText("Something went wrong. Nothing was saved.");
-    await userEvent.click(within(toasts).getByRole("button", { name: "Retry" }));
-
-    await waitFor(() => expect(removal.requests).toHaveLength(2));
-    await expect(removal.requests[1]).toEqual(removal.requests[0]);
-    await expect(rowsOf(region)).toHaveLength(2);
-  },
-});
-
-// The ⋯ menu works from the keyboard: Enter opens it on Correct, the arrows move between its
-// items, Enter on Correct opens the reading's form in place, and Esc closes it, returning focus
-// to the ⋯ button.
-export const CorrectByKeyboard = meta.story({
-  beforeEach: ({ msw }) => {
-    msw.use(listReadings(toRemove));
-  },
-  play: async ({ canvas }) => {
-    const region = await canvas.findByRole("region", { name: "Readings" });
-    const actions = await within(region).findByRole("button", {
-      name: "Actions for 81.6 kg on Feb 28",
-    });
-    actions.focus();
-    await userEvent.keyboard("{Enter}");
-    const correct = await screen.findByRole("menuitem", { name: "Correct" });
-    await waitFor(() => expect(correct).toHaveFocus());
-    await userEvent.keyboard("{ArrowDown}");
-    await expect(screen.getByRole("menuitem", { name: "Remove" })).toHaveFocus();
-    await userEvent.keyboard("{ArrowUp}");
-    await expect(correct).toHaveFocus();
-    await userEvent.keyboard("{Enter}");
-
-    const form = await within(region).findByRole("form", { name: "Correct reading" });
-    await expect(within(form).getByRole("textbox", { name: "Weight" })).toHaveValue("81.6");
-    await userEvent.keyboard("{Escape}");
-
-    await waitFor(() =>
-      expect(within(region).queryByRole("form", { name: "Correct reading" })).toBeNull(),
-    );
-    await waitFor(() =>
-      expect(
-        within(region).getByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
-      ).toHaveFocus(),
-    );
-  },
-});
-
-// Removing a reading that changed since it was shown fails with a reload prompt; Reload shows the
-// newer reading, still there.
-export const RemoveConflict = meta.story({
-  beforeEach: ({ msw }) => {
-    removal = removableReadings(toRemove, () => failure("conflict", 409));
-    msw.use(...removal.handlers);
-  },
-  play: async ({ canvas }) => {
-    const region = await canvas.findByRole("region", { name: "Readings" });
-    await userEvent.click(
-      await within(region).findByRole("button", { name: "Actions for 81.6 kg on Feb 28" }),
-    );
-    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Remove" }));
-
-    const toasts = toastRegion();
-    await within(toasts).findByText(
-      "This changed since you opened it. Reload to see the latest version.",
-    );
-    const [changed, other] = toRemove;
-    if (!changed || !other) throw new Error("toRemove has two readings");
-    removal.replace([{ ...changed, note: "Changed elsewhere", version: 4 }, other]);
-    await userEvent.click(within(toasts).getByRole("button", { name: "Reload" }));
-
-    await expect(
-      await within(region).findByRole("cell", { name: "Changed elsewhere" }),
-    ).toBeVisible();
-    await expect(rowsOf(region)).toHaveLength(2);
   },
 });

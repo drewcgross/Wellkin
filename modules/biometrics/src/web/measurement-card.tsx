@@ -145,19 +145,20 @@ export function MeasurementCard({
 export function NoValueCard({
   measurement,
   state,
-  derived,
+  latest,
   measurements,
   prefs,
 }: {
   measurement: Measurement;
   state: "notRecorded" | "unavailable";
-  /** An unavailable derived measurement's value, naming its inputs; undefined if unread. */
-  derived?: DerivedValue | undefined;
+  /** What was read of it: an unavailable derived measurement's names its inputs. Undefined if unread. */
+  latest?: CardLatest | undefined;
   /** Every measurement, to name a derived measurement's inputs. */
   measurements: readonly Measurement[];
   prefs: Prefs;
 }) {
   const text = useText();
+  const derived = latest && "derived" in latest ? latest.derived : undefined;
   const missing = derived?.inputs.filter(({ value }) => value === null) ?? [];
   return (
     <CardShell

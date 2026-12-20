@@ -1,5 +1,6 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { ErrorCode } from "../../capability/result.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
@@ -49,7 +50,8 @@ export interface SaveBarProps {
  * confirmation, or why it failed. Discard and Save sit on its right, enabled only when there is
  * something to discard or save; after a failure Save reads Try again. When the item changed
  * elsewhere both give way to Discard and reload: Discard alone would drop the draft too, but leave
- * the stale version to save over. Save submits the form it sits in.
+ * the stale version to save over; once chosen, focus moves to the form's first field, to carry on
+ * editing the version now shown. Save submits the form it sits in.
  */
 export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarProps) {
   const text = useText();
@@ -58,6 +60,7 @@ export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarPro
   if (saved && dirty && !editedSince) setEditedSince(true);
   if (!saved && editedSince) setEditedSince(false);
   const failed = !saving && failure ? failure : null;
+  const reload = failed?.onReload;
   const confirmed = !saving && !failed && !dirty && !editedSince ? saved : null;
 
   let status: TextDescriptor | null = null;
@@ -85,8 +88,15 @@ export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarPro
         {status && text(status)}
       </p>
       <div className="flex gap-3">
-        {failed?.onReload ? (
-          <Button onClick={failed.onReload}>
+        {reload ? (
+          <Button
+            onClick={(event) => {
+              // The button goes with the conflict, so focus moves on once the form shows the reload.
+              const { form } = event.currentTarget;
+              flushSync(reload);
+              if (form) firstField(form)?.focus();
+            }}
+          >
             {text({ key: "core.actions.discardAndReload" })}
           </Button>
         ) : (
@@ -108,5 +118,18 @@ export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarPro
         )}
       </div>
     </div>
+  );
+}
+
+/** The form's first field a user can edit; in a group of options, the one chosen. */
+function firstField(form: HTMLFormElement): HTMLElement | undefined {
+  return [...form.elements].find(
+    (element): element is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
+      (element instanceof HTMLInputElement ||
+        element instanceof HTMLSelectElement ||
+        element instanceof HTMLTextAreaElement) &&
+      !element.disabled &&
+      element.type !== "hidden" &&
+      !(element instanceof HTMLInputElement && element.type === "radio" && !element.checked),
   );
 }

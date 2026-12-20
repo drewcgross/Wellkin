@@ -141,8 +141,7 @@ export function OverviewMeasurementCards({ measurements, prefs }: MeasurementCar
                 return (
                   <NoValueCard
                     key={measurement.id}
-                    {...{ measurement, state, measurements, prefs }}
-                    derived={latest && "derived" in latest ? latest.derived : undefined}
+                    {...{ measurement, state, latest, measurements, prefs }}
                   />
                 );
               }

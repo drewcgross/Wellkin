@@ -90,7 +90,8 @@ export function PersonalDetailsForm({ saved, timeZone, header }: PersonalDetails
           void invalidateAccount(queryClient);
         })
       : null;
-  if (saved.version !== version && !failure?.onReload) {
+  const conflicted = failure?.onReload !== undefined;
+  if (saved.version !== version && !conflicted) {
     setVersion(saved.version);
     setInitial(draftOf(saved));
     setDraft(draftOf(saved));
