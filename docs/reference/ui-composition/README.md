@@ -79,7 +79,18 @@ None yet.
 
 ## 6. Interaction patterns
 
-None yet.
+| Pattern | Shows | Image | Command |
+| --- | --- | --- | --- |
+| Saving | **Correct**, frame 1 of 4: Preferences with Imperial chosen; the save bar says Unsaved changes beside Discard and Save | `guide-6-interaction-patterns-saving--frame-1-unsaved-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-saving--frame-1-unsaved --width 1440 --out docs/reference/ui-composition` |
+| Saving | **Correct**, frame 2 of 4: Save pressed; the bar says it is saving changes until Wellkin keeps them | `guide-6-interaction-patterns-saving--frame-2-saving-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-saving--frame-2-saving --width 1440 --out docs/reference/ui-composition` |
+| Saving | **Correct**, frame 3 of 4: the bar confirms Preferences saved, until the form next changes | `guide-6-interaction-patterns-saving--frame-3-saved-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-saving--frame-3-saved --width 1440 --out docs/reference/ui-composition` |
+| Saving | **Correct**, frame 4 of 4: the save failed; the bar says nothing was saved, the change stays, and Save reads Try again | `guide-6-interaction-patterns-saving--frame-4-save-failed-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-saving--frame-4-save-failed --width 1440 --out docs/reference/ui-composition` |
+| Saving | **Correct**, immediate save: Biometrics Overview with Body composition chosen for the cards; Saving… shows quietly beside the choice until it is kept | `guide-6-interaction-patterns-saving--correct-immediate-save-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-saving--correct-immediate-save --width 1440 --out docs/reference/ui-composition` |
+| Saving | **Avoid**: showing a change as kept before it is; the choice reads Saved while its cards are still loading | `guide-6-interaction-patterns-saving--avoid-showing-a-change-as-kept-before-it-is-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-saving--avoid-showing-a-change-as-kept-before-it-is --width 1440 --out docs/reference/ui-composition` |
+| Destructive and consequential actions | **Correct**: closing a goal; the confirmation names the action and the goal, says it can't be reopened or changed, and Close goal repeats the action | `guide-6-interaction-patterns-destructive-and-consequential-actions--correct-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-destructive-and-consequential-actions--correct --width 1440 --out docs/reference/ui-composition` |
+| Destructive and consequential actions | **Avoid**: a vague "Are you sure?" with OK | `guide-6-interaction-patterns-destructive-and-consequential-actions--avoid-vague-are-you-sure-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-destructive-and-consequential-actions--avoid-vague-are-you-sure --width 1440 --out docs/reference/ui-composition` |
+| Unsaved changes | **Correct**: leaving Preferences with a change unsaved asks over the page, names Preferences, says what was saved stays, and offers Keep editing | `guide-6-interaction-patterns-unsaved-changes--correct-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-unsaved-changes--correct --width 1440 --out docs/reference/ui-composition` |
+| Unsaved changes | **Avoid**: a warning that doesn't say what would be lost | `guide-6-interaction-patterns-unsaved-changes--avoid-warning-that-does-not-say-what-would-be-lost-1440.png` | `pnpm shoot --story guide-6-interaction-patterns-unsaved-changes--avoid-warning-that-does-not-say-what-would-be-lost --width 1440 --out docs/reference/ui-composition` |
 
 ## 7. Application states and feedback
 
