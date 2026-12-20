@@ -2,9 +2,10 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { formatTime } from "@wellkin/core";
 import { Button, useText, useDateAsOf } from "@wellkin/core/web";
-import { CircleAlert, LoaderCircle, Pencil } from "lucide-react";
+import { LoaderCircle, Pencil } from "lucide-react";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import type { Measurement } from "./display.ts";
+import { LoadFailed } from "./load-failed.tsx";
 import { recordingDays } from "./recording-days.ts";
 import { RecordingEditor } from "./recording-editor.tsx";
 import { RecordingRow } from "./recording-row.tsx";
@@ -21,7 +22,6 @@ interface RecordingHistoryProps {
  * with its readings, time and note, with "Show earlier recordings" paging older ones in. Correct opens a recording's form in place, one at a time.
  */
 export function RecordingHistory({ measurements, prefs }: RecordingHistoryProps) {
-  const text = useText();
   const say = useBiometricsText();
   const titleId = useId();
   const recordings = useInfiniteQuery(recordingsQuery(useClient()));
@@ -85,20 +85,14 @@ export function RecordingHistory({ measurements, prefs }: RecordingHistoryProps)
         </RecordingDay>
       ))}
       {failed && (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <CircleAlert aria-hidden className="text-error size-5" />
-          <span>{say({ key: "modules.biometrics.recordings.loadFailed" })}</span>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              void (recordings.isFetchNextPageError
-                ? recordings.fetchNextPage()
-                : recordings.refetch())
-            }
-          >
-            {text({ key: "core.actions.tryAgain" })}
-          </Button>
-        </div>
+        <LoadFailed
+          message={{ key: "modules.biometrics.recordings.loadFailed" }}
+          onTryAgain={() =>
+            void (recordings.isFetchNextPageError
+              ? recordings.fetchNextPage()
+              : recordings.refetch())
+          }
+        />
       )}
       {recordings.hasNextPage && !failed && (
         <Button
