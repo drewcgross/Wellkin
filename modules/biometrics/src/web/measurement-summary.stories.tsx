@@ -39,7 +39,10 @@ const dateOf = (iso: string) => formatDateAsOf(new Date(iso), metric, NOW);
 type Reading = ReturnType<typeof readingOf>;
 
 /** The Biometrics read API over `readings`, answering metricValues by `from` as the server does. */
-function api(readings: Reading[], answerValues?: () => Response): HttpHandler[] {
+function api(
+  readings: Reading[],
+  answerValues?: () => Response | Promise<Response>,
+): HttpHandler[] {
   const newestFirst = readings.toSorted((a, b) => b.takenAt.localeCompare(a.takenAt));
   return [
     http.post(`${API}/modules/biometrics/listReadings`, () =>
@@ -131,9 +134,11 @@ export const Default = meta.story({
       await canvas.findByText(`\u22121.8 kg since ${dateOf(recent[0]?.takenAt ?? "")}`),
     ).toBeVisible();
     // The chart's caption: the selected period, then the span its readings cover and how many.
-    await expect(within(card).getByText("Last 3 months · Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
     await expect(
-      within(card).getByText(/^Dec 11, 2025\s–\sFeb 27, 2026 · 4 readings$/),
+      within(card).getByText("Selected period: Dec 1, 2025 – Mar 1, 2026"),
+    ).toBeVisible();
+    await expect(
+      within(card).getByText(/^4 readings: Dec 11, 2025\s–\sFeb 27, 2026$/),
     ).toBeVisible();
     await expect(within(card).getByRole("heading", { name: "In this period" })).toBeVisible();
     const terms = within(card).getAllByRole("term");
@@ -205,11 +210,11 @@ export const NoneInRange = meta.story({
     msw.use(...api([old]));
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(
-      await canvas.findByText(
-        `No readings in the last 3 months. Last: 85.1 kg · ${dateOf(old.takenAt)}`,
-      ),
-    ).toBeVisible();
+    await expect(await canvas.findByText("No readings in this period.")).toBeVisible();
+    await expect(canvas.getByText("Selected period: Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
+    await expect(canvas.queryByText(/readings?: /)).toBeNull();
+    // The latest reading is the headline, so the empty chart doesn't repeat it.
+    await expect(canvas.getAllByText(/85\.1/)).toHaveLength(1);
     await headline(canvas, "85.1", "kg");
     await expect(canvas.queryByText(/ since /)).toBeNull();
     await expect(canvas.queryByRole("definition")).toBeNull();
@@ -230,6 +235,7 @@ export const SinglePoint = meta.story({
     await waitFor(() =>
       expect(rangeFacts(canvas)).toEqual(Array(3).fill(`82.4 kg on ${dateOf(daysAgo(10))}`)),
     );
+    await expect(canvas.getByText(`1 reading: ${dateOf(daysAgo(10))}`)).toBeVisible();
     await expect(canvas.queryByText(/ since /)).toBeNull();
     await waitFor(() =>
       expect(canvasElement.querySelectorAll(".recharts-line-dots circle")).toHaveLength(1),
@@ -252,6 +258,21 @@ export const NeverLogged = meta.story({
   },
 });
 
+// The points still loading: the period is known, so it's stated; nothing else waits in its place.
+export const Loading = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...api(recent, () => new Promise<Response>(() => {})));
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      await canvas.findByText("Selected period: Dec 1, 2025 – Mar 1, 2026"),
+    ).toBeVisible();
+    await expect(canvas.queryByText(/readings?: /)).toBeNull();
+    await expect(canvas.queryByRole("heading", { name: "In this period" })).toBeNull();
+    await expect(canvasElement.querySelector("svg.recharts-surface")).toBeNull();
+  },
+});
+
 // The points fail to load: say so inside the card and offer Try again.
 export const Failed = meta.story({
   beforeEach: ({ msw }) => {
@@ -271,6 +292,9 @@ export const Failed = meta.story({
   play: async ({ canvas }) => {
     const alert = await canvas.findByRole("alert");
     await expect(alert).toHaveTextContent("Couldn't load the chart.");
+    // The period doesn't depend on the readings, so it stays; their span waits for them.
+    await expect(canvas.getByText("Selected period: Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
+    await expect(canvas.queryByText(/readings?: /)).toBeNull();
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     await expect(await canvas.findByText(/^\u22121\.8 kg since /)).toBeVisible();
   },

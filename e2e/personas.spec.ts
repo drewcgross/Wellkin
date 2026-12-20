@@ -95,7 +95,7 @@ test("Long history's weight shows its recent readings, then pages through the re
   const chart = detail.getByRole("region", { name: "Weight over time" });
   // All, as the seeded history may end before the default range.
   await chart.getByRole("button", { name: "All" }).click();
-  await expect(chart.getByText(/ · \d+ readings$/)).toBeVisible();
+  await expect(chart.getByText(/^\d+ readings: /)).toBeVisible();
   await expect(chart.getByRole("term")).toHaveText(["First", "Lowest", "Highest"]);
   const readings = detail.getByRole("region", { name: "Readings" });
   await expect(readingRows(readings)).toHaveCount(5);

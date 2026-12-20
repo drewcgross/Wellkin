@@ -181,9 +181,9 @@ export const Active = meta.story({
     const chart = canvas.getByRole("region", { name: "Over time" });
     await expect(within(chart).getByRole("button", { name: "3M", pressed: true })).toBeVisible();
     // Laid out as a measurement's chart: a caption under the title, the facts below.
-    await expect(await within(chart).findByText(/· 3 readings$/)).toBeVisible();
+    await expect(await within(chart).findByText(/^3 readings: /)).toBeVisible();
     await expect(
-      within(chart).getByText("Last 3 months · Dec 1, 2025 – Mar 1, 2026"),
+      within(chart).getByText("Selected period: Dec 1, 2025 – Mar 1, 2026"),
     ).toBeVisible();
     await expect(within(chart).getByRole("heading", { name: "In this period" })).toBeVisible();
     await expect(
@@ -216,9 +216,75 @@ export const ChangeRange = meta.story({
     msw.use(...api(metric, activeGoal, points, history));
   },
   play: async ({ canvas }) => {
-    await canvas.findByText(/· 3 readings$/);
+    await canvas.findByText(/^3 readings: /);
     await userEvent.click(canvas.getByRole("button", { name: "All" }));
-    await expect(await canvas.findByText(/· 4 readings$/)).toBeVisible();
+    await expect(await canvas.findByText(/^4 readings: /)).toBeVisible();
+  },
+});
+
+// Nothing in the range: the period stays, with no readings line, no axes and no facts; the
+// current value is the first tile, so the empty chart doesn't repeat it.
+export const ChartNoneInRange = meta.story({
+  args: { path: `/goals/${activeGoal.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(metric, activeGoal, [pointOf(WEIGHT, 85.1, daysAgo(200))], history));
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const chart = await canvas.findByRole("region", { name: "Over time" });
+    await expect(await within(chart).findByText("No readings in this period.")).toBeVisible();
+    await expect(
+      within(chart).getByText("Selected period: Dec 1, 2025 – Mar 1, 2026"),
+    ).toBeVisible();
+    await expect(within(chart).queryByText(/readings?: /)).toBeNull();
+    await expect(within(chart).queryByText(/85\.1|83\.5/)).toBeNull();
+    await expect(within(chart).queryByRole("heading", { name: "In this period" })).toBeNull();
+    await expect(canvasElement.querySelector("svg.recharts-surface")).toBeNull();
+  },
+});
+
+// The values still loading: the period is known, so it's stated; nothing else waits in its place.
+export const ChartLoading = meta.story({
+  args: { path: `/goals/${activeGoal.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(`${API}/modules/goals/goalValues`, () => new Promise<Response>(() => {})),
+      ...api(metric, activeGoal, points, history),
+    );
+  },
+  play: async ({ canvas }) => {
+    const chart = await canvas.findByRole("region", { name: "Over time" });
+    await expect(
+      within(chart).getByText("Selected period: Dec 1, 2025 – Mar 1, 2026"),
+    ).toBeVisible();
+    await expect(within(chart).queryByText(/readings?: /)).toBeNull();
+    await expect(within(chart).queryByRole("alert")).toBeNull();
+  },
+});
+
+// The values fail to load: the error and Try again, under the period, which doesn't need them.
+export const ChartFailed = meta.story({
+  args: { path: `/goals/${activeGoal.id}` },
+  beforeEach: ({ msw }) => {
+    let attempts = 0;
+    msw.use(
+      http.post(`${API}/modules/goals/goalValues`, () => {
+        attempts += 1;
+        if (attempts === 1) return failure("internal", 500);
+        return undefined;
+      }),
+      ...api(metric, activeGoal, points, history),
+    );
+  },
+  play: async ({ canvas }) => {
+    const chart = await canvas.findByRole("region", { name: "Over time" });
+    const alert = await within(chart).findByRole("alert");
+    await expect(alert).toHaveTextContent("Couldn't load the chart.");
+    await expect(
+      within(chart).getByText("Selected period: Dec 1, 2025 – Mar 1, 2026"),
+    ).toBeVisible();
+    await expect(within(chart).queryByText(/readings?: /)).toBeNull();
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await expect(await within(chart).findByText(/^3 readings: /)).toBeVisible();
   },
 });
 

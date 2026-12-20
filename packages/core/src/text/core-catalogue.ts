@@ -77,13 +77,10 @@ export const coreCatalogue = {
   "core.chart.range.3M": "3M",
   "core.chart.range.1Y": "1Y",
   "core.chart.range.All": "All",
-  "core.chart.lastRange.1M": "month",
-  "core.chart.lastRange.3M": "3 months",
-  "core.chart.lastRange.1Y": "year",
-  // The chart caption's first line: the selected period, by its range and its dates.
-  "core.chart.period": "Last {range} · {period}",
-  // The chart caption's second line: the span of the readings it shows, and how many there are.
-  "core.chart.caption": "{span} · {count, plural, one {# reading} other {# readings}}",
+  // The chart caption's first line: the dates of the selected period.
+  "core.chart.period": "Selected period: {period}",
+  // The chart caption's second line: how many readings it shows, and the span they cover.
+  "core.chart.caption": "{count, plural, one {# reading} other {# readings}}: {span}",
   "core.chart.first": "First",
   "core.chart.lowest": "Lowest",
   "core.chart.highest": "Highest",
@@ -95,7 +92,7 @@ export const coreCatalogue = {
   "core.chart.notRecordedYet": "Not recorded yet",
   // Said once wherever sparklines appear, so each needn't carry its period.
   "core.chart.sparklinePeriod": "Trends show the last 3 months",
-  "core.chart.noneInRange": "No readings in the last {range}. Last: {value} · {date}",
+  "core.chart.noneInRange": "No readings in this period.",
 } as const;
 
 export type CoreCatalogue = typeof coreCatalogue;

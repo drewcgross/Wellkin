@@ -18,8 +18,8 @@ type CoreText = DescriptorOf<CoreCatalogue>;
 const WORD_SPACE = " ";
 
 export interface ChartCaptionProps {
-  /** The same points the chart shows. */
-  points: readonly ChartPoint[];
+  /** The same points the chart shows; undefined while they load or when they failed to. */
+  points: readonly ChartPoint[] | undefined;
   scale: ChartScale;
   /** The range the chart shows; its dates are the selected period. */
   range: ChartRange;
@@ -28,29 +28,27 @@ export interface ChartCaptionProps {
 }
 
 /**
- * A time-series chart's caption, under its title, in two lines: the selected period, "Last 3
- * months · Sep 18 – Dec 18", then the span of the readings in it and how many there are, "Dec 1 –
- * Dec 13 · 6 readings". The span is never stretched to the period. All has no period line, as it
- * starts at the first reading; with no readings there is no span line.
+ * A time-series chart's caption, under its title, in two lines: the selected period, "Selected
+ * period: Sep 18 – Dec 18", then how many readings are in it and the span they cover, "6 readings:
+ * Dec 1 – Dec 13". The span is never stretched to the period. All has no period line, as it starts
+ * at the first reading. The period doesn't depend on the readings, so it shows while they load or
+ * after they fail to; the readings line waits for them, and has none to state when there are none.
  */
 export function ChartCaption({ points, scale, range, prefs }: ChartCaptionProps) {
   const text = useText();
   const say = (descriptor: CoreText) => text(descriptor);
   const now = useClock().now();
-  const facts = seriesFacts(plotPoints(points, scale.unit, prefs.timeZone));
+  const facts = points && seriesFacts(plotPoints(points, scale.unit, prefs.timeZone));
   // All has no `from`: it starts at the first reading, so its period would repeat the span.
   const period = rangeWindow(range, now, prefs.timeZone);
   if (!period.from && !facts) return null;
   return (
     <div className="text-text-muted flex flex-col text-sm tabular-nums">
-      {period.from && range !== ChartRange.All && (
+      {period.from && (
         <p>
           {say({
             key: "core.chart.period",
-            values: {
-              range: say({ key: `core.chart.lastRange.${range}` }),
-              period: formatDateRangeAsOf(period.from, period.to, prefs, now),
-            },
+            values: { period: formatDateRangeAsOf(period.from, period.to, prefs, now) },
           })}
         </p>
       )}
@@ -154,33 +152,13 @@ export function ChartFacts({
   );
 }
 
-export interface ChartNoneInRangeProps {
-  /** Any range but All, which always holds the latest point. */
-  range: Exclude<ChartRange, "All">;
-  /** The measurement's latest point, outside the range. */
-  latest: ChartPoint;
-  scale: ChartScale;
-  /** The user's calendar and date format. */
-  prefs: DateDisplay;
-}
-
-/** What a chart shows instead of axes when the range holds no points. */
-export function ChartNoneInRange({ range, latest, scale, prefs }: ChartNoneInRangeProps) {
+/**
+ * What a chart shows instead of axes when the range holds no points. The latest reading isn't
+ * repeated: the page shows it above the chart, and it falls outside the period.
+ */
+export function ChartNoneInRange() {
   const text = useText();
-  const say = (descriptor: CoreText) => text(descriptor);
-  const now = useClock().now();
-  const [point] = plotPoints([latest], scale.unit, prefs.timeZone);
-  if (!point) return null;
   return (
-    <p className="text-text-muted">
-      {say({
-        key: "core.chart.noneInRange",
-        values: {
-          range: say({ key: `core.chart.lastRange.${range}` }),
-          value: formatQuantity({ value: point.value, unit: scale.unit }, scale.step),
-          date: formatDateAsOf(new Date(point.time), prefs, now),
-        },
-      })}
-    </p>
+    <p className="text-text-muted">{text({ key: "core.chart.noneInRange" } satisfies CoreText)}</p>
   );
 }

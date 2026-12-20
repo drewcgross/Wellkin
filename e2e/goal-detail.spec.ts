@@ -33,7 +33,7 @@ test.describe("goal detail", () => {
     // Seeded readings sit before the seed anchor: All holds them whatever today is.
     const chart = page.getByRole("region", { name: "Over time" });
     await chart.getByRole("button", { name: "All" }).click();
-    await expect(chart.getByText(/· 2 readings$/)).toBeVisible();
+    await expect(chart.getByText(/^2 readings: /)).toBeVisible();
     await expect(chart.locator(".wk-chart-goal line")).toHaveAttribute(
       "stroke",
       "var(--wk-chart-goal)",

@@ -17,18 +17,8 @@ const screenReaderText = { presentation: Presentation.ScreenReaderText } as cons
 const chartRange = {
   runtime: { description: "A chart range button's label, chosen by the range it shows." },
 } as const;
-const lastRange = {
-  runtime: {
-    description: 'The range a chart shows, inside sentences such as "in the last month".',
-  },
-} as const;
 
 const count = { description: "How many readings the chart shows", sample: 12 } as const;
-const range = { description: "The chart's range, such as month", sample: "month" };
-const value = {
-  description: "A reading's value with its unit, already formatted",
-  sample: "82.4 kg",
-};
 const date = { description: "The date of the reading, already formatted", sample: "14 Mar" };
 const zone = { description: "A time zone's name", sample: "Pacific/Auckland" };
 /** A time format option, chosen by the format it names, showing the time now in it. */
@@ -106,12 +96,8 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.chart.range.3M": chartRange,
     "core.chart.range.1Y": chartRange,
     "core.chart.range.All": chartRange,
-    "core.chart.lastRange.1M": lastRange,
-    "core.chart.lastRange.3M": lastRange,
-    "core.chart.lastRange.1Y": lastRange,
     "core.chart.period": {
       parameters: {
-        range,
         period: {
           description: "The first and last dates of the selected period, already formatted",
           sample: "Sep 18 – Dec 18",
@@ -122,12 +108,11 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
       parameters: {
         span: {
           description: "The dates of the first and latest readings, already formatted",
-          sample: "3 Mar – 2 Apr",
+          sample: "Mar 3 – Apr 2",
         },
         count,
       },
     },
     "core.chart.factTakenOn": { ...screenReaderText, parameters: { date } },
-    "core.chart.noneInRange": { parameters: { range, value, date } },
   },
 };

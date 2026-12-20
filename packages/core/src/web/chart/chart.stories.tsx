@@ -210,8 +210,8 @@ export const Tooltip = meta.story({
 export const Caption = meta.story({
   render: (args) => <ChartCaption {...args} range="3M" />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Last 3 months · Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
-    await expect(canvas.getByText("Dec 3, 2025 – Feb 28, 2026 · 12 readings")).toBeVisible();
+    await expect(canvas.getByText("Selected period: Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
+    await expect(canvas.getByText("12 readings: Dec 3, 2025 – Feb 28, 2026")).toBeVisible();
   },
 });
 
@@ -220,8 +220,8 @@ export const CaptionPartialSpan = meta.story({
   args: { points: weights.slice(7) },
   render: (args) => <ChartCaption {...args} range="3M" />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Last 3 months · Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
-    await expect(canvas.getByText("Feb 10 – Feb 28 · 5 readings")).toBeVisible();
+    await expect(canvas.getByText("Selected period: Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
+    await expect(canvas.getByText("5 readings: Feb 10 – Feb 28")).toBeVisible();
   },
 });
 
@@ -229,8 +229,8 @@ export const CaptionPartialSpan = meta.story({
 export const CaptionAll = meta.story({
   render: (args) => <ChartCaption {...args} range="All" />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Dec 3, 2025 – Feb 28, 2026 · 12 readings")).toBeVisible();
-    await expect(canvas.queryByText(/^Last/)).toBeNull();
+    await expect(canvas.getByText("12 readings: Dec 3, 2025 – Feb 28, 2026")).toBeVisible();
+    await expect(canvas.queryByText(/^Selected period/)).toBeNull();
   },
 });
 
@@ -239,8 +239,26 @@ export const CaptionNoneInRange = meta.story({
   args: { points: [] },
   render: (args) => <ChartCaption {...args} range="1M" />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Last month · Feb 1 – Mar 1")).toBeVisible();
+    await expect(canvas.getByText("Selected period: Feb 1 – Mar 1")).toBeVisible();
     await expect(canvas.queryByText(/reading/)).toBeNull();
+  },
+});
+
+// Readings still loading, or failed to load: the period is known, so it stays; the readings line
+// waits for them.
+export const CaptionWithoutReadings = meta.story({
+  render: (args) => <ChartCaption {...args} points={undefined} range="1Y" />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Selected period: Mar 1, 2025 – Mar 1, 2026")).toBeVisible();
+    await expect(canvas.queryByText(/reading/)).toBeNull();
+  },
+});
+
+// All while loading: no period to state and no readings yet, so nothing.
+export const CaptionAllWithoutReadings = meta.story({
+  render: (args) => <ChartCaption {...args} points={undefined} range="All" />,
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.textContent).toBe("");
   },
 });
 
@@ -308,25 +326,16 @@ export const CaptionSinglePoint = meta.story({
     </>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Feb 14 · 1 reading")).toBeVisible();
+    await expect(canvas.getByText("1 reading: Feb 14")).toBeVisible();
     await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^181\.7 lb on Feb 14$/);
   },
 });
 
-// Nothing in the range: no axes, the latest reading instead.
+// Nothing in the range: no axes, and no latest reading, which the page already shows above.
 export const NoneInRange = meta.story({
-  render: (args) => (
-    <ChartNoneInRange
-      range="1M"
-      latest={weight(82.4, "2025-11-20T08:00:00.000Z")}
-      scale={args.scale}
-      prefs={args.prefs}
-    />
-  ),
+  render: () => <ChartNoneInRange />,
   play: async ({ canvas, canvasElement }) => {
-    await expect(
-      canvas.getByText("No readings in the last month. Last: 82.4 kg · Nov 20, 2025"),
-    ).toBeVisible();
+    await expect(canvas.getByText("No readings in this period.")).toBeVisible();
     await expect(canvasElement.querySelector("svg")).toBeNull();
   },
 });
