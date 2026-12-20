@@ -41,6 +41,7 @@ export const weightHandlers = () => [
   http.post(`${API}/modules/biometrics/listMeasurements`, () =>
     ok(measurementList({}, ["weight"])),
   ),
+  http.post(`${API}/modules/biometrics/getOverviewSource`, () => ok({ trackingGroup: null })),
   http.post(`${API}/modules/biometrics/listReadings`, async ({ request }) => {
     const body: unknown = await request.json();
     const to = field(body, "to");
