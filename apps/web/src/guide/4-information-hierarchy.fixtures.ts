@@ -107,9 +107,6 @@ const entry = (key: string, wording: string, presentation = "page-text") => ({
   notification: presentation === "notification" ? { kind: "success" } : null,
 });
 
-/** Biometrics' versions in the Content Studio. */
-export const VERSIONS_PATH = "/system/content/modules.biometrics";
-
 const version = (number: number, state: string, description: string | null) => ({
   id: `0190a1b2-0000-7000-8000-00000000000${number}`,
   owner: "modules.biometrics",
