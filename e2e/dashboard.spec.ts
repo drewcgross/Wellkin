@@ -14,10 +14,10 @@ test.describe("dashboard", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Hello, Edie" })).toBeVisible();
 
     const card = page.getByRole("region", { name: "Biometrics" });
-    // The card's title leads to the module; its rows, each a list item, to their measurements.
-    await expect(card.getByRole("heading").getByRole("link")).toHaveAttribute(
+    // Beside the heading, View all leads to every measurement; each row, to its measurement.
+    await expect(card.getByRole("link", { name: "View all measurements" })).toHaveAttribute(
       "href",
-      "/biometrics",
+      "/biometrics/measurements",
     );
     const rows = card.getByRole("listitem").getByRole("link");
     await expect(rows).toHaveCount(3);
@@ -33,7 +33,7 @@ test.describe("dashboard", () => {
       .getByRole("listitem")
       .getByRole("link");
     await expect(goals).toHaveCount(1);
-    await expect(goals.first()).toContainText(/^WeightAt or below 20\.0 kg · .*Mar 1, 2026/);
+    await expect(goals.first()).toContainText(/^WeightAt or below 20\.0 kg · .*Mar 1(, 2026)?/);
     await expectNoAxeViolations(page);
 
     await rows.nth(1).click();

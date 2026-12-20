@@ -1,8 +1,15 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { quantityDisplay, sparklineWindow } from "@wellkin/core";
-import { type ChartScale, Sparkline, SparklinePeriod, useClock, useText } from "@wellkin/core/web";
-import { Link } from "react-router";
+import {
+  type ChartScale,
+  DashboardCardRow,
+  DashboardCardRows,
+  Sparkline,
+  SparklinePeriod,
+  useClock,
+  useText,
+} from "@wellkin/core/web";
 import { isRecorded, measurementName } from "./display.ts";
 import { measurementsQuery } from "./measurements-query.ts";
 import { metricValuesQuery } from "./metric-values-query.ts";
@@ -16,7 +23,7 @@ const CARD_MEASUREMENTS = ["weight", "body-fat", "waist"];
 
 /**
  * Biometrics' dashboard card on Home: a row per card measurement with its latest value and date and
- * a 90-day sparkline, linking to the measurement's page. Core's sparkline reads "Not recorded yet"
+ * a 90-day sparkline, leading to the measurement's page. Core's sparkline reads "Not recorded yet"
  * with no points, which is only true of a measurement never recorded; one recorded only before the
  * window says so instead. It suspends while loading and throws a failed read, so core's frame
  * shows the loading, error or unavailable state. Every query is keyed by its capability id, so a
@@ -47,9 +54,9 @@ export function BiometricsCard(_props: { userId: string }) {
   });
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <SparklinePeriod />
-      <ul className="@container flex flex-col gap-1">
+      <DashboardCardRows>
         {measurements.items.map((measurement, index) => {
           const latest = latests[index]?.data;
           const points = series[index]?.data ?? [];
@@ -60,34 +67,25 @@ export function BiometricsCard(_props: { userId: string }) {
             minSpan: measurement.minChartSpan,
           };
           return (
-            <li key={measurement.id}>
-              <Link
-                to={measurementPath(measurement.id)}
-                className="text-text hover:bg-selected/50 flex flex-col items-start gap-x-4 gap-y-1 rounded-md px-3 py-3 no-underline @xs:flex-row @xs:items-center"
-              >
-                {/* Never squeezed: in a narrow card every row puts its sparkline underneath. */}
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-bold">{text(measurementName(measurement))}</span>
-                  {latest && (
-                    <span className="text-sm tabular-nums">
-                      {display.format(latest.value)}
-                      {" · "}
-                      {takenOn(latest.takenAt)}
-                    </span>
-                  )}
+            <DashboardCardRow
+              key={measurement.id}
+              to={measurementPath(measurement.id)}
+              title={text(measurementName(measurement))}
+              detail={
+                latest ? `${display.format(latest.value)} · ${takenOn(latest.takenAt)}` : undefined
+              }
+            >
+              {latest && points.length === 0 ? (
+                <span className="text-text-muted">
+                  {text({ key: "modules.biometrics.card.noRecent" } satisfies BiometricsText)}
                 </span>
-                {latest && points.length === 0 ? (
-                  <span className="text-text-muted text-sm">
-                    {text({ key: "modules.biometrics.card.noRecent" } satisfies BiometricsText)}
-                  </span>
-                ) : (
-                  <Sparkline points={points} scale={scale} {...window} />
-                )}
-              </Link>
-            </li>
+              ) : (
+                <Sparkline points={points} scale={scale} {...window} />
+              )}
+            </DashboardCardRow>
           );
         })}
-      </ul>
+      </DashboardCardRows>
     </div>
   );
 }

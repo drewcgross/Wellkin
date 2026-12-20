@@ -6,6 +6,8 @@ export const goalsMessages = {
   "modules.goals.tab.active": "Active",
   "modules.goals.tab.past": "Past",
   "modules.goals.active.empty": "No active goals. Set one on any measurement to follow it here.",
+  // Beside the Goals card's heading on Home.
+  "modules.goals.card.viewAll": "View all goals",
   "modules.goals.past.empty": "Goals you close appear here.",
   "modules.goals.past.caption": "Past goals",
   "modules.goals.past.measurement": "Measurement",

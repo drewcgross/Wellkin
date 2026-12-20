@@ -140,7 +140,9 @@ export const Default = meta.story({
       "Waist90.0 cm · Aug 13, 2025No readings in the last 90 days",
     );
     // The only chart is weight's; it is hidden from assistive technology.
-    await expect(canvasElement.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(1);
+    const charts = canvasElement.querySelectorAll("svg:has(polyline)");
+    await expect(charts).toHaveLength(1);
+    await expect(charts[0]).toHaveAttribute("aria-hidden", "true");
   },
 });
 
@@ -253,7 +255,7 @@ export const Narrow = meta.story({
     // Weight's value and its sparkline: the sparkline sits below, not beside.
     const [weight] = rows;
     const value = within(weight ?? canvas.getByRole("list")).getByText(/^81\.6 kg/);
-    const sparkline = weight?.querySelector("svg");
+    const sparkline = weight?.querySelector("svg:has(polyline)");
     await expect(sparkline?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       value.getBoundingClientRect().bottom,
     );

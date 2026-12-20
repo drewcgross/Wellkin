@@ -192,6 +192,7 @@ const renderText = createTextRenderer({
     "modules.sleep.name": "Sleep",
     "modules.sleep.card": "Last night",
     "modules.sleep.trend": "Sleep trend",
+    "modules.sleep.viewAll": "View all nights",
     "modules.steps.name": "Steps",
   },
 });
@@ -218,6 +219,7 @@ const sleep = fakeModule("sleep", [
   {
     id: "last-night",
     title: "modules.sleep.card",
+    viewAll: { path: "/sleep/nights", label: "modules.sleep.viewAll" },
     component: readingCard("sleep.lastNight", async () => "7h 40m"),
   },
   {
@@ -268,7 +270,7 @@ const withCards = {
 };
 
 // One card per dashboard card, in registry order then each module's own order, after the greeting;
-// each card gets the user's id, and its title leads to its module.
+// each card gets the user's id.
 export const Cards = meta.story({
   ...withCards,
   play: async ({ canvas }) => {
@@ -282,11 +284,18 @@ export const Cards = meta.story({
     await expect(canvas.getByRole("region", { name: "Last night" })).toHaveTextContent(
       `7h 40m for ${ADA_ID}`,
     );
-    await expect(canvas.getByRole("link", { name: "Last night" })).toHaveAttribute(
-      "href",
-      "/sleep",
-    );
-    await expect(canvas.getByRole("link", { name: "Steps" })).toHaveAttribute("href", "/steps");
+    // Headings are ordinary text; a card summarising a collection has View all beside it.
+    await expect(
+      canvas.queryByRole("heading", { name: "Last night" })?.querySelector("a"),
+    ).toBeNull();
+    await expect(
+      within(canvas.getByRole("region", { name: "Last night" })).getByRole("link", {
+        name: "View all nights",
+      }),
+    ).toHaveAttribute("href", "/sleep/nights");
+    await expect(
+      within(canvas.getByRole("region", { name: "Steps" })).queryByRole("link"),
+    ).toBeNull();
   },
 });
 

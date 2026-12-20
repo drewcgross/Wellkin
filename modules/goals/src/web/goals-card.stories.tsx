@@ -4,8 +4,8 @@ import {
   useQueryErrorResetBoundary,
 } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { DashboardCardFrame, TextProvider } from "@wellkin/core/web";
+import { coreCatalogue, createTextRenderer, fixedClock } from "@wellkin/core";
+import { ClockProvider, DashboardCardFrame, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http, type HttpHandler } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, userEvent, within } from "storybook/test";
@@ -15,6 +15,9 @@ import { goalsMessages } from "../../messages.ts";
 import { goalOf, goalPage, pointOf } from "../../seed.ts";
 import { GoalsCard } from "./goals-card.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
+
+// Dates in this year drop the year (COPY_VOICE.md); the clock is in Kathmandu's Mar 1, 2026.
+const clock = fixedClock(new Date("2026-03-01T09:30:00Z"));
 
 const API = "/api/capabilities";
 const LIST_GOALS = `${API}/modules/goals/listGoals`;
@@ -125,9 +128,11 @@ function Home() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-        </TextProvider>
+        <ClockProvider clock={clock}>
+          <TextProvider render={renderText}>
+            <RouterProvider router={router} />
+          </TextProvider>
+        </ClockProvider>
       </ClientProvider>
     </QueryClientProvider>
   );
@@ -142,11 +147,11 @@ export const Default = meta.story({
     const [weight, waist] = await canvas.findAllByRole("link");
     // The current value's date is in the user's timezone (Kathmandu is already Mar 1).
     await expect(weight).toHaveTextContent(
-      "WeightAt or below 82.0 kg · By Mar 31, 2027Current 83.5 kg, Mar 1, 20261.5 kg to go",
+      "WeightAt or below 82.0 kg · By Mar 31, 2027Current 83.5 kg, Mar 11.5 kg to go",
     );
     await expect(weight).toHaveAttribute("href", `/goals/${weightGoal.id}`);
     await expect(waist).toHaveTextContent(
-      "WaistAt or below 90.0 cm · Deadline passed, Feb 1, 2026Current 89.5 cm, Feb 20, 2026Target met",
+      "WaistAt or below 90.0 cm · Deadline passed, Feb 1Current 89.5 cm, Feb 20Target met",
     );
     // Status is icon plus text, never colour alone; the icon is decorative beside its text.
     if (!waist) throw new Error("no waist row");
@@ -173,7 +178,7 @@ export const Imperial = meta.story({
   play: async ({ canvas }) => {
     const weight = await canvas.findByRole("link", { name: /Weight/ });
     await expect(weight).toHaveTextContent("At or below 180.8 lb");
-    await expect(weight).toHaveTextContent("Current 184.1 lb, Mar 1, 2026");
+    await expect(weight).toHaveTextContent("Current 184.1 lb, Mar 1");
     await expect(weight).toHaveTextContent("3.3 lb to go");
   },
 });

@@ -46,6 +46,7 @@ export const goalsWeb: WebModule = {
     {
       id: "active",
       title: "modules.goals.name",
+      viewAll: { path: GOALS_PATH, label: "modules.goals.card.viewAll" },
       component: lazy(async () => ({
         default: (await import("./src/web/goals-card.tsx")).GoalsCard,
       })),

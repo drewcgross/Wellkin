@@ -35,6 +35,11 @@ export type {
 } from "./src/web/field-errors/field-errors.ts";
 export { DashboardCardEmpty, DashboardCardFrame } from "./src/web/dashboard/dashboard-card.tsx";
 export {
+  DashboardCardRow,
+  type DashboardCardRowProps,
+  DashboardCardRows,
+} from "./src/web/dashboard/dashboard-card-rows.tsx";
+export {
   Dashboard,
   DashboardCards,
   DashboardSection,

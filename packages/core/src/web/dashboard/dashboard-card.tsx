@@ -4,7 +4,6 @@ import { ErrorCode } from "../../capability/result.ts";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
-import { TextLink } from "../link/text-link.tsx";
 import { useText } from "../text/text.tsx";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
@@ -16,10 +15,10 @@ export interface DashboardCardFrameProps {
   /** The card's heading, already rendered. */
   title: string;
   /**
-   * The card's full page, usually its module's. The title links there, so the card has one way in
-   * beside the links its own summary holds.
+   * Beside the heading: for a card summarising a collection, its link to the page holding all of
+   * it ("View all goals"). The heading itself stays ordinary text.
    */
-  to?: string | undefined;
+  aside?: ReactNode;
   /**
    * Called by Try again before the card renders again, e.g. TanStack Query's
    * `QueryErrorResetBoundary` reset, so the card's failed queries fetch afresh.
@@ -35,23 +34,20 @@ export interface DashboardCardFrameProps {
  * failed read whose code is `unavailable` (the module is dark) shows the unavailable state;
  * anything else thrown shows the error state with Try again.
  */
-export function DashboardCardFrame({ title, to, onReset, children }: DashboardCardFrameProps) {
+export function DashboardCardFrame({ title, aside, onReset, children }: DashboardCardFrameProps) {
   const titleId = useId();
   return (
-    // Full height, so cards side by side in a row line up.
+    // Sized to its content: beside a taller card in a row, it keeps its own height.
     <section
       aria-labelledby={titleId}
-      className="border-border bg-surface flex h-full flex-col gap-4 rounded-lg border p-6"
+      className="border-border bg-surface flex flex-col gap-3 rounded-lg border p-5"
     >
-      <h2 id={titleId} className="text-xl">
-        {to === undefined ? (
-          title
-        ) : (
-          <TextLink to={to} chevron>
-            {title}
-          </TextLink>
-        )}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <h2 id={titleId} className="text-xl">
+          {title}
+        </h2>
+        {aside}
+      </div>
       <CardBoundary onReset={onReset}>
         <Suspense fallback={<CardSpinner />}>{children}</Suspense>
       </CardBoundary>

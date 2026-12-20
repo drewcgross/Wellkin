@@ -4,6 +4,7 @@ import {
   type DateDisplay,
   type DescriptorOf,
   formatDate,
+  formatDateAsOf,
   instantAt,
   type QuantityDisplay,
   sparklineWindow,
@@ -34,10 +35,14 @@ export function targetText(goal: Goal, display: QuantityDisplay): GoalsText {
   };
 }
 
-/** "By Mar 31, 2026", "Deadline passed, Mar 31, 2026" or "No deadline". */
-export function deadlineText(goal: Goal, prefs: DateDisplay): GoalsText {
+/**
+ * "By Mar 31, 2026", "Deadline passed, Mar 31, 2026" or "No deadline". Given `now`, a date in its
+ * year drops the year ("By Mar 31").
+ */
+export function deadlineText(goal: Goal, prefs: DateDisplay, now?: Date): GoalsText {
   if (goal.deadline === null) return { key: "modules.goals.deadline.none" };
-  const date = formatDate(instantAt(goal.deadline, null, prefs.timeZone), prefs);
+  const instant = instantAt(goal.deadline, null, prefs.timeZone);
+  const date = now === undefined ? formatDate(instant, prefs) : formatDateAsOf(instant, prefs, now);
   return {
     key: goal.deadlinePassed ? "modules.goals.deadline.passed" : "modules.goals.deadline.by",
     values: { date },

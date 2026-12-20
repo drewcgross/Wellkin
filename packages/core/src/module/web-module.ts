@@ -49,6 +49,11 @@ export interface DashboardCard {
   id: string;
   /** Key in `messages` of the card's heading. */
   title: string;
+  /**
+   * For a card summarising a collection: the page holding all of it, one of the module's routes,
+   * and the key in `messages` of its link beside the heading ("View all goals").
+   */
+  viewAll?: { path: string; label: string };
   /** Receives the user whose Home it is. Lazy (`React.lazy`) so Home loads only what it shows. */
   component: ComponentType<{ userId: string }>;
 }
@@ -179,7 +184,7 @@ export function webModuleProblems(module: WebModule): string[] {
     problems.push(`nav label ${module.nav.label} is not a key of its messages`);
   }
   problems.push(
-    ...cardProblems(module),
+    ...cardProblems(module, prefix),
     ...administrationProblems(module, prefix),
     ...accountProblems(module, prefix),
   );
@@ -256,15 +261,21 @@ function accountProblems(module: WebModule, prefix: string): string[] {
   return problems;
 }
 
-function cardProblems(module: WebModule): string[] {
+function cardProblems(module: WebModule, prefix: string): string[] {
   const problems: string[] = [];
   const seen = new Set<string>();
-  for (const { id, title } of module.cards ?? []) {
+  for (const { id, title, viewAll } of module.cards ?? []) {
     if (seen.has(id)) problems.push(`card id ${id} is repeated`);
     seen.add(id);
     if (!MODULE_ID.test(id)) problems.push(`card id ${id} is not kebab-case`);
     if (!(title in module.messages)) {
       problems.push(`card ${id}: title ${title} is not a key of its messages`);
+    }
+    if (viewAll && !isUnder(viewAll.path, prefix)) {
+      problems.push(`card ${id}: View all ${viewAll.path} is not under ${prefix}`);
+    }
+    if (viewAll && !(viewAll.label in module.messages)) {
+      problems.push(`card ${id}: View all label ${viewAll.label} is not a key of its messages`);
     }
   }
   return problems;

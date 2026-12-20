@@ -5,6 +5,7 @@ import {
   DashboardCards,
   PageLoad,
   type PageQuery,
+  TextLink,
   useText,
   type WebModule,
 } from "@wellkin/core/web";
@@ -33,8 +34,9 @@ function useGreeted(): PageQuery<{ id: string; name: string | null }> {
 
 /**
  * Home, a dashboard: the greeting, then every module's dashboard cards in registry order and,
- * within a module, its own order, two to a row where there is room. Each card's title leads to its
- * module. Core frames each card, so one failing or dark module never breaks Home.
+ * within a module, its own order, two to a row where there is room, each sized to its content. A
+ * card summarising a collection has its View all link beside its heading. Core frames each card, so
+ * one failing or dark module never breaks Home.
  */
 export function Home({ modules = webModules }: HomeProps) {
   const text = useText();
@@ -42,11 +44,7 @@ export function Home({ modules = webModules }: HomeProps) {
   // Try again on a card clears its failed queries' errors, so they fetch afresh.
   const { reset } = useQueryErrorResetBoundary();
   const cards = modules.flatMap((module) =>
-    (module.cards ?? []).map((card) => ({
-      key: `${module.id}.${card.id}`,
-      to: module.nav?.path,
-      ...card,
-    })),
+    (module.cards ?? []).map((card) => ({ key: `${module.id}.${card.id}`, ...card })),
   );
 
   return (
@@ -61,9 +59,19 @@ export function Home({ modules = webModules }: HomeProps) {
           {/* Two to a row: the cards hold charts and two-sided rows. */}
           {cards.length > 0 && (
             <DashboardCards columns={2}>
-              {cards.map(({ key, title, to, component: Card }) => (
+              {cards.map(({ key, title, viewAll, component: Card }) => (
                 <li key={key}>
-                  <DashboardCardFrame title={text({ key: title })} to={to} onReset={reset}>
+                  <DashboardCardFrame
+                    title={text({ key: title })}
+                    aside={
+                      viewAll && (
+                        <TextLink to={viewAll.path} chevron>
+                          {text({ key: viewAll.label })}
+                        </TextLink>
+                      )
+                    }
+                    onReset={reset}
+                  >
                     <Card userId={id} />
                   </DashboardCardFrame>
                 </li>

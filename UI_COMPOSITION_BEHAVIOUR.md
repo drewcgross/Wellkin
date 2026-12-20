@@ -80,7 +80,7 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 
 Design every state, not just success.
 
-- **Empty**: an absence of data, never a failure. Say what will appear here and offer the way to add it ("No readings yet", then Record). A first-time empty state may explain once; it never nags.
+- **Empty**: an absence of data, never a failure. Say what will appear here and offer the way to add it, directly ("No readings yet", then Record) or through the place that holds it, such as a dashboard card's link into its module. A first-time empty state may explain once; it never nags.
 - **Loading**: keep the page's expected structure, filling in as content arrives. Show nothing as certain before it is: no placeholder value, chart or zero that could pass for real data.
 - **Success**: confirm without interrupting: show the result in place, with a brief notice when the result isn't visible. The user carries on without dismissing anything.
 - **Recoverable error**: keep everything the user entered, say what happened in plain words and offer the next step, usually Try again (`COPY_VOICE.md`). A field's error sits under that field; one part of a page failing leaves the rest working.
