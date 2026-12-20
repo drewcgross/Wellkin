@@ -90,18 +90,22 @@ export const CorrectNoResults = meta.story({
 
 /**
  * Avoid: hiding that a list is filtered. The list is narrowed to Body circumference behind closed
- * Filters, but nothing beside Filters says so, so Ada reads it as every measurement there is. The
- * app always says how many filters are on; the play hides that line to draw this.
+ * Filters, but nothing on screen says so, so Ada reads it as every measurement there is. The app
+ * says how many filters are on beside Filters and offers Clear search and filters above the list;
+ * the play hides both to draw this.
  */
 export const AvoidHidingThatTheListIsFiltered = meta.story({
   play: async ({ canvas }) => {
     const list = await measurementsList(canvas);
     const filters = await searchBodyCircumference(list, "");
     const on = list.getByText("1 filter on");
+    const clear = list.getByRole("button", { name: "Clear search and filters" });
     filters.removeAttribute("aria-describedby");
-    // Hidden, not removed: the app still owns the line.
+    // Hidden, not removed: the app still owns them.
     on.hidden = true;
+    clear.hidden = true;
     await expect(on).not.toBeVisible();
+    await expect(list.queryByRole("button", { name: "Clear search and filters" })).toBeNull();
     await expect(filters).not.toHaveAccessibleDescription();
     await expect(filters).toHaveAttribute("aria-expanded", "false");
     await expect(listed(list)).toEqual([
