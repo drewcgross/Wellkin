@@ -84,9 +84,12 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
     },
   ] as const;
   // Clearing keeps Recorded or All: that is which measurements to browse, not a filter on them.
-  const { withReadingsOnly } = filter;
+  const { withReadingsOnly, showChosen } = filter;
   const clear = isFiltered({ ...filter, withReadingsOnly: false, group: group?.id ?? ANY }) && (
-    <Button variant="secondary" onClick={() => change({ ...NO_FILTER, withReadingsOnly })}>
+    <Button
+      variant="secondary"
+      onClick={() => change({ ...NO_FILTER, withReadingsOnly, showChosen })}
+    >
       <X aria-hidden className="size-5" />
       {say({ key: "modules.biometrics.catalogue.clear" })}
     </Button>
@@ -109,7 +112,7 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
           label={{ key: "modules.biometrics.catalogue.show" } satisfies BiometricsText}
           options={views}
           value={filter.withReadingsOnly ? "recorded" : "all"}
-          onChange={(view) => change({ withReadingsOnly: view === "recorded" })}
+          onChange={(view) => change({ withReadingsOnly: view === "recorded", showChosen: true })}
         />
         {clear}
       </div>
@@ -121,7 +124,7 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
       {shown.length === 0 ? (
         <NoMatch
           recordedOnly={filter.withReadingsOnly}
-          onShowAll={() => change({ withReadingsOnly: false })}
+          onShowAll={() => change({ withReadingsOnly: false, showChosen: true })}
         />
       ) : (
         sections.map(({ key, heading, items }) => (
