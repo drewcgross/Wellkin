@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, fixedClock, formatDateAsOf } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
@@ -287,20 +287,22 @@ export const LatestLoading = meta.story({
   },
 });
 
+const failure = () =>
+  HttpResponse.json({ ok: false, error: { code: "internal", message: "Failed" } }, { status: 500 });
+
 // The latest reading fails to load: say so where the summary goes and offer Try again, so a
-// failure never reads as no readings.
+// failure never reads as no readings. While it tries again the loading spinner shows instead.
 export const LatestFailed = meta.story({
   beforeEach: ({ msw }) => {
     let attempts = 0;
+    latestRead.hold();
     msw.use(
-      http.post(`${API}/modules/biometrics/listReadings`, () => {
+      http.post(`${API}/modules/biometrics/listReadings`, async () => {
         attempts += 1;
-        return attempts === 1
-          ? HttpResponse.json(
-              { ok: false, error: { code: "internal", message: "Failed" } },
-              { status: 500 },
-            )
-          : undefined;
+        if (attempts === 1) return failure();
+        // Answers nothing once released, so the request falls through to the API's own answer.
+        await latestRead.arrived();
+        return undefined;
       }),
       ...api(recent),
     );
@@ -310,8 +312,38 @@ export const LatestFailed = meta.story({
     await expect(alert).toHaveTextContent("Couldn't load the latest reading. Your data is safe.");
     await expect(canvas.queryByText("No readings yet")).toBeNull();
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
+
+    latestRead.release();
     await headline(canvas, "81.6", "kg");
     await expect(canvas.queryByRole("alert")).toBeNull();
+  },
+});
+
+// A later refetch of the latest reading fails: the summary already shown stays, with no alert.
+let latestReads = 0;
+export const LatestRefetchFails = meta.story({
+  beforeEach: ({ msw }) => {
+    latestReads = 0;
+    msw.use(
+      http.post(`${API}/modules/biometrics/listReadings`, () => {
+        latestReads += 1;
+        return latestReads === 1 ? undefined : failure();
+      }),
+      ...api(recent),
+    );
+  },
+  play: async ({ canvas }) => {
+    await headline(canvas, "81.6", "kg");
+    // Coming back to the window refetches it.
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(latestReads).toBe(2));
+    // Give the failed refetch time to show, were it to.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await expect(canvas.queryByRole("alert")).toBeNull();
+    await headline(canvas, "81.6", "kg");
   },
 });
 

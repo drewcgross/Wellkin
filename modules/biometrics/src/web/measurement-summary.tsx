@@ -54,8 +54,8 @@ export function RecordedSummary({ measurement, prefs }: RecordedSummaryProps) {
   const text = useText();
   const say = useBiometricsText();
   const latest = useQuery(latestReadingQuery(useClient(), measurement.id));
-  if (latest.isPending) return <DelayedSpinner className="min-h-40" />;
-  if (latest.isError) {
+  // A read that never succeeded: one that fails on a later refetch keeps what it last read.
+  if (latest.isError && latest.data === undefined) {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3">
         <CircleAlert aria-hidden className="text-error size-5" />
@@ -66,6 +66,7 @@ export function RecordedSummary({ measurement, prefs }: RecordedSummaryProps) {
       </div>
     );
   }
+  if (latest.data === undefined) return <DelayedSpinner className="min-h-40" />;
   return (
     <MeasurementSummary
       measurement={measurement}
