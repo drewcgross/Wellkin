@@ -3,10 +3,18 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { SaveBar, type SaveBarProps, saveFailure } from "./save-bar.tsx";
 
+interface FormProps {
+  saving?: boolean;
+  /** Every save is refused because the value changed elsewhere. */
+  conflicts?: boolean;
+  onSave: (value: string) => void;
+}
+
 /** A one-field form over a saved value, as a My account tab holds it. */
-function Form({ saving = false, onSave }: { saving?: boolean; onSave: (value: string) => void }) {
+function Form({ saving = false, conflicts = false, onSave }: FormProps) {
   const [saved, setSaved] = useState("Ada");
   const [confirmed, setConfirmed] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? saved;
   return (
@@ -14,6 +22,10 @@ function Form({ saving = false, onSave }: { saving?: boolean; onSave: (value: st
       className="border-border rounded-lg border"
       onSubmit={(event) => {
         event.preventDefault();
+        if (conflicts) {
+          setRefused(true);
+          return;
+        }
         onSave(shown);
         setSaved(shown);
         setDraft(null);
@@ -32,6 +44,14 @@ function Form({ saving = false, onSave }: { saving?: boolean; onSave: (value: st
         dirty={shown !== saved}
         saving={saving}
         saved={confirmed ? { key: "core.preferences.saved" } : null}
+        failure={
+          refused
+            ? saveFailure("conflict", () => {
+                setRefused(false);
+                setDraft(null);
+              })
+            : null
+        }
         onDiscard={() => setDraft(null)}
       />
     </form>
@@ -91,6 +111,20 @@ export const Saving = meta.story({
     await expect(canvas.getByRole("status")).toHaveTextContent("Saving changes…");
     await expect(canvas.getByRole("button", { name: "Saving…" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Discard" })).toBeDisabled();
+  },
+});
+
+// Discard and reload goes as it's chosen, so focus moves to the form's first field to carry on
+// editing the version now shown.
+export const DiscardAndReloadFocusesTheFirstField = meta.story({
+  args: { conflicts: true },
+  play: async ({ canvas }) => {
+    const name = canvas.getByRole("textbox", { name: "Name" });
+    await userEvent.type(name, " Lovelace");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Discard and reload" }));
+    await expect(name).toHaveValue("Ada");
+    await expect(name).toHaveFocus();
   },
 });
 
