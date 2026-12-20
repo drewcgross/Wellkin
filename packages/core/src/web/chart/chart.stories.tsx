@@ -3,7 +3,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { StoryTimeZone } from "../../../../../.storybook/time-zones.ts";
-import { type ChartRange, DEFAULT_CHART_RANGE } from "../../chart/range.ts";
+import { ChartRange, DEFAULT_CHART_RANGE } from "../../chart/range.ts";
 import { fixedClock } from "../../time/clock.ts";
 import { ClockProvider } from "../clock/clock.tsx";
 import { ChartCaption, ChartFacts, ChartNoneInRange } from "./chart-summary.tsx";
@@ -208,7 +208,7 @@ export const Tooltip = meta.story({
 // The caption under a chart's title: the selected period, then the span of the readings shown and
 // how many there are, each on its own line.
 export const Caption = meta.story({
-  render: (args) => <ChartCaption {...args} range="3M" />,
+  render: (args) => <ChartCaption {...args} range={ChartRange.ThreeMonths} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Selected period: Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
     await expect(canvas.getByText("12 readings: Dec 3, 2025 – Feb 28, 2026")).toBeVisible();
@@ -218,7 +218,7 @@ export const Caption = meta.story({
 // Readings covering only part of the period: the period stays whole, the span isn't stretched.
 export const CaptionPartialSpan = meta.story({
   args: { points: weights.slice(7) },
-  render: (args) => <ChartCaption {...args} range="3M" />,
+  render: (args) => <ChartCaption {...args} range={ChartRange.ThreeMonths} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Selected period: Dec 1, 2025 – Mar 1, 2026")).toBeVisible();
     await expect(canvas.getByText("5 readings: Feb 10 – Feb 28")).toBeVisible();
@@ -227,7 +227,7 @@ export const CaptionPartialSpan = meta.story({
 
 // All starts at the first reading, so the period would repeat the span: only the span is shown.
 export const CaptionAll = meta.story({
-  render: (args) => <ChartCaption {...args} range="All" />,
+  render: (args) => <ChartCaption {...args} range={ChartRange.All} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("12 readings: Dec 3, 2025 – Feb 28, 2026")).toBeVisible();
     await expect(canvas.queryByText(/^Selected period/)).toBeNull();
@@ -237,7 +237,7 @@ export const CaptionAll = meta.story({
 // No readings in the period: the period alone, with no span or count to invent.
 export const CaptionNoneInRange = meta.story({
   args: { points: [] },
-  render: (args) => <ChartCaption {...args} range="1M" />,
+  render: (args) => <ChartCaption {...args} range={ChartRange.Month} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Selected period: Feb 1 – Mar 1")).toBeVisible();
     await expect(canvas.queryByText(/reading/)).toBeNull();
@@ -247,7 +247,7 @@ export const CaptionNoneInRange = meta.story({
 // Readings still loading, or failed to load: the period is known, so it stays; the readings line
 // waits for them.
 export const CaptionWithoutReadings = meta.story({
-  render: (args) => <ChartCaption {...args} points={undefined} range="1Y" />,
+  render: (args) => <ChartCaption {...args} points={undefined} range={ChartRange.Year} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Selected period: Mar 1, 2025 – Mar 1, 2026")).toBeVisible();
     await expect(canvas.queryByText(/reading/)).toBeNull();
@@ -256,7 +256,7 @@ export const CaptionWithoutReadings = meta.story({
 
 // All while loading: no period to state and no readings yet, so nothing.
 export const CaptionAllWithoutReadings = meta.story({
-  render: (args) => <ChartCaption {...args} points={undefined} range="All" />,
+  render: (args) => <ChartCaption {...args} points={undefined} range={ChartRange.All} />,
   play: async ({ canvasElement }) => {
     await expect(canvasElement.textContent).toBe("");
   },
@@ -265,7 +265,7 @@ export const CaptionAllWithoutReadings = meta.story({
 // The facts below a chart: first, lowest and highest in the period, each date read out but not
 // shown.
 export const Facts = meta.story({
-  render: (args) => <ChartFacts {...args} range="3M" />,
+  render: (args) => <ChartFacts {...args} range={ChartRange.ThreeMonths} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "In this period" })).toBeVisible();
     await expect(canvas.getAllByRole("term").map((item) => item.textContent)).toEqual([
@@ -284,7 +284,7 @@ export const Facts = meta.story({
 
 // Over All, the facts cover every reading.
 export const FactsAll = meta.story({
-  render: (args) => <ChartFacts {...args} range="All" />,
+  render: (args) => <ChartFacts {...args} range={ChartRange.All} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Across all readings" })).toBeVisible();
     await expect(canvas.queryByRole("heading", { name: "In this period" })).toBeNull();
@@ -294,7 +294,7 @@ export const FactsAll = meta.story({
 // No readings: no facts, and no heading over nothing.
 export const FactsNone = meta.story({
   args: { points: [] },
-  render: (args) => <ChartFacts {...args} range="1M" />,
+  render: (args) => <ChartFacts {...args} range={ChartRange.Month} />,
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("heading")).toBeNull();
     await expect(canvas.queryByRole("term")).toBeNull();
@@ -306,7 +306,7 @@ export const FactsInWords = meta.story({
   render: (args) => (
     <ChartFacts
       {...args}
-      range="3M"
+      range={ChartRange.ThreeMonths}
       words={(formatted) => ({ shown: `${formatted}!`, spoken: `${formatted} spoken` })}
     />
   ),
@@ -321,8 +321,8 @@ export const CaptionSinglePoint = meta.story({
   args: { points: [weight(82.4, "2026-02-14T08:00:00.000Z")], scale: lb },
   render: (args) => (
     <>
-      <ChartCaption {...args} range="3M" />
-      <ChartFacts {...args} range="3M" />
+      <ChartCaption {...args} range={ChartRange.ThreeMonths} />
+      <ChartFacts {...args} range={ChartRange.ThreeMonths} />
     </>
   ),
   play: async ({ canvas }) => {

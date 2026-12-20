@@ -36,7 +36,6 @@ export interface ChartCaptionProps {
  */
 export function ChartCaption({ points, scale, range, prefs }: ChartCaptionProps) {
   const text = useText();
-  const say = (descriptor: CoreText) => text(descriptor);
   const now = useClock().now();
   const facts = points && seriesFacts(plotPoints(points, scale.unit, prefs.timeZone));
   // All has no `from`: it starts at the first reading, so its period would repeat the span.
@@ -46,15 +45,15 @@ export function ChartCaption({ points, scale, range, prefs }: ChartCaptionProps)
     <div className="text-text-muted flex flex-col text-sm tabular-nums">
       {period.from && (
         <p>
-          {say({
+          {text({
             key: "core.chart.period",
             values: { period: formatDateRangeAsOf(period.from, period.to, prefs, now) },
-          })}
+          } satisfies CoreText)}
         </p>
       )}
       {facts && (
         <p>
-          {say({
+          {text({
             key: "core.chart.caption",
             values: {
               span: formatDateRangeAsOf(
@@ -65,7 +64,7 @@ export function ChartCaption({ points, scale, range, prefs }: ChartCaptionProps)
               ),
               count: facts.count,
             },
-          })}
+          } satisfies CoreText)}
         </p>
       )}
     </div>
