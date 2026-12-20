@@ -174,7 +174,9 @@ export function MeasurementSummary({
               </Button>
             </div>
           ) : summary === null ? (
-            points.data && range !== "All" && !latestIsEarlier && <ChartNoneInRange />
+            // Loaded with none in the period, whatever the range: All too has none when every
+            // reading is under an earlier definition.
+            points.data && <ChartNoneInRange />
           ) : (
             <>
               <TimeSeriesChart points={points.data ?? []} {...chart} />

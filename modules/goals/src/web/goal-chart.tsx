@@ -74,7 +74,7 @@ export function GoalChart({ goal, display, prefs }: GoalChartProps) {
           </Button>
         </div>
       ) : points.data === undefined ? null : points.data.length === 0 ? (
-        range !== "All" && <ChartNoneInRange />
+        <ChartNoneInRange />
       ) : (
         <>
           <TimeSeriesChart

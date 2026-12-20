@@ -3,7 +3,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, fixedClock } from "@wellkin/core";
 import { ClockProvider, TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { readAloud } from "../../../../.storybook/read-aloud.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
@@ -111,6 +111,31 @@ export const Default = meta.story({
     await userEvent.type(value, "7");
     await userEvent.click(within(readings).getByRole("button", { name: "Save" }));
     await expect(value).toHaveAccessibleDescription(/whole number from 0 to 5/);
+  },
+});
+
+// Every reading is under the earlier definition: the headline shows the latest on its own scale,
+// and the chart says, on every range, that it has nothing in the period.
+export const OnlyEarlier = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post("/api/capabilities/modules/biometrics/listReadings", () =>
+        ok(readingPage(earlier)),
+      ),
+      http.post("/api/capabilities/modules/biometrics/metricValues", () => ok(metricPointsOf())),
+    );
+  },
+  play: async ({ canvas }) => {
+    const chart = await canvas.findByRole("region", { name: "Shoulder discomfort over time" });
+    // The headline and the readings list each label it with the scale it was rated on.
+    await waitFor(() => expect(canvas.getAllByText("Earlier scale, 0 to 5")).toHaveLength(2));
+    await expect(
+      within(chart).getByText(/Readings from before this measurement's definition changed/),
+    ).toBeVisible();
+    await expect(await within(chart).findByText("No readings in this period.")).toBeVisible();
+    await userEvent.click(within(chart).getByRole("button", { name: "All" }));
+    await expect(await within(chart).findByText("No readings in this period.")).toBeVisible();
+    await expect(within(chart).queryByText(/^Selected period/)).toBeNull();
   },
 });
 
