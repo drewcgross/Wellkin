@@ -6,6 +6,7 @@ import { HttpResponse, http, type HttpHandler } from "msw";
 import { MemoryRouter } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
+import { heldResponse } from "../../../../.storybook/held-response.ts";
 import preview from "../../../../.storybook/preview.tsx";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
@@ -237,6 +238,35 @@ export const Narrow = meta.story({
     if (!date) throw new Error("The table has no cells");
     await expect(getComputedStyle(date, "::after").content).toContain("Before breakfast");
     await expect(date.textContent).toMatch(/^Feb 28, 1:45\sPM$/);
+  },
+});
+
+/** Releases Loading's held readings. */
+let releaseReadings = () => {};
+
+// While the readings load: nothing for the first moment so a fast load never flashes, then the
+// shared loading spinner under the heading, never the empty state; the rows replace it.
+export const Loading = meta.story({
+  beforeEach: ({ msw }) => {
+    const held = heldResponse();
+    releaseReadings = held.release;
+    const readings = [readingOf("weight", 81.6, "2026-02-27T08:00:00.000Z")];
+    msw.use(
+      http.post(`${API}/listReadings`, async ({ request }) => {
+        await held.arrived;
+        return answerList(readings, request);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const region = await canvas.findByRole("region", { name: "Readings" });
+    await expect(within(region).queryByRole("status")).toBeNull();
+    await expect(await within(region).findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(within(region).queryByText("Readings you record appear here.")).toBeNull();
+
+    releaseReadings();
+    await expect(await within(region).findByText("81.6 kg")).toBeVisible();
+    await expect(within(region).queryByRole("status")).toBeNull();
   },
 });
 
