@@ -9,6 +9,8 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -39,7 +41,15 @@ export function workingTree(cwd = process.cwd()): string | undefined {
   try {
     // The copy keeps the index's file stats, so git re-hashes only files changed since.
     const real = index.stdout.trim();
-    if (existsSync(real)) copyFileSync(real, env.GIT_INDEX_FILE);
+    if (existsSync(real)) {
+      copyFileSync(real, env.GIT_INDEX_FILE);
+      // Git re-hashes an entry whose mtime is not older than the index, as a same-size edit in
+      // the second of the last index write still matches its stats. A copy with a fresh mtime
+      // would make every entry look older, so the copy takes the real index's mtime, rounded
+      // down to the second: Node cannot set it to the nanosecond, and older is the safe side.
+      const second = Math.floor(statSync(real).mtimeMs / 1000);
+      utimesSync(env.GIT_INDEX_FILE, second, second);
+    }
     if (git(cwd, ["add", "--all"], env).status !== 0) return undefined;
     const tree = git(cwd, ["write-tree"], env);
     return tree.status === 0 ? tree.stdout.trim() : undefined;
