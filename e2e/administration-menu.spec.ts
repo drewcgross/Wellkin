@@ -15,7 +15,7 @@ async function switchTo(page: Page, name: string) {
 
 test("only an administrator sees the Administration menu", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Nobody" })).toBeVisible();
   const administration = page.getByRole("banner").getByRole("button", { name: "Administration" });
   await expect(administration).toHaveCount(0);
 
