@@ -98,16 +98,30 @@ export async function recordFromDetail(
 export const readingRows = (readings: Locator) =>
   readings.getByRole("row").filter({ has: readings.page().getByRole("cell") });
 
+/**
+ * Opens the ⋯ menu of the reading whose value is `value`, once the chart above the readings shows
+ * its points or that the range has none. The chart loads apart from the readings: a menu opened
+ * before it arrives moves down with its button as the chart pushes the row, and can end up below
+ * the screen, where Playwright cannot scroll it into view (#196).
+ */
+export async function openReadingActions(readings: Locator, value: string) {
+  const chart = readings.page().getByRole("region", { name: / over time$/ });
+  await expect(
+    chart.getByRole("definition").or(chart.getByText("No readings in this period.")).first(),
+  ).toBeVisible();
+  await readings
+    .getByRole("button", { name: `Actions for ${value} on ` })
+    .first()
+    .click();
+}
+
 /** Chooses Correct or Remove from the ⋯ menu of the reading whose value is `value`. */
 export async function readingAction(
   readings: Locator,
   value: string,
   action: "Correct" | "Remove",
 ) {
-  await readings
-    .getByRole("button", { name: `Actions for ${value} on ` })
-    .first()
-    .click();
+  await openReadingActions(readings, value);
   await readings.page().getByRole("menuitem", { name: action }).click();
 }
 
