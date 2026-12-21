@@ -7,6 +7,7 @@ import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
 import { EXERCISES_PATH } from "./paths.ts";
+import { MusclesPanel } from "./muscle-figure.tsx";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -43,8 +44,8 @@ export function ExerciseDetail({ id }: { id: string }) {
 
 /**
  * An exercise's page: its name and whose it is, with any other names; what it is and how to do
- * it; then the facts that decide whether it suits (activity and equipment), with the quieter
- * metadata below them.
+ * it; then one information region: the muscle groups it works as its focal point, the facts that
+ * decide whether it suits (activity and equipment) beside them, and the quieter metadata below.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -84,23 +85,28 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
         )}
       </div>
       <div className="card grid gap-6 p-5 @2xl:p-6">
-        <dl className="flex flex-col gap-4">
-          <div>
-            <dt className="text-text-muted text-sm">
-              {say({ key: "modules.training.detail.activity" })}
-            </dt>
-            <dd className="text-lg font-semibold">
-              {exercise.activityCategory?.name ??
-                say({ key: "modules.training.activity.unspecified" })}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-text-muted text-sm">
-              {say({ key: "modules.training.detail.equipment" })}
-            </dt>
-            <dd className="text-lg font-semibold">{requirement(exercise.equipmentRequirement)}</dd>
-          </div>
-        </dl>
+        <div className="flex flex-col gap-6 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+          <MusclesPanel worked={exercise.muscleGroups} />
+          <dl className="flex flex-col gap-4">
+            <div>
+              <dt className="text-text-muted text-sm">
+                {say({ key: "modules.training.detail.activity" })}
+              </dt>
+              <dd className="text-lg font-semibold">
+                {exercise.activityCategory?.name ??
+                  say({ key: "modules.training.activity.unspecified" })}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-text-muted text-sm">
+                {say({ key: "modules.training.detail.equipment" })}
+              </dt>
+              <dd className="text-lg font-semibold">
+                {requirement(exercise.equipmentRequirement)}
+              </dd>
+            </div>
+          </dl>
+        </div>
         <Metadata exercise={exercise} />
       </div>
       {exercise.instructions.length > 0 && (

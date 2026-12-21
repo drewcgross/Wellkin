@@ -18,7 +18,7 @@ const GET = `${API}/modules/training/getExercise`;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
-const [bandPullUp, squat, lunge, pushUp] = STORY_LIBRARY;
+const [bandPullUp, squat, lunge, pushUp, , tennis] = STORY_LIBRARY;
 const RETIRED = exerciseOf({
   id: "01963d40-0000-7000-8000-000000000299",
   name: "Air squat",
@@ -145,6 +145,40 @@ export const ExerciseChosen = meta.story({
       "aria-current",
       "page",
     );
+  },
+});
+
+// The muscle groups it works: the front and back figure, with the text lists beside it carrying
+// the classification, each head to foot. The figure itself is hidden from assistive technology.
+export const MusclesWorked = meta.story({
+  args: { path: `/training/exercises/${pushUp?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const detail = within(await canvas.findByRole("region", { name: "Push-up" }));
+    const muscles = within(detail.getByRole("group", { name: "Muscle groups" }));
+    const listed = (term: string) => muscles.getByText(term, { selector: "dt" }).nextElementSibling;
+    await expect(listed("Primary")).toHaveTextContent(/^Chest and Triceps$/);
+    await expect(listed("Secondary")).toHaveTextContent(/^Shoulders and Abdominals$/);
+    const figures = detail.getAllByTestId("muscle-figure");
+    await expect(figures).toHaveLength(2);
+    for (const figure of figures) await expect(figure).toHaveAttribute("aria-hidden", "true");
+    await expect(figures[0]?.querySelector("title")?.textContent).toBe("Neck");
+  },
+});
+
+// No muscle information: the figure and its lists are left out, never an all-neutral body.
+export const NoMuscleInformation = meta.story({
+  args: { path: `/training/exercises/${tennis?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const detail = within(await canvas.findByRole("region", { name: "Tennis" }));
+    await expect(detail.getByText("Sport")).toBeVisible();
+    await expect(detail.queryByRole("group", { name: "Muscle groups" })).toBeNull();
+    await expect(detail.queryAllByTestId("muscle-figure")).toEqual([]);
   },
 });
 

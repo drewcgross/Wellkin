@@ -1,0 +1,122 @@
+// The anatomy illustration's artwork, accepted in issue 242: original Wellkin drawing, front and back, in the
+// figure's own coordinates (viewBox 0 0 200 440). An 8-head figure: crown y 4, chin 58, nipple
+// 112, navel 166, pubis 222, crotch 232, kneecap 316-336, ankle 416. Only the figure's right half
+// (the viewer's right on the front) is drawn; the left is the same paths mirrored about x = 100.
+// Provenance and the deliberate simplifications: docs/research/242-anatomy-references.md on
+// branch prototype/242-anatomy-illustration.
+//
+// A muscle group maps to any number of regions on either view, wherever it is visible from that
+// side. The serratus, the IT band, the kneecap, the front shins and the tendon zones are left
+// neutral on purpose: they belong to no group.
+import type { BodySide } from "../vocabulary/muscle-groups.ts";
+
+type Regions = Readonly<Record<string, readonly string[]>>;
+
+const FRONT: Regions = {
+  // Sternocleidomastoid: from behind the ear down and in to the sternum, the two meeting in a V.
+  neck: ["M111,50 C112,53 112,56 111,59 C108,64 106,69 105,74 L102,74 C103,67 106,58 111,50 Z"],
+  traps: ["M114,61 C117,65 124,70 133,76 C127,77 121,76 117,72 C115,69 114,65 114,61 Z"],
+  shoulders: [
+    "M137,80 C148,80 156,88 157,99 C158,110 156,118 152,124 C148,112 142,101 134,94 C132,88 133,83 137,80 Z",
+  ],
+  chest: [
+    "M102,82 C112,80 124,80 132,88 C137,95 139,104 138,112 C133,121 121,124 110,123 C105,122 102,119 102,115 Z",
+  ],
+  biceps: [
+    "M142,111 C148,109 154,115 157,127 C160,140 160,150 158,158 C154,161 150,159 148,153 C145,140 143,126 142,111 Z",
+  ],
+  forearms: [
+    "M152,166 C158,162 166,163 169,170 C173,186 175,206 176,224 L169,226 C164,208 159,191 152,174 Z",
+  ],
+  // Rectus abdominis: three short bellies above the navel, one long one down to the pubis.
+  abdominals: [
+    "M103,127 C107,125 112,125 116,126 C117,131 117,136 117,140 C112,138 107,138 103,139 Z",
+    "M103,142 C108,141 113,141 117,143 C118,147 118,151 118,155 C113,153 108,153 103,154 Z",
+    "M103,157 C108,156 113,156 118,158 C118,162 118,166 118,169 C113,168 108,168 103,169 Z",
+    "M103,172 C108,171 113,171 118,172 C118,186 116,200 112,212 C110,217 108,220 104,222 L103,222 Z",
+  ],
+  obliques: [
+    "M121,126 C127,123 133,120 137,121 C137,140 135,160 132,178 C131,188 130,195 128,200 C125,196 122,190 121,184 Z",
+  ],
+  // Femoral triangle: the only surface window of iliopsoas.
+  "hip-flexors": [
+    "M126,207 C120,214 113,220 108,226 C110,235 113,244 116,251 C119,238 122,222 126,207 Z",
+  ],
+  // Tensor fasciae latae.
+  abductors: [
+    "M131,205 C135,211 138,221 139,232 C139,238 138,243 137,246 C134,236 131,222 131,205 Z",
+  ],
+  adductors: [
+    "M106,230 C109,236 112,244 114,254 C114,266 113,276 110,284 C107,278 106,268 106,256 Z",
+  ],
+  quadriceps: [
+    "M128,214 C131,226 134,240 137,250 C139,266 137,288 132,304 C129,311 125,315 121,315 C118,300 117,280 118,262 C121,246 125,230 128,214 Z",
+    "M112,287 C115,295 118,303 119,312 C118,320 114,324 110,322 C106,318 106,308 108,298 C109,293 110,290 112,287 Z",
+  ],
+};
+
+const BACK: Regions = {
+  neck: ["M102,50 L110,50 C110,55 110,59 111,62 L102,62 Z"],
+  traps: ["M101,65 L111,65 C114,70 123,75 136,79 C130,84 124,90 120,96 C114,112 107,138 101,165 Z"],
+  shoulders: [
+    "M139,81 C149,82 156,90 157,101 C158,111 156,118 153,123 C148,110 142,99 135,91 C134,86 135,82 139,81 Z",
+  ],
+  // Infraspinatus, teres and the rhomboids around the shoulder blade.
+  "upper-back": [
+    "M124,98 C129,91 135,90 139,97 C141,106 140,116 137,124 C131,130 124,134 116,135 C116,124 119,110 124,98 Z",
+  ],
+  lats: [
+    "M119,139 C126,138 132,135 138,129 C139,149 135,169 128,189 C124,187 120,185 117,183 C116,170 116,158 117,148 C117,144 118,141 119,139 Z",
+  ],
+  // Erector spinae columns either side of the spine.
+  "lower-back": [
+    "M102,169 C106,168 110,168 113,169 C114,183 114,199 115,212 C111,215 106,216 102,216 Z",
+  ],
+  obliques: ["M119,190 L130,193 C130,197 131,201 132,205 C126,204 122,200 119,196 Z"],
+  triceps: [
+    "M141,108 C150,104 158,110 161,126 C163,140 163,150 162,158 L155,160 C152,148 148,134 145,124 C143,118 142,113 141,108 Z",
+  ],
+  forearms: [
+    "M153,170 C160,164 167,166 170,174 C173,190 175,208 176,224 L169,226 C164,208 159,191 153,177 Z",
+  ],
+  // Gluteus medius, fanning under the iliac crest.
+  abductors: [
+    "M118,211 C124,206 131,205 134,207 C137,213 139,218 139,224 C131,222 123,217 118,213 Z",
+  ],
+  glutes: [
+    "M102,220 C110,215 121,216 129,221 C136,227 139,240 137,252 C132,260 122,262 112,260 C107,258 104,254 104,246 C103,238 102,229 102,220 Z",
+  ],
+  adductors: [
+    "M105,262 C108,264 110,268 110,274 C110,284 109,294 107,300 C105,290 105,276 105,262 Z",
+  ],
+  // One inverted Y: the two tails frame the back of the knee.
+  hamstrings: [
+    "M112,265 C118,264 126,264 133,266 C135,284 133,304 128,320 C127,326 126,331 125,335 C123,327 122,317 121,306 C119,318 117,327 115,335 C113,327 112,317 111,304 C110,290 111,277 112,265 Z",
+  ],
+  // Gastrocnemius: medial head larger and lower than the lateral one.
+  calves: [
+    "M109,345 C112,339 117,339 119,343 L119,382 C117,390 113,392 110,386 C107,376 106,360 109,345 Z",
+    "M121,343 C125,338 132,340 134,349 C136,361 134,372 129,379 C125,381 122,379 121,375 Z",
+  ],
+};
+
+/** The right half of the body, neck to heel, open on the midline so no seam shows there. */
+export const BODY =
+  "M100,48 L111,48 C111,57 113,63 118,66 C125,70 131,74 136,78 C147,79 155,86 157,97 " +
+  "C160,110 162,128 163,145 C164,152 166,158 167,163 C172,180 176,204 177,226 " +
+  "C181,236 183,250 182,260 C181,268 176,272 172,270 C168,268 167,262 166,256 " +
+  "C163,252 162,246 164,240 C165,236 166,232 166,228 " +
+  "C162,210 157,192 152,175 C151,170 150,166 149,162 C146,148 143,132 141,114 " +
+  "C140,128 138,148 134,166 C132,176 131,186 132,192 C135,202 138,214 139,226 " +
+  "C140,250 139,280 135,312 C133,322 133,330 134,336 C138,350 139,366 135,384 " +
+  "C132,398 129,408 128,416 C131,422 135,428 134,433 C130,437 118,437 112,435 " +
+  "C110,428 110,421 111,416 C108,400 106,380 107,360 C107,348 108,342 108,336 " +
+  "C106,310 104,280 104,256 C104,246 102,238 100,234";
+
+/** The head, whole. */
+export const HEAD =
+  "M100,4 C112,4 119,14 119,29 C119,43 112,57 100,58 C88,57 81,43 81,29 C81,14 88,4 100,4 Z";
+
+/** The regions muscle group `id` covers on `side`: none when it isn't visible from that side. */
+export const regionsOf = (side: BodySide, id: string): readonly string[] =>
+  (side === "front" ? FRONT : BACK)[id] ?? [];

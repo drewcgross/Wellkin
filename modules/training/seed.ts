@@ -74,6 +74,7 @@ export const STORY_LIBRARY: readonly Exercise[] = [
     ],
     family: item("01963d40-0000-7000-8000-000000000301", "Pull-up"),
     equipmentRequirement: { kind: "needs", needs: [[equipment.bar], [equipment.band]] },
+    muscleGroups: { primary: ["lats", "upper-back"], secondary: ["biceps", "forearms"] },
     performanceFields: ["repetitions", "assistance", "setting"],
   }),
   exerciseOf({
@@ -103,6 +104,8 @@ export const STORY_LIBRARY: readonly Exercise[] = [
     alternateNames: ["Press-up"],
     description: "Lower your chest to the floor and press back up.",
     instructions: ["Start in a plank.", "Lower your chest.", "Press back up."],
+    // Listed out of catalogue order, as stored: the page lists them head to foot.
+    muscleGroups: { primary: ["triceps", "chest"], secondary: ["abdominals", "shoulders"] },
     performanceFields: ["repetitions", "reps-in-reserve"],
   }),
   exerciseOf({
