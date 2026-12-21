@@ -6,3 +6,7 @@ Content management is not a wellness capability, but it doesn't belong in core e
 
 - **Put the CMS in core**: rejected. It grows core with a feature that has nothing to do with the framework.
 - **Make it a wellness module**: rejected. That stretches the glossary's meaning of wellness module, and it would get a rail entry and dashboard cards that make no sense for it.
+
+## Consequences
+
+- ADR 0012 lets a wellness module add Administration items too, for maintaining its own system data. The frame and action-type items stay system-only.
