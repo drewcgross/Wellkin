@@ -1,4 +1,5 @@
 import {
+  type DefaultDisplayUnitOf,
   Dimension,
   type Quantity,
   type ScaleBounds,
@@ -47,7 +48,7 @@ export interface CatalogueMeasurement<Id extends string, D extends Dimension> {
   /** What readings are stored in. Never changes: a different unit means a new measurement id. */
   canonicalUnit: UnitOf<D>;
   /** Display step per unit the measurement is shown in; never applied to stored values. */
-  precision: Readonly<Record<UnitOf<D>, number>>;
+  precision: Readonly<Record<DefaultDisplayUnitOf<D>, number>>;
   /** Defaults; the deployment may override them (`BiometricsConfig`). */
   limits: Limits;
   /** The smallest y-axis span a chart of the measurement shows, in the canonical unit. */

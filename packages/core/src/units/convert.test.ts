@@ -29,6 +29,27 @@ describe("convertQuantity", () => {
     expect(convertQuantity({ value: 10, unit: "in" }, "cm")).toEqual({ value: 25.4, unit: "cm" });
   });
 
+  test.each([
+    [{ value: 1, unit: "km" }, "m", 1000],
+    [{ value: 1, unit: "m" }, "cm", 100],
+    [{ value: 1, unit: "mi" }, "m", 1609.344],
+    [{ value: 1, unit: "yd" }, "m", 0.9144],
+    [{ value: 1, unit: "ft" }, "in", 12],
+    [{ value: 1, unit: "mi" }, "yd", 1760],
+    [{ value: 5, unit: "km" }, "mi", 3.106855961],
+  ] as const)("converts %o to %s by the exact definitions", (quantity, to, value) => {
+    expect(convertQuantity(quantity, to).value).toBeCloseTo(value, 9);
+  });
+
+  test.each(["m", "km", "yd", "ft", "mi"] as const)(
+    "measures distance in %s as a length, and round-trips it through metres",
+    (unit) => {
+      expect(dimensionOf(unit)).toBe("length");
+      const metres = convertQuantity({ value: 42.195, unit }, "m");
+      expect(convertQuantity(metres, unit).value).toBeCloseTo(42.195, 10);
+    },
+  );
+
   test("refuses to convert between dimensions", () => {
     expect(() => convertQuantity({ value: 1, unit: "kg" }, "cm")).toThrow(
       "Cannot convert kg to cm",
