@@ -53,3 +53,5 @@ Each checkout keeps a block of 8 ports for its workers, at an offset derived fro
 ## Agent worktrees
 
 `pnpm worktrees:prune` removes worktrees under `.claude/worktrees/` whose branch is merged into the current branch, and deletes those branches with `git branch -d`. It keeps unmerged ones and lists them. Use it to clean up after parallel agents, rather than a pattern of `git branch -D`, which also deletes other sessions' unmerged work.
+
+Demo line for a prose-only CI run.
