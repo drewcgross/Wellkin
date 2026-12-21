@@ -20,6 +20,7 @@ import { EntriesPage } from "./entries-page.tsx";
 import { VersionsPage } from "./versions-page.tsx";
 import type { Version } from "./versions-query.ts";
 import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
+import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 
 // The app around a preview: core's home page, a stand-in wellness module's page (this module may
 // not import another module) and the Content Studio's versions page, each showing text of both
@@ -179,7 +180,9 @@ async function startPreview(canvas: Canvas, number: number) {
   await userEvent.click(within(document.body).getByRole("menuitem", { name: "Preview" }));
 }
 
-const banner = (canvas: Canvas) => canvas.findByRole("region", { name: "Content preview" });
+// The banner loads lazily with the first preview.
+const banner = (canvas: Canvas) =>
+  canvas.findByRole("region", { name: "Content preview" }, { timeout: LAZY_LOAD_TIMEOUT_MS });
 const pages = (canvas: Canvas) => within(canvas.getByRole("navigation", { name: "Pages" }));
 
 // Previewing a draft opens its owner's pages with the draft's wording; core keeps its live wording.
