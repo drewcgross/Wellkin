@@ -20,15 +20,15 @@ test.describe("backdated entry and correction", () => {
     await expect(readingRows(readings)).toHaveText([/M22\.0%$/, /M22\.0%$/, dated(/25\.0%$/)]);
     await expect(latestValue(detail)).toHaveText("22.0%");
 
-    // The earlier value was wrong.
-    await readingAction(readings, "25.0%", "Correct");
+    // The earlier value was wrong. It is outside the chart's period, which charts today's two.
+    await readingAction(detail, "25.0%", "Correct", { charted: 2 });
     const editor = readings.getByRole("form", { name: "Correct reading" });
     await editor.getByRole("textbox", { name: "Body fat" }).fill("24");
     await editor.getByRole("button", { name: "Save" }).click();
     await expect(readingRows(readings)).toHaveText([/M22\.0%$/, /M22\.0%$/, dated(/24\.0%$/)]);
 
     // Remove the duplicate.
-    await readingAction(readings, "22.0%", "Remove");
+    await readingAction(detail, "22.0%", "Remove", { charted: 2, alike: 2 });
     await page
       .getByRole("alertdialog", { name: "Remove this reading?" })
       .getByRole("button", { name: "Remove" })

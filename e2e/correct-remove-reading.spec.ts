@@ -19,7 +19,7 @@ test.describe("correct and remove a reading", () => {
     await recordFromDetail(page, "Waist", "90");
     await expect(readingRows(readings)).toHaveText([dated(/90\.0 cm$/)]);
 
-    await readingAction(readings, "90.0 cm", "Correct");
+    await readingAction(detail, "90.0 cm", "Correct", { charted: 1 });
     const editor = readings.getByRole("form", { name: "Correct reading" });
     await editor.getByRole("textbox", { name: "Waist" }).fill("89.5");
     await editor.getByRole("textbox", { name: "Note (optional)" }).fill("After the run");
@@ -34,8 +34,10 @@ test.describe("correct and remove a reading", () => {
     await expect(latestValue(detail)).toHaveText("89.5 cm");
     await page.reload();
     await expect(readingRows(readings)).toHaveText([dated(/\s*After the run89\.5 cm$/)]);
+    const chart = detail.getByRole("region", { name: "Waist over time" });
+    await expect(chart.getByRole("definition").first()).toHaveText(/^89\.5 cm on /);
 
-    await openReadingActions(readings, "89.5 cm");
+    await openReadingActions(detail, "89.5 cm", { charted: 1 });
     await expect(page.getByRole("menu")).toBeVisible();
     await expectNoAxeViolations(page);
     await page.getByRole("menuitem", { name: "Remove" }).click();
