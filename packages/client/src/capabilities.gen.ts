@@ -1102,6 +1102,83 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, and version. Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
+  "modules.training.getExercise": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      description: string | null;
+      instructions: string[];
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      retiredAt: string | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** List the exercises in the user's library: Wellkin's system exercises and the user's own private exercises, never retired ones. Ordered by activity category (strength, cardio and so on, in the categories' order; exercises with none last), then by name. For each: its id, name, alternate names, origin (system or private), activity category, and equipment requirement (unknown, none, or needs, each met by any one of its equipment alternatives). Unpaged: the library is a bounded catalogue plus the user's own. Listing an exercise never means it is recommended or suitable. */
+  "modules.training.listExercises": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        alternateNames: string[];
+        origin: "system" | "private";
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+      }[];
+    };
+  };
   /** Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account. */
   "system.account.chooseAvatar": {
     input: {
@@ -1607,6 +1684,14 @@ export const capabilityRoutes = {
   },
   "modules.goals.listGoals": {
     path: "/api/capabilities/modules/goals/listGoals",
+    kind: "query",
+  },
+  "modules.training.getExercise": {
+    path: "/api/capabilities/modules/training/getExercise",
+    kind: "query",
+  },
+  "modules.training.listExercises": {
+    path: "/api/capabilities/modules/training/listExercises",
     kind: "query",
   },
   "system.account.chooseAvatar": {

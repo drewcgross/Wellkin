@@ -1,0 +1,81 @@
+import { z } from "zod";
+import {
+  DistanceScale,
+  ExerciseOrigin,
+  Laterality,
+  LoadBasis,
+  RequirementKind,
+} from "../vocabulary/exercise-terms.ts";
+
+// What Training's capabilities return about an exercise. Vocabulary items an administrator
+// maintains come with their current name; code vocabularies come as ids, named by the code
+// catalogue (`MUSCLE_GROUPS`, `PERFORMANCE_FIELDS`).
+
+/** An administrator-maintained vocabulary item as an exercise names it. */
+export const vocabularyItemOutput = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  retired: z.boolean().meta({ description: "Retired: kept where used, not offered for new use." }),
+});
+export type VocabularyItem = z.infer<typeof vocabularyItemOutput>;
+
+export const requirementOutput = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.literal(RequirementKind.Unknown) }),
+    z.object({ kind: z.literal(RequirementKind.None) }),
+    z.object({
+      kind: z.literal(RequirementKind.Needs),
+      needs: z.array(z.array(vocabularyItemOutput)).meta({
+        description:
+          "Every need must be met; a need is met by any one of its equipment alternatives.",
+      }),
+    }),
+  ])
+  .meta({
+    description:
+      "The equipment requirement: unknown (not stated), none (needs no equipment), or needs.",
+  });
+export type Requirement = z.infer<typeof requirementOutput>;
+
+const summaryFields = {
+  id: z.uuid(),
+  name: z.string(),
+  alternateNames: z.array(z.string()).meta({ description: "Other familiar names, to find it by." }),
+  origin: z.enum(ExerciseOrigin).meta({
+    description: "system: maintained by Wellkin. private: the user's own.",
+  }),
+  activityCategory: vocabularyItemOutput
+    .nullable()
+    .meta({ description: "The activity category; always set on system exercises." }),
+  equipmentRequirement: requirementOutput,
+};
+
+/** An exercise as the library lists it. */
+export const exerciseSummaryOutput = z.object(summaryFields);
+export type ExerciseSummary = z.infer<typeof exerciseSummaryOutput>;
+
+/** An exercise in full, as its own page shows it. */
+export const exerciseOutput = z.object({
+  ...summaryFields,
+  description: z.string().nullable(),
+  instructions: z.array(z.string()).meta({ description: "The steps, in order." }),
+  family: vocabularyItemOutput.nullable().meta({ description: "The exercise family, if any." }),
+  muscleGroups: z.object({ primary: z.array(z.string()), secondary: z.array(z.string()) }).meta({
+    description:
+      "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information.",
+  }),
+  performanceFields: z
+    .array(z.string())
+    .meta({ description: "Performance field ids that apply, in catalogue order." }),
+  laterality: z.enum(Laterality),
+  loadBasis: z.enum(LoadBasis),
+  distanceScale: z
+    .enum(DistanceScale)
+    .nullable()
+    .meta({ description: "Short (m, yd) or long (km, mi); only with the distance field." }),
+  retiredAt: z.iso.datetime().nullable(),
+  version: z.number().int().positive(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type Exercise = z.infer<typeof exerciseOutput>;

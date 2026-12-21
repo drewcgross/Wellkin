@@ -4,6 +4,14 @@ import { writeSeedReadings } from "@wellkin/biometrics/seed/server";
 import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
 import {
+  DEV_EQUIPMENT,
+  DEV_EXERCISES,
+  DEV_FAMILIES,
+  devExerciseId,
+  writeSeedExercises,
+  writeSeedVocabulary,
+} from "@wellkin/training/seed/server";
+import {
   type Database,
   fixedClock,
   grantAdministrator,
@@ -36,7 +44,8 @@ export interface SeedReport {
 
 /**
  * Seeds personas in one transaction as the seed principal. Existing users are skipped. With Admin,
- * also Biometrics' sample content versions, unless Biometrics already has versions.
+ * also Biometrics' sample content versions, unless Biometrics already has versions. Training's
+ * dev exercise library is written once, whichever personas are seeded.
  */
 export async function seedPersonas(db: Database, options: SeedOptions): Promise<SeedReport> {
   const clock = fixedClock(options.anchor);
@@ -67,6 +76,16 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
         });
       }
     }
+    await writeSeedVocabulary(tx, "equipment", DEV_EQUIPMENT, options.anchor);
+    await writeSeedVocabulary(tx, "family", DEV_FAMILIES, options.anchor);
+    await writeSeedExercises(tx, DEV_EXERCISES, options.anchor);
+    if (created.includes(PersonaKey.LongHistory)) {
+      await writeSeedExercises(
+        tx,
+        [deficitPushUp(personaUserId(PersonaKey.LongHistory))],
+        options.anchor,
+      );
+    }
     const admin = wanted.find(({ key }) => key === PersonaKey.Admin);
     if (admin) {
       // Attributed to the administrator, as if made in the Content Studio; skipped once seeded.
@@ -83,3 +102,15 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
   });
   return { ...value, tracing };
 }
+
+/** A private exercise of the user's own, beside the library's system exercises. */
+const deficitPushUp = (ownerId: string) =>
+  ({
+    id: devExerciseId(`exercise:${ownerId}:deficit-push-up`),
+    ownerId,
+    name: "Deficit push-up",
+    description: "A push-up with the hands raised, so the chest goes below them.",
+    activity: "strength",
+    equipment: { kind: "unknown" },
+    performanceFields: ["repetitions", "reps-in-reserve"],
+  }) as const;

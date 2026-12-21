@@ -1,0 +1,148 @@
+import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
+import type { CapabilityContext } from "@wellkin/core/server";
+import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts";
+import { inCatalogueOrder } from "../vocabulary/performance-fields.ts";
+import type { Exercise, ExerciseSummary, Requirement, VocabularyItem } from "./exercise-output.ts";
+import { activityCategory, equipment, type ExerciseRow, exercise, family } from "./schema.ts";
+
+// How Training's user-scoped reads see exercises: system exercises and the caller's own, never
+// another user's, and never one deleted outside the application.
+
+type User = CapabilityContext<"user">;
+
+/** The exercises `ctx`'s user may see, narrowed by `where`. */
+export const visibleExercises = (ctx: User, where?: SQL) =>
+  ctx.db
+    .select()
+    .from(exercise)
+    .where(
+      and(
+        isNull(exercise.deletedAt),
+        or(isNull(exercise.ownerId), eq(exercise.ownerId, ctx.userId)),
+        where,
+      ),
+    );
+
+/**
+ * The exercise `id` as the user sees it, retired ones included, or `not_found`: an exercise that
+ * does not exist, is deleted or is another user's are hidden alike, so the answer never reveals
+ * which.
+ */
+export async function findVisibleExercise(ctx: User, id: string): Promise<ExerciseRow> {
+  const [row] = await visibleExercises(ctx, eq(exercise.id, id));
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such exercise", { id });
+  return row;
+}
+
+interface Vocabularies {
+  activities: ReadonlyMap<string, VocabularyItem & { position: number }>;
+  families: ReadonlyMap<string, VocabularyItem>;
+  equipment: ReadonlyMap<string, VocabularyItem>;
+}
+
+const item = (row: { id: string; name: string; retiredAt: Date | null }): VocabularyItem => ({
+  id: row.id,
+  name: row.name,
+  retired: row.retiredAt !== null,
+});
+
+/** The vocabulary items `rows` name, each fetched once in one query per vocabulary. */
+export async function vocabulariesOf(
+  ctx: User,
+  rows: readonly ExerciseRow[],
+): Promise<Vocabularies> {
+  const ids = (pick: (row: ExerciseRow) => (string | null)[]) => [
+    ...new Set(rows.flatMap(pick).filter((id): id is string => id !== null)),
+  ];
+  const activityIds = ids((row) => [row.activityCategoryId]);
+  const familyIds = ids((row) => [row.familyId]);
+  const equipmentIds = ids((row) => (row.equipmentNeeds ?? []).flat());
+  const [activities, families, equipmentItems] = await Promise.all([
+    activityIds.length === 0
+      ? []
+      : ctx.db.select().from(activityCategory).where(inArray(activityCategory.id, activityIds)),
+    familyIds.length === 0 ? [] : ctx.db.select().from(family).where(inArray(family.id, familyIds)),
+    equipmentIds.length === 0
+      ? []
+      : ctx.db.select().from(equipment).where(inArray(equipment.id, equipmentIds)),
+  ]);
+  return {
+    activities: new Map(
+      activities.map((row) => [row.id, { ...item(row), position: row.position }]),
+    ),
+    families: new Map(families.map((row) => [row.id, item(row)])),
+    equipment: new Map(equipmentItems.map((row) => [row.id, item(row)])),
+  };
+}
+
+function lookUp<T>(map: ReadonlyMap<string, T>, id: string): T {
+  const found = map.get(id);
+  // Vocabulary items are retired, never deleted, so every id an exercise names is stored.
+  if (found === undefined) throw new Error(`Training vocabulary item ${id} is missing`);
+  return found;
+}
+
+function requirementOf(row: ExerciseRow, vocabularies: Vocabularies): Requirement {
+  if (row.equipmentRequirement !== RequirementKind.Needs) return { kind: row.equipmentRequirement };
+  return {
+    kind: RequirementKind.Needs,
+    needs: (row.equipmentNeeds ?? []).map((need) =>
+      need.map((id) => lookUp(vocabularies.equipment, id)),
+    ),
+  };
+}
+
+function activityOf(row: ExerciseRow, vocabularies: Vocabularies): VocabularyItem | null {
+  if (row.activityCategoryId === null) return null;
+  const { position: _, ...activity } = lookUp(vocabularies.activities, row.activityCategoryId);
+  return activity;
+}
+
+/** `row` as the library lists it. */
+export function summaryOf(row: ExerciseRow, vocabularies: Vocabularies): ExerciseSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    alternateNames: row.alternateNames,
+    origin: row.ownerId === null ? ExerciseOrigin.System : ExerciseOrigin.Private,
+    activityCategory: activityOf(row, vocabularies),
+    equipmentRequirement: requirementOf(row, vocabularies),
+  };
+}
+
+/** `row` in full. */
+export function exerciseOf(row: ExerciseRow, vocabularies: Vocabularies): Exercise {
+  return {
+    ...summaryOf(row, vocabularies),
+    description: row.description,
+    instructions: row.instructions,
+    family: row.familyId === null ? null : lookUp(vocabularies.families, row.familyId),
+    muscleGroups: { primary: row.primaryMuscleGroups, secondary: row.secondaryMuscleGroups },
+    performanceFields: inCatalogueOrder(row.performanceFields),
+    laterality: row.laterality,
+    loadBasis: row.loadBasis,
+    distanceScale: row.distanceScale,
+    retiredAt: row.retiredAt?.toISOString() ?? null,
+    version: row.version,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
+
+/**
+ * Library order: by activity category, in the categories' own order, with exercises that state
+ * none last; then by name.
+ */
+export function inLibraryOrder(
+  rows: readonly ExerciseRow[],
+  vocabularies: Vocabularies,
+): ExerciseRow[] {
+  const position = (row: ExerciseRow) =>
+    row.activityCategoryId === null
+      ? Number.POSITIVE_INFINITY
+      : lookUp(vocabularies.activities, row.activityCategoryId).position;
+  return rows.toSorted((a, b) => position(a) - position(b) || collator.compare(a.name, b.name));
+}

@@ -11,6 +11,7 @@
     "@wellkin/account": "workspace:*",
     "@wellkin/content": "workspace:*",
     "@wellkin/core": "workspace:*",
-    "@wellkin/goals": "workspace:*"
+    "@wellkin/goals": "workspace:*",
+    "@wellkin/training": "workspace:*"
   }
 }

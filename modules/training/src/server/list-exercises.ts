@@ -1,0 +1,20 @@
+import { defineCapability } from "@wellkin/core/server";
+import { isNull } from "drizzle-orm";
+import { z } from "zod";
+import { exerciseSummaryOutput } from "./exercise-output.ts";
+import { inLibraryOrder, summaryOf, visibleExercises, vocabulariesOf } from "./exercise-reads.ts";
+import { exercise } from "./schema.ts";
+
+export const listExercises = defineCapability({
+  id: "modules.training.listExercises",
+  kind: "query",
+  description:
+    "List the exercises in the user's library: Wellkin's system exercises and the user's own private exercises, never retired ones. Ordered by activity category (strength, cardio and so on, in the categories' order; exercises with none last), then by name. For each: its id, name, alternate names, origin (system or private), activity category, and equipment requirement (unknown, none, or needs, each met by any one of its equipment alternatives). Unpaged: the library is a bounded catalogue plus the user's own. Listing an exercise never means it is recommended or suitable.",
+  input: z.strictObject({}),
+  output: z.object({ items: z.array(exerciseSummaryOutput) }),
+  async handler(ctx) {
+    const rows = await visibleExercises(ctx, isNull(exercise.retiredAt));
+    const vocabularies = await vocabulariesOf(ctx, rows);
+    return { items: inLibraryOrder(rows, vocabularies).map((row) => summaryOf(row, vocabularies)) };
+  },
+});

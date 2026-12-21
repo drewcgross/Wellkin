@@ -46,7 +46,7 @@ export const Correct = meta.story({
       within(rail)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Home", "Biometrics", "Goals"]);
+    ).toEqual(["Home", "Biometrics", "Goals", "Training"]);
     await expect(biometrics).toHaveAttribute("aria-current", "page");
     await expect(within(biometrics).getByText("Biometrics")).toHaveClass("font-bold");
     await expect(biometrics).toHaveClass("bg-selected/50");
