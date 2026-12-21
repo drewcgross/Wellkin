@@ -178,6 +178,14 @@ _Avoid_: Prerequisites, kit list, optional equipment
 The equipment a user can use, whether they own it or have access to it elsewhere. Private to that user. Either not yet set up, explicitly none, or a list.
 _Avoid_: Inventory, home gym, gear
 
+**Reference image**:
+An image attached to an exercise to show how it is done: by its owner on their own exercise, or by Wellkin on a system exercise. Seen only by those who can see the exercise.
+_Avoid_: Media, attachment, photo
+
+**Reference link**:
+A web address an exercise points to for more information, such as a video, limited to sites Wellkin allows.
+_Avoid_: Media, video (alone), URL, embed
+
 **Personal tag**:
 A label a user creates and attaches to exercises, system or their own, to organize them for themselves. Private to that user, and never a system classification.
 _Avoid_: Tag alone, label, category
