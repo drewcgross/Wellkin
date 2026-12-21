@@ -4,7 +4,18 @@
 // same keys (`pnpm e2e:cache-keys`).
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SourceFile } from "./setup-cache-key.ts";
@@ -79,11 +90,14 @@ export async function cachedArtifact(
     return { dir, reused: true };
   }
   await mkdir(root, { recursive: true });
-  const scratch = await mkdtemp(join(root, ".making-"));
+  // The entry is made outside the checkout: on Windows, something watching the checkout (an
+  // editor's file watcher) can hold a directory open once files are written into it, and Windows
+  // won't rename a directory that is open.
+  const scratch = await mkdtemp(join(tmpdir(), "wellkin-e2e-making-"));
   try {
     await make(scratch);
     await markUsed(scratch);
-    await rename(scratch, dir);
+    await moveInto(root, scratch, dir);
   } catch (error) {
     await rm(scratch, { recursive: true, force: true });
     // Another run made the same entry first.
@@ -91,6 +105,25 @@ export async function cachedArtifact(
   }
   await removeUnused(root, dir);
   return { dir, reused: false };
+}
+
+/**
+ * Moves `from` to `to` in one step. Where the temporary directory is on another file system than
+ * the cache (a tmpfs), it is copied next to `to` first, so the entry still appears whole.
+ */
+async function moveInto(root: string, from: string, to: string): Promise<void> {
+  try {
+    await rename(from, to);
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "EXDEV")) throw error;
+    const near = await mkdtemp(join(root, ".making-"));
+    try {
+      await cp(from, near, { recursive: true });
+      await rename(near, to);
+    } finally {
+      await rm(near, { recursive: true, force: true });
+    }
+  }
 }
 
 // Times come from the file system, the same clock for every entry, by writing a file in the entry
