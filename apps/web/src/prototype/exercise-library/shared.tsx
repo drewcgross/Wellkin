@@ -58,14 +58,22 @@ interface PrototypeState {
 
 const StateContext = createContext<PrototypeState | null>(null);
 
-export function PrototypeStateProvider({ children }: { children: ReactNode }) {
+export const SOME_EQUIPMENT: Available = {
+  kind: "items",
+  items: ["Pull-up bar", "Resistance band", "Dumbbell", "Elevated surface"],
+};
+
+export function PrototypeStateProvider({
+  initial = SOME_EQUIPMENT,
+  children,
+}: {
+  initial?: Available;
+  children: ReactNode;
+}) {
   const [favourites, setFavourites] = useState<ReadonlySet<string>>(
     () => new Set(["push-up", "goblet-squat", "running"]),
   );
-  const [available, setAvailable] = useState<Available>({
-    kind: "items",
-    items: ["Pull-up bar", "Resistance band", "Dumbbell", "Elevated surface"],
-  });
+  const [available, setAvailable] = useState<Available>(initial);
   const value = useMemo(
     () => ({
       favourites,
@@ -286,7 +294,9 @@ export function FitLine({ exercise }: { exercise: Exercise }) {
         ? "✓ Fits your equipment"
         : fit === "doesNotFit"
           ? "Needs equipment you haven't listed"
-          : "Can't tell: equipment not specified"}
+          : exercise.owner === "you"
+            ? "Add its equipment to include it in Fits my equipment"
+            : "Not included in Fits my equipment"}
     </span>
   );
 }

@@ -417,3 +417,12 @@ export const matchesSearch = (exercise: Exercise, search: string) => {
   const haystack = folded([exercise.name, ...(exercise.alternateNames ?? [])].join(" "));
   return words.every((word) => haystack.includes(word));
 };
+
+/** Admin-maintained grouping for the Your equipment page (prototype guess at the groups). */
+export const EQUIPMENT_GROUPS: readonly { name: string; items: readonly Equipment[] }[] = [
+  { name: "Bars and racks", items: ["Pull-up bar", "Squat rack", "Assisted pull-up machine"] },
+  { name: "Weights", items: ["Dumbbell", "Kettlebell", "Barbell"] },
+  { name: "Bands", items: ["Resistance band"] },
+  { name: "Benches and surfaces", items: ["Bench", "Elevated surface"] },
+  { name: "Cardio and water", items: ["Bicycle", "Swimming pool"] },
+];

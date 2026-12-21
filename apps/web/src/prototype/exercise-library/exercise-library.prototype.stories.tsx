@@ -11,28 +11,25 @@ import { storyClock } from "../../../../../.storybook/story-clock.ts";
 import { AppFrame } from "../../frame/app-frame.tsx";
 import { frameHandlers, RoutedApp } from "../../frame/app-frame.fixtures.tsx";
 import { routes } from "../../routes.tsx";
-import {
-  EquipmentEditor,
-  PrototypeStateProvider,
-  PrototypeSwitcher,
-  PrototypeText,
-  t,
-  TABS,
-} from "./shared.tsx";
+import { PrototypeStateProvider, PrototypeSwitcher, PrototypeText, t, TABS } from "./shared.tsx";
 import { VariantA } from "./variant-a.tsx";
+import { VariantA2 } from "./variant-a2.tsx";
+import { EquipmentSettings } from "./equipment-settings.tsx";
+import type { Available } from "./data.ts";
 import { VariantB } from "./variant-b.tsx";
 import { VariantC } from "./variant-c.tsx";
 
 const VARIANTS = [
+  { key: "A2", name: "Catalogue panel, refined", Component: VariantA2 },
   { key: "A", name: "Catalogue panel", Component: VariantA },
   { key: "B", name: "Families first", Component: VariantB },
   { key: "C", name: "Browse, then a page", Component: VariantC },
 ] as const;
 
-function TrainingRoot() {
+function TrainingRoot({ initial }: { initial?: Available | undefined }) {
   return (
     <PrototypeText>
-      <PrototypeStateProvider>
+      <PrototypeStateProvider {...(initial ? { initial } : {})}>
         <div className="flex flex-col gap-6 pb-24">
           <ModuleHeader title={t("Training")} tabs={TABS} />
           <Outlet />
@@ -55,12 +52,12 @@ function EquipmentTab() {
       <h2 id="equipment" className="sr-only">
         Your equipment
       </h2>
-      <EquipmentEditor />
+      <EquipmentSettings />
     </section>
   );
 }
 
-function prototypeRoutes(): RouteObject[] {
+function prototypeRoutes(initial?: Available): RouteObject[] {
   const pages = routes.flatMap((frame) => frame.children ?? []);
   return [
     {
@@ -68,7 +65,7 @@ function prototypeRoutes(): RouteObject[] {
       children: [
         {
           path: "/training",
-          element: <TrainingRoot />,
+          element: <TrainingRoot initial={initial} />,
           children: [
             { path: "exercises/:exercise?", element: <ExercisesTab /> },
             { path: "equipment", element: <EquipmentTab /> },
@@ -80,12 +77,12 @@ function prototypeRoutes(): RouteObject[] {
   ];
 }
 
-function PrototypeApp({ path }: { path: string }) {
+function PrototypeApp({ path, equipment }: { path: string; equipment?: Available }) {
   return (
     <ClockProvider clock={storyClock}>
       <RoutedApp
         path={path}
-        router={createMemoryRouter(prototypeRoutes(), { initialEntries: [path] })}
+        router={createMemoryRouter(prototypeRoutes(equipment), { initialEntries: [path] })}
       />
     </ClockProvider>
   );
@@ -101,7 +98,38 @@ const meta = preview.meta({
   },
 });
 
-const at = (path: string) => ({ args: { path } });
+const at = (path: string, equipment?: Available) => ({
+  args: { path, ...(equipment ? { equipment } : {}) },
+});
+const NOT_SET_UP: Available = { kind: "notSetUp" };
+
+// Refined (A2): the validation set from the first review.
+/** A realistically populated catalogue, equipment listed. */
+export const RefinedCatalogue = meta.story(at("/training/exercises?variant=A2"));
+/** Filters open with two on, Fits my equipment on: unknowns counted. */
+export const RefinedFiltered = meta.story(
+  at("/training/exercises?variant=A2&fits=1&category=Strength&muscle=Lats"),
+);
+/** A strength exercise with a family: facts beside muscles, variations before reference. */
+export const RefinedPullUp = meta.story(at("/training/exercises/pull-up?variant=A2"));
+/** A non-strength exercise: no family, no muscles, no movement. */
+export const RefinedRunning = meta.story(at("/training/exercises/running?variant=A2"));
+/** A sport with equipment not specified. */
+export const RefinedPickleball = meta.story(at("/training/exercises/pickleball?variant=A2"));
+/** An incomplete custom exercise: no description, equipment not specified. */
+export const RefinedIncompleteCustom = meta.story(
+  at("/training/exercises/sandbag-carry?variant=A2"),
+);
+/** First visit: equipment not set up, so the catalogue offers to list it. */
+export const RefinedNotSetUp = meta.story(at("/training/exercises?variant=A2", NOT_SET_UP));
+/** First equipment configuration: nothing chosen yet. */
+export const EquipmentFirstTime = meta.story(at("/training/equipment", NOT_SET_UP));
+/** Equipment listed. */
+export const EquipmentListed = meta.story(at("/training/equipment"));
+/** No equipment, explicitly. */
+export const EquipmentNone = meta.story(at("/training/equipment", { kind: "none" }));
+
+// First round, for comparison.
 
 export const AList = meta.story(at("/training/exercises?variant=A"));
 export const ADetail = meta.story(at("/training/exercises/pull-up?variant=A"));
