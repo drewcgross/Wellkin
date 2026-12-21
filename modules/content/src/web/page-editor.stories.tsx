@@ -25,6 +25,7 @@ import { EDIT_PAGE_ACTION } from "./page-editor.tsx";
 import { VersionsPage } from "./versions-page.tsx";
 
 import { api, bundled, created, DRAFT, SLEEP, saved } from "./page-editor-story-api.ts";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 // The app around the page editor dock: core's home page, two pages of a stand-in wellness module
 // (this module may not import another module) and the Content Studio's versions page. The sleep
@@ -107,7 +108,7 @@ function Page({ heading }: { heading: "core.nav.home" | "modules.sleep.name" }) 
 
 function App({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       {
         Component: Frame,
         children: [
@@ -117,7 +118,7 @@ function App({ path }: { path: string }) {
           { path: "/system/content/:owner", Component: VersionsPage },
         ],
       },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (

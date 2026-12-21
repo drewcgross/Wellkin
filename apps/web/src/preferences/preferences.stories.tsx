@@ -9,6 +9,7 @@ import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
 import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { Preferences } from "./preferences.tsx";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 const PREFS_GET = "/api/capabilities/core/prefs/get";
 const PREFS_UPDATE = "/api/capabilities/core/prefs/update";
@@ -27,7 +28,7 @@ const failure = (code: string, status: number) =>
 
 function Routed({ page }: { page: ReactNode }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       {
         path: "/account/preferences",
         element: (
@@ -38,7 +39,7 @@ function Routed({ page }: { page: ReactNode }) {
         ),
       },
       { path: "/account/personal", element: <h2>Personal details</h2> },
-    ],
+    ]),
     { initialEntries: ["/account/preferences"] },
   );
   return <RouterProvider router={router} />;

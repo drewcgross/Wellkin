@@ -11,6 +11,7 @@ import { biometricsMessages } from "../../messages.ts";
 import { measurementList, trackingGroupOf } from "../../seed.ts";
 import { TrackingGroupPage } from "./tracking-group-page.tsx";
 import { TrackingGroupsSection } from "./tracking-groups-section.tsx";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
 
@@ -20,11 +21,11 @@ type Group = ReturnType<typeof trackingGroupOf>;
 
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/biometrics/tracking-groups", Component: TrackingGroupsSection },
       { path: "/biometrics/tracking-groups/new", Component: TrackingGroupPage },
       { path: "/biometrics/tracking-groups/:group/edit", Component: TrackingGroupPage },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (

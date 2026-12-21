@@ -82,18 +82,16 @@ export function usePageEditor(): PageEditorState {
  * another owner's. Switched to another owner whose text the page shows, it stays open on the page
  * it switched on and on that owner's pages. While a draft is chosen, the owner's text renders with the draft's wording,
  * on this administrator's client only. An unsaved edit asks before the dock closes or the page
- * changes; an edit saved to the draft doesn't, sharing the router's one blocker with the page's
- * own guards (`LeaveGuards`).
+ * changes; an edit saved to the draft doesn't. It shares the router's one blocker with the page's
+ * own guards, which sit inside it and so ask first (`LeaveGuards`).
  */
-export function PageEditorProvider(props: { pageOwner: string; children: ReactNode }) {
-  return (
-    <LeaveGuards>
-      <PageEditor {...props} />
-    </LeaveGuards>
-  );
-}
-
-function PageEditor({ pageOwner, children }: { pageOwner: string; children: ReactNode }) {
+export function PageEditorProvider({
+  pageOwner,
+  children,
+}: {
+  pageOwner: string;
+  children: ReactNode;
+}) {
   const client = useClient();
   const { previewing } = usePreview();
   const [state, setState] = useState<{ session: DockSession | null; pageOwner: string }>({
@@ -205,7 +203,10 @@ function PageEditor({ pageOwner, children }: { pageOwner: string; children: Reac
     <PageEditorContext value={value}>
       <AdministrationActions actions={actions}>
         <OwnerWordingProvider replacing={replacing}>
-          <TextRecorder onRendered={shown ? record : null}>{children}</TextRecorder>
+          <TextRecorder onRendered={shown ? record : null}>
+            {/* The page's guards sit inside the editor's, so a page's own unsaved form asks first. */}
+            <LeaveGuards>{children}</LeaveGuards>
+          </TextRecorder>
         </OwnerWordingProvider>
       </AdministrationActions>
     </PageEditorContext>

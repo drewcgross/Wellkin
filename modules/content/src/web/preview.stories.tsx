@@ -19,6 +19,7 @@ import { contentFrame } from "./content-frame.tsx";
 import { EntriesPage } from "./entries-page.tsx";
 import { VersionsPage } from "./versions-page.tsx";
 import type { Version } from "./versions-query.ts";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 // The app around a preview: core's home page, a stand-in wellness module's page (this module may
 // not import another module) and the Content Studio's versions page, each showing text of both
@@ -132,7 +133,7 @@ function Page({ owner: of }: { owner: "core.nav.home" | "modules.sleep.name" }) 
 
 function App({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       {
         Component: Frame,
         children: [
@@ -142,7 +143,7 @@ function App({ path }: { path: string }) {
           { path: "/system/content/:owner/:version", Component: EntriesPage },
         ],
       },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (

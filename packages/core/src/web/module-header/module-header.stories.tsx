@@ -7,6 +7,7 @@ import { FocusedTask } from "../focused-task/focused-task.tsx";
 import { FocusedTaskProvider } from "../focused-task/focused-task-context.tsx";
 import type { ModuleTab } from "../module-tabs/module-tabs.tsx";
 import { ModuleHeader } from "./module-header.tsx";
+import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 
 const TABS: readonly ModuleTab[] = [
   { to: "/sleep", label: demo({ key: "demo.tabs.overview" }), end: true },
@@ -33,7 +34,7 @@ function NewNight() {
 
 function Routed({ width, focusedTask = false }: { width?: number; focusedTask?: boolean }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       {
         path: "*",
         element: (
@@ -47,7 +48,7 @@ function Routed({ width, focusedTask = false }: { width?: number; focusedTask?: 
           </div>
         ),
       },
-    ],
+    ]),
     { initialEntries: ["/sleep"] },
   );
   return (
