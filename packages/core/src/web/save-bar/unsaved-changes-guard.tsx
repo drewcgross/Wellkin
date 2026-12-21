@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { NavigationType, useBlocker } from "react-router";
+import { NavigationType } from "react-router";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
 import { ConfirmDialog } from "../confirm-dialog/confirm-dialog.tsx";
 import { useText } from "../text/text.tsx";
+import { LeaveGuards, useLeaveGuard } from "./leave-guards.tsx";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
 
@@ -30,12 +31,20 @@ const leavesOnPurpose = (state: unknown) =>
  * and so does closing or reloading the tab, through the browser's own prompt. A change of search
  * only, such as opening a dialog over the page, keeps the form and is let through, and so is a
  * navigation carrying `LEAVE_ON_PURPOSE`. Keep editing stays and returns focus to what was used to
- * leave.
+ * leave. It shares the router's one blocker with every other guard under the same `LeaveGuards`.
  */
-export function UnsavedChangesGuard({ dirty, page }: UnsavedChangesGuardProps) {
+export function UnsavedChangesGuard(props: UnsavedChangesGuardProps) {
+  return (
+    <LeaveGuards>
+      <Guard {...props} />
+    </LeaveGuards>
+  );
+}
+
+function Guard({ dirty, page }: UnsavedChangesGuardProps) {
   const text = useText();
   const leftFrom = useRef<HTMLElement | null>(null);
-  const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) => {
+  const blocker = useLeaveGuard(({ currentLocation, nextLocation, historyAction }) => {
     // Back and Forward return to an entry with the state it was made with, so a page once left
     // on purpose would let them through; only a fresh navigation can be on purpose.
     const leaving =

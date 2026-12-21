@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import {
   AdministrationActions,
+  LeaveGuards,
   type OnRendered,
   type OwnerWording,
   OwnerWordingProvider,
   TextRecorder,
+  useLeaveGuard,
 } from "@wellkin/core/web";
 import {
   createContext,
@@ -17,7 +19,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useBlocker } from "react-router";
 import { usePreview, versionWordingQuery } from "./preview.tsx";
 
 /** The Administration menu action that opens the page editor dock over the current page. */
@@ -81,15 +82,18 @@ export function usePageEditor(): PageEditorState {
  * another owner's. Switched to another owner whose text the page shows, it stays open on the page
  * it switched on and on that owner's pages. While a draft is chosen, the owner's text renders with the draft's wording,
  * on this administrator's client only. An unsaved edit asks before the dock closes or the page
- * changes; an edit saved to the draft doesn't.
+ * changes; an edit saved to the draft doesn't, sharing the router's one blocker with the page's
+ * own guards (`LeaveGuards`).
  */
-export function PageEditorProvider({
-  pageOwner,
-  children,
-}: {
-  pageOwner: string;
-  children: ReactNode;
-}) {
+export function PageEditorProvider(props: { pageOwner: string; children: ReactNode }) {
+  return (
+    <LeaveGuards>
+      <PageEditor {...props} />
+    </LeaveGuards>
+  );
+}
+
+function PageEditor({ pageOwner, children }: { pageOwner: string; children: ReactNode }) {
   const client = useClient();
   const { previewing } = usePreview();
   const [state, setState] = useState<{ session: DockSession | null; pageOwner: string }>({
@@ -105,7 +109,7 @@ export function PageEditorProvider({
   }
   const [unsaved, setUnsaved] = useState(false);
   const [closing, setClosing] = useState(false);
-  const blocker = useBlocker(
+  const blocker = useLeaveGuard(
     ({ currentLocation, nextLocation }) =>
       unsaved && currentLocation.pathname !== nextLocation.pathname,
   );
