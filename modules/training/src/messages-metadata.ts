@@ -40,6 +40,15 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
         },
       },
     },
+    "modules.training.favourite.named": {
+      parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
+    },
+    "modules.training.favourite.added": {
+      parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
+    },
+    "modules.training.favourite.removed": {
+      parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
+    },
     "modules.training.laterality.bilateral": laterality,
     "modules.training.laterality.unilateral": laterality,
     "modules.training.laterality.alternating": laterality,
