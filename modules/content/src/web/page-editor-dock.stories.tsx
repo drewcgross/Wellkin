@@ -19,6 +19,7 @@ import { contentFrame } from "./content-frame.tsx";
 import { API, ok, owner } from "./content-studio-story.tsx";
 import type { Entry } from "./entries-query.ts";
 import { EDIT_PAGE_ACTION } from "./page-editor.tsx";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 // The page editor dock over a stand-in wellness module's page (this module may not import
 // another module) whose catalogue has text of every presentation type. The page shows its name,
@@ -168,7 +169,7 @@ function SleepPage() {
 
 function App() {
   const router = createMemoryRouter(
-    [{ Component: Frame, children: [{ path: "/sleep", Component: SleepPage }] }],
+    withLeaveGuards([{ Component: Frame, children: [{ path: "/sleep", Component: SleepPage }] }]),
     { initialEntries: ["/sleep"] },
   );
   return (

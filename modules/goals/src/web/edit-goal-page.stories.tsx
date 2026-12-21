@@ -11,6 +11,7 @@ import { goalsMessages } from "../../messages.ts";
 import { goalOf } from "../../seed.ts";
 import { EditGoalPage } from "./edit-goal-page.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 const API = "/api/capabilities";
 const WEIGHT = "modules.biometrics.weight";
@@ -49,10 +50,10 @@ type Goal = ReturnType<typeof goalOf>;
 
 function RoutedPage({ goalId }: { goalId: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/goals/:id/edit", Component: EditGoalPage },
       { path: "/goals/:id", Component: GoalDestination },
-    ],
+    ]),
     { initialEntries: [`/goals/${goalId}/edit`] },
   );
   return (

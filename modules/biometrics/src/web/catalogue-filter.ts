@@ -14,12 +14,11 @@ export interface CatalogueFilter {
   search: string;
   category: Extract<Measurement, { origin: "standard" }>["category"] | typeof ANY;
   origin: Measurement["origin"] | typeof ANY;
-  withReadingsOnly: boolean;
   /**
-   * The user chose Recorded or All, so it holds when the default changes (their first reading
-   * turns the default to Recorded); otherwise it follows the default.
+   * Recorded or All as the user chose it, which holds when the default changes (their first
+   * reading turns the default to Recorded), or `default` until they choose.
    */
-  showChosen: boolean;
+  show: "recorded" | "all" | "default";
   /** A tracking group's id: only its members, in the group's order. */
   group: string;
 }
@@ -28,16 +27,28 @@ export const NO_FILTER: CatalogueFilter = {
   search: "",
   category: ANY,
   origin: ANY,
-  withReadingsOnly: false,
-  showChosen: false,
+  show: "default",
   group: ANY,
 };
 
+/**
+ * Whether the list shows recorded measurements alone. The default is Recorded once the user has
+ * readings and All before, so the list never starts empty; a tracking group shows all its members
+ * by default, recorded or not.
+ */
+export const showsRecorded = (filter: CatalogueFilter, known: { anyReadings: boolean }) =>
+  filter.show === "default"
+    ? known.anyReadings && filter.group === ANY
+    : filter.show === "recorded";
+
+/**
+ * Whether search or a facet narrows the list. Recorded or All is not one: it is which measurements
+ * to browse.
+ */
 export const isFiltered = (filter: CatalogueFilter) =>
   filter.search.trim() !== "" ||
   filter.category !== ANY ||
   filter.origin !== ANY ||
-  filter.withReadingsOnly ||
   filter.group !== ANY;
 
 // Case- and accent-insensitive, so "creme" finds "crème".
@@ -61,7 +72,8 @@ export interface GroupMembers {
 
 /**
  * The measurements `filter` keeps, in catalogue order, or in the tracking group's order when it picks one of
- * `groups`. Search matches the name or the description.
+ * `groups`. Search matches the name or the description. Recorded or All left to the default reads it
+ * from `measurements`.
  */
 export function filterMeasurements(
   measurements: readonly Measurement[],
@@ -70,6 +82,9 @@ export function filterMeasurements(
   groups: readonly GroupMembers[] = [],
 ): Measurement[] {
   const words = folded(filter.search).split(/\s+/).filter(Boolean);
+  const recordedOnly = showsRecorded(filter, {
+    anyReadings: measurements.some(({ hasReadings }) => hasReadings),
+  });
   const group = groups.find(({ id }) => id === filter.group);
   const candidates = group
     ? group.members.flatMap((member) => measurements.filter(({ id }) => id === member))
@@ -77,7 +92,7 @@ export function filterMeasurements(
   return candidates.filter((measurement) => {
     if (filter.category !== ANY && sectionOf(measurement) !== filter.category) return false;
     if (filter.origin !== ANY && measurement.origin !== filter.origin) return false;
-    if (filter.withReadingsOnly && !measurement.hasReadings) return false;
+    if (recordedOnly && !measurement.hasReadings) return false;
     if (words.length === 0) return true;
     const { name, description } = textOf(measurement);
     const haystack = folded(`${name} ${description}`);

@@ -45,7 +45,7 @@ export function useCatalogueFilter(known: CatalogueKnown): CatalogueView {
     filter,
     change: (patch) => {
       const next = { ...latest.current.filter, ...patch };
-      const address = addressOfFilter(latest.current.address, next, known);
+      const address = addressOfFilter(latest.current.address, next);
       latest.current = { ...latest.current, filter: next, address };
       setSearch(next.search);
       void navigate(
@@ -54,7 +54,7 @@ export function useCatalogueFilter(known: CatalogueKnown): CatalogueView {
       );
     },
     linkTo: (pathname) => ({
-      to: { pathname, search: addressOfFilter("", filter, known) },
+      to: { pathname, search: addressOfFilter("", filter) },
       state: stateWithSearch(null, filter.search),
     }),
   };

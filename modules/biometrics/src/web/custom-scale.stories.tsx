@@ -9,6 +9,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
 import { customScaleOf, measurementList } from "../../seed.ts";
 import { EditMeasurementPage, NewMeasurementPage } from "./measurement-page.tsx";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 // Custom scale measurements (spec #51 "Custom measurements"): made with bounds and end labels the user
 // chooses; changing the bounds starts a new definition, after a warning when a goal uses it.
@@ -30,11 +31,11 @@ function MeasurementDetail() {
 
 function RoutedMeasurementPage({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/biometrics/measurements/new", Component: NewMeasurementPage },
       { path: "/biometrics/measurements/:measurement/edit", Component: EditMeasurementPage },
       { path: "/biometrics/measurements/:measurement?", Component: MeasurementDetail },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (

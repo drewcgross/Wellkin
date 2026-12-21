@@ -18,6 +18,15 @@ const meta = preview.meta({
   },
 });
 
+type Canvas = ReturnType<typeof within>;
+
+/**
+ * Groups' section navigation, once Groups has loaded: it loads lazily, and until then the task
+ * stays on screen.
+ */
+const groupsLoaded = (canvas: Canvas) =>
+  canvas.findByRole("navigation", { name: "Biometrics" }, { timeout: LAZY_LOAD_TIMEOUT_MS });
+
 // A focused task, such as a new tracking group, makes the navigation around it recede: the rail
 // stays on a wide screen but quietly, all but the current entry, and the module's tabs and Record
 // leave, while its name stays as the h1. The task's way back and Cancel stay; Cancel returns to
@@ -48,12 +57,7 @@ export const DuringAFocusedTask = meta.story({
     await expect(canvas.getByRole("link", { name: "Groups" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
-    // Groups loads lazily: until it has, the task stays on screen.
-    await canvas.findByRole(
-      "navigation",
-      { name: "Biometrics" },
-      { timeout: LAZY_LOAD_TIMEOUT_MS },
-    );
+    await groupsLoaded(canvas);
     await expect(canvas.getByRole("link", { name: "Record" })).toBeVisible();
     await expect(
       within(canvas.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Goals" }),
@@ -131,12 +135,7 @@ export const DuringAFocusedTaskNarrow = meta.story({
     await expect(canvas.getByRole("link", { name: "Cancel" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
-    // Groups loads lazily: until it has, the task stays on screen.
-    await canvas.findByRole(
-      "navigation",
-      { name: "Biometrics" },
-      { timeout: LAZY_LOAD_TIMEOUT_MS },
-    );
+    await groupsLoaded(canvas);
     await expect(canvas.getByRole("navigation", { name: "Main" })).toBeVisible();
   },
 });

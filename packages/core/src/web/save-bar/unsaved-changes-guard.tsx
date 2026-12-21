@@ -4,7 +4,7 @@ import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
 import { ConfirmDialog } from "../confirm-dialog/confirm-dialog.tsx";
 import { useText } from "../text/text.tsx";
-import { LeaveGuards, useLeaveGuard } from "./leave-guards.tsx";
+import { useLeaveGuard } from "./leave-guards.tsx";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
 
@@ -31,17 +31,10 @@ const leavesOnPurpose = (state: unknown) =>
  * and so does closing or reloading the tab, through the browser's own prompt. A change of search
  * only, such as opening a dialog over the page, keeps the form and is let through, and so is a
  * navigation carrying `LEAVE_ON_PURPOSE`. Keep editing stays and returns focus to what was used to
- * leave. It shares the router's one blocker with every other guard under the same `LeaveGuards`.
+ * leave. It shares the router's one blocker with every other guard under the same `LeaveGuards`,
+ * and needs one above it.
  */
-export function UnsavedChangesGuard(props: UnsavedChangesGuardProps) {
-  return (
-    <LeaveGuards>
-      <Guard {...props} />
-    </LeaveGuards>
-  );
-}
-
-function Guard({ dirty, page }: UnsavedChangesGuardProps) {
+export function UnsavedChangesGuard({ dirty, page }: UnsavedChangesGuardProps) {
   const text = useText();
   const leftFrom = useRef<HTMLElement | null>(null);
   const blocker = useLeaveGuard(({ currentLocation, nextLocation, historyAction }) => {

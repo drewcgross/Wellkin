@@ -9,6 +9,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { biometricsMessages } from "../../messages.ts";
 import { customMeasurementOf, measurementList } from "../../seed.ts";
 import { EditMeasurementPage, NewMeasurementPage } from "./measurement-page.tsx";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 const API = "/api/capabilities/modules/biometrics";
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -27,11 +28,11 @@ function MeasurementDetail() {
 
 function RoutedMeasurementPage({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/biometrics/measurements/new", Component: NewMeasurementPage },
       { path: "/biometrics/measurements/:measurement/edit", Component: EditMeasurementPage },
       { path: "/biometrics/measurements/:measurement?", Component: MeasurementDetail },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (

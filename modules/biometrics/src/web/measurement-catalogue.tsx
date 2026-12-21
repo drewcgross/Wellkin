@@ -9,7 +9,13 @@ import {
 import { Plus, X } from "lucide-react";
 import { useId } from "react";
 import { NavLink } from "react-router";
-import { ANY, byCategory, filterMeasurements, isFiltered, NO_FILTER } from "./catalogue-filter.ts";
+import {
+  byCategory,
+  filterMeasurements,
+  isFiltered,
+  NO_FILTER,
+  showsRecorded,
+} from "./catalogue-filter.ts";
 import { CatalogueFilters, sectionKey } from "./catalogue-filters.tsx";
 import { useCatalogueFilter } from "./use-catalogue-filter.ts";
 import { DerivedSummary } from "./derived-value.tsx";
@@ -49,12 +55,9 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
   const categories = byCategory(measurements).flatMap(({ category }) =>
     category === "custom" ? [] : [category],
   );
-  // Recorded by default; All for a user with no readings, so the list never starts empty, and for
-  // a tracking group, whose members may not be recorded yet.
-  const { filter, change, linkTo } = useCatalogueFilter({
-    anyReadings: measurements.some(({ hasReadings }) => hasReadings),
-    categories,
-  });
+  const known = { anyReadings: measurements.some(({ hasReadings }) => hasReadings), categories };
+  const { filter, change, linkTo } = useCatalogueFilter(known);
+  const recordedOnly = showsRecorded(filter, known);
   const shown = filterMeasurements(
     measurements,
     filter,
@@ -84,12 +87,8 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
     },
   ] as const;
   // Clearing keeps Recorded or All: that is which measurements to browse, not a filter on them.
-  const { withReadingsOnly, showChosen } = filter;
-  const clear = isFiltered({ ...filter, withReadingsOnly: false, group: group?.id ?? ANY }) && (
-    <Button
-      variant="secondary"
-      onClick={() => change({ ...NO_FILTER, withReadingsOnly, showChosen })}
-    >
+  const clear = isFiltered({ ...filter, group: group?.id ?? NO_FILTER.group }) && (
+    <Button variant="secondary" onClick={() => change({ ...NO_FILTER, show: filter.show })}>
       <X aria-hidden className="size-5" />
       {say({ key: "modules.biometrics.catalogue.clear" })}
     </Button>
@@ -111,8 +110,8 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
         <PillToggle
           label={{ key: "modules.biometrics.catalogue.show" } satisfies BiometricsText}
           options={views}
-          value={filter.withReadingsOnly ? "recorded" : "all"}
-          onChange={(view) => change({ withReadingsOnly: view === "recorded", showChosen: true })}
+          value={recordedOnly ? "recorded" : "all"}
+          onChange={(show) => change({ show })}
         />
         {clear}
       </div>
@@ -122,10 +121,7 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
         {say({ key: "modules.biometrics.catalogue.count", values: { count: shown.length } })}
       </p>
       {shown.length === 0 ? (
-        <NoMatch
-          recordedOnly={filter.withReadingsOnly}
-          onShowAll={() => change({ withReadingsOnly: false, showChosen: true })}
-        />
+        <NoMatch recordedOnly={recordedOnly} onShowAll={() => change({ show: "all" })} />
       ) : (
         sections.map(({ key, heading, items }) => (
           <section key={key} aria-labelledby={`${id}-${key}`} className="flex flex-col gap-1">
