@@ -13,6 +13,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Two jobs side by side, each choosing its gates through `pnpm check` (scripts/check-scope.ts), so
+# the prose-only rule decides for both: e2e split across shards, and every other gate.
+env:
+  # A prose-only change runs the light gates against this base.
+  CHECK_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -21,43 +27,46 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v6
+      - uses: ./.github/actions/setup
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
-
-      # The storybook Vitest project runs every story in real Chromium.
-      # Browsers are cached per installed Playwright version; a hit still needs the OS dependencies.
-      - id: playwright-version
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-
-      - id: playwright-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
-
-      - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
-
-      - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
-
-      # A prose-only change runs the light gates (scripts/check-scope.ts) against this base.
-      - run: pnpm check
-        env:
-          CHECK_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+      - run: pnpm check --skip e2e
 
       - name: File-size check on changed files
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          if [ -z "$CHECK_BASE" ] || ! git cat-file -e "$CHECK_BASE^{commit}" 2>/dev/null; then
             git ls-files -z | xargs -0 sh scripts/check-file-tokens.sh
           else
-            git diff -z --name-only --diff-filter=ACMR "$BASE" HEAD | xargs -0 -r sh scripts/check-file-tokens.sh
+            git diff -z --name-only --diff-filter=ACMR "$CHECK_BASE" HEAD | xargs -0 -r sh scripts/check-file-tokens.sh
           fi
+
+  # Each shard starts its own stack and takes its part of the journeys (Playwright's --shard).
+  # Each pays the stack's setup, so measure before adding shards.
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      # Every shard reports, so one red shard doesn't hide another's failures.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      E2E_SHARD: ${{ matrix.shard }}/2
+      E2E_WORKERS: 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      # The SPA build every shard runs against, cached under the key local runs use
+      # (scripts/e2e-cache-key.ts); only an exact key is valid, so no restore-keys.
+      - id: e2e-cache-keys
+        run: pnpm --silent e2e:cache-keys >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.e2e-cache-keys.outputs.web-build-dir }}
+          key: e2e-web-build-${{ runner.os }}-${{ steps.e2e-cache-keys.outputs.web-build-key }}
+
+      # A prose-only change selects no gates here: the shard passes without starting a stack.
+      - run: pnpm check --only e2e

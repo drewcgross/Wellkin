@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { covers, readPass, workingTree, writePass } from "./check-pass.ts";
+import { covers, passAfter, readPass, workingTree, writePass } from "./check-pass.ts";
 
 // A git hook runs these tests with GIT_INDEX_FILE and the like set for the outer checkout; left
 // in place they would point the scratch repo's git at the outer index.
@@ -82,4 +82,17 @@ test("a recorded pass reads back, and a torn record reads as none", () => {
   expect(readPass(repo)).toEqual({ tree: "t1", gates: ["refs"] });
   writeFileSync(join(repo, ".git", "wellkin-check-pass.json"), '{"tree":');
   expect(readPass(repo)).toBeUndefined();
+});
+
+test("a partial run's pass covers only the gates it ran", () => {
+  const pass = passAfter(undefined, "t1", ["format:check", "lint"]);
+  expect(covers(pass, "t1", ["format:check", "lint"])).toBe(true);
+  expect(covers(pass, "t1", ["format:check", "lint", "e2e"])).toBe(false);
+});
+
+test("partial runs on the same files add up; on new files the record starts again", () => {
+  const skipped = passAfter(undefined, "t1", ["lint", "test"]);
+  const both = passAfter(skipped, "t1", ["e2e"]);
+  expect(covers(both, "t1", ["lint", "test", "e2e"])).toBe(true);
+  expect(covers(passAfter(both, "t2", ["e2e"]), "t2", ["lint"])).toBe(false);
 });

@@ -38,7 +38,11 @@ Delete `.cache/e2e` to force a fresh build.
 E2E_WORKERS=2 pnpm e2e
 ```
 
-Locally, `pnpm check` runs `test` and `e2e` side by side after the other gates, so both load the machine at once; `E2E_WORKERS` is the lever there too. On CI each gate runs alone.
+Locally, `pnpm check` runs `test` and `e2e` side by side after the other gates, so both load the machine at once; `E2E_WORKERS` is the lever there too.
+
+`pnpm check --only <gates>` runs just the named gates and `--skip <gates>` all but them (comma-separated, as `--skip e2e,test`). The selection applies after the prose-only rule, so it never adds a gate that rule left out, and a selection that leaves nothing passes at once. A pass records only the gates that ran, so a partial run never marks the rest as passed. With neither flag, `pnpm check` runs as it always has.
+
+CI runs two jobs side by side, both through `pnpm check`: `check` runs `--skip e2e`, each gate alone, one after another; `e2e` runs `--only e2e`, split into 2 shards of `E2E_WORKERS` 2 each. Each shard starts its own stack and takes half the spec files (`E2E_SHARD=<n>/<total>`, Playwright's `--shard`; locally unset runs all). The shards share the SPA build through the Actions cache under `e2e:cache-keys`' key. A prose-only change selects no gate in the e2e job, so its shards pass without starting a stack. Any shard or gate failing fails the run. Each shard pays the stack's setup, so measure before adding shards (the matrix and `E2E_SHARD` total in `.github/workflows/ci.yml`).
 
 Each checkout keeps a block of 8 ports for its workers, at an offset derived from its path (`e2e/stack.ts`), so checkouts can run `pnpm e2e` side by side: API servers on 3200 + offset to 3207 + offset, web servers on 5200 + offset to 5207 + offset, where the offset is a multiple of 8 from 0 to 792. `E2E_API_PORT` and `E2E_WEB_PORT` override the first port of each block. Two checkouts can land on the same offset; if `pnpm e2e` fails with a port in use, set those to a free range. A run asked for more than 8 workers (`--workers 10`) stops with an error rather than take the next checkout's ports.
 
