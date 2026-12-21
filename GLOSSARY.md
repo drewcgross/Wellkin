@@ -134,6 +134,26 @@ _Avoid_: Movement, activity type, workout (a workout is an occasion, not a defin
 A kind of value that can be recorded when an exercise is performed, such as repetitions, added load, assistance, duration, distance or perceived exertion. Wellkin defines them; each exercise names the ones that apply. Never a measurement, even when it shares a unit or a name with one.
 _Avoid_: Recording characteristic, measurement, metric, measure
 
+**Activity category**:
+The one broad kind of activity an exercise belongs to, such as strength, cardio, mobility, balance, sport or martial arts. Maintained by Wellkin.
+_Avoid_: Type, modality, sport (a sport is one kind of category), category alone
+
+**Exercise family**:
+A named group of related exercise variations, such as push-ups. An exercise belongs to at most one. Membership never means the variations share muscles or equipment, or can replace each other. Maintained by Wellkin.
+_Avoid_: Variation group, parent exercise, substitutes
+
+**Muscle group**:
+A common grouping of muscles, such as chest, forearms or hamstrings, that Wellkin can show on its anatomy illustration. An exercise names the groups it is intended to work, each as primary or secondary. Describes intended involvement, never measured activation.
+_Avoid_: Muscle, body part, target, body region
+
+**Equipment**:
+A kind of thing an exercise needs, named by what it does rather than its make, such as a barbell, an elevated surface or a leg press machine. Maintained by Wellkin.
+_Avoid_: Gear, apparatus, machine (one kind of equipment)
+
+**Personal tag**:
+A label a user creates and attaches to exercises, system or their own, to organize them for themselves. Private to that user, and never a system classification.
+_Avoid_: Tag alone, label, category
+
 ### Content
 
 **Content owner**:
