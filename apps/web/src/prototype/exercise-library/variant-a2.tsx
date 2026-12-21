@@ -5,9 +5,16 @@
 // favourite stars on rows; no pinned section, no scrolling chips. Detail: facts beside muscles when
 // the detail is wide, stacked when narrow; enriched variations before references; incomplete and
 // non-strength exercises omit what they lack rather than show empty rows.
-import { Button, ButtonLink, FormField, ListDetailLayout, PillToggle } from "@wellkin/core/web";
+import {
+  Button,
+  ButtonLink,
+  FormField,
+  ListDetailLayout,
+  PillToggle,
+  Sheet,
+} from "@wellkin/core/web";
 import { ChevronRight, Copy, Pencil, Plus, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, NavLink, useParams } from "react-router";
 import {
   CATEGORIES,
@@ -52,11 +59,25 @@ export function VariantA2() {
 
 // ---------- catalogue
 
+/** Wide enough for list and detail side by side (prototype: the viewport stands in for the layout). */
+function useWide() {
+  const query = "(min-width: 1024px)";
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const on = () => setWide(list.matches);
+    list.addEventListener("change", on);
+    return () => list.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
 function Catalogue() {
   const { filter, change, clear, anyOn, facetsOn, search } = useFilter();
   const { favourites, available } = usePrototypeState();
   const { shown, hiddenUnknown } = applyFilter(EXERCISES, filter, favourites, available);
-  const [open, setOpen] = useState(facetsOn > 0);
+  const wide = useWide();
+  const [open, setOpen] = useState(facetsOn > 0 && wide);
   const id = useId();
   return (
     <nav aria-label="Exercises" className="card flex flex-col gap-3 p-3">
@@ -106,15 +127,49 @@ function Catalogue() {
           <label className="flex min-h-11 items-center gap-2 px-1">
             <input
               type="checkbox"
+              className="accent-primary size-5"
               checked={filter.fits}
               onChange={(event) => change({ fits: event.target.checked })}
             />
             Fits my equipment
           </label>
         )}
-        <div id={`${id}-facets`} hidden={!open}>
-          <Facets filter={filter} change={change} />
-        </div>
+        {wide ? (
+          <div id={`${id}-facets`} hidden={!open}>
+            <Facets filter={filter} change={change} />
+          </div>
+        ) : (
+          open && (
+            // Narrow: the same filters, in a sheet over the list; results update behind it.
+            <Sheet title="Filters" onClose={() => setOpen(false)}>
+              <div className="flex flex-col gap-4">
+                <Facets filter={filter} change={change} />
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => setOpen(false)}>
+                    Show {shown.length} {shown.length === 1 ? "exercise" : "exercises"}
+                  </Button>
+                  {facetsOn > 0 && (
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        change({
+                          category: "",
+                          family: "",
+                          muscle: "",
+                          equipment: "",
+                          owner: "",
+                          tag: "",
+                        })
+                      }
+                    >
+                      Clear filters
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Sheet>
+          )
+        )}
         {anyOn && (
           <Button variant="secondary" onClick={clear}>
             <X aria-hidden className="size-5" />
@@ -230,6 +285,11 @@ function Facets({ filter, change }: { filter: Filter; change: (patch: Partial<Fi
 
 // ---------- detail
 
+/**
+ * One information region: the anatomy figure is its focal point, the facts that decide whether to
+ * use the exercise (activity, equipment) beside it, and the rest as quieter metadata below them.
+ * Without muscle information the figure is left out and the facts take the region alone.
+ */
 function Detail({ exercise }: { exercise: Exercise }) {
   const { search } = useFilter();
   const variations = variationsOf(exercise);
@@ -237,117 +297,102 @@ function Detail({ exercise }: { exercise: Exercise }) {
   const hasReference = Boolean(exercise.links?.length || exercise.images);
   const yours = exercise.owner === "you";
   return (
-    <section aria-labelledby="detail-name" className="@container flex max-w-4xl flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col">
-          <h2 id="detail-name" className="text-3xl">
-            {exercise.name}
-          </h2>
-          <p className="text-text-muted">
-            {yours ? "Your exercise" : "Wellkin exercise"}
-            {exercise.alternateNames?.length
-              ? ` · Also called ${exercise.alternateNames.join(", ")}`
-              : ""}
-          </p>
+    <section aria-labelledby="detail-name" className="@container flex max-w-4xl flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col">
+            <h2 id="detail-name" className="text-3xl">
+              {exercise.name}
+            </h2>
+            <p className="text-text-muted">
+              {yours ? "Your exercise" : "Wellkin exercise"}
+              {exercise.alternateNames?.length
+                ? ` · Also called ${exercise.alternateNames.join(", ")}`
+                : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <FavouriteButton exercise={exercise} />
+            <Button variant="secondary">
+              {yours ? (
+                <Pencil aria-hidden className="size-5" />
+              ) : (
+                <Copy aria-hidden className="size-5" />
+              )}
+              {yours ? "Edit" : "Make a copy"}
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <FavouriteButton exercise={exercise} />
-          <Button variant="secondary">
-            {yours ? (
-              <Pencil aria-hidden className="size-5" />
-            ) : (
-              <Copy aria-hidden className="size-5" />
-            )}
-            {yours ? "Edit" : "Make a copy"}
-          </Button>
-        </div>
+        {exercise.description ? (
+          <p className="max-w-prose text-lg">{exercise.description}</p>
+        ) : (
+          yours && (
+            <Button variant="link" className="self-start">
+              <Plus aria-hidden className="size-4" />
+              Add a description
+            </Button>
+          )
+        )}
       </div>
 
-      {exercise.description ? (
-        <p className="max-w-prose">{exercise.description}</p>
-      ) : (
-        yours && (
-          <p className="text-text-muted">
-            No description yet. <Link to="#edit">Add one</Link> when you want to.
-          </p>
-        )
-      )}
-
-      <div className={`grid gap-6 ${hasMuscles ? "@2xl:grid-cols-2" : ""}`}>
-        <section aria-labelledby="facts" className="card flex flex-col gap-3 p-5">
-          <h3 id="facts" className="text-lg">
-            About this exercise
-          </h3>
-          <FactList exercise={exercise} />
-        </section>
-        {hasMuscles ? (
-          <section aria-labelledby="muscles" className="card flex flex-col gap-3 p-5">
-            <h3 id="muscles" className="text-lg">
-              Muscles
+      <div
+        className={`card grid gap-8 p-5 @2xl:p-6 ${hasMuscles ? "@2xl:grid-cols-[auto_1fr]" : ""}`}
+      >
+        {hasMuscles && (
+          <section aria-labelledby="muscles" className="flex flex-col gap-4">
+            <h3 id="muscles" className="sr-only">
+              Intended muscles
             </h3>
-            <div className="flex flex-wrap items-start gap-4">
-              <div aria-hidden className="flex gap-2">
-                {["Front", "Back"].map((side) => (
-                  <div
-                    key={side}
-                    className="border-border text-text-muted flex h-36 w-20 items-end justify-center rounded-xl border border-dashed pb-1 text-xs"
-                  >
-                    {side}
-                  </div>
-                ))}
-              </div>
-              <dl className="flex flex-col gap-2">
-                <div>
-                  <dt className="font-semibold">▮ Primary</dt>
-                  <dd>{exercise.primary.join(", ") || "None listed"}</dd>
+            <div aria-hidden className="flex justify-center gap-3">
+              {["Front", "Back"].map((side) => (
+                <div
+                  key={side}
+                  className="border-border text-text-muted flex h-56 w-32 items-end justify-center rounded-xl border border-dashed pb-2 text-xs"
+                >
+                  {side}
                 </div>
-                <div>
-                  <dt className="font-semibold">▯ Secondary</dt>
-                  <dd>{exercise.secondary.join(", ") || "None listed"}</dd>
-                </div>
-              </dl>
+              ))}
             </div>
-            <p className="text-text-muted text-sm">
-              The muscles the exercise is meant to work, not a measurement.
-            </p>
+            <dl className="flex flex-col gap-1 text-sm">
+              <div className="flex gap-2">
+                <dt className="font-semibold">▮ Primary</dt>
+                <dd>{exercise.primary.join(", ") || "None listed"}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="font-semibold">▯ Secondary</dt>
+                <dd>{exercise.secondary.join(", ") || "None listed"}</dd>
+              </div>
+            </dl>
           </section>
-        ) : null}
+        )}
+        <div className="flex flex-col gap-6">
+          <dl className="flex flex-col gap-4">
+            <div>
+              <dt className="text-text-muted text-sm">Activity</dt>
+              <dd className="text-lg font-semibold">{exercise.category}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted text-sm">Equipment</dt>
+              <dd className="text-lg font-semibold">{requirementText(exercise.requirement)}</dd>
+              {exercise.requirement.kind !== "none" && (
+                <dd>
+                  <FitLine exercise={exercise} />
+                </dd>
+              )}
+            </div>
+          </dl>
+          <Metadata exercise={exercise} />
+        </div>
       </div>
 
       {variations.length > 0 && (
         <section aria-labelledby="variations" className="flex flex-col gap-2">
           <h3 id="variations" className="text-xl">
-            Other {exercise.family?.toLowerCase()} variations
+            Other {exercise.family?.toLowerCase()} family exercises
           </h3>
-          <p className="text-text-muted text-sm">
-            They share a movement pattern. Each has its own equipment, muscles and what it records.
-          </p>
-          <ul className="card divide-border flex flex-col divide-y px-4">
+          <ul className="divide-border flex flex-col divide-y">
             {variations.map((v) => (
-              <li key={v.id} className="flex items-center gap-2">
-                <Link
-                  to={{ pathname: exercisePath(v.id), search }}
-                  className="flex min-w-0 flex-1 items-center justify-between gap-2 py-3 no-underline"
-                >
-                  <span className="flex flex-col">
-                    <span className="text-text-strong font-medium">
-                      {v.name}
-                      {v.owner === "you" && (
-                        <span className="text-text-muted text-sm font-normal"> · Yours</span>
-                      )}
-                    </span>
-                    <span className="text-text-muted text-sm">
-                      {requirementText(v.requirement)} · Records {v.fields.join(", ").toLowerCase()}
-                    </span>
-                    {v.primary.length > 0 && (
-                      <span className="text-text-muted text-sm">Works {v.primary.join(", ")}</span>
-                    )}
-                    <VariationFit exercise={v} />
-                  </span>
-                  <ChevronRight aria-hidden className="size-5 shrink-0" />
-                </Link>
-                <FavouriteButton exercise={v} compact />
-              </li>
+              <VariationRow key={v.id} variation={v} of={exercise} search={search} />
             ))}
           </ul>
         </section>
@@ -371,14 +416,9 @@ function Detail({ exercise }: { exercise: Exercise }) {
             </div>
           ) : null}
           {exercise.links?.map((link) => (
-            <p key={link.label} className="flex flex-col">
-              <a href="#reference">
-                {link.label} ({link.host})
-              </a>
-              <span className="text-text-muted text-sm">
-                Opens the video here only when you choose Play.
-              </span>
-            </p>
+            <a key={link.label} href="#reference" className="self-start">
+              ▶ {link.label} ({link.host})
+            </a>
           ))}
         </section>
       )}
@@ -386,29 +426,15 @@ function Detail({ exercise }: { exercise: Exercise }) {
   );
 }
 
-function VariationFit({ exercise }: { exercise: Exercise }) {
-  const { available } = usePrototypeState();
-  if (available.kind === "notSetUp") return null;
-  const fit = fitOf(exercise.requirement, available);
-  return fit === "fits" ? <span className="text-sm">✓ Fits your equipment</span> : null;
-}
-
-/** Facts the exercise has; optional ones it lacks are left out, except equipment, whose absence matters. */
-function FactList({ exercise }: { exercise: Exercise }) {
-  const rows: [string, React.ReactNode][] = [["Activity", exercise.category]];
+/** Secondary facts, quieter and smaller; absent optional ones are left out. */
+function Metadata({ exercise }: { exercise: Exercise }) {
+  const rows: [string, string][] = [];
   if (exercise.family) rows.push(["Family", exercise.family]);
-  rows.push([
-    "Equipment",
-    <span key="eq" className="flex flex-col">
-      {requirementText(exercise.requirement)}
-      <FitLine exercise={exercise} />
-    </span>,
-  ]);
   if (exercise.movement) rows.push(["Movement", exercise.movement]);
   rows.push(["Records", exercise.fields.join(", ")]);
   if (exercise.tags?.length) rows.push(["Your tags", exercise.tags.join(", ")]);
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+    <dl className="border-border grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
       {rows.map(([term, value]) => (
         <div key={term} className="contents">
           <dt className="text-text-muted">{term}</dt>
@@ -416,5 +442,53 @@ function FactList({ exercise }: { exercise: Exercise }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/**
+ * Name and equipment lead; primary muscles only when they differ from the open exercise's, and
+ * a fit mark only when the variation needs equipment you have.
+ */
+function VariationRow({
+  variation,
+  of,
+  search,
+}: {
+  variation: Exercise;
+  of: Exercise;
+  search: string;
+}) {
+  const { available } = usePrototypeState();
+  const differentMuscles =
+    variation.primary.join() !== of.primary.join() && variation.primary.length > 0;
+  const fits =
+    available.kind !== "notSetUp" &&
+    variation.requirement.kind === "needs" &&
+    fitOf(variation.requirement, available) === "fits";
+  return (
+    <li className="flex items-center gap-2">
+      <Link
+        to={{ pathname: exercisePath(variation.id), search }}
+        className="flex min-w-0 flex-1 items-center justify-between gap-2 py-3 no-underline"
+      >
+        <span className="flex flex-col">
+          <span className="text-text-strong font-medium">
+            {variation.name}
+            {variation.owner === "you" && (
+              <span className="text-text-muted text-sm font-normal"> · Yours</span>
+            )}
+          </span>
+          <span className="text-text-muted text-sm">
+            {requirementText(variation.requirement)}
+            {fits && " · ✓ fits your equipment"}
+          </span>
+          {differentMuscles && (
+            <span className="text-text-muted text-sm">Mainly {variation.primary.join(", ")}</span>
+          )}
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0" />
+      </Link>
+      <FavouriteButton exercise={variation} compact />
+    </li>
   );
 }

@@ -6,6 +6,7 @@
 // State (favourites, available equipment) is in memory; the bar sets the equipment state.
 import { ClockProvider, ModuleHeader } from "@wellkin/core/web";
 import { createMemoryRouter, Outlet, type RouteObject, useSearchParams } from "react-router";
+import { userEvent } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { storyClock } from "../../../../../.storybook/story-clock.ts";
 import { AppFrame } from "../../frame/app-frame.tsx";
@@ -128,6 +129,38 @@ export const EquipmentFirstTime = meta.story(at("/training/equipment", NOT_SET_U
 export const EquipmentListed = meta.story(at("/training/equipment"));
 /** No equipment, explicitly. */
 export const EquipmentNone = meta.story(at("/training/equipment", { kind: "none" }));
+
+/** Equipment listed, every item unticked: the draft reads as no equipment, Clear offered. */
+export const EquipmentLastItemRemoved = meta.story({
+  ...at("/training/equipment"),
+  play: async ({ canvas }) => {
+    const boxes = await canvas.findAllByRole("checkbox", { checked: true }, { timeout: 10_000 });
+    for (const box of boxes) await userEvent.click(box);
+  },
+});
+/** Equipment listed, Clear equipment preferences chosen, not yet saved. */
+export const EquipmentClearing = meta.story({
+  ...at("/training/equipment"),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole(
+        "button",
+        { name: "Clear equipment preferences" },
+        { timeout: 10_000 },
+      ),
+    );
+  },
+});
+/** Narrow catalogue with Filters opened: the sheet. */
+export const RefinedNarrowFilterSheet = meta.story({
+  ...at("/training/exercises?variant=A2&category=Strength"),
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: /^Filters/ }, { timeout: 10_000 }),
+    );
+  },
+});
 
 // First round, for comparison.
 
