@@ -63,7 +63,6 @@ const scaleMax = { description: "The scale's highest value", sample: "10" };
 /** Metadata for Biometrics' content entries, beside `biometricsMessages`. */
 export const biometricsMetadata: ContentMetadata<keyof BiometricsMessages> = {
   entries: {
-    "modules.biometrics.catalogue.filtersOn": { parameters: { count: count("filters are on", 2) } },
     "modules.biometrics.sheet.measurements": screenReaderText,
     "modules.biometrics.sheet.latest": {
       parameters: { value, date: date("The date of the latest reading, already formatted") },
