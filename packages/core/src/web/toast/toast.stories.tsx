@@ -1,6 +1,7 @@
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
+import { timerClock } from "../../../../../.storybook/timer-clock.ts";
 import { Button } from "../button/button.tsx";
 import { errorToastText } from "./error-toast-text.ts";
 import { Toaster, toast } from "./toast.tsx";
@@ -18,6 +19,19 @@ const meta = preview.meta({
 
 const region = () => within(document.body).getByRole("region", { name: /Notifications/ });
 
+// The auto-dismiss and sticky stories move time on themselves rather than wait it out. Each holds
+// the timers for its own play and puts the real ones back however the play ends.
+async function withClock(
+  play: (clock: ReturnType<typeof timerClock>) => Promise<void>,
+): Promise<void> {
+  const clock = timerClock();
+  try {
+    await play(clock);
+  } finally {
+    clock.restore();
+  }
+}
+
 export const Success = meta.story({
   render: () => (
     <>
@@ -25,16 +39,18 @@ export const Success = meta.story({
       <Button onClick={() => toast.success(demo({ key: "demo.readingSaved" }))}>Save</Button>
     </>
   ),
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    const toastRegion = region();
-    await expect(toastRegion).toHaveAttribute("aria-live", "polite");
-    const message = await within(toastRegion).findByText("Reading saved");
-    // Icon plus text, never colour alone; the toast fades in, so wait for it to settle.
-    await waitFor(() => expect(message.closest("li")?.querySelector("svg")).toBeVisible());
-    // Success auto-dismisses after about five seconds.
-    await waitFor(() => expect(message).not.toBeInTheDocument(), { timeout: 7_000 });
-  },
+  play: ({ canvas }) =>
+    withClock(async (clock) => {
+      await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+      const toastRegion = region();
+      await expect(toastRegion).toHaveAttribute("aria-live", "polite");
+      const message = await within(toastRegion).findByText("Reading saved");
+      // Icon plus text, never colour alone; the toast fades in, so wait for it to settle.
+      await waitFor(() => expect(message.closest("li")?.querySelector("svg")).toBeVisible());
+      // Success auto-dismisses after about five seconds.
+      clock.advanceBy(6_000);
+      await waitFor(() => expect(message).not.toBeInTheDocument());
+    }),
 });
 
 export const ErrorToast = meta.story({
@@ -45,19 +61,24 @@ export const ErrorToast = meta.story({
       <Button onClick={() => toast.error(errorToastText("internal"))}>Save</Button>
     </>
   ),
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    const toastRegion = region();
-    const message = await within(toastRegion).findByText(
-      "Something went wrong. Nothing was saved.",
-    );
-    await expect(within(toastRegion).queryByRole("button", { name: "Retry" })).toBeNull();
-    // Errors are sticky: still there well past the success timeout.
-    await new Promise((resolve) => setTimeout(resolve, 6_000));
-    await expect(message).toBeVisible();
-    await userEvent.click(within(toastRegion).getByRole("button", { name: "Dismiss" }));
-    await waitFor(() => expect(message).not.toBeInTheDocument());
-  },
+  play: ({ canvas }) =>
+    withClock(async (clock) => {
+      await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+      const toastRegion = region();
+      const message = await within(toastRegion).findByText(
+        "Something went wrong. Nothing was saved.",
+      );
+      await expect(within(toastRegion).queryByRole("button", { name: "Retry" })).toBeNull();
+      // Errors are sticky: still there well past the success timeout. A success toast raised
+      // alongside shows when the toasts that time out have gone.
+      toast.success(demo({ key: "demo.readingSaved" }));
+      const alongside = await within(toastRegion).findByText("Reading saved");
+      clock.advanceBy(60_000);
+      await waitFor(() => expect(alongside).not.toBeInTheDocument());
+      await expect(message).toBeVisible();
+      await userEvent.click(within(toastRegion).getByRole("button", { name: "Dismiss" }));
+      await waitFor(() => expect(message).not.toBeInTheDocument());
+    }),
 });
 
 export const ErrorWithRetry = meta.story({

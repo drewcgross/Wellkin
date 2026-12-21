@@ -5,13 +5,23 @@
 // runs one after another (scripts/check-plan.ts). Side-by-side gates' output is held until each
 // finishes, so the two never interleave.
 // A prose-only change runs the light gates (scripts/check-scope.ts); `--full` runs every gate.
+// `--only <gates>` / `--skip <gates>` (comma-separated) narrow that set after the prose-only rule,
+// so CI runs e2e in its own job and every other gate in another; a selection that leaves nothing
+// to run passes at once.
 // A run on files the last pass already covered stops at once (scripts/check-pass.ts); `--fresh`
 // runs the gates anyway.
-// Usage: node scripts/check.ts [--full] [--fresh]
+// Usage: node scripts/check.ts [--full] [--fresh] [--only <gates>] [--skip <gates>]
 import { spawn } from "node:child_process";
-import { covers, readPass, workingTree, writePass } from "./check-pass.ts";
+import { covers, passAfter, readPass, workingTree, writePass } from "./check-pass.ts";
 import { exitLine, failureMessage, type GateResult, planGates, type Stage } from "./check-plan.ts";
-import { ALL_GATES, changedFiles, type Gate, gatesFor } from "./check-scope.ts";
+import {
+  changedFiles,
+  type Gate,
+  gatesFor,
+  type Selection,
+  scopeOf,
+  selectionFrom,
+} from "./check-scope.ts";
 
 function seconds(since: number): string {
   return `${((performance.now() - since) / 1000).toFixed(1)}s`;
@@ -55,16 +65,30 @@ function runStage(stage: Stage): Promise<GateResult[]> {
 }
 
 async function main(): Promise<number> {
-  const changed = process.argv.includes("--full") ? undefined : changedFiles();
-  const gates = changed === undefined ? ALL_GATES : gatesFor(changed);
-  if (gates !== ALL_GATES) {
-    process.stdout.write(
-      `Prose-only change: running ${gates.join(", ")}. --full runs every gate.\n`,
+  let selection: Selection;
+  try {
+    selection = selectionFrom(process.argv);
+  } catch (error) {
+    process.stderr.write(
+      `✖ pnpm check: ${error instanceof Error ? error.message : String(error)}\n`,
     );
+    return 2;
+  }
+  const scope = process.argv.includes("--full") ? "all" : scopeOf(changedFiles());
+  const gates = gatesFor(scope, selection);
+  if (scope === "prose") {
+    process.stdout.write(
+      `Prose-only change: running ${gates.join(", ") || "no gates"}. --full runs every gate.\n`,
+    );
+  }
+  if (gates.length === 0) {
+    process.stdout.write(`\n✔ pnpm check: no gates selected for this change\n`);
+    return 0;
   }
   // Taken before the gates run, so an edit made during the run is not recorded as passed.
   const tree = workingTree();
-  if (tree && !process.argv.includes("--fresh") && covers(readPass(), tree, gates)) {
+  const previous = tree ? readPass() : undefined;
+  if (tree && !process.argv.includes("--fresh") && covers(previous, tree, gates)) {
     process.stdout.write(
       `\n✔ pnpm check: these files already passed ${gates.length} gates. --fresh runs them again.\n`,
     );
@@ -81,7 +105,7 @@ async function main(): Promise<number> {
     }
     passed.push(...stage);
   }
-  if (tree) writePass({ tree, gates });
+  if (tree) writePass(passAfter(previous, tree, gates));
   process.stdout.write(`\n✔ pnpm check: all ${gates.length} gates passed\n`);
   return 0;
 }

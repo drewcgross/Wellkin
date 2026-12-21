@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { exitLine, failureMessage, planGates } from "./check-plan.ts";
-import { ALL_GATES, DOCS_GATES } from "./check-scope.ts";
+import { ALL_GATES, DOCS_GATES, gatesFor } from "./check-scope.ts";
 
 test("locally, test and e2e run together after the fast gates", () => {
   const fast = ALL_GATES.filter((gate) => gate !== "test" && gate !== "e2e");
@@ -16,6 +16,24 @@ test("on CI, every gate runs one after another in the usual order", () => {
 
 test.each([false, true])("prose only runs the light gates one after another (CI %s)", (ci) => {
   expect(planGates(DOCS_GATES, { ci })).toEqual([["format:check"], ["refs"]]);
+});
+
+test.each([false, true])("CI's e2e job runs e2e alone (CI %s)", (ci) => {
+  expect(planGates(gatesFor("all", { only: ["e2e"] }), { ci })).toEqual([["e2e"]]);
+});
+
+test("CI's other job runs every other gate one after another", () => {
+  expect(planGates(gatesFor("all", { skip: ["e2e"] }), { ci: true })).toEqual(
+    ALL_GATES.filter((gate) => gate !== "e2e").map((gate) => [gate]),
+  );
+});
+
+test("locally, skipping e2e leaves test last, alone", () => {
+  expect(planGates(gatesFor("all", { skip: ["e2e"] }), { ci: false }).at(-1)).toEqual(["test"]);
+});
+
+test.each([false, true])("prose only with e2e selected plans nothing (CI %s)", (ci) => {
+  expect(planGates(gatesFor("prose", { only: ["e2e"] }), { ci })).toEqual([]);
 });
 
 test("a failed gate is named with what passed and what to re-run", () => {

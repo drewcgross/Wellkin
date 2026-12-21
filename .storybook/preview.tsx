@@ -5,6 +5,7 @@
 import "./preview.css";
 import addonA11y from "@storybook/addon-a11y";
 import { definePreview } from "@storybook/react-vite";
+import { toast } from "@wellkin/core/web";
 import addonMsw from "msw-storybook-addon";
 import { delayResponses, STORY_RESPONSE_DELAY_MS } from "./response-delay.ts";
 
@@ -18,5 +19,8 @@ export default definePreview({
   // Runs after the MSW addon's beforeEach, which supplies `msw`, and before the story's.
   beforeEach: ({ msw, parameters }) => {
     delayResponses(msw, parameters.responseDelay);
+    // Toasts outlive the Toaster that showed them, and the next story's Toaster shows any still
+    // open, in its own wording; stories share a page with the files before them in the worker.
+    return () => toast.dismissAll();
   },
 });

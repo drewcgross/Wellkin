@@ -14,6 +14,8 @@ coverage/
 storybook-static/
 playwright-report/
 test-results/
+# The E2E setup cache (e2e/setup-cache.ts)
+.cache/
 
 # Editor and OS files
 .idea/

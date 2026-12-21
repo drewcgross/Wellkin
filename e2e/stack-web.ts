@@ -1,14 +1,17 @@
-// The stack's web part: the SPA built once in development mode (so the dev user switcher is in
-// it), served by a small static server that proxies /api to an API server. Several servers can
-// serve one build, each in front of its own API server.
+// The stack's web part: the SPA built in development mode (so the dev user switcher is in it),
+// reused from the setup cache while its inputs are unchanged, served by a small static server
+// that proxies /api to an API server. Several servers can serve one build, each in front of its
+// own API server.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createReadStream } from "node:fs";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, request, type ServerResponse } from "node:http";
-import { tmpdir } from "node:os";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isWebBuildInput, WEB_BUILD_IGNORED_INPUTS, webBuildKey } from "./setup-cache-key.ts";
+import { cachedArtifact, checkoutFiles } from "./setup-cache.ts";
+import { logSetup, timed } from "./setup-timing.ts";
 
 const webRoot = fileURLToPath(new URL("../apps/web/", import.meta.url));
 const viteCli = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
@@ -29,10 +32,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-export interface WebBuild {
-  dir: string;
-  remove: () => Promise<void>;
-}
+// Development mode keeps the dev user switcher in the build; unminified, it builds faster.
+const WEB_BUILD_ARGS = ["--mode", "development", "--minify", "false"];
 
 /**
  * Runs Vite's build in a child process, because Vite reads and sets `process.env.NODE_ENV`, which
@@ -45,13 +46,10 @@ async function viteBuild(outDir: string): Promise<void> {
     [
       viteCli,
       "build",
-      "--mode",
-      "development",
+      ...WEB_BUILD_ARGS,
       "--outDir",
       outDir,
       "--emptyOutDir",
-      "--minify",
-      "false",
       "--logLevel",
       "error",
     ],
@@ -68,17 +66,25 @@ async function viteBuild(outDir: string): Promise<void> {
   }
 }
 
-/** Builds the SPA in development mode into a fresh temporary directory. */
-export async function buildWeb(): Promise<WebBuild> {
-  const dir = await mkdtemp(join(tmpdir(), "wellkin-e2e-web-"));
-  const remove = () => rm(dir, { recursive: true, force: true });
-  try {
-    await viteBuild(dir);
-  } catch (error) {
-    await remove();
-    throw error;
-  }
-  return { dir, remove };
+/** The key the web build of the checkout as it is on disk is cached under. */
+export async function currentWebBuildKey(): Promise<string> {
+  const files = await checkoutFiles(isWebBuildInput, WEB_BUILD_IGNORED_INPUTS);
+  return webBuildKey(files, WEB_BUILD_ARGS);
+}
+
+/** Where web builds are cached, relative to the repository root (gitignored). */
+export const WEB_BUILD_CACHE_DIR = ".cache/e2e/web-build";
+
+/**
+ * The SPA built in development mode from the checkout as it is: the cached build when its inputs
+ * are unchanged, otherwise a fresh one, which is cached. Resolves to the build's directory.
+ */
+export async function buildWeb(): Promise<string> {
+  const build = await timed("web build", async () =>
+    cachedArtifact(WEB_BUILD_CACHE_DIR, await currentWebBuildKey(), viteBuild),
+  );
+  logSetup(`web build ${build.reused ? "reused from" : "cached in"} ${build.dir}`);
+  return build.dir;
 }
 
 function proxy(apiPort: number, req: IncomingMessage, res: ServerResponse): void {

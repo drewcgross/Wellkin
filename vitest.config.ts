@@ -24,7 +24,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["{apps,packages,modules,scripts}/**/*.test.ts"],
+          include: ["{apps,packages,modules,scripts,e2e}/**/*.test.ts"],
           exclude: ["**/node_modules/**", "**/*.int.test.ts"],
           ...shareModules,
         },
@@ -46,6 +46,10 @@ export default defineConfig({
         plugins: [storybookTest({ configDir: ".storybook" })],
         test: {
           name: "storybook",
+          // Files in a worker share one page rather than load it again each (~15% of the
+          // project's time), so a story puts back what it changes outside its own render: MSW
+          // handlers (reset by the MSW addon), toasts (closed by the preview), globals it patches.
+          isolate: false,
           browser: {
             enabled: true,
             headless: true,
