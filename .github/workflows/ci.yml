@@ -29,7 +29,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # The storybook Vitest project runs every story in real Chromium.
-      - run: pnpm exec playwright install --with-deps chromium
+      # Browsers are cached per installed Playwright version; a hit still needs the OS dependencies.
+      - id: playwright-version
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
 
       # A prose-only change runs the light gates (scripts/check-scope.ts) against this base.
       - run: pnpm check
