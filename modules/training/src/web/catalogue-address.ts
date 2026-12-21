@@ -43,3 +43,22 @@ export function addressOfFacets(address: string, facets: FacetChoices): string {
   const written = params.toString();
   return written === "" ? "" : `?${written}`;
 }
+
+/** All the library, or only the user's favourites: not a filter, so Clear filters keeps it. */
+export type CatalogueShow = "all" | "favourites";
+
+/** The address parameter that keeps All or Favourites; absent is All. */
+const SHOW = "show";
+
+/** All or Favourites as `address` keeps it: anything but `favourites` is All. */
+export const showOfAddress = (address: string): CatalogueShow =>
+  new URLSearchParams(address).get(SHOW) === "favourites" ? "favourites" : "all";
+
+/** `address` keeping `show`, and its other parameters as they were. */
+export function addressWithShow(address: string, show: CatalogueShow): string {
+  const params = new URLSearchParams(address);
+  if (show === "all") params.delete(SHOW);
+  else params.set(SHOW, show);
+  const written = params.toString();
+  return written === "" ? "" : `?${written}`;
+}

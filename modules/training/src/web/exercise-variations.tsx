@@ -5,6 +5,7 @@ import { ChevronRight, CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { Link, useLocation } from "react-router";
 import { type Exercise, type Variation, variationsQuery } from "./exercises-query.ts";
+import { FavouriteStar } from "./favourite-toggle.tsx";
 import { exercisePath } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { useTrainingText } from "./training-text.ts";
@@ -54,7 +55,7 @@ export function ExerciseVariations({ exercise }: { exercise: Exercise }) {
 
 /**
  * One variation: its name, Yours if it is the user's own, its equipment, and its muscles beside
- * the open exercise's. What it records stays on its own page. The link keeps the address's query
+ * the open exercise's, with its own favourite star beside the link. What it records stays on its own page. The link keeps the address's query
  * and the history state, which hold the library's filters and search.
  */
 function VariationRow({ variation, of }: { variation: Variation; of: Exercise }) {
@@ -63,11 +64,11 @@ function VariationRow({ variation, of }: { variation: Variation; of: Exercise })
   const { search, state } = useLocation();
   const muscles = variationMuscles(of, variation);
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <Link
         to={{ pathname: exercisePath(variation.id), search }}
         state={state}
-        className="text-text-muted hover:bg-accent-surface/50 hover:text-text flex items-center justify-between gap-2 rounded-xl px-3 py-3 no-underline"
+        className="text-text-muted hover:bg-accent-surface/50 hover:text-text flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-3 py-3 no-underline"
       >
         <span className="flex flex-col">
           <span className="text-text-strong font-medium">{variation.name}</span>
@@ -83,6 +84,7 @@ function VariationRow({ variation, of }: { variation: Variation; of: Exercise })
         </span>
         <ChevronRight aria-hidden className="size-5 shrink-0" />
       </Link>
+      <FavouriteStar exercise={variation} />
     </li>
   );
 }

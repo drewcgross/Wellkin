@@ -1,4 +1,4 @@
-import { NoMatch, ResultsCount, SearchField } from "@wellkin/core/web";
+import { NoMatch, PillToggle, ResultsCount, SearchField } from "@wellkin/core/web";
 import { useId, useMemo } from "react";
 import { NavLink } from "react-router";
 import { useCatalogueView } from "./catalogue-view.ts";
@@ -6,6 +6,7 @@ import { facetOptions, facetsOn, filterExercises, NO_FACETS } from "./exercise-f
 import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
+import { FavouriteStar } from "./favourite-toggle.tsx";
 import { exercisePath } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -13,23 +14,30 @@ import { type TrainingText, useTrainingText } from "./training-text.ts";
 export interface ExerciseCatalogueProps {
   /** The library, in library order. */
   exercises: readonly ExerciseSummary[];
+  /** The ids of the user's favourite exercises. */
+  favourites: readonly string[];
 }
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
- * names, always on show, with the facets behind Filters, then the exercises grouped by activity,
- * each with its equipment and, if it is the user's own, Yours. Every exercise is listed alike: nothing suggests one is
- * recommended or suitable.
+ * names, always on show; All or only the user's favourites, with the facets behind Filters
+ * beside it; then the exercises grouped by activity, each with its equipment, Yours if it is the
+ * user's own, and its own favourite star beside it. Every exercise is listed alike: nothing
+ * suggests one is recommended or suitable.
  */
-export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
+export function ExerciseCatalogue({ exercises, favourites }: ExerciseCatalogueProps) {
   const say = useTrainingText();
   const requirement = useRequirementText();
   const id = useId();
   const options = useMemo(() => facetOptions(exercises), [exercises]);
-  const { search, facets, changeSearch, changeFacets, clearAll, linkTo } =
+  const { search, facets, show, changeSearch, changeFacets, changeShow, clearAll, linkTo } =
     useCatalogueView(options);
   const filtered = facetsOn(facets) > 0;
-  const shown = searchExercises(filterExercises(exercises, facets), search);
+  const viewed =
+    show === "favourites"
+      ? exercises.filter((exercise) => favourites.includes(exercise.id))
+      : exercises;
+  const shown = searchExercises(filterExercises(viewed, facets), search);
   const count = say({ key: "modules.training.catalogue.count", values: { count: shown.length } });
 
   return (
@@ -50,6 +58,23 @@ export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
           options={options}
           onChange={changeFacets}
           results={count}
+          beside={
+            <PillToggle
+              label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+              options={[
+                {
+                  value: "all",
+                  label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
+                },
+                {
+                  value: "favourites",
+                  label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
+                },
+              ]}
+              value={show}
+              onChange={changeShow}
+            />
+          }
         />
       )}
       <ResultsCount onClearFilters={filtered ? () => changeFacets(NO_FACETS) : undefined}>
@@ -57,6 +82,10 @@ export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
       </ResultsCount>
       {exercises.length === 0 ? (
         <p className="text-text-muted px-1">{say({ key: "modules.training.catalogue.empty" })}</p>
+      ) : viewed.length === 0 ? (
+        <p className="text-text-muted px-1">
+          {say({ key: "modules.training.catalogue.noFavourites" })}
+        </p>
       ) : shown.length === 0 ? (
         <NoMatch message={say({ key: "modules.training.catalogue.noMatch" })} onClear={clearAll} />
       ) : (
@@ -69,13 +98,13 @@ export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
               </h2>
               <ul className="flex flex-col gap-1">
                 {items.map((exercise) => (
-                  <li key={exercise.id}>
+                  <li key={exercise.id} className="flex items-center gap-1">
                     {/* Active is a tinted card and a bolder name, never colour alone (aria-current
                         too). Full-contrast text on the tint: muted text is too faint on it. */}
                     <NavLink
                       {...linkTo(exercisePath(exercise.id))}
                       className={({ isActive }) =>
-                        `flex flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
+                        `flex min-w-0 flex-1 flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
                       }
                     >
                       {({ isActive }) => (
@@ -96,6 +125,7 @@ export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
                         </>
                       )}
                     </NavLink>
+                    <FavouriteStar exercise={exercise} />
                   </li>
                 ))}
               </ul>

@@ -1,4 +1,5 @@
 import { FiltersDisclosure } from "@wellkin/core/web";
+import type { ReactNode } from "react";
 import type { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
 import {
   type ExerciseFacets,
@@ -16,6 +17,8 @@ export interface ExerciseFiltersProps {
   onChange: (patch: FacetChoices) => void;
   /** How many exercises the search and filters leave, already rendered, for the narrow sheet. */
   results: string;
+  /** What shares the Filters button's row, outside the filters: All or Favourites. */
+  beside?: ReactNode;
 }
 
 const LEGENDS: Record<Facet, TrainingText> = {
@@ -36,7 +39,13 @@ const ORIGINS: Record<ExerciseOrigin, TrainingText> = {
  * disclosure. Each facet is a set of checkboxes: ticking several widens it (any of them), while
  * the facets narrow together. A facet the library offers nothing for is left out.
  */
-export function ExerciseFilters({ facets, options, onChange, results }: ExerciseFiltersProps) {
+export function ExerciseFilters({
+  facets,
+  options,
+  onChange,
+  results,
+  beside,
+}: ExerciseFiltersProps) {
   const say = useTrainingText();
   const named = (facet: Exclude<Facet, "origin">) =>
     options[facet].map(({ id, name }) => ({ value: id, label: name }));
@@ -52,7 +61,12 @@ export function ExerciseFilters({ facets, options, onChange, results }: Exercise
   ];
 
   return (
-    <FiltersDisclosure on={facetsOn(facets)} results={results} onClear={() => onChange(NO_FACETS)}>
+    <FiltersDisclosure
+      on={facetsOn(facets)}
+      results={results}
+      onClear={() => onChange(NO_FACETS)}
+      beside={beside}
+    >
       {groups
         .filter(({ choices }) => choices.length > 0)
         .map(({ facet, choices }) => {

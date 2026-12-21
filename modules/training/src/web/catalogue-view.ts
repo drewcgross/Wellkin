@@ -1,6 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { type To, useLocation, useNavigate } from "react-router";
-import { addressOfFacets, facetsOfAddress } from "./catalogue-address.ts";
+import {
+  addressOfFacets,
+  addressWithShow,
+  type CatalogueShow,
+  facetsOfAddress,
+  showOfAddress,
+} from "./catalogue-address.ts";
 import {
   type ExerciseFacets,
   type FacetChoices,
@@ -29,10 +35,13 @@ export const stateWithSearch = (state: unknown, search: string): Record<string, 
 export interface CatalogueView {
   search: string;
   facets: ExerciseFacets;
+  /** All or Favourites: not a filter, so neither Clear filters nor the count of filters on touches it. */
+  show: CatalogueShow;
   changeSearch: (search: string) => void;
   /** Changes some facets, keeping the rest as the last change left them. */
   changeFacets: (patch: FacetChoices) => void;
-  /** Clears the search and turns every facet off: the reset when nothing matches. */
+  changeShow: (show: CatalogueShow) => void;
+  /** Clears the search and turns every facet off: the reset when nothing matches. All or Favourites stays. */
   clearAll: () => void;
   /** Opens an exercise with the library as it is, so back and the way back return to it. */
   linkTo: (pathname: string) => { to: To; state: Record<string, unknown> };
@@ -45,11 +54,11 @@ interface View {
 }
 
 /**
- * The library's view: its facets in the address and its search in the view's history state, so
- * opening an exercise and coming back, back, and reload all find the list as the user left it,
- * and a link can open it filtered, while what the user writes never enters the address. Changes
- * replace the current entry rather than adding one for each keystroke or tick. `options` are the
- * values the library offers; the address's others are ignored.
+ * The library's view: its facets and All or Favourites in the address, its search in the view's
+ * history state, so opening an exercise and coming back, back, and reload all find the list as
+ * the user left it, and a link can open it filtered, while what the user writes never enters the
+ * address. Changes replace the current entry rather than adding one for each keystroke or tick.
+ * `options` are the values the library offers; the address's others are ignored.
  *
  * A change applies to the view the last change asked for, not the one last rendered: the router
  * renders a navigation later, so two quick changes (a muscle group, then an equipment item) would
@@ -73,8 +82,13 @@ export function useCatalogueView(options: FacetOptions): CatalogueView {
       latest.current = { key: location.key, search, facets, address: location.search };
     }
   });
-  const change = (patch: { search?: string; facets?: Required<FacetChoices> }) => {
-    const address = addressOfFacets(latest.current.address, patch.facets ?? latest.current.facets);
+  const change = (patch: {
+    search?: string;
+    facets?: Required<FacetChoices>;
+    show?: CatalogueShow;
+  }) => {
+    const filtered = addressOfFacets(latest.current.address, patch.facets ?? latest.current.facets);
+    const address = patch.show === undefined ? filtered : addressWithShow(filtered, patch.show);
     const next = {
       ...latest.current,
       search: patch.search ?? latest.current.search,
@@ -91,8 +105,10 @@ export function useCatalogueView(options: FacetOptions): CatalogueView {
   return {
     search,
     facets,
+    show: showOfAddress(location.search),
     changeSearch: (next) => change({ search: next }),
     changeFacets: (patch) => change({ facets: { ...latest.current.facets, ...patch } }),
+    changeShow: (show) => change({ show }),
     clearAll: () => change({ search: "", facets: NO_FACETS }),
     linkTo: (pathname) => ({
       to: { pathname, search: addressOfFacets(location.search, facets) },

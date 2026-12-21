@@ -1,105 +1,22 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
-import { delay, HttpResponse, http } from "msw";
-import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
+import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
-import { trainingMessages } from "../../messages.ts";
 import { exerciseOf, STORY_LIBRARY, summaryOf } from "../../seed.ts";
-import { ExercisesPage } from "./exercises-page.tsx";
-import { TrainingLayout } from "./training-layout.tsx";
-
-const API = "/api/capabilities";
-const LIST = `${API}/modules/training/listExercises`;
-const GET = `${API}/modules/training/getExercise`;
-const VARIATIONS = `${API}/modules/training/listVariations`;
-
-const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
+import {
+  api,
+  failure,
+  favouritesApi,
+  GET,
+  LIST,
+  listOf,
+  ok,
+  RETIRED,
+  RoutedPage,
+} from "./exercises-page.fixtures.tsx";
 
 const [bandPullUp, squat, lunge, pushUp] = STORY_LIBRARY;
-const RETIRED = exerciseOf({
-  id: "01963d40-0000-7000-8000-000000000299",
-  name: "Air squat",
-  retiredAt: "2026-02-10T08:00:00.000Z",
-});
-
-/** Elsewhere, stood in for, with the browser's Back. */
-function ElsewhereStandIn() {
-  const navigate = useNavigate();
-  return (
-    <button type="button" onClick={() => void navigate(-1)}>
-      Browser back
-    </button>
-  );
-}
-
-function RoutedPage({ path }: { path: string }) {
-  const router = createMemoryRouter(
-    [
-      {
-        path: "/training",
-        Component: TrainingLayout,
-        children: [
-          { path: "/training/exercises/:exercise?", Component: ExercisesPage },
-          { path: "/training/elsewhere", Component: ElsewhereStandIn },
-        ],
-      },
-    ],
-    { initialEntries: [path] },
-  );
-  return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-        </TextProvider>
-      </ClientProvider>
-    </QueryClientProvider>
-  );
-}
-
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-const failure = (code: string, status: number) =>
-  HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
-const getBody = z.object({ id: z.string() });
-
-/**
- * The Training API, faked: the story library, plus a retired exercise that still opens by id; an
- * exercise's variations are the rest of its family in the library.
- */
-const api = (library = STORY_LIBRARY) => [
-  http.post(LIST, () => ok({ items: library.map(summaryOf) })),
-  http.post(GET, async ({ request }) => {
-    const { id } = getBody.parse(await request.json());
-    const found = [...library, RETIRED].find((exercise) => exercise.id === id);
-    return found ? ok(found) : failure("not_found", 404);
-  }),
-  http.post(VARIATIONS, async ({ request }) => {
-    const { id } = getBody.parse(await request.json());
-    const open = [...library, RETIRED].find((exercise) => exercise.id === id);
-    if (!open) return failure("not_found", 404);
-    const items = library.filter(
-      (exercise) =>
-        open.family !== null && exercise.family?.id === open.family.id && exercise.id !== id,
-    );
-    return ok({
-      items: items.map((exercise) => ({
-        ...summaryOf(exercise),
-        muscleGroups: exercise.muscleGroups,
-      })),
-    });
-  }),
-];
 
 const meta = preview.meta({ title: "Training/Exercises", component: RoutedPage });
-
-const listOf = async (canvas: ReturnType<typeof within>) =>
-  within(await canvas.findByRole("navigation", { name: "Exercises" }));
 
 // The library, nothing chosen: grouped by activity in the categories' order, each exercise with
 // its equipment, and the user's own marked Yours.
@@ -234,119 +151,6 @@ export const NoMatch = meta.story({
   },
 });
 
-// Filters narrow the library: several muscle groups widen that facet, equipment narrows it
-// further, and the quiet Clear filters by the count turns them off, leaving the search.
-export const FilterByMuscleAndEquipment = meta.story({
-  args: { path: "/training/exercises" },
-  beforeEach: ({ msw }) => {
-    msw.use(...api());
-  },
-  play: async ({ canvas }) => {
-    const list = await listOf(canvas);
-    await userEvent.click(list.getByRole("button", { name: "Filters" }));
-    const muscles = within(list.getByRole("group", { name: "Muscle group" }));
-    // Offered in the catalogue's order, head to foot, and only those the library works.
-    await expect(
-      muscles.getAllByRole("checkbox").map((box) => box.parentElement?.textContent),
-    ).toEqual([
-      "Shoulders",
-      "Chest",
-      "Biceps",
-      "Triceps",
-      "Lats",
-      "Glutes",
-      "Quadriceps",
-      "Hamstrings",
-    ]);
-    await userEvent.click(muscles.getByRole("checkbox", { name: "Glutes" }));
-    await expect(list.getByRole("status")).toHaveTextContent("2 exercises");
-    await userEvent.click(muscles.getByRole("checkbox", { name: "Lats" }));
-    await expect(list.getByRole("status")).toHaveTextContent("3 exercises");
-    const uses = within(list.getByRole("group", { name: "Uses" }));
-    await userEvent.click(uses.getByRole("checkbox", { name: "Kettlebells" }));
-    await expect(list.getByRole("status")).toHaveTextContent("1 exercise");
-    await expect(list.getByRole("link", { name: /^Dumbbell lunge/ })).toBeVisible();
-    await expect(list.getByText("2 filters on")).toBeVisible();
-    await userEvent.click(list.getByRole("button", { name: "Clear filters" }));
-    await expect(list.getByRole("status")).toHaveTextContent("7 exercises");
-    await expect(list.queryByText(/filters? on/)).toBeNull();
-  },
-});
-
-// Who made an exercise is a facet too: Wellkin's, or the user's own.
-export const FilterByMaker = meta.story({
-  args: { path: "/training/exercises" },
-  beforeEach: ({ msw }) => {
-    msw.use(...api());
-  },
-  play: async ({ canvas }) => {
-    const list = await listOf(canvas);
-    await userEvent.click(list.getByRole("button", { name: "Filters" }));
-    await userEvent.click(
-      within(list.getByRole("group", { name: "Made by" })).getByRole("checkbox", { name: "You" }),
-    );
-    await expect(list.getByRole("status")).toHaveTextContent("1 exercise");
-    await expect(list.getByRole("link", { name: /^Deficit push-up/ })).toBeVisible();
-  },
-});
-
-// Filters live in the address: a link opens the library filtered, with them in sight, and the
-// trip to an exercise and back keeps them with the search.
-export const FiltersSurviveTheTrip = meta.story({
-  args: { path: "/training/exercises?muscle=quadriceps" },
-  beforeEach: ({ msw }) => {
-    msw.use(...api());
-  },
-  play: async ({ canvas }) => {
-    const list = await listOf(canvas);
-    await expect(list.getByRole("status")).toHaveTextContent("2 exercises");
-    await expect(list.getByRole("checkbox", { name: "Quadriceps" })).toBeChecked();
-    await userEvent.type(list.getByRole("searchbox", { name: "Search exercises" }), "squat");
-    await userEvent.click(list.getByRole("link", { name: /^Barbell back squat/ }));
-    await canvas.findByRole("region", { name: "Barbell back squat" });
-    const back = await listOf(canvas);
-    await expect(back.getByRole("checkbox", { name: "Quadriceps" })).toBeChecked();
-    await expect(back.getByRole("searchbox", { name: "Search exercises" })).toHaveValue("squat");
-    await expect(back.getByRole("status")).toHaveTextContent("1 exercise");
-  },
-});
-
-// Nothing matches the search and filters together: one reset clears both.
-export const NoMatchWithFilters = meta.story({
-  args: { path: "/training/exercises?muscle=glutes" },
-  beforeEach: ({ msw }) => {
-    msw.use(...api());
-  },
-  play: async ({ canvas }) => {
-    const list = await listOf(canvas);
-    await userEvent.type(list.getByRole("searchbox", { name: "Search exercises" }), "run");
-    await expect(list.getByText("No exercises match.")).toBeVisible();
-    await userEvent.click(list.getByRole("button", { name: "Clear search and filters" }));
-    await expect(list.getByRole("status")).toHaveTextContent("7 exercises");
-    await expect(list.getByRole("searchbox", { name: "Search exercises" })).toHaveValue("");
-  },
-});
-
-// Narrow, the filters open in a sheet whose count matches the list's once it closes.
-export const FiltersInASheet = meta.story({
-  args: { path: "/training/exercises" },
-  globals: { viewport: { value: "mobile1" } },
-  beforeEach: ({ msw }) => {
-    msw.use(...api());
-  },
-  play: async ({ canvas }) => {
-    const list = await listOf(canvas);
-    await userEvent.click(list.getByRole("button", { name: "Filters" }));
-    const sheet = within(await canvas.findByRole("dialog", { name: "Filters" }));
-    await userEvent.click(sheet.getByRole("checkbox", { name: "Barbell" }));
-    await expect(sheet.getByRole("status")).toHaveTextContent("1 exercise");
-    await userEvent.click(sheet.getByRole("button", { name: "Show results" }));
-    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
-    await expect(list.getByRole("status")).toHaveTextContent("1 exercise");
-    await expect(list.getByRole("link", { name: /^Barbell back squat/ })).toBeVisible();
-  },
-});
-
 // A retired exercise isn't listed, but a link to it still opens it, marked Retired.
 export const Retired = meta.story({
   args: { path: `/training/exercises/${RETIRED.id}` },
@@ -378,6 +182,7 @@ export const ExerciseFailsToLoad = meta.story({
   beforeEach: ({ msw }) => {
     let calls = 0;
     msw.use(
+      ...favouritesApi(),
       http.post(LIST, () => ok({ items: STORY_LIBRARY.map(summaryOf) })),
       http.post(GET, () => (++calls === 1 ? failure("internal", 500) : ok(pushUp))),
     );
@@ -394,7 +199,10 @@ export const ExerciseFailsToLoad = meta.story({
 export const LibraryFailsToLoad = meta.story({
   args: { path: "/training/exercises" },
   beforeEach: ({ msw }) => {
-    msw.use(http.post(LIST, () => failure("internal", 500)));
+    msw.use(
+      ...favouritesApi(),
+      http.post(LIST, () => failure("internal", 500)),
+    );
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("alert")).toBeVisible();
@@ -404,7 +212,10 @@ export const LibraryFailsToLoad = meta.story({
 export const Loading = meta.story({
   args: { path: "/training/exercises" },
   beforeEach: ({ msw }) => {
-    msw.use(http.post(LIST, () => delay("infinite")));
+    msw.use(
+      ...favouritesApi(),
+      http.post(LIST, () => delay("infinite")),
+    );
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
@@ -516,6 +327,11 @@ export const Variations = meta.story({
       "Deficit push-upEquipment not specifiedYoursMuscles not specified",
     ]);
     await expect(variations.queryByText(/Load|Repetitions/)).toBeNull();
+    // Each variation has its own star, which marks it without opening it.
+    const star = variations.getByRole("button", { name: "Favourite Diamond push-up" });
+    await userEvent.click(star);
+    await waitFor(() => expect(star).toHaveAttribute("aria-pressed", "true"));
+    await expect(canvas.getByRole("region", { name: "Push-up" })).toBeVisible();
   },
 });
 
