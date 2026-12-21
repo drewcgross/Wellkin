@@ -98,25 +98,69 @@ export async function recordFromDetail(
 export const readingRows = (readings: Locator) =>
   readings.getByRole("row").filter({ has: readings.page().getByRole("cell") });
 
-/** Chooses Correct or Remove from the ⋯ menu of the reading whose value is `value`. */
-export async function readingAction(
-  readings: Locator,
-  value: string,
-  action: "Correct" | "Remove",
-) {
-  await readings
-    .getByRole("button", { name: `Actions for ${value} on ` })
-    .first()
-    .click();
-  await readings.page().getByRole("menuitem", { name: action }).click();
+/** Which reading's menu to open, and when the page above it has settled. */
+interface ReadingMenu {
+  /** How many readings the chart shows in its period once it has caught up; 0 when it has none. */
+  charted: number;
+  /** How many readings share the value, as a duplicate does; 1 by default. */
+  alike?: number;
 }
 
-/** Chooses an action from the ⋯ menu of the check-in or tracking group named `name`. */
+/**
+ * Opens the ⋯ menu of the reading whose value is `value`, in the readings of the measurement detail
+ * `detail`, once its chart shows `charted` readings. The chart loads apart from the readings, and
+ * refetches after each change: until it has caught up, its swap from nothing or "No readings in
+ * this period." to points, or a change line appearing above it, pushes the readings down. A menu
+ * opened before then moves down with its button and can end up below the screen, where Playwright
+ * cannot scroll it into view (#196). Of several alike readings, the first.
+ */
+export async function openReadingActions(
+  detail: Locator,
+  value: string,
+  { charted, alike = 1 }: ReadingMenu,
+) {
+  const chart = detail.getByRole("region", { name: / over time$/ });
+  await expect(
+    charted === 0
+      ? chart.getByText("No readings in this period.", { exact: true })
+      : chart.getByText(new RegExp(`^${charted} readings?: `)),
+  ).toBeVisible();
+  const buttons = detail
+    .getByRole("region", { name: "Readings" })
+    .getByRole("button", { name: new RegExp(`^Actions for ${escapeRegExp(value)} on `) });
+  await expect(buttons).toHaveCount(alike);
+  await buttons.first().click();
+}
+
+/** Chooses Correct or Remove from the ⋯ menu of a reading, as `openReadingActions` opens it. */
+export async function readingAction(
+  detail: Locator,
+  value: string,
+  action: "Correct" | "Remove",
+  menu: ReadingMenu,
+) {
+  await openReadingActions(detail, value, menu);
+  await detail.page().getByRole("menuitem", { name: action }).click();
+}
+
+/** `text` as a pattern that matches it literally. */
+const escapeRegExp = (text: string) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+
+/**
+ * Chooses an action from the ⋯ menu of the check-in or tracking group named `name` on the Groups tab,
+ * once its check-ins have loaded.
+ */
 export async function groupAction(
   page: Page,
   name: string,
   action: "Edit" | "Move up" | "Move down" | "Delete",
 ) {
+  // The check-ins section loads apart from the tracking groups below it and grows when it does: a
+  // menu opened before then moves down with its button and can end up below the screen (#196).
+  const checkIns = page.getByRole("region", { name: "Check-ins", exact: true });
+  await expect(
+    checkIns.getByRole("listitem").or(checkIns.getByText("You have no check-ins.")).first(),
+  ).toBeVisible();
   await page.getByRole("button", { name: `Actions for ${name}`, exact: true }).click();
   await page.getByRole("menuitem", { name: action }).click();
 }
