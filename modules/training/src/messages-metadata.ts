@@ -26,6 +26,20 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
         },
       },
     },
+    "modules.training.variations.title": {
+      parameters: {
+        family: { description: "The open exercise's family name", sample: "Push-up" },
+      },
+    },
+    "modules.training.variations.mainly": {
+      parameters: {
+        muscles: {
+          description:
+            "The muscle groups a variation mainly works, lower case, already joined into a list",
+          sample: "chest and triceps",
+        },
+      },
+    },
     "modules.training.laterality.bilateral": laterality,
     "modules.training.laterality.unilateral": laterality,
     "modules.training.laterality.alternating": laterality,

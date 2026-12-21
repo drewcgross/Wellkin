@@ -5,6 +5,7 @@ import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
+import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
 import { EXERCISES_PATH } from "./paths.ts";
 import { MusclesPanel } from "./muscle-figure.tsx";
@@ -45,7 +46,8 @@ export function ExerciseDetail({ id }: { id: string }) {
 /**
  * An exercise's page: its name and whose it is, with any other names; what it is and how to do
  * it; then one information region: the muscle groups it works as its focal point, the facts that
- * decide whether it suits (activity and equipment) beside them, and the quieter metadata below.
+ * decide whether it suits (activity and equipment) beside them, and the quieter metadata below;
+ * then its variations.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -122,6 +124,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
           </ol>
         </section>
       )}
+      <ExerciseVariations exercise={exercise} />
     </section>
   );
 }

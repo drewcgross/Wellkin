@@ -8,6 +8,7 @@ import { trainingMetadata } from "./src/messages-metadata.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
+import { listVariations } from "./src/server/list-variations.ts";
 import { syncVocabularies } from "./src/server/sync-vocabularies.ts";
 import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
 import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
@@ -27,7 +28,7 @@ export const trainingServer: ServerModule = {
   schema: "mod_training",
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
   afterMigrate,
-  capabilities: [listExercises, getExercise],
+  capabilities: [listExercises, getExercise, listVariations],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
 };

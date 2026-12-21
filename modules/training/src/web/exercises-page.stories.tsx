@@ -2,28 +2,19 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { delay, HttpResponse, http } from "msw";
+import { delay, http } from "msw";
 import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { trainingMessages } from "../../messages.ts";
 import { exerciseOf, STORY_LIBRARY, summaryOf } from "../../seed.ts";
+import { api, failure, GET, LIST, ok, RETIRED } from "./exercises-page.fixtures.ts";
 import { ExercisesPage } from "./exercises-page.tsx";
 import { TrainingLayout } from "./training-layout.tsx";
-
-const API = "/api/capabilities";
-const LIST = `${API}/modules/training/listExercises`;
-const GET = `${API}/modules/training/getExercise`;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
 const [bandPullUp, squat, lunge, pushUp, , tennis] = STORY_LIBRARY;
-const RETIRED = exerciseOf({
-  id: "01963d40-0000-7000-8000-000000000299",
-  name: "Air squat",
-  retiredAt: "2026-02-10T08:00:00.000Z",
-});
 
 /** Elsewhere, stood in for, with the browser's Back. */
 function ElsewhereStandIn() {
@@ -61,21 +52,6 @@ function RoutedPage({ path }: { path: string }) {
     </QueryClientProvider>
   );
 }
-
-const ok = (value: unknown) => HttpResponse.json({ ok: true, value });
-const failure = (code: string, status: number) =>
-  HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
-const getBody = z.object({ id: z.string() });
-
-/** The Training API, faked: the story library, plus a retired exercise that still opens by id. */
-const api = (library = STORY_LIBRARY) => [
-  http.post(LIST, () => ok({ items: library.map(summaryOf) })),
-  http.post(GET, async ({ request }) => {
-    const { id } = getBody.parse(await request.json());
-    const found = [...library, RETIRED].find((exercise) => exercise.id === id);
-    return found ? ok(found) : failure("not_found", 404);
-  }),
-];
 
 const meta = preview.meta({ title: "Training/Exercises", component: RoutedPage });
 
@@ -344,5 +320,135 @@ export const TakesTurnsWhenNarrow = meta.story({
     const back = await listOf(canvas);
     await waitFor(() => expect(back.getByRole("searchbox")).toBeVisible());
     await expect(back.getByRole("searchbox", { name: "Search exercises" })).toHaveValue("jog");
+  },
+});
+
+const PUSH_UPS = { id: "01963d40-0000-7000-8000-000000000302", name: "Push-up", retired: false };
+const ELEVATED = {
+  id: "01963d40-0000-7000-8000-000000000107",
+  name: "Elevated surface",
+  retired: false,
+};
+const PUSH_UP = exerciseOf({
+  ...pushUp,
+  id: pushUp?.id ?? "",
+  name: "Push-up",
+  family: PUSH_UPS,
+  muscleGroups: { primary: ["chest", "triceps"], secondary: ["shoulders"] },
+});
+const INCLINE = exerciseOf({
+  id: "01963d40-0000-7000-8000-000000000211",
+  name: "Incline push-up",
+  family: PUSH_UPS,
+  equipmentRequirement: { kind: "needs", needs: [[ELEVATED]] },
+  muscleGroups: { primary: ["chest", "shoulders"], secondary: [] },
+  performanceFields: ["repetitions", "load"],
+});
+const DIAMOND = exerciseOf({
+  id: "01963d40-0000-7000-8000-000000000212",
+  name: "Diamond push-up",
+  family: PUSH_UPS,
+  muscleGroups: { primary: ["triceps", "chest"], secondary: [] },
+});
+const DEFICIT = exerciseOf({
+  id: "01963d40-0000-7000-8000-000000000207",
+  name: "Deficit push-up",
+  origin: "private",
+  activityCategory: null,
+  family: PUSH_UPS,
+  equipmentRequirement: { kind: "unknown" },
+});
+const UNCLASSIFIED = exerciseOf({
+  id: "01963d40-0000-7000-8000-000000000213",
+  name: "Wall push-up",
+  family: PUSH_UPS,
+});
+/** The story library with a family of push-ups: system and the user's own, muscles known and not. */
+const WITH_PUSH_UPS = [
+  ...STORY_LIBRARY.filter(({ id }) => id !== PUSH_UP.id && id !== DEFICIT.id),
+  DIAMOND,
+  INCLINE,
+  PUSH_UP,
+  DEFICIT,
+];
+
+const variationsOf = async (canvas: ReturnType<typeof within>, name: string) => {
+  const detail = within(await canvas.findByRole("region", { name }));
+  return within(await detail.findByRole("region", { name: "Push-up variations" }));
+};
+
+// An exercise's variations, named by its family, after how to do it: the family's other system
+// exercises and the user's own, each with its equipment and, when they differ from this one's,
+// the muscles it mainly works. What a variation records stays on its own page.
+export const Variations = meta.story({
+  args: { path: `/training/exercises/${PUSH_UP.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(WITH_PUSH_UPS));
+  },
+  play: async ({ canvas }) => {
+    const variations = await variationsOf(canvas, "Push-up");
+    const rows = variations.getAllByRole("link");
+    await expect(rows.map((row) => row.textContent)).toEqual([
+      "Diamond push-upNo equipment",
+      "Incline push-upElevated surfaceMainly shoulders and chest",
+      "Deficit push-upEquipment not specifiedYoursMuscles not specified",
+    ]);
+    await expect(variations.queryByText(/Load|Repetitions/)).toBeNull();
+  },
+});
+
+// Opening a variation keeps the library's search, and the browser's Back returns to the exercise.
+export const OpeningAVariationKeepsTheLibrary = meta.story({
+  args: { path: "/training/exercises" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(WITH_PUSH_UPS));
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await userEvent.type(list.getByRole("searchbox", { name: "Search exercises" }), "push");
+    await userEvent.click(list.getByRole("link", { name: /^Push-up/ }));
+    const variations = await variationsOf(canvas, "Push-up");
+    await userEvent.click(variations.getByRole("link", { name: /^Incline push-up/ }));
+    const incline = await variationsOf(canvas, "Incline push-up");
+    await expect(incline.getByRole("link", { name: /^Push-up/ })).toHaveTextContent(
+      "Mainly chest and triceps",
+    );
+    await expect(
+      (await listOf(canvas)).getByRole("searchbox", { name: "Search exercises" }),
+    ).toHaveValue("push");
+    await expect(
+      (await listOf(canvas)).getByRole("link", { name: /^Incline push-up/ }),
+    ).toHaveAttribute("aria-current", "page");
+  },
+});
+
+// When the open exercise's muscles are unknown, no row implies the two work the same muscles.
+export const VariationsOfUnknownMuscles = meta.story({
+  args: { path: `/training/exercises/${UNCLASSIFIED.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api([...WITH_PUSH_UPS, UNCLASSIFIED]));
+  },
+  play: async ({ canvas }) => {
+    const variations = await variationsOf(canvas, "Wall push-up");
+    const rows = variations.getAllByRole("link");
+    await expect(rows).toHaveLength(4);
+    for (const row of rows) await expect(row).toHaveTextContent("Muscles not specified");
+  },
+});
+
+// No family, and a family it is alone in: no variations section.
+export const NoVariations = meta.story({
+  args: { path: `/training/exercises/${pushUp?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const alone = await canvas.findByRole("region", { name: "Push-up" });
+    await expect(within(alone).getByText("How to do it")).toBeVisible();
+    await expect(within(alone).queryByRole("heading", { name: /variations/ })).toBeNull();
+    await userEvent.click((await listOf(canvas)).getByRole("link", { name: /^Band-assisted/ }));
+    const ofOne = await canvas.findByRole("region", { name: "Band-assisted pull-up" });
+    await expect(within(ofOne).getByText("Pull-up", { selector: "dd" })).toBeVisible();
+    await expect(within(ofOne).queryByRole("heading", { name: /variations/ })).toBeNull();
   },
 });

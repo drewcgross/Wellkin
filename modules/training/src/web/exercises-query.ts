@@ -21,3 +21,13 @@ export const exerciseQuery = (client: WellkinClient, id: string) =>
     queryFn: ({ signal }) =>
       valueOf(client.invoke("modules.training.getExercise", { id }, { signal })),
   });
+
+/** An exercise's variation, as its page lists it. */
+export type Variation = Capabilities["modules.training.listVariations"]["output"]["items"][number];
+
+export const variationsQuery = (client: WellkinClient, id: string) =>
+  queryOptions({
+    queryKey: ["modules.training.listVariations", id],
+    queryFn: ({ signal }) =>
+      valueOf(client.invoke("modules.training.listVariations", { id }, { signal })),
+  });
