@@ -42,16 +42,18 @@ test.each([
 // write, so the file's stats still match the entry. Git re-hashes it because its mtime is not
 // older than the index. Whole seconds, because Node cannot set an mtime to the nanosecond.
 test("a same-size edit as old as the index gives a new tree", () => {
+  // Node cannot reset a ctime after writeFileSync, so git would spot the edit by ctime instead.
   git("config", "core.trustctime", "false");
   const file = join(repo, "tracked.ts");
   const index = join(repo, ".git", "index");
-  const second = Math.floor(statSync(index).mtimeMs / 1000) - 1;
-  utimesSync(file, second, second);
+  // A second before the index write, so --refresh records the file's stats as clean, not racy.
+  const indexSecond = Math.floor(statSync(index).mtimeMs / 1000) - 1;
+  utimesSync(file, indexSecond, indexSecond);
   git("update-index", "--refresh");
-  utimesSync(index, second, second);
+  utimesSync(index, indexSecond, indexSecond);
   const before = workingTree(repo);
   writeFileSync(file, "export const a = 2;\n");
-  utimesSync(file, second, second);
+  utimesSync(file, indexSecond, indexSecond);
   expect(workingTree(repo)).not.toBe(before);
 });
 

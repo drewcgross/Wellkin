@@ -47,8 +47,8 @@ export function workingTree(cwd = process.cwd()): string | undefined {
       // the second of the last index write still matches its stats. A copy with a fresh mtime
       // would make every entry look older, so the copy takes the real index's mtime, rounded
       // down to the second: Node cannot set it to the nanosecond, and older is the safe side.
-      const second = Math.floor(statSync(real).mtimeMs / 1000);
-      utimesSync(env.GIT_INDEX_FILE, second, second);
+      const indexSecond = Math.floor(statSync(real).mtimeMs / 1000);
+      utimesSync(env.GIT_INDEX_FILE, indexSecond, indexSecond);
     }
     if (git(cwd, ["add", "--all"], env).status !== 0) return undefined;
     const tree = git(cwd, ["write-tree"], env);
