@@ -1,0 +1,232 @@
+import { type ChangeEvent, useId, useState } from "react";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
+import preview from "../../../../../.storybook/preview.tsx";
+import { Select } from "../select/select.tsx";
+import { useText } from "../text/text.tsx";
+import { FiltersDisclosure } from "./filters-disclosure.tsx";
+import { NoMatch } from "./no-match.tsx";
+import { ResultsCount } from "./results-count.tsx";
+import { SearchField } from "./search-field.tsx";
+
+type Quality = "any" | "restful" | "restless";
+
+const NIGHTS: readonly { name: string; quality: Exclude<Quality, "any"> }[] = [
+  { name: "Monday", quality: "restful" },
+  { name: "Tuesday", quality: "restless" },
+  { name: "Wednesday", quality: "restful" },
+];
+
+/**
+ * A list of nights searched by name and filtered by quality, as a module composes the Core pieces:
+ * the module owns the options and the matching, Core the presentation.
+ */
+function Nights({ initialQuality = "any" }: { initialQuality?: Quality }) {
+  const text = useText();
+  const id = useId();
+  const [search, setSearch] = useState("");
+  const [quality, setQuality] = useState<Quality>(initialQuality);
+  const shown = NIGHTS.filter(
+    (night) =>
+      night.name.toLowerCase().includes(search.trim().toLowerCase()) &&
+      (quality === "any" || night.quality === quality),
+  );
+  const count = text(demo({ key: "demo.nights.count", values: { count: shown.length } }));
+  const on = quality === "any" ? 0 : 1;
+  const clearFilters = () => setQuality("any");
+  return (
+    <nav aria-label="Nights" className="card flex max-w-sm flex-col gap-3 p-3">
+      <div role="search" className="flex flex-col gap-2">
+        <SearchField
+          label={demo({ key: "demo.nights.find" })}
+          value={search}
+          onChange={setSearch}
+        />
+        <FiltersDisclosure on={on} results={count} onClear={clearFilters}>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${id}-quality`} className="font-semibold">
+              {text(demo({ key: "demo.nights.quality" }))}
+            </label>
+            <Select
+              id={`${id}-quality`}
+              value={quality}
+              onChange={(event: ChangeEvent<HTMLSelectElement>) => {
+                const { value } = event.target;
+                setQuality(value === "restful" || value === "restless" ? value : "any");
+              }}
+            >
+              <option value="any">{text(demo({ key: "demo.nights.anyQuality" }))}</option>
+              <option value="restful">Restful</option>
+              <option value="restless">Restless</option>
+            </Select>
+          </div>
+        </FiltersDisclosure>
+      </div>
+      <ResultsCount onClearFilters={on > 0 ? clearFilters : undefined}>{count}</ResultsCount>
+      {shown.length === 0 ? (
+        <NoMatch
+          message={text(demo({ key: "demo.nights.noMatch" }))}
+          onClear={() => {
+            setSearch("");
+            clearFilters();
+          }}
+        />
+      ) : (
+        <ul>
+          {shown.map(({ name }) => (
+            <li key={name}>{name}</li>
+          ))}
+        </ul>
+      )}
+    </nav>
+  );
+}
+
+const meta = preview.meta({
+  title: "Core/Search and filter",
+  component: Nights,
+  decorators: [withDemoText],
+});
+
+type Canvas = ReturnType<typeof within>;
+const listed = (canvas: Canvas) =>
+  canvas.queryAllByRole("listitem").map((item: HTMLElement) => item.textContent);
+
+/**
+ * Nothing narrowed: every night, the count, and no clear action anywhere, since there is nothing
+ * to clear.
+ */
+export const Unfiltered = meta.story({
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("3 nights");
+    await expect(listed(canvas)).toEqual(["Monday", "Tuesday", "Wednesday"]);
+    await expect(canvas.queryByRole("button", { name: "Clear search" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    const filters = canvas.getByRole("button", { name: "Filters" });
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    await expect(filters).not.toHaveAccessibleDescription();
+  },
+});
+
+/**
+ * Results update as the user types. The clear icon inside the field clears it and leaves focus in
+ * it, ready for another search.
+ */
+export const SearchClearedFromInside = meta.story({
+  play: async ({ canvas }) => {
+    const search = canvas.getByRole("searchbox", { name: "Find a night" });
+    await userEvent.type(search, "tue");
+    await expect(listed(canvas)).toEqual(["Tuesday"]);
+    await expect(canvas.getByRole("status")).toHaveTextContent("1 night");
+    const clear = canvas.getByRole("button", { name: "Clear search" });
+    // Inside the field: its box lies within the field's box.
+    const field = search.getBoundingClientRect();
+    const icon = clear.getBoundingClientRect();
+    await expect(icon.left).toBeGreaterThanOrEqual(field.left);
+    await expect(icon.right).toBeLessThanOrEqual(field.right);
+    await userEvent.click(clear);
+    await expect(search).toHaveValue("");
+    await expect(search).toHaveFocus();
+    await expect(listed(canvas)).toEqual(["Monday", "Tuesday", "Wednesday"]);
+    await expect(canvas.queryByRole("button", { name: "Clear search" })).toBeNull();
+  },
+});
+
+/** Esc in the field clears the search too, as a native search field does. */
+export const SearchClearedWithEscape = meta.story({
+  play: async ({ canvas }) => {
+    const search = canvas.getByRole("searchbox", { name: "Find a night" });
+    await userEvent.type(search, "mon{Escape}");
+    await expect(search).toHaveValue("");
+    await expect(listed(canvas)).toEqual(["Monday", "Tuesday", "Wednesday"]);
+  },
+});
+
+/**
+ * Wide: Filters opens inline, beside the list. Closed again, it still says how many filters are
+ * on, and the quiet Clear filters by the count clears them, keeping the search.
+ */
+export const FiltersInlineWhenWide = meta.story({
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Find a night" }), "day");
+    const filters = canvas.getByRole("button", { name: "Filters" });
+    await userEvent.click(filters);
+    await expect(filters).toHaveAttribute("aria-expanded", "true");
+    await expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Quality" }), "Restful");
+    await expect(listed(canvas)).toEqual(["Monday", "Wednesday"]);
+    await userEvent.click(filters);
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    await expect(canvas.queryByRole("combobox", { name: "Quality" })).toBeNull();
+    await expect(filters).toHaveAccessibleDescription("1 filter on");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(listed(canvas)).toEqual(["Monday", "Tuesday", "Wednesday"]);
+    await expect(canvas.getByRole("searchbox", { name: "Find a night" })).toHaveValue("day");
+    await expect(filters).not.toHaveAccessibleDescription();
+    await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
+  },
+});
+
+/** Opened filtered, the filters are on show, so what narrows the list is in sight. */
+export const OpensFiltered = meta.story({
+  args: { initialQuality: "restless" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Filters" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(canvas.getByRole("combobox", { name: "Quality" })).toHaveValue("restless");
+    await expect(listed(canvas)).toEqual(["Tuesday"]);
+  },
+});
+
+/**
+ * Narrow: Filters opens a sheet over the list. Choosing narrows the list behind it, as inline; the
+ * sheet's footer says how many it leaves, clears the filters, and Show results closes it.
+ */
+export const FiltersInASheetWhenNarrow = meta.story({
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Filters" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Filters" }));
+    await expect(sheet.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    await userEvent.selectOptions(sheet.getByRole("combobox", { name: "Quality" }), "Restless");
+    await expect(sheet.getByText("1 night")).toBeVisible();
+    await userEvent.click(sheet.getByRole("button", { name: "Clear filters" }));
+    await expect(sheet.getByText("3 nights")).toBeVisible();
+    await userEvent.selectOptions(sheet.getByRole("combobox", { name: "Quality" }), "Restful");
+    await userEvent.click(sheet.getByRole("button", { name: "Show results" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(listed(canvas)).toEqual(["Monday", "Wednesday"]);
+    const filters = canvas.getByRole("button", { name: "Filters" });
+    await expect(filters).toHaveAccessibleDescription("1 filter on");
+    await expect(filters).toHaveFocus();
+  },
+});
+
+/** Narrow and opened filtered: the sheet waits to be asked for; the count says filters are on. */
+export const NarrowOpensFilteredClosed = meta.story({
+  globals: { viewport: { value: "mobile1" } },
+  args: { initialQuality: "restless" },
+  play: async ({ canvas }) => {
+    await expect(screen.queryByRole("dialog")).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Filters" })).toHaveAccessibleDescription(
+      "1 filter on",
+    );
+    await expect(listed(canvas)).toEqual(["Tuesday"]);
+  },
+});
+
+/** Nothing matches: the list says so and offers one reset of search and filters together. */
+export const NoMatchRecovery = meta.story({
+  args: { initialQuality: "restless" },
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Find a night" }), "mon");
+    await expect(canvas.getByText("No nights match your search and filters.")).toBeVisible();
+    await expect(canvas.getByRole("status")).toHaveTextContent("0 nights");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear search and filters" }));
+    await expect(listed(canvas)).toEqual(["Monday", "Tuesday", "Wednesday"]);
+    await expect(canvas.getByRole("searchbox", { name: "Find a night" })).toHaveValue("");
+    await expect(canvas.queryByRole("button", { name: "Clear search and filters" })).toBeNull();
+  },
+});

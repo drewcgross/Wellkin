@@ -75,6 +75,14 @@ export const coreCatalogue = {
   "core.fieldErrors.tooSmall": "This value is below the minimum.",
   "core.fieldErrors.tooBig": "This value is above the maximum.",
   "core.fieldErrors.ruleViolation": "This value isn't allowed.",
+  "core.search.clear": "Clear search",
+  "core.filters.title": "Filters",
+  // Beside Filters, while any are on: the list may be narrowed by filters out of sight.
+  "core.filters.on": "{count, plural, one {# filter on} other {# filters on}}",
+  "core.filters.clear": "Clear filters",
+  "core.filters.showResults": "Show results",
+  // Offered only when nothing matches: one reset of the search and every filter.
+  "core.filters.clearAll": "Clear search and filters",
   "core.chart.range": "Range",
   "core.chart.range.1M": "1M",
   "core.chart.range.3M": "3M",

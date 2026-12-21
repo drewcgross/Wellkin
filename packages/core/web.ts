@@ -108,6 +108,14 @@ export {
 } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export type { UnsavedChangesGuardProps } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export { LeaveGuards, useLeaveGuard } from "./src/web/save-bar/leave-guards.tsx";
+export { FiltersDisclosure } from "./src/web/search-filter/filters-disclosure.tsx";
+export type { FiltersDisclosureProps } from "./src/web/search-filter/filters-disclosure.tsx";
+export { NoMatch } from "./src/web/search-filter/no-match.tsx";
+export type { NoMatchProps } from "./src/web/search-filter/no-match.tsx";
+export { ResultsCount } from "./src/web/search-filter/results-count.tsx";
+export type { ResultsCountProps } from "./src/web/search-filter/results-count.tsx";
+export { SearchField } from "./src/web/search-filter/search-field.tsx";
+export type { SearchFieldProps } from "./src/web/search-filter/search-field.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { BackLink } from "./src/web/link/back-link.tsx";

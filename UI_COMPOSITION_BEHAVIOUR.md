@@ -71,9 +71,9 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Purpose**: narrow a collection to what the user wants.
 - **Use when**: scanning the collection is slow, or the user looks for items by a quality, such as equipment or category, that narrowing finds faster.
 - **Don't use when**: the collection is small and readily understood without narrowing it; show it whole.
-- **Composition**: search and the most common filter sit above the list; other filters sit behind one disclosure that, while closed, says how many are on. Results update as the user types or chooses.
-- **Interaction**: the search and filters survive a trip to an item and back (section 3). With no results, say so and offer to clear the filters.
-- **Avoid**: hiding that a list is filtered; a search button where results could update as the user types; resetting filters when the user returns.
+- **Composition**: search and the most common filter sit above the list; other filters sit behind one Filters disclosure that, while closed, says how many are on. It opens inline on a wide screen and as a sheet on a narrow one, whose footer says how many results remain, with Show results and Clear filters. The search box has a clear icon inside it. A live count says how many results show, with a quiet Clear filters beside it while filters are on. Results update as the user types or chooses. Core supplies this presentation (`SearchField`, `FiltersDisclosure`, `ResultsCount`, `NoMatch`); each module keeps its own options, matching and meaning.
+- **Interaction**: filtering behaves the same inline and in the sheet. The search and filters survive a trip to an item and back (section 3): filters live in the address, free search text in the view's history state, never the address. With no results, say so and offer one reset of the search and filters together.
+- **Avoid**: hiding that a list is filtered; a search button where results could update as the user types; resetting filters when the user returns; a full-width combined clear button while results show.
 - **Examples**: Biometrics Measurements, with Filters for category, origin and tracking group. **Administration**: a version's content entries.
 
 ## 7. Application states and feedback

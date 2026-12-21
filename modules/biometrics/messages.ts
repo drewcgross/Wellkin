@@ -78,7 +78,6 @@ export const biometricsMessages = {
   "modules.biometrics.catalogue.anyOrigin": "Standard and custom",
   "modules.biometrics.catalogue.standard": "Standard",
   "modules.biometrics.catalogue.custom": "Custom",
-  "modules.biometrics.catalogue.clear": "Clear search and filters",
   "modules.biometrics.catalogue.count":
     "{count, plural, one {# measurement} other {# measurements}}",
   "modules.biometrics.catalogue.noMatch": "No measurements match your search and filters.",
