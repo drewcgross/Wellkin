@@ -50,6 +50,10 @@ _Avoid_: Preference (for a choice only one module uses), option
 One module's series of numbers that other modules, such as Goals, can find and read. Biometrics offers one metric for each measurement; another module might offer one for weekly workout distance. A metric is how a number is shared between modules, never what is tracked: in Biometrics, that is a measurement.
 _Avoid_: Series, feed, measurement (when another module's numbers are meant)
 
+**Retired**:
+No longer offered for new use, while everything that already refers to it keeps its meaning. A retired definition can be restored. It is not deleted: deleting removes a record from view, whereas a retired record stays readable wherever it is referenced.
+_Avoid_: Archived, inactive, disabled, deleted (for retired)
+
 **Dashboard card**:
 A summary a wellness module offers for the dashboard. A module may offer none, one, or several.
 _Avoid_: Widget, tile, panel
