@@ -137,8 +137,12 @@ The core framework, a wellness module or a system module, as the owner of the ap
 _Avoid_: Module (when core is meant), namespace
 
 **Content entry**:
-One piece of application-authored text, such as a heading, button label, notification or screen-reader text, identified by a stable key and belonging to one content owner. Wellkin supplies its default wording; an administrator may customize it. Never user-authored text.
+One piece of application-authored text, such as a heading, button label, notification or screen-reader text, identified by a stable key and belonging to one content owner. Wellkin supplies its default wording; an administrator may customize it. Never user-authored text or domain knowledge.
 _Avoid_: Key (the identifier, not the entry), string, message, copy
+
+**Domain knowledge**:
+Text that describes the world Wellkin knows about, such as an exercise, muscle group or equipment name, rather than how to use Wellkin. It stays true however the application is presented. Owned by its module, never a content entry.
+_Avoid_: Content, copy, catalogue text
 
 **Content version**:
 A numbered set of customizations to one content owner's content entries. Entries it does not customize use their default wording. A version is a draft until published; once published it never changes. Each owner has exactly one live version at a time, and any earlier published version can be made live again.
