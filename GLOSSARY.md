@@ -170,6 +170,14 @@ _Avoid_: Muscle, body part, target, body region
 A kind of thing an exercise needs, named by what it does rather than its make, such as a barbell, an elevated surface or a leg press machine. Maintained by Wellkin.
 _Avoid_: Gear, apparatus, machine (one kind of equipment)
 
+**Equipment requirement**:
+What an exercise needs in order to be done: no equipment, not yet known, or a set of needs that must all be met, each by any one of its alternatives. A supported and an unsupported version of a movement are separate exercises, never one requirement with optional equipment.
+_Avoid_: Prerequisites, kit list, optional equipment
+
+**Available equipment**:
+The equipment a user can use, whether they own it or have access to it elsewhere. Private to that user. Either not yet set up, explicitly none, or a list.
+_Avoid_: Inventory, home gym, gear
+
 **Personal tag**:
 A label a user creates and attaches to exercises, system or their own, to organize them for themselves. Private to that user, and never a system classification.
 _Avoid_: Tag alone, label, category
