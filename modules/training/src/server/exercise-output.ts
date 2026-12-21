@@ -48,6 +48,11 @@ const summaryFields = {
     .nullable()
     .meta({ description: "The activity category; always set on system exercises." }),
   equipmentRequirement: requirementOutput,
+  family: vocabularyItemOutput.nullable().meta({ description: "The exercise family, if any." }),
+  muscleGroups: z.object({ primary: z.array(z.string()), secondary: z.array(z.string()) }).meta({
+    description:
+      "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information.",
+  }),
 };
 
 /** An exercise as the library lists it. */
@@ -59,11 +64,6 @@ export const exerciseOutput = z.object({
   ...summaryFields,
   description: z.string().nullable(),
   instructions: z.array(z.string()).meta({ description: "The steps, in order." }),
-  family: vocabularyItemOutput.nullable().meta({ description: "The exercise family, if any." }),
-  muscleGroups: z.object({ primary: z.array(z.string()), secondary: z.array(z.string()) }).meta({
-    description:
-      "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information.",
-  }),
   performanceFields: z
     .array(z.string())
     .meta({ description: "Performance field ids that apply, in catalogue order." }),
