@@ -42,6 +42,7 @@ test("the Content Studio lists every content owner from the registry", async ({ 
     "Core",
     "Biometrics",
     "Goals",
+    "Training",
     "Content management",
     "Account",
   ]);

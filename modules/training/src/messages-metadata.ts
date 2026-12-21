@@ -1,0 +1,35 @@
+import type { ContentMetadata } from "@wellkin/core";
+import type { TrainingMessages } from "../messages.ts";
+
+// Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page
+// text with no parameters.
+
+const runtime = (description: string) => ({ runtime: { description } }) as const;
+const laterality = runtime(
+  "How an exercise's sides work, chosen by its laterality under Movement on its page.",
+);
+const loadBasis = runtime(
+  "What an exercise's load counts, chosen by its load basis under Movement on its page.",
+);
+
+/** Metadata for Training's content entries, beside `trainingMessages`. */
+export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
+  entries: {
+    "modules.training.catalogue.count": {
+      parameters: { count: { description: "How many exercises are listed", sample: 24 } },
+    },
+    "modules.training.detail.alsoCalled": {
+      parameters: {
+        names: {
+          description: "The exercise's alternate names, already joined into a list",
+          sample: "Press-up",
+        },
+      },
+    },
+    "modules.training.laterality.bilateral": laterality,
+    "modules.training.laterality.unilateral": laterality,
+    "modules.training.laterality.alternating": laterality,
+    "modules.training.loadBasis.total": loadBasis,
+    "modules.training.loadBasis.per_implement": loadBasis,
+  },
+};

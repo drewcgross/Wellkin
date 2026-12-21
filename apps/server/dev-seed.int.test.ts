@@ -409,6 +409,7 @@ describe("seedPersonas", () => {
         )
       ).rows,
       goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
+      exercises: (await db.execute("SELECT * FROM mod_training.exercise ORDER BY id")).rows,
       versions: (await db.execute("SELECT * FROM sys_content.version ORDER BY id")).rows,
       customizations: (await db.execute("SELECT * FROM sys_content.customization ORDER BY id"))
         .rows,
@@ -429,6 +430,8 @@ describe("seedPersonas", () => {
     expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
     expect(firstRows.versions).toHaveLength(4);
     expect(firstRows.liveVersions).toHaveLength(1);
+    // The dev library's 11 system exercises and the long-history persona's own.
+    expect(firstRows.exercises).toHaveLength(12);
     expect(await rows(second.db)).toEqual(firstRows);
   }, 30_000);
 

@@ -62,6 +62,6 @@ export const AvoidPreferencesInGlobalNavigation = meta.story({
       within(rail)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Home", "Biometrics", "Goals", "Preferences"]);
+    ).toEqual(["Home", "Biometrics", "Goals", "Training", "Preferences"]);
   },
 });

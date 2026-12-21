@@ -44,6 +44,19 @@ Each module lists its terms below. The words-to-avoid table applies to every mod
 
 Tabs read: Overview / Measurements / History / Groups.
 
+### Training
+
+- **Exercise**: a definition in the library ("Exercises", "Search exercises", "All exercises").
+- **System exercise** and **Private exercise**: "Wellkin exercise" and "Your exercise" on an exercise's page; a private exercise is marked "Yours" in the list.
+- **Alternate name**: "Also called" beside the name.
+- **Activity category**: "Activity", the label for an exercise's one category and the heading of the list's groups.
+- **Exercise family**: "Family".
+- **Equipment requirement**: "Equipment", the label for what an exercise needs.
+- **Laterality** and **Load basis**: together under "Movement", a label for how an exercise is done, never a name for an exercise.
+- **Performance field**: "Records", the label for the fields an exercise can record.
+
+Tabs read: Exercises.
+
 ## Dates
 
 Drop the year for a date in the current year; show it otherwise. "Current year" is judged against the injected clock, in the user's time zone.

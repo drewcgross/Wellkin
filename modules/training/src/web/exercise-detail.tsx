@@ -1,0 +1,161 @@
+import { useQuery } from "@tanstack/react-query";
+import { FailedResult, useClient } from "@wellkin/client";
+import { ErrorCode, LOCALE } from "@wellkin/core";
+import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
+import { CircleAlert } from "lucide-react";
+import { useId } from "react";
+import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
+import { type Exercise, exerciseQuery } from "./exercises-query.ts";
+import { EXERCISES_PATH } from "./paths.ts";
+import { useRequirementText } from "./requirement-text.ts";
+import { type TrainingText, useTrainingText } from "./training-text.ts";
+
+/**
+ * The exercise `id`, loaded on its own: a spinner while it loads, a failure with Try again, and a
+ * plain message with the way to the library when there is no such exercise for the user.
+ */
+export function ExerciseDetail({ id }: { id: string }) {
+  const say = useTrainingText();
+  const text = useText();
+  const query = useQuery(exerciseQuery(useClient(), id));
+  if (query.isSuccess) return <ExerciseView exercise={query.data} />;
+  if (query.isError) {
+    if (query.error instanceof FailedResult && query.error.failure.code === ErrorCode.NotFound) {
+      return (
+        <div className="flex flex-col items-start gap-2">
+          <p>{say({ key: "modules.training.detail.notFound" })}</p>
+          <TextLink to={EXERCISES_PATH}>{say({ key: "modules.training.exercises" })}</TextLink>
+        </div>
+      );
+    }
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3">
+        <CircleAlert aria-hidden className="text-error size-5" />
+        <span>{say({ key: "modules.training.detail.loadFailed" })}</span>
+        <Button variant="secondary" onClick={() => void query.refetch()}>
+          {text({ key: "core.actions.tryAgain" })}
+        </Button>
+      </div>
+    );
+  }
+  return <DelayedSpinner className="min-h-80" />;
+}
+
+/**
+ * An exercise's page: its name and whose it is, with any other names; what it is and how to do
+ * it; then the facts that decide whether it suits (activity and equipment), with the quieter
+ * metadata below them.
+ */
+export function ExerciseView({ exercise }: { exercise: Exercise }) {
+  const say = useTrainingText();
+  const requirement = useRequirementText();
+  const id = useId();
+  const others = new Intl.ListFormat(LOCALE, { type: "conjunction" });
+  const byline: TrainingText =
+    exercise.origin === "private"
+      ? { key: "modules.training.detail.private" }
+      : { key: "modules.training.detail.system" };
+  return (
+    <section aria-labelledby={`${id}-name`} className="flex max-w-4xl flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col">
+          <h2 id={`${id}-name`} className="text-3xl">
+            {exercise.name}
+          </h2>
+          <p className="text-text-muted flex flex-wrap gap-x-2">
+            <span>{say(byline)}</span>
+            {exercise.alternateNames.length > 0 && (
+              <span>
+                {say({
+                  key: "modules.training.detail.alsoCalled",
+                  values: { names: others.format(exercise.alternateNames) },
+                })}
+              </span>
+            )}
+            {exercise.retiredAt !== null && (
+              <span className="font-semibold">
+                {say({ key: "modules.training.detail.retired" })}
+              </span>
+            )}
+          </p>
+        </div>
+        {exercise.description !== null && (
+          <p className="max-w-prose text-lg">{exercise.description}</p>
+        )}
+      </div>
+      <div className="card grid gap-6 p-5 @2xl:p-6">
+        <dl className="flex flex-col gap-4">
+          <div>
+            <dt className="text-text-muted text-sm">
+              {say({ key: "modules.training.detail.activity" })}
+            </dt>
+            <dd className="text-lg font-semibold">
+              {exercise.activityCategory?.name ??
+                say({ key: "modules.training.activity.unspecified" })}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-text-muted text-sm">
+              {say({ key: "modules.training.detail.equipment" })}
+            </dt>
+            <dd className="text-lg font-semibold">{requirement(exercise.equipmentRequirement)}</dd>
+          </div>
+        </dl>
+        <Metadata exercise={exercise} />
+      </div>
+      {exercise.instructions.length > 0 && (
+        <section aria-labelledby={`${id}-steps`} className="flex flex-col gap-2">
+          <h3 id={`${id}-steps`} className="text-xl">
+            {say({ key: "modules.training.detail.instructions" })}
+          </h3>
+          <ol className="flex max-w-prose list-decimal flex-col gap-2 pl-6">
+            {exercise.instructions.map((step, index) => (
+              // Steps are plain text with no ids, and two may read alike: their place is their identity.
+              <li key={index}>{step}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The quieter facts: family, how the movement works, and what can be recorded for it. Load basis
+ * only matters, so only shows, when load is recorded.
+ */
+function Metadata({ exercise }: { exercise: Exercise }) {
+  const say = useTrainingText();
+  const list = new Intl.ListFormat(LOCALE, { type: "conjunction" });
+  const records = exercise.performanceFields.flatMap(
+    (field) => performanceFieldOf(field)?.name ?? [],
+  );
+  const loaded = exercise.performanceFields.includes("load");
+  return (
+    <dl className="border-border grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
+      {exercise.family !== null && (
+        <div className="contents">
+          <dt className="text-text-muted">{say({ key: "modules.training.detail.family" })}</dt>
+          <dd>{exercise.family.name}</dd>
+        </div>
+      )}
+      <div className="contents">
+        <dt className="text-text-muted">{say({ key: "modules.training.detail.movement" })}</dt>
+        <dd>
+          {say({ key: `modules.training.laterality.${exercise.laterality}` })}
+          {loaded && (
+            <span className="block">
+              {say({ key: `modules.training.loadBasis.${exercise.loadBasis}` })}
+            </span>
+          )}
+        </dd>
+      </div>
+      {records.length > 0 && (
+        <div className="contents">
+          <dt className="text-text-muted">{say({ key: "modules.training.detail.records" })}</dt>
+          <dd>{list.format(records)}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
