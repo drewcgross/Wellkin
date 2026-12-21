@@ -24,6 +24,16 @@ pnpm db:reset
 
 A run can't finish before its longest serial stretch does: a spec file's tests run one after another on one worker unless the file opts in with `test.describe.configure({ mode: "parallel" })`. Opt a file in when none of its tests relies on another's leftovers; a journey that needs a starting state arranges it through the API (`e2e/invoke.ts`) rather than an earlier test. Keep each journey to one behaviour, so no single test sets the floor.
 
+Setup logs each step's time as `e2e setup: <step> <seconds>s` (container start, migrate, seed, web build, and each worker's database copy and API server start), in `pnpm e2e`, `pnpm shoot` and on CI. Postgres keeps its data in memory (tmpfs), as nothing outlives the run.
+
+The SPA build is cached in `.cache/e2e/web-build/<key>/` (gitignored). The key hashes every file the build can read (`apps/web`, `packages`, `modules`, `patches`, the lockfile and root config; not tests, stories or docs) and the Vite arguments, so any change to them gives a fresh build; `scripts/e2e-cache-key.ts` is the only place that decides what counts. A run reuses the entry for its key and makes it if it's missing; entries unused for an hour go when a new one is made. The template is migrated and seeded on every run: that takes about 1.5s, too little to be worth caching.
+
+```sh
+pnpm --silent e2e:cache-keys   # web-build-dir=.cache/e2e/web-build and web-build-key=<hash>, for CI's cache step
+```
+
+Delete `.cache/e2e` to force a fresh build.
+
 `E2E_WORKERS` sets how many workers run at once: 4 by default locally, 2 on CI, at most 8. Each worker is a Chromium, an API server and a web server, so turn it down when the machine is busy:
 
 ```sh
