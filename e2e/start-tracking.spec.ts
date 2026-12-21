@@ -35,7 +35,7 @@ test.describe("start tracking", () => {
     await expectNoAxeViolations(page);
     // The filters clear by the count, the search from inside its box.
     await catalogue.getByRole("button", { name: "Clear filters" }).click();
-    await catalogue.getByRole("button", { name: "Clear search" }).click();
+    await catalogue.getByRole("button", { name: "Clear search", exact: true }).click();
     await expect(search).toHaveValue("");
 
     // Among recorded measurements, forearm is not found; the catalogue offers to search them all.
