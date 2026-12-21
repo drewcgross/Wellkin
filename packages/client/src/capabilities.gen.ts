@@ -677,12 +677,17 @@ export interface Capabilities {
           text: string;
         };
         dimension: "mass" | "length" | "percent" | "heart-rate" | "pressure" | "time" | "respiratory-rate" | "temperature" | "count" | "body-mass-index" | "ratio";
-        canonicalUnit: "kg" | "lb" | "cm" | "in" | "percent" | "bpm" | "mmHg" | "ms" | "breaths-per-min" | "celsius" | "fahrenheit" | "count" | "kg-per-m2" | "ratio";
+        canonicalUnit: "kg" | "lb" | "cm" | "in" | "m" | "km" | "ft" | "yd" | "mi" | "percent" | "bpm" | "mmHg" | "ms" | "breaths-per-min" | "celsius" | "fahrenheit" | "count" | "kg-per-m2" | "ratio";
         precision: {
           kg?: number;
           lb?: number;
           cm?: number;
           in?: number;
+          m?: number;
+          km?: number;
+          ft?: number;
+          yd?: number;
+          mi?: number;
           percent?: number;
           bpm?: number;
           mmHg?: number;

@@ -3946,6 +3946,11 @@
                                       "lb",
                                       "cm",
                                       "in",
+                                      "m",
+                                      "km",
+                                      "ft",
+                                      "yd",
+                                      "mi",
                                       "percent",
                                       "bpm",
                                       "mmHg",
@@ -3971,6 +3976,21 @@
                                         "type": "number"
                                       },
                                       "in": {
+                                        "type": "number"
+                                      },
+                                      "m": {
+                                        "type": "number"
+                                      },
+                                      "km": {
+                                        "type": "number"
+                                      },
+                                      "ft": {
+                                        "type": "number"
+                                      },
+                                      "yd": {
+                                        "type": "number"
+                                      },
+                                      "mi": {
                                         "type": "number"
                                       },
                                       "percent": {

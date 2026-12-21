@@ -1,4 +1,4 @@
-import { Dimension, UNITS_BY_DIMENSION } from "@wellkin/core";
+import { Dimension, UNITS_BY_DIMENSION, displayUnit, UnitSystem } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
 import { biometricsMessages } from "../messages.ts";
 import { CUSTOM_DIMENSIONS, CUSTOM_QUANTITIES } from "./custom-quantity.ts";
@@ -18,11 +18,14 @@ describe("custom quantity measurements", () => {
     }
   });
 
-  test("store a canonical unit with a positive precision for every unit of the dimension", () => {
+  test("store a canonical unit with a positive precision for every unit it is shown in", () => {
     for (const { dimension, canonicalUnit, precision } of Object.values(CUSTOM_QUANTITIES)) {
       const units: readonly string[] = UNITS_BY_DIMENSION[dimension];
       expect(units).toContain(canonicalUnit);
-      expect(Object.keys(precision).toSorted()).toEqual(units.toSorted());
+      const shownIn = new Set(
+        Object.values(UnitSystem).map((system) => displayUnit(dimension, system)),
+      );
+      expect(Object.keys(precision).toSorted()).toEqual([...shownIn].toSorted());
       for (const step of Object.values(precision)) expect(step).toBeGreaterThan(0);
     }
   });
