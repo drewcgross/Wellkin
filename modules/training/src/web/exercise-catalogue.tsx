@@ -1,7 +1,9 @@
 import { NoMatch, PillToggle, ResultsCount, SearchField } from "@wellkin/core/web";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { NavLink } from "react-router";
 import { useCatalogueView } from "./catalogue-view.ts";
+import { facetOptions, facetsOn, filterExercises, NO_FACETS } from "./exercise-filter.ts";
+import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
 import { FavouriteStar } from "./favourite-toggle.tsx";
@@ -18,20 +20,24 @@ export interface ExerciseCatalogueProps {
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
- * names, always on show, and All or only the user's favourites; then the exercises grouped by
- * activity, each with its equipment, Yours if it is the user's own, and its own favourite star
- * beside it. Every exercise is listed alike: nothing suggests one is recommended or suitable.
+ * names, always on show; All or only the user's favourites, with the facets behind Filters
+ * beside it; then the exercises grouped by activity, each with its equipment, Yours if it is the
+ * user's own, and its own favourite star beside it. Every exercise is listed alike: nothing
+ * suggests one is recommended or suitable.
  */
 export function ExerciseCatalogue({ exercises, favourites }: ExerciseCatalogueProps) {
   const say = useTrainingText();
   const requirement = useRequirementText();
   const id = useId();
-  const { search, changeSearch, show, changeShow, linkTo } = useCatalogueView();
+  const options = useMemo(() => facetOptions(exercises), [exercises]);
+  const { search, facets, show, changeSearch, changeFacets, changeShow, clearAll, linkTo } =
+    useCatalogueView(options);
+  const filtered = facetsOn(facets) > 0;
   const viewed =
     show === "favourites"
       ? exercises.filter((exercise) => favourites.includes(exercise.id))
       : exercises;
-  const shown = searchExercises(viewed, search);
+  const shown = searchExercises(filterExercises(viewed, facets), search);
   const count = say({ key: "modules.training.catalogue.count", values: { count: shown.length } });
 
   return (
@@ -46,19 +52,34 @@ export function ExerciseCatalogue({ exercises, favourites }: ExerciseCataloguePr
           onChange={changeSearch}
         />
       </div>
-      <PillToggle
-        label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
-        options={[
-          { value: "all", label: { key: "modules.training.catalogue.all" } satisfies TrainingText },
-          {
-            value: "favourites",
-            label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
-          },
-        ]}
-        value={show}
-        onChange={changeShow}
-      />
-      <ResultsCount>{count}</ResultsCount>
+      {exercises.length > 0 && (
+        <ExerciseFilters
+          facets={facets}
+          options={options}
+          onChange={changeFacets}
+          results={count}
+          beside={
+            <PillToggle
+              label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+              options={[
+                {
+                  value: "all",
+                  label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
+                },
+                {
+                  value: "favourites",
+                  label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
+                },
+              ]}
+              value={show}
+              onChange={changeShow}
+            />
+          }
+        />
+      )}
+      <ResultsCount onClearFilters={filtered ? () => changeFacets(NO_FACETS) : undefined}>
+        {count}
+      </ResultsCount>
       {exercises.length === 0 ? (
         <p className="text-text-muted px-1">{say({ key: "modules.training.catalogue.empty" })}</p>
       ) : viewed.length === 0 ? (
@@ -66,8 +87,7 @@ export function ExerciseCatalogue({ exercises, favourites }: ExerciseCataloguePr
           {say({ key: "modules.training.catalogue.noFavourites" })}
         </p>
       ) : shown.length === 0 ? (
-        // The search clears from inside its box; with no filters yet, there is nothing else to reset.
-        <NoMatch message={say({ key: "modules.training.catalogue.noMatch" })} />
+        <NoMatch message={say({ key: "modules.training.catalogue.noMatch" })} onClear={clearAll} />
       ) : (
         byActivity(shown).map(({ activity, items }) => {
           const key = activity?.id ?? "unspecified";

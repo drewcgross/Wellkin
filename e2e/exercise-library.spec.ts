@@ -43,6 +43,42 @@ test.describe("exercise library", () => {
     await expect(library.getByRole("link")).toHaveCount(1);
   });
 
+  test("filter by muscle group and equipment, and keep the filters through a reload and back", async ({
+    page,
+  }) => {
+    const library = await openLibraryAsLena(page);
+    await library.getByRole("button", { name: "Filters" }).click();
+    await library
+      .getByRole("group", { name: "Muscle group" })
+      .getByRole("checkbox", { name: "Glutes" })
+      .click();
+    // Worked primarily or secondarily: the squat, lunge, run and single-leg stand.
+    await expect(library.getByRole("status")).toHaveText("4 exercises");
+    await library
+      .getByRole("group", { name: "Uses" })
+      .getByRole("checkbox", { name: "Kettlebells" })
+      .click();
+    await expect(library.getByRole("status")).toHaveText("1 exercise");
+    await expect(page).toHaveURL(/muscle=glutes.*uses=/);
+    await library.getByRole("link", { name: /^Dumbbell lunge/ }).click();
+    await expect(page.getByRole("region", { name: "Dumbbell lunge" })).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.reload();
+    await expect(library.getByRole("checkbox", { name: "Glutes" })).toBeChecked();
+    await expect(library.getByRole("checkbox", { name: "Kettlebells" })).toBeChecked();
+    await expect(library.getByRole("status")).toHaveText("1 exercise");
+
+    await rail(page).getByRole("link", { name: "Goals" }).click();
+    await expect(page).toHaveURL(/\/goals$/);
+    await page.goBack();
+    await expect(library.getByRole("status")).toHaveText("1 exercise");
+    await expect(library.getByText("2 filters on")).toBeVisible();
+
+    await library.getByRole("button", { name: "Clear filters" }).click();
+    await expect(library.getByRole("status")).toHaveText("12 exercises");
+  });
+
   test.describe("favourites", () => {
     // The journey unmarks what it marks; should it fail first, Lena's favourites are put back.
     test.afterEach(async ({ stack }) => {

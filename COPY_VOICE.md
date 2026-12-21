@@ -55,6 +55,7 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Laterality** and **Load basis**: together under "Movement", a label for how an exercise is done, never a name for an exercise.
 - **Performance field**: "Records", the label for the fields an exercise can record.
 - **Muscle group**: "Muscle groups" names the figure and its legend; "Primary" and "Secondary" label the lists of groups an exercise works, head to foot. Never "not worked" for a group left neutral: it is only not classified.
+- **Filters**: "Activity", "Family", "Muscle group", "Uses" (equipment an exercise needs, as a need or an alternative) and "Made by", whose choices read "Wellkin" and "You".
 - **Favourite**: "Favourite", the toggle on an exercise and the star beside it in the list; "Favourites" beside "All" to show only them.
 
 Tabs read: Exercises.

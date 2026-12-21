@@ -95,8 +95,8 @@ export const MusclesWorked = meta.story({
     const detail = within(await canvas.findByRole("region", { name: "Push-up" }));
     const muscles = within(detail.getByRole("group", { name: "Muscle groups" }));
     const listed = (term: string) => muscles.getByText(term, { selector: "dt" }).nextElementSibling;
-    await expect(listed("Primary")).toHaveTextContent(/^Chest and Triceps$/);
-    await expect(listed("Secondary")).toHaveTextContent(/^Shoulders and Abdominals$/);
+    await expect(listed("Primary")).toHaveTextContent(/^Chest$/);
+    await expect(listed("Secondary")).toHaveTextContent(/^Shoulders and Triceps$/);
     const figures = detail.getAllByTestId("muscle-figure");
     await expect(figures).toHaveLength(2);
     for (const figure of figures) await expect(figure).toHaveAttribute("aria-hidden", "true");
