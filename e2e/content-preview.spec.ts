@@ -3,10 +3,14 @@ import { PersonaKey } from "@wellkin/dev-seed";
 import { openFromUserMenu } from "./account.ts";
 import { firstNameOf } from "./greeting.ts";
 import { expectNoAxeViolations } from "./axe.ts";
-import { openVersion } from "./content-studio.ts";
+import { draftThroughApi, openVersion } from "./content-studio.ts";
+import { invokerAs } from "./invoke.ts";
 import { restoreAccountAfterEach, restoreContentAfterEach } from "./restore.ts";
 import { rail } from "./frame.ts";
 
+// Each journey arranges the drafts it starts from and puts content and the account back after,
+// so they can run on different workers at once.
+test.describe.configure({ mode: "parallel" });
 restoreContentAfterEach();
 restoreAccountAfterEach(PersonaKey.Admin);
 
@@ -66,13 +70,10 @@ async function preview(page: Page, number: string) {
 
 const previewBanner = (page: Page) => page.getByRole("region", { name: "Content preview" });
 
-test("an administrator previews an owner's versions, then publishes from the preview", async ({
-  page,
-}) => {
+test("a module's preview shows its draft wording on its own pages only", async ({ page }) => {
   await page.goto("/");
   await switchTo(page, "Alex Admin");
 
-  // A module's preview shows its draft wording on its own pages only.
   await openVersions(page, "Goals");
   const goals = await newDraft(page, "Goals", "Preview naming");
   await customize(page, goals, "modules.goals.name", "Goals", "Aims");
@@ -87,8 +88,12 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await rail(page).getByRole("link", { name: "Home" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Goals" })).toBeVisible();
+});
 
-  // A core preview persists on every owner's pages, until exited.
+test("a core preview persists on every owner's pages, until exited", async ({ page }) => {
+  await page.goto("/");
+  await switchTo(page, "Alex Admin");
+
   await openVersions(page, "Core");
   const core = await newDraft(page, "Core", "Preview start");
   await customize(page, core, "core.nav.home", "Home", "Start");
@@ -109,8 +114,18 @@ test("an administrator previews an owner's versions, then publishes from the pre
   await previewBanner(page).getByRole("button", { name: "Exit preview" }).click();
   await expect(previewBanner(page)).toHaveCount(0);
   await expect(rail(page).getByRole("link", { name: "Home" })).toBeVisible();
+});
 
-  // Publishing from the banner ends the preview, and the wording is live.
+test("publishing from the preview ends it, and the wording is live", async ({ page, stack }) => {
+  const { number: goals } = await draftThroughApi(
+    invokerAs(PersonaKey.Admin, stack.apiUrl),
+    "modules.goals",
+    "Preview naming",
+    { "modules.goals.name": "Aims" },
+  );
+  await page.goto("/");
+  await switchTo(page, "Alex Admin");
+
   await openVersions(page, "Goals");
   await preview(page, goals);
   await previewBanner(page).getByRole("button", { name: "Publish" }).click();

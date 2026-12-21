@@ -20,6 +20,9 @@ async function ageToday(page: Page): Promise<string> {
 const saved = (page: Page) =>
   page.getByRole("status").filter({ hasText: "Personal details saved" });
 
+// Each journey puts the account back after, so they can run on different workers at once.
+test.describe.configure({ mode: "parallel" });
+
 test.describe("Personal details", () => {
   restoreAccountAfterEach(PersonaKey.New);
 

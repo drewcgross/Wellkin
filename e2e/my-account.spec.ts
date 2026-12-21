@@ -4,6 +4,9 @@ import { initialsOf, openFromUserMenu } from "./account.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { restoreAccountAfterEach } from "./restore.ts";
 
+// Each journey puts the account back after, so they can run on different workers at once.
+test.describe.configure({ mode: "parallel" });
+
 test.describe("My account", () => {
   restoreAccountAfterEach(PersonaKey.New);
 
