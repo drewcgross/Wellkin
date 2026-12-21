@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_WORKERS } from "./e2e/stack.ts";
+import { E2E_SHARD, E2E_WORKERS } from "./e2e/stack.ts";
 
 // The thin top of the tests: a few smoke journeys in Chromium against the real stack (a
 // development build of the SPA, Hono, Postgres), for what only the parts together can show; unit,
@@ -11,6 +11,7 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   workers: E2E_WORKERS,
+  shard: E2E_SHARD,
   reporter: process.env.CI ? "github" : "list",
   // Without motion, as the app is under prefers-reduced-motion: axe then never scans a toast
   // mid-fade (a 5s success toast fading out raced check-in.spec's colour-contrast check).

@@ -35,6 +35,21 @@ export const E2E_ANCHOR = new Date("2026-03-01T09:30:00Z");
 /** How many workers run the journeys at once, each on its own stack. */
 export const E2E_WORKERS = workerCount(process.env.E2E_WORKERS);
 
+/** `E2E_SHARD=<current>/<total>` (Playwright's `--shard`), as CI's e2e jobs set; unset runs all. */
+function shard(value: string | undefined): { current: number; total: number } | null {
+  if (value === undefined || value === "") return null;
+  const match = /^(\d+)\/(\d+)$/.exec(value);
+  const current = Number(match?.[1]);
+  const total = Number(match?.[2]);
+  if (!match || current < 1 || current > total) {
+    throw new Error(`E2E_SHARD must be <current>/<total>, as 1/2, not ${value}`);
+  }
+  return { current, total };
+}
+
+/** Which part of the journeys this run takes, when CI splits them across jobs. */
+export const E2E_SHARD = shard(process.env.E2E_SHARD);
+
 export interface WorkerPorts {
   apiPort: number;
   webPort: number;

@@ -1,9 +1,16 @@
+import { PersonaKey } from "@wellkin/dev-seed";
 import { expect, type Page, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
-import { openVersion } from "./content-studio.ts";
+import { draftThroughApi, openVersion } from "./content-studio.ts";
+import { type Invoke, invokerAs } from "./invoke.ts";
 import { restoreContentAfterEach } from "./restore.ts";
 
+// Each journey arranges the versions it starts from and puts content back after, so they can
+// run on different workers at once.
+test.describe.configure({ mode: "parallel" });
 restoreContentAfterEach();
+
+const GREETING = "core.home.greeting";
 
 async function switchTo(page: Page, persona: RegExp) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -65,20 +72,25 @@ async function makeLive(page: Page, number: string) {
   await expect(page.getByText(`Version ${number} is live for Core`)).toBeVisible();
 }
 
-test("an administrator publishes a draft and makes a past version live, and a user sees each on their next load", async ({
+/** Publishes a core version with the greeting `wording` (null: the default), through the API. */
+async function publishGreeting(invoke: Invoke, description: string, wording: string | null) {
+  const { id, number } = await draftThroughApi(invoke, "core", description, {
+    [GREETING]: wording,
+  });
+  await invoke("system.content.publishDraft", { id });
+  return number;
+}
+
+test("an administrator publishes a draft, and a user sees it on their next load", async ({
   page,
 }) => {
-  // One journey through publish and Make live, switching users and reloading six times.
-  test.slow();
   await page.goto("/");
   await switchTo(page, /Alex Admin/);
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex" })).toBeVisible();
   await openCoreVersions(page);
 
   const number = await openNewCoreDraft(page, "Warmer greeting");
-  await page
-    .getByRole("searchbox", { name: "Search by wording or key" })
-    .fill("core.home.greeting");
+  await page.getByRole("searchbox", { name: "Search by wording or key" }).fill(GREETING);
   await page.getByRole("link", { name: "Hello, {name}" }).click();
   const editor = page.getByRole("dialog", { name: "Edit content" });
   await editor
@@ -92,8 +104,18 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await switchTo(page, /Nova New/);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Nova" })).toBeVisible();
+});
 
-  // A new draft starts from the live wording; publishing it reset brings back the default.
+test("a new draft starts from the live wording, and publishing it reset brings back the default", async ({
+  page,
+  stack,
+}) => {
+  await publishGreeting(
+    invokerAs(PersonaKey.Admin, stack.apiUrl),
+    "Warmer greeting",
+    "Welcome back, {name}",
+  );
+  await page.goto("/");
   await switchTo(page, /Alex Admin/);
   await expect(page.getByRole("heading", { level: 1, name: "Welcome back, Alex" })).toBeVisible();
   await openCoreVersions(page);
@@ -110,9 +132,19 @@ test("an administrator publishes a draft and makes a past version live, and a us
   await switchTo(page, /Nova New/);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Hello, Nova" })).toBeVisible();
+});
 
-  // Make live brings back the earlier version as it was, and its wording stays view-only.
+test("making a past version live brings it back as it was, view-only, and a user sees it on their next load", async ({
+  page,
+  stack,
+}) => {
+  const invoke = invokerAs(PersonaKey.Admin, stack.apiUrl);
+  const number = await publishGreeting(invoke, "Warmer greeting", "Welcome back, {name}");
+  await publishGreeting(invoke, "Default greeting", null);
+  await page.goto("/");
   await switchTo(page, /Alex Admin/);
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Alex" })).toBeVisible();
+
   await makeLive(page, number);
   await openVersion(page, number);
   await expect(page.getByText(`Version ${number} is view-only`)).toBeVisible();

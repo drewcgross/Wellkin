@@ -5,6 +5,7 @@ import { connectDatabase, migrateCore, migrateModules } from "@wellkin/core/serv
 import { composePostgresImage } from "@wellkin/core/testing";
 import { seedPersonas } from "@wellkin/dev-seed";
 import { serverModules } from "../apps/server/modules.ts";
+import { timed } from "./setup-timing.ts";
 
 const TEMPLATE_DATABASE = "wellkin_e2e_template";
 const DATABASE_NAME = /^[a-z_][a-z0-9_]*$/;
@@ -17,25 +18,33 @@ export interface SeededPostgres {
 
 /** Starts Postgres with a template database migrated and seeded with every persona at `anchor`. */
 export async function startSeededPostgres(anchor: Date): Promise<SeededPostgres> {
-  // A throwaway database needs no crash safety; skipping disk syncs makes seeding faster.
-  const container = await new PostgreSqlContainer(await composePostgresImage())
-    .withDatabase(TEMPLATE_DATABASE)
-    .withCommand([
-      "postgres",
-      "-c",
-      "fsync=off",
-      "-c",
-      "synchronous_commit=off",
-      "-c",
-      "full_page_writes=off",
-    ])
-    .start();
+  // A throwaway database needs no crash safety. Kept in memory and never synced to disk, it
+  // starts in about half the time (more on a busy machine, where disk waits grow) and seeds faster.
+  const image = await composePostgresImage();
+  const container = await timed("postgres container start", () =>
+    new PostgreSqlContainer(image)
+      .withDatabase(TEMPLATE_DATABASE)
+      .withTmpFs({ "/var/lib/postgresql": "rw" })
+      .withEnvironment({ POSTGRES_INITDB_ARGS: "--no-sync" })
+      .withCommand([
+        "postgres",
+        "-c",
+        "fsync=off",
+        "-c",
+        "synchronous_commit=off",
+        "-c",
+        "full_page_writes=off",
+      ])
+      .start(),
+  );
   try {
     const { db, close } = connectDatabase(container.getConnectionUri());
     try {
-      await migrateCore(db);
-      await migrateModules(db, serverModules);
-      await seedPersonas(db, { anchor });
+      await timed("migrate", async () => {
+        await migrateCore(db);
+        await migrateModules(db, serverModules);
+      });
+      await timed("seed", () => seedPersonas(db, { anchor }));
     } finally {
       // CREATE DATABASE … TEMPLATE fails while any session is connected to the template.
       await close();

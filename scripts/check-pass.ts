@@ -26,6 +26,19 @@ export function covers(pass: CheckPass | undefined, tree: string, gates: readonl
   return pass?.tree === tree && gates.every((gate) => pass.gates.includes(gate));
 }
 
+/**
+ * The record after a run passed `ran` on `tree`: only the gates that ran, plus those an earlier
+ * pass on the same tree ran, so `--skip e2e` then `--only e2e` together cover both.
+ */
+export function passAfter(
+  previous: CheckPass | undefined,
+  tree: string,
+  ran: readonly string[],
+): CheckPass {
+  const before = previous?.tree === tree ? previous.gates : [];
+  return { tree, gates: [...new Set([...before, ...ran])] };
+}
+
 const git = (cwd: string, args: string[], env?: NodeJS.ProcessEnv) =>
   spawnSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, ...env } });
 

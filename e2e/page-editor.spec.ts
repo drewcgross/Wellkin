@@ -5,6 +5,9 @@ import { openVersion } from "./content-studio.ts";
 import { restoreContentAfterEach } from "./restore.ts";
 import { rail } from "./frame.ts";
 
+// Each journey puts content back after, and none relies on another's draft, so they can run on
+// different workers at once.
+test.describe.configure({ mode: "parallel" });
 restoreContentAfterEach();
 
 async function switchTo(page: Page, name: string) {

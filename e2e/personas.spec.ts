@@ -4,6 +4,9 @@ import { expectNoAxeViolations } from "./axe.ts";
 import { biometricsTab, openMeasurement, readingRows, latestDate } from "./biometrics.ts";
 import { rail } from "./frame.ts";
 
+// Each journey only reads its persona's seeded data, so they can run on different workers at once.
+test.describe.configure({ mode: "parallel" });
+
 // Each seeded persona's data loads: Home greets them and Biometrics shows their latest weight.
 const personas = [
   { name: "Nova New", weight: null },

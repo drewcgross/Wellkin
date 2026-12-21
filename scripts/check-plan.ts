@@ -1,7 +1,7 @@
 // How `pnpm check` runs its gates: a plan is a list of stages, run one after another; the gates
 // in a stage run at the same time. Locally the two longest gates, `test` and `e2e`, share the
 // last stage, so neither waits on the other. On CI every gate has its own stage: a 4-vCPU runner
-// shared between them would slow both.
+// shared between them would slow both. CI also runs e2e in jobs of its own (`--only e2e`).
 import type { Gate } from "./check-scope.ts";
 
 export type Stage = readonly Gate[];
