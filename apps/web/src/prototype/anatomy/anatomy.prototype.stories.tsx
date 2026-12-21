@@ -1,17 +1,11 @@
 /* oxlint-disable -- PROTOTYPE (#242): throwaway, never merged. */
 // PROTOTYPE (#242 Anatomy illustration). Throwaway: never merged.
-// Run `pnpm storybook` and open Prototype/Anatomy illustration. Each story is one look
-// (dark silhouette, light silhouette, outline) through the same exercises, the neutral state,
-// a region map and the small size meant for routine and session summaries.
+// Run `pnpm storybook` and open Prototype/Anatomy illustration. Light silhouette only.
+// Stories: the five validation exercises on page and card backgrounds, each muscle group alone,
+// all groups, and the Exercise Library detail (with and without muscle information); use the
+// toolbar viewport for phone width.
 import preview from "../../../../../.storybook/preview.tsx";
-import {
-  AnatomyPanel,
-  BACK_GROUPS,
-  Figure,
-  FRONT_GROUPS,
-  type Look,
-  type Worked,
-} from "./anatomy-figure.tsx";
+import { AnatomyPanel, Figure, MUSCLE_GROUPS, type Worked } from "./anatomy-figure.tsx";
 
 const EXAMPLES: { name: string; worked: Worked }[] = [
   {
@@ -42,49 +36,110 @@ const EXAMPLES: { name: string; worked: Worked }[] = [
       "lower back": "secondary",
     },
   },
-  { name: "Running (no muscle information)", worked: {} },
+  {
+    name: "Overhead press",
+    worked: {
+      shoulders: "primary",
+      triceps: "primary",
+      traps: "secondary",
+      abdominals: "secondary",
+    },
+  },
+  {
+    name: "Plank",
+    worked: {
+      abdominals: "primary",
+      obliques: "secondary",
+      shoulders: "secondary",
+      glutes: "secondary",
+      quadriceps: "secondary",
+    },
+  },
 ];
 
-const everything = (groups: typeof FRONT_GROUPS, every: number): Worked =>
-  Object.fromEntries(groups.map((g, i) => [g, i % every === 0 ? "primary" : "secondary"]));
-
-function Gallery({ look }: { look: Look }) {
+function Examples() {
   return (
-    <div className="flex flex-col gap-10 p-8">
-      <section className="flex flex-col gap-4">
-        <h2 className="font-heading text-lg">Exercise detail size</h2>
-        <div className="grid gap-10 lg:grid-cols-2">
-          {EXAMPLES.map(({ name, worked }) => (
-            <div key={name} className="flex flex-col gap-2">
-              <h3 className="text-text-muted text-sm font-medium">{name}</h3>
-              <AnatomyPanel worked={worked} look={look} />
-            </div>
-          ))}
+    <div className="flex flex-col gap-8 p-6 md:p-8">
+      <h2 className="font-heading text-lg">On the page background</h2>
+      <div className="grid gap-8 lg:grid-cols-2">
+        {EXAMPLES.map(({ name, worked }) => (
+          <div key={name} className="flex flex-col gap-2">
+            <h3 className="text-text-muted text-sm font-medium">{name}</h3>
+            <AnatomyPanel worked={worked} />
+          </div>
+        ))}
+      </div>
+      <h2 className="font-heading text-lg">On a card</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {EXAMPLES.map(({ name, worked }) => (
+          <div
+            key={name}
+            className="border-border bg-surface flex flex-col gap-2 rounded-lg border p-4"
+          >
+            <h3 className="text-text-muted text-sm font-medium">{name}</h3>
+            <AnatomyPanel worked={worked} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EachGroup() {
+  return (
+    <div className="flex flex-wrap gap-6 p-6">
+      {MUSCLE_GROUPS.map((group) => (
+        <div key={group} className="flex flex-col items-center gap-1">
+          <div className="flex gap-1">
+            <Figure side="front" worked={{ [group]: "primary" }} height={168} />
+            <Figure side="back" worked={{ [group]: "primary" }} height={168} />
+          </div>
+          <span className="text-sm">{group.charAt(0).toUpperCase() + group.slice(1)}</span>
         </div>
-      </section>
-      <section className="flex flex-col gap-4">
-        <h2 className="font-heading text-lg">Region map (alternating primary / secondary)</h2>
-        <div className="flex flex-wrap gap-10">
-          <AnatomyPanel
-            worked={{ ...everything(FRONT_GROUPS, 2), ...everything(BACK_GROUPS, 2) }}
-            look={look}
-            height={360}
-          />
+      ))}
+    </div>
+  );
+}
+
+function All() {
+  const allPrimary = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, "primary"])) as Worked;
+  const alternating = Object.fromEntries(
+    MUSCLE_GROUPS.map((g, i) => [g, i % 2 === 0 ? "primary" : "secondary"]),
+  ) as Worked;
+  return (
+    <div className="flex flex-col gap-8 p-6">
+      <h2 className="font-heading text-lg">Every group primary</h2>
+      <AnatomyPanel worked={allPrimary} height={360} />
+      <h2 className="font-heading text-lg">Alternating primary and secondary</h2>
+      <AnatomyPanel worked={alternating} height={360} />
+    </div>
+  );
+}
+
+// A stand-in for the accepted Exercise Library detail: one information region with the figure as
+// its focal point, the facts in large type and quieter metadata below.
+function Detail({ name, worked }: { name: string; worked: Worked }) {
+  return (
+    <div className="@container mx-auto flex max-w-4xl flex-col gap-6 p-4 md:p-8">
+      <h1 className="font-heading text-text-strong text-2xl">{name}</h1>
+      <section className="border-border bg-surface flex flex-col gap-6 rounded-lg border p-5 @2xl:flex-row @2xl:items-center">
+        <div className="@2xl:hidden">
+          <AnatomyPanel worked={worked} height={192} stack />
         </div>
-      </section>
-      <section className="flex flex-col gap-4">
-        <h2 className="font-heading text-lg">Summary size (64 px)</h2>
-        <div className="flex flex-wrap gap-8">
-          {EXAMPLES.map(({ name, worked }) => (
-            <div key={name} className="flex flex-col gap-1">
-              <div className="flex gap-1">
-                <Figure side="front" worked={worked} look={look} height={64} />
-                <Figure side="back" worked={worked} look={look} height={64} />
-              </div>
-              <span className="text-text-muted text-xs">{name}</span>
-            </div>
-          ))}
+        <div className="hidden @2xl:block">
+          <AnatomyPanel worked={worked} />
         </div>
+        <dl className="flex flex-col gap-3 @2xl:ml-auto">
+          <div>
+            <dt className="text-text-muted text-sm">Activity</dt>
+            <dd className="font-heading text-xl">Strength</dd>
+          </div>
+          <div>
+            <dt className="text-text-muted text-sm">Equipment</dt>
+            <dd className="font-heading text-xl">None</dd>
+          </div>
+          <div className="text-text-muted text-sm">Bodyweight · Both sides together</div>
+        </dl>
       </section>
     </div>
   );
@@ -95,6 +150,15 @@ const meta = preview.meta({
   parameters: { layout: "fullscreen" },
 });
 
-export const DarkSilhouette = meta.story({ render: () => <Gallery look="dark" /> });
-export const LightSilhouette = meta.story({ render: () => <Gallery look="light" /> });
-export const Outline = meta.story({ render: () => <Gallery look="outline" /> });
+export const ValidationExercises = meta.story({ render: () => <Examples /> });
+export const EachMuscleGroup = meta.story({ render: () => <EachGroup /> });
+export const AllMuscleGroups = meta.story({ render: () => <All /> });
+export const DetailPushUp = meta.story({
+  render: () => <Detail name="Push-up" worked={EXAMPLES[0]!.worked} />,
+});
+export const DetailPlank = meta.story({
+  render: () => <Detail name="Plank" worked={EXAMPLES[4]!.worked} />,
+});
+export const DetailNoMuscleInformation = meta.story({
+  render: () => <Detail name="Running" worked={{}} />,
+});
