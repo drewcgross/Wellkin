@@ -1179,6 +1179,41 @@ export interface Capabilities {
       }[];
     };
   };
+  /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, plus its primary and secondary muscle group ids. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
+  "modules.training.listVariations": {
+    input: {
+      id: string;
+    };
+    output: {
+      items: {
+        id: string;
+        name: string;
+        alternateNames: string[];
+        origin: "system" | "private";
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+        muscleGroups: {
+          primary: string[];
+          secondary: string[];
+        };
+      }[];
+    };
+  };
   /** Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account. */
   "system.account.chooseAvatar": {
     input: {
@@ -1692,6 +1727,10 @@ export const capabilityRoutes = {
   },
   "modules.training.listExercises": {
     path: "/api/capabilities/modules/training/listExercises",
+    kind: "query",
+  },
+  "modules.training.listVariations": {
+    path: "/api/capabilities/modules/training/listVariations",
     kind: "query",
   },
   "system.account.chooseAvatar": {
