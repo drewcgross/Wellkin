@@ -1,62 +1,22 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ClientProvider, createClient } from "@wellkin/client";
-import { coreCatalogue, createTextRenderer } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
 import { delay, http } from "msw";
-import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
-import { trainingMessages } from "../../messages.ts";
 import { exerciseOf, STORY_LIBRARY, summaryOf } from "../../seed.ts";
-import { api, failure, GET, LIST, ok, RETIRED } from "./exercises-page.fixtures.ts";
-import { ExercisesPage } from "./exercises-page.tsx";
-import { TrainingLayout } from "./training-layout.tsx";
-
-const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
+import {
+  api,
+  failure,
+  favouritesApi,
+  GET,
+  LIST,
+  listOf,
+  ok,
+  RETIRED,
+  RoutedPage,
+} from "./exercises-page.fixtures.tsx";
 
 const [bandPullUp, squat, lunge, pushUp, , tennis] = STORY_LIBRARY;
 
-/** Elsewhere, stood in for, with the browser's Back. */
-function ElsewhereStandIn() {
-  const navigate = useNavigate();
-  return (
-    <button type="button" onClick={() => void navigate(-1)}>
-      Browser back
-    </button>
-  );
-}
-
-function RoutedPage({ path }: { path: string }) {
-  const router = createMemoryRouter(
-    [
-      {
-        path: "/training",
-        Component: TrainingLayout,
-        children: [
-          { path: "/training/exercises/:exercise?", Component: ExercisesPage },
-          { path: "/training/elsewhere", Component: ElsewhereStandIn },
-        ],
-      },
-    ],
-    { initialEntries: [path] },
-  );
-  return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <ClientProvider client={createClient()}>
-        <TextProvider render={renderText}>
-          <RouterProvider router={router} />
-        </TextProvider>
-      </ClientProvider>
-    </QueryClientProvider>
-  );
-}
-
 const meta = preview.meta({ title: "Training/Exercises", component: RoutedPage });
-
-const listOf = async (canvas: ReturnType<typeof within>) =>
-  within(await canvas.findByRole("navigation", { name: "Exercises" }));
 
 // The library, nothing chosen: grouped by activity in the categories' order, each exercise with
 // its equipment, and the user's own marked Yours.
@@ -256,6 +216,7 @@ export const ExerciseFailsToLoad = meta.story({
   beforeEach: ({ msw }) => {
     let calls = 0;
     msw.use(
+      ...favouritesApi(),
       http.post(LIST, () => ok({ items: STORY_LIBRARY.map(summaryOf) })),
       http.post(GET, () => (++calls === 1 ? failure("internal", 500) : ok(pushUp))),
     );
@@ -272,7 +233,10 @@ export const ExerciseFailsToLoad = meta.story({
 export const LibraryFailsToLoad = meta.story({
   args: { path: "/training/exercises" },
   beforeEach: ({ msw }) => {
-    msw.use(http.post(LIST, () => failure("internal", 500)));
+    msw.use(
+      ...favouritesApi(),
+      http.post(LIST, () => failure("internal", 500)),
+    );
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("alert")).toBeVisible();
@@ -282,7 +246,10 @@ export const LibraryFailsToLoad = meta.story({
 export const Loading = meta.story({
   args: { path: "/training/exercises" },
   beforeEach: ({ msw }) => {
-    msw.use(http.post(LIST, () => delay("infinite")));
+    msw.use(
+      ...favouritesApi(),
+      http.post(LIST, () => delay("infinite")),
+    );
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("status", { name: "Loading" })).toBeVisible();
@@ -394,6 +361,11 @@ export const Variations = meta.story({
       "Deficit push-upEquipment not specifiedYoursMuscles not specified",
     ]);
     await expect(variations.queryByText(/Load|Repetitions/)).toBeNull();
+    // Each variation has its own star, which marks it without opening it.
+    const star = variations.getByRole("button", { name: "Favourite Diamond push-up" });
+    await userEvent.click(star);
+    await waitFor(() => expect(star).toHaveAttribute("aria-pressed", "true"));
+    await expect(canvas.getByRole("region", { name: "Push-up" })).toBeVisible();
   },
 });
 

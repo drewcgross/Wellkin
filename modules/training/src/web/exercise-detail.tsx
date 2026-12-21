@@ -7,6 +7,7 @@ import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
 import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
+import { FavouriteButton } from "./favourite-toggle.tsx";
 import { EXERCISES_PATH } from "./paths.ts";
 import { MusclesPanel } from "./muscle-figure.tsx";
 import { useRequirementText } from "./requirement-text.ts";
@@ -44,10 +45,10 @@ export function ExerciseDetail({ id }: { id: string }) {
 }
 
 /**
- * An exercise's page: its name and whose it is, with any other names; what it is and how to do
- * it; then one information region: the muscle groups it works as its focal point, the facts that
- * decide whether it suits (activity and equipment) beside them, and the quieter metadata below;
- * then its variations.
+ * An exercise's page: its name and whose it is, with any other names, and Favourite; what it is
+ * and how to do it; then one information region: the muscle groups it works as its focal point,
+ * the facts that decide whether it suits (activity and equipment) beside them, and the quieter
+ * metadata below; then its variations.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -81,6 +82,9 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
               </span>
             )}
           </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <FavouriteButton exercise={exercise} />
         </div>
         {exercise.description !== null && (
           <p className="max-w-prose text-lg">{exercise.description}</p>

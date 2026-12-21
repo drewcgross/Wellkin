@@ -6,6 +6,8 @@ import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
+import { listFavourites } from "./src/server/list-favourites.ts";
+import { setFavourite } from "./src/server/set-favourite.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
 import { listVariations } from "./src/server/list-variations.ts";
@@ -28,7 +30,7 @@ export const trainingServer: ServerModule = {
   schema: "mod_training",
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
   afterMigrate,
-  capabilities: [listExercises, getExercise, listVariations],
+  capabilities: [listExercises, getExercise, listVariations, listFavourites, setFavourite],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
 };
