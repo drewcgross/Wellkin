@@ -131,8 +131,28 @@ A reusable definition of a movement, technique or physical activity, such as a p
 _Avoid_: Movement, activity type, workout (a workout is an occasion, not a definition)
 
 **Performance field**:
-A kind of value that can be recorded when an exercise is performed, such as repetitions, added load, assistance, duration, distance or perceived exertion. Wellkin defines them; each exercise names the ones that apply. Never a measurement, even when it shares a unit or a name with one.
+A kind of value that can be recorded when an exercise is performed, such as repetitions, load, assistance, hold, duration or distance. Wellkin defines them; each exercise names the ones that apply. Never a measurement, even when it shares a unit or a name with one.
 _Avoid_: Recording characteristic, measurement, metric, measure
+
+**Load**:
+The resistance an exercise is performed against, as labelled on what provides it: a plate, dumbbell, weight stack or band. Never added to bodyweight, and never compared across exercises, since each exercise fixes what its load means.
+_Avoid_: Weight, added load, resistance (alone)
+
+**Assistance**:
+Labelled help that makes an exercise easier, such as an assistance band or a counterweight machine; less assistance is harder. Never negative load.
+_Avoid_: Negative weight, counterweight (alone)
+
+**Hold**:
+Time spent in one static position, such as a plank or a wall squat. Distinct from duration, which is time spent in continuous activity.
+_Avoid_: Time under tension, isometric time
+
+**Laterality**:
+Whether an exercise works both sides together, one side at a time, or alternates between sides. It decides whether repetitions and holds count per side.
+_Avoid_: Sidedness, unilateral flag
+
+**Load basis**:
+Whether an exercise's load counts each implement held, as with two dumbbells, or the total, as with a barbell or a single dumbbell. Fixed by the exercise, never chosen when recording.
+_Avoid_: Per-hand weight, weight mode
 
 **Activity category**:
 The one broad kind of activity an exercise belongs to, such as strength, cardio, mobility, balance, sport or martial arts. Maintained by Wellkin.
