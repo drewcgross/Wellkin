@@ -54,21 +54,26 @@ export function selectionFrom(argv: readonly string[]): Selection {
   return selection;
 }
 
-/** An empty change list runs everything: "nothing changed" is more likely "couldn't tell". */
-export const isProseOnly = (changed: readonly string[] | undefined) =>
-  changed !== undefined && changed.length > 0 && changed.every(isDoc);
+/** What a change can break: only prose, or anything (every gate). */
+export type Scope = "prose" | "all";
 
-/** Undefined `changed` (`--full`) scopes to every gate; the selection filters after scope. */
-export function gatesFor(
-  changed: readonly string[] | undefined,
-  { only, skip }: Selection = {},
-): readonly Gate[] {
-  const scoped = isProseOnly(changed) ? DOCS_GATES : ALL_GATES;
+/**
+ * The scope of the files `changed`. Undefined (couldn't tell what changed) and an empty list
+ * ("nothing changed" is more likely "couldn't tell") are scoped to everything.
+ */
+export function scopeOf(changed: readonly string[] | undefined): Scope {
+  return changed !== undefined && changed.length > 0 && changed.every(isDoc) ? "prose" : "all";
+}
+
+/** The gates `scope` calls for, narrowed by the selection. */
+export function gatesFor(scope: Scope, { only, skip }: Selection = {}): readonly Gate[] {
+  const scoped = scope === "prose" ? DOCS_GATES : ALL_GATES;
   if (only === undefined && skip === undefined) return scoped;
   return scoped.filter((gate) => (only?.includes(gate) ?? true) && !skip?.includes(gate));
 }
 
-const git = (...args: string[]) => spawnSync("git", args, { encoding: "utf8" });
+// A git that hangs past this counts as failed, which runs every gate.
+const git = (...args: string[]) => spawnSync("git", args, { encoding: "utf8", timeout: 30_000 });
 
 /**
  * Files changed since `base` (CHECK_BASE, else the merge-base with origin/main), plus uncommitted

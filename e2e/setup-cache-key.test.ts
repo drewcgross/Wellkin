@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { type SourceFile, webBuildKey } from "./e2e-cache-key.ts";
+import { type SourceFile, webBuildKey } from "./setup-cache-key.ts";
 
 // A small file set standing in for the checkout: build inputs and files the build never reads.
 const checkout: readonly SourceFile[] = [
@@ -11,7 +11,7 @@ const checkout: readonly SourceFile[] = [
   { path: "pnpm-lock.yaml", content: "vite: 8.0.0" },
   { path: "README.md", content: "# Wellkin" },
 ];
-const settings = { args: ["--mode", "development"] };
+const viteArgs = ["--mode", "development"];
 
 /** `checkout` with the file at `path` set to `content`, added if it isn't there. */
 function withFile(path: string, content: string): SourceFile[] {
@@ -19,7 +19,7 @@ function withFile(path: string, content: string): SourceFile[] {
 }
 
 test("the same inputs give the same key", () => {
-  expect(webBuildKey(checkout, settings)).toBe(webBuildKey(checkout.toReversed(), settings));
+  expect(webBuildKey(checkout, viteArgs)).toBe(webBuildKey(checkout.toReversed(), viteArgs));
 });
 
 test.each([
@@ -29,22 +29,22 @@ test.each([
   ["the Vite config", "apps/web/vite.config.ts"],
   ["the HTML entry", "apps/web/index.html"],
   ["the lockfile", "pnpm-lock.yaml"],
+  ["the Node version", ".nvmrc"],
+  ["a gitignored env file Vite loads", "apps/web/.env.development.local"],
 ])("a change to %s changes the key", (_, path) => {
-  expect(webBuildKey(withFile(path, "changed"), settings)).not.toBe(
-    webBuildKey(checkout, settings),
+  expect(webBuildKey(withFile(path, "changed"), viteArgs)).not.toBe(
+    webBuildKey(checkout, viteArgs),
   );
 });
 
 test("a new input file changes the key", () => {
-  expect(webBuildKey(withFile("modules/goals/src/web/goal-card.tsx", "1"), settings)).not.toBe(
-    webBuildKey(checkout, settings),
+  expect(webBuildKey(withFile("modules/goals/src/web/goal-card.tsx", "1"), viteArgs)).not.toBe(
+    webBuildKey(checkout, viteArgs),
   );
 });
 
 test("another build mode changes the key", () => {
-  expect(webBuildKey(checkout, { args: ["--mode", "production"] })).not.toBe(
-    webBuildKey(checkout, settings),
-  );
+  expect(webBuildKey(checkout, ["--mode", "production"])).not.toBe(webBuildKey(checkout, viteArgs));
 });
 
 test.each([
@@ -57,5 +57,5 @@ test.each([
   ["the server", "apps/server/main.ts"],
   ["a script", "scripts/check.ts"],
 ])("a change to %s leaves the key", (_, path) => {
-  expect(webBuildKey(withFile(path, "changed"), settings)).toBe(webBuildKey(checkout, settings));
+  expect(webBuildKey(withFile(path, "changed"), viteArgs)).toBe(webBuildKey(checkout, viteArgs));
 });

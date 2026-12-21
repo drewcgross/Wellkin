@@ -8,6 +8,8 @@ import { E2E_SHARD, E2E_WORKERS } from "./e2e/stack.ts";
 // (e2e/fixtures.ts), so the journeys' `baseURL` is the worker's own.
 export default defineConfig({
   testDir: "e2e",
+  // Only journeys: the unit tests of the stack's own code beside them run under Vitest.
+  testMatch: "**/*.spec.ts",
   globalSetup: "./e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   workers: E2E_WORKERS,

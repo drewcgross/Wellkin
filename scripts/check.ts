@@ -18,8 +18,8 @@ import {
   changedFiles,
   type Gate,
   gatesFor,
-  isProseOnly,
   type Selection,
+  scopeOf,
   selectionFrom,
 } from "./check-scope.ts";
 
@@ -74,9 +74,9 @@ async function main(): Promise<number> {
     );
     return 2;
   }
-  const changed = process.argv.includes("--full") ? undefined : changedFiles();
-  const gates = gatesFor(changed, selection);
-  if (isProseOnly(changed)) {
+  const scope = process.argv.includes("--full") ? "all" : scopeOf(changedFiles());
+  const gates = gatesFor(scope, selection);
+  if (scope === "prose") {
     process.stdout.write(
       `Prose-only change: running ${gates.join(", ") || "no gates"}. --full runs every gate.\n`,
     );

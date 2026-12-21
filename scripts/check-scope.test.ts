@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { ALL_GATES, DOCS_GATES, gatesFor, selectionFrom } from "./check-scope.ts";
+import { ALL_GATES, DOCS_GATES, gatesFor, scopeOf, selectionFrom } from "./check-scope.ts";
 
-test("prose only runs the light gates", () => {
-  expect(gatesFor(["GLOSSARY.md", "docs/adr/0011-x.md", "docs/reference/cms-mockups/01.png"])).toBe(
-    DOCS_GATES,
+test("prose only is scoped to prose", () => {
+  expect(scopeOf(["GLOSSARY.md", "docs/adr/0011-x.md", "docs/reference/cms-mockups/01.png"])).toBe(
+    "prose",
   );
 });
 
@@ -11,28 +11,27 @@ test.each([
   ["code beside prose", ["GLOSSARY.md", "modules/goals/src/web/goals-page.tsx"]],
   ["config", ["package.json"]],
   ["nothing detected", []],
-])("%s runs every gate", (_, changed) => {
-  expect(gatesFor(changed)).toBe(ALL_GATES);
+  ["no way to tell what changed", undefined],
+])("%s is scoped to everything", (_, changed) => {
+  expect(scopeOf(changed)).toBe("all");
 });
 
-const code = ["modules/goals/src/web/goals-page.tsx"];
+test("a prose scope runs the light gates, any other every gate", () => {
+  expect(gatesFor("prose")).toBe(DOCS_GATES);
+  expect(gatesFor("all")).toBe(ALL_GATES);
+});
 
 test("--only runs just the named gates, in the usual order", () => {
-  expect(gatesFor(code, { only: ["e2e", "lint"] })).toEqual(["lint", "e2e"]);
+  expect(gatesFor("all", { only: ["e2e", "lint"] })).toEqual(["lint", "e2e"]);
 });
 
 test("--skip runs every other gate", () => {
-  expect(gatesFor(code, { skip: ["e2e"] })).toEqual(ALL_GATES.filter((gate) => gate !== "e2e"));
+  expect(gatesFor("all", { skip: ["e2e"] })).toEqual(ALL_GATES.filter((gate) => gate !== "e2e"));
 });
 
 test("a selection never adds a gate the change's scope left out", () => {
-  expect(gatesFor(["GLOSSARY.md"], { only: ["e2e"] })).toEqual([]);
-  expect(gatesFor(["GLOSSARY.md"], { skip: ["e2e"] })).toEqual(DOCS_GATES);
-});
-
-test("no change list (--full) runs every gate the selection keeps", () => {
-  expect(gatesFor(undefined)).toBe(ALL_GATES);
-  expect(gatesFor(undefined, { only: ["e2e"] })).toEqual(["e2e"]);
+  expect(gatesFor("prose", { only: ["e2e"] })).toEqual([]);
+  expect(gatesFor("prose", { skip: ["e2e"] })).toEqual(DOCS_GATES);
 });
 
 test("--only and --skip take comma-separated gate names", () => {

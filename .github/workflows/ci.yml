@@ -49,7 +49,8 @@ jobs:
       matrix:
         shard: [1, 2]
     env:
-      E2E_SHARD: ${{ matrix.shard }}/2
+      # The total is the matrix's size, so adding a shard is one edit to the list above.
+      E2E_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       E2E_WORKERS: 2
     steps:
       - uses: actions/checkout@v7
@@ -59,7 +60,7 @@ jobs:
       - uses: ./.github/actions/setup
 
       # The SPA build every shard runs against, cached under the key local runs use
-      # (scripts/e2e-cache-key.ts); only an exact key is valid, so no restore-keys.
+      # (e2e/setup-cache-key.ts); only an exact key is valid, so no restore-keys.
       - id: e2e-cache-keys
         run: pnpm --silent e2e:cache-keys >> "$GITHUB_OUTPUT"
 

@@ -6,9 +6,9 @@ const HELD_ABOVE_MS = 1000;
 
 /**
  * A clock a story moves forward itself, so it checks a product timeout (a toast's auto-dismiss)
- * without sleeping through it. Install it in the story's `beforeEach` and return its `restore`.
- * While installed, `setTimeout` calls longer than a second wait for `advanceBy` instead of the
- * wall clock.
+ * without sleeping through it. Install it in the story's play and call `restore` when the play
+ * ends. While installed, `setTimeout` calls longer than a second wait for `advanceBy` instead of
+ * the wall clock.
  */
 export function timerClock() {
   const realSetTimeout = window.setTimeout;
@@ -18,7 +18,8 @@ export function timerClock() {
   // Held ids are negative, so they never collide with the browser's own (always positive).
   let lastId = 0;
 
-  // Reflect.set: the DOM and Node typings of the two functions disagree; this is the DOM one.
+  // Reflect.set: the DOM and Node typings of the two functions disagree, so TypeScript rejects
+  // assigning the DOM-shaped replacement; restore puts the real ones back the same way.
   Reflect.set(window, "setTimeout", (handler: TimerHandler, delay = 0, ...args: unknown[]) => {
     if (typeof handler !== "function" || delay <= HELD_ABOVE_MS) {
       return realSetTimeout(handler, delay, ...args);
@@ -49,8 +50,8 @@ export function timerClock() {
       now = until;
     },
     restore: (): void => {
-      window.setTimeout = realSetTimeout;
-      window.clearTimeout = realClearTimeout;
+      Reflect.set(window, "setTimeout", realSetTimeout);
+      Reflect.set(window, "clearTimeout", realClearTimeout);
     },
   };
 }

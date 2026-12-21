@@ -18,24 +18,22 @@ test.each([false, true])("prose only runs the light gates one after another (CI 
   expect(planGates(DOCS_GATES, { ci })).toEqual([["format:check"], ["refs"]]);
 });
 
-const code = ["modules/goals/src/web/goals-page.tsx"];
-
 test.each([false, true])("CI's e2e job runs e2e alone (CI %s)", (ci) => {
-  expect(planGates(gatesFor(code, { only: ["e2e"] }), { ci })).toEqual([["e2e"]]);
+  expect(planGates(gatesFor("all", { only: ["e2e"] }), { ci })).toEqual([["e2e"]]);
 });
 
 test("CI's other job runs every other gate one after another", () => {
-  expect(planGates(gatesFor(code, { skip: ["e2e"] }), { ci: true })).toEqual(
+  expect(planGates(gatesFor("all", { skip: ["e2e"] }), { ci: true })).toEqual(
     ALL_GATES.filter((gate) => gate !== "e2e").map((gate) => [gate]),
   );
 });
 
 test("locally, skipping e2e leaves test last, alone", () => {
-  expect(planGates(gatesFor(code, { skip: ["e2e"] }), { ci: false }).at(-1)).toEqual(["test"]);
+  expect(planGates(gatesFor("all", { skip: ["e2e"] }), { ci: false }).at(-1)).toEqual(["test"]);
 });
 
 test.each([false, true])("prose only with e2e selected plans nothing (CI %s)", (ci) => {
-  expect(planGates(gatesFor(["docs/adr/0011-x.md"], { only: ["e2e"] }), { ci })).toEqual([]);
+  expect(planGates(gatesFor("prose", { only: ["e2e"] }), { ci })).toEqual([]);
 });
 
 test("a failed gate is named with what passed and what to re-run", () => {

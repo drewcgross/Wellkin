@@ -18,8 +18,8 @@ export interface SeededPostgres {
 
 /** Starts Postgres with a template database migrated and seeded with every persona at `anchor`. */
 export async function startSeededPostgres(anchor: Date): Promise<SeededPostgres> {
-  // A throwaway database needs no crash safety. Kept in memory and never synced to disk, it
-  // starts in about half the time (more on a busy machine, where disk waits grow) and seeds faster.
+  // A throwaway database needs no crash safety. Kept in memory and never synced to disk, it starts
+  // and seeds without waiting on the disk.
   const image = await composePostgresImage();
   const container = await timed("postgres container start", () =>
     new PostgreSqlContainer(image)

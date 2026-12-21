@@ -9,8 +9,8 @@ import { stat } from "node:fs/promises";
 import { createServer, type IncomingMessage, request, type ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isWebBuildInput, webBuildKey } from "../scripts/e2e-cache-key.ts";
-import { cacheDirOf, cachedArtifact, checkoutFiles } from "./setup-cache.ts";
+import { isWebBuildInput, WEB_BUILD_IGNORED_INPUTS, webBuildKey } from "./setup-cache-key.ts";
+import { cachedArtifact, checkoutFiles } from "./setup-cache.ts";
 import { logSetup, timed } from "./setup-timing.ts";
 
 const webRoot = fileURLToPath(new URL("../apps/web/", import.meta.url));
@@ -34,7 +34,6 @@ const CONTENT_TYPES: Record<string, string> = {
 
 // Development mode keeps the dev user switcher in the build; unminified, it builds faster.
 const WEB_BUILD_ARGS = ["--mode", "development", "--minify", "false"];
-const WEB_BUILD_CACHE = "web-build";
 
 /**
  * Runs Vite's build in a child process, because Vite reads and sets `process.env.NODE_ENV`, which
@@ -69,11 +68,12 @@ async function viteBuild(outDir: string): Promise<void> {
 
 /** The key the web build of the checkout as it is on disk is cached under. */
 export async function currentWebBuildKey(): Promise<string> {
-  return webBuildKey(await checkoutFiles(isWebBuildInput), { args: WEB_BUILD_ARGS });
+  const files = await checkoutFiles(isWebBuildInput, WEB_BUILD_IGNORED_INPUTS);
+  return webBuildKey(files, WEB_BUILD_ARGS);
 }
 
-/** Where web builds are cached, relative to the repository root. */
-export const WEB_BUILD_CACHE_DIR = cacheDirOf(WEB_BUILD_CACHE);
+/** Where web builds are cached, relative to the repository root (gitignored). */
+export const WEB_BUILD_CACHE_DIR = ".cache/e2e/web-build";
 
 /**
  * The SPA built in development mode from the checkout as it is: the cached build when its inputs
@@ -81,7 +81,7 @@ export const WEB_BUILD_CACHE_DIR = cacheDirOf(WEB_BUILD_CACHE);
  */
 export async function buildWeb(): Promise<string> {
   const build = await timed("web build", async () =>
-    cachedArtifact(WEB_BUILD_CACHE, await currentWebBuildKey(), viteBuild),
+    cachedArtifact(WEB_BUILD_CACHE_DIR, await currentWebBuildKey(), viteBuild),
   );
   logSetup(`web build ${build.reused ? "reused from" : "cached in"} ${build.dir}`);
   return build.dir;

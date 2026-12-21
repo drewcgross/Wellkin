@@ -9,15 +9,12 @@ export interface SourceFile {
   content: string | Uint8Array;
 }
 
-export interface WebBuildSettings {
-  /** The arguments the build runs Vite with, its mode among them. */
-  args: readonly string[];
-}
-
 // The SPA bundles the web app with the packages and modules it imports; the root files decide
-// which dependency versions (and patches) Vite and the bundle get, and how TypeScript compiles.
+// which Node, dependency versions (and patches) Vite and the bundle get, and how TypeScript
+// compiles.
 const WEB_BUILD_DIRS = ["apps/web/", "packages/", "modules/", "patches/"];
 const WEB_BUILD_ROOT_FILES = [
+  ".nvmrc",
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   "package.json",
@@ -26,6 +23,12 @@ const WEB_BUILD_ROOT_FILES = [
 // No bundle imports a test, a story or a doc.
 const NEVER_BUILT = /(\.test\.tsx?|\.stories\.tsx?|\.md)$/;
 
+/**
+ * Gitignored files the build reads, as git pathspecs: Vite loads `.env`, `.env.local`,
+ * `.env.[mode]` and `.env.[mode].local` from the app's directory, and every `.env*` is ignored.
+ */
+export const WEB_BUILD_IGNORED_INPUTS = ["apps/web/.env*"];
+
 /** Whether a change to the file at `path` (as {@link SourceFile.path}) can change the web build. */
 export function isWebBuildInput(path: string): boolean {
   if (NEVER_BUILT.test(path)) return false;
@@ -33,12 +36,12 @@ export function isWebBuildInput(path: string): boolean {
 }
 
 /**
- * The web build's key: its input files' contents and the settings it is built with. `files` may
- * hold any files of the checkout; those that aren't inputs don't count.
+ * The web build's key: its input files' contents and the arguments it runs Vite with (its mode
+ * among them). `files` may hold any files of the checkout; those that aren't inputs don't count.
  */
-export function webBuildKey(files: readonly SourceFile[], settings: WebBuildSettings): string {
+export function webBuildKey(files: readonly SourceFile[], viteArgs: readonly string[]): string {
   const hash = createHash("sha256");
-  hash.update(JSON.stringify(settings.args));
+  hash.update(JSON.stringify(viteArgs));
   const inputs = files.filter((file) => isWebBuildInput(file.path));
   for (const file of inputs.toSorted((a, b) => (a.path < b.path ? -1 : 1))) {
     hash.update(`\0${file.path}\0${createHash("sha256").update(file.content).digest("hex")}`);

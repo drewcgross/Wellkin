@@ -24,7 +24,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["{apps,packages,modules,scripts}/**/*.test.ts"],
+          include: ["{apps,packages,modules,scripts,e2e}/**/*.test.ts"],
           exclude: ["**/node_modules/**", "**/*.int.test.ts"],
           ...shareModules,
         },
