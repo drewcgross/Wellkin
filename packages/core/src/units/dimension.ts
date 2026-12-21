@@ -20,7 +20,7 @@ export type Dimension = (typeof Dimension)[keyof typeof Dimension];
 /** The units core supports per dimension (spec #21 "Units library"). */
 export const UNITS_BY_DIMENSION = {
   mass: ["kg", "lb"],
-  length: ["cm", "in"],
+  length: ["cm", "in", "m", "km", "ft", "yd", "mi"],
   percent: ["percent"],
   "heart-rate": ["bpm"],
   pressure: ["mmHg"],

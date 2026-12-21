@@ -4,7 +4,9 @@ import type { Quantity } from "./convert.ts";
 import type { Dimension, Unit, UnitOf } from "./dimension.ts";
 import { isScaleUnit, type ValueUnit } from "./scale.ts";
 
-const DISPLAY_UNITS: { [D in Dimension]: Record<UnitSystem, UnitOf<D>> } = {
+// The unit each dimension is shown in when a display spec names none: length is a body
+// measurement's (cm/in), not a distance's.
+const DEFAULTS = {
   mass: { metric: "kg", imperial: "lb" },
   length: { metric: "cm", imperial: "in" },
   percent: { metric: "percent", imperial: "percent" },
@@ -17,11 +19,24 @@ const DISPLAY_UNITS: { [D in Dimension]: Record<UnitSystem, UnitOf<D>> } = {
   // BMI is kg/m² in either unit system.
   "body-mass-index": { metric: "kg-per-m2", imperial: "kg-per-m2" },
   ratio: { metric: "ratio", imperial: "ratio" },
-};
+} as const satisfies { [D in Dimension]: Record<UnitSystem, UnitOf<D>> };
 
-/** The unit a user with `unitSystem` sees and enters a `dimension` in. */
-export function displayUnit<D extends Dimension>(dimension: D, unitSystem: UnitSystem): UnitOf<D> {
-  return DISPLAY_UNITS[dimension][unitSystem];
+/** The units a `dimension` is shown in, across unit systems, when its display spec names none. */
+export type DefaultDisplayUnitOf<D extends Dimension> = (typeof DEFAULTS)[D][UnitSystem];
+
+const DEFAULT_DISPLAY_UNITS: {
+  [D in Dimension]: Readonly<Record<UnitSystem, DefaultDisplayUnitOf<D>>>;
+} = DEFAULTS;
+
+/**
+ * The unit a user with `unitSystem` sees and enters a `dimension` in, unless its display spec names
+ * another (`DisplaySpec.displayUnits`).
+ */
+export function displayUnit<D extends Dimension>(
+  dimension: D,
+  unitSystem: UnitSystem,
+): DefaultDisplayUnitOf<D> {
+  return DEFAULT_DISPLAY_UNITS[dimension][unitSystem];
 }
 
 /**
@@ -35,6 +50,11 @@ const WRITTEN_AS: Record<Unit, { intl: string } | { symbol: string }> = {
   lb: { intl: "pound" },
   cm: { intl: "centimeter" },
   in: { intl: "inch" },
+  m: { intl: "meter" },
+  km: { intl: "kilometer" },
+  ft: { intl: "foot" },
+  yd: { intl: "yard" },
+  mi: { intl: "mile" },
   percent: { intl: "percent" },
   bpm: { symbol: "bpm" },
   mmHg: { symbol: "mmHg" },

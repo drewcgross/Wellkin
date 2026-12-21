@@ -79,6 +79,7 @@ export {
   unitSymbol,
 } from "./src/units/format.ts";
 export { quantityDisplay } from "./src/units/display.ts";
+export { formatClockDuration, parseClockDuration } from "./src/units/clock.ts";
 export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
 export { userText } from "./src/user-text/user-text.ts";
 export type { UserTextOptions } from "./src/user-text/user-text.ts";
@@ -89,6 +90,7 @@ export type { MetricOutput } from "./src/metric/list-metrics.ts";
 export { metricValuesOutput } from "./src/metric/metric.ts";
 export type { MetricValuesInput, MetricValuesOutput } from "./src/metric/metric.ts";
 export type { DisplaySpec, QuantityDisplay } from "./src/units/display.ts";
+export type { DefaultDisplayUnitOf } from "./src/units/format.ts";
 export { UnitSystem } from "./src/user/user.ts";
 export type { MassUnit, Quantity } from "./src/units/convert.ts";
 export type { CapabilityFailure, Result } from "./src/capability/result.ts";

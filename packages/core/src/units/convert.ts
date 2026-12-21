@@ -9,9 +9,12 @@ export interface Quantity<U extends string = string> {
   readonly unit: U;
 }
 
-// Exact by definition (international avoirdupois pound and international inch, 1959).
+// Exact by definition (international avoirdupois pound and international yard, 1959).
 const KILOGRAMS_PER_POUND = 0.45359237;
 const CENTIMETRES_PER_INCH = 2.54;
+const CENTIMETRES_PER_FOOT = 30.48;
+const CENTIMETRES_PER_YARD = 91.44;
+const CENTIMETRES_PER_MILE = 160_934.4;
 
 /**
  * Each unit's dimension, and how a value in it maps to that dimension's base unit (kg, cm,
@@ -30,6 +33,11 @@ const UNITS: Record<Unit, UnitScale> = {
   lb: { dimension: "mass", size: KILOGRAMS_PER_POUND },
   cm: { dimension: "length", size: 1 },
   in: { dimension: "length", size: CENTIMETRES_PER_INCH },
+  m: { dimension: "length", size: 100 },
+  km: { dimension: "length", size: 100_000 },
+  ft: { dimension: "length", size: CENTIMETRES_PER_FOOT },
+  yd: { dimension: "length", size: CENTIMETRES_PER_YARD },
+  mi: { dimension: "length", size: CENTIMETRES_PER_MILE },
   percent: { dimension: "percent", size: 1 },
   bpm: { dimension: "heart-rate", size: 1 },
   mmHg: { dimension: "pressure", size: 1 },
