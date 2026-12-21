@@ -1188,7 +1188,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, plus its primary and secondary muscle group ids. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
+  /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, its muscle group ids included. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.listVariations": {
     input: {
       id: string;
@@ -1216,6 +1216,11 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        family: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
         muscleGroups: {
           primary: string[];
           secondary: string[];

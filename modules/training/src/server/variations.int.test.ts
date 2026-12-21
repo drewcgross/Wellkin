@@ -85,6 +85,7 @@ describe("an exercise's variations", () => {
               kind: "needs",
               needs: [[{ id: BOX, name: "Elevated surface", retired: false }]],
             },
+            family: { id: expect.any(String), name: "Push-up", retired: false },
             muscleGroups: { primary: ["chest", "shoulders"], secondary: [] },
           },
           expect.objectContaining({ name: "Diamond push-up", origin: "system" }),
