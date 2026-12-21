@@ -1,7 +1,9 @@
 name: CI
 
+# PR branches are checked by pull_request only; push runs on main, so a PR push starts one run.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
