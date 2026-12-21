@@ -7931,6 +7931,53 @@
                                   }
                                 ],
                                 "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
+                              },
+                              "family": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "retired": {
+                                    "type": "boolean",
+                                    "description": "Retired: kept where used, not offered for new use."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "retired"
+                                ],
+                                "description": "The exercise family, if any."
+                              },
+                              "muscleGroups": {
+                                "type": "object",
+                                "properties": {
+                                  "primary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "secondary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "primary",
+                                  "secondary"
+                                ],
+                                "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
                               }
                             },
                             "required": [
@@ -7939,7 +7986,9 @@
                               "alternateNames",
                               "origin",
                               "activityCategory",
-                              "equipmentRequirement"
+                              "equipmentRequirement",
+                              "family",
+                              "muscleGroups"
                             ]
                           }
                         }
@@ -8154,19 +8203,6 @@
                           ],
                           "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                         },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "instructions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "The steps, in order."
-                        },
                         "family": {
                           "type": [
                             "object",
@@ -8213,6 +8249,19 @@
                             "secondary"
                           ],
                           "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "instructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The steps, in order."
                         },
                         "performanceFields": {
                           "type": "array",
@@ -8275,10 +8324,10 @@
                         "origin",
                         "activityCategory",
                         "equipmentRequirement",
-                        "description",
-                        "instructions",
                         "family",
                         "muscleGroups",
+                        "description",
+                        "instructions",
                         "performanceFields",
                         "laterality",
                         "loadBasis",

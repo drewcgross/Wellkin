@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { addressOfFacets, facetsOfAddress } from "./catalogue-address.ts";
+import { type FacetOptions, NO_FACETS } from "./exercise-filter.ts";
+
+const OPTIONS: FacetOptions = {
+  activity: [{ id: "a-strength", name: "Strength" }],
+  family: [{ id: "f-squat", name: "Squat" }],
+  muscle: [
+    { id: "lats", name: "Lats" },
+    { id: "glutes", name: "Glutes" },
+  ],
+  uses: [{ id: "e-bar", name: "Pull-up bar" }],
+  origin: ["system", "private"],
+};
+
+describe("catalogue address", () => {
+  it("reads no facets from an empty address", () => {
+    expect(facetsOfAddress("", OPTIONS)).toEqual(NO_FACETS);
+  });
+
+  it("writes each chosen value as its own parameter, and reads them back", () => {
+    const facets = { ...NO_FACETS, muscle: ["lats", "glutes"], uses: ["e-bar"] };
+    const address = addressOfFacets("", facets);
+    expect(address).toBe("?muscle=lats&muscle=glutes&uses=e-bar");
+    expect(facetsOfAddress(address, OPTIONS)).toEqual(facets);
+  });
+
+  it("round-trips every facet", () => {
+    const facets = {
+      activity: ["a-strength"],
+      family: ["f-squat"],
+      muscle: ["glutes"],
+      uses: ["e-bar"],
+      origin: ["private" as const],
+    };
+    expect(facetsOfAddress(addressOfFacets("", facets), OPTIONS)).toEqual(facets);
+  });
+
+  it("drops a value the library doesn't offer, and repeats", () => {
+    expect(
+      facetsOfAddress("?muscle=lats&muscle=lats&muscle=wings&origin=robot&family=gone", OPTIONS),
+    ).toEqual({ ...NO_FACETS, muscle: ["lats"] });
+  });
+
+  it("keeps the address's other parameters and leaves out facets turned off", () => {
+    expect(addressOfFacets("?muscle=lats&view=x", { ...NO_FACETS, origin: ["system"] })).toBe(
+      "?view=x&origin=system",
+    );
+    expect(addressOfFacets("?muscle=lats", NO_FACETS)).toBe("");
+  });
+});

@@ -54,6 +54,7 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Equipment requirement**: "Equipment", the label for what an exercise needs.
 - **Laterality** and **Load basis**: together under "Movement", a label for how an exercise is done, never a name for an exercise.
 - **Performance field**: "Records", the label for the fields an exercise can record.
+- **Filters**: "Activity", "Family", "Muscle group", "Uses" (equipment an exercise needs, as a need or an alternative) and "Made by", whose choices read "Wellkin" and "You".
 
 Tabs read: Exercises.
 

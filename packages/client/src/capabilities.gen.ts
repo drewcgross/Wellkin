@@ -1129,8 +1129,6 @@ export interface Capabilities {
           retired: boolean;
         }[][];
       };
-      description: string | null;
-      instructions: string[];
       family: {
         id: string;
         name: string;
@@ -1140,6 +1138,8 @@ export interface Capabilities {
         primary: string[];
         secondary: string[];
       };
+      description: string | null;
+      instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
       loadBasis: "total" | "per_implement";
@@ -1175,6 +1175,15 @@ export interface Capabilities {
             name: string;
             retired: boolean;
           }[][];
+        };
+        family: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        muscleGroups: {
+          primary: string[];
+          secondary: string[];
         };
       }[];
     };
