@@ -130,6 +130,10 @@ _Avoid_: Target, objective, plan (a plan is a separate concept; a goal can be to
 A reusable definition of a movement, technique or physical activity, such as a push-up, a plank hold, a run or a game of tennis, with the performance fields that apply to it. Wellkin maintains system exercises; a user can create private exercises of their own. An exercise is never one occasion of doing it.
 _Avoid_: Movement, activity type, workout (a workout is an occasion, not a definition)
 
+**Alternate name**:
+Another familiar name for an exercise, such as "press-up" for a push-up, used to find it. Never a different exercise.
+_Avoid_: Alias, synonym, nickname
+
 **Performance field**:
 A kind of value that can be recorded when an exercise is performed, such as repetitions, load, assistance, hold, duration or distance. Wellkin defines them; each exercise names the ones that apply. Never a measurement, even when it shares a unit or a name with one.
 _Avoid_: Recording characteristic, measurement, metric, measure
