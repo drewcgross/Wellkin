@@ -1,9 +1,10 @@
-import { NoMatch, ResultsCount, SearchField } from "@wellkin/core/web";
+import { NoMatch, PillToggle, ResultsCount, SearchField } from "@wellkin/core/web";
 import { useId } from "react";
 import { NavLink } from "react-router";
 import { useCatalogueView } from "./catalogue-view.ts";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
+import { FavouriteStar } from "./favourite-toggle.tsx";
 import { exercisePath } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -11,20 +12,26 @@ import { type TrainingText, useTrainingText } from "./training-text.ts";
 export interface ExerciseCatalogueProps {
   /** The library, in library order. */
   exercises: readonly ExerciseSummary[];
+  /** The ids of the user's favourite exercises. */
+  favourites: readonly string[];
 }
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
- * names, always on show, then the exercises grouped by activity, each with its equipment and, if
- * it is the user's own, Yours. Every exercise is listed alike: nothing suggests one is
- * recommended or suitable.
+ * names, always on show, and All or only the user's favourites; then the exercises grouped by
+ * activity, each with its equipment, Yours if it is the user's own, and its own favourite star
+ * beside it. Every exercise is listed alike: nothing suggests one is recommended or suitable.
  */
-export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
+export function ExerciseCatalogue({ exercises, favourites }: ExerciseCatalogueProps) {
   const say = useTrainingText();
   const requirement = useRequirementText();
   const id = useId();
-  const { search, changeSearch, linkTo } = useCatalogueView();
-  const shown = searchExercises(exercises, search);
+  const { search, changeSearch, show, changeShow, linkTo } = useCatalogueView();
+  const viewed =
+    show === "favourites"
+      ? exercises.filter((exercise) => favourites.includes(exercise.id))
+      : exercises;
+  const shown = searchExercises(viewed, search);
   const count = say({ key: "modules.training.catalogue.count", values: { count: shown.length } });
 
   return (
@@ -39,9 +46,25 @@ export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
           onChange={changeSearch}
         />
       </div>
+      <PillToggle
+        label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+        options={[
+          { value: "all", label: { key: "modules.training.catalogue.all" } satisfies TrainingText },
+          {
+            value: "favourites",
+            label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
+          },
+        ]}
+        value={show}
+        onChange={changeShow}
+      />
       <ResultsCount>{count}</ResultsCount>
       {exercises.length === 0 ? (
         <p className="text-text-muted px-1">{say({ key: "modules.training.catalogue.empty" })}</p>
+      ) : viewed.length === 0 ? (
+        <p className="text-text-muted px-1">
+          {say({ key: "modules.training.catalogue.noFavourites" })}
+        </p>
       ) : shown.length === 0 ? (
         // The search clears from inside its box; with no filters yet, there is nothing else to reset.
         <NoMatch message={say({ key: "modules.training.catalogue.noMatch" })} />
@@ -55,13 +78,13 @@ export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
               </h2>
               <ul className="flex flex-col gap-1">
                 {items.map((exercise) => (
-                  <li key={exercise.id}>
+                  <li key={exercise.id} className="flex items-center gap-1">
                     {/* Active is a tinted card and a bolder name, never colour alone (aria-current
                         too). Full-contrast text on the tint: muted text is too faint on it. */}
                     <NavLink
                       {...linkTo(exercisePath(exercise.id))}
                       className={({ isActive }) =>
-                        `flex flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
+                        `flex min-w-0 flex-1 flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
                       }
                     >
                       {({ isActive }) => (
@@ -82,6 +105,7 @@ export function ExerciseCatalogue({ exercises }: ExerciseCatalogueProps) {
                         </>
                       )}
                     </NavLink>
+                    <FavouriteStar exercise={exercise} />
                   </li>
                 ))}
               </ul>

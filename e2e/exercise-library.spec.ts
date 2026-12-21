@@ -1,20 +1,25 @@
-import { expect, test } from "./fixtures.ts";
+import { PersonaKey } from "@wellkin/dev-seed";
+import { expect, type Page, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { rail } from "./frame.ts";
+import { invokerAs } from "./invoke.ts";
+
+async function openLibraryAsLena(page: Page) {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^DEV · / }).click();
+  await page
+    .getByRole("tabpanel", { name: "Users" })
+    .getByRole("button", { name: /Lena Long/ })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena" })).toBeVisible();
+  await rail(page).getByRole("link", { name: "Training" }).click();
+  await expect(page).toHaveURL(/\/training\/exercises$/);
+  return page.getByRole("navigation", { name: "Exercises" });
+}
 
 test.describe("exercise library", () => {
   test("search by another name, open an exercise and come back to the search", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: /^DEV · / }).click();
-    await page
-      .getByRole("tabpanel", { name: "Users" })
-      .getByRole("button", { name: /Lena Long/ })
-      .click();
-    await expect(page.getByRole("heading", { level: 1, name: "Hello, Lena" })).toBeVisible();
-
-    await rail(page).getByRole("link", { name: "Training" }).click();
-    await expect(page).toHaveURL(/\/training\/exercises$/);
-    const library = page.getByRole("navigation", { name: "Exercises" });
+    const library = await openLibraryAsLena(page);
     // Lena's own exercise is listed beside the library's, marked as hers.
     await expect(library.getByRole("link", { name: /^Deficit push-up/ })).toContainText("Yours");
 
@@ -36,5 +41,45 @@ test.describe("exercise library", () => {
     await expect(detail).toBeVisible();
     await expect(search).toHaveValue("press-up");
     await expect(library.getByRole("link")).toHaveCount(1);
+  });
+
+  test.describe("favourites", () => {
+    // The journey unmarks what it marks; should it fail first, Lena's favourites are put back.
+    test.afterEach(async ({ stack }) => {
+      const invoke = invokerAs(PersonaKey.LongHistory, stack.apiUrl);
+      const { exercises } = await invoke("modules.training.listFavourites", {});
+      for (const exercise of exercises) {
+        await invoke("modules.training.setFavourite", { exercise, favourite: false });
+      }
+    });
+
+    test("star an exercise, show only favourites, and unmark it on its page", async ({ page }) => {
+      const library = await openLibraryAsLena(page);
+      const star = library.getByRole("button", { name: "Favourite Plank" });
+      await star.click();
+      await expect(star).toHaveAttribute("aria-pressed", "true");
+      // The star marks it without opening it.
+      await expect(page).toHaveURL(/\/training\/exercises$/);
+
+      await library
+        .getByRole("group", { name: "Show" })
+        .getByRole("button", { name: "Favourites" })
+        .click();
+      await expect(page).toHaveURL(/\?show=favourites$/);
+      await expect(library.getByRole("link")).toHaveCount(1);
+      await library.getByRole("link", { name: /^Plank/ }).click();
+
+      const detail = page.getByRole("region", { name: "Plank" });
+      const favourite = detail.getByRole("button", { name: "Favourite" });
+      await expect(favourite).toHaveAttribute("aria-pressed", "true");
+      await expectNoAxeViolations(page);
+
+      // A reload keeps Favourites, and what Wellkin kept.
+      await page.reload();
+      await expect(favourite).toHaveAttribute("aria-pressed", "true");
+      await favourite.click();
+      await expect(favourite).toHaveAttribute("aria-pressed", "false");
+      await expect(library.getByText("No favourites yet.", { exact: false })).toBeVisible();
+    });
   });
 });
