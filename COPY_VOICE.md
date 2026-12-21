@@ -30,7 +30,11 @@ A measurement's name keeps its own capitals ("Weight", "BMI") wherever it appear
 
 ## Glossary terms on screen
 
-Use the glossary term exactly as written, for the thing it names:
+When a screen names a concept, it uses the glossary term exactly as written. Copy may describe something in plain words without naming it ("what you track: reps, weight"). A different on-screen label for a term is allowed only when its module's list below gives it beside the term. A word the glossary defines for one concept is never used on screen for another in the same module.
+
+Each module lists its terms below. The words-to-avoid table applies to every module; a module may use one of its words only when its list below allows it.
+
+### Biometrics
 
 - **Measurement**: the kind of thing tracked ("Your measurements", "Find a measurement").
 - **Reading**: one recorded value ("Record reading", "3 readings entered").

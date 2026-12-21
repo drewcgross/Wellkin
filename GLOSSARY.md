@@ -4,10 +4,14 @@ Wellkin is an extensible personal wellness platform: a core framework to which w
 
 ## Language
 
-An _Avoid_ list stops a word being used for the term it sits under, not everywhere. Another concept may use the word once its own entry here defines it. Session, routine, template, log and entry (other than content entry) are reserved for modules such as Workouts and Nutrition: leave them unused until those modules define them.
+Terms are grouped by the module that owns them, with core terms first. Each module names its own concepts with its own nouns rather than reusing another module's. Where two modules must share a word, each entry names its module after the headword, e.g. **Recording** (Biometrics), and an unqualified use means the meaning in the section it sits in. Plain verbs such as record are not terms: any module may use them.
+
+An _Avoid_ list stops a word being used for the term it sits under, not everywhere. Another concept may use the word once its own entry here defines it. Session, routine, template, log and entry (other than content entry) are reserved for modules such as Training and Nutrition: leave them unused until those modules define them.
+
+### Core
 
 **Wellness module**:
-A self-contained wellness capability (e.g. the Biometrics module, the Workouts module) that plugs into the core framework.
+A self-contained wellness capability (e.g. the Biometrics module, the Training module) that plugs into the core framework.
 _Avoid_: Domain, plugin, feature, pillar
 
 **System module**:
@@ -21,6 +25,36 @@ _Avoid_: Platform core, kernel, shell
 **User**:
 The person whose wellness data is being viewed and recorded.
 _Avoid_: Account (for the person), profile, member
+
+**Principal**:
+Whoever is acting when something in Wellkin happens: the user, or later an agent or Wellkin itself. Every change is attributed to a principal.
+_Avoid_: Actor, caller, requester
+
+**Capability**:
+A named action or question that a wellness module or the core framework offers, invoked by the application or an agent on behalf of a principal. It is the only way in to a user's data.
+_Avoid_: Endpoint, API, service, tool
+
+**Agent**:
+An AI participant that acts within Wellkin through the same authorized capabilities available to the application.
+_Avoid_: Bot, chatbot, assistant (as a generic term)
+
+**Administrator**:
+A user who may use Wellkin's administration tools, such as content management. Being an administrator never grants access to another user's wellness data.
+_Avoid_: Admin role, superuser, staff, standard user (for everyone else, just "user")
+
+**Module setting**:
+A user's choice that only one module uses, owned by that module. It is never a preference.
+_Avoid_: Preference (for a choice only one module uses), option
+
+**Metric**:
+One module's series of numbers that other modules, such as Goals, can find and read. Biometrics offers one metric for each measurement; another module might offer one for weekly workout distance. A metric is how a number is shared between modules, never what is tracked: in Biometrics, that is a measurement.
+_Avoid_: Series, feed, measurement (when another module's numbers are meant)
+
+**Dashboard card**:
+A summary a wellness module offers for the dashboard. A module may offer none, one, or several.
+_Avoid_: Widget, tile, panel
+
+### Account
 
 **Account**:
 How a user is known to Wellkin and, later, signs in: their username and email address. Each user has exactly one account.
@@ -38,9 +72,11 @@ _Avoid_: Profile picture, icon, photo
 A user's choices for how all of Wellkin presents things to them: unit system, time zone, date format, time format and first day of week. Preferences never change what is recorded. A choice that only one module uses is a module setting, not a preference.
 _Avoid_: Settings, user settings, options, configuration
 
-**Module setting**:
-A user's choice that only one module uses, owned by that module. It is never a preference.
-_Avoid_: Preference (for a choice only one module uses), option
+**Unit system**:
+A user's preference for how measurements are shown and entered: metric or imperial. It never changes what is recorded.
+_Avoid_: Units setting, measurement system
+
+### Biometrics
 
 **Measurement**:
 A kind of thing Wellkin can track for a user, such as weight, perceived energy, or discomfort in the left shoulder. Wellkin defines the standard measurements; a user can also create their own custom measurements, which belong only to them. A measurement is the kind, never one recorded value: that is a reading.
@@ -53,10 +89,6 @@ _Avoid_: Version, methodology
 **Derived measurement**:
 A measurement Wellkin calculates from other measurements' readings, such as BMI. It has no readings of its own and cannot be entered.
 _Avoid_: Calculated metric, computed field
-
-**Metric**:
-One module's series of numbers that other modules, such as Goals, can find and read. Biometrics offers one metric for each measurement; another module might offer one for weekly workout distance. A metric is how a number is shared between modules, never what is tracked: in Biometrics, that is a measurement.
-_Avoid_: Series, feed, measurement (when another module's numbers are meant)
 
 **Reading**:
 One recorded value of a measurement for a user, assessed under one of its measurement definitions. Every reading belongs to a recording.
@@ -82,33 +114,23 @@ _Avoid_: Routine, template, check-in group
 A group of measurements a user organizes for review and presentation. Independent of check-ins; membership implies nothing about collection.
 _Avoid_: Collection, watchlist
 
+### Goals
+
 **Goal**:
 An aim a user sets for something Wellkin tracks: a target value to reach, optionally by a deadline.
 _Avoid_: Target, objective, plan (a plan is a separate concept; a goal can be to follow one)
 
-**Unit system**:
-A user's preference for how measurements are shown and entered: metric or imperial. It never changes what is recorded.
-_Avoid_: Units setting, measurement system
+### Training
 
-**Principal**:
-Whoever is acting when something in Wellkin happens: the user, or later an agent or Wellkin itself. Every change is attributed to a principal.
-_Avoid_: Actor, caller, requester
+**Exercise**:
+A reusable definition of a movement, technique or physical activity, such as a push-up, a plank hold, a run or a game of tennis, with the performance fields that apply to it. Wellkin maintains system exercises; a user can create private exercises of their own. An exercise is never one occasion of doing it.
+_Avoid_: Movement, activity type, workout (a workout is an occasion, not a definition)
 
-**Capability**:
-A named action or question that a wellness module or the core framework offers, invoked by the application or an agent on behalf of a principal. It is the only way in to a user's data.
-_Avoid_: Endpoint, API, service, tool
+**Performance field**:
+A kind of value that can be recorded when an exercise is performed, such as repetitions, added load, assistance, duration, distance or perceived exertion. Wellkin defines them; each exercise names the ones that apply. Never a measurement, even when it shares a unit or a name with one.
+_Avoid_: Recording characteristic, measurement, metric, measure
 
-**Dashboard card**:
-A summary a wellness module offers for the dashboard. A module may offer none, one, or several.
-_Avoid_: Widget, tile, panel
-
-**Agent**:
-An AI participant that acts within Wellkin through the same authorized capabilities available to the application.
-_Avoid_: Bot, chatbot, assistant (as a generic term)
-
-**Administrator**:
-A user who may use Wellkin's administration tools, such as content management. Being an administrator never grants access to another user's wellness data.
-_Avoid_: Admin role, superuser, staff, standard user (for everyone else, just "user")
+### Content
 
 **Content owner**:
 The core framework, a wellness module or a system module, as the owner of the application text it shows. Identical wording under two owners is two separate content entries.
