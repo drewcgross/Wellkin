@@ -2,6 +2,7 @@
 // build, start once; a worker stack, a database copied from the template with an API server on it
 // and the build served in front of that, starts on top of them, once per E2E worker. `pnpm shoot`
 // starts both for its one stack.
+import { timed } from "./setup-timing.ts";
 import { startApiServer } from "./stack-api.ts";
 import { createDatabaseFromTemplate, startSeededPostgres } from "./stack-postgres.ts";
 import type { SharedParts, WorkerPorts } from "./stack.ts";
@@ -36,15 +37,16 @@ async function abandon(stop: Stop, failure: unknown): Promise<never> {
 /** Starts Postgres with the template seeded at `anchor` and builds the web app. */
 export async function startSharedParts(anchor: Date): Promise<{ parts: SharedParts; stop: Stop }> {
   // The build and Postgres don't depend on each other, so they start together.
-  const [postgres, web] = await Promise.allSettled([startSeededPostgres(anchor), buildWeb()]);
-  const stop = () =>
-    stopAll([
-      ...(postgres.status === "fulfilled" ? [postgres.value.stop] : []),
-      ...(web.status === "fulfilled" ? [web.value.remove] : []),
-    ]);
-  if (postgres.status === "rejected") return abandon(stop, postgres.reason);
-  if (web.status === "rejected") return abandon(stop, web.reason);
-  return { parts: { adminUrl: postgres.value.adminUrl, webDir: web.value.dir }, stop };
+  const [postgres, web] = await timed("shared parts", () =>
+    Promise.allSettled([startSeededPostgres(anchor), buildWeb()]),
+  );
+  // The build stays in the setup cache for the next run, so only Postgres needs stopping.
+  if (postgres.status === "rejected") throw postgres.reason;
+  if (web.status === "rejected") return abandon(postgres.value.stop, web.reason);
+  return {
+    parts: { adminUrl: postgres.value.adminUrl, webDir: web.value },
+    stop: postgres.value.stop,
+  };
 }
 
 export interface WorkerStackOptions {
@@ -63,8 +65,12 @@ export interface WorkerStack {
 /** Copies the template into `databaseName` and serves the app on it, on its own ports. */
 export async function startWorkerStack(options: WorkerStackOptions): Promise<WorkerStack> {
   const { shared, databaseName, ports } = options;
-  const databaseUrl = await createDatabaseFromTemplate(shared.adminUrl, databaseName);
-  const api = await startApiServer(databaseUrl, ports.apiPort);
+  const databaseUrl = await timed(`${databaseName} copy`, () =>
+    createDatabaseFromTemplate(shared.adminUrl, databaseName),
+  );
+  const api = await timed(`${databaseName} API server start`, () =>
+    startApiServer(databaseUrl, ports.apiPort),
+  );
   try {
     const web = await serveWeb(shared.webDir, ports.webPort, ports.apiPort);
     return { webUrl: web.url, apiUrl: api.url, stop: () => stopAll([api.stop, web.stop]) };

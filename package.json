@@ -32,6 +32,7 @@
     "worktrees:prune": "node scripts/prune-worktrees.ts",
     "bundle:check": "node scripts/check-prod-bundle.ts",
     "e2e": "playwright test",
+    "e2e:cache-keys": "node scripts/e2e-cache-keys.ts",
     "shoot": "node scripts/shoot.ts"
   },
   "devDependencies": {
