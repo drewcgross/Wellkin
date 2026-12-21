@@ -80,11 +80,10 @@ export function MeasurementsPage() {
               replace
               to={{
                 pathname,
-                search: addressOfFilter(
-                  `?${rest.toString()}`,
-                  { ...NO_FILTER, group: openedGroup },
-                  known,
-                ),
+                search: addressOfFilter(`?${rest.toString()}`, {
+                  ...NO_FILTER,
+                  group: openedGroup,
+                }),
               }}
             />
           );
@@ -96,7 +95,7 @@ export function MeasurementsPage() {
             back={{
               to: {
                 pathname: MEASUREMENTS_PATH,
-                search: addressOfFilter("", filterOfAddress(search, "", known), known),
+                search: addressOfFilter("", filterOfAddress(search, "", known)),
               },
               state,
               label: { key: "modules.biometrics.measurements.backToList" } satisfies BiometricsText,
