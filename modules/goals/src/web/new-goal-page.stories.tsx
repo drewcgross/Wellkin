@@ -13,6 +13,7 @@ import { goalsMessages } from "../../messages.ts";
 import { goalOf, goalPage, metricList, pointOf } from "../../seed.ts";
 import { NewGoalPage } from "./new-goal-page.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 const API = "/api/capabilities";
 const CREATE_GOAL = `${API}/modules/goals/createGoal`;
@@ -37,10 +38,10 @@ function Destination() {
 
 function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/goals/new", Component: NewGoalPage },
       { path: "/goals", Component: Destination },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (

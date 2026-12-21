@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ComponentType, useState } from "react";
 import {
   createMemoryRouter,
   Link,
@@ -8,8 +8,11 @@ import {
 } from "react-router";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
+import { blockerWarnings } from "../../../../../.storybook/blocker-warnings.ts";
+import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { SaveBar } from "./save-bar.tsx";
+import { LeaveGuards } from "./leave-guards.tsx";
 import { LEAVE_ON_PURPOSE, UnsavedChangesGuard } from "./unsaved-changes-guard.tsx";
 
 /** A one-field form over a saved value, with links to leave it and to open a dialog over it. */
@@ -50,12 +53,29 @@ function Form() {
   );
 }
 
-function Routed() {
+/**
+ * The form inside a task with changes of its own, each guarded, under the one blocker they share,
+ * as a page's form sits inside the page editor. The form's guard is the inner one, though the
+ * task's comes into effect after it, as the page editor's does after the page's.
+ */
+function FormInATask() {
+  return (
+    <>
+      <LeaveGuards>
+        <Form />
+      </LeaveGuards>
+      <UnsavedChangesGuard dirty page={demo({ key: "demo.newNight" })} />
+    </>
+  );
+}
+
+/** `Page` at /form, with the one blocker the app frame gives every page's guards. */
+function Routed({ Page = Form }: { Page?: ComponentType }) {
   const router = createMemoryRouter(
-    [
-      { path: "/form", Component: Form },
+    withLeaveGuards([
+      { path: "/form", Component: Page },
       { path: "/elsewhere", element: <h1>Elsewhere</h1> },
-    ],
+    ]),
     // The page before the form was itself left for on purpose, as after a save.
     { initialEntries: [{ pathname: "/elsewhere", state: LEAVE_ON_PURPOSE }, "/form"] },
   );
@@ -67,6 +87,8 @@ const meta = preview.meta({
   component: Routed,
   decorators: [withDemoText],
 });
+
+const warnings = blockerWarnings();
 
 const warning = () => screen.findByRole("alertdialog", { name: "Discard unsaved changes?" });
 
@@ -150,5 +172,37 @@ export const BackStillAsks = meta.story({
     await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " Lovelace");
     await userEvent.click(canvas.getByRole("button", { name: "Back" }));
     await expect(await warning()).toBeVisible();
+  },
+});
+
+/**
+ * Two guards with changes, such as a page's form inside the page editor, ask once between them,
+ * and Discard changes leaves.
+ */
+export const TwoGuardsAskOnce = meta.story({
+  args: { Page: FormInATask },
+  beforeEach: () => warnings.watch(),
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " Lovelace");
+    await userEvent.click(canvas.getByRole("link", { name: "Leave" }));
+    await expect(await warning()).toBeVisible();
+    await expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await expect(await canvas.findByRole("heading", { name: "Elsewhere" })).toBeVisible();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await expect(warnings.twoBlockersWarned()).toBe(false);
+  },
+});
+
+/** Of two guards with changes, one inside the other, the inner one asks: here, the form's. */
+export const InnerGuardAsks = meta.story({
+  args: { Page: FormInATask },
+  beforeEach: () => warnings.watch(),
+  play: async ({ canvas }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " Lovelace");
+    await userEvent.click(canvas.getByRole("link", { name: "Leave" }));
+    await expect(await warning()).toHaveAccessibleDescription(/Your changes to Personal details/);
+    await expect(warnings.twoBlockersWarned()).toBe(false);
   },
 });

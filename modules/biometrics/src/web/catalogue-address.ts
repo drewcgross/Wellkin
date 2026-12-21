@@ -15,10 +15,7 @@ const GROUP = "group";
 const SHOW = "show";
 
 const ORIGINS = ["standard", "custom"] as const;
-
-/** Recorded by default once the user has readings, except for a tracking group, which shows all its members. */
-const recordedByDefault = (group: string, known: CatalogueKnown) =>
-  known.anyReadings && group === ANY;
+const SHOWS = ["recorded", "all"] as const;
 
 /**
  * The catalogue filter an address describes, with `search` from outside it: the facets are part
@@ -32,33 +29,28 @@ export function filterOfAddress(
   known: CatalogueKnown,
 ): CatalogueFilter {
   const params = new URLSearchParams(address);
-  const group = params.get(GROUP) || ANY;
-  const show = params.get(SHOW);
   return {
     search,
     category: known.categories.find((category) => category === params.get(CATEGORY)) ?? ANY,
     origin: ORIGINS.find((origin) => origin === params.get(ORIGIN)) ?? ANY,
-    group,
-    withReadingsOnly: show === "recorded" || (show !== "all" && recordedByDefault(group, known)),
+    group: params.get(GROUP) || ANY,
+    show: SHOWS.find((show) => show === params.get(SHOW)) ?? "default",
   };
 }
 
-/** `address` with the filter's facets written in, leaving out defaults and keeping its other parameters. */
-export function addressOfFilter(
-  address: string,
-  filter: CatalogueFilter,
-  known: CatalogueKnown,
-): string {
+/**
+ * `address` with the filter's facets written in, leaving out defaults and keeping its other
+ * parameters. Recorded or All, once chosen, is written even when it matches today's default, so a
+ * later default doesn't overturn it.
+ */
+export function addressOfFilter(address: string, filter: CatalogueFilter): string {
   const params = new URLSearchParams(address);
+  // Each facet's name, value and the default it is left out at.
   const facets: [string, string, string][] = [
     [CATEGORY, filter.category, NO_FILTER.category],
     [ORIGIN, filter.origin, NO_FILTER.origin],
     [GROUP, filter.group, NO_FILTER.group],
-    [
-      SHOW,
-      filter.withReadingsOnly ? "recorded" : "all",
-      recordedByDefault(filter.group, known) ? "recorded" : "all",
-    ],
+    [SHOW, filter.show, NO_FILTER.show],
   ];
   for (const [name, value, fallback] of facets) {
     if (value === fallback) params.delete(name);

@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import {
   AdministrationActions,
+  LeaveGuards,
   type OnRendered,
   type OwnerWording,
   OwnerWordingProvider,
   TextRecorder,
+  useLeaveGuard,
 } from "@wellkin/core/web";
 import {
   createContext,
@@ -17,7 +19,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { useBlocker } from "react-router";
 import { usePreview, versionWordingQuery } from "./preview.tsx";
 
 /** The Administration menu action that opens the page editor dock over the current page. */
@@ -81,7 +82,8 @@ export function usePageEditor(): PageEditorState {
  * another owner's. Switched to another owner whose text the page shows, it stays open on the page
  * it switched on and on that owner's pages. While a draft is chosen, the owner's text renders with the draft's wording,
  * on this administrator's client only. An unsaved edit asks before the dock closes or the page
- * changes; an edit saved to the draft doesn't.
+ * changes; an edit saved to the draft doesn't. It shares the router's one blocker with the page's
+ * own guards, which sit inside it and so ask first (`LeaveGuards`).
  */
 export function PageEditorProvider({
   pageOwner,
@@ -105,7 +107,7 @@ export function PageEditorProvider({
   }
   const [unsaved, setUnsaved] = useState(false);
   const [closing, setClosing] = useState(false);
-  const blocker = useBlocker(
+  const blocker = useLeaveGuard(
     ({ currentLocation, nextLocation }) =>
       unsaved && currentLocation.pathname !== nextLocation.pathname,
   );
@@ -201,7 +203,10 @@ export function PageEditorProvider({
     <PageEditorContext value={value}>
       <AdministrationActions actions={actions}>
         <OwnerWordingProvider replacing={replacing}>
-          <TextRecorder onRendered={shown ? record : null}>{children}</TextRecorder>
+          <TextRecorder onRendered={shown ? record : null}>
+            {/* The page's guards sit inside the editor's, so a page's own unsaved form asks first. */}
+            <LeaveGuards>{children}</LeaveGuards>
+          </TextRecorder>
         </OwnerWordingProvider>
       </AdministrationActions>
     </PageEditorContext>

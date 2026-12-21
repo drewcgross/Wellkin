@@ -5,6 +5,7 @@ import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { FormField } from "../form-field/form-field.tsx";
 import { FocusedTask, useLeaveTask, useStartTaskHere, useTaskOrigin } from "./focused-task.tsx";
+import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 
 const BACK = { to: "/nights", label: demo({ key: "demo.tabs.nights" }) };
 
@@ -56,11 +57,11 @@ function Overview() {
 
 function Routed({ saveTakes = 0, startOnOverview = false }: Args) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/nights/new", element: <NewNight saveTakes={saveTakes} /> },
       { path: "/nights", element: <h1>Nights</h1> },
       { path: "/", Component: Overview },
-    ],
+    ]),
     startOnOverview
       ? { initialEntries: [{ pathname: "/", search: "?week=2", state: { note: "kept" } }] }
       : { initialEntries: ["/nights", "/nights/new"], initialIndex: 1 },

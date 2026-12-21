@@ -12,6 +12,7 @@ import { storyClock } from "../../../../.storybook/story-clock.ts";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
 import { accountMessages } from "../../messages.ts";
 import { PersonalDetailsPage } from "./personal-details-page.tsx";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 const API = "/api/capabilities";
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...accountMessages } });
@@ -64,10 +65,10 @@ function PageAt() {
 
 function Page() {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/account/personal", Component: PageAt },
       { path: "/account/preferences", element: <h2>Preferences</h2> },
-    ],
+    ]),
     { initialEntries: ["/account/personal"] },
   );
   return (

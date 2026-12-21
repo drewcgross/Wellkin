@@ -11,6 +11,7 @@ import { biometricsMessages } from "../../messages.ts";
 import { measurementList, providedCheckIns } from "../../seed.ts";
 import { EditCheckInPage, NewCheckInPage, OpenCheckIn } from "./check-in-page.tsx";
 import { StoryFormats } from "../../../../.storybook/date-time-formats.ts";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 
 const API = "/api/capabilities";
 const BIOMETRICS = `${API}/modules/biometrics`;
@@ -44,13 +45,13 @@ function OverviewStandIn() {
 
 function Routed({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       { path: "/biometrics", Component: OverviewStandIn },
       { path: "/biometrics/check-ins/new", Component: NewCheckInPage },
       { path: "/biometrics/check-ins/:checkIn", Component: OpenCheckIn },
       { path: "/biometrics/check-ins/:checkIn/edit", Component: EditCheckInPage },
       { path: "*", Component: Elsewhere },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (

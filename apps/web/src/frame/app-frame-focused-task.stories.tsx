@@ -1,7 +1,10 @@
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
+import { blockerWarnings } from "../../../../.storybook/blocker-warnings.ts";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import { frameHandlers, frameRouter, RoutedApp } from "./app-frame.fixtures.tsx";
+
+const warnings = blockerWarnings();
 
 const meta = preview.meta({
   title: "App/Frame during a focused task",
@@ -9,8 +12,20 @@ const meta = preview.meta({
   parameters: { layout: "fullscreen" },
   beforeEach: ({ msw }) => {
     msw.use(...frameHandlers());
+    // A task's guard and the page editor's share the router's one blocker, never taking it from
+    // each other.
+    return warnings.watch();
   },
 });
+
+type Canvas = ReturnType<typeof within>;
+
+/**
+ * Groups' section navigation, once Groups has loaded: it loads lazily, and until then the task
+ * stays on screen.
+ */
+const groupsLoaded = (canvas: Canvas) =>
+  canvas.findByRole("navigation", { name: "Biometrics" }, { timeout: LAZY_LOAD_TIMEOUT_MS });
 
 // A focused task, such as a new tracking group, makes the navigation around it recede: the rail
 // stays on a wide screen but quietly, all but the current entry, and the module's tabs and Record
@@ -42,11 +57,12 @@ export const DuringAFocusedTask = meta.story({
     await expect(canvas.getByRole("link", { name: "Groups" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
-    await canvas.findByRole("navigation", { name: "Biometrics" });
+    await groupsLoaded(canvas);
     await expect(canvas.getByRole("link", { name: "Record" })).toBeVisible();
     await expect(
       within(canvas.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Goals" }),
     ).toHaveStyle({ color: fullColour });
+    await expect(warnings.twoBlockersWarned()).toBe(false);
   },
 });
 
@@ -81,6 +97,7 @@ export const LeavingAFocusedTaskByTheRail = meta.story({
       "aria-current",
       "page",
     );
+    await expect(warnings.twoBlockersWarned()).toBe(false);
   },
 });
 
@@ -118,7 +135,7 @@ export const DuringAFocusedTaskNarrow = meta.story({
     await expect(canvas.getByRole("link", { name: "Cancel" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("link", { name: "Cancel" }));
-    await canvas.findByRole("navigation", { name: "Biometrics" });
+    await groupsLoaded(canvas);
     await expect(canvas.getByRole("navigation", { name: "Main" })).toBeVisible();
   },
 });
