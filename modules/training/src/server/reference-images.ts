@@ -8,13 +8,30 @@ import {
 } from "@wellkin/core/server";
 import { count, eq } from "drizzle-orm";
 import { z } from "zod";
-import { MAX_REFERENCE_IMAGES, ReferenceImageRule } from "../reference-images.ts";
+import {
+  MAX_REFERENCE_IMAGES,
+  ReferenceImageRule,
+  UPLOAD_IMAGE_MAX_BASE64,
+  UPLOAD_IMAGE_MAX_BYTES,
+  UPLOAD_LONG_EDGE,
+} from "../reference-images.ts";
 import { findOwnExercise } from "./exercise-writes.ts";
 import { ReferenceImageRefused, referenceImageOf } from "./reference-image-file.ts";
 import { findVisibleImage, imageThumbnailOutput, webpDataUrl } from "./reference-image-store.ts";
 import { type ExerciseRow, exercise, exerciseImage } from "./schema.ts";
 
 export const imageId = z.uuid().meta({ description: "The reference image's id." });
+
+/** What an upload must be, said before it is sent: the request carries at most so much. */
+export const UPLOAD_LIMITS = `The file is at most ${UPLOAD_IMAGE_MAX_BYTES} bytes, which is ${UPLOAD_IMAGE_MAX_BASE64} base64 characters; the request body is at most ${UPLOAD_BODY_LIMIT} bytes, and a larger one fails with invalid_input before anything else is checked. Shrink a larger source before upload: Wellkin's own app draws it at most ${UPLOAD_LONG_EDGE} px on its long edge and lowers its quality until it fits.`;
+
+/** An uploaded image, base64-encoded. */
+export const uploadedImage = z
+  .base64()
+  .max(UPLOAD_IMAGE_MAX_BASE64)
+  .meta({
+    description: `The image file, base64-encoded: at most ${UPLOAD_IMAGE_MAX_BASE64} characters.`,
+  });
 
 const refused = (rule: ReferenceImageRule) =>
   new CapabilityError(ErrorCode.RuleViolation, "The image breaks a rule", {
@@ -33,14 +50,14 @@ async function findOwnImage(ctx: CapabilityContext<"user">, id: string) {
 export const addExerciseImage = defineCapability({
   id: "modules.training.addExerciseImage",
   kind: "command",
-  description: `Add a reference image to one of the user's own exercises, retired ones included. The image is a JPEG, PNG or WebP file, sent base64-encoded; the server turns it upright, shrinks it to at most 1600 px on its long edge, re-encodes it as WebP without any metadata (camera, place), and makes a 320 px thumbnail. An exercise holds up to ${MAX_REFERENCE_IMAGES} images. Returns the image's id and thumbnail. Idempotent on id: a retry with the same id returns the stored image (outcome \`replayed\`). Fails with not_found when the exercise is a system exercise, another user's, deleted or missing, or the id is another exercise's image; with rule_violation on \`image\` when it isn't a JPEG, PNG or WebP that decodes (\`not_image\`), has too many pixels (\`too_large\`), or the exercise already holds ${MAX_REFERENCE_IMAGES} (\`too_many\`).`,
+  description: `Add a reference image to one of the user's own exercises, retired ones included. The image is a JPEG, PNG or WebP file, sent base64-encoded. ${UPLOAD_LIMITS} The server turns it upright, shrinks it to at most 1600 px on its long edge, re-encodes it as WebP without any metadata (camera, place), and makes a 320 px thumbnail. An exercise holds up to ${MAX_REFERENCE_IMAGES} images. Returns the image's id and thumbnail. Idempotent on id: a retry with the same id returns the stored image (outcome \`replayed\`). Fails with not_found when the exercise is a system exercise, another user's, deleted or missing, or the id is another exercise's image; with rule_violation on \`image\` when it isn't a JPEG, PNG or WebP that decodes (\`not_image\`), has too many pixels (\`too_large\`), or the exercise already holds ${MAX_REFERENCE_IMAGES} (\`too_many\`).`,
   bodyLimit: UPLOAD_BODY_LIMIT,
   input: z.strictObject({
     id: z.uuidv7().meta({
       description: "A UUIDv7 the client makes for the image. Retrying with the same id is safe.",
     }),
     exercise: z.uuid().meta({ description: "The user's own exercise to add it to." }),
-    image: z.base64().max(UPLOAD_BODY_LIMIT),
+    image: uploadedImage,
   }),
   output: imageThumbnailOutput,
   handler: async (ctx, input) => addImage(ctx, await findOwnExercise(ctx, input.exercise), input),
@@ -131,8 +148,15 @@ export const removeExerciseImage = defineCapability({
   input: z.strictObject({ id: imageId }),
   output: z.object({ id: imageId }),
   async handler(ctx, { id }) {
-    await findOwnImage(ctx, id);
-    await ctx.db.delete(exerciseImage).where(eq(exerciseImage.id, id));
+    await removeImage(ctx, await findOwnImage(ctx, id));
     return { id };
   },
 });
+
+/**
+ * Deletes `image`, which the caller may remove, for good: images are hard-deleted and keep no
+ * history (ADR 0014).
+ */
+export async function removeImage(ctx: CapabilityContext, image: { id: string }): Promise<void> {
+  await ctx.db.delete(exerciseImage).where(eq(exerciseImage.id, image.id));
+}

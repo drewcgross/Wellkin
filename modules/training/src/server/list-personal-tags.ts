@@ -2,7 +2,7 @@ import { LOCALE } from "@wellkin/core";
 import { defineCapability } from "@wellkin/core/server";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { personalTagOutput } from "./personal-tag-store.ts";
+import { MAX_PERSONAL_TAGS, personalTagOutput } from "./personal-tag-store.ts";
 import { exercise, exercisePersonalTag, personalTag } from "./schema.ts";
 
 const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
@@ -10,8 +10,7 @@ const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true 
 export const listPersonalTags = defineCapability({
   id: "modules.training.listPersonalTags",
   kind: "query",
-  description:
-    "List the user's personal tags by name, each with the ids of the exercises it is on, in the order it was put on them. A tag on no exercise is listed too, to put on again. A tag stays on an exercise through its retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own tags, never another user's. Unpaged: a user's own tags stay few.",
+  description: `List the user's personal tags by name, each with the ids of the exercises it is on, in the order it was put on them. A tag on no exercise is listed too, to put on again. A tag stays on an exercise through its retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own tags, never another user's. Unpaged: a user has at most ${MAX_PERSONAL_TAGS} tags.`,
   input: z.strictObject({}),
   output: z.object({
     tags: z.array(

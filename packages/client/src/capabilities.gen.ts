@@ -1102,7 +1102,7 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
-  /** Add a reference image to one of the user's own exercises, retired ones included. The image is a JPEG, PNG or WebP file, sent base64-encoded; the server turns it upright, shrinks it to at most 1600 px on its long edge, re-encodes it as WebP without any metadata (camera, place), and makes a 320 px thumbnail. An exercise holds up to 5 images. Returns the image's id and thumbnail. Idempotent on id: a retry with the same id returns the stored image (outcome `replayed`). Fails with not_found when the exercise is a system exercise, another user's, deleted or missing, or the id is another exercise's image; with rule_violation on `image` when it isn't a JPEG, PNG or WebP that decodes (`not_image`), has too many pixels (`too_large`), or the exercise already holds 5 (`too_many`). */
+  /** Add a reference image to one of the user's own exercises, retired ones included. The image is a JPEG, PNG or WebP file, sent base64-encoded. The file is at most 3144960 bytes, which is 4193280 base64 characters; the request body is at most 4194304 bytes, and a larger one fails with invalid_input before anything else is checked. Shrink a larger source before upload: Wellkin's own app draws it at most 2048 px on its long edge and lowers its quality until it fits. The server turns it upright, shrinks it to at most 1600 px on its long edge, re-encodes it as WebP without any metadata (camera, place), and makes a 320 px thumbnail. An exercise holds up to 5 images. Returns the image's id and thumbnail. Idempotent on id: a retry with the same id returns the stored image (outcome `replayed`). Fails with not_found when the exercise is a system exercise, another user's, deleted or missing, or the id is another exercise's image; with rule_violation on `image` when it isn't a JPEG, PNG or WebP that decodes (`not_image`), has too many pixels (`too_large`), or the exercise already holds 5 (`too_many`). */
   "modules.training.addExerciseImage": {
     input: {
       id: string;
@@ -1114,7 +1114,7 @@ export interface Capabilities {
       thumbnail: string;
     };
   };
-  /** Put one of the user's personal tags on an exercise, a system exercise or one of their own, retired ones included, by the tag's name: the user's tag with that name, ignoring case, or a new one when they have none. The exercise itself never changes, and tags are private to the user: another user's tag of the same name is never matched. Putting on a tag already on changes nothing. Returns the tag. Fails with not_found if there is no such exercise or it is another user's, and with rule_violation (`name`, `required`) when the name is blank. */
+  /** Put one of the user's personal tags on an exercise, a system exercise or one of their own, retired ones included, by the tag's name: the user's tag with that name, ignoring case, or a new one when they have none. The exercise itself never changes, and tags are private to the user: another user's tag of the same name is never matched. Putting on a tag already on changes nothing. Returns the tag. Fails with not_found if there is no such exercise or it is another user's, and with rule_violation on `name`: `required` when the name is blank, `too_many` when it would be a new tag and the user already has 100. */
   "modules.training.addPersonalTag": {
     input: {
       exercise: string;
@@ -1129,7 +1129,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Add a reference link to one of the user's own exercises, retired ones included: an https address on a site Wellkin allows, with an optional label. Listed after the exercise's other links. Idempotent on its id: a retry with the same input returns the stored link (outcome `replayed`); different input under the same id fails with conflict, and an id another user's link has fails with not_found. Fails with not_found if there is no such exercise or it isn't the user's own (a system exercise's links are an administrator's), and with rule_violation on `url` (`required`; `invalid`: not a web address; `not_https`; `not_allowed`: a site Wellkin doesn't allow, or an address with credentials or a port) or on `exercise` (`too_many`) when it already has 10. */
+  /** Add a reference link to one of the user's own exercises, retired ones included: an https address on a site Wellkin allows, with an optional label. Listed after the exercise's other links. Idempotent on its id: a retry with the same input returns the stored link (outcome `replayed`); different input under the same id fails with conflict, and an id another user's link has fails with not_found. Fails with not_found if there is no such exercise or it isn't the user's own (a system exercise's links are an administrator's), and with rule_violation on `url` (`required`; `invalid`: not a web address; `not_https`; `not_allowed`: a site Wellkin doesn't allow, or an address with credentials or a port; `live_stream`: a YouTube live stream, whose link stops working once it ends) or on `exercise` (`too_many`) when it already has 10. */
   "modules.training.addReferenceLink": {
     input: {
       id: string;
@@ -1144,7 +1144,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Add a reference image to a system exercise, retired ones included, as addExerciseImage does to a user's own: a JPEG, PNG or WebP file, base64-encoded, turned upright, shrunk to at most 1600 px, re-encoded as WebP without metadata, with a 320 px thumbnail. Every user sees it. The administrator is responsible for having the right to use it. An exercise holds up to 5 images. Idempotent on id (outcome `replayed`). Fails with not_found if there is no such system exercise or the id is another exercise's image, and with rule_violation on `image` as addExerciseImage does. Administrators only. */
+  /** Add a reference image to a system exercise, retired ones included, as addExerciseImage does to a user's own: a JPEG, PNG or WebP file, base64-encoded. The file is at most 3144960 bytes, which is 4193280 base64 characters; the request body is at most 4194304 bytes, and a larger one fails with invalid_input before anything else is checked. Shrink a larger source before upload: Wellkin's own app draws it at most 2048 px on its long edge and lowers its quality until it fits. It is turned upright, shrunk to at most 1600 px, re-encoded as WebP without metadata, with a 320 px thumbnail. Every user sees it. The administrator is responsible for having the right to use it. An exercise holds up to 5 images. Idempotent on id (outcome `replayed`). Fails with not_found if there is no such system exercise or the id is another exercise's image, and with rule_violation on `image` as addExerciseImage does. Administrators only. */
   "modules.training.addSystemExerciseImage": {
     input: {
       id: string;
@@ -1290,7 +1290,7 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** Create a system exercise, which every user's library shows as a Wellkin exercise. Its input is a whole definition, as createExercise's; its catalogue key is null, so the baseline import never matches it. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id a private exercise has fails with not_found. Fails with rule_violation as createExercise does. A system exercise also needs an activity category (rule_violation `required` on `activityCategoryId`) and an equipment requirement of none or needs, not unknown (`required` on `equipmentRequirement`). Administrators only. */
+  /** Create a system exercise, which every user's library shows as a Wellkin exercise. Its input is a whole definition, as createExercise's; its catalogue key is null, so the baseline import never matches it. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id a private exercise has fails with not_found. Fails with rule_violation as createExercise does. A system exercise also needs an activity category (rule_violation `required` on `activityCategoryId`) and an equipment requirement of none or needs, not unknown (`required` on `equipmentRequirement`). Fails with rule_violation on `id` (`too_many`) when there are already 2000 system exercises, retired ones included. Administrators only. */
   "modules.training.createSystemExercise": {
     input: {
       id: string;
@@ -1707,7 +1707,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the exercises in the user's library: Wellkin's system exercises and the user's own private exercises, never retired ones unless includeRetired asks for the user's own. Ordered by activity category (strength, cardio and so on, in the categories' order; exercises with none last), then by name. For each: its id, name, alternate names, origin (system or private), activity category, and equipment requirement (unknown, none, or needs, each met by any one of its equipment alternatives). Unpaged: the library is a bounded catalogue plus the user's own. Listing an exercise never means it is recommended or suitable. */
+  /** List the exercises in the user's library: Wellkin's system exercises and the user's own private exercises, never retired ones unless includeRetired asks for the user's own. Ordered by activity category (strength, cardio and so on, in the categories' order; exercises with none last), then by name. For each: its id, name, alternate names, origin (system or private), activity category, and equipment requirement (unknown, none, or needs, each met by any one of its equipment alternatives). Unpaged: there are at most 2000 system exercises and 1000 of the user's own. Listing an exercise never means it is recommended or suitable. */
   "modules.training.listExercises": {
     input: {
       includeRetired?: boolean;
@@ -1748,14 +1748,14 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List the ids of the user's favourite exercises, in the order they were marked. A favourite stays through its exercise's retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own favourites, never another user's. */
+  /** List the ids of the user's favourite exercises, in the order they were marked. A favourite stays through its exercise's retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own favourites, never another user's. Unpaged: at most one per exercise the user can see, and there are at most 2000 system exercises and 1000 of the user's own. */
   "modules.training.listFavourites": {
     input: Record<string, never>;
     output: {
       exercises: string[];
     };
   };
-  /** List the user's personal tags by name, each with the ids of the exercises it is on, in the order it was put on them. A tag on no exercise is listed too, to put on again. A tag stays on an exercise through its retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own tags, never another user's. Unpaged: a user's own tags stay few. */
+  /** List the user's personal tags by name, each with the ids of the exercises it is on, in the order it was put on them. A tag on no exercise is listed too, to put on again. A tag stays on an exercise through its retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own tags, never another user's. Unpaged: a user has at most 100 tags. */
   "modules.training.listPersonalTags": {
     input: Record<string, never>;
     output: {
@@ -1781,7 +1781,7 @@ export interface Capabilities {
       }[];
     };
   };
-  /** List Wellkin's system exercises in library order, never a user's private ones: as listExercises lists them, with each one's baseline catalogue key (null for one an administrator added). Retired ones only with includeRetired, marked by retiredAt. Administrators only. */
+  /** List Wellkin's system exercises in library order, never a user's private ones: as listExercises lists them, with each one's baseline catalogue key (null for one an administrator added). Retired ones only with includeRetired, marked by retiredAt. Unpaged: there are at most 2000 system exercises. Administrators only. */
   "modules.training.listSystemExercises": {
     input: {
       includeRetired?: boolean;

@@ -8,7 +8,7 @@ import {
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { type Exercise, exerciseOutput } from "./exercise-output.ts";
-import { exerciseOf, vocabulariesOf } from "./exercise-reads.ts";
+import { describeExercise } from "./exercise-reads.ts";
 import { findOwnExercise } from "./exercise-writes.ts";
 import { type ExerciseRow, exercise } from "./schema.ts";
 
@@ -33,7 +33,7 @@ export async function setRetired(
   const { id } = stored;
   assertVersion("exercise", stored, expectedVersion);
   if ((stored.retiredAt !== null) === retired) {
-    return exerciseOf(stored, await vocabulariesOf(ctx, [stored]));
+    return describeExercise(ctx, stored);
   }
   const now = ctx.clock.now();
   const [updated] = await ctx.db
@@ -42,7 +42,7 @@ export async function setRetired(
     .where(and(eq(exercise.id, id), eq(exercise.version, stored.version)))
     .returning();
   if (!updated) throw staleVersion("exercise", stored.version + 1);
-  return exerciseOf(updated, await vocabulariesOf(ctx, [updated]));
+  return describeExercise(ctx, updated);
 }
 
 export const retireExercise = defineCapability({

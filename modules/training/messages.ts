@@ -63,6 +63,8 @@ export const trainingMessages = {
   "modules.training.tags.remove": "Remove {name} from your tags",
   "modules.training.tags.added": "{name} added to this exercise.",
   "modules.training.tags.removed": "{name} removed from this exercise.",
+  "modules.training.tags.tooMany":
+    "You already have 100 tags, the most you can have. Use or rename one of them.",
   "modules.training.variations.title": "{family} variations",
   "modules.training.variations.mainly": "Mainly {muscles}",
   "modules.training.variations.musclesUnspecified": "Muscles not specified",

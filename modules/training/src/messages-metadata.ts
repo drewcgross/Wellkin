@@ -1,4 +1,4 @@
-import type { ContentMetadata } from "@wellkin/core";
+import { type ContentMetadata, Presentation } from "@wellkin/core";
 import type { TrainingMessages } from "../messages.ts";
 import { exerciseEditorMetadata } from "./exercise-editor-messages.ts";
 import { administrationMetadata } from "./administration-metadata.ts";
@@ -77,6 +77,7 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
         name: { description: "The personal tag's name, as the user wrote it", sample: "Home" },
       },
     },
+    "modules.training.tags.tooMany": { presentation: Presentation.Notification },
     "modules.training.laterality.bilateral": laterality,
     "modules.training.laterality.unilateral": laterality,
     "modules.training.laterality.alternating": laterality,

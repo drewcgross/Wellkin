@@ -1,16 +1,9 @@
-import {
-  assertVersion,
-  defineCapability,
-  expectedVersionField,
-  staleVersion,
-} from "@wellkin/core/server";
-import { and, eq, sql } from "drizzle-orm";
+import { assertVersion, defineCapability, expectedVersionField } from "@wellkin/core/server";
 import { z } from "zod";
 import { definitionFields, definitionOf } from "../exercise-definition.ts";
 import { exerciseOutput } from "./exercise-output.ts";
-import { exerciseOf, vocabulariesOf } from "./exercise-reads.ts";
-import { assertDefinition, definitionColumns, findOwnExercise } from "./exercise-writes.ts";
-import { exercise } from "./schema.ts";
+import { describeExercise } from "./exercise-reads.ts";
+import { assertDefinition, findOwnExercise, replaceDefinition } from "./exercise-writes.ts";
 
 export const editExercise = defineCapability({
   id: "modules.training.editExercise",
@@ -28,16 +21,6 @@ export const editExercise = defineCapability({
     assertVersion("exercise", stored, expectedVersion);
     const definition = definitionOf(sent);
     await assertDefinition(ctx, definition, stored);
-    const [updated] = await ctx.db
-      .update(exercise)
-      .set({
-        ...definitionColumns(definition),
-        version: sql`${exercise.version} + 1`,
-        updatedAt: ctx.clock.now(),
-      })
-      .where(and(eq(exercise.id, id), eq(exercise.version, stored.version)))
-      .returning();
-    if (!updated) throw staleVersion("exercise", stored.version + 1);
-    return exerciseOf(updated, await vocabulariesOf(ctx, [updated]));
+    return describeExercise(ctx, await replaceDefinition(ctx, stored, definition));
   },
 });

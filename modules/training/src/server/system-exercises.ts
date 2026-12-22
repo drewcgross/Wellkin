@@ -1,23 +1,25 @@
-import { CapabilityError, ErrorCode } from "@wellkin/core";
 import {
   assertVersion,
   CreateOutcome,
   defineCapability,
   expectedVersionField,
   outcome,
-  staleVersion,
 } from "@wellkin/core/server";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { definitionFields, definitionOf } from "../exercise-definition.ts";
 import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 import { exerciseOutput, exerciseSummaryOutput } from "./exercise-output.ts";
-import { exerciseOf, inLibraryOrder, summaryOf, vocabulariesOf } from "./exercise-reads.ts";
+import { describeExercise, inLibraryOrder, summaryOf, vocabulariesOf } from "./exercise-reads.ts";
 import {
   assertDefinition,
-  definitionColumns,
+  assertRoomForAnother,
   findSystemExercise,
   holds,
+  insertExercise,
+  MAX_SYSTEM_EXERCISES,
+  replaceDefinition,
+  storedByEarlierTry,
 } from "./exercise-writes.ts";
 import { setRetired } from "./retire-exercise.ts";
 import { exercise } from "./schema.ts";
@@ -33,8 +35,7 @@ export const listSystemExercises = defineCapability({
   id: "modules.training.listSystemExercises",
   kind: "query",
   ...ADMINISTRATOR_ONLY,
-  description:
-    "List Wellkin's system exercises in library order, never a user's private ones: as listExercises lists them, with each one's baseline catalogue key (null for one an administrator added). Retired ones only with includeRetired, marked by retiredAt. Administrators only.",
+  description: `List Wellkin's system exercises in library order, never a user's private ones: as listExercises lists them, with each one's baseline catalogue key (null for one an administrator added). Retired ones only with includeRetired, marked by retiredAt. Unpaged: there are at most ${MAX_SYSTEM_EXERCISES} system exercises. Administrators only.`,
   input: z.strictObject({
     includeRetired: z.boolean().optional().meta({
       description: "Also list retired system exercises, to find one to restore.",
@@ -75,7 +76,7 @@ export const createSystemExercise = defineCapability({
   id: "modules.training.createSystemExercise",
   kind: "command",
   ...ADMINISTRATOR_ONLY,
-  description: `Create a system exercise, which every user's library shows as a Wellkin exercise. Its input is a whole definition, as createExercise's; its catalogue key is null, so the baseline import never matches it. Idempotent on its id: a retry with the same input returns the stored exercise (outcome \`replayed\`); different input under the same id fails with conflict, and an id a private exercise has fails with not_found. Fails with rule_violation as createExercise does. ${SYSTEM_RULES} Administrators only.`,
+  description: `Create a system exercise, which every user's library shows as a Wellkin exercise. Its input is a whole definition, as createExercise's; its catalogue key is null, so the baseline import never matches it. Idempotent on its id: a retry with the same input returns the stored exercise (outcome \`replayed\`); different input under the same id fails with conflict, and an id a private exercise has fails with not_found. Fails with rule_violation as createExercise does. ${SYSTEM_RULES} Fails with rule_violation on \`id\` (\`too_many\`) when there are already ${MAX_SYSTEM_EXERCISES} system exercises, retired ones included. Administrators only.`,
   input: z.strictObject({
     id: z.uuidv7().meta({
       description:
@@ -86,41 +87,13 @@ export const createSystemExercise = defineCapability({
   output: exerciseOutput,
   async handler(ctx, { id, ...sent }) {
     const definition = definitionOf(sent);
-    const [existing] = await ctx.db.select().from(exercise).where(eq(exercise.id, id));
-    if (existing) {
-      if (existing.ownerId !== null || existing.deletedAt !== null) {
-        throw new CapabilityError(ErrorCode.NotFound, "No such system exercise", { id });
-      }
-      if (!holds(existing, definition)) {
-        throw new CapabilityError(ErrorCode.Conflict, "A different exercise already has this id");
-      }
-      return outcome(
-        CreateOutcome.Replayed,
-        exerciseOf(existing, await vocabulariesOf(ctx, [existing])),
-      );
-    }
+    const existing = await storedByEarlierTry(ctx, id, null, (row) => holds(row, definition));
+    if (existing) return outcome(CreateOutcome.Replayed, await describeExercise(ctx, existing));
 
     await assertDefinition(ctx, definition, null, { system: true });
-    const now = ctx.clock.now();
-    const [inserted] = await ctx.db
-      .insert(exercise)
-      .values({
-        id,
-        ownerId: null,
-        ...definitionColumns(definition),
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing()
-      .returning();
-    if (!inserted) {
-      // A concurrent call with the same id stored it first.
-      throw new CapabilityError(ErrorCode.Conflict, "An exercise was just created with this id");
-    }
-    return outcome(
-      CreateOutcome.Created,
-      exerciseOf(inserted, await vocabulariesOf(ctx, [inserted])),
-    );
+    await assertRoomForAnother(ctx, null);
+    const inserted = await insertExercise(ctx, id, null, definition);
+    return outcome(CreateOutcome.Created, await describeExercise(ctx, inserted));
   },
 });
 
@@ -142,17 +115,7 @@ export const editSystemExercise = defineCapability({
     assertVersion("exercise", stored, expectedVersion);
     const definition = definitionOf(sent);
     await assertDefinition(ctx, definition, stored, { system: true });
-    const [updated] = await ctx.db
-      .update(exercise)
-      .set({
-        ...definitionColumns(definition),
-        version: sql`${exercise.version} + 1`,
-        updatedAt: ctx.clock.now(),
-      })
-      .where(and(eq(exercise.id, id), eq(exercise.version, stored.version)))
-      .returning();
-    if (!updated) throw staleVersion("exercise", stored.version + 1);
-    return exerciseOf(updated, await vocabulariesOf(ctx, [updated]));
+    return describeExercise(ctx, await replaceDefinition(ctx, stored, definition));
   },
 });
 

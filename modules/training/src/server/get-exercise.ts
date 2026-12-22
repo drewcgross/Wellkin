@@ -1,7 +1,7 @@
 import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
 import { exerciseOutput } from "./exercise-output.ts";
-import { exerciseOf, findVisibleExercise, vocabulariesOf } from "./exercise-reads.ts";
+import { describeExercise, findVisibleExercise } from "./exercise-reads.ts";
 import { imageThumbnailOutput, thumbnailsOf } from "./reference-image-store.ts";
 
 export const getExercise = defineCapability({
@@ -14,7 +14,7 @@ export const getExercise = defineCapability({
   async handler(ctx, { id }) {
     const row = await findVisibleExercise(ctx, id);
     return {
-      ...exerciseOf(row, await vocabulariesOf(ctx, [row])),
+      ...(await describeExercise(ctx, row)),
       images: await thumbnailsOf(ctx, row.id),
     };
   },

@@ -1,6 +1,8 @@
 // Public entrypoint of @wellkin/core. Everything under src/ is internal.
 export { ruleViolationDetails } from "./src/capability/rule-violation.ts";
 export type { RuleViolationDetails } from "./src/capability/rule-violation.ts";
+// The browser shrinks an upload to fit it.
+export { UPLOAD_BODY_LIMIT } from "./src/capability/capability.ts";
 export { checkCatalogues } from "./src/text/conformance.ts";
 export type { CatalogueProblem, OwnedCatalogue } from "./src/text/conformance.ts";
 export {

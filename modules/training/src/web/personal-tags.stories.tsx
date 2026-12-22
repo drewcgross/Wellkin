@@ -150,6 +150,30 @@ export const TagFailsToSave = meta.story({
   },
 });
 
+// A new tag past the most a user may have says so, with no Retry: trying again can't help.
+export const TooManyTags = meta.story({
+  args: { path: `/training/exercises/${pushUp?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(ADD_TAG, () => failure("rule_violation", 422)),
+      ...api(),
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const detail = await detailOf(canvas, "Push-up");
+    await userEvent.type(detail.getByRole("combobox", { name: "Add a tag" }), "Travel");
+    await userEvent.click(detail.getByRole("button", { name: "Add" }));
+    const page = within(canvasElement.ownerDocument.body);
+    await expect(
+      await page.findByText(
+        "You already have 100 tags, the most you can have. Use or rename one of them.",
+      ),
+    ).toBeVisible();
+    await expect(page.queryByRole("button", { name: "Retry" })).toBeNull();
+    await expect(detail.queryByRole("button", { name: /from your tags$/ })).toBeNull();
+  },
+});
+
 // Tags combine with the other filters (AND) and widen among themselves (OR). A tag named like an
 // activity filters only as a tag. A tag id the user doesn't have, such as another user's in a
 // shared link, is ignored.
