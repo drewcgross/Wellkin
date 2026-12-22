@@ -62,7 +62,8 @@ export const NoTagsYet = meta.story({
   },
 });
 
-// Beside tags, a plus says it by its accessible name alone.
+// Beside tags, a plus says it by its accessible name, shown as a tooltip on hover: the same plus,
+// in the same Wellkin Green, as Add a tag with no tags yet.
 export const WithTags = meta.story({
   args: { path: `/training/exercises/${squat?.id}` },
   beforeEach: ({ msw }) => {
@@ -71,8 +72,12 @@ export const WithTags = meta.story({
   play: async ({ canvas }) => {
     const detail = await detailOf(canvas, "Barbell back squat");
     await expect(detail.getByRole("button", { name: "Remove Home from your tags" })).toBeVisible();
-    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveTextContent("");
+    const action = detail.getByRole("button", { name: "Add a tag" });
+    await expect(action).toHaveTextContent("");
     await expect(detail.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+    await userEvent.hover(action);
+    await expect(detail.getByRole("tooltip", { hidden: true })).toHaveTextContent("Add a tag");
+    await expect(action).toHaveClass("text-primary");
   },
 });
 

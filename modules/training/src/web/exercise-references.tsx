@@ -8,6 +8,7 @@ import {
 } from "@wellkin/client";
 import { ErrorCode, newEntityId, type TextDescriptor } from "@wellkin/core";
 import {
+  AddAction,
   Button,
   ConfirmDialog,
   DelayedSpinner,
@@ -19,7 +20,7 @@ import {
   useClock,
   useText,
 } from "@wellkin/core/web";
-import { ImagePlus, X } from "lucide-react";
+import { ImagePlus, LoaderCircle, X } from "lucide-react";
 import { useRef, useState } from "react";
 import {
   MAX_REFERENCE_IMAGES,
@@ -80,42 +81,39 @@ const refetchExercise = (queryClient: ReturnType<typeof useQueryClient>, id: str
 /**
  * An exercise's reference images, in its References after the links: thumbnails, each opening
  * the image in full, and on the user's own exercise, or a system one in the Training catalogue, a
- * way to add one, with the limits beside it, and to remove each. Left out when there is nothing to
- * show and nothing the user can add.
+ * way to remove each. Adding one is `AddImage`, with References' other add action. Left out when
+ * there are none.
  */
 export function ReferenceImages({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
   const own = useExerciseScope().changes(exercise);
   const [open, setOpen] = useState<number | null>(null);
-  if (!own && exercise.images.length === 0) return null;
+  if (exercise.images.length === 0) return null;
   const count = String(exercise.images.length);
   const opened = open === null ? undefined : exercise.images[open];
   return (
-    <div className="flex flex-col gap-3">
-      {exercise.images.length > 0 && (
-        <ul className="flex flex-wrap gap-3">
-          {exercise.images.map((image, index) => (
-            <li key={image.id} className="relative">
-              <button
-                type="button"
-                onClick={() => setOpen(index)}
-                className="border-border hover:border-primary block size-28 overflow-hidden rounded-lg border"
-              >
-                <img
-                  src={image.thumbnail}
-                  alt={say({
-                    key: "modules.training.images.open",
-                    values: { number: String(index + 1), count },
-                  })}
-                  className="size-full object-cover"
-                />
-              </button>
-              {own && <RemoveImage exercise={exercise.id} image={image} number={index + 1} />}
-            </li>
-          ))}
-        </ul>
-      )}
-      {own && <AddImage exercise={exercise} />}
+    <>
+      <ul className="flex flex-wrap gap-3">
+        {exercise.images.map((image, index) => (
+          <li key={image.id} className="relative">
+            <button
+              type="button"
+              onClick={() => setOpen(index)}
+              className="border-border hover:border-primary block size-28 overflow-hidden rounded-lg border"
+            >
+              <img
+                src={image.thumbnail}
+                alt={say({
+                  key: "modules.training.images.open",
+                  values: { number: String(index + 1), count },
+                })}
+                className="size-full object-cover"
+              />
+            </button>
+            {own && <RemoveImage exercise={exercise.id} image={image} number={index + 1} />}
+          </li>
+        ))}
+      </ul>
       {opened && open !== null && (
         <Dialog
           title={say({
@@ -127,7 +125,7 @@ export function ReferenceImages({ exercise }: { exercise: Exercise }) {
           <FullImage image={opened} number={open + 1} count={count} />
         </Dialog>
       )}
-    </div>
+    </>
   );
 }
 
@@ -165,11 +163,13 @@ function FullImage({ image, number, count }: { image: Thumbnail; number: number;
 }
 
 /**
- * Add an image on an exercise changed here: the file is checked and shrunk in the browser, then
- * uploaded, and shows once kept. A refused file says why beside the button; a failed upload
- * offers Retry, which sends the same image under the same id, so it is added once.
+ * Add an image on an exercise changed here: a dialog that gives the limits, and on a system
+ * exercise the licensing duty, before the file is chosen. The file is checked and shrunk in the
+ * browser, then uploaded, and shows once kept, closing the dialog. A refused file says why in the
+ * dialog; a failed upload offers Retry, which sends the same image under the same id, so it is
+ * added once. Left out once the exercise holds as many images as it can.
  */
-function AddImage({ exercise }: { exercise: Exercise }) {
+export function AddImage({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
   const text = useText();
   const client = useClient();
@@ -177,12 +177,18 @@ function AddImage({ exercise }: { exercise: Exercise }) {
   const queryClient = useQueryClient();
   const scope = useExerciseScope();
   const input = useRef<HTMLInputElement>(null);
+  const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<TextDescriptor | null>(null);
   const [preparing, setPreparing] = useState(false);
+  const close = () => {
+    setAdding(false);
+    setProblem(null);
+  };
   const add = useMutation({
     mutationFn: (sent: AddImageInput) => scope.addImage(client, sent),
     onSuccess: async () => {
       toast.success({ key: "modules.training.images.added" } satisfies TrainingText);
+      close();
       await refetchExercise(queryClient, exercise.id);
     },
     onError: (error, sent) => {
@@ -215,54 +221,63 @@ function AddImage({ exercise }: { exercise: Exercise }) {
     }
   }
 
-  if (exercise.images.length >= MAX_REFERENCE_IMAGES) {
-    return (
-      <p className="text-text-muted text-sm">
-        {say({
-          key: "modules.training.images.full",
-          values: { max: String(MAX_REFERENCE_IMAGES) },
-        })}
-      </p>
-    );
-  }
+  if (exercise.images.length >= MAX_REFERENCE_IMAGES) return null;
   return (
-    <div className="flex flex-col items-start gap-1">
-      <Button
-        variant="secondary"
-        aria-disabled={busy}
-        onClick={() => {
-          if (!busy) input.current?.click();
-        }}
-      >
-        <ImagePlus aria-hidden className="size-5" />
-        {say({ key: "modules.training.images.add" })}
-      </Button>
-      <input
-        ref={input}
-        type="file"
-        accept={ACCEPTED_TYPES}
-        hidden
-        onChange={(event) => {
-          void upload(event.target.files?.[0]);
-          // Cleared, so choosing the same file again still counts.
-          event.target.value = "";
-        }}
+    <>
+      <AddAction
+        label={{ key: "modules.training.images.add" } satisfies TrainingText}
+        onClick={() => setAdding(true)}
       />
-      <p className="text-text-muted text-sm">
-        {say({
-          key: "modules.training.images.limits",
-          values: { max: String(MAX_REFERENCE_IMAGES), size: SIZE_MB },
-        })}
-      </p>
-      {scope.system && (
-        <p className="text-text-muted text-sm">
-          {say({ key: "modules.training.administration.images.licence" })}
-        </p>
+      {adding && (
+        <Dialog title={say({ key: "modules.training.images.addTitle" })} onClose={close}>
+          <div className="flex flex-col gap-3">
+            <p>
+              {say({
+                key: "modules.training.images.limits",
+                values: { max: String(MAX_REFERENCE_IMAGES), size: SIZE_MB },
+              })}
+            </p>
+            {scope.system && (
+              <p className="text-text-muted">
+                {say({ key: "modules.training.administration.images.licence" })}
+              </p>
+            )}
+            <p role="alert" className="text-error empty:hidden">
+              {problem && text(problem)}
+            </p>
+          </div>
+          <input
+            ref={input}
+            type="file"
+            accept={ACCEPTED_TYPES}
+            hidden
+            onChange={(event) => {
+              void upload(event.target.files?.[0]);
+              // Cleared, so choosing the same file again still counts.
+              event.target.value = "";
+            }}
+          />
+          <div className="border-border flex flex-wrap justify-end gap-3 border-t pt-6">
+            <Button variant="secondary" onClick={close}>
+              {text({ key: "core.actions.cancel" })}
+            </Button>
+            <Button
+              aria-disabled={busy}
+              onClick={() => {
+                if (!busy) input.current?.click();
+              }}
+            >
+              {busy ? (
+                <LoaderCircle aria-hidden className="size-5 animate-spin" />
+              ) : (
+                <ImagePlus aria-hidden className="size-5" />
+              )}
+              {say({ key: "modules.training.images.choose" })}
+            </Button>
+          </div>
+        </Dialog>
       )}
-      <p role="alert" className="text-error text-sm empty:hidden">
-        {problem && text(problem)}
-      </p>
-    </div>
+    </>
   );
 }
 

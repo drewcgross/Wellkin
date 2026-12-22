@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { Button, FormField, Tag, useText } from "@wellkin/core/web";
-import { Plus } from "lucide-react";
+import { AddAction, Button, FormField, Tag, useText } from "@wellkin/core/web";
 import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from "react";
 import { PERSONAL_TAG_NAME_MAX_LENGTH } from "../personal-tag-name.ts";
 import {
@@ -63,7 +62,6 @@ export function PersonalTags({ exercise }: { exercise: string }) {
     // The button goes with its tag, so the add action keeps the user's place.
     remove.mutate(tag, { onSuccess: () => opener.current?.focus() });
   };
-  const openLabel = say({ key: "modules.training.tags.open" });
 
   return (
     <div className="contents">
@@ -91,18 +89,15 @@ export function PersonalTags({ exercise }: { exercise: string }) {
             </ul>
           )}
           {/* The 44px target reaches past the row, so the row stays a line of text high. */}
-          <Button
+          <AddAction
             ref={opener}
-            variant="link"
+            label={{ key: "modules.training.tags.open" } satisfies TrainingText}
+            iconOnly={on.length > 0}
             aria-expanded={adding}
             aria-controls={adding ? `${id}-add` : undefined}
-            aria-label={on.length > 0 ? openLabel : undefined}
             onClick={() => (adding ? close() : setAdding(true))}
-            className={on.length > 0 ? "text-text -my-2.5 px-0" : "-my-2.5 gap-1 text-sm"}
-          >
-            <Plus aria-hidden className={on.length > 0 ? "size-5" : "size-4"} />
-            {on.length === 0 && openLabel}
-          </Button>
+            className="-my-2.5"
+          />
         </div>
         {adding && (
           <form
