@@ -5,6 +5,7 @@ import type { Database, ServerModule } from "@wellkin/core/server";
 import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
+import { copyExercise } from "./src/server/copy-exercise.ts";
 import { createExercise } from "./src/server/create-exercise.ts";
 import { editExercise } from "./src/server/edit-exercise.ts";
 import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
@@ -58,6 +59,7 @@ export const trainingServer: ServerModule = {
     getExerciseChoices,
     createExercise,
     editExercise,
+    copyExercise,
     retireExercise,
     restoreExercise,
     listVariations,
