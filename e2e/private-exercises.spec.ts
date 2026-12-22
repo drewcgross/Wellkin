@@ -1,0 +1,62 @@
+import { randomUUID } from "node:crypto";
+import { expectNoAxeViolations } from "./axe.ts";
+import { expect, test } from "./fixtures.ts";
+
+// A user defines an exercise of their own, edits it, retires it and restores it. Exercises cannot
+// be deleted and specs share Nova's data, so the exercise's name is the journey's own and no
+// other spec counts Nova's exercises.
+test.describe("private exercises", () => {
+  test("create, edit, retire, show retired and restore an exercise", async ({ page }) => {
+    const name = `Wall sit ${randomUUID().slice(0, 8)}`;
+    await page.goto("/training/exercises");
+    const library = page.getByRole("navigation", { name: "Exercises" });
+    await library.getByRole("link", { name: "New exercise" }).click();
+
+    const form = page.getByRole("form", { name: "New exercise" });
+    await form.getByRole("textbox", { name: "Name" }).fill(name);
+    await form.getByRole("combobox", { name: "Activity" }).selectOption("Strength");
+    await form.getByRole("combobox", { name: "Quadriceps" }).selectOption("Primary");
+    await form.getByRole("radio", { name: "No equipment" }).check();
+    await form.getByRole("checkbox", { name: "Hold" }).check();
+    await expectNoAxeViolations(page);
+    await form.getByRole("button", { name: "Add exercise" }).click();
+
+    const detail = page.getByRole("region", { name });
+    await expect(detail.getByText("Your exercise")).toBeVisible();
+    await expect(detail.locator("dd", { hasText: /^Hold$/ })).toBeVisible();
+    await expect(library.getByRole("link", { name: new RegExp(`^${name}`) })).toContainText(
+      "No equipment",
+    );
+
+    // No description yet: adding one edits the exercise, then comes back to it.
+    await detail.getByRole("link", { name: "Add a description" }).click();
+    const edit = page.getByRole("form", { name: "Edit exercise" });
+    await expect(edit.getByRole("textbox", { name: "Name" })).toHaveValue(name);
+    await edit.getByRole("textbox", { name: "Description" }).fill("Back flat to the wall.");
+    await edit.getByRole("button", { name: "Save" }).click();
+    await expect(detail.getByText("Back flat to the wall.")).toBeVisible();
+
+    await detail.getByRole("button", { name: `Actions for ${name}` }).click();
+    await page.getByRole("menuitem", { name: "Retire" }).click();
+    await expect(detail.getByText(/^Retired: it isn't listed/)).toBeVisible();
+    await expect(library.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
+
+    // The address holds the choice, so the box shows it once the address has changed.
+    const showRetired = library.getByRole("checkbox", { name: "Show retired" });
+    await showRetired.click();
+    await expect(page).toHaveURL(/\?retired=1$/);
+    await expect(showRetired).toBeChecked();
+    await expect(library.getByRole("link", { name: new RegExp(`^${name}`) })).toContainText(
+      "Retired",
+    );
+    await expectNoAxeViolations(page);
+
+    await detail.getByRole("button", { name: "Restore" }).click();
+    await expect(detail.getByRole("button", { name: `Actions for ${name}` })).toBeVisible();
+    await showRetired.click();
+    await expect(showRetired).not.toBeChecked();
+    await expect(library.getByRole("link", { name: new RegExp(`^${name}`) })).not.toContainText(
+      "Retired",
+    );
+  });
+});

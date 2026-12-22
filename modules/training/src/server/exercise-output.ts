@@ -48,6 +48,9 @@ const summaryFields = {
     .nullable()
     .meta({ description: "The activity category; always set on system exercises." }),
   equipmentRequirement: requirementOutput,
+  retiredAt: z.iso.datetime().nullable().meta({
+    description: "When it was retired: no longer listed, but still readable by id. Null if not.",
+  }),
 };
 
 /** An exercise as the library lists it. */
@@ -73,7 +76,6 @@ export const exerciseOutput = z.object({
     .enum(DistanceScale)
     .nullable()
     .meta({ description: "Short (m, yd) or long (km, mi); only with the distance field." }),
-  retiredAt: z.iso.datetime().nullable(),
   version: z.number().int().positive(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

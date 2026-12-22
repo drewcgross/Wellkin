@@ -4,7 +4,12 @@ import type { WebModule } from "@wellkin/core/web";
 import { Dumbbell } from "lucide-react";
 import { trainingMessages } from "./messages.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
-import { exercisePath, TRAINING_PATH } from "./src/web/paths.ts";
+import {
+  editExercisePath,
+  exercisePath,
+  NEW_EXERCISE_PATH,
+  TRAINING_PATH,
+} from "./src/web/paths.ts";
 
 export const trainingWeb: WebModule = {
   id: "training",
@@ -25,9 +30,22 @@ export const trainingWeb: WebModule = {
           }),
         },
         {
+          path: NEW_EXERCISE_PATH,
+          lazy: async () => ({
+            Component: (await import("./src/web/new-exercise-page.tsx")).NewExercisePage,
+          }),
+        },
+        {
+          // Ranks below `exercises/new`, so no exercise may have the id `new`.
           path: exercisePath(":exercise?"),
           lazy: async () => ({
             Component: (await import("./src/web/exercises-page.tsx")).ExercisesPage,
+          }),
+        },
+        {
+          path: editExercisePath(":exercise"),
+          lazy: async () => ({
+            Component: (await import("./src/web/edit-exercise-page.tsx")).EditExercisePage,
           }),
         },
       ],

@@ -108,6 +108,7 @@ export function summaryOf(row: ExerciseRow, vocabularies: Vocabularies): Exercis
     origin: row.ownerId === null ? ExerciseOrigin.System : ExerciseOrigin.Private,
     activityCategory: activityOf(row, vocabularies),
     equipmentRequirement: requirementOf(row, vocabularies),
+    retiredAt: row.retiredAt?.toISOString() ?? null,
   };
 }
 
@@ -123,7 +124,6 @@ export function exerciseOf(row: ExerciseRow, vocabularies: Vocabularies): Exerci
     laterality: row.laterality,
     loadBasis: row.loadBasis,
     distanceScale: row.distanceScale,
-    retiredAt: row.retiredAt?.toISOString() ?? null,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

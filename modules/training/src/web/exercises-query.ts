@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
 
 /** An exercise as the library lists it. */
@@ -8,11 +8,14 @@ export type ExerciseSummary =
 export type Exercise = Capabilities["modules.training.getExercise"]["output"];
 export type Requirement = ExerciseSummary["equipmentRequirement"];
 
-export const exercisesQuery = (client: WellkinClient) =>
+/** The library; with `includeRetired`, the user's retired exercises too. */
+export const exercisesQuery = (client: WellkinClient, includeRetired = false) =>
   queryOptions({
-    queryKey: ["modules.training.listExercises"],
+    queryKey: ["modules.training.listExercises", { includeRetired }],
     queryFn: ({ signal }) =>
-      valueOf(client.invoke("modules.training.listExercises", {}, { signal })),
+      valueOf(client.invoke("modules.training.listExercises", { includeRetired }, { signal })),
+    // Showing retired exercises or not keeps the list in place while the other loads.
+    placeholderData: keepPreviousData,
   });
 
 export const exerciseQuery = (client: WellkinClient, id: string) =>
@@ -21,3 +24,18 @@ export const exerciseQuery = (client: WellkinClient, id: string) =>
     queryFn: ({ signal }) =>
       valueOf(client.invoke("modules.training.getExercise", { id }, { signal })),
   });
+
+/** What a new choice in the exercise editor can be: the vocabularies' current items. */
+export const exerciseChoicesQuery = (client: WellkinClient) =>
+  queryOptions({
+    queryKey: ["modules.training.getExerciseChoices"],
+    queryFn: ({ signal }) =>
+      valueOf(client.invoke("modules.training.getExerciseChoices", {}, { signal })),
+  });
+
+/** Refetches every read an exercise's change shows in: the library and the exercise itself. */
+export const invalidateExercises = (queryClient: QueryClient) =>
+  Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["modules.training.listExercises"] }),
+    queryClient.invalidateQueries({ queryKey: ["modules.training.getExercise"] }),
+  ]);

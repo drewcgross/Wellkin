@@ -1102,6 +1102,147 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Create a private exercise, seen only by the user: only a name is required, the rest can be added later with editExercise. Its activity category, family and equipment come from getExerciseChoices; its muscle groups and performance fields are Wellkin's fixed ids. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id another user's exercise has fails with not_found. Fails with rule_violation on `name` (`required`), on `activityCategoryId`, `familyId`, `muscleGroups`, `performanceFields` or `equipmentRequirement` (`unknown`, or `retired`: a retired item is never chosen anew), on `muscleGroups` (`both`: primary and secondary), `equipmentRequirement` (`repeated`: an item in two needs), `loadBasis` (`without_load`), `distanceScale` (`without_distance`), and on `id` (`too_many`) when the user already has 1000 exercises. */
+  "modules.training.createExercise": {
+    input: {
+      id: string;
+      name: string;
+      alternateNames?: string[];
+      description?: string | null;
+      instructions?: string[];
+      activityCategoryId?: string | null;
+      familyId?: string | null;
+      muscleGroups?: {
+        primary: string[];
+        secondary: string[];
+      };
+      equipmentRequirement?: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: string[][];
+      };
+      performanceFields?: string[];
+      laterality?: "bilateral" | "unilateral" | "alternating";
+      loadBasis?: "total" | "per_implement";
+      distanceScale?: "short" | "long" | null;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Replace the definition of one of the user's private exercises, retired or not: every field is sent as it should be, and one left out takes its default, as in createExercise. A retired activity category, family, equipment item, muscle group or performance field the exercise already names may stay; it can't be added anew. System exercises can't be edited here. Fails with conflict if expectedVersion is not the exercise's current version, with not_found if the user has no such private exercise, and with rule_violation as createExercise does. */
+  "modules.training.editExercise": {
+    input: {
+      id: string;
+      name: string;
+      alternateNames?: string[];
+      description?: string | null;
+      instructions?: string[];
+      activityCategoryId?: string | null;
+      familyId?: string | null;
+      muscleGroups?: {
+        primary: string[];
+        secondary: string[];
+      };
+      equipmentRequirement?: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: string[][];
+      };
+      performanceFields?: string[];
+      laterality?: "bilateral" | "unilateral" | "alternating";
+      loadBasis?: "total" | "per_implement";
+      distanceScale?: "short" | "long" | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
   /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, and version. Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.getExercise": {
     input: {
@@ -1129,6 +1270,7 @@ export interface Capabilities {
           retired: boolean;
         }[][];
       };
+      retiredAt: string | null;
       description: string | null;
       instructions: string[];
       family: {
@@ -1144,15 +1286,37 @@ export interface Capabilities {
       laterality: "bilateral" | "unilateral" | "alternating";
       loadBasis: "total" | "per_implement";
       distanceScale: "short" | "long" | null;
-      retiredAt: string | null;
       version: number;
       createdAt: string;
       updatedAt: string;
     };
   };
-  /** List the exercises in the user's library: Wellkin's system exercises and the user's own private exercises, never retired ones. Ordered by activity category (strength, cardio and so on, in the categories' order; exercises with none last), then by name. For each: its id, name, alternate names, origin (system or private), activity category, and equipment requirement (unknown, none, or needs, each met by any one of its equipment alternatives). Unpaged: the library is a bounded catalogue plus the user's own. Listing an exercise never means it is recommended or suitable. */
-  "modules.training.listExercises": {
+  /** Get what an exercise can be defined with from Wellkin's administrator-maintained vocabularies: the activity categories, in their own order, and the exercise families and equipment, by name. Retired items are left out: they stay on exercises that name them but are never chosen anew. Muscle groups and performance fields are fixed by Wellkin: see createExercise. */
+  "modules.training.getExerciseChoices": {
     input: Record<string, never>;
+    output: {
+      activityCategories: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
+      families: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
+      equipment: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
+    };
+  };
+  /** List the exercises in the user's library: Wellkin's system exercises and the user's own private exercises, never retired ones unless includeRetired asks for the user's own. Ordered by activity category (strength, cardio and so on, in the categories' order; exercises with none last), then by name. For each: its id, name, alternate names, origin (system or private), activity category, and equipment requirement (unknown, none, or needs, each met by any one of its equipment alternatives). Unpaged: the library is a bounded catalogue plus the user's own. Listing an exercise never means it is recommended or suitable. */
+  "modules.training.listExercises": {
+    input: {
+      includeRetired?: boolean;
+    };
     output: {
       items: {
         id: string;
@@ -1176,7 +1340,106 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        retiredAt: string | null;
       }[];
+    };
+  };
+  /** Restore one of the user's retired private exercises to the library. Restoring one that isn't retired changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if the user has no such private exercise. */
+  "modules.training.restoreExercise": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Retire one of the user's private exercises: it leaves the library's list, but stays readable by id with getExercise, marked retired, and listExercises with includeRetired shows it. Restore it with restoreExercise. Exercises are never deleted. Retiring a retired exercise changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if the user has no such private exercise (system exercises can't be retired here). */
+  "modules.training.retireExercise": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
     };
   };
   /** Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account. */
@@ -1686,13 +1949,33 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "modules.training.createExercise": {
+    path: "/api/capabilities/modules/training/createExercise",
+    kind: "command",
+  },
+  "modules.training.editExercise": {
+    path: "/api/capabilities/modules/training/editExercise",
+    kind: "command",
+  },
   "modules.training.getExercise": {
     path: "/api/capabilities/modules/training/getExercise",
+    kind: "query",
+  },
+  "modules.training.getExerciseChoices": {
+    path: "/api/capabilities/modules/training/getExerciseChoices",
     kind: "query",
   },
   "modules.training.listExercises": {
     path: "/api/capabilities/modules/training/listExercises",
     kind: "query",
+  },
+  "modules.training.restoreExercise": {
+    path: "/api/capabilities/modules/training/restoreExercise",
+    kind: "command",
+  },
+  "modules.training.retireExercise": {
+    path: "/api/capabilities/modules/training/retireExercise",
+    kind: "command",
   },
   "system.account.chooseAvatar": {
     path: "/api/capabilities/system/account/chooseAvatar",

@@ -35,6 +35,6 @@ test.describe("exercise library", () => {
     await page.goBack();
     await expect(detail).toBeVisible();
     await expect(search).toHaveValue("press-up");
-    await expect(library.getByRole("link")).toHaveCount(1);
+    await expect(library.getByRole("listitem")).toHaveCount(1);
   });
 });

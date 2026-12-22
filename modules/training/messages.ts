@@ -1,6 +1,8 @@
 // Public entrypoint (@wellkin/training/messages): the module's UI text, shared by its server and
 // web manifests. English is the source of truth and, through `as const`, the key type. Names of
 // exercises and their vocabularies are domain knowledge, kept with their records, never here.
+import { exerciseEditorMessages } from "./src/exercise-editor-messages.ts";
+
 export const trainingMessages = {
   "modules.training.name": "Training",
   "modules.training.tabs.exercises": "Exercises",
@@ -33,6 +35,7 @@ export const trainingMessages = {
   "modules.training.laterality.alternating": "Alternating sides",
   "modules.training.loadBasis.total": "Total load",
   "modules.training.loadBasis.per_implement": "Load per implement",
+  ...exerciseEditorMessages,
 } as const;
 
 export type TrainingMessages = typeof trainingMessages;

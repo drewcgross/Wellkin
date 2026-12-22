@@ -5,9 +5,13 @@ import type { Database, ServerModule } from "@wellkin/core/server";
 import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
+import { createExercise } from "./src/server/create-exercise.ts";
+import { editExercise } from "./src/server/edit-exercise.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
+import { getExerciseChoices } from "./src/server/get-exercise-choices.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
+import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
 import { syncVocabularies } from "./src/server/sync-vocabularies.ts";
 import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
 import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
@@ -27,7 +31,15 @@ export const trainingServer: ServerModule = {
   schema: "mod_training",
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
   afterMigrate,
-  capabilities: [listExercises, getExercise],
+  capabilities: [
+    listExercises,
+    getExercise,
+    getExerciseChoices,
+    createExercise,
+    editExercise,
+    retireExercise,
+    restoreExercise,
+  ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
 };
