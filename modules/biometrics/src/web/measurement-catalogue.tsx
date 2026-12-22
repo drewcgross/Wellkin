@@ -6,6 +6,7 @@ import {
   PillToggle,
   ResultsCount,
   SearchField,
+  useFiltersOpen,
   useStartTaskHere,
   useText,
 } from "@wellkin/core/web";
@@ -44,7 +45,8 @@ export interface MeasurementCatalogueProps {
  * The measurement list as a compact catalogue browser in a panel: search by name and description,
  * always on show; Recorded or All; then each measurement with its latest value; and, closing the list,
  * filters by category, origin and tracking group behind Filters, and New measurement. All combine.
- * The search clears from inside its box and the filters by the count; only when nothing matches
+ * The search clears from inside its box and the filters by the count, or atop them while they are
+ * open beside the list; only when nothing matches
  * are both cleared together. A tracking group lists its members in the group's order.
  * Every measurement is listed alike: nothing suggests one is recommended or expected.
  */
@@ -89,6 +91,8 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
     },
   ] as const;
   const count = say({ key: "modules.biometrics.catalogue.count", values: { count: shown.length } });
+  const on = facetsOn(filter, groups);
+  const filtersOpen = useFiltersOpen(on);
   // Clearing keeps Recorded or All: that is which measurements to browse, not a filter on them.
   const clearAll = isFiltered({ ...filter, group: group?.id ?? NO_FILTER.group })
     ? () => change({ ...NO_FILTER, show: filter.show })
@@ -97,9 +101,9 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
   return (
     <nav
       aria-label={say({ key: "modules.biometrics.measurements" })}
-      className="card flex flex-col gap-4 p-3"
+      className="card flex flex-col gap-3 p-3"
     >
-      <div role="search" className="flex flex-col gap-1">
+      <div role="search" className="flex flex-col gap-2">
         <SearchField
           label={{ key: "modules.biometrics.catalogue.search" } satisfies BiometricsText}
           value={filter.search}
@@ -113,7 +117,7 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
         />
       </div>
       <ResultsCount
-        onClearFilters={facetsOn(filter, groups) > 0 ? () => change(FACETS) : undefined}
+        onClearFilters={on > 0 && !filtersOpen.inline ? () => change(FACETS) : undefined}
       >
         {count}
       </ResultsCount>
@@ -173,6 +177,7 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
           categories={categories}
           groups={groups}
           results={count}
+          state={filtersOpen}
         />
         <ButtonLink to={NEW_MEASUREMENT_PATH} state={startHere} variant="link">
           <Plus aria-hidden className="size-4" />

@@ -41,7 +41,7 @@ export interface CatalogueView {
   facets: ExerciseFacets;
   /** All or Favourites: not a filter, so neither Clear filters nor the count of filters on touches it. */
   show: CatalogueShow;
-  /** Fits my equipment: in the open, not behind Filters, so Clear filters leaves it on. */
+  /** Fits my equipment: behind Filters, leading them, so it counts as one and Clear filters turns it off. */
   fits: boolean;
   /** Show retired: behind Filters, so it counts as one and Clear filters turns it off. */
   retired: boolean;
@@ -51,7 +51,7 @@ export interface CatalogueView {
   changeShow: (show: CatalogueShow) => void;
   changeFits: (fits: boolean) => void;
   changeRetired: (retired: boolean) => void;
-  /** Turns every facet and Show retired off: what is behind Filters. */
+  /** Turns Fits my equipment, every facet and Show retired off: what is behind Filters. */
   clearFilters: () => void;
   /**
    * Clears the search, turns every facet, Show retired and Fits my equipment off: the reset when
@@ -133,7 +133,7 @@ export function useCatalogueView(options: FacetOptions): CatalogueView {
     changeShow: (show) => change({ show }),
     changeFits: (fits) => change({ fits }),
     changeRetired: (retired) => change({ retired }),
-    clearFilters: () => change({ facets: NO_FACETS, retired: false }),
+    clearFilters: () => change({ facets: NO_FACETS, fits: false, retired: false }),
     clearAll: () => change({ search: "", facets: NO_FACETS, fits: false, retired: false }),
     linkTo: (pathname) => ({
       to: { pathname, search: addressOfFacets(location.search, facets) },
