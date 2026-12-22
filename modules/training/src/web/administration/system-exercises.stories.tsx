@@ -152,8 +152,9 @@ export const Exercises = meta.story({
 });
 
 // A system exercise's page: Edit beside its name and Retire behind its menu, without Favourite or
-// Copy; licensing waits for Add an image's dialog (AddImageWithLicensing). Retiring takes it off the list and
-// offers Restore; Show retired lists it again; Restore brings it back.
+// Copy; licensing waits for Add an image's dialog (AddImageWithLicensing). Retire first says it
+// leaves every user's library; confirmed, it takes it off the list and offers Restore; Show retired
+// lists it again; Restore brings it back at once.
 export const RetireAndRestore = meta.story({
   args: { path: `/training/administration/exercises/${PUSH_UP.id}` },
   play: async ({ canvas }) => {
@@ -169,6 +170,10 @@ export const RetireAndRestore = meta.story({
 
     await userEvent.click(detail.getByRole("button", { name: "Actions for Push-up" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Retire" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Retire Push-up?" }));
+    await expect(confirm.getByText(/leaves every user's library/)).toBeVisible();
+    await expect(sent).toEqual([]);
+    await userEvent.click(confirm.getByRole("button", { name: "Retire" }));
     await expect(await detail.findByRole("button", { name: "Restore" })).toBeVisible();
     await expect(detail.getByText(/not listed in any user's library/)).toBeVisible();
     await waitFor(() => expect(list.queryByRole("link", { name: /^Push-up/ })).toBeNull());

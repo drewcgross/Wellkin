@@ -4,15 +4,15 @@ import { ErrorCode, newEntityId } from "@wellkin/core";
 import {
   ActionMenu,
   Button,
+  ConfirmDialog,
   errorToastText,
   type FieldErrors,
   fieldErrorsFromFailure,
-  Identifier,
   toast,
   useClock,
 } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { NAME_TAKEN } from "../../vocabulary/administered-vocabularies.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { ItemNameDialog } from "./item-name-dialog.tsx";
@@ -76,8 +76,10 @@ type Editing = { kind: "add" } | { kind: "rename"; item: VocabularyItem } | null
 
 /**
  * One administrator-maintained vocabulary in the Training catalogue: what it is for, Add, and its
- * items, retired ones marked. Each item's ⋯ menu renames it in a dialog, or retires or restores it
- * at once, as either is undone by the other.
+ * items by name, retired ones marked, in rows as compact as Built-in definitions' where a mouse
+ * points. Catalogue keys stay off the page: only the baseline's items have one, and nothing here
+ * acts on it. Each item's ⋯ menu renames it in a dialog, retires it once a confirmation has said
+ * what that does, or restores it at once, as restoring only undoes a retirement.
  */
 export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
   const say = useTrainingText();
@@ -85,6 +87,9 @@ export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
   const text = TEXT[vocabulary];
   const { data } = useQuery(vocabulariesQuery(useClient()));
   const [editing, setEditing] = useState<Editing>(null);
+  const [retiring, setRetiring] = useState<VocabularyItem | null>(null);
+  const menus = useRef(new Map<string, HTMLButtonElement>());
+  const retiringMenu = useRef<HTMLButtonElement | null>(null);
   const retirement = useRetirement(vocabulary);
   const items = data === undefined ? [] : text.items(data);
 
@@ -96,9 +101,6 @@ export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
             {say(text.title)}
           </h2>
           <p className="text-text-muted">{say(text.description)}</p>
-          <p className="text-text-muted">
-            {say({ key: "modules.training.administration.retiredNote" })}
-          </p>
         </div>
         <Button onClick={() => setEditing({ kind: "add" })}>
           <Plus aria-hidden className="size-5" />
@@ -112,21 +114,22 @@ export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
           {items.map((item) => (
             <li
               key={item.id}
-              className="border-border flex items-center gap-3 border-b py-2 last:border-b-0"
+              className="border-border flex items-center gap-3 border-b py-1 last:border-b-0"
             >
-              <div className="flex min-w-0 flex-col">
-                <span className={item.retired ? "text-text-muted" : "font-semibold"}>
-                  {item.name}
-                </span>
-                {item.catalogueKey !== null && <Identifier>{item.catalogueKey}</Identifier>}
-              </div>
+              <span className={`min-w-0 ${item.retired ? "text-text-muted" : ""}`}>
+                {item.name}
+              </span>
               {item.retired && (
                 <span className="text-text-muted ms-auto text-sm font-semibold">
                   {say({ key: "modules.training.administration.item.retired" })}
                 </span>
               )}
               <ActionMenu
-                className={item.retired ? "" : "ms-auto"}
+                ref={(button) => {
+                  if (button) menus.current.set(item.id, button);
+                  else menus.current.delete(item.id);
+                }}
+                className={`pointer-fine:size-8 ${item.retired ? "" : "ms-auto"}`}
                 label={{
                   key: "modules.training.administration.item.actions",
                   values: { name: item.name },
@@ -143,7 +146,10 @@ export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
                       }
                     : {
                         label: { key: "modules.training.administration.item.retire" },
-                        onSelect: () => retirement.mutate({ item, retire: true }),
+                        onSelect: () => {
+                          retiringMenu.current = menus.current.get(item.id) ?? null;
+                          setRetiring(item);
+                        },
                       },
                 ]}
               />
@@ -151,6 +157,26 @@ export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={retiring !== null}
+        onOpenChange={(open) => {
+          if (!open) setRetiring(null);
+        }}
+        returnFocusTo={retiringMenu}
+        title={
+          {
+            key: "modules.training.administration.retireTitle",
+            values: { name: retiring?.name ?? "" },
+          } satisfies TrainingText
+        }
+        description={
+          { key: "modules.training.administration.retireDescription" } satisfies TrainingText
+        }
+        confirmLabel={{ key: "modules.training.administration.item.retire" } satisfies TrainingText}
+        onConfirm={() => {
+          if (retiring) retirement.mutate({ item: retiring, retire: true });
+        }}
+      />
       {editing?.kind === "add" && (
         <AddItemDialog vocabulary={vocabulary} onClose={() => setEditing(null)} />
       )}

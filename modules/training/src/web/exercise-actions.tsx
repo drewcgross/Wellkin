@@ -5,6 +5,7 @@ import {
   ActionMenu,
   Button,
   ButtonLink,
+  ConfirmDialog,
   errorToastText,
   TextLink,
   toast,
@@ -12,6 +13,7 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { Pencil } from "lucide-react";
+import { useRef, useState } from "react";
 import { useExerciseScope } from "./exercise-scope.tsx";
 import { type Exercise, invalidateExercises } from "./exercises-query.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -19,7 +21,9 @@ import { type TrainingText, useTrainingText } from "./training-text.ts";
 /**
  * What the user can do with their own exercise: Edit beside its name, the page's own action, and
  * Retire behind the exercise's ⋯ menu, with less emphasis. A retired exercise offers Restore in
- * its place. Neither asks first: each undoes the other. Edit returns here.
+ * its place. For the user's own neither asks first: each undoes the other. In the Training
+ * catalogue, Retire first says that a system exercise leaves every user's library, as that reaches
+ * past the administrator. Edit returns here.
  */
 export function ExerciseActions({ exercise }: { exercise: Exercise }) {
   const text = useText();
@@ -27,7 +31,9 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
   const retire = useRetirement(exercise, "retire");
   const restore = useRetirement(exercise, "restore");
   const busy = retire.isPending || restore.isPending;
-  const { editPath } = useExerciseScope();
+  const { editPath, system } = useExerciseScope();
+  const menu = useRef<HTMLButtonElement | null>(null);
+  const [confirming, setConfirming] = useState(false);
   return (
     <div className="flex items-center gap-2">
       <ButtonLink to={editPath(exercise.id)} state={startHere} variant="secondary">
@@ -36,6 +42,7 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
       </ButtonLink>
       {exercise.retiredAt === null ? (
         <ActionMenu
+          ref={menu}
           label={
             {
               key: "modules.training.detail.actions",
@@ -45,7 +52,7 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
           items={[
             {
               label: { key: "modules.training.retire" } satisfies TrainingText,
-              onSelect: () => retire.mutate(),
+              onSelect: () => (system ? setConfirming(true) : retire.mutate()),
             },
           ]}
         />
@@ -53,6 +60,26 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
         <Button variant="secondary" disabled={busy} onClick={() => restore.mutate()}>
           {text({ key: "modules.training.restore" } satisfies TrainingText)}
         </Button>
+      )}
+      {system && (
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          returnFocusTo={menu}
+          title={
+            {
+              key: "modules.training.administration.exercises.retireTitle",
+              values: { name: exercise.name },
+            } satisfies TrainingText
+          }
+          description={
+            {
+              key: "modules.training.administration.exercises.retireDescription",
+            } satisfies TrainingText
+          }
+          confirmLabel={{ key: "modules.training.retire" } satisfies TrainingText}
+          onConfirm={() => retire.mutate()}
+        />
       )}
     </div>
   );

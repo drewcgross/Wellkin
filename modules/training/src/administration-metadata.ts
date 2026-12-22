@@ -11,6 +11,10 @@ export const administrationMetadata: ContentMetadata<
 >["entries"] = {
   "modules.training.administration.item.actions": name("The vocabulary item's name"),
   "modules.training.administration.renameTitle": name("The vocabulary item's name before renaming"),
+  "modules.training.administration.retireTitle": name("The name of the vocabulary item to retire"),
+  "modules.training.administration.exercises.retireTitle": {
+    parameters: { name: { description: "The system exercise's name", sample: "Push-up" } },
+  },
   "modules.training.administration.added": name("The new vocabulary item's name"),
   "modules.training.administration.renamed": name("The vocabulary item's new name"),
   "modules.training.administration.retiredToast": name("The retired vocabulary item's name"),

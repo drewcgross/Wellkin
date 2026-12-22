@@ -52,7 +52,8 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Activity category**: "Activity", the label for an exercise's one category and the heading of the list's groups.
 - **Exercise family**: "Family".
 - **Equipment requirement**: "Equipment", the label for what an exercise needs.
-- **Laterality** and **Load basis**: together under "Movement", a label for how an exercise is done, never a name for an exercise.
+- **Laterality**: "Movement", a label for how an exercise is done, never a name for an exercise.
+- **Load basis**: "Load counts", its own label after "Records", as it qualifies the load recorded: "The total" or "Each implement".
 - **Performance field**: "Records", the label for the fields an exercise can record.
 - **Muscle group**: "Muscle groups" names the figure and its legend; "Primary" and "Secondary" label the lists of groups an exercise works, head to foot. Never "not worked" for a group left neutral: it is only not classified.
 - **Filters**: "Activity", "Family", "Muscle group", "Uses" (equipment an exercise needs, as a need or an alternative) and "Made by", whose choices read "Wellkin" and "You"; and "Your tags".

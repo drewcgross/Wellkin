@@ -24,8 +24,8 @@ export interface FiltersDisclosureProps {
    */
   beside?: ReactNode;
   /**
-   * The filter that leads the open filters, on their top row beside Clear filters, such as one
-   * used far more than the rest. The others follow in `children`.
+   * The filter that leads the open filters, on their top row (beside Clear filters when inline),
+   * such as one used far more than the rest. The others follow in `children`.
    */
   lead?: ReactNode;
   /**
@@ -62,7 +62,8 @@ const FILTERS: CoreText = { key: "core.filters.title" };
  * moves the button; the row wraps only for want of width. On a wide screen they open inline; on a
  * narrow one, in a sheet over the list, which says how many results they leave, and Show results
  * closes it. Either way the filters apply as they change, and the one quiet Clear filters sits at
- * their top, beside the `lead` filter, in a place kept for it so nothing moves as it comes.
+ * their top in a place kept for it, so nothing moves as it comes: beside the `lead` filter inline,
+ * beside the sheet's heading in the sheet.
  */
 export function FiltersDisclosure({
   on,
@@ -79,19 +80,27 @@ export function FiltersDisclosure({
   const own = useFiltersOpen(on);
   const { open, setOpen } = state ?? own;
   const close = () => setOpen(false);
+  // Kept in place while no filter is on, out of sight and reach, so nothing moves.
+  const clear = (
+    <Button
+      variant="link"
+      onClick={onClear}
+      className={`shrink-0 text-sm pointer-fine:min-h-8 ${on > 0 ? "" : "invisible"}`}
+    >
+      {text({ key: "core.filters.clear" } satisfies CoreText)}
+    </Button>
+  );
+  // Inline, Clear filters tops the open filters, beside the lead; in the sheet it sits beside the
+  // sheet's Filters heading instead, so on a narrow screen it reads as clearing every filter, not
+  // only the lead it would share a cramped row with.
   const filters = (
     <div className="flex flex-col gap-3">
-      <div className="flex min-h-11 items-center justify-between gap-3 pointer-fine:min-h-8">
-        <div className="min-w-0">{lead}</div>
-        {/* Kept in place while no filter is on, out of sight and reach, so nothing moves. */}
-        <Button
-          variant="link"
-          onClick={onClear}
-          className={`shrink-0 text-sm pointer-fine:min-h-8 ${on > 0 ? "" : "invisible"}`}
-        >
-          {text({ key: "core.filters.clear" } satisfies CoreText)}
-        </Button>
-      </div>
+      {(wide || lead) && (
+        <div className="flex min-h-11 items-center justify-between gap-3 pointer-fine:min-h-8">
+          <div className="min-w-0">{lead}</div>
+          {wide && clear}
+        </div>
+      )}
       {children}
     </div>
   );
@@ -132,7 +141,7 @@ export function FiltersDisclosure({
         </div>
       ) : (
         open && (
-          <Sheet title={text(FILTERS)} onClose={close}>
+          <Sheet title={text(FILTERS)} onClose={close} action={clear}>
             <div className="flex flex-col gap-6">
               {filters}
               <div className="border-border flex flex-col gap-3 border-t pt-4">

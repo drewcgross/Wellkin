@@ -159,8 +159,8 @@ const actionsFor = async (name: string) => {
   return within(await screen.findByRole("menu"));
 };
 
-// Equipment: under the catalogue's own name and tabs, each item with its catalogue key when the
-// baseline brought it, retired ones marked.
+// Equipment: under the catalogue's own name and tabs, each item by its name alone, retired ones
+// marked. What retiring does is said when retiring, not on the page.
 export const Equipment = meta.story({
   args: { path: "/training/administration/equipment" },
   play: async ({ canvas }) => {
@@ -172,17 +172,24 @@ export const Equipment = meta.story({
       within(canvas.getByRole("navigation", { name: "Training catalogue" }))
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Exercises", "Equipment", "Activity categories", "Families", "Built-in"]);
+    ).toEqual([
+      "Exercises",
+      "Equipment",
+      "Activity categories",
+      "Exercise families",
+      "Built-in definitions",
+    ]);
     await expect(canvas.getByRole("link", { name: "Equipment" })).toHaveAttribute(
       "aria-current",
       "page",
     );
     const rows = list.getAllByRole("listitem");
     await expect(rows.map((row) => row.textContent)).toEqual([
-      "Barbellbarbell",
+      "Barbell",
       "Pull-up bar",
       "Suspension trainerRetired",
     ]);
+    await expect(canvas.queryByText(/isn't offered for new ones/)).toBeNull();
   },
 });
 
@@ -259,17 +266,27 @@ export const Rename = meta.story({
   },
 });
 
-// Retire and Restore act at once, each undoing the other, and say so.
+// Retire first says what it does, and Cancel leaves the item be; confirmed, it says so. Restore
+// acts at once, as it only undoes a retirement.
 export const RetireAndRestore = meta.story({
   args: { path: "/training/administration/equipment" },
   play: async ({ canvas }) => {
     const list = await listOf(canvas, "Equipment");
     await userEvent.click((await actionsFor("Barbell")).getByRole("menuitem", { name: "Retire" }));
+    const asked = within(await screen.findByRole("alertdialog", { name: "Retire Barbell?" }));
+    await expect(asked.getByText(/stays on the exercises that already name it/)).toBeVisible();
+    await userEvent.click(asked.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(sent).toEqual([]);
+
+    await userEvent.click((await actionsFor("Barbell")).getByRole("menuitem", { name: "Retire" }));
+    const confirm = within(await screen.findByRole("alertdialog", { name: "Retire Barbell?" }));
+    await userEvent.click(confirm.getByRole("button", { name: "Retire" }));
     await expect(
       await screen.findByText("Barbell retired; not offered for new exercises"),
     ).toBeVisible();
     await waitFor(() =>
-      expect(list.getAllByRole("listitem")[0]).toHaveTextContent("BarbellbarbellRetired"),
+      expect(list.getAllByRole("listitem")[0]).toHaveTextContent("BarbellRetired"),
     );
 
     await userEvent.click((await actionsFor("Barbell")).getByRole("menuitem", { name: "Restore" }));
@@ -281,14 +298,25 @@ export const RetireAndRestore = meta.story({
   },
 });
 
+// Retire's confirmation, left open: it names the item and what retiring does, focus on Cancel.
+export const RetireAsksFirst = meta.story({
+  args: { path: "/training/administration/equipment" },
+  play: async ({ canvas }) => {
+    await listOf(canvas, "Equipment");
+    await userEvent.click((await actionsFor("Barbell")).getByRole("menuitem", { name: "Retire" }));
+    const asked = within(await screen.findByRole("alertdialog", { name: "Retire Barbell?" }));
+    await expect(asked.getByRole("button", { name: "Cancel" })).toHaveFocus();
+  },
+});
+
 // Activity categories keep the library's order, not the alphabet's.
 export const ActivityCategories = meta.story({
   args: { path: "/training/administration/activity-categories" },
   play: async ({ canvas }) => {
     const list = await listOf(canvas, "Activity categories");
     await expect(list.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
-      "Strengthstrength",
-      "Cardiocardio",
+      "Strength",
+      "Cardio",
       "DanceRetired",
     ]);
     await expect(canvas.getByRole("button", { name: "Add activity category" })).toBeVisible();
@@ -298,12 +326,16 @@ export const ActivityCategories = meta.story({
 export const NoFamiliesYet = meta.story({
   args: { path: "/training/administration/families" },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("No families yet.")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Add family" })).toBeVisible();
+    await expect(await canvas.findByText("No exercise families yet.")).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", { level: 2, name: "Exercise families" }),
+    ).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Add exercise family" })).toBeVisible();
   },
 });
 
-// Muscle groups and performance fields, read-only, with the reason they ship with releases.
+// Muscle groups and performance fields, read-only, with the reason they ship with releases. Each
+// shows its id, as the code that defines it names it by that.
 export const BuiltIn = meta.story({
   args: { path: "/training/administration/built-in" },
   play: async ({ canvas }) => {

@@ -120,8 +120,9 @@ export const NoMuscleInformation = meta.story({
   },
 });
 
-// With alternate names, and no description: a system exercise without one leaves it out. A
-// bodyweight exercise's movement leaves out the load basis.
+// With alternate names, and no description: a system exercise without one leaves it out. Whose it
+// is and its other names read as one line, a "·" between them. A bodyweight exercise leaves out how
+// its load counts.
 export const AlsoCalled = meta.story({
   args: { path: `/training/exercises/${squat?.id}` },
   beforeEach: ({ msw }) => {
@@ -130,6 +131,9 @@ export const AlsoCalled = meta.story({
   play: async ({ canvas }) => {
     const detail = within(await canvas.findByRole("region", { name: "Barbell back squat" }));
     await expect(detail.getByText("Also called Back squat")).toBeVisible();
+    await expect(detail.getByText("Also called Back squat").parentElement).toHaveTextContent(
+      /^Wellkin exercise\s*·\s*Also called Back squat$/,
+    );
     await userEvent.click(canvas.getByRole("link", { name: /^Run/ }));
     const ran = within(await canvas.findByRole("region", { name: "Run" }));
     await expect(ran.getByText("Also called Jog")).toBeVisible();
@@ -137,10 +141,12 @@ export const AlsoCalled = meta.story({
     await expect(ran.getByText("Both sides together", { selector: "dd" })).toHaveTextContent(
       /^Both sides together$/,
     );
+    await expect(ran.queryByText("Load counts", { selector: "dt" })).toBeNull();
   },
 });
 
-// Alternating sides, with each implement's load.
+// Alternating sides, with each implement's load: how load counts is its own fact, after what it
+// records, as it qualifies the load recorded, not the movement.
 export const PerImplement = meta.story({
   args: { path: `/training/exercises/${lunge?.id}` },
   beforeEach: ({ msw }) => {
@@ -148,8 +154,12 @@ export const PerImplement = meta.story({
   },
   play: async ({ canvas }) => {
     const detail = within(await canvas.findByRole("region", { name: "Dumbbell lunge" }));
-    await expect(detail.getByText("Alternating sides")).toBeVisible();
-    await expect(detail.getByText("Load per implement")).toBeVisible();
+    const fact = (term: string) => detail.getByText(term, { selector: "dt" }).nextElementSibling;
+    await expect(fact("Movement")).toHaveTextContent(/^Alternating sides$/);
+    const facts = detail.getByText("Records", { selector: "dt" }).closest("dl");
+    const terms = [...(facts?.querySelectorAll("dt") ?? [])].map((term) => term.textContent);
+    await expect(terms).toEqual(["Movement", "Records", "Load counts", "Your tags"]);
+    await expect(fact("Load counts")).toHaveTextContent(/^Each implement$/);
   },
 });
 

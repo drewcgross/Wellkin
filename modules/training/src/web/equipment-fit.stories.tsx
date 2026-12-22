@@ -87,6 +87,37 @@ export const FitsMyEquipment = meta.story({
   },
 });
 
+// Narrow, the one Clear filters sits beside the sheet's Filters heading, so it reads as clearing
+// all of them, not only the Fits my equipment that leads them: it turns that off with the facets.
+// Neither label is squeezed.
+export const FitsMyEquipmentInASheet = meta.story({
+  args: { path: "/training/exercises?muscle=quadriceps" },
+  globals: { viewport: { value: "mobile1" } },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(STORY_LIBRARY, [], [], having(KETTLEBELLS)));
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await userEvent.click(list.getByRole("button", { name: "Filters" }));
+    const sheet = within(await canvas.findByRole("dialog", { name: "Filters" }));
+    const fits = sheet.getByRole("checkbox", { name: "Fits my equipment" });
+    await userEvent.click(fits);
+    const clear = sheet.getByRole("button", { name: "Clear filters" });
+    const label = fits.closest("label");
+    await expect(label?.scrollWidth).toBeLessThanOrEqual(label?.clientWidth ?? 0);
+    await expect(clear.scrollWidth).toBeLessThanOrEqual(clear.clientWidth);
+    const heading = sheet.getByRole("heading", { name: "Filters" }).getBoundingClientRect();
+    await expect(clear.getBoundingClientRect().top).toBeLessThan(heading.bottom);
+    await expect(clear.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      fits.getBoundingClientRect().top,
+    );
+    await userEvent.click(clear);
+    await expect(fits).not.toBeChecked();
+    await expect(sheet.getByRole("checkbox", { name: "Quadriceps" })).not.toBeChecked();
+    await userEvent.click(fits);
+  },
+});
+
 // Having said they have no equipment, the user can still keep to exercises that need none.
 export const FitsNoEquipment = meta.story({
   args: { path: "/training/exercises" },

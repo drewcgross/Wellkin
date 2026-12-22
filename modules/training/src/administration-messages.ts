@@ -5,13 +5,16 @@ export const administrationMessages = {
   "modules.training.administration.tabs.exercises": "Exercises",
   "modules.training.administration.tabs.equipment": "Equipment",
   "modules.training.administration.tabs.activityCategories": "Activity categories",
-  "modules.training.administration.tabs.families": "Families",
-  "modules.training.administration.tabs.builtIn": "Built-in",
+  "modules.training.administration.tabs.families": "Exercise families",
+  "modules.training.administration.tabs.builtIn": "Built-in definitions",
   "modules.training.administration.notFound": "Page not found",
   "modules.training.administration.notFoundDetail": "There's nothing at this address.",
   "modules.training.administration.home": "Go to Home",
   "modules.training.administration.exercises.choose":
     "Choose a system exercise to edit, retire or restore it. Changes show in every user's library at once.",
+  "modules.training.administration.exercises.retireTitle": "Retire {name}?",
+  "modules.training.administration.exercises.retireDescription":
+    "It leaves every user's library at once. Restore it to list it again.",
   "modules.training.administration.exercises.retiredNote":
     "Retired: not listed in any user's library. Restore it to list it again.",
   "modules.training.administration.images.licence":
@@ -22,22 +25,23 @@ export const administrationMessages = {
     "The library groups exercises by activity category, in this order. New categories go last.",
   "modules.training.administration.families.description":
     "Exercise families group an exercise with its variations.",
-  "modules.training.administration.retiredNote":
-    "A retired item stays on the exercises that already name it and isn't offered for new ones.",
   "modules.training.administration.equipment.add": "Add equipment",
   "modules.training.administration.activityCategories.add": "Add activity category",
-  "modules.training.administration.families.add": "Add family",
+  "modules.training.administration.families.add": "Add exercise family",
   "modules.training.administration.equipment.empty": "No equipment yet.",
   "modules.training.administration.activityCategories.empty": "No activity categories yet.",
-  "modules.training.administration.families.empty": "No families yet.",
+  "modules.training.administration.families.empty": "No exercise families yet.",
   "modules.training.administration.list.equipment": "Equipment",
   "modules.training.administration.list.activityCategories": "Activity categories",
-  "modules.training.administration.list.families": "Families",
+  "modules.training.administration.list.families": "Exercise families",
   "modules.training.administration.item.retired": "Retired",
   "modules.training.administration.item.actions": "Actions for {name}",
   "modules.training.administration.item.rename": "Rename",
   "modules.training.administration.item.retire": "Retire",
   "modules.training.administration.item.restore": "Restore",
+  "modules.training.administration.retireTitle": "Retire {name}?",
+  "modules.training.administration.retireDescription":
+    "It stays on the exercises that already name it, but isn't offered for new ones. Restore it to offer it again.",
   "modules.training.administration.name": "Name",
   "modules.training.administration.name.blank": "Enter a name.",
   "modules.training.administration.name.tooLong": "Use at most {max} characters.",
