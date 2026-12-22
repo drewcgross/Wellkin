@@ -97,7 +97,7 @@ const isFilledText = (node) =>
       property.key.name === "values",
   );
 
-/** A button or link label is one fixed catalogue entry (CODING_STANDARDS: A button or link label holds no computed values). */
+/** A button or link label is one fixed catalogue entry (docs/coding-standards/frontend.md: A button or link label holds no computed values). */
 const fixedControlLabel = {
   meta: {
     type: "problem",

@@ -18,7 +18,7 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
 Run `pnpm check`. A change is complete only when it passes; the pre-commit hook runs the same gates on staged files. Run it as a background task and act on its exit notice; when you must read its log, the last line is always `pnpm check exit <code>`.
 
-- `CODING_STANDARDS.md`: rules every change follows, enforced at review. Read in full before reviewing code; while writing code, read only the section a question falls under.
+- `CODING_STANDARDS.md`: rules every change follows, enforced at review; its Persistence and Frontend sections are in `docs/coding-standards/`. Read all three in full before reviewing code; while writing code, read only the section a question falls under.
 - `COPY_VOICE.md`: how on-screen text reads. Read before writing or reviewing UI text.
 - `ADMIN_COPY_VOICE.md`: how administration screens read, where they differ from `COPY_VOICE.md`. Read before writing or reviewing administration UI text.
 - `UI_COMPOSITION.md`: how screens are composed: hierarchy, navigation, layout, interaction and feedback. Read before building or reviewing UI.
