@@ -25,10 +25,12 @@ Muscles here are provisional. Drafting keeps a primary only when 2+ references a
 1. **Path**: `docs/training/baseline-catalogue.md`. The lists, and later the drafts, go in `docs/training/baseline-catalogue/`, one file per batch, because of the repo's 5,000-token file limit.
 2. **Frequency signal**: P90X stands in for the training logs. Its staples the first list lacked were added: decline push-up, triceps kickback, reverse fly, upright row, V-up, Russian twist, wall sit, Warrior II and Triangle pose. Leg curl, seated cable row and band pull-apart were dropped.
 3. **Sparring**: not all sparring needs equipment. _Sparring_ needs none (Shotokan kumite, for example), and _Boxing sparring_ needs boxing gloves.
-4. **Activity families** keep their names: _Running_, _Walking_, _Cycling_.
+4. **Activity families** keep their names: _Running_, _Walking_, _Cycling_, _Swimming_ (not "Swimming strokes", so lap or open-water swimming fits later).
 5. **Count**: ~130 entries is fine.
 6. **Equipment edges**: _Pool_ is equipment. Walls, floors and doorways are not, so entries that only need those state _none_. _Bench_ and _Adjustable bench_ are separate items: flat-bench entries accept either one, and incline entries need the adjustable bench.
 7. **Chin-up** is its own exercise in the _Pull-ups_ family, not an alternate name for Pull-up.
+8. **Sparring** is a family (Sparring, Boxing sparring). Martial-arts styles still have none: the Martial arts activity already filters to them.
+9. **Carries** accept dumbbells and kettlebells only; **Balance pad** covers cushions and discs.
 
 ## Coverage matrix
 
@@ -145,6 +147,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | `quadriceps-stretches` | Quadriceps stretches | 2       | 0     |
 | `leg-swings`           | Leg swings           | 2       | 0     |
 | `single-leg-balances`  | Single-leg balances  | 3       | 2     |
+| `sparring`             | Sparring             | 2       | 0     |
 
 ### Equipment items
 
