@@ -1,0 +1,192 @@
+import { createTestContext } from "@wellkin/core/testing";
+import { eq, sql } from "drizzle-orm";
+import { describe, expect, test } from "vitest";
+import { trainingServer } from "../../server.ts";
+import {
+  deleteSeedExercise,
+  type SeedExercise,
+  writeSeedExercises,
+  writeSeedVocabulary,
+} from "../seed/write-exercises.ts";
+import { exerciseOutput } from "./exercise-output.ts";
+import { exercise } from "./schema.ts";
+
+// Now is 2026-03-01T09:30:00Z. The system exercise names retired items, and an administrator's
+// edit is made in a seed transaction, as there is no administrator's exercise editor yet.
+const ctx = await createTestContext({ modules: [trainingServer] });
+const before = new Date("2026-02-01T08:00:00Z");
+const me = await ctx.createUser();
+const someoneElse = await ctx.createUser();
+
+const BAND = ctx.ids.next();
+const OLD_BAR = ctx.ids.next();
+const OLD_FAMILY = ctx.ids.next();
+const pullUp = {
+  id: ctx.ids.next(),
+  ownerId: null,
+  name: "Band-assisted pull-up",
+  alternateNames: ["Assisted chin-up"],
+  description: "A pull-up with a band taking some of the weight.",
+  instructions: ["Loop the band over the bar.", "Pull until your chin clears the bar."],
+  activity: "strength",
+  familyId: OLD_FAMILY,
+  muscleGroups: { primary: ["lats"], secondary: ["biceps"] },
+  equipment: { kind: "needs", needs: [[OLD_BAR], [BAND]] },
+  performanceFields: ["repetitions", "assistance", "distance"],
+  laterality: "alternating",
+  loadBasis: "per_implement",
+  distanceScale: "long",
+} satisfies SeedExercise;
+const theirs = { ...pullUp, id: ctx.ids.next(), ownerId: someoneElse.id, name: "Archer pull-up" };
+const gone = { ...pullUp, id: ctx.ids.next(), name: "Kipping pull-up" };
+await ctx.seed(async (tx) => {
+  await writeSeedVocabulary(
+    tx,
+    "equipment",
+    [
+      { id: BAND, name: "Resistance band" },
+      { id: OLD_BAR, name: "Old bar", retiredAt: before },
+    ],
+    before,
+  );
+  await writeSeedVocabulary(
+    tx,
+    "family",
+    [{ id: OLD_FAMILY, name: "Old family", retiredAt: before }],
+    before,
+  );
+  await writeSeedExercises(tx, [pullUp, theirs, gone], before);
+  await deleteSeedExercise(tx, gone.id, before);
+});
+
+const invoke = (id: string, input: object, userId = me.id) =>
+  ctx.dispatcher.invoke(id, input, ctx.as.user(userId));
+const copy = (source: string, id = ctx.ids.next(), userId = me.id) =>
+  invoke("modules.training.copyExercise", { id, source }, userId);
+async function copied(source: string) {
+  const made = await copy(source);
+  if (!made.ok) throw new Error(`Couldn't copy ${source}`);
+  return exerciseOutput.parse(made.value);
+}
+const read = async (id: string) => {
+  const got = await invoke("modules.training.getExercise", { id });
+  return got.ok ? exerciseOutput.parse(got.value) : got;
+};
+
+describe("making a copy of an exercise", () => {
+  test("carries every definition field into a new private exercise of the user's", async () => {
+    const made = await copy(pullUp.id);
+    expect(made).toMatchObject({ ok: true, meta: { outcome: "created" } });
+    const theCopy = made.ok ? exerciseOutput.parse(made.value) : null;
+    expect(theCopy).toEqual({
+      id: expect.any(String),
+      name: "Band-assisted pull-up",
+      alternateNames: ["Assisted chin-up"],
+      description: "A pull-up with a band taking some of the weight.",
+      instructions: ["Loop the band over the bar.", "Pull until your chin clears the bar."],
+      origin: "private",
+      activityCategory: expect.objectContaining({ name: "Strength" }),
+      family: { id: OLD_FAMILY, name: "Old family", retired: true },
+      muscleGroups: { primary: ["lats"], secondary: ["biceps"] },
+      equipmentRequirement: {
+        kind: "needs",
+        needs: [
+          [{ id: OLD_BAR, name: "Old bar", retired: true }],
+          [{ id: BAND, name: "Resistance band", retired: false }],
+        ],
+      },
+      performanceFields: ["repetitions", "assistance", "distance"],
+      laterality: "alternating",
+      loadBasis: "per_implement",
+      distanceScale: "long",
+      retiredAt: null,
+      version: 1,
+      createdAt: "2026-03-01T09:30:00.000Z",
+      updatedAt: "2026-03-01T09:30:00.000Z",
+    });
+    expect(theCopy?.id).not.toBe(pullUp.id);
+  });
+
+  test("doesn't carry the source's favourite or personal tags", async () => {
+    await invoke("modules.training.setFavourite", { exercise: pullUp.id, favourite: true });
+    await invoke("modules.training.addPersonalTag", { exercise: pullUp.id, name: "Back day" });
+    const mine = await copied(pullUp.id);
+    expect(await invoke("modules.training.listFavourites", {})).toEqual({
+      ok: true,
+      value: { exercises: [pullUp.id] },
+    });
+    expect(await invoke("modules.training.listPersonalTags", {})).toMatchObject({
+      ok: true,
+      value: { tags: [{ name: "Back day", exercises: [pullUp.id] }] },
+    });
+    expect(mine.id).not.toBe(pullUp.id);
+  });
+
+  test("a copy of the user's own retired exercise is in the library", async () => {
+    const mine = await copied(pullUp.id);
+    await invoke("modules.training.retireExercise", { id: mine.id, expectedVersion: 1 });
+    expect(await copy(mine.id)).toMatchObject({ ok: true, value: { retiredAt: null } });
+  });
+
+  test("editing the copy leaves the source alone, and the source's changes leave the copy alone", async () => {
+    const mine = await copied(pullUp.id);
+    const untouched = await copied(pullUp.id);
+    await invoke("modules.training.editExercise", {
+      id: mine.id,
+      expectedVersion: 1,
+      name: "My pull-up",
+      equipmentRequirement: { kind: "none" },
+    });
+    expect(await read(pullUp.id)).toMatchObject({
+      name: "Band-assisted pull-up",
+      equipmentRequirement: { kind: "needs" },
+      version: 1,
+    });
+
+    // An administrator edits the system exercise.
+    await ctx.seed(async (tx) => {
+      await tx
+        .update(exercise)
+        .set({
+          name: "Assisted pull-up",
+          instructions: ["Step into the band."],
+          version: sql`${exercise.version} + 1`,
+        })
+        .where(eq(exercise.id, pullUp.id));
+    });
+    expect(await read(untouched.id)).toMatchObject({
+      name: "Band-assisted pull-up",
+      instructions: ["Loop the band over the bar.", "Pull until your chin clears the bar."],
+      version: 1,
+    });
+    expect(await read(mine.id)).toMatchObject({ name: "My pull-up", version: 2 });
+
+    // A copy of a copy is as independent of the first.
+    const again = await copied(mine.id);
+    await invoke("modules.training.editExercise", {
+      id: mine.id,
+      expectedVersion: 2,
+      name: "Pull-up, mine",
+    });
+    expect(await read(again.id)).toMatchObject({ name: "My pull-up", version: 1 });
+  });
+
+  test("a user can't copy an exercise they can't read", async () => {
+    for (const source of [theirs.id, gone.id, ctx.ids.next()]) {
+      expect(await copy(source)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    }
+  });
+
+  test("is idempotent on the copy's id", async () => {
+    const id = ctx.ids.next();
+    const first = await copy(pullUp.id, id);
+    expect(await copy(pullUp.id, id)).toEqual({
+      ...first,
+      meta: { outcome: "replayed" },
+    });
+    expect(await copy(theirs.id, id, someoneElse.id)).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+  });
+});

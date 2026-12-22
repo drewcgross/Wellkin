@@ -5,9 +5,9 @@ import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
 import { invokerAs } from "./invoke.ts";
 
-// A user defines an exercise of their own, edits it, retires it and restores it. Exercises cannot
-// be deleted and specs share Nova's data, so the exercise's name is the journey's own and no
-// other spec counts Nova's exercises.
+// A user defines an exercise of their own, edits it, retires it and restores it, and copies one.
+// Exercises cannot be deleted and specs share Nova's data, so the exercise's name is the
+// journey's own and no other spec counts Nova's exercises.
 test.describe("private exercises", () => {
   test("create, edit, retire, show retired and restore an exercise", async ({ page }) => {
     const name = `Wall sit ${randomUUID().slice(0, 8)}`;
@@ -79,5 +79,36 @@ test.describe("private exercises", () => {
     await expect(
       form.getByRole("combobox", { name: "Add equipment" }).getByRole("option", { name }),
     ).toBeAttached();
+  });
+
+  test("copy a Wellkin exercise and edit the copy; the original is unchanged", async ({ page }) => {
+    const name = `My plank ${randomUUID().slice(0, 8)}`;
+    await page.goto("/training/exercises");
+    const library = page.getByRole("navigation", { name: "Exercises" });
+    await library.getByRole("link", { name: /^Plank/ }).click();
+    const plank = page.getByRole("region", { name: "Plank" });
+    await plank.getByRole("button", { name: "Make a copy" }).click();
+
+    // The copy opens in the editor straight away, named as the original.
+    const edit = page.getByRole("form", { name: "Edit exercise" });
+    await expect(edit.getByRole("textbox", { name: "Name" })).toHaveValue("Plank");
+    await expectNoAxeViolations(page);
+    await edit.getByRole("textbox", { name: "Name" }).fill(name);
+    await edit.getByRole("textbox", { name: "Description" }).fill("On my knees for now.");
+    await edit.getByRole("button", { name: "Save" }).click();
+
+    const copy = page.getByRole("region", { name });
+    await expect(copy.getByText("Your exercise")).toBeVisible();
+    await expect(copy.getByText("On my knees for now.")).toBeVisible();
+    await expect(
+      copy.getByText("Rest on your forearms, elbows under your shoulders."),
+    ).toBeVisible();
+
+    await library.getByRole("link", { name: /^Plank/ }).click();
+    await expect(plank.getByText("Wellkin exercise")).toBeVisible();
+    await expect(
+      plank.getByText("Hold your body straight, resting on your forearms and toes."),
+    ).toBeVisible();
+    await expect(plank.getByText("On my knees for now.")).toHaveCount(0);
   });
 });

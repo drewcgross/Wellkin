@@ -1,12 +1,13 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { CreateOutcome, defineCapability, outcome } from "@wellkin/core/server";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { definitionFields, definitionOf, ExerciseRule } from "../exercise-definition.ts";
+import { definitionFields, definitionOf } from "../exercise-definition.ts";
 import { exerciseOutput } from "./exercise-output.ts";
 import { exerciseOf, vocabulariesOf } from "./exercise-reads.ts";
 import {
   assertDefinition,
+  assertRoomForAnother,
   definitionColumns,
   holds,
   MAX_PRIVATE_EXERCISES,
@@ -40,15 +41,7 @@ export const createExercise = defineCapability({
     }
 
     await assertDefinition(ctx, definition, null);
-    const [owned] = await ctx.db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(exercise)
-      .where(eq(exercise.ownerId, ctx.userId));
-    if ((owned?.count ?? 0) >= MAX_PRIVATE_EXERCISES) {
-      throw new CapabilityError(ErrorCode.RuleViolation, "Too many exercises", {
-        violations: [{ field: "id", rule: ExerciseRule.TooMany }],
-      });
-    }
+    await assertRoomForAnother(ctx);
     const now = ctx.clock.now();
     const [inserted] = await ctx.db
       .insert(exercise)

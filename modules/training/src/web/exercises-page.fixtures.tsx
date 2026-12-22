@@ -10,6 +10,7 @@ import { z } from "zod";
 import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 import { trainingMessages } from "../../messages.ts";
 import { exerciseOf, STORY_EQUIPMENT, STORY_LIBRARY, summaryOf } from "../../seed.ts";
+import { EditExercisePage } from "./edit-exercise-page.tsx";
 import { EquipmentPage } from "./equipment-page.tsx";
 import type { Available } from "./equipment-query.ts";
 import { ExercisesPage } from "./exercises-page.tsx";
@@ -56,6 +57,7 @@ export function RoutedPage({ path }: { path: string }) {
         path: "/training",
         Component: TrainingLayout,
         children: [
+          { path: "/training/exercises/:exercise/edit", Component: EditExercisePage },
           { path: "/training/exercises/:exercise?", Component: ExercisesPage },
           { path: "/training/equipment", Component: EquipmentPage },
           { path: "/training/elsewhere", Component: ElsewhereStandIn },

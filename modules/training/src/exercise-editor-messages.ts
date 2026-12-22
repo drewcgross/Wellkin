@@ -1,7 +1,7 @@
 import { type EntryMetadata, Presentation } from "@wellkin/core";
 
-// The copy for writing private exercises: the editor, Edit, and retiring and restoring. Part of
-// the module's UI text (`messages.ts`).
+// The copy for writing private exercises: the editor, Edit, Make a copy, and retiring and
+// restoring. Part of the module's UI text (`messages.ts`).
 export const exerciseEditorMessages = {
   "modules.training.new": "New exercise",
   "modules.training.new.submit": "Add exercise",
@@ -19,6 +19,8 @@ export const exerciseEditorMessages = {
   "modules.training.retired": "Exercise retired",
   "modules.training.restored": "Exercise restored",
   "modules.training.catalogue.showRetired": "Show retired",
+  "modules.training.copy": "Make a copy",
+  "modules.training.copied": "Copy made. It's yours to change.",
   "modules.training.editor.name": "Name",
   "modules.training.editor.alternateNames": "Also called",
   "modules.training.editor.alternateNamesHint": "Other names you'd look for it by. One per line.",
@@ -95,6 +97,7 @@ export const exerciseEditorMetadata: Readonly<
   "modules.training.edit.saved": notification,
   "modules.training.retired": notification,
   "modules.training.restored": notification,
+  "modules.training.copied": notification,
   "modules.training.editor.error.nameRequired": validationMessage,
   "modules.training.editor.error.nameTooLong": validationMessage,
   "modules.training.editor.error.lineTooLong": validationMessage,

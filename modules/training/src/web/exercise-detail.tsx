@@ -5,6 +5,7 @@ import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
 import { Check, CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
+import { CopyExerciseButton } from "./copy-exercise.tsx";
 import { AddDescription, ExerciseActions } from "./exercise-actions.tsx";
 import { useEquipmentFit } from "./equipment-query.ts";
 import { ExerciseVariations } from "./exercise-variations.tsx";
@@ -48,8 +49,8 @@ export function ExerciseDetail({ id }: { id: string }) {
 }
 
 /**
- * An exercise's page: its name and whose it is, with any other names, and Favourite, and for the
- * user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
+ * An exercise's page: its name and whose it is, with any other names, Favourite and Make a copy,
+ * and for the user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
  * information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
  * variations.
@@ -94,6 +95,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <FavouriteButton exercise={exercise} />
+          <CopyExerciseButton exercise={exercise} />
         </div>
         {own && exercise.retiredAt !== null && (
           <p className="text-text-muted">{say({ key: "modules.training.detail.retiredNote" })}</p>
