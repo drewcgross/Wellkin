@@ -14,7 +14,7 @@ Each document owns one concern:
 | `CODING_STANDARDS.md` | Engineering quality and implementation |
 | `COPY_VOICE.md` | On-screen text |
 
-This guide governs how defined capabilities are presented and interacted with. It sets no functional requirement and never requires building a capability its examples mention: requirements own what a screen does.
+This guide governs how defined capabilities are presented and used. It sets no functional requirement, and an example never requires building what it mentions: requirements own what a screen does.
 
 This guide says what a good outcome is, never how to build it. It names no framework, component or class, and no pixel value or breakpoint: a screen is "narrow" or "wide", and the widths to screenshot live in `docs/agents/visual-check.md`. It holds no rule for one wellness module; Biometrics, Goals and the Content Studio use the same patterns. Short **Administration** notes mark where administration screens differ.
 
@@ -68,19 +68,20 @@ The **app frame** is what surrounds the pages a signed-in user works in: global 
 
 ### Actions
 
-- Each interaction context (a page, a form, a dialog, a panel) has at most one primary action: what the user most likely came to do there. The page's main action sits beside the page heading; a form's submit action sits at the end of the form.
-- Persistent application and module actions retain consistent placement, appearance and emphasis across their ordinary views. Contextual actions establish their hierarchy within the content they serve. When a focused task temporarily takes precedence, the surrounding actions may recede or be removed.
-- Secondary actions sit beside the primary action or beside their subject, with less emphasis. When an item has many actions, the rarely used ones go behind a menu on that item.
+- Each interaction context (a page, a form, a dialog, a panel) has at most one primary action: what the user most likely came to do there. A form's submit action sits at the end of the form.
+- A page or collection header has two regions: the heading and any description, then the main action at the top right, at its own width. The description wraps before the action, so equivalent pages place it alike; where both don't fit comfortably, the action goes under it. Content follows at section spacing.
+- Application and module actions keep their placement, appearance and emphasis across ordinary views; contextual actions take their hierarchy from the content they serve. A focused task may set surrounding actions back or remove them.
+- Secondary actions sit beside the primary action or their subject, with less emphasis. An item's rarely used actions go behind a menu on it.
 - An action sits next to what it acts on: edit beside the item, never in a distant toolbar.
-- A destructive action is never the primary action and never sits where a common action is expected; in a menu it comes after the ordinary actions, set apart from them. Section 6 covers confirmation.
+- A destructive action is never the primary action nor where a common action is expected; in a menu it comes last, set apart. Section 6 covers confirmation.
 
 ### Supporting information
 
-Help, units, limits and status sit beside their subject: a hint under its field, a unit with its value, a date with its reading. The user never matches a separate block back to what it describes.
+Help, units, limits and status sit beside their subject: a hint under its field, a unit with its value, a date with its reading, never in a separate block the user matches back.
 
 ### Read-only and editable
 
-- Editable information looks editable: a visible field, or an edit action beside it. Read-only information reads as text, with nothing that looks like a field. Personal details shows the account Wellkin knows the user by as read-only text, below the details they may change.
+- Editable information looks editable: a visible field, or an edit action beside it. Read-only information reads as text, with nothing that looks like a field.
 - When the user can't change something and the reason isn't obvious, say why or where it can be changed.
 
 ### Cards
@@ -89,12 +90,13 @@ Help, units, limits and status sit beside their subject: a hint under its field,
 - A container earns its border by adding meaning: one card holding a page's primary content, or a summary holding the cards of its parts, is fine. Avoid containers that add a boundary without meaning: a card around each field, a nested card that repeats its parent, a container that duplicates the page structure. Group fields under a section heading instead; space and headings separate meaning without a border.
 - No limit on cards or fields: the information decides how many a page holds.
 - When a card represents an item and has one navigational destination, the card's surface opens that destination. Its interactive state is visually apparent. Independent controls within the card retain their own behaviour.
+- A list's rows share one neutral surface, not a card each. A row that opens its item and has its own action, such as a favourite, is two areas: one opens it, holding the name, facts and a closing chevron; the action follows a divider. Each has its own hover, pressed and focus.
 
 ### Width and density
 
-- The information sets the content width: text to a comfortable reading measure, a table to its columns, a dashboard to its cards. Content never stretches to fill a wide screen.
+- The information sets the content width: text to a reading measure, a table to its columns, a dashboard to its cards. Content never stretches to fill a wide screen.
 - A control is sized to its expected content, the layout around it and how it is used: a short field for a year or a number; full width where the interaction needs it, such as free text, a search or a long picker. Avoid a full-width control where a smaller one is enough.
-- Controls read together sit together, side by side when the screen is wide, such as first and last name. A simple task fits without needless scrolling.
+- Controls read together, such as first and last name, sit side by side on a wide screen. A simple task fits without needless scrolling.
 
 **Administration**: screens may be denser, such as a long list of content entries, and may show identifiers as secondary text after the readable wording (`ADMIN_COPY_VOICE.md`).
 
@@ -128,7 +130,7 @@ Every page uses one of these. Contextual interaction (a dialog, drawer or panel 
 - **Use when**: there are many items of one kind, and the user browses, searches or compares before choosing one.
 - **Don't use when**: there are only a few unrelated things (Dashboard or Sectioned settings).
 - **Composition**: each list item shows enough to choose it: its name and its most useful fact, such as a latest reading or a status. Common filters sit above the list (section 6). On wide screens, when the user moves between items often, the detail sits beside the list; otherwise it is its own page. On narrow screens they take turns (section 9).
-- **Interaction**: choosing an item opens its detail (section 3). The list's main action, such as creating an item, sits by the list heading.
+- **Interaction**: choosing an item opens its detail (section 3). The list's main action, such as creating an item, sits in its header (section 4).
 - **Avoid**: choosing an item for the user unasked; losing the list's place on return; a detail that doesn't say which item it shows.
 - **Examples**: Biometrics Measurements, with a measurement's detail beside the catalogue; Goals and a goal's page; Groups. **Administration**: the Content Studio nests it: owners, then an owner's versions, then a version's content entries.
 
@@ -156,31 +158,31 @@ In `UI_COMPOSITION_BEHAVIOUR.md`: measurement presentation, temporal comparisons
 
 ## 9. Responsive design and accessibility
 
-Each page pattern states its narrow composition; these hold on every screen. Semantics, accessible names, keyboard support, visible focus and not relying on colour alone follow `docs/coding-standards/frontend.md` (Accessibility is part of correctness); the rules below are what that means for composition.
+Each page pattern states its narrow composition; these hold on every screen. Semantics, accessible names, keyboard support, visible focus and not relying on colour alone follow `docs/coding-standards/frontend.md`; below is what that means for composition.
 
 ### Narrow and wide
 
-- A narrow screen gets a reflowed layout, never a shrunken wide one: columns stack in reading order, and side-by-side panes take turns, the second showing a visible way back to the first. A contextual panel may instead sit above or below the page, as long as both stay reachable and usable and neither permanently covers the other's content or controls.
-- On a narrow screen the primary content and action come first.
+- A narrow screen gets a reflowed layout, never a shrunken wide one: columns stack in reading order, and side-by-side panes take turns, the second showing a visible way back to the first. A contextual panel may instead sit above or below the page, if both stay usable and neither permanently covers the other.
+- On a narrow screen the primary content and action lead.
 - Nothing scrolls sideways except a wide table or a row of tabs, which scroll within themselves.
-- Touch targets are large enough and far enough apart to hit reliably.
+- Touch targets are big and far enough apart to hit reliably.
 - Enlarged or respaced text never gets cut off or overlaps.
 - A wide screen shows more side by side; it never stretches content (section 4).
 
 ### Keyboard and assistive technology
 
-- Keyboard order follows the reading order.
-- A keyboard or screen-reader user can reach the main content without passing through the app frame, and can move between the frame's areas directly.
-- A modal interaction (a dialog or modal drawer) takes focus when it opens, keeps it while open, and returns it to what opened it when it closes. A non-modal contextual panel lets focus move freely between the panel and the page around it.
+- Keyboard order follows reading order.
+- A keyboard or screen-reader user can skip the app frame to the main content and move between the frame's areas directly.
+- A modal interaction (a dialog or modal drawer) takes focus when it opens, keeps it while open, and returns it to what opened it on closing. A non-modal panel lets focus move freely between it and the page.
 - A control's label makes sense on its own, out of context.
 - Selection, the current destination and chart series show by text, shape or position as well as colour.
 - A change that appears in place, such as a save confirmation or an error, is announced.
-- A chart has an accessible description of what it shows, its units and its range. Its underlying values are reachable another way, such as a table or the readings view.
+- A chart has an accessible description of what it shows, its units and range; its values are reachable another way, such as a table.
 - Nothing depends on motion, and motion respects the user's reduced-motion setting.
 
 ## 10. Pattern evolution and governance
 
-The guide grows from real needs. A new pattern enters when a screen needs it, never in advance. A change to an illustrated pattern updates or reshoots its image and story in the same change.
+A new pattern enters when a screen needs it, never in advance. A change to an illustrated pattern updates or reshoots its image and story in the same change.
 
 ### A page with no pattern
 

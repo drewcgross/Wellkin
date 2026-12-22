@@ -5,6 +5,7 @@ import {
   type ActionMenuItem,
   Breadcrumb,
   Button,
+  PageHeader,
   ConfirmDialog,
   errorToastText,
   ItemRow,
@@ -95,15 +96,19 @@ function Versions({ owner, ownerNameKey, items, more }: VersionsProps) {
         trail={[{ to: "/system/content", name: say({ key: "system.content.studio" }) }]}
         current={ownerName}
       />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 ref={headingRef} tabIndex={-1} className="text-3xl">
-          {say({ key: "system.content.versions.title", values: { owner: ownerName } })}
-        </h1>
-        <Button onClick={() => setCreating(true)}>
-          <Plus aria-hidden className="size-5" />
-          {say({ key: "system.content.newDraft.action" })}
-        </Button>
-      </div>
+      <PageHeader
+        heading={
+          <h1 ref={headingRef} tabIndex={-1} className="text-3xl">
+            {say({ key: "system.content.versions.title", values: { owner: ownerName } })}
+          </h1>
+        }
+        action={
+          <Button onClick={() => setCreating(true)}>
+            <Plus aria-hidden className="size-5" />
+            {say({ key: "system.content.newDraft.action" })}
+          </Button>
+        }
+      />
       <section className="bg-selected/50 flex flex-col gap-1 rounded-xl px-6 py-4">
         <h2 className="text-base font-semibold">
           {say({ key: "system.content.versions.liveHeading" })}
