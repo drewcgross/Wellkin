@@ -14,6 +14,7 @@ import {
   setAvailableEquipment,
 } from "./src/server/available-equipment.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
+import { getExerciseAsOf } from "./src/server/get-exercise-as-of.ts";
 import { getExerciseChoices } from "./src/server/get-exercise-choices.ts";
 import { addPersonalTag } from "./src/server/add-personal-tag.ts";
 import { listPersonalTags } from "./src/server/list-personal-tags.ts";
@@ -53,6 +54,7 @@ export const trainingServer: ServerModule = {
   capabilities: [
     listExercises,
     getExercise,
+    getExerciseAsOf,
     getExerciseChoices,
     createExercise,
     editExercise,

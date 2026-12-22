@@ -1340,6 +1340,55 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Get one exercise as it was at a given time: its definition then (name, description, instructions, muscle groups, equipment requirement, performance fields and the rest, as getExercise returns them), marked by retiredAt if it was retired then. Use it to read what an exercise meant when it was used, for example when a workout was done. Vocabulary items come with their current name. Fails with not_found if it didn't exist yet at that time, if it is another user's, or if it has since been removed. */
+  "modules.training.getExerciseAsOf": {
+    input: {
+      id: string;
+      at: string;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
   /** Get what an exercise can be defined with from Wellkin's administrator-maintained vocabularies: the activity categories, in their own order, and the exercise families, by name; its equipment comes from listEquipment. Retired items are left out: they stay on exercises that name them but are never chosen anew. Muscle groups and performance fields are fixed by Wellkin: see createExercise. */
   "modules.training.getExerciseChoices": {
     input: Record<string, never>;
@@ -2232,6 +2281,10 @@ export const capabilityRoutes = {
   },
   "modules.training.getExercise": {
     path: "/api/capabilities/modules/training/getExercise",
+    kind: "query",
+  },
+  "modules.training.getExerciseAsOf": {
+    path: "/api/capabilities/modules/training/getExerciseAsOf",
     kind: "query",
   },
   "modules.training.getExerciseChoices": {
