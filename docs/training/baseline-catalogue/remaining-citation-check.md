@@ -60,3 +60,42 @@ Hold, with a note for the human:
 ## Coverage effect
 
 Of the groups at exactly 3, **abductors and adductors fall to 2** (side-to-side leg swing), and **biceps falls to 2** if Youdas 2010 is held to the same standard as Kohler 2010 and Lee 2022. Traps, forearms and neck stay at 3. To restore them: read the leg swing in ExRx plus one more readable reference, and find a second source that names the biceps a target of the chin-up (a NASM or MuscleWiki chin-up page read in a browser, per review decision 1).
+
+## Coverage entries (first review)
+
+Independent check of `clamshell`, `side-lying-hip-adduction` and `concentration-curl` ([draft 3](strength-upper-body-and-core-draft-3.md)), 2026-12-22. Drafts unchanged. Same method as above; 6 exact-phrase searches (description and one step each). ExRx and MuscleWiki still refuse automated fetches (403), so their claims are unverified here. No ruled-out source opened (Bodybuilding.com seen in one result list).
+
+**Verbatim**: no match for any of the 6. One close-tracking hit: `side-lying-hip-adduction` steps 2–3 follow Physitrack's "Bend your upper leg and place the foot on the floor in front of your lower knee. Keeping your body stable, raise your lower leg up off the floor" (search summary; page not opened).
+
+| Citation                   | Found as                                                                                                          | Claim                    | Verdict                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Mitomo 2024                | PMID 38913672, PMC11195955, PLoS One, clam exercise and femoral anteversion                                       | Abductors, clamshell     | Supports: picks exercises "that can effectively increase the activity of the hip abductor muscles"; clam is one               |
+| Mitomo 2026                | PMID 42686152, JOSPT Open, gluteus medius segments in the clam                                                    | Abductors, clamshell     | Weak: measures gluteus medius only, names no target. Same group, same design as Mitomo 2024                                   |
+| ACE biceps study           | ACE ProSource Aug 2014, Young, Porcari et al., EMG of 8 curls and pulls                                           | Biceps, concentration    | Supports: highest biceps activation of the 8; "really isolating the biceps"                                                   |
+| ACE 39                     | Exercise library, Side-lying hip adduction: tags _Butt/Hips_, _Legs - Thighs_                                     | Adductors, hip adduction | Counts only with MuscleWiki (rule above). Variant differs: both legs straight, lower leg forward; not "filed under adductors" |
+| ExRx                       | Concentration curl filed under `WeightExercises/Brachialis/` (URL only, 403)                                      | Forearms secondary       | Not read. Its target is brachialis, not biceps                                                                                |
+| NASM (not cited)           | Blog, banded clamshell: "The primary muscle targeted … is the gluteus medius"; bodyweight version covered         | Abductors, clamshell     | Supports, read under the banded-lateral-walk reading (gluteus medius counts as abductors)                                     |
+| Selkowitz 2013 (not cited) | PMID 23160432, JOSPT, "Which exercises target the gluteal muscles …": hip abductor EMG in 11 exercises incl. clam | Abductors, clamshell     | Supports (independent lab)                                                                                                    |
+| Delmore 2014 (not cited)   | PMID 23945760, J Sport Rehabil, adductor longus in 6 "hip-adductor rehabilitation exercises"                      | Adductors, hip adduction | Supports: side-lying hip adduction ranked highest                                                                             |
+
+**Same-lab ruling**: two papers from one group don't make 2 agreeing references here. They share authors, design and cohort type, and only Mitomo 2024 supports; Mitomo 2026 is weak. The clamshell's abductor primary holds only once NASM or Selkowitz 2013 is added.
+
+### `clamshell`
+
+- **Must fix**: basis rests on one supporting paper. Add NASM (read) and Selkowitz 2013; keep Mitomo 2024; drop or demote Mitomo 2026 to "measures". Primary then holds, independent of the same-lab question.
+- **Should fix**: step 3 "Swing your top knee up" invites momentum; "Lift" or "Open". "head on your arm" repeats side-lying leg raise and hip adduction step 1.
+- Fields, laterality, equipment (None; a loop band is a progression only) and classification fine.
+
+### `side-lying-hip-adduction`
+
+- **Must fix**: basis note says ACE files it "under adductors"; ACE tags _Butt/Hips_ and _Legs - Thighs_ only, and its variant keeps the top leg straight. As written the primary rests on MuscleWiki alone (unread here). Add Delmore 2014 as the second reference; primary then holds.
+- **Should fix**: reword steps 2–3 away from Physitrack's wording. "An inner-thigh lift" is the usual name for thighplasty (every search hit was surgery); try "A side-lying raise of the bottom leg toward the top one…" without reopening "A raise of …" ([dip sample](strength-dip-sample.md) S3). Step 1 "Rest on one side" reads as resting, not setting up.
+- Note: "a few inches" (also `superman`) is an imperial-only cue.
+
+### `concentration-curl`
+
+- **Primary holds**: ACE study read and supports; MuscleWiki unread here. ExRx names brachialis the target, so record that the Biceps group is read to cover the elbow flexors, or ExRx argues against.
+- **Should fix**: step 1 "Sit on the end of the bench" assumes a bench while Elevated surface is allowed; "on a bench or sturdy seat". Secondary forearms rests on unread ExRx; the ACE study measured brachioradialis, cite that instead.
+- Equipment matches single-arm dumbbell row; Unilateral with Total load matches it too (one dumbbell; pilot curls are bilateral per implement). Family Curls fine; no step reuses the pilot or barbell curl text.
+
+**Pattern (should fix, dip sample S3)**: all four adjacent side-lying or one-arm entries end on a side change ("Turn over to work the other leg", "change sides when you finish", "then switch sides", "then do the other side"). Drop it where Unilateral already says so, or keep one.

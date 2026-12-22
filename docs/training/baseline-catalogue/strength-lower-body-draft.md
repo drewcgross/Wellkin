@@ -210,7 +210,7 @@ A page on the same movement with a different implement counts (ACE's barbell Rom
 - **Description**: A floor exercise lying face down, lifting your arms, chest and legs at once and keeping them off the ground.
 - **Steps**:
   1. Lie on your front with your arms stretched out past your head and legs long.
-  2. Look at the floor and lift your arms, chest and thighs a few inches together.
+  2. Keep your eyes down and lift your arms, chest and thighs together, just clear of the floor.
   3. Hold the lift briefly.
   4. Ease everything back down to rest.
 

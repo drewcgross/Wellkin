@@ -211,3 +211,48 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
   2. Lift your top leg until your hip starts to tip back, then stop.
   3. Lower it to meet the bottom leg.
   4. Turn over to work the other leg.
+
+## `clamshell`: Clamshell
+
+- **Activity**: Strength · **Family**: none
+- **Equipment**: None
+- **Records**: Repetitions, Reps in reserve · **Movement**: Unilateral
+- **Primary**: Abductors · **Secondary**: Glutes
+- **Muscle basis**: Primary agreed (NASM gluteus medius, Selkowitz 2013 hip abductors; Mitomo 2024 supports and Mitomo 2026, same group, measures gluteus medius only); secondary judged (glutes: MuscleWiki)
+- **Source**: `wellkin` · **References checked**: NASM, Selkowitz 2013, Mitomo 2024, Mitomo 2026, MuscleWiki; ExRx, ACE have no page
+- **Description**: A side-lying hip rotation that parts the knees like a shell opening while the heels stay together.
+- **Steps**:
+  1. Lie on your side with your hips and knees bent and thighs angled forward, your head propped on your hand.
+  2. Stack one hip over the other and press your heels together.
+  3. Open your top knee toward the ceiling without letting your pelvis roll back.
+  4. Close it slowly to meet the other knee.
+
+## `side-lying-hip-adduction`: Side-lying hip adduction
+
+- **Activity**: Strength · **Family**: none
+- **Equipment**: None
+- **Records**: Repetitions, Reps in reserve · **Movement**: Unilateral
+- **Primary**: Adductors
+- **Muscle basis**: Primary agreed (MuscleWiki inner thigh, Delmore 2014 adductor longus). ACE tags its straight-leg version _Butt/Hips_ and _Legs - Thighs_ only, so it isn't counted
+- **Source**: `wellkin` · **References checked**: MuscleWiki, Delmore 2014, ACE
+- **Description**: A side-lying exercise that draws the bottom leg up toward the top one, the top foot planted in front for balance.
+- **Steps**:
+  1. Lie on one side with both legs long, propped on your forearm.
+  2. Cross your top leg in front and set its sole flat on the floor, knee pointing up.
+  3. With the bottom leg straight and toes forward, draw it up as far as it goes without your hips rolling.
+  4. Hold for a moment, then lower it to the floor.
+
+## `concentration-curl`: Concentration curl
+
+- **Activity**: Strength · **Family**: Curls
+- **Equipment**: Dumbbells + Bench or Adjustable bench or Elevated surface
+- **Records**: Repetitions, Load, Reps in reserve · **Movement**: Unilateral · **Load recorded**: Total load
+- **Primary**: Biceps · **Secondary**: Forearms
+- **Muscle basis**: Primary agreed (MuscleWiki, ACE-sponsored EMG study; the Biceps group is read to cover the elbow flexors, as ExRx files it under brachialis); secondary judged (forearms: the ACE study measured the brachioradialis)
+- **Source**: `wellkin` · **References checked**: MuscleWiki, ACE, ExRx
+- **Description**: A seated one-arm curl with the upper arm braced against the inner thigh, so only the elbow moves.
+- **Steps**:
+  1. Sit on a bench or sturdy raised surface with your feet wide and lean forward a little.
+  2. Brace the back of your working arm against the inside of that thigh, the weight hanging near the floor.
+  3. Bend the elbow to bring the dumbbell up toward your shoulder, upper arm still.
+  4. Let it down until the arm is long again.
