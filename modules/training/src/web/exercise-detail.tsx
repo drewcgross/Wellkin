@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, LOCALE } from "@wellkin/core";
 import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
-import { CircleAlert } from "lucide-react";
+import { Check, CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
 import { AddDescription, ExerciseActions } from "./exercise-actions.tsx";
+import { useEquipmentFit } from "./equipment-query.ts";
 import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
 import { FavouriteButton } from "./favourite-toggle.tsx";
@@ -127,6 +128,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
               <dd className="text-lg font-semibold">
                 {requirement(exercise.equipmentRequirement)}
               </dd>
+              <FitLine exercise={exercise} />
             </div>
           </dl>
         </div>
@@ -147,6 +149,27 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
       )}
       <ExerciseVariations exercise={exercise} />
     </section>
+  );
+}
+
+/**
+ * Whether the exercise fits the user's equipment, under its equipment: only when it needs some
+ * and the user has listed theirs.
+ */
+function FitLine({ exercise }: { exercise: Exercise }) {
+  const say = useTrainingText();
+  const fit = useEquipmentFit(exercise.equipmentRequirement);
+  if (fit === null) return null;
+  return (
+    <dd className="text-text-muted flex items-center gap-1 text-sm">
+      {fit === "compatible" && <Check aria-hidden className="size-4" />}
+      {say({
+        key:
+          fit === "compatible"
+            ? "modules.training.fit.compatible"
+            : "modules.training.fit.incompatible",
+      })}
+    </dd>
   );
 }
 

@@ -60,7 +60,7 @@ const activity = (name: string) => {
 };
 
 describe("the choices an exercise is defined from", () => {
-  test("are the current activity categories in their order, families and equipment by name, never retired ones", () => {
+  test("are the current activity categories in their order, families by name, never retired ones", async () => {
     expect(choices.value).toEqual({
       activityCategories: [
         "Strength",
@@ -71,12 +71,18 @@ describe("the choices an exercise is defined from", () => {
         "Martial arts",
       ].map((name) => ({ id: expect.any(String), name, retired: false })),
       families: [{ id: PULL_UPS, name: "Pull-up", retired: false }],
-      equipment: [
-        { id: BARBELL, name: "Barbell", retired: false },
-        { id: ROPE, name: "Jump rope", retired: false },
-        { id: BAR, name: "Pull-up bar", retired: false },
-        { id: BAND, name: "Resistance band", retired: false },
-      ],
+    });
+    // The equipment is listEquipment's, the same as Your equipment offers.
+    expect(await invoke("modules.training.listEquipment", {})).toEqual({
+      ok: true,
+      value: {
+        items: [
+          { id: BARBELL, name: "Barbell", retired: false },
+          { id: ROPE, name: "Jump rope", retired: false },
+          { id: BAR, name: "Pull-up bar", retired: false },
+          { id: BAND, name: "Resistance band", retired: false },
+        ],
+      },
     });
   });
 });

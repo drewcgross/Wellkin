@@ -3,6 +3,7 @@ import { useClient } from "@wellkin/client";
 import { ListDetailLayout, PageLoad, type PageQuery } from "@wellkin/core/web";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { ExerciseCatalogue } from "./exercise-catalogue.tsx";
+import { availableEquipmentQuery } from "./equipment-query.ts";
 import { ExerciseDetail } from "./exercise-detail.tsx";
 import { exercisesQuery } from "./exercises-query.ts";
 import { FavouriteAnnouncer } from "./favourite-toggle.tsx";
@@ -20,8 +21,8 @@ const SHOW_RETIRED = "retired";
  * way back. The library's search is kept in the view's history state, which the way back carries,
  * so it returns to the list as the user left it. A retired exercise is not listed but still opens;
  * Show retired, kept in the address, lists the user's own retired exercises too. The user's
- * favourites and personal tags load with the library, as the list marks favourites, can show only
- * them, and filters by tag.
+ * favourites, personal tags and available equipment load with the library, as the list marks
+ * favourites, can show only them or only the exercises that fit the equipment, and filters by tag.
  */
 export function ExercisesPage() {
   const say = useTrainingText();
@@ -41,26 +42,31 @@ export function ExercisesPage() {
   const listed = useQuery(exercisesQuery(client, showRetired));
   const marked = useQuery(favouritesQuery(client));
   const tagged = useQuery(personalTagsQuery(client));
-  const refetch = () => Promise.all([listed.refetch(), marked.refetch(), tagged.refetch()]);
+  const equipment = useQuery(availableEquipmentQuery(client));
+  const loads = [listed, marked, tagged, equipment];
+  const refetch = () => Promise.all(loads.map((load) => load.refetch()));
   const page: PageQuery<{
     library: NonNullable<typeof listed.data>;
     favourites: NonNullable<typeof marked.data>;
     tags: NonNullable<typeof tagged.data>;
+    available: NonNullable<typeof equipment.data>["available"];
   }> =
-    listed.isSuccess && marked.isSuccess && tagged.isSuccess
+    listed.isSuccess && marked.isSuccess && tagged.isSuccess && equipment.isSuccess
       ? {
           status: "success",
-          data: { library: listed.data, favourites: marked.data, tags: tagged.data },
+          data: {
+            library: listed.data,
+            favourites: marked.data,
+            tags: tagged.data,
+            available: equipment.data.available,
+          },
           refetch,
         }
-      : {
-          status: listed.isError || marked.isError || tagged.isError ? "error" : "pending",
-          refetch,
-        };
+      : { status: loads.some((load) => load.isError) ? "error" : "pending", refetch };
 
   return (
     <PageLoad query={page}>
-      {({ library, favourites, tags }) => (
+      {({ library, favourites, tags, available }) => (
         <>
           <ListDetailLayout
             heading={{ key: "modules.training.exercises" } satisfies TrainingText}
@@ -76,6 +82,7 @@ export function ExercisesPage() {
                 tags={tags.tags}
                 showRetired={showRetired}
                 onShowRetiredChange={changeShowRetired}
+                available={available}
               />
             }
             placeholder={<p>{say({ key: "modules.training.exercises.choose" })}</p>}

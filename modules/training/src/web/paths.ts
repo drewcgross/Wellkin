@@ -8,3 +8,5 @@ export const exercisePath = (id: string) => `${EXERCISES_PATH}/${id}`;
 export const NEW_EXERCISE_PATH = `${EXERCISES_PATH}/new`;
 /** Editing one of the user's own exercises. */
 export const editExercisePath = (id: string) => `${exercisePath(id)}/edit`;
+/** The user's available equipment. */
+export const EQUIPMENT_PATH = `${TRAINING_PATH}/equipment`;

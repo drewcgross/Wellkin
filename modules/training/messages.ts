@@ -3,6 +3,7 @@
 // exercises and their vocabularies are domain knowledge, kept with their records, never here.
 import { exerciseEditorMessages } from "./src/exercise-editor-messages.ts";
 import { administrationMessages } from "./src/administration-messages.ts";
+import { equipmentMessages } from "./src/equipment-messages.ts";
 
 export const trainingMessages = {
   "modules.training.name": "Training",
@@ -71,6 +72,7 @@ export const trainingMessages = {
   "modules.training.loadBasis.per_implement": "Load per implement",
   ...exerciseEditorMessages,
   ...administrationMessages,
+  ...equipmentMessages,
 } as const;
 
 export type TrainingMessages = typeof trainingMessages;

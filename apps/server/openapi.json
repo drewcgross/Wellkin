@@ -8396,7 +8396,7 @@
         "tags": [
           "training"
         ],
-        "description": "Get what an exercise can be defined with from Wellkin's administrator-maintained vocabularies: the activity categories, in their own order, and the exercise families and equipment, by name. Retired items are left out: they stay on exercises that name them but are never chosen anew. Muscle groups and performance fields are fixed by Wellkin: see createExercise.",
+        "description": "Get what an exercise can be defined with from Wellkin's administrator-maintained vocabularies: the activity categories, in their own order, and the exercise families, by name; its equipment comes from listEquipment. Retired items are left out: they stay on exercises that name them but are never chosen anew. Muscle groups and performance fields are fixed by Wellkin: see createExercise.",
         "x-wellkin-kind": "query",
         "requestBody": {
           "required": true,
@@ -8474,36 +8474,11 @@
                               "retired"
                             ]
                           }
-                        },
-                        "equipment": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "format": "uuid"
-                              },
-                              "name": {
-                                "type": "string"
-                              },
-                              "retired": {
-                                "type": "boolean",
-                                "description": "Retired: kept where used, not offered for new use."
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "name",
-                              "retired"
-                            ]
-                          }
                         }
                       },
                       "required": [
                         "activityCategories",
-                        "families",
-                        "equipment"
+                        "families"
                       ]
                     },
                     "meta": {
@@ -8549,7 +8524,7 @@
         "tags": [
           "training"
         ],
-        "description": "Create a private exercise, seen only by the user: only a name is required, the rest can be added later with editExercise. Its activity category, family and equipment come from getExerciseChoices; its muscle groups and performance fields are Wellkin's fixed ids. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id another user's exercise has fails with not_found. Fails with rule_violation on `name` (`required`), on `activityCategoryId`, `familyId`, `muscleGroups`, `performanceFields` or `equipmentRequirement` (`unknown`, or `retired`: a retired item is never chosen anew), on `muscleGroups` (`both`: primary and secondary), `equipmentRequirement` (`repeated`: an item in two needs), `loadBasis` (`without_load`), `distanceScale` (`without_distance`), and on `id` (`too_many`) when the user already has 1000 exercises.",
+        "description": "Create a private exercise, seen only by the user: only a name is required, the rest can be added later with editExercise. Its activity category and family come from getExerciseChoices, its equipment from listEquipment; its muscle groups and performance fields are Wellkin's fixed ids. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id another user's exercise has fails with not_found. Fails with rule_violation on `name` (`required`), on `activityCategoryId`, `familyId`, `muscleGroups`, `performanceFields` or `equipmentRequirement` (`unknown`, or `retired`: a retired item is never chosen anew), on `muscleGroups` (`both`: primary and secondary), `equipmentRequirement` (`repeated`: an item in two needs), `loadBasis` (`without_load`), `distanceScale` (`without_distance`), and on `id` (`too_many`) when the user already has 1000 exercises.",
         "x-wellkin-kind": "command",
         "requestBody": {
           "required": true,
@@ -8690,7 +8665,7 @@
                         "additionalProperties": false
                       }
                     ],
-                    "description": "unknown (not stated, the default), none (needs no equipment), or needs: every need must be met, each by any one of its equipment ids (from getExerciseChoices); an item is in at most one need."
+                    "description": "unknown (not stated, the default), none (needs no equipment), or needs: every need must be met, each by any one of its equipment ids (from listEquipment); an item is in at most one need."
                   },
                   "performanceFields": {
                     "type": "array",
@@ -9198,7 +9173,7 @@
                         "additionalProperties": false
                       }
                     ],
-                    "description": "unknown (not stated, the default), none (needs no equipment), or needs: every need must be met, each by any one of its equipment ids (from getExerciseChoices); an item is in at most one need."
+                    "description": "unknown (not stated, the default), none (needs no equipment), or needs: every need must be met, each by any one of its equipment ids (from listEquipment); an item is in at most one need."
                   },
                   "performanceFields": {
                     "type": "array",
@@ -11853,6 +11828,495 @@
                         "catalogueKey",
                         "retired",
                         "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/getAvailableEquipment": {
+      "post": {
+        "operationId": "modules.training.getAvailableEquipment",
+        "summary": "modules.training.getAvailableEquipment",
+        "tags": [
+          "training"
+        ],
+        "description": "Get the user's available equipment: what they can use, whether they own it or not. Private to the user: only ever their own list. Never set up reads notSetUp with version 0.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "notSetUp"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "items"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "retired": {
+                                        "type": "boolean",
+                                        "description": "Retired: kept where used, not offered for new use."
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name",
+                                      "retired"
+                                    ]
+                                  },
+                                  "description": "By name. Retired items stay listed, and still count as available."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "items"
+                              ]
+                            }
+                          ],
+                          "description": "notSetUp: never set up, or cleared, so nothing is known. none: the user has no equipment. items: the equipment they can use, owned or not."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "0 until the user first saves; pass it back as expectedVersion."
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/setAvailableEquipment": {
+      "post": {
+        "operationId": "modules.training.setAvailableEquipment",
+        "summary": "modules.training.setAvailableEquipment",
+        "tags": [
+          "training"
+        ],
+        "description": "Replace the user's available equipment: notSetUp clears it, none says they have no equipment, items lists what they can use (up to 500, repeats ignored). Returns it as getAvailableEquipment does. Fails with conflict if expectedVersion is not the current version (0 before the first save), and with rule_violation on `items` for equipment that doesn't exist (`unknown_equipment`) or is retired and not already listed (`retired_equipment`).",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "available": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "notSetUp"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "none"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "items"
+                            ]
+                          },
+                          "items": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "minItems": 1,
+                            "maxItems": 500,
+                            "description": "Equipment ids, from listEquipment or already listed."
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "items"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The list's `version` as last read (0 before the first save); a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "available",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "available": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "notSetUp"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "none"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "items"
+                                  ]
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "retired": {
+                                        "type": "boolean",
+                                        "description": "Retired: kept where used, not offered for new use."
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "name",
+                                      "retired"
+                                    ]
+                                  },
+                                  "description": "By name. Retired items stay listed, and still count as available."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "items"
+                              ]
+                            }
+                          ],
+                          "description": "notSetUp: never set up, or cleared, so nothing is known. none: the user has no equipment. items: the equipment they can use, owned or not."
+                        },
+                        "version": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "0 until the user first saves; pass it back as expectedVersion."
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/listEquipment": {
+      "post": {
+        "operationId": "modules.training.listEquipment",
+        "summary": "modules.training.listEquipment",
+        "tags": [
+          "training"
+        ],
+        "description": "List the equipment a user can choose from, by name: every item not retired. Retired items stay where they are already used, marked retired, but are not offered.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "retired"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
                       ]
                     },
                     "meta": {

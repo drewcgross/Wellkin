@@ -1117,7 +1117,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Create a private exercise, seen only by the user: only a name is required, the rest can be added later with editExercise. Its activity category, family and equipment come from getExerciseChoices; its muscle groups and performance fields are Wellkin's fixed ids. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id another user's exercise has fails with not_found. Fails with rule_violation on `name` (`required`), on `activityCategoryId`, `familyId`, `muscleGroups`, `performanceFields` or `equipmentRequirement` (`unknown`, or `retired`: a retired item is never chosen anew), on `muscleGroups` (`both`: primary and secondary), `equipmentRequirement` (`repeated`: an item in two needs), `loadBasis` (`without_load`), `distanceScale` (`without_distance`), and on `id` (`too_many`) when the user already has 1000 exercises. */
+  /** Create a private exercise, seen only by the user: only a name is required, the rest can be added later with editExercise. Its activity category and family come from getExerciseChoices, its equipment from listEquipment; its muscle groups and performance fields are Wellkin's fixed ids. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id another user's exercise has fails with not_found. Fails with rule_violation on `name` (`required`), on `activityCategoryId`, `familyId`, `muscleGroups`, `performanceFields` or `equipmentRequirement` (`unknown`, or `retired`: a retired item is never chosen anew), on `muscleGroups` (`both`: primary and secondary), `equipmentRequirement` (`repeated`: an item in two needs), `loadBasis` (`without_load`), `distanceScale` (`without_distance`), and on `id` (`too_many`) when the user already has 1000 exercises. */
   "modules.training.createExercise": {
     input: {
       id: string;
@@ -1273,6 +1273,25 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Get the user's available equipment: what they can use, whether they own it or not. Private to the user: only ever their own list. Never set up reads notSetUp with version 0. */
+  "modules.training.getAvailableEquipment": {
+    input: Record<string, never>;
+    output: {
+      available: {
+        kind: "notSetUp";
+      } | {
+        kind: "none";
+      } | {
+        kind: "items";
+        items: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+      };
+      version: number;
+    };
+  };
   /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, and version. Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.getExercise": {
     input: {
@@ -1321,7 +1340,7 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** Get what an exercise can be defined with from Wellkin's administrator-maintained vocabularies: the activity categories, in their own order, and the exercise families and equipment, by name. Retired items are left out: they stay on exercises that name them but are never chosen anew. Muscle groups and performance fields are fixed by Wellkin: see createExercise. */
+  /** Get what an exercise can be defined with from Wellkin's administrator-maintained vocabularies: the activity categories, in their own order, and the exercise families, by name; its equipment comes from listEquipment. Retired items are left out: they stay on exercises that name them but are never chosen anew. Muscle groups and performance fields are fixed by Wellkin: see createExercise. */
   "modules.training.getExerciseChoices": {
     input: Record<string, never>;
     output: {
@@ -1335,7 +1354,13 @@ export interface Capabilities {
         name: string;
         retired: boolean;
       }[];
-      equipment: {
+    };
+  };
+  /** List the equipment a user can choose from, by name: every item not retired. Retired items stay where they are already used, marked retired, but are not offered. */
+  "modules.training.listEquipment": {
+    input: Record<string, never>;
+    output: {
+      items: {
         id: string;
         name: string;
         retired: boolean;
@@ -1635,6 +1660,35 @@ export interface Capabilities {
       name: string;
       catalogueKey: string | null;
       retired: boolean;
+      version: number;
+    };
+  };
+  /** Replace the user's available equipment: notSetUp clears it, none says they have no equipment, items lists what they can use (up to 500, repeats ignored). Returns it as getAvailableEquipment does. Fails with conflict if expectedVersion is not the current version (0 before the first save), and with rule_violation on `items` for equipment that doesn't exist (`unknown_equipment`) or is retired and not already listed (`retired_equipment`). */
+  "modules.training.setAvailableEquipment": {
+    input: {
+      available: {
+        kind: "notSetUp";
+      } | {
+        kind: "none";
+      } | {
+        kind: "items";
+        items: string[];
+      };
+      expectedVersion: number;
+    };
+    output: {
+      available: {
+        kind: "notSetUp";
+      } | {
+        kind: "none";
+      } | {
+        kind: "items";
+        items: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+      };
       version: number;
     };
   };
@@ -2172,12 +2226,20 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/editExercise",
     kind: "command",
   },
+  "modules.training.getAvailableEquipment": {
+    path: "/api/capabilities/modules/training/getAvailableEquipment",
+    kind: "query",
+  },
   "modules.training.getExercise": {
     path: "/api/capabilities/modules/training/getExercise",
     kind: "query",
   },
   "modules.training.getExerciseChoices": {
     path: "/api/capabilities/modules/training/getExerciseChoices",
+    kind: "query",
+  },
+  "modules.training.listEquipment": {
+    path: "/api/capabilities/modules/training/listEquipment",
     kind: "query",
   },
   "modules.training.listExercises": {
@@ -2226,6 +2288,10 @@ export const capabilityRoutes = {
   },
   "modules.training.retireVocabularyItem": {
     path: "/api/capabilities/modules/training/retireVocabularyItem",
+    kind: "command",
+  },
+  "modules.training.setAvailableEquipment": {
+    path: "/api/capabilities/modules/training/setAvailableEquipment",
     kind: "command",
   },
   "modules.training.setFavourite": {

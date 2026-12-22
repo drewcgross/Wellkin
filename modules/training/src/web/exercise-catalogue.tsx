@@ -4,19 +4,22 @@ import {
   PillToggle,
   ResultsCount,
   SearchField,
+  TextLink,
   useStartTaskHere,
 } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
 import { useId, useMemo } from "react";
 import { NavLink } from "react-router";
+import { fittingExercises } from "../equipment-fit.ts";
 import { useCatalogueView } from "./catalogue-view.ts";
+import type { Available } from "./equipment-query.ts";
 import { facetOptions, facetsOn, filterExercises, NO_FACETS } from "./exercise-filter.ts";
 import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
 import { FavouriteStar } from "./favourite-toggle.tsx";
 import { type PersonalTag, withPersonalTags } from "./personal-tags-query.ts";
-import { exercisePath, NEW_EXERCISE_PATH } from "./paths.ts";
+import { EQUIPMENT_PATH, exercisePath, NEW_EXERCISE_PATH } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -30,15 +33,17 @@ export interface ExerciseCatalogueProps {
   /** The user's retired exercises are listed too. */
   showRetired: boolean;
   onShowRetiredChange: (show: boolean) => void;
+  /** The user's available equipment, which Fits my equipment keeps to. */
+  available: Available;
 }
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
  * names, always on show, with Show retired; All or only the user's favourites, with the facets
- * behind Filters beside it; then the exercises grouped by activity, each with its equipment, Yours
- * if it is the user's own (and Retired, once retired), and its own favourite star beside it. New
- * exercise heads it. Every exercise is listed alike: nothing suggests one is recommended or
- * suitable.
+ * behind Filters beside it, and Fits my equipment in the open; then the exercises grouped by
+ * activity, each with its equipment, Yours if it is the user's own (and Retired, once retired),
+ * and its own favourite star beside it. New exercise heads it. Every exercise is listed alike:
+ * nothing suggests one is recommended or suitable.
  */
 export function ExerciseCatalogue({
   exercises: library,
@@ -46,6 +51,7 @@ export function ExerciseCatalogue({
   tags,
   showRetired,
   onShowRetiredChange,
+  available,
 }: ExerciseCatalogueProps) {
   const say = useTrainingText();
   const startHere = useStartTaskHere({
@@ -55,15 +61,36 @@ export function ExerciseCatalogue({
   const id = useId();
   const exercises = useMemo(() => withPersonalTags(library, tags), [library, tags]);
   const options = useMemo(() => facetOptions(exercises), [exercises]);
-  const { search, facets, show, changeSearch, changeFacets, changeShow, clearAll, linkTo } =
-    useCatalogueView(options);
+  const {
+    search,
+    facets,
+    show,
+    fits,
+    changeSearch,
+    changeFacets,
+    changeShow,
+    changeFits,
+    clearAll,
+    linkTo,
+  } = useCatalogueView(options);
   const filtered = facetsOn(facets) > 0;
   const viewed =
     show === "favourites"
       ? exercises.filter((exercise) => favourites.includes(exercise.id))
       : exercises;
-  const shown = searchExercises(filterExercises(viewed, facets), search);
-  const count = say({ key: "modules.training.catalogue.count", values: { count: shown.length } });
+  const found = searchExercises(filterExercises(viewed, facets), search);
+  // Fits my equipment applies only once the list is set up; until then it offers setting it up.
+  const fitting = fits && available.kind !== "notSetUp";
+  const { fitting: fitted, hiddenUnknown } = fittingExercises(found, available);
+  const shown = fitting ? fitted : found;
+  const count = say(
+    fitting && hiddenUnknown > 0
+      ? {
+          key: "modules.training.catalogue.countFitting",
+          values: { count: shown.length, hidden: hiddenUnknown },
+        }
+      : { key: "modules.training.catalogue.count", values: { count: shown.length } },
+  );
 
   return (
     <nav
@@ -116,6 +143,30 @@ export function ExerciseCatalogue({
             />
           }
         />
+      )}
+      {exercises.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
+          {available.kind === "notSetUp" ? (
+            <TextLink to={EQUIPMENT_PATH}>
+              {say({ key: "modules.training.catalogue.listEquipment" })}
+            </TextLink>
+          ) : (
+            <>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="accent-primary size-5 shrink-0"
+                  checked={fits}
+                  onChange={(event) => changeFits(event.target.checked)}
+                />
+                {say({ key: "modules.training.catalogue.fits" })}
+              </label>
+              <TextLink to={EQUIPMENT_PATH} className="text-sm">
+                {say({ key: "modules.training.catalogue.yourEquipment" })}
+              </TextLink>
+            </>
+          )}
+        </div>
       )}
       <ResultsCount onClearFilters={filtered ? () => changeFacets(NO_FACETS) : undefined}>
         {count}

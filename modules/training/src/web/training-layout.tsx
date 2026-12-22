@@ -1,10 +1,14 @@
 import { type ModuleTab, ModuleHeader } from "@wellkin/core/web";
 import { Navigate, Outlet } from "react-router";
-import { EXERCISES_PATH } from "./paths.ts";
+import { EQUIPMENT_PATH, EXERCISES_PATH } from "./paths.ts";
 import type { TrainingText } from "./training-text.ts";
 
 const TABS: readonly ModuleTab[] = [
   { to: EXERCISES_PATH, label: { key: "modules.training.tabs.exercises" } satisfies TrainingText },
+  {
+    to: EQUIPMENT_PATH,
+    label: { key: "modules.training.tabs.equipment" } satisfies TrainingText,
+  },
 ];
 
 /**

@@ -58,8 +58,9 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Filters**: "Activity", "Family", "Muscle group", "Uses" (equipment an exercise needs, as a need or an alternative) and "Made by", whose choices read "Wellkin" and "You"; and "Your tags".
 - **Favourite**: "Favourite", the toggle on an exercise and the star beside it in the list; "Favourites" beside "All" to show only them.
 - **Personal tag**: "Your tags", the label for them on an exercise's page and their filter; "tag" alone only in a control beside that label ("Add a tag").
+- **Available equipment**: "Your equipment", the tab and the way to it from the list; "Equipment you can use", its checklist; "Fits my equipment", the list's toggle, and "Fits your equipment" on an exercise. It helps find exercises: never say an exercise suits, is safe for, or is recommended to the user.
 
-Tabs read: Exercises.
+Tabs read: Exercises / Your equipment.
 
 ## Dates
 

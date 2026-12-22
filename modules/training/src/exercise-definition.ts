@@ -87,7 +87,7 @@ export const definitionFields = {
     .optional()
     .meta({
       description:
-        "unknown (not stated, the default), none (needs no equipment), or needs: every need must be met, each by any one of its equipment ids (from getExerciseChoices); an item is in at most one need.",
+        "unknown (not stated, the default), none (needs no equipment), or needs: every need must be met, each by any one of its equipment ids (from listEquipment); an item is in at most one need.",
     }),
   performanceFields: z.array(z.string()).optional().meta({
     description:

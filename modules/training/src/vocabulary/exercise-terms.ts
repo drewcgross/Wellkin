@@ -27,3 +27,14 @@ export type DistanceScale = (typeof DistanceScale)[keyof typeof DistanceScale];
  */
 export const RequirementKind = { Unknown: "unknown", None: "none", Needs: "needs" } as const;
 export type RequirementKind = (typeof RequirementKind)[keyof typeof RequirementKind];
+
+/** Available equipment (glossary): never set up, explicitly none, or a list of items. */
+export const AvailabilityKind = { NotSetUp: "notSetUp", None: "none", Items: "items" } as const;
+export type AvailabilityKind = (typeof AvailabilityKind)[keyof typeof AvailabilityKind];
+
+/** Why a list of available equipment was refused. */
+export const EquipmentRule = {
+  UnknownEquipment: "unknown_equipment",
+  RetiredEquipment: "retired_equipment",
+} as const;
+export type EquipmentRule = (typeof EquipmentRule)[keyof typeof EquipmentRule];

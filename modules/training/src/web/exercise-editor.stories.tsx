@@ -84,7 +84,15 @@ function fakeApi(stored = OWN, answer?: () => Response) {
       current = exercise;
     },
     handlers: [
-      http.post(`${API}/modules/training/getExerciseChoices`, () => ok(STORY_CHOICES)),
+      http.post(`${API}/modules/training/getExerciseChoices`, () =>
+        ok({
+          activityCategories: STORY_CHOICES.activityCategories,
+          families: STORY_CHOICES.families,
+        }),
+      ),
+      http.post(`${API}/modules/training/listEquipment`, () =>
+        ok({ items: STORY_CHOICES.equipment }),
+      ),
       http.post(`${API}/modules/training/getExercise`, () => ok(current)),
       http.post(`${API}/modules/training/createExercise`, async ({ request }) => {
         const body = writeBody.parse(await request.json());

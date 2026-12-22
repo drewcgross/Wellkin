@@ -6,7 +6,9 @@ import type { Capabilities } from "@wellkin/client";
 type Exercise = Capabilities["modules.training.getExercise"]["output"];
 type ExerciseSummary = Capabilities["modules.training.listExercises"]["output"]["items"][number];
 type Item = { id: string; name: string; retired: boolean };
-type Choices = Capabilities["modules.training.getExerciseChoices"]["output"];
+type Choices = Capabilities["modules.training.getExerciseChoices"]["output"] & {
+  equipment: readonly Item[];
+};
 
 const item = (id: string, name: string): Item => ({ id, name, retired: false });
 
@@ -65,16 +67,21 @@ const equipment = {
   kettlebells: item("01963d40-0000-7000-8000-000000000106", "Kettlebells"),
 };
 
+/** The equipment the story library's exercises need, by name, as `listEquipment` offers it. */
+export const STORY_EQUIPMENT: readonly Item[] = Object.values(equipment).toSorted((a, b) =>
+  a.name.localeCompare(b.name),
+);
+
 const families = {
   pullUp: item("01963d40-0000-7000-8000-000000000301", "Pull-up"),
   squat: item("01963d40-0000-7000-8000-000000000302", "Squat"),
 };
 
-/** What `getExerciseChoices` offers stories: every activity, both families, all the equipment. */
+/** The editor's choices in stories: every activity, both families, all the equipment. */
 export const STORY_CHOICES: Choices = {
   activityCategories: Object.values(ACTIVITIES),
   families: Object.values(families),
-  equipment: Object.values(equipment).toSorted((a, b) => a.name.localeCompare(b.name)),
+  equipment: STORY_EQUIPMENT,
 };
 
 /** A small library for stories, in library order, covering the shapes the library shows. */

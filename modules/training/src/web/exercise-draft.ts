@@ -28,7 +28,10 @@ import type { TrainingText } from "./training-text.ts";
 
 // The exercise editor's form state, how it starts from an exercise, and what it sends.
 
-export type Choices = Capabilities["modules.training.getExerciseChoices"]["output"];
+/** What an exercise is defined from: getExerciseChoices's vocabularies and listEquipment's items. */
+export type Choices = Capabilities["modules.training.getExerciseChoices"]["output"] & {
+  equipment: readonly Capabilities["modules.training.listEquipment"]["output"]["items"][number][];
+};
 type Item = Choices["equipment"][number];
 
 export type MuscleRole = "primary" | "secondary";

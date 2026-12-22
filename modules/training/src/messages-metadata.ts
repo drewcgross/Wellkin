@@ -20,6 +20,15 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     "modules.training.catalogue.count": {
       parameters: { count: { description: "How many exercises are listed", sample: 24 } },
     },
+    "modules.training.catalogue.countFitting": {
+      parameters: {
+        count: { description: "How many exercises are listed", sample: 18 },
+        hidden: {
+          description: "How many Fits my equipment hid because their equipment isn't specified",
+          sample: 3,
+        },
+      },
+    },
     "modules.training.detail.alsoCalled": {
       parameters: {
         names: {

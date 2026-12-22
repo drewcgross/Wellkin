@@ -8,6 +8,11 @@ import { trainingMetadata } from "./src/messages-metadata.ts";
 import { createExercise } from "./src/server/create-exercise.ts";
 import { editExercise } from "./src/server/edit-exercise.ts";
 import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
+import {
+  getAvailableEquipment,
+  listEquipment,
+  setAvailableEquipment,
+} from "./src/server/available-equipment.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
 import { getExerciseChoices } from "./src/server/get-exercise-choices.ts";
 import { addPersonalTag } from "./src/server/add-personal-tag.ts";
@@ -65,6 +70,9 @@ export const trainingServer: ServerModule = {
     renameVocabularyItem,
     retireVocabularyItem,
     restoreVocabularyItem,
+    getAvailableEquipment,
+    setAvailableEquipment,
+    listEquipment,
   ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,

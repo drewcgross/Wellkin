@@ -4,6 +4,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { exerciseOf, STORY_LIBRARY, summaryOf } from "../../seed.ts";
 import {
   api,
+  equipmentApi,
   failure,
   favouritesApi,
   GET,
@@ -219,6 +220,7 @@ export const ExerciseFailsToLoad = meta.story({
     msw.use(
       ...favouritesApi(),
       ...personalTagsApi(),
+      ...equipmentApi(),
       http.post(LIST, () => ok({ items: STORY_LIBRARY.map(summaryOf) })),
       http.post(GET, () => (++calls === 1 ? failure("internal", 500) : ok(pushUp))),
     );
@@ -238,6 +240,7 @@ export const LibraryFailsToLoad = meta.story({
     msw.use(
       ...favouritesApi(),
       ...personalTagsApi(),
+      ...equipmentApi(),
       http.post(LIST, () => failure("internal", 500)),
     );
   },
@@ -252,6 +255,7 @@ export const Loading = meta.story({
     msw.use(
       ...favouritesApi(),
       ...personalTagsApi(),
+      ...equipmentApi(),
       http.post(LIST, () => delay("infinite")),
     );
   },

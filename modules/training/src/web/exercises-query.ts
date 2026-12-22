@@ -1,5 +1,6 @@
 import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
+import type { Choices } from "./exercise-draft.ts";
 
 /** An exercise as the library lists it. */
 export type ExerciseSummary =
@@ -29,8 +30,13 @@ export const exerciseQuery = (client: WellkinClient, id: string) =>
 export const exerciseChoicesQuery = (client: WellkinClient) =>
   queryOptions({
     queryKey: ["modules.training.getExerciseChoices"],
-    queryFn: ({ signal }) =>
-      valueOf(client.invoke("modules.training.getExerciseChoices", {}, { signal })),
+    queryFn: async ({ signal }): Promise<Choices> => {
+      const [vocabularies, equipment] = await Promise.all([
+        valueOf(client.invoke("modules.training.getExerciseChoices", {}, { signal })),
+        valueOf(client.invoke("modules.training.listEquipment", {}, { signal })),
+      ]);
+      return { ...vocabularies, equipment: equipment.items };
+    },
   });
 
 /** Refetches every read an exercise's change shows in: the library, exercises and variations. */

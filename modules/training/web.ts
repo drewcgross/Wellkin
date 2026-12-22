@@ -13,6 +13,7 @@ import {
 } from "./src/web/administration/paths.ts";
 import { ReportsTrainingAvailability } from "./src/web/administration/reports-training-availability.tsx";
 import {
+  EQUIPMENT_PATH,
   editExercisePath,
   exercisePath,
   NEW_EXERCISE_PATH,
@@ -33,7 +34,7 @@ export const trainingWeb: WebModule = {
       }),
       children: [
         {
-          // The exercise library is Training's only tab so far.
+          // Training's own address opens its first tab, the exercise library.
           path: TRAINING_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/training-layout.tsx")).TrainingIndex,
@@ -56,6 +57,12 @@ export const trainingWeb: WebModule = {
           path: editExercisePath(":exercise"),
           lazy: async () => ({
             Component: (await import("./src/web/edit-exercise-page.tsx")).EditExercisePage,
+          }),
+        },
+        {
+          path: EQUIPMENT_PATH,
+          lazy: async () => ({
+            Component: (await import("./src/web/equipment-page.tsx")).EquipmentPage,
           }),
         },
       ],
