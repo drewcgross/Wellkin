@@ -1102,6 +1102,25 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Get the user's available equipment: what they can use, whether they own it or not. Private to the user: only ever their own list. Never set up reads notSetUp with version 0. */
+  "modules.training.getAvailableEquipment": {
+    input: Record<string, never>;
+    output: {
+      available: {
+        kind: "notSetUp";
+      } | {
+        kind: "none";
+      } | {
+        kind: "items";
+        items: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+      };
+      version: number;
+    };
+  };
   /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, and version. Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.getExercise": {
     input: {
@@ -1148,6 +1167,17 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+    };
+  };
+  /** List the equipment a user can choose from, by name: every item not retired. Retired items stay where they are already used, marked retired, but are not offered. */
+  "modules.training.listEquipment": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        retired: boolean;
+      }[];
     };
   };
   /** List the exercises in the user's library: Wellkin's system exercises and the user's own private exercises, never retired ones. Ordered by activity category (strength, cardio and so on, in the categories' order; exercises with none last), then by name. For each: its id, name, alternate names, origin (system or private), activity category, and equipment requirement (unknown, none, or needs, each met by any one of its equipment alternatives). Unpaged: the library is a bounded catalogue plus the user's own. Listing an exercise never means it is recommended or suitable. */
@@ -1233,6 +1263,35 @@ export interface Capabilities {
           secondary: string[];
         };
       }[];
+    };
+  };
+  /** Replace the user's available equipment: notSetUp clears it, none says they have no equipment, items lists what they can use (up to 500, repeats ignored). Returns it as getAvailableEquipment does. Fails with conflict if expectedVersion is not the current version (0 before the first save), and with rule_violation on `items` for equipment that doesn't exist (`unknown_equipment`) or is retired and not already listed (`retired_equipment`). */
+  "modules.training.setAvailableEquipment": {
+    input: {
+      available: {
+        kind: "notSetUp";
+      } | {
+        kind: "none";
+      } | {
+        kind: "items";
+        items: string[];
+      };
+      expectedVersion: number;
+    };
+    output: {
+      available: {
+        kind: "notSetUp";
+      } | {
+        kind: "none";
+      } | {
+        kind: "items";
+        items: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+      };
+      version: number;
     };
   };
   /** Mark or unmark an exercise as one of the user's favourites: a system exercise or one of their own, retired ones included. Favourites are private to the user. Marking one already marked, or unmarking one that isn't, changes nothing. The last choice made wins: there is no expectedVersion. Returns whether it is now a favourite. Fails with not_found if there is no such exercise or it is another user's. */
@@ -1753,8 +1812,16 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "modules.training.getAvailableEquipment": {
+    path: "/api/capabilities/modules/training/getAvailableEquipment",
+    kind: "query",
+  },
   "modules.training.getExercise": {
     path: "/api/capabilities/modules/training/getExercise",
+    kind: "query",
+  },
+  "modules.training.listEquipment": {
+    path: "/api/capabilities/modules/training/listEquipment",
     kind: "query",
   },
   "modules.training.listExercises": {
@@ -1768,6 +1835,10 @@ export const capabilityRoutes = {
   "modules.training.listVariations": {
     path: "/api/capabilities/modules/training/listVariations",
     kind: "query",
+  },
+  "modules.training.setAvailableEquipment": {
+    path: "/api/capabilities/modules/training/setAvailableEquipment",
+    kind: "command",
   },
   "modules.training.setFavourite": {
     path: "/api/capabilities/modules/training/setFavourite",

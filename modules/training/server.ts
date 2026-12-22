@@ -5,6 +5,11 @@ import type { Database, ServerModule } from "@wellkin/core/server";
 import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
+import {
+  getAvailableEquipment,
+  listEquipment,
+  setAvailableEquipment,
+} from "./src/server/available-equipment.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
 import { listFavourites } from "./src/server/list-favourites.ts";
 import { setFavourite } from "./src/server/set-favourite.ts";
@@ -30,7 +35,16 @@ export const trainingServer: ServerModule = {
   schema: "mod_training",
   migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
   afterMigrate,
-  capabilities: [listExercises, getExercise, listVariations, listFavourites, setFavourite],
+  capabilities: [
+    listExercises,
+    getExercise,
+    listVariations,
+    listFavourites,
+    setFavourite,
+    getAvailableEquipment,
+    setAvailableEquipment,
+    listEquipment,
+  ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
 };

@@ -56,8 +56,9 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Performance field**: "Records", the label for the fields an exercise can record.
 - **Filters**: "Activity", "Family", "Muscle group", "Uses" (equipment an exercise needs, as a need or an alternative) and "Made by", whose choices read "Wellkin" and "You".
 - **Favourite**: "Favourite", the toggle on an exercise and the star beside it in the list; "Favourites" beside "All" to show only them.
+- **Available equipment**: "Your equipment", the tab and the way to it from the list; "Equipment you can use", its checklist; "Fits my equipment", the list's toggle, and "Fits your equipment" on an exercise. It helps find exercises: never say an exercise suits, is safe for, or is recommended to the user.
 
-Tabs read: Exercises.
+Tabs read: Exercises / Your equipment.
 
 ## Dates
 

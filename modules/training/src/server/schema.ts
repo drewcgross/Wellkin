@@ -177,3 +177,22 @@ export const favourite = trainingSchema.table(
   },
   (table) => [uniqueIndex("favourite_user_exercise_idx").on(table.userId, table.exerciseId)],
 );
+
+/**
+ * A user's available equipment (glossary), private to them: one row per user, made on their
+ * first save. Its `equipment` is null once they clear it back to not set up, empty when they have
+ * none, else their items. Retired items stay listed. History is kept by core's trigger.
+ */
+export const availableEquipment = trainingSchema.table(
+  "available_equipment",
+  {
+    id: uuid("id").primaryKey(),
+    // A FK to core's user, for integrity only, is added in the migration.
+    userId: uuid("user_id").notNull(),
+    equipment: uuid("equipment").array(),
+    version: integer("version").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [uniqueIndex("available_equipment_user_idx").on(table.userId)],
+);

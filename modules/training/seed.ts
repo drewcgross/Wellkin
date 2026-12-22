@@ -63,6 +63,11 @@ const equipment = {
   kettlebells: item("01963d40-0000-7000-8000-000000000106", "Kettlebells"),
 };
 
+/** The equipment the story library's exercises need, by name, as `listEquipment` offers it. */
+export const STORY_EQUIPMENT: readonly Item[] = Object.values(equipment).toSorted((a, b) =>
+  a.name.localeCompare(b.name),
+);
+
 /** A small library for stories, in library order, covering the shapes the library shows. */
 export const STORY_LIBRARY: readonly Exercise[] = [
   exerciseOf({

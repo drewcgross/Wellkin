@@ -62,3 +62,20 @@ export function addressWithShow(address: string, show: CatalogueShow): string {
   const written = params.toString();
   return written === "" ? "" : `?${written}`;
 }
+
+/** The address parameter that turns Fits my equipment on; absent is off. */
+const FITS = "fits";
+const FITS_ON = "equipment";
+
+/** Whether `address` turns Fits my equipment on. Not a facet: Clear filters keeps it. */
+export const fitsOfAddress = (address: string): boolean =>
+  new URLSearchParams(address).get(FITS) === FITS_ON;
+
+/** `address` with Fits my equipment `on` or off, and its other parameters as they were. */
+export function addressWithFits(address: string, on: boolean): string {
+  const params = new URLSearchParams(address);
+  if (on) params.set(FITS, FITS_ON);
+  else params.delete(FITS);
+  const written = params.toString();
+  return written === "" ? "" : `?${written}`;
+}

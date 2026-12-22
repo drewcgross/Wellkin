@@ -4,7 +4,7 @@ import type { WebModule } from "@wellkin/core/web";
 import { Dumbbell } from "lucide-react";
 import { trainingMessages } from "./messages.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
-import { exercisePath, TRAINING_PATH } from "./src/web/paths.ts";
+import { EQUIPMENT_PATH, exercisePath, TRAINING_PATH } from "./src/web/paths.ts";
 
 export const trainingWeb: WebModule = {
   id: "training",
@@ -18,7 +18,7 @@ export const trainingWeb: WebModule = {
       }),
       children: [
         {
-          // The exercise library is Training's only tab so far.
+          // Training's own address opens its first tab, the exercise library.
           path: TRAINING_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/training-layout.tsx")).TrainingIndex,
@@ -28,6 +28,12 @@ export const trainingWeb: WebModule = {
           path: exercisePath(":exercise?"),
           lazy: async () => ({
             Component: (await import("./src/web/exercises-page.tsx")).ExercisesPage,
+          }),
+        },
+        {
+          path: EQUIPMENT_PATH,
+          lazy: async () => ({
+            Component: (await import("./src/web/equipment-page.tsx")).EquipmentPage,
           }),
         },
       ],

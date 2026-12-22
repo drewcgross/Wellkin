@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { Button } from "../button/button.tsx";
 import { SaveBar, type SaveBarProps, saveFailure } from "./save-bar.tsx";
 
 interface FormProps {
@@ -185,5 +186,34 @@ export const Narrow = meta.story({
       .getByRole("button", { name: "Discard and reload" })
       .getBoundingClientRect();
     await expect(reload.top).toBeGreaterThanOrEqual(status.bottom);
+  },
+});
+
+// A secondary change, such as clearing preferences, sits before Discard and only stages a draft.
+export const WithASecondaryAction = meta.story({
+  render: function Render() {
+    const [cleared, setCleared] = useState(false);
+    return (
+      <form className="border-border rounded-lg border">
+        <p className="p-6">{cleared ? "Cleared" : "Listed"}</p>
+        <SaveBar
+          dirty={cleared}
+          saving={false}
+          onDiscard={() => setCleared(false)}
+          secondary={
+            <Button variant="link" disabled={cleared} onClick={() => setCleared(true)}>
+              Clear
+            </Button>
+          }
+        />
+      </form>
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Unsaved changes");
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Discard" }));
+    await expect(canvas.getByText("Listed")).toBeVisible();
   },
 });

@@ -7,8 +7,11 @@ import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
 import { within } from "storybook/test";
 import { z } from "zod";
+import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 import { trainingMessages } from "../../messages.ts";
-import { exerciseOf, STORY_LIBRARY, summaryOf } from "../../seed.ts";
+import { exerciseOf, STORY_EQUIPMENT, STORY_LIBRARY, summaryOf } from "../../seed.ts";
+import { EquipmentPage } from "./equipment-page.tsx";
+import type { Available } from "./equipment-query.ts";
 import { ExercisesPage } from "./exercises-page.tsx";
 import { TrainingLayout } from "./training-layout.tsx";
 
@@ -18,6 +21,9 @@ export const GET = `${API}/modules/training/getExercise`;
 const VARIATIONS = `${API}/modules/training/listVariations`;
 const FAVOURITES = `${API}/modules/training/listFavourites`;
 export const SET_FAVOURITE = `${API}/modules/training/setFavourite`;
+export const GET_EQUIPMENT = `${API}/modules/training/getAvailableEquipment`;
+export const SET_EQUIPMENT = `${API}/modules/training/setAvailableEquipment`;
+const EQUIPMENT_CHOICES = `${API}/modules/training/listEquipment`;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
@@ -42,16 +48,17 @@ function ElsewhereStandIn() {
 
 export function RoutedPage({ path }: { path: string }) {
   const router = createMemoryRouter(
-    [
+    withLeaveGuards([
       {
         path: "/training",
         Component: TrainingLayout,
         children: [
           { path: "/training/exercises/:exercise?", Component: ExercisesPage },
+          { path: "/training/equipment", Component: EquipmentPage },
           { path: "/training/elsewhere", Component: ElsewhereStandIn },
         ],
       },
-    ],
+    ]),
     { initialEntries: [path] },
   );
   return (
@@ -88,12 +95,67 @@ export const favouritesApi = (favourites: readonly string[] = []) => {
   ];
 };
 
+const setEquipmentBody = z.object({
+  available: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("notSetUp") }),
+    z.object({ kind: z.literal("none") }),
+    z.object({ kind: z.literal("items"), items: z.array(z.string()) }),
+  ]),
+});
+
+/**
+ * The user's available equipment, faked: it starts as `available`, and a save keeps; `choices`
+ * are the equipment offered.
+ */
+export const equipmentApi = (
+  available: Available = { kind: "notSetUp" },
+  choices: readonly { id: string; name: string; retired: boolean }[] = STORY_EQUIPMENT,
+) => {
+  let kept = { available, version: available.kind === "notSetUp" ? 0 : 1 };
+  return [
+    http.post(GET_EQUIPMENT, () => ok(kept)),
+    http.post(EQUIPMENT_CHOICES, () => ok({ items: choices })),
+    http.post(SET_EQUIPMENT, async ({ request }) => {
+      const body = setEquipmentBody.parse(await request.json());
+      const known = [...choices, ...(kept.available.kind === "items" ? kept.available.items : [])];
+      kept = {
+        available:
+          body.available.kind === "items"
+            ? {
+                kind: "items",
+                items: known.filter(
+                  ({ id }, at) =>
+                    body.available.kind === "items" &&
+                    body.available.items.includes(id) &&
+                    known.findIndex((item) => item.id === id) === at,
+                ),
+              }
+            : body.available,
+        version: kept.version + 1,
+      };
+      return ok(kept);
+    }),
+  ];
+};
+
+/** The user's available equipment as a list of `items`. */
+export const having = (...items: { id: string; name: string; retired: boolean }[]): Available => ({
+  kind: "items",
+  items,
+});
+
 /**
  * The Training API, faked: the story library, plus a retired exercise that still opens by id; an
- * exercise's variations are the rest of its family in the library; and the user's favourites.
+ * exercise's variations are the rest of its family in the library; the user's favourites; and
+ * their available equipment.
  */
-export const api = (library = STORY_LIBRARY, favourites: readonly string[] = []) => [
+export const api = (
+  library = STORY_LIBRARY,
+  favourites: readonly string[] = [],
+  available: Available = { kind: "notSetUp" },
+) => [
   ...favouritesApi(favourites),
+  ...equipmentApi(available),
   http.post(LIST, () => ok({ items: library.map(summaryOf) })),
   http.post(GET, async ({ request }) => {
     const { id } = getBody.parse(await request.json());

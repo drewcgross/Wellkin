@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { ErrorCode } from "../../capability/result.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
@@ -42,6 +42,11 @@ export interface SaveBarProps {
   failure?: SaveFailure | null | undefined;
   /** Puts the form back to what is saved. */
   onDiscard: () => void;
+  /**
+   * A secondary change staged like any other, such as clearing the form's preferences: a quieter
+   * action before Discard, which only edits the draft and is saved with Save.
+   */
+  secondary?: ReactNode;
 }
 
 /**
@@ -51,9 +56,10 @@ export interface SaveBarProps {
  * something to discard or save; after a failure Save reads Try again. When the item changed
  * elsewhere both give way to Discard and reload: Discard alone would drop the draft too, but leave
  * the stale version to save over; once chosen, focus moves to the form's first field, to carry on
- * editing the version now shown. Save submits the form it sits in.
+ * editing the version now shown. Save submits the form it sits in. A `secondary` action sits
+ * before Discard, and gives way with them.
  */
-export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarProps) {
+export function SaveBar({ dirty, saving, saved, failure, onDiscard, secondary }: SaveBarProps) {
   const text = useText();
   // Whether the form has changed since `saved` was confirmed, for as long as it stays confirmed.
   const [editedSince, setEditedSince] = useState(false);
@@ -87,7 +93,7 @@ export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarPro
         {confirmed && <CircleCheck aria-hidden className="text-success mt-0.5 size-5 shrink-0" />}
         {status && text(status)}
       </p>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap justify-end gap-3">
         {reload ? (
           <Button
             onClick={(event) => {
@@ -101,6 +107,7 @@ export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarPro
           </Button>
         ) : (
           <>
+            {secondary}
             <Button variant="secondary" disabled={!dirty || saving} onClick={onDiscard}>
               {text({ key: "core.actions.discard" })}
             </Button>
