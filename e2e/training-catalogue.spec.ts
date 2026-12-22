@@ -5,6 +5,7 @@ import { expectNoAxeViolations } from "./axe.ts";
 import { rail } from "./frame.ts";
 import { firstNameOf } from "./greeting.ts";
 import { invokerAs } from "./invoke.ts";
+import { restoreTrainingAfterEach } from "./restore.ts";
 
 async function switchTo(page: Page, name: string) {
   await page.getByRole("button", { name: /^DEV · / }).click();
@@ -19,6 +20,7 @@ async function switchTo(page: Page, name: string) {
 
 test.describe("Training catalogue", () => {
   test.describe.configure({ mode: "parallel" });
+  restoreTrainingAfterEach(PersonaKey.Sparse);
 
   test("an administrator adds equipment from the Administration menu", async ({ page }) => {
     await page.goto("/");
@@ -38,7 +40,7 @@ test.describe("Training catalogue", () => {
       .getByRole("navigation", { name: "Training catalogue" })
       .getByRole("link", { name: "Equipment" })
       .click();
-    // Unique per run: the worker's database outlives the test.
+    // Unique per run: it is retired, not deleted, after the test.
     const name = `Sandbag ${randomUUID().slice(0, 8)}`;
     await page.getByRole("button", { name: "Add equipment" }).click();
     const dialog = page.getByRole("dialog", { name: "Add equipment" });
@@ -54,7 +56,7 @@ test.describe("Training catalogue", () => {
     page,
     stack,
   }) => {
-    // Unique per run: exercises can't be deleted and the worker's database outlives the test.
+    // Unique per run: it is retired, not deleted, after the test.
     const name = `Wall slide ${randomUUID().slice(0, 8)}`;
     const user = invokerAs(PersonaKey.Sparse, stack.apiUrl);
     const usersSee = async () => {

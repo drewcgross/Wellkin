@@ -4,6 +4,7 @@ import { PersonaKey } from "@wellkin/dev-seed";
 import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
 import { invokerAs } from "./invoke.ts";
+import { restoreTrainingAfterEach } from "./restore.ts";
 
 // Any host a link's site or its player could be fetched from.
 const THIRD_PARTY =
@@ -12,8 +13,10 @@ const THIRD_PARTY =
 // Nova adds a reference link to an exercise of her own and plays it on the page. Nothing loads
 // from the video's site until she asks; the player is stood in for, so the journey never
 // depends on the site being reachable.
+restoreTrainingAfterEach(PersonaKey.New);
+
 test("add a reference link to an exercise and play it here", async ({ page, stack }) => {
-  // Unique per run: the worker's database outlives the test.
+  // Unique per run: it is retired, not deleted, after the test.
   const name = `Hollow hold ${randomUUID().slice(0, 8)}`;
   const exercise = await invokerAs(PersonaKey.New, stack.apiUrl)(
     "modules.training.createExercise",
