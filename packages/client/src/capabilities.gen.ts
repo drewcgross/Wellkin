@@ -1102,6 +1102,21 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Add an item to one of the vocabularies administrators maintain: an activity category (listed after the others), a piece of equipment or an exercise family. It is offered for new choices at once. Idempotent on its id: a retry with the same name returns the stored item (outcome `replayed`), and a different name under the same id fails with conflict. Fails with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only. */
+  "modules.training.createVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      name: string;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
+    };
+  };
   /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, and version. Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.getExercise": {
     input: {
@@ -1177,6 +1192,79 @@ export interface Capabilities {
           }[][];
         };
       }[];
+    };
+  };
+  /** List every item of the vocabularies administrators maintain, retired ones included: activity categories in the order the library groups exercises by, equipment and exercise families by name. Each with its id, name, baseline catalogue key (null for one an administrator added), whether it is retired, and its version. Muscle groups and performance fields ship with releases and are not listed here. Administrators only. */
+  "modules.training.listVocabularies": {
+    input: Record<string, never>;
+    output: {
+      activityCategories: {
+        id: string;
+        name: string;
+        catalogueKey: string | null;
+        retired: boolean;
+        version: number;
+      }[];
+      equipment: {
+        id: string;
+        name: string;
+        catalogueKey: string | null;
+        retired: boolean;
+        version: number;
+      }[];
+      families: {
+        id: string;
+        name: string;
+        catalogueKey: string | null;
+        retired: boolean;
+        version: number;
+      }[];
+    };
+  };
+  /** Rename an activity category, piece of equipment or exercise family. Exercises refer to it by id, so the new name shows wherever it is used, on every user's exercises too. Bumps its version. Fails with not_found if the vocabulary has no such item, with conflict if expectedVersion is not its current version, and with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only. */
+  "modules.training.renameVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      name: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
+    };
+  };
+  /** Restore a retired activity category, piece of equipment or exercise family, so it is offered for new choices again. Bumps its version; an item not retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only. */
+  "modules.training.restoreVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
+    };
+  };
+  /** Retire an activity category, piece of equipment or exercise family: it stays on every exercise that names it, marked retired, but is no longer offered for new choices. Never deletes it; restoreVocabularyItem undoes it. Bumps its version; an item already retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only. */
+  "modules.training.retireVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
     };
   };
   /** Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account. */
@@ -1686,6 +1774,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "modules.training.createVocabularyItem": {
+    path: "/api/capabilities/modules/training/createVocabularyItem",
+    kind: "command",
+  },
   "modules.training.getExercise": {
     path: "/api/capabilities/modules/training/getExercise",
     kind: "query",
@@ -1693,6 +1785,22 @@ export const capabilityRoutes = {
   "modules.training.listExercises": {
     path: "/api/capabilities/modules/training/listExercises",
     kind: "query",
+  },
+  "modules.training.listVocabularies": {
+    path: "/api/capabilities/modules/training/listVocabularies",
+    kind: "query",
+  },
+  "modules.training.renameVocabularyItem": {
+    path: "/api/capabilities/modules/training/renameVocabularyItem",
+    kind: "command",
+  },
+  "modules.training.restoreVocabularyItem": {
+    path: "/api/capabilities/modules/training/restoreVocabularyItem",
+    kind: "command",
+  },
+  "modules.training.retireVocabularyItem": {
+    path: "/api/capabilities/modules/training/retireVocabularyItem",
+    kind: "command",
   },
   "system.account.chooseAvatar": {
     path: "/api/capabilities/system/account/chooseAvatar",

@@ -8325,6 +8325,715 @@
         }
       }
     },
+    "/api/capabilities/modules/training/listVocabularies": {
+      "post": {
+        "operationId": "modules.training.listVocabularies",
+        "summary": "modules.training.listVocabularies",
+        "tags": [
+          "training"
+        ],
+        "description": "List every item of the vocabularies administrators maintain, retired ones included: activity categories in the order the library groups exercises by, equipment and exercise families by name. Each with its id, name, baseline catalogue key (null for one an administrator added), whether it is retired, and its version. Muscle groups and performance fields ship with releases and are not listed here. Administrators only.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "activityCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "catalogueKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The baseline catalogue key it was imported by; null for an administrator's own."
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "catalogueKey",
+                              "retired",
+                              "version"
+                            ]
+                          }
+                        },
+                        "equipment": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "catalogueKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The baseline catalogue key it was imported by; null for an administrator's own."
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "catalogueKey",
+                              "retired",
+                              "version"
+                            ]
+                          }
+                        },
+                        "families": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "catalogueKey": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The baseline catalogue key it was imported by; null for an administrator's own."
+                              },
+                              "retired": {
+                                "type": "boolean",
+                                "description": "Retired: kept where used, not offered for new use."
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "catalogueKey",
+                              "retired",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "activityCategories",
+                        "equipment",
+                        "families"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/createVocabularyItem": {
+      "post": {
+        "operationId": "modules.training.createVocabularyItem",
+        "summary": "modules.training.createVocabularyItem",
+        "tags": [
+          "training"
+        ],
+        "description": "Add an item to one of the vocabularies administrators maintain: an activity category (listed after the others), a piece of equipment or an exercise family. It is offered for new choices at once. Idempotent on its id: a retry with the same name returns the stored item (outcome `replayed`), and a different name under the same id fails with conflict. Fails with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vocabulary": {
+                    "type": "string",
+                    "enum": [
+                      "activityCategory",
+                      "equipment",
+                      "family"
+                    ],
+                    "description": "activityCategory (how exercises are grouped in the library), equipment, or family (exercise family)."
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "A UUIDv7 the client makes for the new item."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 60 characters; trimmed. Unique in its vocabulary, ignoring case, retired items included."
+                  }
+                },
+                "required": [
+                  "vocabulary",
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "catalogueKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The baseline catalogue key it was imported by; null for an administrator's own."
+                        },
+                        "retired": {
+                          "type": "boolean",
+                          "description": "Retired: kept where used, not offered for new use."
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "catalogueKey",
+                        "retired",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/renameVocabularyItem": {
+      "post": {
+        "operationId": "modules.training.renameVocabularyItem",
+        "summary": "modules.training.renameVocabularyItem",
+        "tags": [
+          "training"
+        ],
+        "description": "Rename an activity category, piece of equipment or exercise family. Exercises refer to it by id, so the new name shows wherever it is used, on every user's exercises too. Bumps its version. Fails with not_found if the vocabulary has no such item, with conflict if expectedVersion is not its current version, and with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vocabulary": {
+                    "type": "string",
+                    "enum": [
+                      "activityCategory",
+                      "equipment",
+                      "family"
+                    ],
+                    "description": "activityCategory (how exercises are grouped in the library), equipment, or family (exercise family)."
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The vocabulary item's id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 60 characters; trimmed. Unique in its vocabulary, ignoring case, retired items included."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The vocabulary item's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "vocabulary",
+                  "id",
+                  "name",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "catalogueKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The baseline catalogue key it was imported by; null for an administrator's own."
+                        },
+                        "retired": {
+                          "type": "boolean",
+                          "description": "Retired: kept where used, not offered for new use."
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "catalogueKey",
+                        "retired",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/retireVocabularyItem": {
+      "post": {
+        "operationId": "modules.training.retireVocabularyItem",
+        "summary": "modules.training.retireVocabularyItem",
+        "tags": [
+          "training"
+        ],
+        "description": "Retire an activity category, piece of equipment or exercise family: it stays on every exercise that names it, marked retired, but is no longer offered for new choices. Never deletes it; restoreVocabularyItem undoes it. Bumps its version; an item already retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vocabulary": {
+                    "type": "string",
+                    "enum": [
+                      "activityCategory",
+                      "equipment",
+                      "family"
+                    ],
+                    "description": "activityCategory (how exercises are grouped in the library), equipment, or family (exercise family)."
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The vocabulary item's id."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The vocabulary item's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "vocabulary",
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "catalogueKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The baseline catalogue key it was imported by; null for an administrator's own."
+                        },
+                        "retired": {
+                          "type": "boolean",
+                          "description": "Retired: kept where used, not offered for new use."
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "catalogueKey",
+                        "retired",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/restoreVocabularyItem": {
+      "post": {
+        "operationId": "modules.training.restoreVocabularyItem",
+        "summary": "modules.training.restoreVocabularyItem",
+        "tags": [
+          "training"
+        ],
+        "description": "Restore a retired activity category, piece of equipment or exercise family, so it is offered for new choices again. Bumps its version; an item not retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "vocabulary": {
+                    "type": "string",
+                    "enum": [
+                      "activityCategory",
+                      "equipment",
+                      "family"
+                    ],
+                    "description": "activityCategory (how exercises are grouped in the library), equipment, or family (exercise family)."
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The vocabulary item's id."
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "description": "The vocabulary item's `version` as last read; a stale one fails with conflict."
+                  }
+                },
+                "required": [
+                  "vocabulary",
+                  "id",
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "catalogueKey": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The baseline catalogue key it was imported by; null for an administrator's own."
+                        },
+                        "retired": {
+                          "type": "boolean",
+                          "description": "Retired: kept where used, not offered for new use."
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "catalogueKey",
+                        "retired",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/capabilities/system/content/listOwners": {
       "post": {
         "operationId": "system.content.listOwners",
