@@ -15,14 +15,13 @@ import { useState } from "react";
 import { NOTHING_KEPT } from "../exercise-definition.ts";
 import {
   checkDraft,
-  type Choices,
   EMPTY_DRAFT,
   type ExerciseDraft,
   failureErrors,
   sameDraft,
 } from "./exercise-draft.ts";
 import { ExerciseFields } from "./exercise-fields.tsx";
-import { exerciseChoicesQuery, invalidateExercises } from "./exercises-query.ts";
+import { type Choices, exerciseChoicesQuery, invalidateExercises } from "./exercises-query.ts";
 import { EXERCISES_PATH, exercisePath } from "./paths.ts";
 import type { TrainingText } from "./training-text.ts";
 

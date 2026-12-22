@@ -11,7 +11,8 @@ import {
 } from "../vocabulary/performance-fields.ts";
 import { Choice, ChoiceGroup, FieldError, TextAreaField } from "./editor-controls.tsx";
 import { EquipmentRequirementField } from "./equipment-requirement-field.tsx";
-import type { Choices, ExerciseDraft, MuscleRole } from "./exercise-draft.ts";
+import type { ExerciseDraft, MuscleRole } from "./exercise-draft.ts";
+import type { Choices } from "./exercises-query.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 export interface ExerciseFieldsProps {

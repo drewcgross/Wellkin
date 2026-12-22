@@ -17,7 +17,6 @@ import { useState } from "react";
 import { useParams } from "react-router";
 import {
   checkDraft,
-  type Choices,
   choicesFor,
   draftOf,
   failureErrors,
@@ -27,6 +26,7 @@ import {
 } from "./exercise-draft.ts";
 import { ExerciseFields } from "./exercise-fields.tsx";
 import {
+  type Choices,
   type Exercise,
   exerciseChoicesQuery,
   exerciseQuery,

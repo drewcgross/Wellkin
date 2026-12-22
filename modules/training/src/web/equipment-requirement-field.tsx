@@ -4,7 +4,8 @@ import { Plus, X } from "lucide-react";
 import { useId } from "react";
 import { RequirementKind } from "../vocabulary/exercise-terms.ts";
 import { ChoiceGroup, Choice } from "./editor-controls.tsx";
-import type { Choices, ExerciseDraft } from "./exercise-draft.ts";
+import type { ExerciseDraft } from "./exercise-draft.ts";
+import type { Choices } from "./exercises-query.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 type Equipment = Choices["equipment"][number];

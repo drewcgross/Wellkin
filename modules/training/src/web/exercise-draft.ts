@@ -1,4 +1,3 @@
-import type { Capabilities } from "@wellkin/client";
 import {
   type FieldErrorMessages,
   type FieldErrors,
@@ -23,15 +22,11 @@ import {
 } from "../vocabulary/exercise-terms.ts";
 import { MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
 import { DISTANCE_FIELD, inCatalogueOrder, LOAD_FIELD } from "../vocabulary/performance-fields.ts";
-import type { Exercise } from "./exercises-query.ts";
+import type { Choices, Exercise } from "./exercises-query.ts";
 import type { TrainingText } from "./training-text.ts";
 
 // The exercise editor's form state, how it starts from an exercise, and what it sends.
 
-/** What an exercise is defined from: getExerciseChoices's vocabularies and listEquipment's items. */
-export type Choices = Capabilities["modules.training.getExerciseChoices"]["output"] & {
-  equipment: readonly Capabilities["modules.training.listEquipment"]["output"]["items"][number][];
-};
 type Item = Choices["equipment"][number];
 
 export type MuscleRole = "primary" | "secondary";

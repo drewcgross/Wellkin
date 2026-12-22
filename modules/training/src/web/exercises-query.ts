@@ -1,6 +1,5 @@
 import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
-import type { Choices } from "./exercise-draft.ts";
 
 /** An exercise as the library lists it. */
 export type ExerciseSummary =
@@ -27,6 +26,11 @@ export const exerciseQuery = (client: WellkinClient, id: string) =>
   });
 
 /** What a new choice in the exercise editor can be: the vocabularies' current items. */
+/** What an exercise is defined from: getExerciseChoices's vocabularies and listEquipment's items. */
+export type Choices = Capabilities["modules.training.getExerciseChoices"]["output"] & {
+  equipment: readonly Capabilities["modules.training.listEquipment"]["output"]["items"][number][];
+};
+
 export const exerciseChoicesQuery = (client: WellkinClient) =>
   queryOptions({
     queryKey: ["modules.training.getExerciseChoices"],
