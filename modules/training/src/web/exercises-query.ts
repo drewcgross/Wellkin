@@ -33,9 +33,19 @@ export const exerciseChoicesQuery = (client: WellkinClient) =>
       valueOf(client.invoke("modules.training.getExerciseChoices", {}, { signal })),
   });
 
-/** Refetches every read an exercise's change shows in: the library and the exercise itself. */
+/** Refetches every read an exercise's change shows in: the library, exercises and variations. */
 export const invalidateExercises = (queryClient: QueryClient) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: ["modules.training.listExercises"] }),
     queryClient.invalidateQueries({ queryKey: ["modules.training.getExercise"] }),
+    queryClient.invalidateQueries({ queryKey: ["modules.training.listVariations"] }),
   ]);
+/** An exercise's variation, as its page lists it. */
+export type Variation = Capabilities["modules.training.listVariations"]["output"]["items"][number];
+
+export const variationsQuery = (client: WellkinClient, id: string) =>
+  queryOptions({
+    queryKey: ["modules.training.listVariations", id],
+    queryFn: ({ signal }) =>
+      valueOf(client.invoke("modules.training.listVariations", { id }, { signal })),
+  });

@@ -6,7 +6,9 @@ import { CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
 import { AddDescription, ExerciseActions } from "./exercise-actions.tsx";
+import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
+import { FavouriteButton } from "./favourite-toggle.tsx";
 import { EXERCISES_PATH } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -43,9 +45,10 @@ export function ExerciseDetail({ id }: { id: string }) {
 }
 
 /**
- * An exercise's page: its name and whose it is, with any other names, and for the user's own
- * exercise Edit and Retire or Restore beside them; what it is and how to do it; then the facts that decide whether it suits (activity and equipment), with the quieter
- * metadata below them.
+ * An exercise's page: its name and whose it is, with any other names, and Favourite, and for the
+ * user's own exercise Edit and Retire or Restore; what it is and how to do it; then the facts that
+ * decide whether it suits (activity and equipment), with the quieter metadata below them; then its
+ * variations.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -84,6 +87,9 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
             </p>
           </div>
           {own && <ExerciseActions exercise={exercise} />}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <FavouriteButton exercise={exercise} />
         </div>
         {own && exercise.retiredAt !== null && (
           <p className="text-text-muted">{say({ key: "modules.training.detail.retiredNote" })}</p>
@@ -131,6 +137,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
           </ol>
         </section>
       )}
+      <ExerciseVariations exercise={exercise} />
     </section>
   );
 }

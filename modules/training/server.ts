@@ -11,7 +11,10 @@ import { getExercise } from "./src/server/get-exercise.ts";
 import { getExerciseChoices } from "./src/server/get-exercise-choices.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
+import { listFavourites } from "./src/server/list-favourites.ts";
+import { listVariations } from "./src/server/list-variations.ts";
 import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
+import { setFavourite } from "./src/server/set-favourite.ts";
 import { syncVocabularies } from "./src/server/sync-vocabularies.ts";
 import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
 import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
@@ -39,6 +42,9 @@ export const trainingServer: ServerModule = {
     editExercise,
     retireExercise,
     restoreExercise,
+    listVariations,
+    listFavourites,
+    setFavourite,
   ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,

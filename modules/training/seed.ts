@@ -51,6 +51,8 @@ export const summaryOf = (exercise: Exercise): ExerciseSummary => ({
   origin: exercise.origin,
   activityCategory: exercise.activityCategory,
   equipmentRequirement: exercise.equipmentRequirement,
+  family: exercise.family,
+  muscleGroups: exercise.muscleGroups,
   retiredAt: exercise.retiredAt,
 });
 
@@ -87,6 +89,7 @@ export const STORY_LIBRARY: readonly Exercise[] = [
       "Pull until your chin is over the bar, then lower with control.",
     ],
     family: families.pullUp,
+    muscleGroups: { primary: ["lats"], secondary: ["biceps"] },
     equipmentRequirement: { kind: "needs", needs: [[equipment.bar], [equipment.band]] },
     performanceFields: ["repetitions", "assistance", "setting"],
   }),
@@ -101,12 +104,14 @@ export const STORY_LIBRARY: readonly Exercise[] = [
       "Drive up through your whole foot to standing.",
     ],
     equipmentRequirement: { kind: "needs", needs: [[equipment.barbell], [equipment.rack]] },
+    muscleGroups: { primary: ["quadriceps", "glutes"], secondary: ["hamstrings"] },
     performanceFields: ["repetitions", "load", "reps-in-reserve"],
   }),
   exerciseOf({
     id: "01963d40-0000-7000-8000-000000000203",
     name: "Dumbbell lunge",
     equipmentRequirement: { kind: "needs", needs: [[equipment.dumbbells, equipment.kettlebells]] },
+    muscleGroups: { primary: ["quadriceps"], secondary: ["glutes"] },
     performanceFields: ["repetitions", "load"],
     laterality: "alternating",
     loadBasis: "per_implement",
@@ -117,6 +122,7 @@ export const STORY_LIBRARY: readonly Exercise[] = [
     alternateNames: ["Press-up"],
     description: "Lower your chest to the floor and press back up.",
     instructions: ["Start in a plank.", "Lower your chest.", "Press back up."],
+    muscleGroups: { primary: ["chest"], secondary: ["triceps", "shoulders"] },
     performanceFields: ["repetitions", "reps-in-reserve"],
   }),
   exerciseOf({

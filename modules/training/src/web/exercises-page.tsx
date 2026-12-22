@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { ListDetailLayout, PageLoad } from "@wellkin/core/web";
+import { ListDetailLayout, PageLoad, type PageQuery } from "@wellkin/core/web";
 import { useLocation, useParams, useSearchParams } from "react-router";
 import { ExerciseCatalogue } from "./exercise-catalogue.tsx";
 import { ExerciseDetail } from "./exercise-detail.tsx";
 import { exercisesQuery } from "./exercises-query.ts";
+import { FavouriteAnnouncer } from "./favourite-toggle.tsx";
+import { favouritesQuery } from "./favourites-query.ts";
 import { EXERCISES_PATH } from "./paths.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -16,7 +18,8 @@ const SHOW_RETIRED = "retired";
  * with the chosen exercise beside it. On a narrow page the two take turns, with All exercises the
  * way back. The library's search is kept in the view's history state, which the way back carries,
  * so it returns to the list as the user left it. A retired exercise is not listed but still opens;
- * Show retired, kept in the address, lists the user's own retired exercises too.
+ * Show retired, kept in the address, lists the user's own retired exercises too. The user's
+ * favourites load with the library, as the list marks them and can show only them.
  */
 export function ExercisesPage() {
   const say = useTrainingText();
@@ -24,7 +27,6 @@ export function ExercisesPage() {
   const { search, state } = useLocation();
   const [params, setParams] = useSearchParams();
   const showRetired = params.get(SHOW_RETIRED) === "1";
-  const library = useQuery(exercisesQuery(useClient(), showRetired));
   const changeShowRetired = (show: boolean) => {
     const next = new URLSearchParams(params);
     if (show) next.set(SHOW_RETIRED, "1");
@@ -32,29 +34,51 @@ export function ExercisesPage() {
     // Replaces the entry and keeps its state, the library's search with it.
     setParams(next, { replace: true, state });
   };
+  const client = useClient();
+  // Each its own observer, so Show retired keeps the library in place while the other loads.
+  const listed = useQuery(exercisesQuery(client, showRetired));
+  const marked = useQuery(favouritesQuery(client));
+  const page: PageQuery<{
+    library: NonNullable<typeof listed.data>;
+    favourites: NonNullable<typeof marked.data>;
+  }> =
+    listed.isSuccess && marked.isSuccess
+      ? {
+          status: "success",
+          data: { library: listed.data, favourites: marked.data },
+          refetch: () => Promise.all([listed.refetch(), marked.refetch()]),
+        }
+      : {
+          status: listed.isError || marked.isError ? "error" : "pending",
+          refetch: () => Promise.all([listed.refetch(), marked.refetch()]),
+        };
 
   return (
-    <PageLoad query={library}>
-      {({ items }) => (
-        <ListDetailLayout
-          heading={{ key: "modules.training.exercises" } satisfies TrainingText}
-          back={{
-            to: { pathname: EXERCISES_PATH, search },
-            state,
-            label: { key: "modules.training.exercises.backToList" } satisfies TrainingText,
-          }}
-          list={
-            <ExerciseCatalogue
-              exercises={items}
-              showRetired={showRetired}
-              onShowRetiredChange={changeShowRetired}
-            />
-          }
-          placeholder={<p>{say({ key: "modules.training.exercises.choose" })}</p>}
-          detail={
-            selected === undefined ? undefined : <ExerciseDetail key={selected} id={selected} />
-          }
-        />
+    <PageLoad query={page}>
+      {({ library, favourites }) => (
+        <>
+          <ListDetailLayout
+            heading={{ key: "modules.training.exercises" } satisfies TrainingText}
+            back={{
+              to: { pathname: EXERCISES_PATH, search },
+              state,
+              label: { key: "modules.training.exercises.backToList" } satisfies TrainingText,
+            }}
+            list={
+              <ExerciseCatalogue
+                exercises={library.items}
+                favourites={favourites.exercises}
+                showRetired={showRetired}
+                onShowRetiredChange={changeShowRetired}
+              />
+            }
+            placeholder={<p>{say({ key: "modules.training.exercises.choose" })}</p>}
+            detail={
+              selected === undefined ? undefined : <ExerciseDetail key={selected} id={selected} />
+            }
+          />
+          <FavouriteAnnouncer />
+        </>
       )}
     </PageLoad>
   );

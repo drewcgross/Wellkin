@@ -158,3 +158,22 @@ export const exercise = trainingSchema.table(
 
 export type ExerciseRow = typeof exercise.$inferSelect;
 export type NewExerciseRow = typeof exercise.$inferInsert;
+
+/**
+ * A favourite: an exercise a user marked to find again, private to them. Unmarking
+ * deletes the row; history is kept by core's trigger. A favourite outlives its exercise's
+ * retirement, as the exercise is still readable by id.
+ */
+export const favourite = trainingSchema.table(
+  "favourite",
+  {
+    id: uuid("id").primaryKey(),
+    // A FK to core's user, for integrity only, is added in the migration.
+    userId: uuid("user_id").notNull(),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercise.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [uniqueIndex("favourite_user_exercise_idx").on(table.userId, table.exerciseId)],
+);

@@ -1,16 +1,20 @@
 import {
   ButtonLink,
   NoMatch,
+  PillToggle,
   ResultsCount,
   SearchField,
   useStartTaskHere,
 } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { NavLink } from "react-router";
 import { useCatalogueView } from "./catalogue-view.ts";
+import { facetOptions, facetsOn, filterExercises, NO_FACETS } from "./exercise-filter.ts";
+import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
+import { FavouriteStar } from "./favourite-toggle.tsx";
 import { exercisePath, NEW_EXERCISE_PATH } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -18,6 +22,8 @@ import { type TrainingText, useTrainingText } from "./training-text.ts";
 export interface ExerciseCatalogueProps {
   /** The library, in library order. */
   exercises: readonly ExerciseSummary[];
+  /** The ids of the user's favourite exercises. */
+  favourites: readonly string[];
   /** The user's retired exercises are listed too. */
   showRetired: boolean;
   onShowRetiredChange: (show: boolean) => void;
@@ -25,13 +31,15 @@ export interface ExerciseCatalogueProps {
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
- * names, always on show, with Show retired beside it, then the exercises grouped by activity,
- * each with its equipment and, if it is the user's own, Yours (and Retired, once retired). New
- * exercise heads it. Every exercise is listed alike: nothing suggests one is
- * recommended or suitable.
+ * names, always on show, with Show retired; All or only the user's favourites, with the facets
+ * behind Filters beside it; then the exercises grouped by activity, each with its equipment, Yours
+ * if it is the user's own (and Retired, once retired), and its own favourite star beside it. New
+ * exercise heads it. Every exercise is listed alike: nothing suggests one is recommended or
+ * suitable.
  */
 export function ExerciseCatalogue({
   exercises,
+  favourites,
   showRetired,
   onShowRetiredChange,
 }: ExerciseCatalogueProps) {
@@ -41,8 +49,15 @@ export function ExerciseCatalogue({
   } satisfies TrainingText);
   const requirement = useRequirementText();
   const id = useId();
-  const { search, changeSearch, linkTo } = useCatalogueView();
-  const shown = searchExercises(exercises, search);
+  const options = useMemo(() => facetOptions(exercises), [exercises]);
+  const { search, facets, show, changeSearch, changeFacets, changeShow, clearAll, linkTo } =
+    useCatalogueView(options);
+  const filtered = facetsOn(facets) > 0;
+  const viewed =
+    show === "favourites"
+      ? exercises.filter((exercise) => favourites.includes(exercise.id))
+      : exercises;
+  const shown = searchExercises(filterExercises(viewed, facets), search);
   const count = say({ key: "modules.training.catalogue.count", values: { count: shown.length } });
 
   return (
@@ -72,12 +87,42 @@ export function ExerciseCatalogue({
           {say({ key: "modules.training.catalogue.showRetired" })}
         </label>
       </div>
-      <ResultsCount>{count}</ResultsCount>
+      {exercises.length > 0 && (
+        <ExerciseFilters
+          facets={facets}
+          options={options}
+          onChange={changeFacets}
+          results={count}
+          beside={
+            <PillToggle
+              label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+              options={[
+                {
+                  value: "all",
+                  label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
+                },
+                {
+                  value: "favourites",
+                  label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
+                },
+              ]}
+              value={show}
+              onChange={changeShow}
+            />
+          }
+        />
+      )}
+      <ResultsCount onClearFilters={filtered ? () => changeFacets(NO_FACETS) : undefined}>
+        {count}
+      </ResultsCount>
       {exercises.length === 0 ? (
         <p className="text-text-muted px-1">{say({ key: "modules.training.catalogue.empty" })}</p>
+      ) : viewed.length === 0 ? (
+        <p className="text-text-muted px-1">
+          {say({ key: "modules.training.catalogue.noFavourites" })}
+        </p>
       ) : shown.length === 0 ? (
-        // The search clears from inside its box; with no filters yet, there is nothing else to reset.
-        <NoMatch message={say({ key: "modules.training.catalogue.noMatch" })} />
+        <NoMatch message={say({ key: "modules.training.catalogue.noMatch" })} onClear={clearAll} />
       ) : (
         byActivity(shown).map(({ activity, items }) => {
           const key = activity?.id ?? "unspecified";
@@ -88,13 +133,13 @@ export function ExerciseCatalogue({
               </h2>
               <ul className="flex flex-col gap-1">
                 {items.map((exercise) => (
-                  <li key={exercise.id}>
+                  <li key={exercise.id} className="flex items-center gap-1">
                     {/* Active is a tinted card and a bolder name, never colour alone (aria-current
                         too). Full-contrast text on the tint: muted text is too faint on it. */}
                     <NavLink
                       {...linkTo(exercisePath(exercise.id))}
                       className={({ isActive }) =>
-                        `flex flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
+                        `flex min-w-0 flex-1 flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
                       }
                     >
                       {({ isActive }) => (
@@ -120,6 +165,7 @@ export function ExerciseCatalogue({
                         </>
                       )}
                     </NavLink>
+                    <FavouriteStar exercise={exercise} />
                   </li>
                 ))}
               </ul>

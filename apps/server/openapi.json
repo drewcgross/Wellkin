@@ -7937,6 +7937,53 @@
                                 ],
                                 "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                               },
+                              "family": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "retired": {
+                                    "type": "boolean",
+                                    "description": "Retired: kept where used, not offered for new use."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "retired"
+                                ],
+                                "description": "The exercise family, if any."
+                              },
+                              "muscleGroups": {
+                                "type": "object",
+                                "properties": {
+                                  "primary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "secondary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "primary",
+                                  "secondary"
+                                ],
+                                "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                              },
                               "retiredAt": {
                                 "type": [
                                   "string",
@@ -7953,6 +8000,8 @@
                               "origin",
                               "activityCategory",
                               "equipmentRequirement",
+                              "family",
+                              "muscleGroups",
                               "retiredAt"
                             ]
                           }
@@ -8168,27 +8217,6 @@
                           ],
                           "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                         },
-                        "retiredAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "instructions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "The steps, in order."
-                        },
                         "family": {
                           "type": [
                             "object",
@@ -8235,6 +8263,27 @@
                             "secondary"
                           ],
                           "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "instructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The steps, in order."
                         },
                         "performanceFields": {
                           "type": "array",
@@ -8290,11 +8339,11 @@
                         "origin",
                         "activityCategory",
                         "equipmentRequirement",
+                        "family",
+                        "muscleGroups",
                         "retiredAt",
                         "description",
                         "instructions",
-                        "family",
-                        "muscleGroups",
                         "performanceFields",
                         "laterality",
                         "loadBasis",
@@ -8829,27 +8878,6 @@
                           ],
                           "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                         },
-                        "retiredAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "instructions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "The steps, in order."
-                        },
                         "family": {
                           "type": [
                             "object",
@@ -8896,6 +8924,27 @@
                             "secondary"
                           ],
                           "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "instructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The steps, in order."
                         },
                         "performanceFields": {
                           "type": "array",
@@ -8951,11 +9000,11 @@
                         "origin",
                         "activityCategory",
                         "equipmentRequirement",
+                        "family",
+                        "muscleGroups",
                         "retiredAt",
                         "description",
                         "instructions",
-                        "family",
-                        "muscleGroups",
                         "performanceFields",
                         "laterality",
                         "loadBasis",
@@ -9343,27 +9392,6 @@
                           ],
                           "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                         },
-                        "retiredAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "instructions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "The steps, in order."
-                        },
                         "family": {
                           "type": [
                             "object",
@@ -9410,6 +9438,27 @@
                             "secondary"
                           ],
                           "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "instructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The steps, in order."
                         },
                         "performanceFields": {
                           "type": "array",
@@ -9465,11 +9514,11 @@
                         "origin",
                         "activityCategory",
                         "equipmentRequirement",
+                        "family",
+                        "muscleGroups",
                         "retiredAt",
                         "description",
                         "instructions",
-                        "family",
-                        "muscleGroups",
                         "performanceFields",
                         "laterality",
                         "loadBasis",
@@ -9691,27 +9740,6 @@
                           ],
                           "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                         },
-                        "retiredAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "instructions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "The steps, in order."
-                        },
                         "family": {
                           "type": [
                             "object",
@@ -9758,6 +9786,27 @@
                             "secondary"
                           ],
                           "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "instructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The steps, in order."
                         },
                         "performanceFields": {
                           "type": "array",
@@ -9813,11 +9862,11 @@
                         "origin",
                         "activityCategory",
                         "equipmentRequirement",
+                        "family",
+                        "muscleGroups",
                         "retiredAt",
                         "description",
                         "instructions",
-                        "family",
-                        "muscleGroups",
                         "performanceFields",
                         "laterality",
                         "loadBasis",
@@ -10039,27 +10088,6 @@
                           ],
                           "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
                         },
-                        "retiredAt": {
-                          "type": [
-                            "string",
-                            "null"
-                          ],
-                          "format": "date-time",
-                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
-                        },
-                        "description": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
-                        },
-                        "instructions": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          },
-                          "description": "The steps, in order."
-                        },
                         "family": {
                           "type": [
                             "object",
@@ -10106,6 +10134,27 @@
                             "secondary"
                           ],
                           "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                        },
+                        "retiredAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "When it was retired: no longer listed, but still readable by id. Null if not."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "instructions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "The steps, in order."
                         },
                         "performanceFields": {
                           "type": "array",
@@ -10161,11 +10210,11 @@
                         "origin",
                         "activityCategory",
                         "equipmentRequirement",
+                        "family",
+                        "muscleGroups",
                         "retiredAt",
                         "description",
                         "instructions",
-                        "family",
-                        "muscleGroups",
                         "performanceFields",
                         "laterality",
                         "loadBasis",
@@ -10173,6 +10222,479 @@
                         "version",
                         "createdAt",
                         "updatedAt"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/listVariations": {
+      "post": {
+        "operationId": "modules.training.listVariations",
+        "summary": "modules.training.listVariations",
+        "tags": [
+          "training"
+        ],
+        "description": "List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, its muscle group ids included. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The exercise's id."
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "alternateNames": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "Other familiar names, to find it by."
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "system",
+                                  "private"
+                                ],
+                                "description": "system: maintained by Wellkin. private: the user's own."
+                              },
+                              "activityCategory": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "retired": {
+                                    "type": "boolean",
+                                    "description": "Retired: kept where used, not offered for new use."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "retired"
+                                ],
+                                "description": "The activity category; always set on system exercises."
+                              },
+                              "equipmentRequirement": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "unknown"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "none"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "needs"
+                                        ]
+                                      },
+                                      "needs": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "id": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                              },
+                                              "name": {
+                                                "type": "string"
+                                              },
+                                              "retired": {
+                                                "type": "boolean",
+                                                "description": "Retired: kept where used, not offered for new use."
+                                              }
+                                            },
+                                            "required": [
+                                              "id",
+                                              "name",
+                                              "retired"
+                                            ]
+                                          }
+                                        },
+                                        "description": "Every need must be met; a need is met by any one of its equipment alternatives."
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "needs"
+                                    ]
+                                  }
+                                ],
+                                "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
+                              },
+                              "family": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "retired": {
+                                    "type": "boolean",
+                                    "description": "Retired: kept where used, not offered for new use."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "retired"
+                                ],
+                                "description": "The exercise family, if any."
+                              },
+                              "muscleGroups": {
+                                "type": "object",
+                                "properties": {
+                                  "primary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "secondary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "primary",
+                                  "secondary"
+                                ],
+                                "description": "Muscle group ids it is intended to work, each primary or secondary. Both empty: no muscle information."
+                              },
+                              "retiredAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date-time",
+                                "description": "When it was retired: no longer listed, but still readable by id. Null if not."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "alternateNames",
+                              "origin",
+                              "activityCategory",
+                              "equipmentRequirement",
+                              "family",
+                              "muscleGroups",
+                              "retiredAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/listFavourites": {
+      "post": {
+        "operationId": "modules.training.listFavourites",
+        "summary": "modules.training.listFavourites",
+        "tags": [
+          "training"
+        ],
+        "description": "List the ids of the user's favourite exercises, in the order they were marked. A favourite stays through its exercise's retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own favourites, never another user's.",
+        "x-wellkin-kind": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "exercises": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid"
+                          }
+                        }
+                      },
+                      "required": [
+                        "exercises"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "The capability failed with a contract error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The capability is unavailable or failed internally.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/capabilities/modules/training/setFavourite": {
+      "post": {
+        "operationId": "modules.training.setFavourite",
+        "summary": "modules.training.setFavourite",
+        "tags": [
+          "training"
+        ],
+        "description": "Mark or unmark an exercise as one of the user's favourites: a system exercise or one of their own, retired ones included. Favourites are private to the user. Marking one already marked, or unmarking one that isn't, changes nothing. The last choice made wins: there is no expectedVersion. Returns whether it is now a favourite. Fails with not_found if there is no such exercise or it is another user's.",
+        "x-wellkin-kind": "command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "exercise": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The exercise's id."
+                  },
+                  "favourite": {
+                    "type": "boolean",
+                    "description": "true to mark it, false to unmark it."
+                  }
+                },
+                "required": [
+                  "exercise",
+                  "favourite"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "The capability succeeded (201 when a create made something new).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "exercise": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "The exercise's id."
+                        },
+                        "favourite": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "exercise",
+                        "favourite"
                       ]
                     },
                     "meta": {
