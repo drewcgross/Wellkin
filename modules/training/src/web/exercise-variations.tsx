@@ -45,7 +45,7 @@ export function ExerciseVariations({ exercise }: { exercise: Exercise }) {
       <h3 id={`${id}-variations`} className="text-xl">
         {say({ key: "modules.training.variations.title", values: { family: family.name } })}
       </h3>
-      <ul className="divide-border flex max-w-prose flex-col divide-y">
+      <ul className="card divide-border flex max-w-prose flex-col divide-y overflow-hidden">
         {query.data.items.map((variation) => (
           <VariationRow key={variation.id} variation={variation} of={exercise} />
         ))}
@@ -55,10 +55,13 @@ export function ExerciseVariations({ exercise }: { exercise: Exercise }) {
 }
 
 /**
- * One variation: its name, Yours if it is the user's own, its equipment with a mark when it needs
- * equipment the user has, and its muscles beside the open exercise's, with its own favourite star
- * beside the link. What it records stays on its own page. The link keeps the address's query
- * and the history state, which hold the library's filters and search.
+ * One variation, in two areas, each with its own hover, pressed and focus. The link: its name,
+ * Yours if it is the user's own, its equipment with a mark when it needs equipment the user has,
+ * and its muscles beside the open exercise's, with the chevron at its end, so the whole area
+ * reads as the way in. Then its favourite star, set apart by a divider and as tall as the row,
+ * which only marks it. What it records stays on its own page. The link keeps the address's query
+ * and the history state, which hold the library's filters and search. The muted text turns full
+ * strength on the tint, which leaves it short of 4.5:1.
  */
 function VariationRow({ variation, of }: { variation: Variation; of: Exercise }) {
   const say = useTrainingText();
@@ -67,13 +70,13 @@ function VariationRow({ variation, of }: { variation: Variation; of: Exercise })
   const muscles = variationMuscles(of, variation);
   const fits = useEquipmentFit(variation.equipmentRequirement) === "compatible";
   return (
-    <li className="flex items-center gap-1">
+    <li className="flex items-stretch">
       <Link
         to={{ pathname: exercisePath(variation.id), search }}
         state={state}
-        className="text-text-muted hover:bg-accent-surface/50 hover:text-text flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-3 py-3 no-underline"
+        className="text-text-muted hover:text-text active:text-text hover:bg-selected/50 active:bg-selected flex min-w-0 flex-1 items-center gap-3 px-4 py-3 no-underline focus-visible:-outline-offset-2"
       >
-        <span className="flex flex-col">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-text-strong font-medium">{variation.name}</span>
           <span className="flex flex-wrap gap-x-2 text-sm">
             <span>{requirement(variation.equipmentRequirement)}</span>
@@ -91,9 +94,9 @@ function VariationRow({ variation, of }: { variation: Variation; of: Exercise })
           </span>
           {muscles !== null && <span className="text-sm">{say(muscles)}</span>}
         </span>
-        <ChevronRight aria-hidden className="size-5 shrink-0" />
+        <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
       </Link>
-      <FavouriteStar exercise={variation} />
+      <FavouriteStar exercise={variation} apart />
     </li>
   );
 }

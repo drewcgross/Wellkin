@@ -88,6 +88,8 @@ export { PillToggle } from "./src/web/pill-toggle/pill-toggle.tsx";
 export type { PillOption, PillToggleProps } from "./src/web/pill-toggle/pill-toggle.tsx";
 export { DelayedSpinner, PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
+export { PageHeader } from "./src/web/page-header/page-header.tsx";
+export type { PageHeaderProps } from "./src/web/page-header/page-header.tsx";
 export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
 export type { SaveBarProps, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";

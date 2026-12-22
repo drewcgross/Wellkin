@@ -193,6 +193,53 @@ export const Equipment = meta.story({
   },
 });
 
+const rectOf = (element: Element) => element.getBoundingClientRect();
+
+/** Where a tab's Add sits against its heading and the collection under it. */
+const addPlacement = async (
+  canvas: ReturnType<typeof within>,
+  { list, add, description }: { list: string; add: string; description: RegExp },
+) => {
+  const items = rectOf(await canvas.findByRole("list", { name: list }));
+  const heading = rectOf(canvas.getByRole("heading", { level: 2 }));
+  const action = rectOf(canvas.getByRole("button", { name: add }));
+  const about = rectOf(canvas.getByText(description));
+  return {
+    besideHeading: Math.abs(action.top - heading.top) < 1,
+    atRight: Math.abs(action.right - items.right) < 1,
+    gap: Math.round(items.top - Math.max(action.bottom, about.bottom)),
+  };
+};
+
+/** The section spacing between a page's header and its collection. */
+const HEADER = { besideHeading: true, atRight: true, gap: 24 };
+
+// Each vocabulary's header: its heading and description on the left, its Add at the top right
+// whatever the description's length, and the same space above the list on every tab.
+export const HeadersMatch = meta.story({
+  args: { path: "/training/administration/equipment" },
+  play: async ({ canvas }) => {
+    const placement = await addPlacement(canvas, {
+      list: "Equipment",
+      add: "Add equipment",
+      description: /^Equipment an exercise can need/,
+    });
+    await expect(placement).toEqual(HEADER);
+  },
+});
+
+export const HeadersMatchActivityCategories = meta.story({
+  args: { path: "/training/administration/activity-categories" },
+  play: async ({ canvas }) => {
+    const placement = await addPlacement(canvas, {
+      list: "Activity categories",
+      add: "Add activity category",
+      description: /^The library groups exercises/,
+    });
+    await expect(placement).toEqual(HEADER);
+  },
+});
+
 // Add equipment: a dialog with the name, sent once; the list shows the new item.
 export const AddEquipment = meta.story({
   args: { path: "/training/administration/equipment" },
@@ -376,12 +423,18 @@ export const FailsToLoad = meta.story({
   },
 });
 
-// On a phone the header, Add and each row's menu still fit, names wrapping rather than clipping.
+// On a phone the header, Add and each row's menu still fit, names wrapping rather than clipping:
+// Add goes under the description, at its own width, the list the same space below it.
 export const Narrow = meta.story({
   args: { path: "/training/administration/equipment" },
   globals: { viewport: { value: "mobile1" } },
   play: async ({ canvas }) => {
-    await listOf(canvas, "Equipment");
-    await expect(canvas.getByRole("button", { name: "Add equipment" })).toBeVisible();
+    const list = rectOf(await canvas.findByRole("list", { name: "Equipment" }));
+    const add = canvas.getByRole("button", { name: "Add equipment" });
+    const about = rectOf(canvas.getByText(/^Equipment an exercise can need/));
+    await expect(add).toBeVisible();
+    await expect(rectOf(add).top).toBeGreaterThanOrEqual(about.bottom);
+    await expect(rectOf(add).width).toBeLessThan(about.width);
+    await expect(list.top - rectOf(add).bottom).toBeGreaterThanOrEqual(HEADER.gap);
   },
 });
