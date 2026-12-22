@@ -2,23 +2,24 @@
 
 Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276](https://github.com/drewcgross/Wellkin/issues/276). Source for every entry: `wellkin` unless stated.
 
-References checked are the pages read live on 2026-12-22 (ExRx, MuscleWiki, NASM and ACE exercise library pages, or the reads confirmed in the [dip sample](strength-dip-sample-entries.md)). An ACE body-part tag counts as naming a group.
+References checked are the sources read on 2026-12-22: ExRx, MuscleWiki, NASM and ACE exercise library pages, the reads confirmed in the [dip sample](strength-dip-sample-entries.md), and peer-reviewed papers read as PubMed abstracts (cited by first author and year). ACE tags are read from its muscle category pages, which name the muscle (erector spinae, rhomboids, lats), so no entry here relies on a bare _Back_ tag.
 
 ## `barbell-bench-press`: Barbell bench press
 
 - **Also called**: Bench press
 - **Activity**: Strength · **Family**: Bench presses
-- **Equipment**: Barbell + Bench or Adjustable bench
+- **Equipment**: Barbell + Bench or Adjustable bench + Adjustable squat stand
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Chest, Triceps · **Secondary**: Shoulders
 - **Muscle basis**: Primary agreed (chest: ExRx, MuscleWiki, NASM, ACE; triceps: NASM, ACE); secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, NASM, ACE
 - **Description**: A press lying face up on a flat bench, lowering a barbell to your chest and pushing it back to straight arms.
 - **Steps**:
-  1. Lie face up on the bench with your feet flat on the floor.
-  2. Hold the bar above your chest at arm's length, hands a little wider than your shoulders.
-  3. Lower it to the middle of your chest, elbows angled slightly in from your sides.
-  4. Press it back up until your elbows lock.
+  1. Set the stand's hooks so the bar sits just below your reach when you lie on the bench.
+  2. Lie face up under the bar, feet flat on the floor, and grip it a little wider than your shoulders.
+  3. Lift it off the hooks and bring it over your chest on straight arms.
+  4. Lower it to the middle of your chest, elbows angled slightly in from your sides.
+  5. Press it back up until your elbows lock, then set it back on the hooks when you finish.
 
 ## `dumbbell-bench-press`: Dumbbell bench press
 
@@ -118,14 +119,14 @@ References checked are the pages read live on 2026-12-22 (ExRx, MuscleWiki, NASM
 
 - **Also called**: Military press, Standing press
 - **Activity**: Strength · **Family**: Overhead presses
-- **Equipment**: Barbell + Squat rack
+- **Equipment**: Barbell + Squat rack or Adjustable squat stand
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Shoulders · **Secondary**: Traps, Triceps
-- **Muscle basis**: Primary agreed (ExRx, MuscleWiki, ACE); secondary judged (triceps: ACE only)
-- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, ACE
+- **Muscle basis**: Primary agreed (ExRx, MuscleWiki, ACE); secondary judged (triceps: ACE only; Kohler 2010 and Coratella 2022 measure it but name no target)
+- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, ACE, Kohler 2010, Coratella 2022
 - **Description**: A standing press that drives a barbell from the front of your shoulders to arms' length overhead.
 - **Steps**:
-  1. Set the bar in the rack at about upper-chest height, grip it just outside your shoulders, and step back with it resting on the front of your shoulders.
+  1. Set the bar on the rack or stand at about upper-chest height, grip it just outside your shoulders, and step back with it resting on the front of your shoulders.
   2. Stand with your feet hip-width apart and squeeze your glutes and stomach.
   3. Press the bar straight up, drawing your head back slightly to let it pass your face.
   4. Once it clears your head, bring your head forward so the bar finishes over the middle of your feet.
@@ -153,9 +154,9 @@ References checked are the pages read live on 2026-12-22 (ExRx, MuscleWiki, NASM
 - **Activity**: Strength · **Family**: none
 - **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
-- **Primary**: Shoulders · **Secondary**: Traps, Upper back
-- **Muscle basis**: Primary agreed (ExRx, MuscleWiki, ACE); secondary judged (upper back: ACE only)
-- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, ACE
+- **Primary**: Shoulders, Upper back · **Secondary**: Traps
+- **Muscle basis**: Primary agreed (shoulders: ExRx, MuscleWiki, ACE; upper back: ACE rhomboids, Ekstrom 2003 middle trapezius); secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, ACE, Ekstrom 2003
 - **Description**: A fly done bent forward at the hips, sweeping both dumbbells out to the sides and up.
 - **Steps**:
   1. Hinge forward with the dumbbells until your chest faces the floor, knees soft.
@@ -168,9 +169,9 @@ References checked are the pages read live on 2026-12-22 (ExRx, MuscleWiki, NASM
 - **Activity**: Strength · **Family**: none
 - **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
-- **Primary**: Shoulders · **Secondary**: Traps
-- **Muscle basis**: Primary agreed (ExRx, MuscleWiki); secondary judged (traps: ExRx stabiliser, MuscleWiki secondary)
-- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki
+- **Primary**: Traps, Shoulders
+- **Muscle basis**: Primary agreed (shoulders: ExRx, MuscleWiki; traps: McAllister 2013, Andersen 2008)
+- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, McAllister 2013, Andersen 2008
 - **Description**: A pull straight up the front of your body, drawing the dumbbells to chest height with your elbows leading.
 - **Steps**:
   1. Stand with the dumbbells in front of your thighs, backs of your hands facing forward.
@@ -184,8 +185,8 @@ References checked are the pages read live on 2026-12-22 (ExRx, MuscleWiki, NASM
 - **Equipment**: Cable station
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Shoulders · **Secondary**: Biceps, Upper back
-- **Muscle basis**: Primary agreed (NASM, MuscleWiki, ExRx rope rear delt row); secondary judged (upper back: NASM only)
-- **Source**: `wellkin` · **References checked**: NASM, MuscleWiki, ExRx
+- **Muscle basis**: Primary agreed (NASM, MuscleWiki, ExRx rope rear delt row); secondary judged (upper back: NASM only; Zhu 2026 models the rear delts only)
+- **Source**: `wellkin` · **References checked**: NASM, MuscleWiki, ExRx, Zhu 2026
 - **Description**: A cable pull toward your face with a rope set at about head height, your hands parting as they come back.
 - **Steps**:
   1. Set the pulley at about head height and attach a rope.
@@ -199,8 +200,8 @@ References checked are the pages read live on 2026-12-22 (ExRx, MuscleWiki, NASM
 - **Equipment**: Pull-up bar
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Lats · **Secondary**: Biceps, Forearms, Upper back
-- **Muscle basis**: Primary agreed (ExRx, MuscleWiki, ACE); secondary judged (biceps: ACE only; ExRx stabiliser, MuscleWiki secondary)
-- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, ACE
+- **Muscle basis**: Primary agreed (ExRx, MuscleWiki, ACE); secondary judged (biceps: ACE primary, Youdas 2010 measures it below the lats and names no target)
+- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, ACE, Youdas 2010
 - **Description**: A pull-up taken with an underhand grip, palms toward you and hands about shoulder-width apart.
 - **Steps**:
   1. Grip the bar underhand, hands about shoulder-width apart.
@@ -210,28 +211,29 @@ References checked are the pages read live on 2026-12-22 (ExRx, MuscleWiki, NASM
 
 ## New equipment and families
 
-Equipment (all Wellkin-authored): `dip-station` Dip station, `cable-station` Cable station, `lat-pulldown-machine` Lat pulldown machine, `assisted-pull-up-machine` Assisted pull-up machine.
+Equipment (all Wellkin-authored): `dip-station` Dip station, `cable-station` Cable station, `lat-pulldown-machine` Lat pulldown machine, `assisted-pull-up-machine` Assisted pull-up machine, `adjustable-squat-stand` Adjustable squat stand.
 
 Families: `bench-presses` Bench presses (3), `dips` Dips (2), `overhead-presses` Overhead presses (2), `rows` Rows (2), `triceps-extensions` Triceps extensions (3), `shrugs` Shrugs (2), `crunches` Crunches (2), `leg-raises` Leg raises (2).
 
 ## Changes from the approved list
 
-- **Primaries moved to secondary** (fewer than 2 allowed references name them):
+- **Primaries moved to secondary** (fewer than 2 counting references name them):
   - triceps: dumbbell bench press, parallel bar dip, barbell overhead press, dumbbell shoulder press
   - shoulders: incline dumbbell bench press, decline push-up
   - chest: diamond push-up
-  - upper back: dumbbell reverse fly, face pull
-  - traps: dumbbell upright row
-  - biceps: chin-up
-  - adductors: Copenhagen plank (no page found on any allowed reference)
-  - abdominals and hip flexors: hanging knee raise, lying leg raise
-  - abdominals: V-up, banded Pallof press
+  - upper back: face pull
+  - abdominals: lying leg raise, banded Pallof press
   - obliques: banded Pallof press
+  - hip flexors: hanging knee raise
   - glutes: bird dog, banded lateral walk
-  - forearms: dead hang
   - quadriceps: wall sit
+- **Kept primary after a second read** with peer-reviewed papers: traps on upright row, biceps on chin-up, upper back on reverse fly, adductors on Copenhagen plank, abdominals on hanging knee raise and V-up, hip flexors on lying leg raise, forearms on dead hang. Each lists its papers.
 - **Primaries added**: abdominals on bird dog (NASM, MuscleWiki, ACE). Chest, glutes and quadriceps on burpee (NASM, MuscleWiki), so the burpee now includes the push-up both of them describe.
-- **Coverage**, against the approved list: triceps 11 → 7, shoulders 11 → 9, chest 8 → 8, upper back 5 → 3, traps 3 → 2 ✗, biceps 3 → 2 ✗, forearms 3 → 2 ✗, adductors loses 1 (2 in the dip sample's count, 1 if `sumo-squat` is also demoted) ✗, abdominals 8 → 5, hip flexors 6 → 4, obliques 6 → 5, glutes 19 → 18, quadriceps 13 → 13. Abductors are unchanged here (2 in the dip sample's count, after mobility) ✗.
-- **Equipment**: Lat pulldown accepts Lat pulldown machine or Cable station. Single-arm dumbbell row accepts Bench or Adjustable bench or Elevated surface.
+- **Coverage**, against the approved list: triceps 11 → 7, shoulders 11 → 9, chest 8 → 8, upper back 5 → 4, traps 3 → 3, biceps 3 → 3, forearms 3 → 3, adductors 3 in the dip sample's count (2 if `sumo-squat` is also demoted), abdominals 8 → 7, hip flexors 6 → 5, obliques 6 → 5, glutes 19 → 18, quadriceps 13 → 13. Abductors are unchanged here (2 in the dip sample's count, after mobility) ✗.
+- **Equipment**:
+  - Barbell bench press needs Barbell + Bench or Adjustable bench + Adjustable squat stand, a new item: a fixed-height squat rack can't be set low enough to bench from. Its steps take the bar off the stand's hooks again.
+  - Barbell overhead press accepts Squat rack or Adjustable squat stand.
+  - Lat pulldown accepts Lat pulldown machine or Cable station.
+  - Single-arm dumbbell row accepts Bench or Adjustable bench or Elevated surface.
 - **Primary order** made head to foot on single-arm dumbbell row (upper back, lats).
 - **Alternate names added**, real synonyms that insert-only import can't add later: Triangle push-up, Feet-elevated push-up, Barbell row, Triceps pressdown, Wall squat.

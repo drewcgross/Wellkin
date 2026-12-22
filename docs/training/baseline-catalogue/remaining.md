@@ -1,6 +1,6 @@
 # Baseline catalogue: remaining entries
 
-Status: **drafted and dip-sampled, awaiting human review** ([#276](https://github.com/drewcgross/Wellkin/issues/276)). Part of the [baseline catalogue](../baseline-catalogue.md).
+Status: **drafted, dip-sampled and reviewed once; 3 muscle groups short of coverage** ([#276](https://github.com/drewcgross/Wellkin/issues/276)). Part of the [baseline catalogue](../baseline-catalogue.md).
 
 The 110 entries after the [pilot](pilot.md), written to the pilot's rules ("How the entries are written"). Every source is `wellkin`; no entry adapts text, and no ruled-out source was opened. Nothing is imported yet.
 
@@ -27,30 +27,29 @@ No verbatim or close-tracking match in any group (121 exact-phrase searches). Sy
 
 ## Coverage after revision
 
-Primary muscles recounted over all 137 entries (pilot code plus drafts). The revision changed no field, laterality, load basis, distance scale or family, so those minimums hold as approved. Muscle groups primary fewer than 3 times:
+Primary muscles recounted over all 137 entries (pilot code plus drafts), after the first review's re-check against other credible references and the [citation check](remaining-citation-check.md). The citation check found every paper real. It moved four primaries to secondary: side-to-side leg swing (abductors, adductors), chin-up (biceps), single-leg Romanian deadlift (glutes) and standing calf raise (calves). Those drafts' "Changes from the approved list" sections predate it.
 
-| Group     | Primary | Approved list |
-| --------- | ------- | ------------- |
-| adductors | 1       | 4             |
-| abductors | 2       | 3             |
-| biceps    | 2       | 3             |
-| forearms  | 2       | 3             |
-| traps     | 2       | 3             |
+The revision changed no field, laterality, load basis, distance scale or family, so those minimums hold as approved. Muscle groups primary fewer than 3 times:
 
-Neck, upper back and hip flexors sit at exactly 3.
+| Group     | Primary | Approved list | Where                                     |
+| --------- | ------- | ------------- | ----------------------------------------- |
+| abductors | 2       | 3             | banded lateral walk, side-lying leg raise |
+| adductors | 2       | 4             | butterfly stretch, Copenhagen plank       |
+| biceps    | 2       | 3             | barbell curl, dumbbell curl               |
 
-## For the human
+Traps, forearms and neck sit at exactly 3. The dead hang's forearm primary rests on two hangboard (fingertip) studies, counted under the same-movement, different-implement rule.
 
-1. **Coverage gap** (blocks "the coverage matrix is fully met"). Many demotions come from references that couldn't be read, not from references that disagree: ExRx and MuscleWiki refuse automated fetches, and the shared web-search budget ran out. The upper-body drafter read them with curl; the lower-body drafter couldn't. Options:
-   - read ExRx and MuscleWiki in a browser for the demoted entries (step-up, single-leg RDL, kettlebell swing, back extension, standing calf raise, chin-up, upright row, dead hang, sumo squat, Copenhagen plank, the leg swings);
-   - accept credible references outside #247's set (Human Kinetics, for example), decided once and recorded in `pilot.md`;
-   - add entries as a list change: side-lying hip adduction, clamshell or standing hip abduction, concentration or incline curl, wrist curl, prone Y raise or rack pull.
-2. **ACE counting**: ACE tags body parts, not muscles. The drafts count "Butt/Hips" as glutes and "Back" as lower back, and "Legs - Thighs" only alongside another reference naming the muscle. Approve or change.
-3. **Unread references in cardio**: 10 entries list none opened (walking, hiking, rucking, cycling, indoor cycling, elliptical, kayaking, shadowboxing, pad work, boxing sparring), and several sports and styles have 1.
-4. **Bench press**: equipment stays Barbell + Bench or Adjustable bench; the steps start with the bar at arm's length. The dip sample recommends a Squat rack need.
-5. **Resistance band** covers loop and long bands, so a mini-band owner reads Compatible for the band-assisted pull-up and Pallof press. A separate Loop band item for the lateral walk is the alternative.
-6. **Muscles on balance movements**: balance pad squat and single-leg hinge reach are movements, not holds. Should they carry muscles when references agree? A rule for `pilot.md`.
-7. **Equipment calls for good**: `stair-climber` dropped (no entry used it; #247's stairs coverage goes with it); rucking accepts a backpack, not a weighted vest; couch stretch excludes the wall version; boxing sparring needs boxing gloves only.
-8. **Alternate names added** (real synonyms, can't be added after import): Triangle push-up, Feet-elevated push-up, Barbell row, Triceps pressdown, Wall squat, Half-kneeling hip flexor stretch, Bound angle pose, Cat-camel, Lateral leg swing, Side-lying thoracic rotation, Lateral neck stretch.
+## Review decisions
+
+First review, 2026-12-22:
+
+1. **Coverage gap**: re-check the demoted primaries against other credible references first ([rule in `pilot.md`](pilot.md#how-the-entries-are-written)); read ExRx and MuscleWiki in a browser only if that fails.
+2. **ACE tags**: approved, except _Back_ counts as lower back only when the page places it at the spinal erectors. Otherwise it means the whole back (lats, rear delts and the spinal muscles together).
+3. **Unread cardio references**: flagged for review, not blocking. The 10 entries with no opened reference are walking, hiking, rucking, cycling, indoor cycling, elliptical, kayaking, shadowboxing, pad work and boxing sparring. Several sports and styles have 1.
+4. **Squat stands**: new item _Adjustable squat stand_. The barbell bench press needs it, because a fixed-height rack can't be used for benching. Squats and the overhead press accept a Squat rack or an Adjustable squat stand.
+5. **Resistance band** stays one item: loop and long bands are interchangeable for most exercises, and the resistance rating is what matters.
+6. **Balance and mobility movements** carry muscles when 2+ references agree (rule in `pilot.md`).
+7. **Equipment calls**: accepted. A weighted vest for rucking may be allowed later, but isn't added now. MMA gloves are excluded from boxing sparring only; plain Sparring needs no equipment.
+8. **Alternate names**: approved. They are Triangle push-up, Feet-elevated push-up, Barbell row, Triceps pressdown, Wall squat, Half-kneeling hip flexor stretch, Bound angle pose, Cat-camel, Lateral leg swing, Side-lying thoracic rotation and Lateral neck stretch.
 
 After review: move the approved entries, equipment and families into `modules/training/src/baseline/`, trim these drafts to provenance rows, and update the coverage matrix.

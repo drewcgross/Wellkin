@@ -2,11 +2,12 @@
 
 Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276](https://github.com/drewcgross/Wellkin/issues/276). Source for every entry: `wellkin` unless stated.
 
-Revised for the [strength dip sample](strength-dip-sample.md). **References checked** names only pages actually read: ACE and NASM library pages read live on 2026-12-22, and ExRx and MuscleWiki only where the dip sample read them (both refuse automated fetches). How the reads were counted:
+Revised for the [strength dip sample](strength-dip-sample.md) and the reference rules in [pilot.md](pilot.md). **References checked** names only what was read, on 2026-12-22: ACE and NASM library pages live; ExRx and MuscleWiki only as the dip sample read them (both refuse automated fetches); and these, by tag:
 
-- ACE gives body parts, not muscles. "Butt/Hips" counts for glutes and "Back" for lower back. "Legs - Thighs" agrees with another reference's quadriceps or hamstrings, but never settles one on its own.
-- A page on the same movement with a different implement counts (ACE's barbell Romanian deadlift for the dumbbell one; NASM's prisoner squat for the bodyweight squat). A different body position doesn't (NASM's leg press calf raise for a standing one).
-- A secondary group needs a reference read that names it, as primary or secondary. Groups only the mechanics suggest are left out.
+- HK-KB: Hartle, _Kettlebell Strength Training Anatomy_ (Human Kinetics excerpt). HK-Tri: Klion and Cane, _Triathlon Anatomy_ (Human Kinetics excerpt).
+- P-squat: IJERPH 2021, squat variations (PMC7831128). P-bss: Sci Rep 2025, Bulgarian split squat (PMC12819420). P-gmax: JSSM 2020, gluteus maximus review (PMC7039033). P-sldl: IJES 2021, single-leg vs bilateral deadlift (PMC8136577). P-swing: IJSPT 2015, kettlebell swing (PMC4637916). P-ext: JSSM 2021, hip extension exercises (PMC8057707). P-low: JOSPT 2008, low back muscles (PMID 19195137). P-calf: Front Physiol 2026, triceps surae (PMC13033542).
+
+A page on the same movement with a different implement counts (ACE's barbell Romanian deadlift for the dumbbell one, P-bss's bodyweight split squat); a different body position doesn't (NASM's leg press calf raise). A secondary group needs a reference read that names it; groups only the mechanics suggest are left out.
 
 ## `bodyweight-squat`: Bodyweight squat
 
@@ -30,8 +31,8 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Equipment**: Dumbbells or Kettlebells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Glutes · **Secondary**: Adductors, Quadriceps
-- **Muscle basis**: Primary agreed (MuscleWiki, ACE); quadriceps judged (MuscleWiki secondary); adductors judged on mechanics, no reference read names them
-- **Source**: `wellkin` · **References checked**: ACE; dip sample: MuscleWiki
+- **Muscle basis**: Primary agreed (MuscleWiki, ACE); adductors judged (P-squat only; MuscleWiki and ACE don't name them); quadriceps judged (MuscleWiki secondary, P-squat)
+- **Source**: `wellkin` · **References checked**: ACE, P-squat; dip sample: MuscleWiki
 - **Description**: A wide-stance squat with toes turned out, holding one dumbbell or kettlebell at arm's length between your legs.
 - **Steps**:
   1. Set your feet well wider than your shoulders, toes pointing out at an angle.
@@ -44,9 +45,9 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Activity**: Strength · **Family**: Lunges
 - **Equipment**: Dumbbells + Bench or Adjustable bench or Elevated surface
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Unilateral · **Load recorded**: Per implement
-- **Primary**: Glutes · **Secondary**: Adductors, Quadriceps, Hamstrings
-- **Muscle basis**: Primary agreed (NASM, ACE); secondary judged (NASM; quadriceps NASM primary only)
-- **Source**: `wellkin` · **References checked**: NASM, ACE
+- **Primary**: Glutes, Quadriceps · **Secondary**: Adductors, Hamstrings
+- **Muscle basis**: Primary agreed (glutes NASM, ACE; quadriceps NASM, P-bss); secondary judged (NASM)
+- **Source**: `wellkin` · **References checked**: NASM, ACE, P-bss
 - **Description**: A split squat holding dumbbells at your sides, your rear foot raised behind you on a bench or step.
 - **Steps**:
   1. Stand a long stride in front of the bench, facing away, the weights hanging by your hips.
@@ -60,9 +61,9 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Activity**: Strength
 - **Equipment**: Bench or Adjustable bench or Elevated surface
 - **Records**: Repetitions, Reps in reserve · **Movement**: Unilateral
-- **Secondary**: Glutes, Quadriceps
-- **Muscle basis**: No primary: one reference read (ACE Butt/Hips, Thighs); secondary judged
-- **Source**: `wellkin` · **References checked**: ACE
+- **Primary**: Glutes · **Secondary**: Quadriceps
+- **Muscle basis**: Primary agreed (ACE, P-gmax); quadriceps judged (ACE Thighs only)
+- **Source**: `wellkin` · **References checked**: ACE, P-gmax
 - **Description**: A step onto a raised surface such as a bench or box, lifting yourself on one leg.
 - **Steps**:
   1. Face the surface and put one whole foot flat on top.
@@ -95,7 +96,7 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Equipment**: Barbell
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Glutes, Hamstrings · **Secondary**: Traps, Lower back, Adductors
-- **Muscle basis**: Primary agreed (NASM; ACE Butt/Hips, Thighs); secondary judged (NASM, ACE Back)
+- **Muscle basis**: Primary agreed (NASM; ACE Butt/Hips, Thighs); secondary judged (NASM)
 - **Source**: `wellkin` · **References checked**: NASM, ACE
 - **Description**: A hip hinge that lowers a barbell from your thighs toward your shins and back, knees kept softly bent.
 - **Steps**:
@@ -125,9 +126,9 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Activity**: Strength · **Family**: Deadlifts
 - **Equipment**: Dumbbells or Kettlebells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Unilateral · **Load recorded**: Total load
-- **Secondary**: Glutes
-- **Muscle basis**: No primary: one reference read (ACE Butt/Hips); secondary judged
-- **Source**: `wellkin` · **References checked**: ACE
+- **Primary**: Hamstrings · **Secondary**: Lower back, Glutes, Abductors
+- **Muscle basis**: Primary agreed (HK-Tri, P-sldl); secondary judged (glutes: ACE, while P-sldl favours gluteus medius; P-sldl, HK-Tri)
+- **Source**: `wellkin` · **References checked**: ACE, HK-Tri, P-sldl
 - **Description**: A Romanian deadlift balanced on one leg while holding a dumbbell or kettlebell, the free leg reaching back as you tip forward.
 - **Steps**:
   1. Stand on one leg, holding the weight in the opposite hand.
@@ -141,9 +142,9 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Activity**: Strength
 - **Equipment**: Kettlebells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
-- **Muscles**: none
-- **Muscle basis**: None: the one reference read (ACE, swing and single-arm swing) names full body only
-- **Source**: `wellkin` · **References checked**: ACE
+- **Primary**: Glutes, Hamstrings · **Secondary**: Forearms, Abdominals, Lower back, Quadriceps
+- **Muscle basis**: Primary agreed (HK-KB, P-swing); secondary judged (HK-KB; ACE says full body only)
+- **Source**: `wellkin` · **References checked**: ACE, HK-KB, P-swing
 - **Description**: A two-handed swing of one kettlebell from between your legs to about chest height, powered by a snap of the hips.
 - **Steps**:
   1. Stand with your feet a bit wider than your hips, the kettlebell on the floor just in front.
@@ -188,9 +189,9 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Activity**: Strength · **Family**: Back extensions
 - **Equipment**: Back extension bench
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
-- **Secondary**: Lower back
-- **Muscle basis**: No primary: one reference read (ExRx, in the dip sample; ACE and NASM have no page); secondary judged
-- **Source**: `wellkin` · **References checked**: dip sample: ExRx
+- **Primary**: Lower back · **Secondary**: Glutes, Hamstrings
+- **Muscle basis**: Primary agreed (ExRx, P-ext); secondary judged (P-ext)
+- **Source**: `wellkin` · **References checked**: P-ext; dip sample: ExRx
 - **Description**: A hinge face down on a back extension bench with your legs anchored, lifting your upper body from hanging toward the floor to level with your legs.
 - **Steps**:
   1. Set the pad so it sits just below your hip bones, then lock your ankles under the rollers.
@@ -204,8 +205,8 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Equipment**: None
 - **Records**: Repetitions, Hold, Reps in reserve · **Movement**: Bilateral
 - **Primary**: Lower back · **Secondary**: Shoulders, Glutes
-- **Muscle basis**: Primary agreed (ExRx, ACE Back); secondary judged (ACE Shoulders, Butt/Hips)
-- **Source**: `wellkin` · **References checked**: ACE; dip sample: ExRx
+- **Muscle basis**: Primary agreed (ExRx, P-low; ACE's "Back" isn't placed at the erectors, so not counted); secondary judged (ACE Shoulders, Butt/Hips)
+- **Source**: `wellkin` · **References checked**: ACE, P-low; dip sample: ExRx
 - **Description**: A floor exercise lying face down, lifting your arms, chest and legs at once and keeping them off the ground.
 - **Steps**:
   1. Lie on your front with your arms stretched out past your head and legs long.
@@ -234,9 +235,9 @@ Revised for the [strength dip sample](strength-dip-sample.md). **References chec
 - **Activity**: Strength · **Family**: Calf raises
 - **Equipment**: None
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
-- **Secondary**: Calves
-- **Muscle basis**: No primary: one reference read (ACE, three calf raise pages; NASM has only a leg press calf raise); secondary judged
-- **Source**: `wellkin` · **References checked**: ACE, NASM
+- **Primary**: none · **Secondary**: Calves
+- **Muscle basis**: None agreed; secondary judged (ACE; P-calf uses the exercise as a fatigue protocol, not a classification)
+- **Source**: `wellkin` · **References checked**: ACE, P-calf
 - **Description**: A rise onto the balls of both feet from standing flat on the floor, lifting your heels as high as they go.
 - **Steps**:
   1. Stand with your feet hip-width apart, a hand on a wall if you want balance.
@@ -280,17 +281,9 @@ Families not yet in it, each with 2+ members in this batch:
 ## Changes from the approved list
 
 - **Barbell hip thrust** also accepts Elevated surface (dip sample S4): the brace is any sturdy knee-height edge, as for Bulgarian split squat and step-up, and insert-only imports can't add it later.
-- **Primary muscles moved for S1** (no 2 agreeing references read). Each is −1 to that group's primary count:
-
-  | Entry                            | Was primary                   | Now primary | Moved                                    |
-  | -------------------------------- | ----------------------------- | ----------- | ---------------------------------------- |
-  | `sumo-squat`                     | Glutes, Adductors, Quadriceps | Glutes      | Adductors, Quadriceps to secondary       |
-  | `dumbbell-bulgarian-split-squat` | Glutes, Quadriceps            | Glutes      | Quadriceps to secondary                  |
-  | `step-up`                        | Glutes, Quadriceps            | none        | both to secondary                        |
-  | `single-leg-romanian-deadlift`   | Glutes, Hamstrings            | none        | Glutes to secondary; Hamstrings left out |
-  | `kettlebell-swing`               | Glutes, Hamstrings            | none        | both left out                            |
-  | `back-extension`                 | Lower back                    | none        | to secondary                             |
-  | `standing-calf-raise`            | Calves                        | none        | to secondary                             |
-
-- **Coverage effect from this file**: glutes −3, quadriceps −3, hamstrings −2, adductors −1, lower back −1, calves −1. Against the matrix (glutes 19, quadriceps 13, hamstrings 11, lower back 6, calves 5) all stay at 3 or more; adductors falls short (dip sample S2).
+- **Primary muscles moved to secondary** (no 2 agreeing references read), each −1 to that group's primary count:
+  - `sumo-squat`: Adductors (only P-squat names them; MuscleWiki and ACE don't) and Quadriceps (MuscleWiki secondary).
+  - `step-up`: Quadriceps (ACE Thighs only).
+- **Restored** after the first revision demoted them, now on 2 references each: Bulgarian split squat quadriceps; step-up glutes; single-leg Romanian deadlift glutes and hamstrings; kettlebell swing glutes and hamstrings; back extension lower back; standing calf raise calves.
+- **Coverage effect from this file**: adductors −1, quadriceps −2. Quadriceps stays well above 3 (13 in the matrix). Adductors falls short (dip sample S2); no second reference was found naming them primary in a sumo squat.
 - Primary muscles are listed head to foot, so Barbell deadlift reads Lower back, Glutes, Hamstrings.

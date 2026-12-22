@@ -23,7 +23,7 @@ export const STRENGTH: readonly BaselineExercise[] = [
     },
     equipment: {
       kind: "needs",
-      needs: [["barbell"], ["squat-rack"]],
+      needs: [["barbell"], ["squat-rack", "adjustable-squat-stand"]],
     },
     performanceFields: ["repetitions", "load", "reps-in-reserve"],
     laterality: "bilateral",

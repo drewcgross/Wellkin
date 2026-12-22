@@ -7,9 +7,9 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Activity**: Strength · **Family**: Planks
 - **Equipment**: Bench or Adjustable bench or Elevated surface
 - **Records**: Hold · **Movement**: Unilateral
-- **Primary**: none · **Secondary**: Obliques, Adductors
-- **Muscle basis**: None agreed: no page on ExRx, MuscleWiki, ACE or NASM, and NSCA unreachable; secondary judged on mechanics only
-- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, ACE, NASM (no page found)
+- **Primary**: Adductors · **Secondary**: Obliques
+- **Muscle basis**: Primary agreed (Serner 2014, Collings 2026); secondary judged on mechanics (Serner 2014 finds the abdominals low)
+- **Source**: `wellkin` · **References checked**: Serner 2014, Collings 2026; ExRx, MuscleWiki, ACE, NASM have no page
 - **Description**: A side plank with your top leg resting on a bench and your bottom leg held off the floor beneath it.
 - **Steps**:
   1. Lie on your side beside the bench, forearm on the floor and elbow under your shoulder.
@@ -51,9 +51,9 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Activity**: Strength · **Family**: Leg raises
 - **Equipment**: Pull-up bar
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
-- **Primary**: none · **Secondary**: Abdominals, Obliques, Hip flexors
-- **Muscle basis**: None agreed (hip flexors: ExRx target only; abdominals: MuscleWiki only, ExRx stabiliser); secondary judged
-- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki
+- **Primary**: Abdominals · **Secondary**: Obliques, Hip flexors
+- **Muscle basis**: Primary agreed (MuscleWiki, Escamilla 2006); secondary judged (obliques: Escamilla 2006 only; hip flexors: ExRx target only)
+- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, Escamilla 2006
 - **Description**: A hanging tuck that draws the bent knees up toward the chest from a bar.
 - **Steps**:
   1. Hang from the bar with an overhand grip, arms straight and legs together.
@@ -65,9 +65,9 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Activity**: Strength · **Family**: Leg raises
 - **Equipment**: None
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
-- **Primary**: none · **Secondary**: Abdominals, Obliques, Hip flexors
-- **Muscle basis**: None agreed (hip flexors: ExRx target only; abdominals: MuscleWiki only, ExRx stabiliser); secondary judged
-- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki
+- **Primary**: Hip flexors · **Secondary**: Abdominals, Obliques
+- **Muscle basis**: Primary agreed (ExRx, Kim 2016); secondary judged (abdominals: MuscleWiki only, ExRx stabiliser)
+- **Source**: `wellkin` · **References checked**: ExRx, MuscleWiki, Kim 2016
 - **Description**: A leg raise on your back, sweeping both legs up from the floor until they point at the ceiling.
 - **Steps**:
   1. Lie on your back with your legs long and your hands flat beside or under your hips.
@@ -80,9 +80,9 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Activity**: Strength · **Family**: none
 - **Equipment**: None
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
-- **Primary**: none · **Secondary**: Abdominals
-- **Muscle basis**: None agreed (abdominals: ACE only; no ExRx or MuscleWiki page); secondary judged
-- **Source**: `wellkin` · **References checked**: ACE
+- **Primary**: Abdominals
+- **Muscle basis**: Primary agreed (ACE, Schoffstall 2010)
+- **Source**: `wellkin` · **References checked**: ACE, Schoffstall 2010; ExRx, MuscleWiki have no page
 - **Description**: A sit-up and leg raise in one, folding the body into a V as the hands and feet meet above the hips.
 - **Steps**:
   1. Lie flat with your arms stretched overhead and your legs long.
@@ -140,9 +140,9 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Activity**: Strength · **Family**: none
 - **Equipment**: Pull-up bar
 - **Records**: Hold · **Movement**: Bilateral
-- **Primary**: none · **Secondary**: Forearms
-- **Muscle basis**: None agreed (forearms: MuscleWiki only; no ExRx, ACE or NASM page); secondary judged
-- **Source**: `wellkin` · **References checked**: MuscleWiki
+- **Primary**: Forearms
+- **Muscle basis**: Primary agreed (MuscleWiki; Exel 2023 and Ferrer-Uris 2023, both on hangboard finger hangs)
+- **Source**: `wellkin` · **References checked**: MuscleWiki, Exel 2023, Ferrer-Uris 2023
 - **Description**: A hang at full stretch from an overhead bar, arms straight and feet clear of the floor.
 - **Steps**:
   1. Take the bar with an overhand grip, hands about shoulder-width apart.
@@ -157,8 +157,8 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Equipment**: None
 - **Records**: Hold · **Movement**: Bilateral
 - **Primary**: none · **Secondary**: Quadriceps
-- **Muscle basis**: None agreed (quadriceps: MuscleWiki only; ACE has only a moving ball wall squat; no ExRx or NASM page); secondary judged
-- **Source**: `wellkin` · **References checked**: MuscleWiki, ACE
+- **Muscle basis**: None agreed (quadriceps: MuscleWiki only; ACE has only a moving ball wall squat; Lee 2022 measures the thigh muscles but names no target); secondary judged
+- **Source**: `wellkin` · **References checked**: MuscleWiki, ACE, Lee 2022
 - **Description**: A held squat with your back flat against a wall, as if sitting on an invisible chair.
 - **Steps**:
   1. Stand with your back against a wall and your feet about two foot-lengths out in front.

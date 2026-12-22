@@ -63,6 +63,10 @@ export const EQUIPMENT: readonly BaselineItem[] = [
     name: "Squat rack",
   },
   {
+    key: "adjustable-squat-stand",
+    name: "Adjustable squat stand",
+  },
+  {
     key: "dumbbells",
     name: "Dumbbells",
   },

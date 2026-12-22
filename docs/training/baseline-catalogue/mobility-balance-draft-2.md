@@ -1,6 +1,6 @@
 # Remaining-entry drafts: mobility and balance (2 of 2)
 
-Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276](https://github.com/drewcgross/Wellkin/issues/276). Source for every entry: `wellkin` unless stated. **References checked** counts only #247's fact references; others consulted are noted as not counted.
+Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276](https://github.com/drewcgross/Wellkin/issues/276). Source for every entry: `wellkin` unless stated. **References checked** counts only references that meet the rule in [pilot.md](pilot.md) (#247's set or another credible source); others consulted are noted as not counted.
 
 ## Mobility
 
@@ -26,8 +26,8 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Equipment**: None
 - **Records**: Repetitions · **Movement**: Bilateral
 - **Primary**: Lower back · **Secondary**: Abdominals, Upper back
-- **Muscle basis**: Primary agreed; secondary judged
-- **Source**: `wellkin` · **References checked**: ExRx, ACE
+- **Muscle basis**: Primary agreed (ExRx and ACE both name the erector spinae); secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, ACE, Cleveland Clinic
 - **Description**: A flowing spine drill on hands and knees, moving between a rounded back and an arched one.
 - **Steps**:
   1. Start on your hands and knees, wrists under your shoulders and knees under your hips.
@@ -72,8 +72,8 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Activity**: Mobility · **Family**: Leg swings
 - **Equipment**: None
 - **Records**: Repetitions · **Movement**: Unilateral
-- **Secondary**: Abductors, Adductors
-- **Muscle basis**: No primary (ExRx only); secondary judged
+- **Primary**: none · **Secondary**: Abductors, Adductors
+- **Muscle basis**: None agreed; secondary judged (ExRx only; the MacEwan University page returns 410, so it was never read)
 - **Source**: `wellkin` · **References checked**: ExRx
 - **Description**: Facing a wall, one leg swung across the front of your body and back out to the side.
 - **Steps**:
@@ -182,7 +182,7 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Equipment**: None
 - **Records**: Repetitions · **Movement**: Unilateral
 - **Muscles**: none
-- **Muscle basis**: None: no consensus target
+- **Muscle basis**: None: no consensus target (ACE and NASM name no muscle groups)
 - **Source**: `wellkin` · **References checked**: ACE, NASM
 - **Description**: Balancing on one foot, a tip forward from the hips to reach a hand toward the floor, then a return to standing tall.
 - **Steps**:
@@ -198,8 +198,8 @@ Drafts, part of the [baseline catalogue](../baseline-catalogue.md), issue [#276]
 - **Equipment**: Balance pad
 - **Records**: Repetitions · **Movement**: Bilateral
 - **Muscles**: none
-- **Muscle basis**: None: one reference only (ExRx)
-- **Source**: `wellkin` · **References checked**: ExRx
+- **Muscle basis**: None: one reference only (a study of squats on unstable surfaces measures the quadriceps; no ExRx page by this name was found)
+- **Source**: `wellkin` · **References checked**: peer-reviewed study of vastus activity in squats on different surfaces (PMC3820212) · also consulted, not counted: Exercise.com
 - **Description**: A bodyweight squat standing on a balance pad, which shifts underfoot as you lower and rise.
 - **Steps**:
   1. Step onto the pad with both feet about hip-width apart.
