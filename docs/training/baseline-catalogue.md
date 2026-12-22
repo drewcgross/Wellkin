@@ -95,12 +95,12 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | Muscle group | Primary | Pilot |
 | ------------ | ------- | ----- |
 | neck         | 3       | 0     |
-| traps        | 4       | 1     |
+| traps        | 3       | 0     |
 | shoulders    | 10      | 0     |
 | chest        | 8       | 2     |
 | biceps       | 4       | 0     |
 | triceps      | 13      | 2     |
-| forearms     | 4       | 2     |
+| forearms     | 3       | 1     |
 | abdominals   | 8       | 1     |
 | obliques     | 6       | 2     |
 | upper-back   | 5       | 0     |

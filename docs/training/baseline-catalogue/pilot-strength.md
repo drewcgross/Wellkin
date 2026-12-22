@@ -1,6 +1,6 @@
 # Pilot batch: strength
 
-Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. Muscle bases and references are filled in from the reference check.
+Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. Muscle bases and references come from a fact check of allowed references ([#247](https://github.com/drewcgross/Wellkin/issues/247)).
 
 ## `barbell-back-squat`: Barbell back squat
 
@@ -9,6 +9,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: Barbell + Squat rack
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors, Lower back
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, NASM, ACE
 - **Description**: A squat with a barbell resting across your upper back, taken from a rack.
 - **Steps**:
   1. Set the bar in the rack at about shoulder height and step under it.
@@ -23,7 +25,9 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Squats
 - **Equipment**: Dumbbells or Kettlebells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
-- **Primary**: Quadriceps, Glutes · **Secondary**: Adductors, Abdominals
+- **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors, Abdominals
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: NASM, ExRx, ACE
 - **Description**: A squat holding one dumbbell or kettlebell upright against your chest.
 - **Steps**:
   1. Hold the weight close to your chest with both hands, elbows pointing down.
@@ -37,6 +41,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: Dumbbells or Kettlebells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Alternating · **Load recorded**: Per implement
 - **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, NSCA, ACE
 - **Description**: Lunges that travel forward, one after another, with a weight in each hand.
 - **Steps**:
   1. Stand tall with a weight hanging in each hand at your sides.
@@ -51,6 +57,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: None
 - **Records**: Repetitions · **Movement**: Alternating
 - **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, ACE
 - **Description**: A lunge made by stepping backward, coming back to standing between reps.
 - **Steps**:
   1. Stand with your feet hip-width apart.
@@ -65,6 +73,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: None
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
 - **Primary**: Chest, Triceps · **Secondary**: Shoulders, Abdominals
+- **Muscle basis**: Chest agreed; triceps judged (NASM primary, ExRx synergist); secondary judged
+- **Source**: `wellkin` · **References checked**: NASM, ExRx, ACE
 - **Description**: From a straight-arm plank, lower your chest toward the floor and press back up.
 - **Steps**:
   1. Start face down on your hands and toes, hands slightly wider than your shoulders.
@@ -78,6 +88,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: Bench or Adjustable bench or Elevated surface
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
 - **Primary**: Chest, Triceps · **Secondary**: Shoulders, Abdominals
+- **Muscle basis**: Chest agreed; triceps judged (NASM primary, ExRx synergist); secondary judged
+- **Source**: `wellkin` · **References checked**: NASM, ExRx
 - **Description**: A push-up with your hands raised on a bench or other sturdy surface, so you lift less of your weight.
 - **Steps**:
   1. Place your hands on the edge of the surface, a little wider than your shoulders.
@@ -91,6 +103,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: Pull-up bar
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
 - **Primary**: Lats · **Secondary**: Biceps, Upper back, Forearms
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, NASM
 - **Description**: Hanging from a bar with your palms facing away, pull your chin up over it. Load is any weight you add, such as a belt or vest.
 - **Steps**:
   1. Grip the bar with your palms facing away, hands a little wider than your shoulders.
@@ -103,7 +117,9 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Pull-ups
 - **Equipment**: Pull-up bar + Resistance band
 - **Records**: Repetitions, Assistance, Setting · **Movement**: Bilateral
-- **Primary**: Lats · **Secondary**: Biceps, Upper back
+- **Primary**: Lats · **Secondary**: Biceps, Forearms, Upper back
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, NASM
 - **Description**: A pull-up with a resistance band looped over the bar to take some of your weight. Record the band's labelled weight as assistance, or use Setting for an unlabelled band.
 - **Steps**:
   1. Loop the band over the bar and pull one end through the other so it hangs securely.
@@ -118,6 +134,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: None
 - **Records**: Hold · **Movement**: Bilateral
 - **Primary**: Abdominals · **Secondary**: Obliques, Shoulders
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: NASM, ExRx
 - **Description**: Hold your body straight and still, resting on your forearms and toes.
 - **Steps**:
   1. Lie face down with your elbows under your shoulders and forearms on the floor.
@@ -130,7 +148,9 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Planks
 - **Equipment**: None
 - **Records**: Hold · **Movement**: Unilateral
-- **Primary**: Obliques · **Secondary**: Abdominals, Shoulders
+- **Primary**: Obliques · **Secondary**: Abdominals, Glutes, Shoulders
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: NASM, ExRx
 - **Description**: Hold your body straight on one forearm and the edge of one foot, facing sideways.
 - **Steps**:
   1. Lie on one side with your elbow under your shoulder, legs straight and feet stacked.
@@ -144,7 +164,9 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Carries
 - **Equipment**: Dumbbells or Kettlebells
 - **Records**: Load, Duration, Distance · **Movement**: Bilateral · **Load recorded**: Per implement · **Distance**: short (m, yd)
-- **Primary**: Forearms, Traps · **Secondary**: Abdominals, Obliques, Glutes
+- **Primary**: Forearms · **Secondary**: Traps, Abdominals, Lower back
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, NSCA, NASM, ACE
 - **Description**: Walk a set distance with a heavy weight in each hand at your sides.
 - **Steps**:
   1. Squat down between the weights and pick one up in each hand.
@@ -157,7 +179,9 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Carries
 - **Equipment**: Dumbbells or Kettlebells
 - **Records**: Load, Duration, Distance · **Movement**: Unilateral · **Load recorded**: Total load · **Distance**: short (m, yd)
-- **Primary**: Obliques, Forearms · **Secondary**: Traps, Abdominals
+- **Primary**: Obliques · **Secondary**: Forearms, Abdominals
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: NSCA, NASM, ACE
 - **Description**: Walk holding a heavy weight in one hand only, staying upright against its pull to one side.
 - **Steps**:
   1. Pick up the weight in one hand and stand tall, your free arm relaxed.
