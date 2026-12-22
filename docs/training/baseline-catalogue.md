@@ -56,7 +56,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | Hold            | 27      | 6     |
 | Duration        | 41      | 9     |
 | Distance        | 16      | 6     |
-| Reps in reserve | 41      | 6     |
+| Reps in reserve | 63      | 8     |
 
 ### Laterality (min 2)
 
@@ -86,7 +86,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | -------------------------------------------- | ------- | ----- |
 | None                                         | 53      | 8     |
 | Needs listed                                 | 67      | 13    |
-| …with alternatives in a need                 | 19      | 5     |
+| …with alternatives in a need                 | 20      | 5     |
 | …with 2+ needs together                      | 11      | 3     |
 | Unknown (sport and martial-arts styles only) | 16      | 2     |
 
@@ -99,7 +99,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | shoulders    | 10      | 0     |
 | chest        | 8       | 2     |
 | biceps       | 4       | 0     |
-| triceps      | 13      | 2     |
+| triceps      | 11      | 0     |
 | forearms     | 3       | 1     |
 | abdominals   | 8       | 1     |
 | obliques     | 6       | 2     |
@@ -152,7 +152,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | -------------------------- | ------------------------ | ------- | ----- |
 | `barbell`                  | Barbell                  | 9       | 1     |
 | `dumbbells`                | Dumbbells                | 20      | 4     |
-| `kettlebells`              | Kettlebells              | 8       | 4     |
+| `kettlebells`              | Kettlebells              | 6       | 3     |
 | `squat-rack`               | Squat rack               | 2       | 1     |
 | `bench`                    | Bench                    | 13      | 1     |
 | `adjustable-bench`         | Adjustable bench         | 14      | 1     |
@@ -179,4 +179,5 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | `balance-pad`              | Balance pad              | 2       | 1     |
 | `heavy-bag`                | Heavy bag                | 1       | 1     |
 | `boxing-gloves`            | Boxing gloves            | 3       | 1     |
+| `mma-gloves`               | MMA gloves               | 2       | 1     |
 | `focus-mitts`              | Focus mitts              | 1       | 0     |

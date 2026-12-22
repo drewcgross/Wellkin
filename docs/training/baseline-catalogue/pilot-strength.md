@@ -38,14 +38,14 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 ## `dumbbell-walking-lunge`: Dumbbell walking lunge
 
 - **Activity**: Strength · **Family**: Lunges
-- **Equipment**: Dumbbells or Kettlebells
+- **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Alternating · **Load recorded**: Per implement
 - **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, NSCA, ACE
-- **Description**: Lunges that travel forward, one after another, with a weight in each hand.
+- **Description**: A lunge that travels forward step after step, with a dumbbell in each hand.
 - **Steps**:
-  1. Stand tall with a weight hanging in each hand at your sides.
+  1. Stand tall with a dumbbell hanging in each hand at your sides.
   2. Take a long step forward and lower until both knees are bent to about 90 degrees, back knee just off the floor.
   3. Push through your front foot and bring your back leg through into the next step.
   4. Keep alternating legs as you travel.
@@ -55,7 +55,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Also called**: Rear lunge
 - **Activity**: Strength · **Family**: Lunges
 - **Equipment**: None
-- **Records**: Repetitions · **Movement**: Alternating
+- **Records**: Repetitions, Reps in reserve · **Movement**: Alternating
 - **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, ACE
@@ -72,10 +72,10 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Push-ups
 - **Equipment**: None
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
-- **Primary**: Chest, Triceps · **Secondary**: Shoulders, Abdominals
-- **Muscle basis**: Chest agreed; triceps judged (NASM primary, ExRx synergist); secondary judged
+- **Primary**: Chest · **Secondary**: Shoulders, Triceps, Abdominals
+- **Muscle basis**: Primary agreed; secondary judged (triceps: NASM primary, ExRx synergist)
 - **Source**: `wellkin` · **References checked**: NASM, ExRx, ACE
-- **Description**: From a straight-arm plank, lower your chest toward the floor and press back up.
+- **Description**: A press from a straight-arm plank, lowering your chest to just above the floor and pushing back up.
 - **Steps**:
   1. Start face down on your hands and toes, hands slightly wider than your shoulders.
   2. Brace so your body forms a straight line from head to heels.
@@ -84,11 +84,12 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 
 ## `incline-push-up`: Incline push-up
 
+- **Also called**: Hands-elevated push-up
 - **Activity**: Strength · **Family**: Push-ups
 - **Equipment**: Bench or Adjustable bench or Elevated surface
 - **Records**: Repetitions, Reps in reserve · **Movement**: Bilateral
-- **Primary**: Chest, Triceps · **Secondary**: Shoulders, Abdominals
-- **Muscle basis**: Chest agreed; triceps judged (NASM primary, ExRx synergist); secondary judged
+- **Primary**: Chest · **Secondary**: Shoulders, Triceps, Abdominals
+- **Muscle basis**: Primary agreed; secondary judged (triceps: NASM primary, ExRx synergist)
 - **Source**: `wellkin` · **References checked**: NASM, ExRx
 - **Description**: A push-up with your hands raised on a bench or other sturdy surface, so you lift less of your weight.
 - **Steps**:
@@ -105,7 +106,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Primary**: Lats · **Secondary**: Biceps, Upper back, Forearms
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, NASM
-- **Description**: Hanging from a bar with your palms facing away, pull your chin up over it. Load is any weight you add, such as a belt or vest.
+- **Description**: A pull from a dead hang on a bar, palms facing away, until your chin is over it.
 - **Steps**:
   1. Grip the bar with your palms facing away, hands a little wider than your shoulders.
   2. Hang with your arms straight.
@@ -116,11 +117,11 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 
 - **Activity**: Strength · **Family**: Pull-ups
 - **Equipment**: Pull-up bar + Resistance band
-- **Records**: Repetitions, Assistance, Setting · **Movement**: Bilateral
+- **Records**: Repetitions, Assistance, Setting, Reps in reserve · **Movement**: Bilateral
 - **Primary**: Lats · **Secondary**: Biceps, Forearms, Upper back
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, NASM
-- **Description**: A pull-up with a resistance band looped over the bar to take some of your weight. Record the band's labelled weight as assistance, or use Setting for an unlabelled band.
+- **Description**: A pull-up with a resistance band looped over the bar to take some of your weight.
 - **Steps**:
   1. Loop the band over the bar and pull one end through the other so it hangs securely.
   2. Take the bar with your palms facing away and put one knee or foot in the band.
@@ -136,10 +137,10 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Primary**: Abdominals · **Secondary**: Obliques, Shoulders
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: NASM, ExRx
-- **Description**: Hold your body straight and still, resting on your forearms and toes.
+- **Description**: A hold with your body straight and still on your forearms and toes.
 - **Steps**:
   1. Lie face down with your elbows under your shoulders and forearms on the floor.
-  2. Lift your hips so your body forms a straight line from head to heels.
+  2. Lift your hips until your shoulders, hips and heels line up.
   3. Hold, keeping your hips level and your stomach tight.
 
 ## `side-plank`: Side plank
@@ -151,7 +152,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Primary**: Obliques · **Secondary**: Abdominals, Glutes, Shoulders
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: NASM, ExRx
-- **Description**: Hold your body straight on one forearm and the edge of one foot, facing sideways.
+- **Description**: A hold with your body straight on one forearm and the edge of one foot, facing sideways.
 - **Steps**:
   1. Lie on one side with your elbow under your shoulder, legs straight and feet stacked.
   2. Raise your hips until you are in one line from head to feet.
@@ -167,7 +168,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Primary**: Forearms · **Secondary**: Traps, Abdominals, Lower back
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, NSCA, NASM, ACE
-- **Description**: Walk a set distance with a heavy weight in each hand at your sides.
+- **Description**: A walk over a set distance with a heavy weight in each hand at your sides.
 - **Steps**:
   1. Squat down between the weights and pick one up in each hand.
   2. Stand tall with your shoulders back and arms long.
@@ -182,9 +183,9 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Primary**: Obliques · **Secondary**: Forearms, Abdominals
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: NSCA, NASM, ACE
-- **Description**: Walk holding a heavy weight in one hand only, staying upright against its pull to one side.
+- **Description**: A walk with a heavy weight in one hand only, staying upright against its pull to one side.
 - **Steps**:
   1. Pick up the weight in one hand and stand tall, your free arm relaxed.
-  2. Walk with short, steady steps, keeping your shoulders level.
+  2. Walk at an even pace, keeping your shoulders level.
   3. Put the weight down at the end of the distance.
-  4. Switch hands and carry it back.
+  4. Switch hands and cover the same distance.

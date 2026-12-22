@@ -13,7 +13,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: no consensus target
 - **Source**: `wellkin` · **References checked**: ACE, NSCA
-- **Description**: Running outside, on roads, trails or a track, at any pace.
+- **Description**: A run outside, on roads, trails or a track, at any pace.
 
 ### `treadmill-running`: Treadmill running
 
@@ -23,7 +23,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: no consensus target
 - **Source**: `wellkin` · **References checked**: ACE, NSCA
-- **Description**: Running on a treadmill. Use Setting to note an incline or program if you want to.
+- **Description**: A run on a treadmill, at any speed or incline.
 
 ### `freestyle-swimming`: Freestyle swimming
 
@@ -34,7 +34,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: no consensus target
 - **Source**: `wellkin` · **References checked**: World Aquatics Competition Regulations SW 5, USA Swimming rulebook
-- **Description**: Swimming face down with alternating overarm strokes and a steady kick, turning your head to the side to breathe.
+- **Description**: A face-down stroke with alternating overarm pulls and a flutter kick, turning your head to the side to breathe.
 
 ### `breaststroke`: Breaststroke
 
@@ -44,7 +44,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: no consensus target
 - **Source**: `wellkin` · **References checked**: World Aquatics Competition Regulations SW 7, World Aquatics swimming reference card
-- **Description**: Swimming face down with both arms sweeping out and back together and a frog-like kick, lifting your head to breathe each stroke.
+- **Description**: A face-down stroke with both arms sweeping out and back together and a frog-like kick, lifting your head to breathe on each cycle.
 
 ## Mobility
 
@@ -61,7 +61,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
   1. Stand with your feet hip-width apart and your knees soft.
   2. Hinge forward from your hips and let your hands reach toward your shins or the floor.
   3. Stop where you feel the stretch behind your thighs and hold.
-  4. Roll up slowly to stand.
+  4. Hinge back up slowly to stand.
 
 ### `seated-hamstring-stretch`: Seated hamstring stretch
 
@@ -87,7 +87,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: one reference only
 - **Source**: `wellkin` · **References checked**: NASM
-- **Description**: Balance on one foot on the floor and stay as still as you can.
+- **Description**: A balance on one foot on the floor, held as still as you can.
 - **Steps**:
   1. Stand tall within reach of something steady to hold if you need it.
   2. Lift one foot off the floor and balance on the other.
@@ -101,7 +101,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: one reference only
 - **Source**: `wellkin` · **References checked**: NASM
-- **Description**: Balance on one foot on a soft balance pad, which moves under you more than the floor does.
+- **Description**: A balance on one foot on a soft balance pad, which moves under you more than the floor does.
 - **Steps**:
   1. Put the pad near something steady and step onto it with one foot.
   2. Raise the other foot and settle your balance.
@@ -117,7 +117,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: sport
 - **Source**: `wellkin` · **References checked**: ACE, NASM, NSCA, ITF (searched; none gives muscle targets)
-- **Description**: A racket sport played over a net, as singles or doubles.
+- **Description**: A racket sport in which players hit a felt-covered ball over a net across a court, as singles or doubles.
 
 ## Martial arts
 
@@ -129,14 +129,14 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Muscles**: none
 - **Muscle basis**: None: style
 - **Source**: `wellkin` · **References checked**: ACE, NASM, NSCA, USA Boxing (searched; none gives muscle targets)
-- **Description**: The combat sport of punches only. Record a whole class or session here, or record its drills on their own.
+- **Description**: The combat sport of punches thrown with gloved fists, trained through classes, drills and bouts.
 
 ### `heavy-bag`: Heavy bag work
 
 - **Activity**: Martial arts
-- **Equipment**: Heavy bag + Boxing gloves
+- **Equipment**: Heavy bag + Boxing gloves or MMA gloves
 - **Records**: Duration · **Movement**: Bilateral
 - **Muscles**: none
 - **Muscle basis**: None: drill
 - **Source**: `wellkin` · **References checked**: ACE, NASM, NSCA, USA Boxing (searched; none gives muscle targets)
-- **Description**: Punching a hanging heavy bag with gloves on, usually in timed rounds.
+- **Description**: Striking practice on a hanging heavy bag, with gloves on, usually in timed rounds.

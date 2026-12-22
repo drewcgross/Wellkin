@@ -40,17 +40,17 @@ Proposed entries, part of the [baseline catalogue](../baseline-catalogue.md) pro
 
 ## Martial arts
 
-|     | Key                   | Name                | Alternate names | Family | Equipment                   | Fields | Lat | Basis | Scale | Primary muscles | ATP | P90X |
-| --- | --------------------- | ------------------- | --------------- | ------ | --------------------------- | ------ | --- | ----- | ----- | --------------- | --- | ---- |
-| ★   | `boxing`              | Boxing              |                 |        | Unknown                     | D      | B   |       |       |                 |     |      |
-|     | `mixed-martial-arts`  | Mixed martial arts  | MMA             |        | Unknown                     | D      | B   |       |       |                 |     |      |
-|     | `shotokan-karate`     | Shotokan karate     |                 |        | Unknown                     | D      | B   |       |       |                 |     |      |
-|     | `judo`                | Judo                |                 |        | Unknown                     | D      | B   |       |       |                 |     |      |
-|     | `brazilian-jiu-jitsu` | Brazilian jiu-jitsu | BJJ             |        | Unknown                     | D      | B   |       |       |                 |     |      |
-|     | `kendo`               | Kendo               |                 |        | Unknown                     | D      | B   |       |       |                 |     |      |
-|     | `shadowboxing`        | Shadowboxing        |                 |        | None                        | D      | B   |       |       |                 |     | ✓    |
-| ★   | `heavy-bag`           | Heavy bag work      |                 |        | Heavy bag + Boxing gloves   | D      | B   |       |       |                 |     |      |
-|     | `pad-work`            | Pad work            |                 |        | Focus mitts + Boxing gloves | D      | B   |       |       |                 |     |      |
-|     | `boxing-sparring`     | Boxing sparring     |                 |        | Boxing gloves               | D      | B   |       |       |                 |     |      |
-|     | `sparring`            | Sparring            |                 |        | None                        | D      | B   |       |       |                 |     |      |
-|     | `kata`                | Kata                |                 |        | None                        | D R    | B   |       |       |                 |     |      |
+|     | Key                   | Name                | Alternate names | Family | Equipment                                 | Fields | Lat | Basis | Scale | Primary muscles | ATP | P90X |
+| --- | --------------------- | ------------------- | --------------- | ------ | ----------------------------------------- | ------ | --- | ----- | ----- | --------------- | --- | ---- |
+| ★   | `boxing`              | Boxing              |                 |        | Unknown                                   | D      | B   |       |       |                 |     |      |
+|     | `mixed-martial-arts`  | Mixed martial arts  | MMA             |        | Unknown                                   | D      | B   |       |       |                 |     |      |
+|     | `shotokan-karate`     | Shotokan karate     |                 |        | Unknown                                   | D      | B   |       |       |                 |     |      |
+|     | `judo`                | Judo                |                 |        | Unknown                                   | D      | B   |       |       |                 |     |      |
+|     | `brazilian-jiu-jitsu` | Brazilian jiu-jitsu | BJJ             |        | Unknown                                   | D      | B   |       |       |                 |     |      |
+|     | `kendo`               | Kendo               |                 |        | Unknown                                   | D      | B   |       |       |                 |     |      |
+|     | `shadowboxing`        | Shadowboxing        |                 |        | None                                      | D      | B   |       |       |                 |     | ✓    |
+| ★   | `heavy-bag`           | Heavy bag work      |                 |        | Heavy bag + Boxing gloves or MMA gloves   | D      | B   |       |       |                 |     |      |
+|     | `pad-work`            | Pad work            |                 |        | Focus mitts + Boxing gloves or MMA gloves | D      | B   |       |       |                 |     |      |
+|     | `boxing-sparring`     | Boxing sparring     |                 |        | Boxing gloves                             | D      | B   |       |       |                 |     |      |
+|     | `sparring`            | Sparring            |                 |        | None                                      | D      | B   |       |       |                 |     |      |
+|     | `kata`                | Kata                |                 |        | None                                      | D R    | B   |       |       |                 |     |      |
