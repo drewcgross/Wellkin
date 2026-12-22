@@ -369,6 +369,15 @@ Erasure is distinct from deletion and explicitly authorized. Apply retention and
 
 Every schema change is a version-controlled migration, reviewed before it runs. Never edit a released migration or sync the schema directly in a deployed database.
 
+### Change a history-enabled table additively
+
+```sql
+ALTER TABLE mod_training.exercise ADD COLUMN cue text;  -- older snapshots read it as null
+-- not: a rename, drop or type change without migrating snapshots
+```
+
+Snapshots keep the shape they were written in, and as-of reads rebuild rows from them (ADR 0013). A change to such a table is additive, its snapshot parser defaulting what older snapshots lack, or migrates the existing snapshots. Required for production data.
+
 ### Test persistence against the actual database engine
 
 ```ts

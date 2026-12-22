@@ -29,6 +29,13 @@
       "when": 1797898842722,
       "tag": "0003_available_equipment",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797899949533,
+      "tag": "0004_exercise_as_of",
+      "breakpoints": true
     }
   ]
 }

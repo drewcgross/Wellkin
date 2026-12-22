@@ -28,6 +28,8 @@ export interface TestContextOptions {
   modules?: readonly ServerModule[];
   /** Defaults to 2026-03-01T09:30:00Z. */
   now?: Date;
+  /** A clock to use in place of the fixed `now`, e.g. one a test moves on between writes. */
+  clock?: Clock;
 }
 
 export interface TestContext {
@@ -69,7 +71,7 @@ function acting(kind: Principal["kind"], principalId?: string) {
  */
 export async function createTestContext(options: TestContextOptions = {}): Promise<TestContext> {
   const { db } = await createTestDatabase();
-  const clock = fixedClock(options.now ?? new Date("2026-03-01T09:30:00Z"));
+  const clock = options.clock ?? fixedClock(options.now ?? new Date("2026-03-01T09:30:00Z"));
   const ids = sequentialIds(clock);
   const logs: LogLine[] = [];
   const logger: Logger = {
