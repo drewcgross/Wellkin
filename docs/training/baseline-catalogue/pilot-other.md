@@ -1,0 +1,120 @@
+# Pilot batch: cardio, mobility, balance, sport and martial arts
+
+Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. Muscle bases and references are filled in from the reference check.
+
+## Cardio
+
+### `running`: Running
+
+- **Also called**: Run, Jogging
+- **Activity**: Cardio · **Family**: Running
+- **Equipment**: None
+- **Records**: Duration, Distance · **Movement**: Bilateral · **Distance**: long (km, mi)
+- **Muscles**: none
+- **Description**: Running outside, on roads, trails or a track, at any pace.
+
+### `treadmill-running`: Treadmill running
+
+- **Activity**: Cardio · **Family**: Running
+- **Equipment**: Treadmill
+- **Records**: Setting, Duration, Distance · **Movement**: Bilateral · **Distance**: long (km, mi)
+- **Muscles**: none
+- **Description**: Running on a treadmill. Use Setting to note an incline or program if you want to.
+
+### `freestyle-swimming`: Freestyle swimming
+
+- **Also called**: Front crawl
+- **Activity**: Cardio · **Family**: Swimming strokes
+- **Equipment**: Pool
+- **Records**: Duration, Distance · **Movement**: Bilateral · **Distance**: short (m, yd)
+- **Muscles**: none
+- **Description**: Swimming face down with alternating overarm strokes and a steady kick, turning your head to the side to breathe.
+
+### `breaststroke`: Breaststroke
+
+- **Activity**: Cardio · **Family**: Swimming strokes
+- **Equipment**: Pool
+- **Records**: Duration, Distance · **Movement**: Bilateral · **Distance**: short (m, yd)
+- **Muscles**: none
+- **Description**: Swimming face down with both arms sweeping out and back together and a frog-like kick, lifting your head to breathe each stroke.
+
+## Mobility
+
+### `standing-hamstring-stretch`: Standing hamstring stretch
+
+- **Activity**: Mobility · **Family**: Hamstring stretches
+- **Equipment**: None
+- **Records**: Hold · **Movement**: Bilateral
+- **Primary**: Hamstrings · **Secondary**: Calves, Lower back
+- **Description**: A stretch for the backs of your thighs, folding forward from your hips while standing.
+- **Steps**:
+  1. Stand with your feet hip-width apart and your knees soft.
+  2. Hinge forward from your hips and let your hands reach toward your shins or the floor.
+  3. Stop where you feel the stretch behind your thighs and hold.
+  4. Roll up slowly to stand.
+
+### `seated-hamstring-stretch`: Seated hamstring stretch
+
+- **Activity**: Mobility · **Family**: Hamstring stretches
+- **Equipment**: None
+- **Records**: Hold · **Movement**: Bilateral
+- **Primary**: Hamstrings · **Secondary**: Calves, Lower back
+- **Description**: A stretch for the backs of your thighs, sitting with your legs out straight and reaching toward your feet.
+- **Steps**:
+  1. Sit on the floor with both legs straight in front of you.
+  2. Sit up tall, then lean forward from your hips toward your feet.
+  3. Hold at the point of a gentle pull in your hamstrings.
+
+## Balance
+
+### `single-leg-stand`: Single-leg stand
+
+- **Activity**: Balance · **Family**: Single-leg balances
+- **Equipment**: None
+- **Records**: Hold · **Movement**: Unilateral
+- **Muscles**: none
+- **Description**: Balance on one foot on the floor and stay as still as you can.
+- **Steps**:
+  1. Stand tall within reach of something steady to hold if you need it.
+  2. Lift one foot off the floor and balance on the other.
+  3. Hold, then change legs.
+
+### `balance-pad-single-leg-stand`: Balance pad single-leg stand
+
+- **Activity**: Balance · **Family**: Single-leg balances
+- **Equipment**: Balance pad
+- **Records**: Hold · **Movement**: Unilateral
+- **Muscles**: none
+- **Description**: Balance on one foot on a soft balance pad, which moves under you more than the floor does.
+- **Steps**:
+  1. Put the pad near something steady and step onto it with one foot.
+  2. Raise the other foot and settle your balance.
+  3. Hold, then step off and repeat on the other leg.
+
+## Sport
+
+### `tennis`: Tennis
+
+- **Activity**: Sport
+- **Equipment**: Unknown
+- **Records**: Duration · **Movement**: Bilateral
+- **Muscles**: none
+- **Description**: A racket sport played over a net, as singles or doubles.
+
+## Martial arts
+
+### `boxing`: Boxing
+
+- **Activity**: Martial arts
+- **Equipment**: Unknown
+- **Records**: Duration · **Movement**: Bilateral
+- **Muscles**: none
+- **Description**: The combat sport of punches only. Record a whole class or session here, or record its drills on their own.
+
+### `heavy-bag`: Heavy bag work
+
+- **Activity**: Martial arts
+- **Equipment**: Heavy bag + Boxing gloves
+- **Records**: Duration · **Movement**: Bilateral
+- **Muscles**: none
+- **Description**: Punching a hanging heavy bag with gloves on, usually in timed rounds.

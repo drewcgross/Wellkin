@@ -49,7 +49,7 @@ Proposed entries, part of the [baseline catalogue](../baseline-catalogue.md) pro
 |     | `brazilian-jiu-jitsu` | Brazilian jiu-jitsu | BJJ             |        | Unknown                     | D      | B   |       |       |                 |     |      |
 |     | `kendo`               | Kendo               |                 |        | Unknown                     | D      | B   |       |       |                 |     |      |
 |     | `shadowboxing`        | Shadowboxing        |                 |        | None                        | D      | B   |       |       |                 |     | ✓    |
-| ★   | `heavy-bag`           | Heavy bag           |                 |        | Heavy bag + Boxing gloves   | D      | B   |       |       |                 |     |      |
+| ★   | `heavy-bag`           | Heavy bag work      |                 |        | Heavy bag + Boxing gloves   | D      | B   |       |       |                 |     |      |
 |     | `pad-work`            | Pad work            |                 |        | Focus mitts + Boxing gloves | D      | B   |       |       |                 |     |      |
 |     | `boxing-sparring`     | Boxing sparring     |                 |        | Boxing gloves               | D      | B   |       |       |                 |     |      |
 |     | `sparring`            | Sparring            |                 |        | None                        | D      | B   |       |       |                 |     |      |

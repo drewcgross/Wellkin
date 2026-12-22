@@ -1,6 +1,6 @@
 # Baseline catalogue
 
-Status: **proposal, awaiting approval** ([#262](https://github.com/drewcgross/Wellkin/issues/262)). This is the proposed entry list and coverage matrix. Nothing is drafted until they are approved.
+Status: list and coverage matrix **approved** ([#262 comment](https://github.com/drewcgross/Wellkin/issues/262#issuecomment-7960116716)). The [pilot batch](baseline-catalogue/pilot.md) is in draft.
 
 The baseline catalogue is the system data Training ships: activity categories, families, equipment and exercises, imported on every migrate (`modules/training/src/baseline/catalogue.ts`). The rules come from [Wellkin licence and catalogue source reuse](https://github.com/drewcgross/Wellkin/issues/245) and [Baseline catalogue scope and authoring rules](https://github.com/drewcgross/Wellkin/issues/247).
 
@@ -155,7 +155,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | `kettlebells`              | Kettlebells              | 8       | 4     |
 | `squat-rack`               | Squat rack               | 2       | 1     |
 | `bench`                    | Bench                    | 13      | 1     |
-| `adjustable-bench`         | Adjustable bench         | 7       | 0     |
+| `adjustable-bench`         | Adjustable bench         | 14      | 1     |
 | `pull-up-bar`              | Pull-up bar              | 5       | 2     |
 | `dip-station`              | Dip station              | 1       | 0     |
 | `cable-station`            | Cable station            | 2       | 0     |
