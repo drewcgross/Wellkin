@@ -20,7 +20,7 @@ export const MARTIAL_ARTS: readonly BaselineExercise[] = [
     },
     performanceFields: ["duration"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -42,7 +42,7 @@ export const MARTIAL_ARTS: readonly BaselineExercise[] = [
     },
     performanceFields: ["duration"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
 ];

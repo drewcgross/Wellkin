@@ -7,6 +7,7 @@ import {
   LoadBasis,
   RequirementKind,
 } from "../vocabulary/exercise-terms.ts";
+import { LOAD_FIELD } from "../vocabulary/performance-fields.ts";
 import { exerciseOutput } from "./exercise-output.ts";
 import { describeExercise, findVisibleExercise } from "./exercise-reads.ts";
 import { type ExerciseRow, exercise } from "./schema.ts";
@@ -37,7 +38,8 @@ const snapshot = z
     equipment_needs: z.array(z.array(z.uuid())).nullable(),
     performance_fields: z.array(z.string()),
     laterality: z.enum(Laterality),
-    load_basis: z.enum(LoadBasis),
+    // Snapshots before #284 hold total on an exercise without load, which counts no load.
+    load_basis: z.enum(LoadBasis).nullable(),
     distance_scale: z.enum(DistanceScale).nullable(),
     catalogue_key: z.string().nullable(),
     version: z.number().int(),
@@ -62,7 +64,7 @@ const snapshot = z
       equipmentNeeds: row.equipment_needs,
       performanceFields: row.performance_fields,
       laterality: row.laterality,
-      loadBasis: row.load_basis,
+      loadBasis: row.performance_fields.includes(LOAD_FIELD) ? row.load_basis : null,
       distanceScale: row.distance_scale,
       catalogueKey: row.catalogue_key,
       version: row.version,

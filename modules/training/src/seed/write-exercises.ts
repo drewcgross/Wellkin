@@ -4,6 +4,7 @@ import type { DistanceScale, Laterality, LoadBasis } from "../vocabulary/exercis
 import { muscleGroupOf } from "../vocabulary/muscle-groups.ts";
 import {
   DISTANCE_FIELD,
+  LOAD_FIELD,
   inCatalogueOrder,
   performanceFieldOf,
 } from "../vocabulary/performance-fields.ts";
@@ -118,7 +119,9 @@ export async function writeSeedExercises(
         seeded.equipment.kind === "needs" ? seeded.equipment.needs.map((need) => [...need]) : null,
       performanceFields: inCatalogueOrder(seeded.performanceFields),
       laterality: seeded.laterality ?? "bilateral",
-      loadBasis: seeded.loadBasis ?? "total",
+      loadBasis: seeded.performanceFields.includes(LOAD_FIELD)
+        ? (seeded.loadBasis ?? "total")
+        : null,
       distanceScale: hasDistance ? (seeded.distanceScale ?? "short") : null,
       retiredAt: seeded.retiredAt ?? null,
       createdAt: now,

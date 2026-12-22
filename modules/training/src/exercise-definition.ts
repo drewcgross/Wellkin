@@ -29,7 +29,7 @@ export const ExerciseRule = {
   Both: "both",
   /** An equipment item in more than one need. */
   Repeated: "repeated",
-  /** A load basis other than total, with no load recorded. */
+  /** A load basis with no load recorded. */
   WithoutLoad: "without_load",
   /** A distance scale with no distance recorded. */
   WithoutDistance: "without_distance",
@@ -48,7 +48,7 @@ const lines = (max: number, each: number, what: string) =>
 
 /**
  * A whole definition: a field left out, null or blank takes its default (none, empty, unknown,
- * bilateral, total), so an edit sends every field it keeps.
+ * bilateral; total with load), so an edit sends every field it keeps.
  */
 export const definitionFields = {
   name: userText({ max: EXERCISE_NAME_MAX }).meta({
@@ -94,8 +94,9 @@ export const definitionFields = {
       "Performance field ids it can record: repetitions, load, assistance, setting, hold, duration, distance, reps-in-reserve.",
   }),
   laterality: z.enum(Laterality).optional().meta({ description: "Defaults to bilateral." }),
-  loadBasis: z.enum(LoadBasis).optional().meta({
-    description: "What a load counts; per_implement only with the load field. Defaults to total.",
+  loadBasis: z.enum(LoadBasis).nullable().optional().meta({
+    description:
+      "With the load field: what a load counts, total (the default) or per_implement. Without it, none.",
   }),
   distanceScale: z.enum(DistanceScale).nullable().optional().meta({
     description: "With the distance field: short (m, yd) or long (km, mi, the default).",
@@ -122,7 +123,8 @@ export interface ExerciseDefinition {
   equipmentRequirement: RequirementDefinition;
   performanceFields: string[];
   laterality: Laterality;
-  loadBasis: LoadBasis;
+  /** Null exactly when no load is recorded. */
+  loadBasis: LoadBasis | null;
   distanceScale: DistanceScale | null;
 }
 
@@ -130,7 +132,10 @@ const present = (items: readonly (string | undefined)[] | undefined): string[] =
   (items ?? []).filter((item): item is string => item !== undefined);
 const unique = (items: readonly string[]) => [...new Set(items)];
 
-/** `parsed` with its defaults: repeated ids once, and a distance shown long unless said. */
+/**
+ * `parsed` with its defaults: repeated ids once, a load counted as a total and a distance shown
+ * long unless said.
+ */
 export function definitionOf(parsed: z.output<typeof definitionInput>): ExerciseDefinition {
   const fields = unique(parsed.performanceFields ?? []);
   return {
@@ -153,7 +158,9 @@ export function definitionOf(parsed: z.output<typeof definitionInput>): Exercise
         : { kind: parsed.equipmentRequirement?.kind ?? RequirementKind.Unknown },
     performanceFields: fields,
     laterality: parsed.laterality ?? Laterality.Bilateral,
-    loadBasis: parsed.loadBasis ?? LoadBasis.Total,
+    loadBasis: fields.includes(LOAD_FIELD)
+      ? (parsed.loadBasis ?? LoadBasis.Total)
+      : (parsed.loadBasis ?? null),
     distanceScale: fields.includes(DISTANCE_FIELD)
       ? (parsed.distanceScale ?? DistanceScale.Long)
       : (parsed.distanceScale ?? null),
@@ -210,10 +217,7 @@ export function definitionViolations(definition: ExerciseDefinition, kept: Kept)
   for (const id of definition.performanceFields) {
     add("performanceFields", codeViolation(performanceFieldOf(id), id, kept.performanceFields));
   }
-  if (
-    definition.loadBasis !== LoadBasis.Total &&
-    !definition.performanceFields.includes(LOAD_FIELD)
-  ) {
+  if (definition.loadBasis !== null && !definition.performanceFields.includes(LOAD_FIELD)) {
     add("loadBasis", ExerciseRule.WithoutLoad);
   }
   if (definition.distanceScale !== null && !definition.performanceFields.includes(DISTANCE_FIELD)) {

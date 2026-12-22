@@ -23,7 +23,7 @@ export const BALANCE: readonly BaselineExercise[] = [
     },
     performanceFields: ["hold"],
     laterality: "unilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -49,7 +49,7 @@ export const BALANCE: readonly BaselineExercise[] = [
     },
     performanceFields: ["hold"],
     laterality: "unilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
 ];

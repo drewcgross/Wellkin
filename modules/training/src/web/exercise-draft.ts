@@ -91,7 +91,7 @@ export function draftOf(exercise: Exercise): ExerciseDraft {
         : [[]],
     performanceFields: exercise.performanceFields,
     laterality: exercise.laterality,
-    loadBasis: exercise.loadBasis,
+    loadBasis: exercise.loadBasis ?? LoadBasis.Total,
     distanceScale: exercise.distanceScale ?? DistanceScale.Long,
   };
 }
@@ -125,7 +125,7 @@ export function inputOf(draft: ExerciseDraft): DraftInput {
         : { kind: draft.requirement },
     performanceFields: fields,
     laterality: draft.laterality,
-    loadBasis: fields.includes(LOAD_FIELD) ? draft.loadBasis : LoadBasis.Total,
+    loadBasis: fields.includes(LOAD_FIELD) ? draft.loadBasis : null,
     distanceScale: fields.includes(DISTANCE_FIELD) ? draft.distanceScale : null,
   };
 }

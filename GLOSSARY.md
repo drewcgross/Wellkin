@@ -155,7 +155,7 @@ Whether an exercise works both sides together, one side at a time, or alternates
 _Avoid_: Sidedness, unilateral flag
 
 **Load basis**:
-Whether an exercise's load counts each implement held, as with two dumbbells, or the total, as with a barbell or a single dumbbell. Fixed by the exercise, never chosen when recording.
+Whether an exercise's load counts each implement held, as with two dumbbells, or the total, as with a barbell or a single dumbbell. Fixed by the exercise, never chosen when recording. Only an exercise that records load has one.
 _Avoid_: Per-hand weight, weight mode
 
 **Activity category**:

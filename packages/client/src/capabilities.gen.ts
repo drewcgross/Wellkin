@@ -1213,7 +1213,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -1244,7 +1244,7 @@ export interface Capabilities {
       };
       performanceFields?: string[];
       laterality?: "bilateral" | "unilateral" | "alternating";
-      loadBasis?: "total" | "per_implement";
+      loadBasis?: "total" | "per_implement" | null;
       distanceScale?: "short" | "long" | null;
     };
     output: {
@@ -1283,7 +1283,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -1314,7 +1314,7 @@ export interface Capabilities {
       };
       performanceFields?: string[];
       laterality?: "bilateral" | "unilateral" | "alternating";
-      loadBasis?: "total" | "per_implement";
+      loadBasis?: "total" | "per_implement" | null;
       distanceScale?: "short" | "long" | null;
     };
     output: {
@@ -1353,7 +1353,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -1399,7 +1399,7 @@ export interface Capabilities {
       };
       performanceFields?: string[];
       laterality?: "bilateral" | "unilateral" | "alternating";
-      loadBasis?: "total" | "per_implement";
+      loadBasis?: "total" | "per_implement" | null;
       distanceScale?: "short" | "long" | null;
       expectedVersion: number;
     };
@@ -1439,7 +1439,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -1485,7 +1485,7 @@ export interface Capabilities {
       };
       performanceFields?: string[];
       laterality?: "bilateral" | "unilateral" | "alternating";
-      loadBasis?: "total" | "per_implement";
+      loadBasis?: "total" | "per_implement" | null;
       distanceScale?: "short" | "long" | null;
       expectedVersion: number;
     };
@@ -1525,7 +1525,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -1607,7 +1607,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -1660,7 +1660,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -2009,7 +2009,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -2058,7 +2058,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -2122,7 +2122,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;
@@ -2171,7 +2171,7 @@ export interface Capabilities {
       instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
-      loadBasis: "total" | "per_implement";
+      loadBasis: "total" | "per_implement" | null;
       distanceScale: "short" | "long" | null;
       version: number;
       createdAt: string;

@@ -118,7 +118,7 @@ export const exercise = trainingSchema.table(
     equipmentNeeds: jsonb("equipment_needs").$type<string[][]>(),
     performanceFields: text("performance_fields").array().notNull(),
     laterality: text("laterality").$type<Laterality>().notNull(),
-    loadBasis: text("load_basis").$type<LoadBasis>().notNull(),
+    loadBasis: text("load_basis").$type<LoadBasis>(),
     distanceScale: text("distance_scale").$type<DistanceScale>(),
     catalogueKey: text("catalogue_key"),
     ...lifecycle,
@@ -132,7 +132,11 @@ export const exercise = trainingSchema.table(
       "exercise_laterality_check",
       sql`${table.laterality} IN ('bilateral', 'unilateral', 'alternating')`,
     ),
-    check("exercise_load_basis_check", sql`${table.loadBasis} IN ('total', 'per_implement')`),
+    check(
+      "exercise_load_basis_check",
+      sql`(${table.loadBasis} IS NOT NULL) = ('load' = ANY(${table.performanceFields}))
+        AND (${table.loadBasis} IS NULL OR ${table.loadBasis} IN ('total', 'per_implement'))`,
+    ),
     check(
       "exercise_distance_scale_check",
       sql`(${table.distanceScale} IS NOT NULL) = ('distance' = ANY(${table.performanceFields}))

@@ -20,7 +20,7 @@ export const SPORT: readonly BaselineExercise[] = [
     },
     performanceFields: ["duration"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
 ];

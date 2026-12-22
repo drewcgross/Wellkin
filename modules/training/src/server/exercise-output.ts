@@ -71,7 +71,10 @@ export const exerciseOutput = z.object({
     .array(z.string())
     .meta({ description: "Performance field ids that apply, in catalogue order." }),
   laterality: z.enum(Laterality),
-  loadBasis: z.enum(LoadBasis),
+  loadBasis: z
+    .enum(LoadBasis)
+    .nullable()
+    .meta({ description: "What a load counts, total or per implement; only with the load field." }),
   distanceScale: z
     .enum(DistanceScale)
     .nullable()

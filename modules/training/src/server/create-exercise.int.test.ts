@@ -110,7 +110,7 @@ describe("creating an exercise", () => {
         equipmentRequirement: { kind: "unknown" },
         performanceFields: [],
         laterality: "bilateral",
-        loadBasis: "total",
+        loadBasis: null,
         distanceScale: null,
         retiredAt: null,
         version: 1,
@@ -237,6 +237,20 @@ describe("creating an exercise", () => {
   });
 
   test.each([
+    ["load, no basis given", { performanceFields: ["load"] }, "total"],
+    ["load, a null basis", { performanceFields: ["load"], loadBasis: null }, "total"],
+    ["no load, a null basis", { performanceFields: ["repetitions"], loadBasis: null }, null],
+  ])(
+    "counts a load as a total unless it says otherwise, and no load as none: %s",
+    async (_, given, loadBasis) => {
+      expect(await create({ name: "Goblet squat", ...given })).toMatchObject({
+        ok: true,
+        value: { loadBasis },
+      });
+    },
+  );
+
+  test.each([
     ["a blank name", { name: "   " }, "name", "required"],
     [
       "a muscle group both primary and secondary",
@@ -265,6 +279,12 @@ describe("creating an exercise", () => {
     [
       "a load basis without load",
       { performanceFields: ["repetitions"], loadBasis: "per_implement" },
+      "loadBasis",
+      "without_load",
+    ],
+    [
+      "a total load basis without load",
+      { performanceFields: ["repetitions"], loadBasis: "total" },
       "loadBasis",
       "without_load",
     ],

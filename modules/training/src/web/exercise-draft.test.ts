@@ -42,7 +42,7 @@ describe("what the exercise editor sends", () => {
   test("sends a load basis and distance scale only with the field they describe", () => {
     const perImplement = { loadBasis: "per_implement", distanceScale: "short" } as const;
     expect(inputOf(draft({ ...perImplement, performanceFields: ["repetitions"] }))).toMatchObject({
-      loadBasis: "total",
+      loadBasis: null,
       distanceScale: null,
     });
     expect(
@@ -86,7 +86,7 @@ describe("what the exercise editor sends", () => {
       equipmentRequirement: { kind: "needs", needs: [[BAR]] },
       performanceFields: ["repetitions", "assistance"],
       laterality: "unilateral",
-      loadBasis: "total",
+      loadBasis: null,
       distanceScale: null,
     });
   });
