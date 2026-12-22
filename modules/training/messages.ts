@@ -2,6 +2,7 @@
 // web manifests. English is the source of truth and, through `as const`, the key type. Names of
 // exercises and their vocabularies are domain knowledge, kept with their records, never here.
 import { administrationMessages } from "./src/administration-messages.ts";
+import { equipmentMessages } from "./src/equipment-messages.ts";
 
 export const trainingMessages = {
   "modules.training.name": "Training",
@@ -69,6 +70,7 @@ export const trainingMessages = {
   "modules.training.loadBasis.total": "Total load",
   "modules.training.loadBasis.per_implement": "Load per implement",
   ...administrationMessages,
+  ...equipmentMessages,
 } as const;
 
 export type TrainingMessages = typeof trainingMessages;

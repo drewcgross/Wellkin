@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addressOfFacets, facetsOfAddress } from "./catalogue-address.ts";
+import {
+  addressOfFacets,
+  addressWithFits,
+  facetsOfAddress,
+  fitsOfAddress,
+} from "./catalogue-address.ts";
 import { type FacetOptions, NO_FACETS } from "./exercise-filter.ts";
 
 const OPTIONS: FacetOptions = {
@@ -56,5 +61,21 @@ describe("catalogue address", () => {
       "?view=x&origin=system",
     );
     expect(addressOfFacets("?muscle=lats", NO_FACETS)).toBe("");
+  });
+});
+
+describe("Fits my equipment in the address", () => {
+  it("is off unless the address turns it on", () => {
+    expect(fitsOfAddress("")).toBe(false);
+    expect(fitsOfAddress("?fits=nonsense")).toBe(false);
+    expect(fitsOfAddress("?muscle=lats&fits=equipment")).toBe(true);
+  });
+
+  it("is written beside the facets, which it leaves alone", () => {
+    const on = addressWithFits("?muscle=lats", true);
+    expect(on).toBe("?muscle=lats&fits=equipment");
+    expect(addressOfFacets(on, NO_FACETS)).toBe("?fits=equipment");
+    expect(addressWithFits(on, false)).toBe("?muscle=lats");
+    expect(addressWithFits("?fits=equipment", false)).toBe("");
   });
 });

@@ -61,7 +61,8 @@ export const ShowOnlyFavourites = meta.story({
       "true",
     );
     await expect(list.getByRole("status")).toHaveTextContent("2 exercises");
-    await expect(list.getAllByRole("link").map((link) => link.firstChild?.textContent)).toEqual([
+    const rows = list.getAllByRole("listitem").map((row) => within(row).getByRole("link"));
+    await expect(rows.map((link) => link.firstChild?.textContent)).toEqual([
       "Barbell back squat",
       "Push-up",
     ]);

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { Button, useText } from "@wellkin/core/web";
-import { ChevronRight, CircleAlert } from "lucide-react";
+import { Check, ChevronRight, CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { Link, useLocation } from "react-router";
+import { useEquipmentFit } from "./equipment-query.ts";
 import { type Exercise, type Variation, variationsQuery } from "./exercises-query.ts";
 import { FavouriteStar } from "./favourite-toggle.tsx";
 import { exercisePath } from "./paths.ts";
@@ -54,8 +55,9 @@ export function ExerciseVariations({ exercise }: { exercise: Exercise }) {
 }
 
 /**
- * One variation: its name, Yours if it is the user's own, its equipment, and its muscles beside
- * the open exercise's, with its own favourite star beside the link. What it records stays on its own page. The link keeps the address's query
+ * One variation: its name, Yours if it is the user's own, its equipment with a mark when it needs
+ * equipment the user has, and its muscles beside the open exercise's, with its own favourite star
+ * beside the link. What it records stays on its own page. The link keeps the address's query
  * and the history state, which hold the library's filters and search.
  */
 function VariationRow({ variation, of }: { variation: Variation; of: Exercise }) {
@@ -63,6 +65,7 @@ function VariationRow({ variation, of }: { variation: Variation; of: Exercise })
   const requirement = useRequirementText();
   const { search, state } = useLocation();
   const muscles = variationMuscles(of, variation);
+  const fits = useEquipmentFit(variation.equipmentRequirement) === "compatible";
   return (
     <li className="flex items-center gap-1">
       <Link
@@ -74,6 +77,12 @@ function VariationRow({ variation, of }: { variation: Variation; of: Exercise })
           <span className="text-text-strong font-medium">{variation.name}</span>
           <span className="flex flex-wrap gap-x-2 text-sm">
             <span>{requirement(variation.equipmentRequirement)}</span>
+            {fits && (
+              <span className="flex items-center gap-1">
+                <Check aria-hidden className="size-4" />
+                {say({ key: "modules.training.fit.compatible" })}
+              </span>
+            )}
             {variation.origin === "private" && (
               <span className="font-semibold">
                 {say({ key: "modules.training.catalogue.yours" })}

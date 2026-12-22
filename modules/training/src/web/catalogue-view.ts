@@ -2,9 +2,11 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { type To, useLocation, useNavigate } from "react-router";
 import {
   addressOfFacets,
+  addressWithFits,
   addressWithShow,
   type CatalogueShow,
   facetsOfAddress,
+  fitsOfAddress,
   showOfAddress,
 } from "./catalogue-address.ts";
 import {
@@ -37,11 +39,17 @@ export interface CatalogueView {
   facets: ExerciseFacets;
   /** All or Favourites: not a filter, so neither Clear filters nor the count of filters on touches it. */
   show: CatalogueShow;
+  /** Fits my equipment: in the open, not behind Filters, so Clear filters leaves it on. */
+  fits: boolean;
   changeSearch: (search: string) => void;
   /** Changes some facets, keeping the rest as the last change left them. */
   changeFacets: (patch: FacetChoices) => void;
   changeShow: (show: CatalogueShow) => void;
-  /** Clears the search and turns every facet off: the reset when nothing matches. All or Favourites stays. */
+  changeFits: (fits: boolean) => void;
+  /**
+   * Clears the search, turns every facet and Fits my equipment off: the reset when nothing
+   * matches. All or Favourites stays.
+   */
   clearAll: () => void;
   /** Opens an exercise with the library as it is, so back and the way back return to it. */
   linkTo: (pathname: string) => { to: To; state: Record<string, unknown> };
@@ -86,9 +94,11 @@ export function useCatalogueView(options: FacetOptions): CatalogueView {
     search?: string;
     facets?: Required<FacetChoices>;
     show?: CatalogueShow;
+    fits?: boolean;
   }) => {
     const filtered = addressOfFacets(latest.current.address, patch.facets ?? latest.current.facets);
-    const address = patch.show === undefined ? filtered : addressWithShow(filtered, patch.show);
+    const shown = patch.show === undefined ? filtered : addressWithShow(filtered, patch.show);
+    const address = patch.fits === undefined ? shown : addressWithFits(shown, patch.fits);
     const next = {
       ...latest.current,
       search: patch.search ?? latest.current.search,
@@ -106,10 +116,12 @@ export function useCatalogueView(options: FacetOptions): CatalogueView {
     search,
     facets,
     show: showOfAddress(location.search),
+    fits: fitsOfAddress(location.search),
     changeSearch: (next) => change({ search: next }),
     changeFacets: (patch) => change({ facets: { ...latest.current.facets, ...patch } }),
     changeShow: (show) => change({ show }),
-    clearAll: () => change({ search: "", facets: NO_FACETS }),
+    changeFits: (fits) => change({ fits }),
+    clearAll: () => change({ search: "", facets: NO_FACETS, fits: false }),
     linkTo: (pathname) => ({
       to: { pathname, search: addressOfFacets(location.search, facets) },
       state: stateWithSearch(null, search),
