@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FailedResult, useClient, valueOf } from "@wellkin/client";
+import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import {
   ActionMenu,
@@ -12,6 +12,7 @@ import {
 import { CircleAlert, ExternalLink, Play, Plus, X } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { REFERENCE_LINKS_MAX, type Reference, referenceOf } from "../reference-links.ts";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import type { Exercise } from "./exercises-query.ts";
 import { ReferenceLinkDialog } from "./reference-link-dialog.tsx";
 import {
@@ -28,8 +29,8 @@ type Editing = { kind: "new" } | { kind: "edit"; id: string } | null;
 /**
  * References: the exercise's links to videos and pages elsewhere, after its variations. Each
  * opens in a new tab; a video can also play here, loaded only once the user asks. Left out of a
- * system exercise without links or images. On the user's own exercise, links are added, edited
- * and removed here. `children`, the exercise's reference images, follow the links.
+ * system exercise without links or images. On the user's own exercise, or a system one in the
+ * Training catalogue, links are added, edited and removed here. `children`, the exercise's reference images, follow the links.
  */
 export function ReferenceLinks({
   exercise,
@@ -44,7 +45,7 @@ export function ReferenceLinks({
   const query = useQuery(referenceLinksQuery(useClient(), exercise.id));
   const [editing, setEditing] = useState<Editing>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const own = exercise.origin === "private";
+  const own = useExerciseScope().changes(exercise);
   if (query.isError) {
     return (
       <>
@@ -249,9 +250,9 @@ function LinkText({ link, reference }: { link: ReferenceLink; reference: Referen
 function useRemoveLink(onRemoved: () => void) {
   const client = useClient();
   const queryClient = useQueryClient();
+  const scope = useExerciseScope();
   const remove = useMutation({
-    mutationFn: (id: string) =>
-      valueOf(client.invoke("modules.training.removeReferenceLink", { id })),
+    mutationFn: (id: string) => scope.removeLink(client, { id }),
     onSuccess: async () => {
       toast.success({ key: "modules.training.references.removed" } satisfies TrainingText);
       await invalidateReferenceLinks(queryClient);

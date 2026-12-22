@@ -9,10 +9,10 @@ import { CopyExerciseButton } from "./copy-exercise.tsx";
 import { AddDescription, ExerciseActions } from "./exercise-actions.tsx";
 import { useEquipmentFit } from "./equipment-query.ts";
 import { ReferenceImages } from "./exercise-references.tsx";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
 import { FavouriteButton } from "./favourite-toggle.tsx";
-import { EXERCISES_PATH } from "./paths.ts";
 import { MusclesPanel } from "./muscle-figure.tsx";
 import { PersonalTags } from "./personal-tags.tsx";
 import { ReferenceLinks } from "./reference-links.tsx";
@@ -26,6 +26,7 @@ import { type TrainingText, useTrainingText } from "./training-text.ts";
 export function ExerciseDetail({ id }: { id: string }) {
   const say = useTrainingText();
   const text = useText();
+  const { listPath } = useExerciseScope();
   const query = useQuery(exerciseQuery(useClient(), id));
   if (query.isSuccess) return <ExerciseView exercise={query.data} />;
   if (query.isError) {
@@ -33,7 +34,7 @@ export function ExerciseDetail({ id }: { id: string }) {
       return (
         <div className="flex flex-col items-start gap-2">
           <p>{say({ key: "modules.training.detail.notFound" })}</p>
-          <TextLink to={EXERCISES_PATH}>{say({ key: "modules.training.exercises" })}</TextLink>
+          <TextLink to={listPath}>{say({ key: "modules.training.exercises" })}</TextLink>
         </div>
       );
     }
@@ -55,15 +56,17 @@ export function ExerciseDetail({ id }: { id: string }) {
  * and for the user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
  * information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
- * variations and its references.
+ * variations and its references. Over system exercises, in the Training catalogue, an
+ * administrator edits, retires and restores them, and what is the user's own is left out.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
   const requirement = useRequirementText();
   const id = useId();
   const others = new Intl.ListFormat(LOCALE, { type: "conjunction" });
-  // Only the user's own exercises come back private: anyone else's are never shown.
-  const own = exercise.origin === "private";
+  const scope = useExerciseScope();
+  // What may be changed here: the user's own exercise, or in the Training catalogue a system one.
+  const own = scope.changes(exercise);
   const byline: TrainingText =
     exercise.origin === "private"
       ? { key: "modules.training.detail.private" }
@@ -95,12 +98,20 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
           </div>
           {own && <ExerciseActions exercise={exercise} />}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <FavouriteButton exercise={exercise} />
-          <CopyExerciseButton exercise={exercise} />
-        </div>
+        {!scope.system && (
+          <div className="flex flex-wrap gap-2">
+            <FavouriteButton exercise={exercise} />
+            <CopyExerciseButton exercise={exercise} />
+          </div>
+        )}
         {own && exercise.retiredAt !== null && (
-          <p className="text-text-muted">{say({ key: "modules.training.detail.retiredNote" })}</p>
+          <p className="text-text-muted">
+            {say({
+              key: scope.system
+                ? "modules.training.administration.exercises.retiredNote"
+                : "modules.training.detail.retiredNote",
+            })}
+          </p>
         )}
         {exercise.description !== null ? (
           <p className="max-w-prose text-lg">{exercise.description}</p>
@@ -132,7 +143,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
               <dd className="text-lg font-semibold">
                 {requirement(exercise.equipmentRequirement)}
               </dd>
-              <FitLine exercise={exercise} />
+              {!scope.system && <FitLine exercise={exercise} />}
             </div>
           </dl>
         </div>
@@ -151,7 +162,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
           </ol>
         </section>
       )}
-      <ExerciseVariations exercise={exercise} />
+      {!scope.system && <ExerciseVariations exercise={exercise} />}
       <ReferenceLinks exercise={exercise}>
         <ReferenceImages exercise={exercise} />
       </ReferenceLinks>
@@ -186,6 +197,7 @@ function FitLine({ exercise }: { exercise: Exercise }) {
  */
 function Metadata({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
+  const personal = !useExerciseScope().system;
   const list = new Intl.ListFormat(LOCALE, { type: "conjunction" });
   const records = exercise.performanceFields.flatMap(
     (field) => performanceFieldOf(field)?.name ?? [],
@@ -216,7 +228,7 @@ function Metadata({ exercise }: { exercise: Exercise }) {
           <dd>{list.format(records)}</dd>
         </div>
       )}
-      <PersonalTags exercise={exercise.id} />
+      {personal && <PersonalTags exercise={exercise.id} />}
     </dl>
   );
 }

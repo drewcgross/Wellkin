@@ -18,6 +18,17 @@ export const exercisesQuery = (client: WellkinClient, includeRetired = false) =>
     placeholderData: keepPreviousData,
   });
 
+/** Every system exercise, for administrators; with `includeRetired`, retired ones too. */
+export const systemExercisesQuery = (client: WellkinClient, includeRetired = false) =>
+  queryOptions({
+    queryKey: ["modules.training.listSystemExercises", { includeRetired }],
+    queryFn: ({ signal }) =>
+      valueOf(
+        client.invoke("modules.training.listSystemExercises", { includeRetired }, { signal }),
+      ),
+    placeholderData: keepPreviousData,
+  });
+
 export const exerciseQuery = (client: WellkinClient, id: string) =>
   queryOptions({
     queryKey: ["modules.training.getExercise", id],
@@ -25,7 +36,6 @@ export const exerciseQuery = (client: WellkinClient, id: string) =>
       valueOf(client.invoke("modules.training.getExercise", { id }, { signal })),
   });
 
-/** What a new choice in the exercise editor can be: the vocabularies' current items. */
 /** What an exercise is defined from: getExerciseChoices's vocabularies and listEquipment's items. */
 export type Choices = Capabilities["modules.training.getExerciseChoices"]["output"] & {
   equipment: readonly Capabilities["modules.training.listEquipment"]["output"]["items"][number][];
@@ -43,10 +53,14 @@ export const exerciseChoicesQuery = (client: WellkinClient) =>
     },
   });
 
-/** Refetches every read an exercise's change shows in: the library, exercises and variations. */
+/**
+ * Refetches every read an exercise's change shows in: the library, the Training catalogue's list,
+ * exercises and variations.
+ */
 export const invalidateExercises = (queryClient: QueryClient) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: ["modules.training.listExercises"] }),
+    queryClient.invalidateQueries({ queryKey: ["modules.training.listSystemExercises"] }),
     queryClient.invalidateQueries({ queryKey: ["modules.training.getExercise"] }),
     queryClient.invalidateQueries({ queryKey: ["modules.training.listVariations"] }),
   ]);

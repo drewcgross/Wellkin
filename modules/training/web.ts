@@ -6,6 +6,7 @@ import { trainingMessages } from "./messages.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
 import {
   ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
+  ADMINISTRATION_EXERCISES_PATH,
   ADMINISTRATION_PATH,
   BUILT_IN_ADMINISTRATION_PATH,
   EQUIPMENT_ADMINISTRATION_PATH,
@@ -21,6 +22,7 @@ import {
 } from "./src/web/paths.ts";
 
 const tabs = () => import("./src/web/administration/administration-tabs.tsx");
+const exercisePages = () => import("./src/web/administration/system-exercise-pages.tsx");
 
 export const trainingWeb: WebModule = {
   id: "training",
@@ -82,6 +84,19 @@ export const trainingWeb: WebModule = {
             Component: (await import("./src/web/administration/administration-layout.tsx"))
               .AdministrationIndex,
           }),
+        },
+        {
+          path: `${ADMINISTRATION_EXERCISES_PATH}/new`,
+          lazy: async () => ({ Component: (await exercisePages()).NewSystemExercisePage }),
+        },
+        {
+          // Ranks below `exercises/new`, so no exercise may have the id `new`.
+          path: `${ADMINISTRATION_EXERCISES_PATH}/:exercise?`,
+          lazy: async () => ({ Component: (await exercisePages()).SystemExercisesTab }),
+        },
+        {
+          path: `${ADMINISTRATION_EXERCISES_PATH}/:exercise/edit`,
+          lazy: async () => ({ Component: (await exercisePages()).EditSystemExercisePage }),
         },
         {
           path: EQUIPMENT_ADMINISTRATION_PATH,

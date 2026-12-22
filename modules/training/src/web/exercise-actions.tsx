@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FailedResult, useClient, valueOf } from "@wellkin/client";
+import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import {
   ActionMenu,
@@ -12,8 +12,8 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { Pencil } from "lucide-react";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import { type Exercise, invalidateExercises } from "./exercises-query.ts";
-import { editExercisePath } from "./paths.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 /**
@@ -27,9 +27,10 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
   const retire = useRetirement(exercise, "retire");
   const restore = useRetirement(exercise, "restore");
   const busy = retire.isPending || restore.isPending;
+  const { editPath } = useExerciseScope();
   return (
     <div className="flex items-center gap-2">
-      <ButtonLink to={editExercisePath(exercise.id)} state={startHere} variant="secondary">
+      <ButtonLink to={editPath(exercise.id)} state={startHere} variant="secondary">
         <Pencil aria-hidden className="size-5" />
         {text({ key: "modules.training.edit" } satisfies TrainingText)}
       </ButtonLink>
@@ -61,35 +62,30 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
 export function AddDescription({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
   const startHere = useStartTaskHere({ key: "modules.training.edit.back" } satisfies TrainingText);
+  const { editPath } = useExerciseScope();
   return (
-    <TextLink to={editExercisePath(exercise.id)} state={startHere}>
+    <TextLink to={editPath(exercise.id)} state={startHere}>
       {say({ key: "modules.training.detail.addDescription" })}
     </TextLink>
   );
 }
 
-const ACTIONS = {
-  retire: {
-    capability: "modules.training.retireExercise",
-    done: { key: "modules.training.retired" },
-  },
-  restore: {
-    capability: "modules.training.restoreExercise",
-    done: { key: "modules.training.restored" },
-  },
-} as const satisfies Record<string, { capability: string; done: TrainingText }>;
+const DONE = {
+  retire: { key: "modules.training.retired" },
+  restore: { key: "modules.training.restored" },
+} as const satisfies Record<string, TrainingText>;
 
 /**
  * Retires or restores `exercise` against the version shown. Changed since, it reloads so the user
  * sees it as it is now and can act again.
  */
-function useRetirement(exercise: Exercise, action: keyof typeof ACTIONS) {
+function useRetirement(exercise: Exercise, action: keyof typeof DONE) {
   const client = useClient();
   const queryClient = useQueryClient();
-  const { capability, done } = ACTIONS[action];
+  const scope = useExerciseScope();
+  const done = DONE[action];
   const mutation = useMutation({
-    mutationFn: () =>
-      valueOf(client.invoke(capability, { id: exercise.id, expectedVersion: exercise.version })),
+    mutationFn: () => scope[action](client, { id: exercise.id, expectedVersion: exercise.version }),
     onSuccess: async () => {
       toast.success(done);
       await invalidateExercises(queryClient);

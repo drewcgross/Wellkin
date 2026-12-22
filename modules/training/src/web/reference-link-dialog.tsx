@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FailedResult, useClient, valueOf } from "@wellkin/client";
+import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, newEntityId } from "@wellkin/core";
 import {
   Button,
@@ -23,6 +23,7 @@ import {
   ReferenceLinkRule,
   referenceLinkFields,
 } from "../reference-links.ts";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import {
   invalidateReferenceLinks,
   linkErrorMessages,
@@ -56,7 +57,8 @@ export interface ReferenceLinkDialogProps {
 }
 
 /**
- * Adds a link to the user's own exercise, or edits one: its address and an optional label,
+ * Adds a link to an exercise changed here (the user's own, or a system one in the Training
+ * catalogue), or edits one: its address and an optional label,
  * checked before sending. A retry of an add resends the same id, so the link is added once; a
  * link changed elsewhere offers Reload and keeps what the user typed.
  */
@@ -66,6 +68,7 @@ export function ReferenceLinkDialog({ exercise, link, onClose }: ReferenceLinkDi
   const client = useClient();
   const queryClient = useQueryClient();
   const clock = useClock();
+  const scope = useExerciseScope();
   const [id] = useState(() => newEntityId(clock));
   const initial: Typed = { url: link?.url ?? "", label: link?.label ?? "" };
   const [typed, setTyped] = useState(initial);
@@ -75,14 +78,8 @@ export function ReferenceLinkDialog({ exercise, link, onClose }: ReferenceLinkDi
   const save = useMutation({
     mutationFn: (sent: Typed) =>
       link
-        ? valueOf(
-            client.invoke("modules.training.editReferenceLink", {
-              id: link.id,
-              ...sent,
-              expectedVersion: link.version,
-            }),
-          )
-        : valueOf(client.invoke("modules.training.addReferenceLink", { id, exercise, ...sent })),
+        ? scope.editLink(client, { id: link.id, ...sent, expectedVersion: link.version })
+        : scope.addLink(client, { id, exercise, ...sent }),
     onSuccess: async () => {
       toast.success(
         (link

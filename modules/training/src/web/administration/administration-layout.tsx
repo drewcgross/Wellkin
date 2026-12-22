@@ -6,14 +6,18 @@ import { Navigate, Outlet } from "react-router";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import {
   ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
+  ADMINISTRATION_EXERCISES_PATH,
   BUILT_IN_ADMINISTRATION_PATH,
   EQUIPMENT_ADMINISTRATION_PATH,
   FAMILIES_ADMINISTRATION_PATH,
 } from "./paths.ts";
 import { vocabulariesQuery } from "./vocabularies-query.ts";
 
-// System exercise maintenance adds its Exercises tab first.
 const TABS: readonly ModuleTab[] = [
+  {
+    to: ADMINISTRATION_EXERCISES_PATH,
+    label: { key: "modules.training.administration.tabs.exercises" } satisfies TrainingText,
+  },
   {
     to: EQUIPMENT_ADMINISTRATION_PATH,
     label: { key: "modules.training.administration.tabs.equipment" } satisfies TrainingText,
@@ -65,7 +69,7 @@ export function AdministrationLayout() {
 
 /** The Training catalogue's own address opens its first tab. */
 export function AdministrationIndex() {
-  return <Navigate to={EQUIPMENT_ADMINISTRATION_PATH} replace />;
+  return <Navigate to={ADMINISTRATION_EXERCISES_PATH} replace />;
 }
 
 function PageNotFound() {

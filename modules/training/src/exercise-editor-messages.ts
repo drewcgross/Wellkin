@@ -66,6 +66,8 @@ export const exerciseEditorMessages = {
     "That's more than this can hold. Combine some lines.",
   "modules.training.editor.error.hiddenCharacters": "Remove tabs and hidden formatting characters.",
   "modules.training.editor.error.needsEmpty": "Choose the equipment it needs, or another option.",
+  "modules.training.editor.error.activityRequired": "Choose the activity.",
+  "modules.training.editor.error.equipmentRequired": "Choose No equipment or Needs equipment.",
   "modules.training.editor.error.retired":
     "This was retired since you chose it. Choose something else.",
 } as const;
@@ -106,5 +108,7 @@ export const exerciseEditorMetadata: Readonly<
   "modules.training.editor.error.tooManyLines": validationMessage,
   "modules.training.editor.error.hiddenCharacters": validationMessage,
   "modules.training.editor.error.needsEmpty": validationMessage,
+  "modules.training.editor.error.activityRequired": validationMessage,
+  "modules.training.editor.error.equipmentRequired": validationMessage,
   "modules.training.editor.error.retired": validationMessage,
 };

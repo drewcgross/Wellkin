@@ -13,6 +13,7 @@ import {
   definitionViolations,
   ExerciseRule,
   type Kept,
+  systemViolations,
 } from "../exercise-definition.ts";
 import {
   DistanceScale,
@@ -215,10 +216,14 @@ export const errorMessages: FieldErrorMessages = {
     [ExerciseRule.TooMany]: tooManyLines,
     custom: hiddenCharacters,
   },
-  activityCategoryId: { [ExerciseRule.Retired]: retired },
+  activityCategoryId: {
+    [ExerciseRule.Retired]: retired,
+    [ExerciseRule.Required]: { key: "modules.training.editor.error.activityRequired" },
+  },
   familyId: { [ExerciseRule.Retired]: retired },
   equipmentRequirement: {
     [ExerciseRule.Retired]: retired,
+    [ExerciseRule.Required]: { key: "modules.training.editor.error.equipmentRequired" },
     too_small: { key: "modules.training.editor.error.needsEmpty" },
   },
   muscleGroups: { [ExerciseRule.Retired]: retired },
@@ -262,21 +267,28 @@ export function failureErrors(failure: {
 
 /**
  * The definition to send, checked by the capability's own rules first so most mistakes show on
- * their field at once. `kept` is what the exercise names already.
+ * their field at once. `kept` is what the exercise names already. A `system` exercise also keeps
+ * the rules only system exercises have.
  */
 export function checkDraft(
   draft: ExerciseDraft,
   kept: Kept,
+  { system = false }: { system?: boolean } = {},
 ): { input: DraftInput } | { errors: FieldErrors } {
   const input = inputOf(draft);
   const parsed = definitionInput.safeParse(input);
   if (!parsed.success) {
     return { errors: fieldErrorsFromIssues(editorIssues(parsed.error.issues), errorMessages) };
   }
-  const violations = definitionViolations(definitionOf(parsed.data), kept);
+  const definition = definitionOf(parsed.data);
+  const violations = [
+    ...definitionViolations(definition, kept),
+    ...(system ? systemViolations(definition) : []),
+  ];
   if (violations.length > 0) {
     const errors: Record<string, FieldErrors[string]> = {};
     for (const { field, rule } of violations) {
+      if (errors[field] !== undefined) continue;
       errors[field] = errorMessages[field]?.[rule] ?? { key: "core.fieldErrors.ruleViolation" };
     }
     return { errors };
