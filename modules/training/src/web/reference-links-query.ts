@@ -35,6 +35,7 @@ export const linkErrorMessages: FieldErrorMessages = {
     [ReferenceLinkRule.NotHttps]: { key: "modules.training.references.error.notHttps" },
     [ReferenceLinkRule.NotAllowed]: { key: "modules.training.references.error.notAllowed" },
     [ReferenceLinkRule.LiveStream]: { key: "modules.training.references.error.liveStream" },
+    [ReferenceLinkRule.NotVideo]: { key: "modules.training.references.error.notVideo" },
     too_big: { key: "modules.training.references.error.urlTooLong" },
     custom: hiddenCharacters,
   },

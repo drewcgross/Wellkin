@@ -187,7 +187,7 @@ An image attached to an exercise to show how it is done: by its owner on their o
 _Avoid_: Media, attachment, photo
 
 **Reference link**:
-A web address an exercise points to for more information, such as a video, limited to sites Wellkin allows.
+A web address an exercise points to for more information: one video on a site Wellkin allows. A link added before that was required may be another page of the site, such as a channel or playlist, and stays.
 _Avoid_: Media, video (alone), URL, embed
 
 **Favourite**:

@@ -26,7 +26,8 @@ export const referenceLinkMessages = {
   "modules.training.references.addTitle": "Add a video link",
   "modules.training.references.editTitle": "Edit link",
   "modules.training.references.url": "Address",
-  "modules.training.references.urlHint": "A YouTube or Vimeo address, starting with https://",
+  "modules.training.references.urlHint":
+    "The address of one YouTube or Vimeo video, starting with https://, not a channel or playlist.",
   "modules.training.references.label": "Label (optional)",
   "modules.training.references.labelHint": "Shown in place of the address.",
   "modules.training.references.submit": "Add link",
@@ -36,6 +37,8 @@ export const referenceLinkMessages = {
   "modules.training.references.error.notAllowed": "Wellkin opens links to YouTube and Vimeo only.",
   "modules.training.references.error.liveStream":
     "Link to a video, not a live stream: a stream's link stops working once it ends.",
+  "modules.training.references.error.notVideo":
+    "Link to one video, not a channel, playlist or other page.",
   "modules.training.references.error.urlTooLong": "Use 2,000 characters or fewer.",
   "modules.training.references.error.labelTooLong": "Use 100 characters or fewer.",
   "modules.training.references.error.hiddenCharacters": "Remove hidden formatting characters.",
@@ -73,6 +76,7 @@ export const referenceLinkMetadata: Readonly<
   "modules.training.references.error.notHttps": validationMessage,
   "modules.training.references.error.notAllowed": validationMessage,
   "modules.training.references.error.liveStream": validationMessage,
+  "modules.training.references.error.notVideo": validationMessage,
   "modules.training.references.error.urlTooLong": validationMessage,
   "modules.training.references.error.labelTooLong": validationMessage,
   "modules.training.references.error.hiddenCharacters": validationMessage,

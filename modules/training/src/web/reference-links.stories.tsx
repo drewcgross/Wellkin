@@ -25,7 +25,8 @@ const linkOf = (n: number, url: string, label: string | null = null): ReferenceL
   version: 1,
 });
 // One of each kind a link can be: a video that plays here, with a label and without; a page of
-// an allowed site that isn't one video; and a site Wellkin no longer allows.
+// an allowed site that isn't one video, added before a new link had to be one; and a site
+// Wellkin no longer allows.
 const PUSH_UP_LINKS = [
   linkOf(1, "https://www.youtube.com/watch?v=IODxDxX7oi4", "Form check"),
   linkOf(2, "https://vimeo.com/76979871"),
@@ -154,8 +155,8 @@ export const NoReferences = meta.story({
 });
 
 // The user's own exercise starts with none: References holds only its two add actions, together,
-// and says nothing more. The user adds a video link: the dialog checks the address is a whole
-// https address on YouTube or Vimeo before it sends it.
+// and says nothing more. The user adds a video link: the dialog says it takes one YouTube or
+// Vimeo video, and checks the address is a whole https address of one before it sends it.
 export const AddALink = meta.story({
   args: { path: `/training/exercises/${OWN_ID}` },
   beforeEach: ({ msw }) => {
@@ -171,12 +172,19 @@ export const AddALink = meta.story({
     const address = dialog.getByRole("textbox", { name: "Address" });
     const add = dialog.getByRole("button", { name: "Add link" });
 
+    await expect(address).toHaveAccessibleDescription(
+      "The address of one YouTube or Vimeo video, starting with https://, not a channel or playlist.",
+    );
     await userEvent.click(add);
     await expect(address).toHaveAccessibleDescription(/Enter the link's address\./);
     for (const [typed, error] of [
       ["youtube.com/watch?v=IODxDxX7oi4", "Enter the whole address, starting with https://"],
       ["http://vimeo.com/76979871", "Use an address starting with https://"],
       ["https://youtube.com.example.com/watch", "Wellkin opens links to YouTube and Vimeo only."],
+      [
+        "https://www.youtube.com/playlist?list=PL123",
+        "Link to one video, not a channel, playlist or other page.",
+      ],
     ] as const) {
       await userEvent.clear(address);
       await userEvent.type(address, typed);
@@ -193,6 +201,27 @@ export const AddALink = meta.story({
     await expect(
       await section.findByRole("link", { name: "Tempo (opens in a new tab)" }),
     ).toHaveAttribute("href", "https://youtu.be/IODxDxX7oi4");
+  },
+});
+
+// A channel or playlist is refused before sending: the field says a link takes one video, and the
+// dialog stays open with what was typed.
+export const RefuseAChannel = meta.story({
+  args: { path: `/training/exercises/${OWN_ID}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...linksApi({}), ...ownExerciseApi());
+  },
+  play: async ({ canvas }) => {
+    const section = await references(canvas);
+    await userEvent.click(section.getByRole("button", { name: "Add a video link" }));
+    const dialog = within(await body().findByRole("dialog", { name: "Add a video link" }));
+    const address = dialog.getByRole("textbox", { name: "Address" });
+    await userEvent.type(address, "https://www.youtube.com/@wellkin");
+    await userEvent.click(dialog.getByRole("button", { name: "Add link" }));
+    await expect(address).toHaveAccessibleDescription(
+      expect.stringContaining("Link to one video, not a channel, playlist or other page."),
+    );
+    await expect(address).toHaveValue("https://www.youtube.com/@wellkin");
   },
 });
 
@@ -224,6 +253,31 @@ export const EditAndRemoveALink = meta.story({
     await expect(await body().findByText("Link removed")).toBeVisible();
     await waitFor(() => expect(section.queryByRole("link", { name: /Slow tempo/ })).toBeNull());
     await expect(section.getAllByRole("listitem")).toHaveLength(1);
+  },
+});
+
+// A channel link added before a new link had to be one video stays: its label changes and its
+// address is kept, though a new link couldn't have it.
+export const EditAChannelLinkAddedBefore = meta.story({
+  args: { path: `/training/exercises/${OWN_ID}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...linksApi({ [OWN_ID]: PUSH_UP_LINKS.slice(2, 3) }), ...ownExerciseApi());
+  },
+  play: async ({ canvas }) => {
+    const section = await references(canvas);
+    await userEvent.click(
+      section.getByRole("button", { name: "Actions for More from our coaches" }),
+    );
+    await userEvent.click(await body().findByRole("menuitem", { name: "Edit" }));
+    const dialog = within(await body().findByRole("dialog", { name: "Edit link" }));
+    const label = dialog.getByRole("textbox", { name: "Label (optional)" });
+    await userEvent.clear(label);
+    await userEvent.type(label, "Our coaches");
+    await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+    await expect(await body().findByText("Link saved")).toBeVisible();
+    await expect(
+      await section.findByRole("link", { name: "Our coaches (opens in a new tab)" }),
+    ).toHaveAttribute("href", "https://www.youtube.com/@wellkin");
   },
 });
 

@@ -41,10 +41,13 @@ const elsewhere = {
   url: "https://example.com/squat",
 };
 const theirLink = { id: ctx.ids.next(), exerciseId: exercises.theirs.id, url: PLANK_VIDEO };
+// Added before a new link had to be one video.
+const CHANNEL = "https://www.youtube.com/@wellkin";
+const myChannel = { id: ctx.ids.next(), exerciseId: exercises.mine.id, url: CHANNEL };
 
 await ctx.seed(async (tx) => {
   await writeSeedExercises(tx, Object.values(exercises), now);
-  await writeSeedReferenceLinks(tx, [formCheck, elsewhere, theirLink], now);
+  await writeSeedReferenceLinks(tx, [formCheck, elsewhere, theirLink, myChannel], now);
   await deleteSeedExercise(tx, exercises.gone.id, now);
 });
 
@@ -117,6 +120,10 @@ describe("adding a reference link", () => {
       ["javascript:alert(1)", "not_https"],
       ["http://vimeo.com/76979871", "not_https"],
       ["https://vimeo.com.example.com/76979871", "not_allowed"],
+      ["https://www.youtube.com/live/dQw4w9WgXcQ", "live_stream"],
+      [CHANNEL, "not_video"],
+      ["https://www.youtube.com/playlist?list=PL123", "not_video"],
+      ["https://vimeo.com/channels/staffpicks", "not_video"],
     ] as const) {
       expect(await add(exercise, url)).toMatchObject(violation("url", rule));
     }
@@ -178,6 +185,19 @@ describe("changing and removing a reference link", () => {
       violation("url", "not_https"),
     );
     expect(await links(exercise)).toEqual([{ id, url: SQUAT_VIDEO, label: null, version: 2 }]);
+  });
+
+  test("keeps a channel link added before, while its label changes, but not as a new address", async () => {
+    expect(await links(exercises.mine.id)).toEqual([
+      { id: myChannel.id, url: CHANNEL, label: null, version: 1 },
+    ]);
+    expect(await edit(myChannel.id, CHANNEL, "Wellkin channel", 1)).toMatchObject({
+      ok: true,
+      value: { url: CHANNEL, label: "Wellkin channel", version: 2 },
+    });
+    expect(await edit(myChannel.id, "https://vimeo.com/wellkin", undefined, 2)).toMatchObject(
+      violation("url", "not_video"),
+    );
   });
 
   test("removes a link, once: removing it again changes nothing", async () => {
