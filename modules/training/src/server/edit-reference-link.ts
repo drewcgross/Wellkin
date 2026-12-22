@@ -7,13 +7,8 @@ import {
 } from "@wellkin/core/server";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import {
-  findOwnLink,
-  linkOf,
-  referenceLinkFields,
-  referenceLinkOutput,
-  storedUrl,
-} from "./reference-link-store.ts";
+import { referenceLinkFields } from "../reference-links.ts";
+import { findOwnLink, linkOf, referenceLinkOutput, storedUrl } from "./reference-link-store.ts";
 import { referenceLink } from "./schema.ts";
 
 const linkId = z.uuid().meta({ description: "The reference link's id." });

@@ -1,13 +1,8 @@
-import { CapabilityError, ErrorCode, userText } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import {
-  checkReferenceUrl,
-  REFERENCE_LABEL_MAX,
-  REFERENCE_URL_MAX,
-  ReferenceLinkRule,
-} from "../reference-links.ts";
+import { checkReferenceUrl, ReferenceLinkRule } from "../reference-links.ts";
 import { exercise, referenceLink, type ReferenceLinkRow } from "./schema.ts";
 
 // How Training's capabilities read and write reference links. A link has no owner of its own:
@@ -26,16 +21,6 @@ export const referenceLinkOutput = z.object({
   version: z.number().int().meta({ description: "For editReferenceLink's expectedVersion." }),
 });
 export type ReferenceLink = z.infer<typeof referenceLinkOutput>;
-
-/** The address and label a link is written with, as the user typed them. */
-export const referenceLinkFields = {
-  url: userText({ max: REFERENCE_URL_MAX }).meta({
-    description: `The whole https address, up to ${REFERENCE_URL_MAX} characters, on a site Wellkin allows: YouTube (youtube.com, www.youtube.com, m.youtube.com, youtu.be) or Vimeo (vimeo.com, www.vimeo.com, player.vimeo.com).`,
-  }),
-  label: userText({ max: REFERENCE_LABEL_MAX })
-    .optional()
-    .meta({ description: `An optional label, up to ${REFERENCE_LABEL_MAX} characters.` }),
-};
 
 export const linkOf = ({ id, url, label, version }: ReferenceLinkRow): ReferenceLink => ({
   id,

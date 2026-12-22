@@ -1,3 +1,5 @@
+import { userText } from "@wellkin/core";
+
 // Reference links (glossary): which sites an exercise may point to and which of their videos can
 // play on the exercise's page. Shared by server and web: the capabilities refuse an address the
 // list doesn't allow, and the page reads a stored link against the list as it is now, so a site
@@ -9,6 +11,19 @@ export const REFERENCE_LINKS_MAX = 10;
 export const REFERENCE_URL_MAX = 2000;
 /** The longest a reference link's label may be, in characters, once trimmed. */
 export const REFERENCE_LABEL_MAX = 100;
+
+/**
+ * The address and label a link is written with, as the user typed them: the capabilities' input,
+ * and what the dialog checks before sending.
+ */
+export const referenceLinkFields = {
+  url: userText({ max: REFERENCE_URL_MAX }).meta({
+    description: `The whole https address, up to ${REFERENCE_URL_MAX} characters, on a site Wellkin allows: YouTube (youtube.com, www.youtube.com, m.youtube.com, youtu.be) or Vimeo (vimeo.com, www.vimeo.com, player.vimeo.com).`,
+  }),
+  label: userText({ max: REFERENCE_LABEL_MAX })
+    .optional()
+    .meta({ description: `An optional label, up to ${REFERENCE_LABEL_MAX} characters.` }),
+};
 
 /** The rules a reference link can break, as `rule_violation` names them. */
 export const ReferenceLinkRule = {

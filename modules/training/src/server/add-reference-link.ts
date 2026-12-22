@@ -2,13 +2,12 @@ import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { CreateOutcome, defineCapability, outcome } from "@wellkin/core/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { REFERENCE_LINKS_MAX, ReferenceLinkRule } from "../reference-links.ts";
+import { REFERENCE_LINKS_MAX, ReferenceLinkRule, referenceLinkFields } from "../reference-links.ts";
 import { findOwnExercise } from "./exercise-writes.ts";
 import {
   findOwnLink,
   linkOf,
   linksOf,
-  referenceLinkFields,
   referenceLinkOutput,
   storedUrl,
 } from "./reference-link-store.ts";

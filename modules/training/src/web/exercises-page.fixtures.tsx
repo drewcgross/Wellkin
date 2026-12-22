@@ -28,6 +28,7 @@ const REMOVE_TAG = `${API}/modules/training/removePersonalTag`;
 export const GET_EQUIPMENT = `${API}/modules/training/getAvailableEquipment`;
 export const SET_EQUIPMENT = `${API}/modules/training/setAvailableEquipment`;
 const EQUIPMENT_CHOICES = `${API}/modules/training/listEquipment`;
+export const REFERENCE_LINKS = `${API}/modules/training/listReferenceLinks`;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
@@ -196,8 +197,8 @@ export const having = (...items: { id: string; name: string; retired: boolean }[
 
 /**
  * The Training API, faked: the story library, plus a retired exercise that still opens by id; an
- * exercise's variations are the rest of its family in the library; and the user's favourites,
- * personal tags and available equipment.
+ * exercise's variations are the rest of its family in the library; no exercise has reference
+ * links; and the user's favourites, personal tags and available equipment.
  */
 export const api = (
   library = STORY_LIBRARY,
@@ -209,6 +210,7 @@ export const api = (
   ...personalTagsApi(tags),
   ...equipmentApi(available),
   http.post(LIST, () => ok({ items: library.map(summaryOf) })),
+  http.post(REFERENCE_LINKS, () => ok({ items: [] })),
   http.post(GET, async ({ request }) => {
     const { id } = getBody.parse(await request.json());
     const found = [...library, RETIRED].find((exercise) => exercise.id === id);
