@@ -6,3 +6,5 @@ export const EQUIPMENT_ADMINISTRATION_PATH = `${ADMINISTRATION_PATH}/equipment`;
 export const ACTIVITY_CATEGORIES_ADMINISTRATION_PATH = `${ADMINISTRATION_PATH}/activity-categories`;
 export const FAMILIES_ADMINISTRATION_PATH = `${ADMINISTRATION_PATH}/families`;
 export const BUILT_IN_ADMINISTRATION_PATH = `${ADMINISTRATION_PATH}/built-in`;
+/** System exercises, listed with the chosen one beside them; `exercises/new` adds one. */
+export const ADMINISTRATION_EXERCISES_PATH = `${ADMINISTRATION_PATH}/exercises`;

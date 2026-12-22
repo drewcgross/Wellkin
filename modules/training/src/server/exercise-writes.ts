@@ -6,15 +6,18 @@ import {
   type ExerciseDefinition,
   ExerciseRule,
   NOTHING_KEPT,
+  systemViolations,
   type Violation,
 } from "../exercise-definition.ts";
 import { RequirementKind } from "../vocabulary/exercise-terms.ts";
 import { activityCategory, equipment, type ExerciseRow, exercise, family } from "./schema.ts";
 
-// How Training's capabilities write a user's private exercises: only the owner's, and only
-// with a definition that keeps every rule.
+// How Training's capabilities write exercises: a user only their own private ones, an
+// administrator only system ones, and only with a definition that keeps every rule.
 
 type User = CapabilityContext<"user">;
+/** Either scope: what a write needs of its context is its transaction. */
+type Any = CapabilityContext;
 
 /** How many private exercises one user may have, retired ones included. */
 export const MAX_PRIVATE_EXERCISES = 1000;
@@ -48,6 +51,19 @@ export async function findOwnExercise(ctx: User, id: string): Promise<ExerciseRo
   return row;
 }
 
+/**
+ * The system exercise `id`, retired or not, or `not_found`: a user's private exercise, a deleted
+ * one and a missing one are alike, as none of them is an administrator's to change (ADR 0012).
+ */
+export async function findSystemExercise(ctx: Any, id: string): Promise<ExerciseRow> {
+  const [row] = await ctx.db
+    .select()
+    .from(exercise)
+    .where(and(eq(exercise.id, id), isNull(exercise.ownerId), isNull(exercise.deletedAt)));
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such system exercise", { id });
+  return row;
+}
+
 const neededBy = (row: Pick<ExerciseRow, "equipmentNeeds"> | null) =>
   (row?.equipmentNeeds ?? []).flat();
 
@@ -58,7 +74,7 @@ type VocabularyTable = typeof family | typeof equipment | typeof activityCategor
  * item the exercise doesn't name already (`kept`).
  */
 async function vocabularyViolation(
-  ctx: User,
+  ctx: Any,
   table: VocabularyTable,
   ids: readonly string[],
   kept: readonly (string | null)[],
@@ -76,12 +92,14 @@ async function vocabularyViolation(
 
 /**
  * Fails with rule_violation unless `definition` keeps every rule, the stored vocabularies'
- * included. `stored` is the exercise as it is, whose retired items may stay.
+ * included. `stored` is the exercise as it is, whose retired items may stay. A `system` exercise
+ * also keeps the rules only system exercises have.
  */
 export async function assertDefinition(
-  ctx: User,
+  ctx: Any,
   definition: ExerciseDefinition,
   stored: ExerciseRow | null,
+  { system = false }: { system?: boolean } = {},
 ): Promise<void> {
   const kept = stored
     ? {
@@ -114,9 +132,10 @@ export async function assertDefinition(
     ...(familyRule ? [{ field: "familyId", rule: familyRule }] : []),
     ...(equipmentRule ? [{ field: "equipmentRequirement", rule: equipmentRule }] : []),
   ];
-  const code = definitionViolations(definition, kept).filter(
-    ({ field }) => !fromVocabularies.some((violation) => violation.field === field),
-  );
+  const code = [
+    ...definitionViolations(definition, kept),
+    ...(system ? systemViolations(definition) : []),
+  ].filter(({ field }) => !fromVocabularies.some((violation) => violation.field === field));
   const violations = [...code, ...fromVocabularies];
   if (violations.length > 0) {
     throw new CapabilityError(ErrorCode.RuleViolation, "The exercise breaks a rule", {

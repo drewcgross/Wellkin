@@ -1144,6 +1144,33 @@ export interface Capabilities {
       version: number;
     };
   };
+  /** Add a reference image to a system exercise, retired ones included, as addExerciseImage does to a user's own: a JPEG, PNG or WebP file, base64-encoded, turned upright, shrunk to at most 1600 px, re-encoded as WebP without metadata, with a 320 px thumbnail. Every user sees it. The administrator is responsible for having the right to use it. An exercise holds up to 5 images. Idempotent on id (outcome `replayed`). Fails with not_found if there is no such system exercise or the id is another exercise's image, and with rule_violation on `image` as addExerciseImage does. Administrators only. */
+  "modules.training.addSystemExerciseImage": {
+    input: {
+      id: string;
+      exercise: string;
+      image: string;
+    };
+    output: {
+      id: string;
+      thumbnail: string;
+    };
+  };
+  /** Add a reference link to a system exercise, retired ones included, as addReferenceLink does to a user's own: an https address on a site Wellkin allows, with an optional label, listed after its other links. Every user sees it. Idempotent on its id (outcome `replayed`); different input under the same id fails with conflict. Fails with not_found if there is no such system exercise, and with rule_violation on `url` as addReferenceLink does, or on `exercise` (`too_many`) when it already has 10. Administrators only. */
+  "modules.training.addSystemReferenceLink": {
+    input: {
+      id: string;
+      exercise: string;
+      url: string;
+      label?: string;
+    };
+    output: {
+      id: string;
+      url: string;
+      label: string | null;
+      version: number;
+    };
+  };
   /** Make a copy of an exercise the user can read, a system one or their own, retired ones included: a new private exercise of the user's with the source's whole definition (name, alternate names, description, instructions, activity category, family, muscle groups, equipment requirement, performance fields, laterality, load basis, distance scale), retired vocabulary items included, and not retired itself. The source's reference links and images are copied onto it in order, as the copy's own, and stay with the copy whatever later happens to the source's. It doesn't carry the source's favourite or personal tags. The copy and its source are independent: editing either never changes the other. Idempotent on id: a retry with the same id and source returns the stored copy (outcome `replayed`) unless either has changed since, which fails with conflict. Fails with not_found when the source is another user's, deleted or missing, or the id is another user's exercise, and with rule_violation on `id` (`too_many`) when the user already has as many exercises as they may. */
   "modules.training.copyExercise": {
     input: {
@@ -1195,6 +1222,76 @@ export interface Capabilities {
   };
   /** Create a private exercise, seen only by the user: only a name is required, the rest can be added later with editExercise. Its activity category and family come from getExerciseChoices, its equipment from listEquipment; its muscle groups and performance fields are Wellkin's fixed ids. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id another user's exercise has fails with not_found. Fails with rule_violation on `name` (`required`), on `activityCategoryId`, `familyId`, `muscleGroups`, `performanceFields` or `equipmentRequirement` (`unknown`, or `retired`: a retired item is never chosen anew), on `muscleGroups` (`both`: primary and secondary), `equipmentRequirement` (`repeated`: an item in two needs), `loadBasis` (`without_load`), `distanceScale` (`without_distance`), and on `id` (`too_many`) when the user already has 1000 exercises. */
   "modules.training.createExercise": {
+    input: {
+      id: string;
+      name: string;
+      alternateNames?: string[];
+      description?: string | null;
+      instructions?: string[];
+      activityCategoryId?: string | null;
+      familyId?: string | null;
+      muscleGroups?: {
+        primary: string[];
+        secondary: string[];
+      };
+      equipmentRequirement?: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: string[][];
+      };
+      performanceFields?: string[];
+      laterality?: "bilateral" | "unilateral" | "alternating";
+      loadBasis?: "total" | "per_implement";
+      distanceScale?: "short" | "long" | null;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Create a system exercise, which every user's library shows as a Wellkin exercise. Its input is a whole definition, as createExercise's; its catalogue key is null, so the baseline import never matches it. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id a private exercise has fails with not_found. Fails with rule_violation as createExercise does. A system exercise also needs an activity category (rule_violation `required` on `activityCategoryId`) and an equipment requirement of none or needs, not unknown (`required` on `equipmentRequirement`). Administrators only. */
+  "modules.training.createSystemExercise": {
     input: {
       id: string;
       name: string;
@@ -1351,6 +1448,92 @@ export interface Capabilities {
   };
   /** Change a reference link on one of the user's own exercises: its address and label, both given in full (a label left out is cleared). Fails with not_found if the user has no such link, it was removed, or it is on a system exercise or another user's; with conflict if expectedVersion is not its current version; and with rule_violation on `url` as addReferenceLink does. */
   "modules.training.editReferenceLink": {
+    input: {
+      id: string;
+      url: string;
+      label?: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      url: string;
+      label: string | null;
+      version: number;
+    };
+  };
+  /** Replace the definition of a system exercise, retired or not, as editExercise does for a private one: every field is sent as it should be. Every user sees the change at once; users' copies of it never change. An imported exercise keeps the change: the baseline import never overwrites it. Fails with conflict if expectedVersion is not the exercise's current version, with not_found if there is no such system exercise (a private exercise can't be edited here), and with rule_violation as editExercise does. A system exercise also needs an activity category (rule_violation `required` on `activityCategoryId`) and an equipment requirement of none or needs, not unknown (`required` on `equipmentRequirement`). Administrators only. */
+  "modules.training.editSystemExercise": {
+    input: {
+      id: string;
+      name: string;
+      alternateNames?: string[];
+      description?: string | null;
+      instructions?: string[];
+      activityCategoryId?: string | null;
+      familyId?: string | null;
+      muscleGroups?: {
+        primary: string[];
+        secondary: string[];
+      };
+      equipmentRequirement?: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: string[][];
+      };
+      performanceFields?: string[];
+      laterality?: "bilateral" | "unilateral" | "alternating";
+      loadBasis?: "total" | "per_implement";
+      distanceScale?: "short" | "long" | null;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Change a reference link on a system exercise: its address and label, both given in full (a label left out is cleared). Fails with not_found if there is no such link on a system exercise or it was removed, with conflict if expectedVersion is not its current version, and with rule_violation on `url` as addReferenceLink does. Administrators only. */
+  "modules.training.editSystemReferenceLink": {
     input: {
       id: string;
       url: string;
@@ -1598,6 +1781,48 @@ export interface Capabilities {
       }[];
     };
   };
+  /** List Wellkin's system exercises in library order, never a user's private ones: as listExercises lists them, with each one's baseline catalogue key (null for one an administrator added). Retired ones only with includeRetired, marked by retiredAt. Administrators only. */
+  "modules.training.listSystemExercises": {
+    input: {
+      includeRetired?: boolean;
+    };
+    output: {
+      items: {
+        id: string;
+        name: string;
+        alternateNames: string[];
+        origin: "system" | "private";
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+        family: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        muscleGroups: {
+          primary: string[];
+          secondary: string[];
+        };
+        retiredAt: string | null;
+        catalogueKey: string | null;
+      }[];
+    };
+  };
   /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, its muscle group ids included. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.listVariations": {
     input: {
@@ -1695,6 +1920,24 @@ export interface Capabilities {
       id: string;
     };
   };
+  /** Remove a reference image from a system exercise. It is deleted for good; users' copies of the exercise keep their own. Fails with not_found if there is no such image on a system exercise (removing it twice included). Administrators only. */
+  "modules.training.removeSystemExerciseImage": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+    };
+  };
+  /** Remove a reference link from a system exercise. Removing one already removed changes nothing. Fails with not_found if there is no such link on a system exercise. Administrators only. */
+  "modules.training.removeSystemReferenceLink": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+    };
+  };
   /** Rename one of the user's personal tags. Its exercises refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case. */
   "modules.training.renamePersonalTag": {
     input: {
@@ -1773,6 +2016,55 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Restore a retired system exercise to every user's library. Restoring one that isn't retired changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if there is no such system exercise. Administrators only. */
+  "modules.training.restoreSystemExercise": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
   /** Restore a retired activity category, piece of equipment or exercise family, so it is offered for new choices again. Bumps its version; an item not retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only. */
   "modules.training.restoreVocabularyItem": {
     input: {
@@ -1790,6 +2082,55 @@ export interface Capabilities {
   };
   /** Retire one of the user's private exercises: it leaves the library's list, but stays readable by id with getExercise, marked retired, and listExercises with includeRetired shows it. Restore it with restoreExercise. Exercises are never deleted. Retiring a retired exercise changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if the user has no such private exercise (system exercises can't be retired here). */
   "modules.training.retireExercise": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      alternateNames: string[];
+      origin: "system" | "private";
+      activityCategory: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      equipmentRequirement: {
+        kind: "unknown";
+      } | {
+        kind: "none";
+      } | {
+        kind: "needs";
+        needs: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[][];
+      };
+      family: {
+        id: string;
+        name: string;
+        retired: boolean;
+      } | null;
+      muscleGroups: {
+        primary: string[];
+        secondary: string[];
+      };
+      retiredAt: string | null;
+      description: string | null;
+      instructions: string[];
+      performanceFields: string[];
+      laterality: "bilateral" | "unilateral" | "alternating";
+      loadBasis: "total" | "per_implement";
+      distanceScale: "short" | "long" | null;
+      version: number;
+      createdAt: string;
+      updatedAt: string;
+    };
+  };
+  /** Retire a system exercise: it leaves every user's library, but stays readable by id, marked retired, so what was trained keeps its meaning. listSystemExercises with includeRetired lists it; restore it with restoreSystemExercise. Exercises are never deleted, and the baseline import never brings a retired one back. Retiring a retired exercise changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if there is no such system exercise. Administrators only. */
+  "modules.training.retireSystemExercise": {
     input: {
       id: string;
       expectedVersion: number;
@@ -2411,12 +2752,24 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/addReferenceLink",
     kind: "command",
   },
+  "modules.training.addSystemExerciseImage": {
+    path: "/api/capabilities/modules/training/addSystemExerciseImage",
+    kind: "command",
+  },
+  "modules.training.addSystemReferenceLink": {
+    path: "/api/capabilities/modules/training/addSystemReferenceLink",
+    kind: "command",
+  },
   "modules.training.copyExercise": {
     path: "/api/capabilities/modules/training/copyExercise",
     kind: "command",
   },
   "modules.training.createExercise": {
     path: "/api/capabilities/modules/training/createExercise",
+    kind: "command",
+  },
+  "modules.training.createSystemExercise": {
+    path: "/api/capabilities/modules/training/createSystemExercise",
     kind: "command",
   },
   "modules.training.createVocabularyItem": {
@@ -2429,6 +2782,14 @@ export const capabilityRoutes = {
   },
   "modules.training.editReferenceLink": {
     path: "/api/capabilities/modules/training/editReferenceLink",
+    kind: "command",
+  },
+  "modules.training.editSystemExercise": {
+    path: "/api/capabilities/modules/training/editSystemExercise",
+    kind: "command",
+  },
+  "modules.training.editSystemReferenceLink": {
+    path: "/api/capabilities/modules/training/editSystemReferenceLink",
     kind: "command",
   },
   "modules.training.getAvailableEquipment": {
@@ -2471,6 +2832,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/listReferenceLinks",
     kind: "query",
   },
+  "modules.training.listSystemExercises": {
+    path: "/api/capabilities/modules/training/listSystemExercises",
+    kind: "query",
+  },
   "modules.training.listVariations": {
     path: "/api/capabilities/modules/training/listVariations",
     kind: "query",
@@ -2491,6 +2856,14 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/removeReferenceLink",
     kind: "command",
   },
+  "modules.training.removeSystemExerciseImage": {
+    path: "/api/capabilities/modules/training/removeSystemExerciseImage",
+    kind: "command",
+  },
+  "modules.training.removeSystemReferenceLink": {
+    path: "/api/capabilities/modules/training/removeSystemReferenceLink",
+    kind: "command",
+  },
   "modules.training.renamePersonalTag": {
     path: "/api/capabilities/modules/training/renamePersonalTag",
     kind: "command",
@@ -2503,12 +2876,20 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/restoreExercise",
     kind: "command",
   },
+  "modules.training.restoreSystemExercise": {
+    path: "/api/capabilities/modules/training/restoreSystemExercise",
+    kind: "command",
+  },
   "modules.training.restoreVocabularyItem": {
     path: "/api/capabilities/modules/training/restoreVocabularyItem",
     kind: "command",
   },
   "modules.training.retireExercise": {
     path: "/api/capabilities/modules/training/retireExercise",
+    kind: "command",
+  },
+  "modules.training.retireSystemExercise": {
+    path: "/api/capabilities/modules/training/retireSystemExercise",
     kind: "command",
   },
   "modules.training.retireVocabularyItem": {

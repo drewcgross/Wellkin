@@ -12,9 +12,9 @@ import { MAX_REFERENCE_IMAGES, ReferenceImageRule } from "../reference-images.ts
 import { findOwnExercise } from "./exercise-writes.ts";
 import { ReferenceImageRefused, referenceImageOf } from "./reference-image-file.ts";
 import { findVisibleImage, imageThumbnailOutput, webpDataUrl } from "./reference-image-store.ts";
-import { exercise, exerciseImage } from "./schema.ts";
+import { type ExerciseRow, exercise, exerciseImage } from "./schema.ts";
 
-const imageId = z.uuid().meta({ description: "The reference image's id." });
+export const imageId = z.uuid().meta({ description: "The reference image's id." });
 
 const refused = (rule: ReferenceImageRule) =>
   new CapabilityError(ErrorCode.RuleViolation, "The image breaks a rule", {
@@ -43,51 +43,60 @@ export const addExerciseImage = defineCapability({
     image: z.base64().max(UPLOAD_BODY_LIMIT),
   }),
   output: imageThumbnailOutput,
-  async handler(ctx, input) {
-    const own = await findOwnExercise(ctx, input.exercise);
-    const [existing] = await ctx.db
-      .select({ exerciseId: exerciseImage.exerciseId, thumbnail: exerciseImage.thumbnail })
-      .from(exerciseImage)
-      .where(eq(exerciseImage.id, input.id));
-    if (existing) {
-      if (existing.exerciseId !== own.id) {
-        throw new CapabilityError(ErrorCode.NotFound, "No such image", { id: input.id });
-      }
-      return outcome(CreateOutcome.Replayed, {
-        id: input.id,
-        thumbnail: webpDataUrl(existing.thumbnail),
-      });
-    }
-
-    let file: Awaited<ReturnType<typeof referenceImageOf>>;
-    try {
-      file = await referenceImageOf(Buffer.from(input.image, "base64"));
-    } catch (error) {
-      if (error instanceof ReferenceImageRefused) throw refused(error.rule);
-      throw error;
-    }
-    // Holds the exercise until this transaction ends, so two uploads at once can't both see
-    // room for one more.
-    await ctx.db
-      .select({ id: exercise.id })
-      .from(exercise)
-      .where(eq(exercise.id, own.id))
-      .for("update");
-    const [held] = await ctx.db
-      .select({ images: count() })
-      .from(exerciseImage)
-      .where(eq(exerciseImage.exerciseId, own.id));
-    if ((held?.images ?? 0) >= MAX_REFERENCE_IMAGES) throw refused(ReferenceImageRule.TooMany);
-
-    await ctx.db.insert(exerciseImage).values({
-      id: input.id,
-      exerciseId: own.id,
-      ...file,
-      createdAt: ctx.clock.now(),
-    });
-    return outcome(CreateOutcome.Created, { id: input.id, thumbnail: webpDataUrl(file.thumbnail) });
-  },
+  handler: async (ctx, input) => addImage(ctx, await findOwnExercise(ctx, input.exercise), input),
 });
+
+/**
+ * Adds the image `input.id` to `target`, an exercise the caller may change, after its other
+ * images. Idempotent on the id; an id another exercise's image has fails with not_found.
+ */
+export async function addImage(
+  ctx: CapabilityContext,
+  target: ExerciseRow,
+  input: { id: string; image: string },
+) {
+  const [existing] = await ctx.db
+    .select({ exerciseId: exerciseImage.exerciseId, thumbnail: exerciseImage.thumbnail })
+    .from(exerciseImage)
+    .where(eq(exerciseImage.id, input.id));
+  if (existing) {
+    if (existing.exerciseId !== target.id) {
+      throw new CapabilityError(ErrorCode.NotFound, "No such image", { id: input.id });
+    }
+    return outcome(CreateOutcome.Replayed, {
+      id: input.id,
+      thumbnail: webpDataUrl(existing.thumbnail),
+    });
+  }
+
+  let file: Awaited<ReturnType<typeof referenceImageOf>>;
+  try {
+    file = await referenceImageOf(Buffer.from(input.image, "base64"));
+  } catch (error) {
+    if (error instanceof ReferenceImageRefused) throw refused(error.rule);
+    throw error;
+  }
+  // Holds the exercise until this transaction ends, so two uploads at once can't both see
+  // room for one more.
+  await ctx.db
+    .select({ id: exercise.id })
+    .from(exercise)
+    .where(eq(exercise.id, target.id))
+    .for("update");
+  const [held] = await ctx.db
+    .select({ images: count() })
+    .from(exerciseImage)
+    .where(eq(exerciseImage.exerciseId, target.id));
+  if ((held?.images ?? 0) >= MAX_REFERENCE_IMAGES) throw refused(ReferenceImageRule.TooMany);
+
+  await ctx.db.insert(exerciseImage).values({
+    id: input.id,
+    exerciseId: target.id,
+    ...file,
+    createdAt: ctx.clock.now(),
+  });
+  return outcome(CreateOutcome.Created, { id: input.id, thumbnail: webpDataUrl(file.thumbnail) });
+}
 
 export const getExerciseImage = defineCapability({
   id: "modules.training.getExerciseImage",

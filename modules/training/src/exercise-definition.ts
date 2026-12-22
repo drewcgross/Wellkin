@@ -221,3 +221,18 @@ export function definitionViolations(definition: ExerciseDefinition, kept: Kept)
   }
   return violations;
 }
+
+/**
+ * The rules only a system exercise keeps, as the library groups it and Fits my equipment decides
+ * on it: it states its activity category, and whether it needs equipment (none, or needs).
+ */
+export function systemViolations(definition: ExerciseDefinition): Violation[] {
+  return [
+    ...(definition.activityCategoryId === null
+      ? [{ field: "activityCategoryId", rule: ExerciseRule.Required }]
+      : []),
+    ...(definition.equipmentRequirement.kind === RequirementKind.Unknown
+      ? [{ field: "equipmentRequirement", rule: ExerciseRule.Required }]
+      : []),
+  ];
+}

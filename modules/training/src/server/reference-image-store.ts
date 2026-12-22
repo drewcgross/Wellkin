@@ -1,9 +1,9 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { findVisibleExercise } from "./exercise-reads.ts";
-import { exerciseImage } from "./schema.ts";
+import { exercise, exerciseImage } from "./schema.ts";
 
 // Reference images are read and changed through their exercise: whoever may see the exercise
 // sees its images, and only its owner adds or removes them.
@@ -43,6 +43,20 @@ export async function findVisibleImage(ctx: User, id: string) {
   } catch {
     throw notFound();
   }
+}
+
+/**
+ * The image `id` when it is on a system exercise; else not_found: an image on a user's own
+ * exercise is never an administrator's to change (ADR 0012).
+ */
+export async function findSystemImage(ctx: CapabilityContext, id: string) {
+  const [row] = await ctx.db
+    .select({ id: exerciseImage.id })
+    .from(exerciseImage)
+    .innerJoin(exercise, eq(exercise.id, exerciseImage.exerciseId))
+    .where(and(eq(exerciseImage.id, id), isNull(exercise.ownerId), isNull(exercise.deletedAt)));
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such image", { id });
+  return row;
 }
 
 /**
