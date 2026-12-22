@@ -4,8 +4,8 @@ import { type EntryMetadata, Presentation } from "@wellkin/core";
 // adds or edits a link. Part of the module's UI text (`messages.ts`).
 export const referenceLinkMessages = {
   "modules.training.references.title": "References",
-  "modules.training.references.empty": "No reference links yet.",
-  "modules.training.references.add": "Add a link",
+  "modules.training.references.addActions": "Add to references",
+  "modules.training.references.add": "Add a video link",
   "modules.training.references.full": "An exercise can have up to 10 links.",
   "modules.training.references.loadFailed": "References couldn't be loaded.",
   "modules.training.references.newTab": "(opens in a new tab)",
@@ -23,7 +23,7 @@ export const referenceLinkMessages = {
   "modules.training.references.added": "Link added",
   "modules.training.references.saved": "Link saved",
   "modules.training.references.removed": "Link removed",
-  "modules.training.references.addTitle": "Add a link",
+  "modules.training.references.addTitle": "Add a video link",
   "modules.training.references.editTitle": "Edit link",
   "modules.training.references.url": "Address",
   "modules.training.references.urlHint": "A YouTube or Vimeo address, starting with https://",
@@ -54,6 +54,7 @@ const linkName = {
 export const referenceLinkMetadata: Readonly<
   Partial<Record<keyof typeof referenceLinkMessages, EntryMetadata>>
 > = {
+  "modules.training.references.addActions": { presentation: Presentation.ScreenReaderText },
   "modules.training.references.newTab": { presentation: Presentation.ScreenReaderText },
   "modules.training.references.player": {
     presentation: Presentation.ScreenReaderText,

@@ -1,9 +1,12 @@
 import { DialogPart, type EntryMetadata, Presentation } from "@wellkin/core";
 
-// The text for reference images in an exercise's References: adding, viewing and removing them.
+// The text for reference images in an exercise's References: adding (in a dialog that gives the
+// limits first), viewing and removing them.
 // Spread into `trainingMessages` and `trainingMetadata`.
 export const referenceImageMessages = {
   "modules.training.images.add": "Add an image",
+  "modules.training.images.addTitle": "Add an image",
+  "modules.training.images.choose": "Choose an image",
   "modules.training.images.limits": "Up to {max} images: JPEG, PNG or WebP, {size} MB each.",
   "modules.training.images.full":
     "This exercise has {max} images, as many as it can hold. Remove one to add another.",
@@ -30,13 +33,20 @@ const max = { description: "The most images an exercise holds", sample: "5" };
 const size = { description: "The largest file the user may choose, in MB", sample: "10" };
 const removeDialog = (part: DialogPart) =>
   ({ presentation: Presentation.Dialog, dialog: { group: "removeImage", part } }) as const;
+const addDialog = (part: DialogPart) =>
+  ({ presentation: Presentation.Dialog, dialog: { group: "addImage", part } }) as const;
 const validationMessage = { presentation: Presentation.ValidationMessage } as const;
 
 /** Metadata for the entries above. */
 export const referenceImageMetadata: Readonly<
   Partial<Record<keyof typeof referenceImageMessages, EntryMetadata>>
 > = {
-  "modules.training.images.limits": { parameters: { max, size } },
+  "modules.training.images.addTitle": addDialog(DialogPart.Title),
+  "modules.training.images.limits": {
+    ...addDialog(DialogPart.Description),
+    parameters: { max, size },
+  },
+  "modules.training.images.choose": addDialog(DialogPart.Action),
   "modules.training.images.full": { parameters: { max } },
   "modules.training.images.open": {
     presentation: Presentation.ScreenReaderText,

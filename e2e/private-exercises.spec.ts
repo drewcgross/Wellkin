@@ -133,15 +133,18 @@ test.describe("private exercises", () => {
     const references = page
       .getByRole("region", { name })
       .getByRole("region", { name: "References" });
-    await expect(references.getByText(/^Up to 5 images/)).toBeVisible();
-    const chooser = page.waitForEvent("filechooser");
     await references.getByRole("button", { name: "Add an image" }).click();
+    const adding = page.getByRole("dialog", { name: "Add an image" });
+    await expect(adding.getByText(/^Up to 5 images/)).toBeVisible();
+    const chooser = page.waitForEvent("filechooser");
+    await adding.getByRole("button", { name: "Choose an image" }).click();
     await (await chooser).setFiles({
       name: "plank.png",
       mimeType: "image/png",
       buffer: solidPng(1200, 800, [30, 120, 90]),
     });
     await expect(page.getByText("Image added")).toBeVisible();
+    await expect(adding).toBeHidden();
     await expectNoAxeViolations(page);
 
     await references.getByRole("button", { name: "Image 1 of 1" }).click();

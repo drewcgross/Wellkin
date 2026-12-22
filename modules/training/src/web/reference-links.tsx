@@ -3,15 +3,18 @@ import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import {
   ActionMenu,
+  AddAction,
   Button,
   ConfirmDialog,
   errorToastText,
   toast,
   useText,
 } from "@wellkin/core/web";
-import { CircleAlert, ExternalLink, Play, Plus, X } from "lucide-react";
+import { CircleAlert, ExternalLink, Play, X } from "lucide-react";
 import { type ReactNode, useId, useRef, useState } from "react";
+import { MAX_REFERENCE_IMAGES } from "../reference-images.ts";
 import { REFERENCE_LINKS_MAX, type Reference, referenceOf } from "../reference-links.ts";
+import { AddImage } from "./exercise-references.tsx";
 import { useExerciseScope } from "./exercise-scope.tsx";
 import type { Exercise } from "./exercises-query.ts";
 import { ReferenceLinkDialog } from "./reference-link-dialog.tsx";
@@ -29,8 +32,10 @@ type Editing = { kind: "new" } | { kind: "edit"; id: string } | null;
 /**
  * References: the exercise's links to videos and pages elsewhere, after its variations. Each
  * opens in a new tab; a video can also play here, loaded only once the user asks. Left out of a
- * system exercise without links or images. On the user's own exercise, or a system one in the
- * Training catalogue, links are added, edited and removed here. `children`, the exercise's reference images, follow the links.
+ * system exercise without links or images. `children`, the exercise's reference images, follow
+ * the links. On the user's own exercise, or a system one in the Training catalogue, links are
+ * edited and removed here, and the add actions for a video link and an image close the section,
+ * together; with nothing yet, they are all it shows.
  */
 export function ReferenceLinks({
   exercise,
@@ -57,6 +62,7 @@ export function ReferenceLinks({
           </Button>
         </div>
         {children}
+        {own && <AddImage exercise={exercise} />}
       </>
     );
   }
@@ -64,26 +70,15 @@ export function ReferenceLinks({
   const links = query.data.items;
   if (links.length === 0 && !own && exercise.images.length === 0) return null;
   const full = links.length >= REFERENCE_LINKS_MAX;
+  const imagesFull = exercise.images.length >= MAX_REFERENCE_IMAGES;
   const edited = editing?.kind === "edit" ? links.find((link) => link.id === editing.id) : null;
 
   return (
     <section aria-labelledby={`${id}-references`} className="flex max-w-prose flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={`${id}-references`} className="text-xl">
-          {say({ key: "modules.training.references.title" })}
-        </h3>
-        {own && !full && (
-          <Button ref={addButton} variant="secondary" onClick={() => setEditing({ kind: "new" })}>
-            <Plus aria-hidden className="size-5" />
-            {say({ key: "modules.training.references.add" })}
-          </Button>
-        )}
-      </div>
-      {links.length === 0 ? (
-        own && (
-          <p className="text-text-muted">{say({ key: "modules.training.references.empty" })}</p>
-        )
-      ) : (
+      <h3 id={`${id}-references`} className="text-xl">
+        {say({ key: "modules.training.references.title" })}
+      </h3>
+      {links.length > 0 && (
         <ul className="divide-border flex flex-col divide-y">
           {links.map((link) => (
             <ReferenceRow
@@ -96,12 +91,36 @@ export function ReferenceLinks({
           ))}
         </ul>
       )}
+      {children}
+      {own && (
+        <div
+          role="group"
+          aria-label={say({ key: "modules.training.references.addActions" })}
+          className="flex flex-wrap items-center gap-x-6 empty:hidden"
+        >
+          {!full && (
+            <AddAction
+              ref={addButton}
+              label={{ key: "modules.training.references.add" } satisfies TrainingText}
+              onClick={() => setEditing({ kind: "new" })}
+            />
+          )}
+          <AddImage exercise={exercise} />
+        </div>
+      )}
       {own && full && (
         <p className="text-text-muted text-sm">
           {say({ key: "modules.training.references.full" })}
         </p>
       )}
-      {children}
+      {own && imagesFull && (
+        <p className="text-text-muted text-sm">
+          {say({
+            key: "modules.training.images.full",
+            values: { max: String(MAX_REFERENCE_IMAGES) },
+          })}
+        </p>
+      )}
       {editing?.kind === "new" && (
         <ReferenceLinkDialog exercise={exercise.id} onClose={() => setEditing(null)} />
       )}
