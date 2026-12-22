@@ -165,6 +165,7 @@ export const RetireAndRestore = meta.story({
       `/training/administration/exercises/${PUSH_UP.id}/edit`,
     );
     await expect(detail.queryByRole("button", { name: /Copy/ })).toBeNull();
+    await expect(detail.queryByRole("button", { name: /^Favourite/ })).toBeNull();
     await expect(await detail.findByRole("region", { name: "References" })).toBeVisible();
     await expect(detail.queryByText(/Image licensing is the administrator's/)).toBeNull();
 
