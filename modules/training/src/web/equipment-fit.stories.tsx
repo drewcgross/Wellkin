@@ -56,14 +56,14 @@ export const FitsMyEquipment = meta.story({
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     const filters = list.getByRole("button", { name: "Filters" });
-    await expect(list.getByText("2 exercises")).toBeVisible();
+    await expect(list.getByRole("status")).toHaveTextContent(/^2 exercises$/);
     await expect(list.queryByRole("link", { name: /equipment/i })).toBeNull();
     const fits = list.getByRole("checkbox", { name: "Fits my equipment" });
     await expect(fits.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       list.getByRole("group", { name: "Activity" }).getBoundingClientRect().top,
     );
     await userEvent.click(fits);
-    await expect(list.getByText("1 exercise")).toBeVisible();
+    await expect(list.getByRole("status")).toHaveTextContent(/^1 exercise$/);
     await expect(filters).toHaveTextContent(/^Filters\s*\(2\)$/);
     await expect(filters).toHaveAccessibleDescription("2 filters on");
     await expect(list.getByRole("link", { name: /^Dumbbell lunge/ })).toBeVisible();

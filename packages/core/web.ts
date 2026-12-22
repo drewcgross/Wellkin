@@ -113,6 +113,12 @@ export type {
   FiltersDisclosureProps,
   FiltersOpen,
 } from "./src/web/search-filter/filters-disclosure.tsx";
+export { GroupedList, useGroupDisclosure } from "./src/web/grouped-list/grouped-list.tsx";
+export type {
+  GroupDisclosure,
+  GroupedListProps,
+  ListGroup,
+} from "./src/web/grouped-list/grouped-list.tsx";
 export { NoMatch } from "./src/web/search-filter/no-match.tsx";
 export type { NoMatchProps } from "./src/web/search-filter/no-match.tsx";
 export { ResultsCount } from "./src/web/search-filter/results-count.tsx";
