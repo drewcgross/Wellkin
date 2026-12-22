@@ -189,3 +189,51 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
   2. Walk at an even pace, keeping your shoulders level.
   3. Put the weight down at the end of the distance.
   4. Switch hands and cover the same distance.
+
+## `dumbbell-curl`: Dumbbell curl
+
+- **Activity**: Strength · **Family**: Curls
+- **Equipment**: Dumbbells
+- **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
+- **Primary**: Biceps · **Secondary**: Forearms
+- **Description**: A curl that brings a dumbbell in each hand from your thighs up to your shoulders, palms facing up.
+- **Steps**:
+  1. Stand holding a dumbbell in each hand, arms straight and palms facing forward.
+  2. Keep your elbows close to your sides and bend them to lift the weights toward your shoulders.
+  3. Lower slowly until your arms are straight again.
+
+## `hammer-curl`: Hammer curl
+
+- **Activity**: Strength · **Family**: Curls
+- **Equipment**: Dumbbells
+- **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
+- **Primary**: Biceps, Forearms
+- **Description**: A curl with your palms facing each other the whole way, as if holding a pair of hammers.
+- **Steps**:
+  1. Stand with a dumbbell in each hand at your sides, palms toward your body.
+  2. Without turning your wrists, bend your elbows to raise the weights toward your shoulders.
+  3. Lower them under control to the start.
+
+## `dumbbell-lateral-raise`: Dumbbell lateral raise
+
+- **Activity**: Strength · **Family**: Shoulder raises
+- **Equipment**: Dumbbells
+- **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
+- **Primary**: Shoulders · **Secondary**: Traps
+- **Description**: A shoulder raise that takes a dumbbell in each hand out to your sides, up to shoulder height.
+- **Steps**:
+  1. Stand with a dumbbell in each hand by your sides, palms facing in.
+  2. With a slight bend in your elbows, lift your arms out sideways until they are level with your shoulders.
+  3. Pause, then lower back to your sides slowly.
+
+## `dumbbell-front-raise`: Dumbbell front raise
+
+- **Activity**: Strength · **Family**: Shoulder raises
+- **Equipment**: Dumbbells
+- **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
+- **Primary**: Shoulders · **Secondary**: Chest
+- **Description**: A shoulder raise that lifts a dumbbell in each hand straight out in front of you to shoulder height.
+- **Steps**:
+  1. Hold a dumbbell in each hand in front of your thighs, palms facing you.
+  2. Keeping your arms nearly straight, lift the weights forward to shoulder height.
+  3. Lower them back to your thighs with control.

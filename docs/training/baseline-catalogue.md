@@ -16,7 +16,7 @@ One file per authoring batch from #247:
 
 1. **Coverage first.** Every performance field, laterality, load basis, distance scale and equipment state appears at least 2×. Every muscle group is primary at least 3×, and every family has at least 2 members. The matrix below is counted from the list, not by hand.
 2. **Common exercises within it.** Frequency signals are the user's training (P90X, the same exercise list as their logs) and ATP 7-22.02, both marked per entry, plus general prevalence.
-3. **Pilot.** The ★ entries are the pilot batch: 23 entries in every category. Every family they use has 2 pilot members, so the pilot import passes the validation test by itself.
+3. **Pilot.** The ★ entries are the pilot batch: 27 entries in every category. Every family they use has 2 pilot members, so the pilot import passes the validation test by itself.
 
 Muscles here are provisional. Drafting keeps a primary only when 2+ references agree.
 
@@ -34,13 +34,13 @@ Muscles here are provisional. Drafting keeps a primary only when 2+ references a
 
 ## Coverage matrix
 
-Counted over all 136 proposed entries; the pilot column counts the 23 pilot entries. ✗ marks a gap.
+Counted over all 137 proposed entries; the pilot column counts the 27 pilot entries. ✗ marks a gap.
 
 ### Activity categories
 
 | Category     | Target               | Entries | Pilot |
 | ------------ | -------------------- | ------- | ----- |
-| Strength     | ~60                  | 70      | 12    |
+| Strength     | ~60                  | 71      | 16    |
 | Cardio       | ~15                  | 16      | 4     |
 | Mobility     | ~20                  | 22      | 2     |
 | Balance      | ~6                   | 6       | 2     |
@@ -51,20 +51,20 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 
 | Field           | Entries | Pilot |
 | --------------- | ------- | ----- |
-| Repetitions     | 76      | 8     |
-| Load            | 41      | 6     |
+| Repetitions     | 77      | 12    |
+| Load            | 42      | 10    |
 | Assistance      | 2       | 1     |
 | Setting         | 7       | 2     |
 | Hold            | 27      | 6     |
 | Duration        | 41      | 9     |
 | Distance        | 16      | 6     |
-| Reps in reserve | 63      | 8     |
+| Reps in reserve | 64      | 12    |
 
 ### Laterality (min 2)
 
 | Laterality  | Entries | Pilot |
 | ----------- | ------- | ----- |
-| Bilateral   | 102     | 17    |
+| Bilateral   | 103     | 21    |
 | Unilateral  | 27      | 4     |
 | Alternating | 7       | 2     |
 
@@ -73,7 +73,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | Load basis    | Entries | Pilot |
 | ------------- | ------- | ----- |
 | Total         | 27      | 4     |
-| Per implement | 14      | 2     |
+| Per implement | 15      | 6     |
 
 ### Distance scale (min 2, entries with Distance)
 
@@ -87,7 +87,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | State                                        | Entries | Pilot |
 | -------------------------------------------- | ------- | ----- |
 | None                                         | 53      | 8     |
-| Needs listed                                 | 67      | 13    |
+| Needs listed                                 | 68      | 17    |
 | …with alternatives in a need                 | 20      | 5     |
 | …with 2+ needs together                      | 11      | 3     |
 | Unknown (sport and martial-arts styles only) | 16      | 2     |
@@ -98,11 +98,11 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | ------------ | ------- | ----- |
 | neck         | 3       | 0     |
 | traps        | 3       | 0     |
-| shoulders    | 10      | 0     |
+| shoulders    | 11      | 2     |
 | chest        | 8       | 2     |
-| biceps       | 4       | 0     |
+| biceps       | 4       | 2     |
 | triceps      | 11      | 0     |
-| forearms     | 3       | 1     |
+| forearms     | 3       | 2     |
 | abdominals   | 8       | 1     |
 | obliques     | 6       | 2     |
 | upper-back   | 5       | 0     |
@@ -132,7 +132,8 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | `overhead-presses`     | Overhead presses     | 2       | 0     |
 | `pull-ups`             | Pull-ups             | 4       | 2     |
 | `rows`                 | Rows                 | 2       | 0     |
-| `curls`                | Curls                | 3       | 0     |
+| `curls`                | Curls                | 3       | 2     |
+| `shoulder-raises`      | Shoulder raises      | 2       | 2     |
 | `triceps-extensions`   | Triceps extensions   | 3       | 0     |
 | `shrugs`               | Shrugs               | 2       | 0     |
 | `planks`               | Planks               | 3       | 2     |
@@ -154,7 +155,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | Key                        | Item                     | Entries | Pilot |
 | -------------------------- | ------------------------ | ------- | ----- |
 | `barbell`                  | Barbell                  | 9       | 1     |
-| `dumbbells`                | Dumbbells                | 20      | 4     |
+| `dumbbells`                | Dumbbells                | 21      | 8     |
 | `kettlebells`              | Kettlebells              | 6       | 3     |
 | `squat-rack`               | Squat rack               | 2       | 1     |
 | `bench`                    | Bench                    | 13      | 1     |

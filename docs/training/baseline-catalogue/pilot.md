@@ -2,9 +2,9 @@
 
 Status: **draft, awaiting dip sample and human review** ([#262](https://github.com/drewcgross/Wellkin/issues/262)). Part of the [baseline catalogue](../baseline-catalogue.md).
 
-The pilot sets the voice for the rest of the catalogue: 23 entries spanning every activity category, plus the equipment and families they use. The entries are in two files:
+The pilot sets the voice for the rest of the catalogue: 27 entries spanning every activity category, plus the equipment and families they use. The entries are in two files:
 
-- [Strength](pilot-strength.md): 12 entries
+- [Strength](pilot-strength.md): 16 entries
 - [Cardio, mobility, balance, sport and martial arts](pilot-other.md): 11 entries
 
 ## How the entries are written
@@ -49,6 +49,8 @@ Imports are insert-only: an entry already stored is never updated. So every alte
 | `pull-ups`            | Pull-ups            | Pull-up, Band-assisted pull-up                       |
 | `planks`              | Planks              | Plank, Side plank                                    |
 | `carries`             | Carries             | Farmer's carry, Suitcase carry                       |
+| `curls`               | Curls               | Dumbbell curl, Hammer curl                           |
+| `shoulder-raises`     | Shoulder raises     | Dumbbell lateral raise, Dumbbell front raise         |
 | `running`             | Running             | Running, Treadmill running                           |
 | `swimming`            | Swimming            | Freestyle swimming, Breaststroke                     |
 | `hamstring-stretches` | Hamstring stretches | Standing hamstring stretch, Seated hamstring stretch |
@@ -59,6 +61,8 @@ Imports are insert-only: an entry already stored is never updated. So every alte
 - `heavy-bag` is named **Heavy bag work**, so the exercise doesn't share its name with the Heavy bag equipment item. The key is unchanged.
 - **MMA gloves** joins the equipment, as an alternative to boxing gloves for heavy bag work (and pad work in batch 2).
 - **Dumbbell walking lunge** needs dumbbells only: its name says dumbbell, so it doesn't accept kettlebells. The same applies to Dumbbell Bulgarian split squat in batch 1.
+
+- **Arm and shoulder entries** join the pilot at review: Dumbbell curl, Hammer curl, Dumbbell lateral raise and Dumbbell front raise, with the Curls and Shoulder raises families. Dumbbell front raise is new to the list.
 
 ## Dip sample
 
