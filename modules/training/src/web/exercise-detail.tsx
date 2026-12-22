@@ -14,6 +14,7 @@ import { FavouriteButton } from "./favourite-toggle.tsx";
 import { EXERCISES_PATH } from "./paths.ts";
 import { MusclesPanel } from "./muscle-figure.tsx";
 import { PersonalTags } from "./personal-tags.tsx";
+import { ReferenceLinks } from "./reference-links.tsx";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -53,7 +54,7 @@ export function ExerciseDetail({ id }: { id: string }) {
  * and for the user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
  * information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
- * variations.
+ * variations and its references.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -150,6 +151,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
         </section>
       )}
       <ExerciseVariations exercise={exercise} />
+      <ReferenceLinks exercise={exercise} />
     </section>
   );
 }

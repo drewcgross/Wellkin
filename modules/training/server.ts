@@ -6,8 +6,10 @@ import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
 import { copyExercise } from "./src/server/copy-exercise.ts";
+import { addReferenceLink } from "./src/server/add-reference-link.ts";
 import { createExercise } from "./src/server/create-exercise.ts";
 import { editExercise } from "./src/server/edit-exercise.ts";
+import { editReferenceLink, removeReferenceLink } from "./src/server/edit-reference-link.ts";
 import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
 import {
   getAvailableEquipment,
@@ -23,6 +25,7 @@ import { removePersonalTag } from "./src/server/remove-personal-tag.ts";
 import { renamePersonalTag } from "./src/server/rename-personal-tag.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
+import { listReferenceLinks } from "./src/server/list-reference-links.ts";
 import { listFavourites } from "./src/server/list-favourites.ts";
 import { listVariations } from "./src/server/list-variations.ts";
 import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
@@ -63,6 +66,10 @@ export const trainingServer: ServerModule = {
     retireExercise,
     restoreExercise,
     listVariations,
+    listReferenceLinks,
+    addReferenceLink,
+    editReferenceLink,
+    removeReferenceLink,
     listFavourites,
     setFavourite,
     listPersonalTags,
