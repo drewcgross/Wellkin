@@ -2,6 +2,7 @@
 // web manifests. English is the source of truth and, through `as const`, the key type. Names of
 // exercises and their vocabularies are domain knowledge, kept with their records, never here.
 import { exerciseEditorMessages } from "./src/exercise-editor-messages.ts";
+import { administrationMessages } from "./src/administration-messages.ts";
 
 export const trainingMessages = {
   "modules.training.name": "Training",
@@ -46,6 +47,11 @@ export const trainingMessages = {
   "modules.training.detail.family": "Family",
   "modules.training.detail.movement": "Movement",
   "modules.training.detail.records": "Records",
+  "modules.training.muscles.title": "Muscle groups",
+  "modules.training.muscles.primary": "Primary",
+  "modules.training.muscles.secondary": "Secondary",
+  "modules.training.muscles.front": "Front",
+  "modules.training.muscles.back": "Back",
   "modules.training.variations.title": "{family} variations",
   "modules.training.variations.mainly": "Mainly {muscles}",
   "modules.training.variations.musclesUnspecified": "Muscles not specified",
@@ -56,6 +62,7 @@ export const trainingMessages = {
   "modules.training.loadBasis.total": "Total load",
   "modules.training.loadBasis.per_implement": "Load per implement",
   ...exerciseEditorMessages,
+  ...administrationMessages,
 } as const;
 
 export type TrainingMessages = typeof trainingMessages;

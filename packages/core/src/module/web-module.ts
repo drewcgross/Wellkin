@@ -144,8 +144,18 @@ export interface WebModule extends ModuleIdentity {
   routes: readonly WebModuleRoute[];
   /** Home shows these in this order, after earlier-registered modules' cards. Wellness only. */
   cards?: readonly DashboardCard[];
-  /** The Administration menu lists these in this order, by registry order. System only. */
+  /**
+   * The Administration menu lists these in this order, by registry order. A wellness module adds
+   * at most one, opening the page where administrators maintain its system data (ADR 0012).
+   */
   administration?: readonly AdministrationItem[];
+  /**
+   * A wellness module with an administration item: reports whether the module answers to what it
+   * wraps (`ModuleAvailability`), from one of its own reads (ADR 0002). The frame renders it only
+   * around an administrator's Administration menu, which leaves the item out while the module is
+   * dark.
+   */
+  ReportsAvailability?: ComponentType<{ children: ReactNode }>;
   /**
    * My account shows these tabs in this order, by registry order, before Preferences. Hidden while
    * the module's frame reports it dark (`ModuleAvailability`).
@@ -201,7 +211,8 @@ export function webModuleProblems(module: WebModule): string[] {
 }
 
 // What each kind contributes to the frame: wellness modules the rail and Home, system modules the
-// Administration menu (ADR 0009).
+// Administration menu and what surrounds every page (ADR 0009). A wellness module may add one
+// Administration item for its own system data (ADR 0012).
 function kindProblems(module: WebModule): string[] {
   if (module.kind === ModuleKind.System) {
     return [
@@ -211,10 +222,22 @@ function kindProblems(module: WebModule): string[] {
   }
   return [
     ...(module.nav === undefined ? ["a wellness module has a rail entry"] : []),
-    ...(module.administration === undefined
-      ? []
-      : ["a wellness module contributes no administration items"]),
+    ...wellnessAdministrationProblems(module),
     ...(module.frame === undefined ? [] : ["a wellness module adds nothing to the frame"]),
+  ];
+}
+
+// A wellness module administers only its own system data, from one page (ADR 0012).
+function wellnessAdministrationProblems(module: WebModule): string[] {
+  const items = module.administration ?? [];
+  return [
+    ...(items.length > 1 ? ["a wellness module contributes at most one administration item"] : []),
+    ...(items.some(({ action }) => action !== undefined)
+      ? ["a wellness module's administration item opens a page, never runs an action"]
+      : []),
+    ...(items.length > 0 && module.ReportsAvailability === undefined
+      ? ["a wellness module with an administration item reports its availability"]
+      : []),
   ];
 }
 

@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { fixedClock, newEntityId } from "@wellkin/core";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
+import { invokerAs } from "./invoke.ts";
 
 // A user defines an exercise of their own, edits it, retires it and restores it. Exercises cannot
 // be deleted and specs share Nova's data, so the exercise's name is the journey's own and no
@@ -58,5 +61,23 @@ test.describe("private exercises", () => {
     await expect(library.getByRole("link", { name: new RegExp(`^${name}`) })).not.toContainText(
       "Retired",
     );
+  });
+
+  test("equipment an administrator adds is offered in the editor", async ({ page, stack }) => {
+    // Unique per run: the worker's database outlives the test.
+    const name = `Sandbag ${randomUUID().slice(0, 8)}`;
+    await invokerAs(PersonaKey.Admin, stack.apiUrl)("modules.training.createVocabularyItem", {
+      vocabulary: "equipment",
+      // Any instant will do: the random bits make each id new.
+      id: newEntityId(fixedClock(new Date("2026-01-01T00:00:00.000Z"))),
+      name,
+    });
+
+    await page.goto("/training/exercises/new");
+    const form = page.getByRole("form", { name: "New exercise" });
+    await form.getByRole("radio", { name: "Needs equipment" }).check();
+    await expect(
+      form.getByRole("combobox", { name: "Add equipment" }).getByRole("option", { name }),
+    ).toBeAttached();
   });
 });

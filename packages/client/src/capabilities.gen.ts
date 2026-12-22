@@ -1172,6 +1172,21 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Add an item to one of the vocabularies administrators maintain: an activity category (listed after the others), a piece of equipment or an exercise family. It is offered for new choices at once. Idempotent on its id: a retry with the same name returns the stored item (outcome `replayed`), and a different name under the same id fails with conflict. Fails with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only. */
+  "modules.training.createVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      name: string;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
+    };
+  };
   /** Replace the definition of one of the user's private exercises, retired or not: every field is sent as it should be, and one left out takes its default, as in createExercise. A retired activity category, family, equipment item, muscle group or performance field the exercise already names may stay; it can't be added anew. System exercises can't be edited here. Fails with conflict if expectedVersion is not the exercise's current version, with not_found if the user has no such private exercise, and with rule_violation as createExercise does. */
   "modules.training.editExercise": {
     input: {
@@ -1401,6 +1416,49 @@ export interface Capabilities {
       }[];
     };
   };
+  /** List every item of the vocabularies administrators maintain, retired ones included: activity categories in the order the library groups exercises by, equipment and exercise families by name. Each with its id, name, baseline catalogue key (null for one an administrator added), whether it is retired, and its version. Muscle groups and performance fields ship with releases and are not listed here. Administrators only. */
+  "modules.training.listVocabularies": {
+    input: Record<string, never>;
+    output: {
+      activityCategories: {
+        id: string;
+        name: string;
+        catalogueKey: string | null;
+        retired: boolean;
+        version: number;
+      }[];
+      equipment: {
+        id: string;
+        name: string;
+        catalogueKey: string | null;
+        retired: boolean;
+        version: number;
+      }[];
+      families: {
+        id: string;
+        name: string;
+        catalogueKey: string | null;
+        retired: boolean;
+        version: number;
+      }[];
+    };
+  };
+  /** Rename an activity category, piece of equipment or exercise family. Exercises refer to it by id, so the new name shows wherever it is used, on every user's exercises too. Bumps its version. Fails with not_found if the vocabulary has no such item, with conflict if expectedVersion is not its current version, and with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only. */
+  "modules.training.renameVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      name: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
+    };
+  };
   /** Restore one of the user's retired private exercises to the library. Restoring one that isn't retired changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if the user has no such private exercise. */
   "modules.training.restoreExercise": {
     input: {
@@ -1450,6 +1508,21 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Restore a retired activity category, piece of equipment or exercise family, so it is offered for new choices again. Bumps its version; an item not retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only. */
+  "modules.training.restoreVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
+    };
+  };
   /** Retire one of the user's private exercises: it leaves the library's list, but stays readable by id with getExercise, marked retired, and listExercises with includeRetired shows it. Restore it with restoreExercise. Exercises are never deleted. Retiring a retired exercise changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if the user has no such private exercise (system exercises can't be retired here). */
   "modules.training.retireExercise": {
     input: {
@@ -1497,6 +1570,21 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+    };
+  };
+  /** Retire an activity category, piece of equipment or exercise family: it stays on every exercise that names it, marked retired, but is no longer offered for new choices. Never deletes it; restoreVocabularyItem undoes it. Bumps its version; an item already retired is returned unchanged. Fails with not_found if the vocabulary has no such item, and with conflict if expectedVersion is not its current version. Administrators only. */
+  "modules.training.retireVocabularyItem": {
+    input: {
+      vocabulary: "activityCategory" | "equipment" | "family";
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      catalogueKey: string | null;
+      retired: boolean;
+      version: number;
     };
   };
   /** Mark or unmark an exercise as one of the user's favourites: a system exercise or one of their own, retired ones included. Favourites are private to the user. Marking one already marked, or unmarking one that isn't, changes nothing. The last choice made wins: there is no expectedVersion. Returns whether it is now a favourite. Fails with not_found if there is no such exercise or it is another user's. */
@@ -2021,6 +2109,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/createExercise",
     kind: "command",
   },
+  "modules.training.createVocabularyItem": {
+    path: "/api/capabilities/modules/training/createVocabularyItem",
+    kind: "command",
+  },
   "modules.training.editExercise": {
     path: "/api/capabilities/modules/training/editExercise",
     kind: "command",
@@ -2045,12 +2137,28 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/listVariations",
     kind: "query",
   },
+  "modules.training.listVocabularies": {
+    path: "/api/capabilities/modules/training/listVocabularies",
+    kind: "query",
+  },
+  "modules.training.renameVocabularyItem": {
+    path: "/api/capabilities/modules/training/renameVocabularyItem",
+    kind: "command",
+  },
   "modules.training.restoreExercise": {
     path: "/api/capabilities/modules/training/restoreExercise",
     kind: "command",
   },
+  "modules.training.restoreVocabularyItem": {
+    path: "/api/capabilities/modules/training/restoreVocabularyItem",
+    kind: "command",
+  },
   "modules.training.retireExercise": {
     path: "/api/capabilities/modules/training/retireExercise",
+    kind: "command",
+  },
+  "modules.training.retireVocabularyItem": {
+    path: "/api/capabilities/modules/training/retireVocabularyItem",
     kind: "command",
   },
   "modules.training.setFavourite": {

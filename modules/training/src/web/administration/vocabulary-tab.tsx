@@ -1,0 +1,311 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { FailedResult, useClient, valueOf } from "@wellkin/client";
+import { ErrorCode, newEntityId } from "@wellkin/core";
+import {
+  ActionMenu,
+  Button,
+  errorToastText,
+  type FieldErrors,
+  fieldErrorsFromFailure,
+  Identifier,
+  toast,
+  useClock,
+} from "@wellkin/core/web";
+import { Plus } from "lucide-react";
+import { useId, useState } from "react";
+import { NAME_TAKEN } from "../../vocabulary/administered-vocabularies.ts";
+import { type TrainingText, useTrainingText } from "../training-text.ts";
+import { ItemNameDialog } from "./item-name-dialog.tsx";
+import {
+  invalidateVocabularies,
+  type Vocabularies,
+  type Vocabulary,
+  type VocabularyItem,
+  vocabulariesQuery,
+} from "./vocabularies-query.ts";
+
+interface VocabularyText {
+  title: TrainingText;
+  description: TrainingText;
+  add: TrainingText;
+  empty: TrainingText;
+  list: TrainingText;
+  items: (vocabularies: Vocabularies) => VocabularyItem[];
+}
+
+const TEXT: Record<Vocabulary, VocabularyText> = {
+  equipment: {
+    title: { key: "modules.training.administration.tabs.equipment" },
+    description: { key: "modules.training.administration.equipment.description" },
+    add: { key: "modules.training.administration.equipment.add" },
+    empty: { key: "modules.training.administration.equipment.empty" },
+    list: { key: "modules.training.administration.list.equipment" },
+    items: ({ equipment }) => equipment,
+  },
+  activityCategory: {
+    title: { key: "modules.training.administration.tabs.activityCategories" },
+    description: { key: "modules.training.administration.activityCategories.description" },
+    add: { key: "modules.training.administration.activityCategories.add" },
+    empty: { key: "modules.training.administration.activityCategories.empty" },
+    list: { key: "modules.training.administration.list.activityCategories" },
+    items: ({ activityCategories }) => activityCategories,
+  },
+  family: {
+    title: { key: "modules.training.administration.tabs.families" },
+    description: { key: "modules.training.administration.families.description" },
+    add: { key: "modules.training.administration.families.add" },
+    empty: { key: "modules.training.administration.families.empty" },
+    list: { key: "modules.training.administration.list.families" },
+    items: ({ families }) => families,
+  },
+};
+
+const failureOf = (error: Error) =>
+  error instanceof FailedResult
+    ? error.failure
+    : { code: ErrorCode.Internal, message: error.message };
+
+// The name's own copy, where the core default is too vague.
+const NAME_ERRORS = {
+  name: {
+    [NAME_TAKEN]: { key: "modules.training.administration.name.taken" } satisfies TrainingText,
+  },
+};
+
+type Editing = { kind: "add" } | { kind: "rename"; item: VocabularyItem } | null;
+
+/**
+ * One administrator-maintained vocabulary in the Training catalogue: what it is for, Add, and its
+ * items, retired ones marked. Each item's ⋯ menu renames it in a dialog, or retires or restores it
+ * at once, as either is undone by the other.
+ */
+export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
+  const say = useTrainingText();
+  const headingId = useId();
+  const text = TEXT[vocabulary];
+  const { data } = useQuery(vocabulariesQuery(useClient()));
+  const [editing, setEditing] = useState<Editing>(null);
+  const retirement = useRetirement(vocabulary);
+  const items = data === undefined ? [] : text.items(data);
+
+  return (
+    <section aria-labelledby={headingId} className="flex max-w-3xl flex-col gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id={headingId} className="text-2xl">
+            {say(text.title)}
+          </h2>
+          <p className="text-text-muted">{say(text.description)}</p>
+          <p className="text-text-muted">
+            {say({ key: "modules.training.administration.retiredNote" })}
+          </p>
+        </div>
+        <Button onClick={() => setEditing({ kind: "add" })}>
+          <Plus aria-hidden className="size-5" />
+          {say(text.add)}
+        </Button>
+      </div>
+      {items.length === 0 ? (
+        <p>{say(text.empty)}</p>
+      ) : (
+        <ul aria-label={say(text.list)} className="card flex flex-col px-4">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="border-border flex items-center gap-3 border-b py-2 last:border-b-0"
+            >
+              <div className="flex min-w-0 flex-col">
+                <span className={item.retired ? "text-text-muted" : "font-semibold"}>
+                  {item.name}
+                </span>
+                {item.catalogueKey !== null && <Identifier>{item.catalogueKey}</Identifier>}
+              </div>
+              {item.retired && (
+                <span className="text-text-muted ms-auto text-sm font-semibold">
+                  {say({ key: "modules.training.administration.item.retired" })}
+                </span>
+              )}
+              <ActionMenu
+                className={item.retired ? "" : "ms-auto"}
+                label={{
+                  key: "modules.training.administration.item.actions",
+                  values: { name: item.name },
+                }}
+                items={[
+                  {
+                    label: { key: "modules.training.administration.item.rename" },
+                    onSelect: () => setEditing({ kind: "rename", item }),
+                  },
+                  item.retired
+                    ? {
+                        label: { key: "modules.training.administration.item.restore" },
+                        onSelect: () => retirement.mutate({ item, retire: false }),
+                      }
+                    : {
+                        label: { key: "modules.training.administration.item.retire" },
+                        onSelect: () => retirement.mutate({ item, retire: true }),
+                      },
+                ]}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {editing?.kind === "add" && (
+        <AddItemDialog vocabulary={vocabulary} onClose={() => setEditing(null)} />
+      )}
+      {editing?.kind === "rename" && (
+        <RenameItemDialog
+          vocabulary={vocabulary}
+          item={editing.item}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </section>
+  );
+}
+
+/** Retires or restores an item at once, saying so in a toast. */
+function useRetirement(vocabulary: Vocabulary) {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const retirement = useMutation({
+    mutationFn: ({ item, retire }: { item: VocabularyItem; retire: boolean }) =>
+      valueOf(
+        client.invoke(
+          retire
+            ? "modules.training.retireVocabularyItem"
+            : "modules.training.restoreVocabularyItem",
+          { vocabulary, id: item.id, expectedVersion: item.version },
+        ),
+      ),
+    onSuccess: async (changed) => {
+      toast.success({
+        key: changed.retired
+          ? "modules.training.administration.retiredToast"
+          : "modules.training.administration.restored",
+        values: { name: changed.name },
+      } satisfies TrainingText);
+      await invalidateVocabularies(queryClient);
+    },
+    onError: (error, sent) => {
+      const { code } = failureOf(error);
+      toast.error(
+        errorToastText(code),
+        code === ErrorCode.Conflict
+          ? { onReload: () => void invalidateVocabularies(queryClient) }
+          : { onRetry: () => retirement.mutate(sent) },
+      );
+    },
+  });
+  return retirement;
+}
+
+/** The name's error from a failed save; anything not about the name goes to a toast. */
+function nameErrorOf(error: Error | null): FieldErrors[string] {
+  return error === null ? undefined : fieldErrorsFromFailure(failureOf(error), NAME_ERRORS).name;
+}
+
+function toastUnlessAboutName(error: Error, retry: () => void, reload: () => void) {
+  if (nameErrorOf(error) !== undefined) return;
+  const { code } = failureOf(error);
+  toast.error(
+    errorToastText(code),
+    code === ErrorCode.Conflict ? { onReload: reload } : { onRetry: retry },
+  );
+}
+
+/** Adds an item under one id per dialog, so a retry is replayed, never a second item. */
+function AddItemDialog({ vocabulary, onClose }: { vocabulary: Vocabulary; onClose: () => void }) {
+  const say = useTrainingText();
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const clock = useClock();
+  const [id] = useState(() => newEntityId(clock));
+  const add = useMutation({
+    mutationFn: (name: string) =>
+      valueOf(client.invoke("modules.training.createVocabularyItem", { vocabulary, id, name })),
+    onSuccess: async (added) => {
+      toast.success({
+        key: "modules.training.administration.added",
+        values: { name: added.name },
+      } satisfies TrainingText);
+      onClose();
+      await invalidateVocabularies(queryClient);
+    },
+    onError: (error, name) =>
+      toastUnlessAboutName(
+        error,
+        () => add.mutate(name),
+        () => void invalidateVocabularies(queryClient),
+      ),
+  });
+  return (
+    <ItemNameDialog
+      title={say(TEXT[vocabulary].add)}
+      initial=""
+      submitLabel={{ key: "modules.training.administration.add" }}
+      pending={add.isPending}
+      error={nameErrorOf(add.error)}
+      onSubmit={(name) => add.mutate(name)}
+      onClose={onClose}
+    />
+  );
+}
+
+function RenameItemDialog({
+  vocabulary,
+  item,
+  onClose,
+}: {
+  vocabulary: Vocabulary;
+  item: VocabularyItem;
+  onClose: () => void;
+}) {
+  const say = useTrainingText();
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const reload = async () => {
+    onClose();
+    await invalidateVocabularies(queryClient);
+  };
+  const rename = useMutation({
+    mutationFn: (name: string) =>
+      valueOf(
+        client.invoke("modules.training.renameVocabularyItem", {
+          vocabulary,
+          id: item.id,
+          name,
+          expectedVersion: item.version,
+        }),
+      ),
+    onSuccess: async (renamed) => {
+      toast.success({
+        key: "modules.training.administration.renamed",
+        values: { name: renamed.name },
+      } satisfies TrainingText);
+      onClose();
+      await invalidateVocabularies(queryClient);
+    },
+    onError: (error, name) =>
+      toastUnlessAboutName(
+        error,
+        () => rename.mutate(name),
+        () => void reload(),
+      ),
+  });
+  return (
+    <ItemNameDialog
+      title={say({
+        key: "modules.training.administration.renameTitle",
+        values: { name: item.name },
+      })}
+      initial={item.name}
+      submitLabel={{ key: "modules.training.administration.renameSave" }}
+      pending={rename.isPending}
+      error={nameErrorOf(rename.error)}
+      onSubmit={(name) => rename.mutate(name)}
+      onClose={onClose}
+    />
+  );
+}
