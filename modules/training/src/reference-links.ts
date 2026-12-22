@@ -18,7 +18,7 @@ export const REFERENCE_LABEL_MAX = 100;
  */
 export const referenceLinkFields = {
   url: userText({ max: REFERENCE_URL_MAX }).meta({
-    description: `The whole https address, up to ${REFERENCE_URL_MAX} characters, on a site Wellkin allows: YouTube (youtube.com, www.youtube.com, m.youtube.com, youtu.be) or Vimeo (vimeo.com, www.vimeo.com, player.vimeo.com).`,
+    description: `The whole https address, up to ${REFERENCE_URL_MAX} characters, on a site Wellkin allows: YouTube (youtube.com, www.youtube.com, m.youtube.com, youtu.be) or Vimeo (vimeo.com, www.vimeo.com, player.vimeo.com). Not a YouTube live stream (/live/), whose link stops working once the stream ends.`,
   }),
   label: userText({ max: REFERENCE_LABEL_MAX })
     .optional()
@@ -33,6 +33,8 @@ export const ReferenceLinkRule = {
   NotHttps: "not_https",
   /** A site the list doesn't allow, or an address that hides its host (credentials, a port). */
   NotAllowed: "not_allowed",
+  /** A live stream, whose link stops working once the stream ends. */
+  LiveStream: "live_stream",
   TooMany: "too_many",
 } as const;
 export type ReferenceLinkRule = (typeof ReferenceLinkRule)[keyof typeof ReferenceLinkRule];
@@ -42,6 +44,8 @@ interface ReferenceSite {
   name: string;
   /** Exact hostnames, lowercase; a subdomain not listed is another site. */
   hosts: readonly string[];
+  /** The path prefix of the site's live streams, which a link may not point to. */
+  liveStreams?: string;
   /**
    * The player address for one of the site's videos, built only from the video's id parsed out
    * of the link, never from anything the link holds as is; null for any other page.
@@ -63,7 +67,7 @@ function segmentAfter(path: string, prefix: string): string | undefined {
 function youtubeVideo(url: URL): string | undefined {
   if (url.hostname === "youtu.be") return segmentAfter(url.pathname, "/");
   if (url.pathname === "/watch") return url.searchParams.get("v") ?? undefined;
-  return ["/shorts/", "/embed/", "/live/"]
+  return ["/shorts/", "/embed/"]
     .map((prefix) => segmentAfter(url.pathname, prefix))
     .find((id) => id !== undefined);
 }
@@ -78,6 +82,7 @@ const REFERENCE_SITES: readonly ReferenceSite[] = [
   {
     name: "YouTube",
     hosts: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
+    liveStreams: "/live/",
     embed(url) {
       const id = youtubeVideo(url);
       return id !== undefined && YOUTUBE_ID.test(id)
@@ -109,7 +114,11 @@ function parse(typed: string): Parsed {
     return { rule: ReferenceLinkRule.NotAllowed };
   }
   const site = REFERENCE_SITES.find(({ hosts }) => hosts.includes(url.hostname));
-  return site ? { url, site } : { rule: ReferenceLinkRule.NotAllowed };
+  if (!site) return { rule: ReferenceLinkRule.NotAllowed };
+  if (site.liveStreams !== undefined && url.pathname.startsWith(site.liveStreams)) {
+    return { rule: ReferenceLinkRule.LiveStream };
+  }
+  return { url, site };
 }
 
 /**

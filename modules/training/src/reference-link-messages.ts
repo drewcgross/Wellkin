@@ -34,6 +34,8 @@ export const referenceLinkMessages = {
   "modules.training.references.error.invalid": "Enter the whole address, starting with https://",
   "modules.training.references.error.notHttps": "Use an address starting with https://",
   "modules.training.references.error.notAllowed": "Wellkin opens links to YouTube and Vimeo only.",
+  "modules.training.references.error.liveStream":
+    "Link to a video, not a live stream: a stream's link stops working once it ends.",
   "modules.training.references.error.urlTooLong": "Use 2,000 characters or fewer.",
   "modules.training.references.error.labelTooLong": "Use 100 characters or fewer.",
   "modules.training.references.error.hiddenCharacters": "Remove hidden formatting characters.",
@@ -69,6 +71,7 @@ export const referenceLinkMetadata: Readonly<
   "modules.training.references.error.invalid": validationMessage,
   "modules.training.references.error.notHttps": validationMessage,
   "modules.training.references.error.notAllowed": validationMessage,
+  "modules.training.references.error.liveStream": validationMessage,
   "modules.training.references.error.urlTooLong": validationMessage,
   "modules.training.references.error.labelTooLong": validationMessage,
   "modules.training.references.error.hiddenCharacters": validationMessage,

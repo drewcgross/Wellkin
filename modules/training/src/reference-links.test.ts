@@ -76,6 +76,18 @@ describe("checking a reference link's address", () => {
   });
 });
 
+test("refuses a YouTube live stream, whose link stops working once the stream ends", () => {
+  for (const typed of [
+    `https://www.youtube.com/live/${YOUTUBE_ID}`,
+    `https://youtube.com/live/${YOUTUBE_ID}?si=abc`,
+    `https://m.youtube.com/live/${YOUTUBE_ID}`,
+  ]) {
+    expect(checkReferenceUrl(typed)).toEqual({ rule: ReferenceLinkRule.LiveStream });
+  }
+  // One stored before is shown as text, as a link to a site no longer allowed is.
+  expect(referenceOf(`https://www.youtube.com/live/${YOUTUBE_ID}`)).toBeNull();
+});
+
 describe("what a stored reference link offers", () => {
   test("a YouTube video plays from youtube-nocookie.com, by its id, from any of its addresses", () => {
     for (const url of [
@@ -85,7 +97,6 @@ describe("what a stored reference link offers", () => {
       `https://youtu.be/${YOUTUBE_ID}?si=abc`,
       `https://www.youtube.com/shorts/${YOUTUBE_ID}`,
       `https://www.youtube.com/embed/${YOUTUBE_ID}`,
-      `https://www.youtube.com/live/${YOUTUBE_ID}`,
     ]) {
       expect(referenceOf(url)).toEqual({ site: "YouTube", embed: YOUTUBE_EMBED });
     }
