@@ -9,6 +9,7 @@ import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
 import { FavouriteButton } from "./favourite-toggle.tsx";
 import { EXERCISES_PATH } from "./paths.ts";
+import { PersonalTags } from "./personal-tags.tsx";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -127,8 +128,8 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
 }
 
 /**
- * The quieter facts: family, how the movement works, and what can be recorded for it. Load basis
- * only matters, so only shows, when load is recorded.
+ * The quieter facts: family, how the movement works, what can be recorded for it, and the user's
+ * own tags. Load basis only matters, so only shows, when load is recorded.
  */
 function Metadata({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -162,6 +163,7 @@ function Metadata({ exercise }: { exercise: Exercise }) {
           <dd>{list.format(records)}</dd>
         </div>
       )}
+      <PersonalTags exercise={exercise.id} />
     </dl>
   );
 }

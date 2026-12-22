@@ -49,6 +49,21 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     "modules.training.favourite.removed": {
       parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
     },
+    "modules.training.tags.remove": {
+      parameters: {
+        name: { description: "The personal tag's name, as the user wrote it", sample: "Home" },
+      },
+    },
+    "modules.training.tags.added": {
+      parameters: {
+        name: { description: "The personal tag's name, as the user wrote it", sample: "Home" },
+      },
+    },
+    "modules.training.tags.removed": {
+      parameters: {
+        name: { description: "The personal tag's name, as the user wrote it", sample: "Home" },
+      },
+    },
     "modules.training.laterality.bilateral": laterality,
     "modules.training.laterality.unilateral": laterality,
     "modules.training.laterality.alternating": laterality,

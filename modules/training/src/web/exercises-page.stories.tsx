@@ -10,6 +10,7 @@ import {
   LIST,
   listOf,
   ok,
+  personalTagsApi,
   RETIRED,
   RoutedPage,
 } from "./exercises-page.fixtures.tsx";
@@ -183,6 +184,7 @@ export const ExerciseFailsToLoad = meta.story({
     let calls = 0;
     msw.use(
       ...favouritesApi(),
+      ...personalTagsApi(),
       http.post(LIST, () => ok({ items: STORY_LIBRARY.map(summaryOf) })),
       http.post(GET, () => (++calls === 1 ? failure("internal", 500) : ok(pushUp))),
     );
@@ -201,6 +203,7 @@ export const LibraryFailsToLoad = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       ...favouritesApi(),
+      ...personalTagsApi(),
       http.post(LIST, () => failure("internal", 500)),
     );
   },
@@ -214,6 +217,7 @@ export const Loading = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       ...favouritesApi(),
+      ...personalTagsApi(),
       http.post(LIST, () => delay("infinite")),
     );
   },

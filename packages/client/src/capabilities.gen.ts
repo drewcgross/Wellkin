@@ -1102,6 +1102,21 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Put one of the user's personal tags on an exercise, a system exercise or one of their own, retired ones included, by the tag's name: the user's tag with that name, ignoring case, or a new one when they have none. The exercise itself never changes, and tags are private to the user: another user's tag of the same name is never matched. Putting on a tag already on changes nothing. Returns the tag. Fails with not_found if there is no such exercise or it is another user's, and with rule_violation (`name`, `required`) when the name is blank. */
+  "modules.training.addPersonalTag": {
+    input: {
+      exercise: string;
+      name: string;
+    };
+    output: {
+      exercise: string;
+      tag: {
+        id: string;
+        name: string;
+        version: number;
+      };
+    };
+  };
   /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, and version. Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.getExercise": {
     input: {
@@ -1195,6 +1210,18 @@ export interface Capabilities {
       exercises: string[];
     };
   };
+  /** List the user's personal tags by name, each with the ids of the exercises it is on, in the order it was put on them. A tag on no exercise is listed too, to put on again. A tag stays on an exercise through its retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own tags, never another user's. Unpaged: a user's own tags stay few. */
+  "modules.training.listPersonalTags": {
+    input: Record<string, never>;
+    output: {
+      tags: {
+        id: string;
+        name: string;
+        version: number;
+        exercises: string[];
+      }[];
+    };
+  };
   /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, its muscle group ids included. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.listVariations": {
     input: {
@@ -1233,6 +1260,30 @@ export interface Capabilities {
           secondary: string[];
         };
       }[];
+    };
+  };
+  /** Take one of the user's personal tags off an exercise. The tag itself stays, for other exercises and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such exercise or tag, or either is another user's. */
+  "modules.training.removePersonalTag": {
+    input: {
+      exercise: string;
+      tag: string;
+    };
+    output: {
+      exercise: string;
+      tag: string;
+    };
+  };
+  /** Rename one of the user's personal tags. Its exercises refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case. */
+  "modules.training.renamePersonalTag": {
+    input: {
+      tag: string;
+      name: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      version: number;
     };
   };
   /** Mark or unmark an exercise as one of the user's favourites: a system exercise or one of their own, retired ones included. Favourites are private to the user. Marking one already marked, or unmarking one that isn't, changes nothing. The last choice made wins: there is no expectedVersion. Returns whether it is now a favourite. Fails with not_found if there is no such exercise or it is another user's. */
@@ -1753,6 +1804,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "modules.training.addPersonalTag": {
+    path: "/api/capabilities/modules/training/addPersonalTag",
+    kind: "command",
+  },
   "modules.training.getExercise": {
     path: "/api/capabilities/modules/training/getExercise",
     kind: "query",
@@ -1765,9 +1820,21 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/listFavourites",
     kind: "query",
   },
+  "modules.training.listPersonalTags": {
+    path: "/api/capabilities/modules/training/listPersonalTags",
+    kind: "query",
+  },
   "modules.training.listVariations": {
     path: "/api/capabilities/modules/training/listVariations",
     kind: "query",
+  },
+  "modules.training.removePersonalTag": {
+    path: "/api/capabilities/modules/training/removePersonalTag",
+    kind: "command",
+  },
+  "modules.training.renamePersonalTag": {
+    path: "/api/capabilities/modules/training/renamePersonalTag",
+    kind: "command",
   },
   "modules.training.setFavourite": {
     path: "/api/capabilities/modules/training/setFavourite",

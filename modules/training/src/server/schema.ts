@@ -177,3 +177,46 @@ export const favourite = trainingSchema.table(
   },
   (table) => [uniqueIndex("favourite_user_exercise_idx").on(table.userId, table.exerciseId)],
 );
+
+/**
+ * A personal tag: a name a user gives to exercises to organize them for themselves, private to
+ * them. Its exercises refer to it by id, so a rename applies everywhere. Code never reads what a
+ * name means: a tag named like an activity is still only the user's tag. Names are unique per
+ * user, ignoring case, so typing one the user already has finds it.
+ */
+export const personalTag = trainingSchema.table(
+  "personal_tag",
+  {
+    id: uuid("id").primaryKey(),
+    // A FK to core's user, for integrity only, is added in the migration.
+    ownerId: uuid("owner_id").notNull(),
+    name: text("name").notNull(),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("personal_tag_owner_name_idx").on(table.ownerId, sql`lower(${table.name})`),
+  ],
+);
+
+/**
+ * A personal tag on an exercise, a system one or the user's own: the exercise itself is never
+ * changed. Taking a tag off deletes the row; history is kept by core's trigger.
+ */
+export const exercisePersonalTag = trainingSchema.table(
+  "exercise_personal_tag",
+  {
+    id: uuid("id").primaryKey(),
+    personalTagId: uuid("personal_tag_id")
+      .notNull()
+      .references(() => personalTag.id),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercise.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("exercise_personal_tag_tag_exercise_idx").on(table.personalTagId, table.exerciseId),
+  ],
+);
