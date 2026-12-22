@@ -56,6 +56,15 @@
   --wk-chart-goal: #8a5a0b;
   --wk-chart-grid: var(--wk-border);
 
+  /* A body figure (Training's anatomy illustration, #242): a light silhouette with a faint
+     outline, unclassified regions in neutral grey, and the regions an item works in primary or,
+     muted, secondary. Recheck the measured contrast between the three when a dark theme comes. */
+  --wk-figure-body: #dfe2e1;
+  --wk-figure-outline: #9aa3a1;
+  --wk-figure-neutral: #c9cecd;
+  --wk-figure-secondary: #81aea0;
+  --wk-figure-primary: var(--wk-primary);
+
   --wk-font-heading: "Nunito Sans Variable", "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
   --wk-font-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
@@ -99,6 +108,11 @@
   --color-chart-series: var(--wk-chart-series);
   --color-chart-goal: var(--wk-chart-goal);
   --color-chart-grid: var(--wk-chart-grid);
+  --color-figure-body: var(--wk-figure-body);
+  --color-figure-outline: var(--wk-figure-outline);
+  --color-figure-neutral: var(--wk-figure-neutral);
+  --color-figure-secondary: var(--wk-figure-secondary);
+  --color-figure-primary: var(--wk-figure-primary);
 
   --font-heading: var(--wk-font-heading);
   --font-body: var(--wk-font-body);

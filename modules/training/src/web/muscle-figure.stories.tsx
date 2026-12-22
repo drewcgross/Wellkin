@@ -1,0 +1,143 @@
+import { coreCatalogue, createTextRenderer } from "@wellkin/core";
+import { TextProvider } from "@wellkin/core/web";
+import { expect, within } from "storybook/test";
+import preview from "../../../../.storybook/preview.tsx";
+import { trainingMessages } from "../../messages.ts";
+import { MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
+import { MuscleFigure, MusclesPanel, type MusclesWorked } from "./muscle-figure.tsx";
+
+// The validation set from #242: the illustration is checked on these, on the page and on a card,
+// at desktop and phone widths, so a change to the artwork is checked on the same ones.
+
+const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
+
+const VALIDATION: { name: string; worked: MusclesWorked }[] = [
+  {
+    name: "Push-up",
+    worked: { primary: ["chest", "triceps"], secondary: ["shoulders", "abdominals"] },
+  },
+  {
+    name: "Pull-up",
+    worked: { primary: ["lats", "upper-back"], secondary: ["biceps", "forearms"] },
+  },
+  {
+    name: "Back squat",
+    worked: {
+      primary: ["quadriceps", "glutes"],
+      secondary: ["adductors", "hamstrings", "lower-back"],
+    },
+  },
+  {
+    name: "Overhead press",
+    worked: { primary: ["shoulders", "triceps"], secondary: ["traps", "abdominals"] },
+  },
+  {
+    name: "Plank",
+    worked: {
+      primary: ["abdominals"],
+      secondary: ["obliques", "shoulders", "glutes", "quadriceps"],
+    },
+  },
+];
+
+const ids = MUSCLE_GROUPS.map((group) => group.id);
+
+function Texted({ children }: { children: React.ReactNode }) {
+  return (
+    <TextProvider render={renderText}>
+      <div className="@container flex flex-col gap-8 p-6">{children}</div>
+    </TextProvider>
+  );
+}
+
+function Validation() {
+  return (
+    <Texted>
+      <h2 className="text-lg">On the page</h2>
+      <div className="grid gap-8 lg:grid-cols-2">
+        {VALIDATION.map(({ name, worked }) => (
+          <div key={name} className="@container flex flex-col gap-2">
+            <h3 className="text-text-muted text-sm">{name}</h3>
+            <MusclesPanel worked={worked} />
+          </div>
+        ))}
+      </div>
+      <h2 className="text-lg">On a card</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {VALIDATION.map(({ name, worked }) => (
+          <div key={name} className="card @container flex flex-col gap-2 p-5">
+            <h3 className="text-text-muted text-sm">{name}</h3>
+            <MusclesPanel worked={worked} />
+          </div>
+        ))}
+      </div>
+    </Texted>
+  );
+}
+
+function EachGroup() {
+  return (
+    <Texted>
+      <ul className="flex flex-wrap gap-6">
+        {MUSCLE_GROUPS.map((group) => (
+          <li key={group.id} className="flex flex-col items-center gap-1">
+            <div aria-hidden className="flex gap-1">
+              <MuscleFigure side="front" worked={{ primary: [group.id], secondary: [] }} />
+              <MuscleFigure side="back" worked={{ primary: [group.id], secondary: [] }} />
+            </div>
+            <span className="text-sm">{group.name}</span>
+          </li>
+        ))}
+      </ul>
+    </Texted>
+  );
+}
+
+function AllGroups() {
+  return (
+    <Texted>
+      <h2 className="text-lg">Every group primary</h2>
+      <MusclesPanel worked={{ primary: ids, secondary: [] }} />
+      <h2 className="text-lg">Alternating primary and secondary</h2>
+      <MusclesPanel
+        worked={{
+          primary: ids.filter((_, index) => index % 2 === 0),
+          secondary: ids.filter((_, index) => index % 2 === 1),
+        }}
+      />
+    </Texted>
+  );
+}
+
+const meta = preview.meta({
+  title: "Training/Muscle figure",
+  parameters: { layout: "fullscreen" },
+});
+
+export const ValidationExercises = meta.story({
+  render: () => <Validation />,
+  play: async ({ canvas }) => {
+    const groups = canvas.getAllByRole("group", { name: "Muscle groups" });
+    await expect(groups).toHaveLength(VALIDATION.length * 2);
+    await expect(within(groups[0]!).getByText("Chest and Triceps")).toBeVisible();
+  },
+});
+
+// Each group alone, primary, so every region shows where it lies.
+export const EachMuscleGroup = meta.story({
+  render: () => <EachGroup />,
+  play: async ({ canvas }) => {
+    const shown = canvas
+      .getAllByRole("listitem")
+      .filter((item) => item.querySelector("path.fill-figure-primary") !== null);
+    await expect(shown).toHaveLength(MUSCLE_GROUPS.length);
+  },
+});
+
+export const AllMuscleGroups = meta.story({
+  render: () => <AllGroups />,
+  play: async ({ canvas }) => {
+    const [allPrimary] = canvas.getAllByRole("group", { name: "Muscle groups" });
+    await expect(within(allPrimary!).queryByText("Secondary")).toBeNull();
+  },
+});

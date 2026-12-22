@@ -108,6 +108,7 @@ export const STORY_LIBRARY: readonly Exercise[] = [
     alternateNames: ["Press-up"],
     description: "Lower your chest to the floor and press back up.",
     instructions: ["Start in a plank.", "Lower your chest.", "Press back up."],
+    // Secondary is listed out of catalogue order, as stored: the page lists them head to foot.
     muscleGroups: { primary: ["chest"], secondary: ["triceps", "shoulders"] },
     performanceFields: ["repetitions", "reps-in-reserve"],
   }),
