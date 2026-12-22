@@ -19,7 +19,7 @@ export const CARDIO: readonly BaselineExercise[] = [
     },
     performanceFields: ["duration", "distance"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: "long",
   },
   {
@@ -40,7 +40,7 @@ export const CARDIO: readonly BaselineExercise[] = [
     },
     performanceFields: ["setting", "duration", "distance"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: "long",
   },
   {
@@ -62,7 +62,7 @@ export const CARDIO: readonly BaselineExercise[] = [
     },
     performanceFields: ["duration", "distance"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: "short",
   },
   {
@@ -84,7 +84,7 @@ export const CARDIO: readonly BaselineExercise[] = [
     },
     performanceFields: ["duration", "distance"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: "short",
   },
 ];

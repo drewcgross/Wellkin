@@ -32,7 +32,8 @@ export interface BaselineExercise {
   /** Performance field ids. */
   performanceFields: readonly string[];
   laterality: Laterality;
-  loadBasis: LoadBasis;
+  /** Only with the load field. */
+  loadBasis: LoadBasis | null;
   /** Only with the distance field. */
   distanceScale: DistanceScale | null;
 }

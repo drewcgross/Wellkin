@@ -24,7 +24,7 @@ export const MOBILITY: readonly BaselineExercise[] = [
     },
     performanceFields: ["hold"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -49,7 +49,7 @@ export const MOBILITY: readonly BaselineExercise[] = [
     },
     performanceFields: ["hold"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
 ];

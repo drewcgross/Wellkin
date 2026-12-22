@@ -2,6 +2,7 @@
 // fixtures match what the module really returns. Browser-safe: what writes to the database is in
 // @wellkin/training/seed/server.
 import type { Capabilities } from "@wellkin/client";
+import { LOAD_FIELD } from "./src/vocabulary/performance-fields.ts";
 
 type Exercise = Capabilities["modules.training.getExercise"]["output"];
 type ExerciseSummary = Capabilities["modules.training.listExercises"]["output"]["items"][number];
@@ -22,7 +23,10 @@ export const ACTIVITIES = {
   martialArts: item("01963d40-0000-7000-8000-000000000006", "Martial arts"),
 } as const;
 
-/** An exercise as `getExercise` returns it: a system strength exercise needing no equipment, then `overrides`. */
+/**
+ * An exercise as `getExercise` returns it: a system strength exercise needing no equipment, then
+ * `overrides`. Its load counts as a total when it records load.
+ */
 export const exerciseOf = (
   overrides: Partial<Exercise> & Pick<Exercise, "id" | "name">,
 ): Exercise => ({
@@ -36,7 +40,7 @@ export const exerciseOf = (
   muscleGroups: { primary: [], secondary: [] },
   performanceFields: ["repetitions"],
   laterality: "bilateral",
-  loadBasis: "total",
+  loadBasis: (overrides.performanceFields ?? []).includes(LOAD_FIELD) ? "total" : null,
   distanceScale: null,
   retiredAt: null,
   version: 1,

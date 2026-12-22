@@ -74,8 +74,10 @@ function problems(entry: BaselineExercise): string[] {
   );
   check(Object.values(Laterality).includes(entry.laterality), "no laterality");
   check(
-    !fields.includes(LOAD_FIELD) || Object.values(LoadBasis).includes(entry.loadBasis),
-    "load without a load basis",
+    fields.includes(LOAD_FIELD)
+      ? entry.loadBasis !== null && Object.values(LoadBasis).includes(entry.loadBasis)
+      : entry.loadBasis === null,
+    "a load basis without load, or load without one",
   );
   check(
     (entry.distanceScale !== null) === fields.includes(DISTANCE_FIELD),

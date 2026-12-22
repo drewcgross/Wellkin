@@ -104,7 +104,7 @@ export const STRENGTH: readonly BaselineExercise[] = [
     },
     performanceFields: ["repetitions", "reps-in-reserve"],
     laterality: "alternating",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -130,7 +130,7 @@ export const STRENGTH: readonly BaselineExercise[] = [
     },
     performanceFields: ["repetitions", "reps-in-reserve"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -157,7 +157,7 @@ export const STRENGTH: readonly BaselineExercise[] = [
     },
     performanceFields: ["repetitions", "reps-in-reserve"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -210,7 +210,7 @@ export const STRENGTH: readonly BaselineExercise[] = [
     },
     performanceFields: ["repetitions", "assistance", "setting", "reps-in-reserve"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -234,7 +234,7 @@ export const STRENGTH: readonly BaselineExercise[] = [
     },
     performanceFields: ["hold"],
     laterality: "bilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {
@@ -260,7 +260,7 @@ export const STRENGTH: readonly BaselineExercise[] = [
     },
     performanceFields: ["hold"],
     laterality: "unilateral",
-    loadBasis: "total",
+    loadBasis: null,
     distanceScale: null,
   },
   {

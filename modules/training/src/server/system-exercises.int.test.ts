@@ -42,7 +42,7 @@ const BASELINE: Baseline = {
       equipment: { kind: "none" },
       performanceFields: ["repetitions"],
       laterality: "bilateral",
-      loadBasis: "total",
+      loadBasis: null,
       distanceScale: null,
     },
   ],

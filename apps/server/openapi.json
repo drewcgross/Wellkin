@@ -8301,11 +8301,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -8670,11 +8675,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -9053,12 +9063,16 @@
                     "description": "Defaults to bilateral."
                   },
                   "loadBasis": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "enum": [
                       "total",
-                      "per_implement"
+                      "per_implement",
+                      null
                     ],
-                    "description": "What a load counts; per_implement only with the load field. Defaults to total."
+                    "description": "With the load field: what a load counts, total (the default) or per_implement. Without it, none."
                   },
                   "distanceScale": {
                     "type": [
@@ -9306,11 +9320,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -9561,12 +9580,16 @@
                     "description": "Defaults to bilateral."
                   },
                   "loadBasis": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "enum": [
                       "total",
-                      "per_implement"
+                      "per_implement",
+                      null
                     ],
-                    "description": "What a load counts; per_implement only with the load field. Defaults to total."
+                    "description": "With the load field: what a load counts, total (the default) or per_implement. Without it, none."
                   },
                   "distanceScale": {
                     "type": [
@@ -9820,11 +9843,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -10168,11 +10196,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -10831,11 +10864,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -11179,11 +11217,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -13818,12 +13861,16 @@
                     "description": "Defaults to bilateral."
                   },
                   "loadBasis": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "enum": [
                       "total",
-                      "per_implement"
+                      "per_implement",
+                      null
                     ],
-                    "description": "What a load counts; per_implement only with the load field. Defaults to total."
+                    "description": "With the load field: what a load counts, total (the default) or per_implement. Without it, none."
                   },
                   "distanceScale": {
                     "type": [
@@ -14071,11 +14118,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -14326,12 +14378,16 @@
                     "description": "Defaults to bilateral."
                   },
                   "loadBasis": {
-                    "type": "string",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
                     "enum": [
                       "total",
-                      "per_implement"
+                      "per_implement",
+                      null
                     ],
-                    "description": "What a load counts; per_implement only with the load field. Defaults to total."
+                    "description": "With the load field: what a load counts, total (the default) or per_implement. Without it, none."
                   },
                   "distanceScale": {
                     "type": [
@@ -14585,11 +14641,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -14933,11 +14994,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [
@@ -15281,11 +15347,16 @@
                           ]
                         },
                         "loadBasis": {
-                          "type": "string",
+                          "type": [
+                            "string",
+                            "null"
+                          ],
                           "enum": [
                             "total",
-                            "per_implement"
-                          ]
+                            "per_implement",
+                            null
+                          ],
+                          "description": "What a load counts, total or per implement; only with the load field."
                         },
                         "distanceScale": {
                           "type": [

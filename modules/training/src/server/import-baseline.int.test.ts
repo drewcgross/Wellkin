@@ -28,7 +28,7 @@ const ROW: BaselineExercise = {
   equipment: { kind: "none" },
   performanceFields: ["repetitions", "reps-in-reserve"],
   laterality: "bilateral",
-  loadBasis: "total",
+  loadBasis: null,
   distanceScale: null,
 };
 

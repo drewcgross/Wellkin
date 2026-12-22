@@ -224,7 +224,6 @@ function Metadata({ exercise }: { exercise: Exercise }) {
   const records = exercise.performanceFields.flatMap(
     (field) => performanceFieldOf(field)?.name ?? [],
   );
-  const loaded = exercise.performanceFields.includes("load");
   return (
     <dl className="border-border grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t pt-4 text-sm">
       {exercise.family !== null && (
@@ -243,7 +242,7 @@ function Metadata({ exercise }: { exercise: Exercise }) {
           <dd>{list.format(records)}</dd>
         </div>
       )}
-      {loaded && (
+      {exercise.loadBasis !== null && (
         <div className="contents">
           <dt className="text-text-muted">{say({ key: "modules.training.detail.loadBasis" })}</dt>
           <dd>{say({ key: `modules.training.loadBasis.${exercise.loadBasis}` })}</dd>
