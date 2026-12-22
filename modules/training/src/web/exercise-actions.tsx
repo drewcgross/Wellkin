@@ -3,11 +3,11 @@ import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import {
   ActionMenu,
+  AddActionLink,
   Button,
   ButtonLink,
   ConfirmDialog,
   errorToastText,
-  TextLink,
   toast,
   useStartTaskHere,
   useText,
@@ -16,7 +16,7 @@ import { Pencil } from "lucide-react";
 import { useRef, useState } from "react";
 import { useExerciseScope } from "./exercise-scope.tsx";
 import { type Exercise, invalidateExercises } from "./exercises-query.ts";
-import { type TrainingText, useTrainingText } from "./training-text.ts";
+import type { TrainingText } from "./training-text.ts";
 
 /**
  * What the user can do with their own exercise: Edit beside its name, the page's own action, and
@@ -87,13 +87,14 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
 
 /** The way to add a description to the user's own exercise that has none. */
 export function AddDescription({ exercise }: { exercise: Exercise }) {
-  const say = useTrainingText();
   const startHere = useStartTaskHere({ key: "modules.training.edit.back" } satisfies TrainingText);
   const { editPath } = useExerciseScope();
   return (
-    <TextLink to={editPath(exercise.id)} state={startHere}>
-      {say({ key: "modules.training.detail.addDescription" })}
-    </TextLink>
+    <AddActionLink
+      label={{ key: "modules.training.detail.addDescription" } satisfies TrainingText}
+      to={editPath(exercise.id)}
+      state={startHere}
+    />
   );
 }
 

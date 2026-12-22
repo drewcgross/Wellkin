@@ -1129,7 +1129,7 @@ export interface Capabilities {
       };
     };
   };
-  /** Add a reference link to one of the user's own exercises, retired ones included: an https address on a site Wellkin allows, with an optional label. Listed after the exercise's other links. Idempotent on its id: a retry with the same input returns the stored link (outcome `replayed`); different input under the same id fails with conflict, and an id another user's link has fails with not_found. Fails with not_found if there is no such exercise or it isn't the user's own (a system exercise's links are an administrator's), and with rule_violation on `url` (`required`; `invalid`: not a web address; `not_https`; `not_allowed`: a site Wellkin doesn't allow, or an address with credentials or a port; `live_stream`: a YouTube live stream, whose link stops working once it ends) or on `exercise` (`too_many`) when it already has 10. */
+  /** Add a reference link to one of the user's own exercises, retired ones included: an https address of one video on a site Wellkin allows, with an optional label. Listed after the exercise's other links. Idempotent on its id: a retry with the same input returns the stored link (outcome `replayed`); different input under the same id fails with conflict, and an id another user's link has fails with not_found. Fails with not_found if there is no such exercise or it isn't the user's own (a system exercise's links are an administrator's), and with rule_violation on `url` (`required`; `invalid`: not a web address; `not_https`; `not_allowed`: a site Wellkin doesn't allow, or an address with credentials or a port; `live_stream`: a YouTube live stream, whose link stops working once it ends) or on `exercise` (`too_many`) when it already has 10. */
   "modules.training.addReferenceLink": {
     input: {
       id: string;
@@ -1156,7 +1156,7 @@ export interface Capabilities {
       thumbnail: string;
     };
   };
-  /** Add a reference link to a system exercise, retired ones included, as addReferenceLink does to a user's own: an https address on a site Wellkin allows, with an optional label, listed after its other links. Every user sees it. Idempotent on its id (outcome `replayed`); different input under the same id fails with conflict. Fails with not_found if there is no such system exercise, and with rule_violation on `url` as addReferenceLink does, or on `exercise` (`too_many`) when it already has 10. Administrators only. */
+  /** Add a reference link to a system exercise, retired ones included, as addReferenceLink does to a user's own: an https address of one video on a site Wellkin allows, with an optional label, listed after its other links. Every user sees it. Idempotent on its id (outcome `replayed`); different input under the same id fails with conflict. Fails with not_found if there is no such system exercise, and with rule_violation on `url` as addReferenceLink does, or on `exercise` (`too_many`) when it already has 10. Administrators only. */
   "modules.training.addSystemReferenceLink": {
     input: {
       id: string;
@@ -1446,7 +1446,7 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** Change a reference link on one of the user's own exercises: its address and label, both given in full (a label left out is cleared). Fails with not_found if the user has no such link, it was removed, or it is on a system exercise or another user's; with conflict if expectedVersion is not its current version; and with rule_violation on `url` as addReferenceLink does. */
+  /** Change a reference link on one of the user's own exercises: its address and label, both given in full (a label left out is cleared). Fails with not_found if the user has no such link, it was removed, or it is on a system exercise or another user's; with conflict if expectedVersion is not its current version; and with rule_violation on `url` as addReferenceLink does, except that the address the link already has is kept as it is, even a channel or playlist a new link couldn't have. */
   "modules.training.editReferenceLink": {
     input: {
       id: string;
@@ -1532,7 +1532,7 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
-  /** Change a reference link on a system exercise: its address and label, both given in full (a label left out is cleared). Fails with not_found if there is no such link on a system exercise or it was removed, with conflict if expectedVersion is not its current version, and with rule_violation on `url` as addReferenceLink does. Administrators only. */
+  /** Change a reference link on a system exercise: its address and label, both given in full (a label left out is cleared). Fails with not_found if there is no such link on a system exercise or it was removed, with conflict if expectedVersion is not its current version, and with rule_violation on `url` as editReferenceLink does. Administrators only. */
   "modules.training.editSystemReferenceLink": {
     input: {
       id: string;

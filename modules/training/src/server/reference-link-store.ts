@@ -31,10 +31,13 @@ export const linkOf = ({ id, url, label, version }: ReferenceLinkRow): Reference
   version,
 });
 
-/** The address to store, or a `rule_violation` on `url`: blank, or not an allowed https link. */
-export function storedUrl(typed: string | undefined): string {
+/**
+ * The address to store, or a `rule_violation` on `url`: blank, or not an allowed https link to one
+ * video. `kept`, the address a link being changed has now, may stay as it is.
+ */
+export function storedUrl(typed: string | undefined, kept?: string): string {
   const checked =
-    typed === undefined ? { rule: ReferenceLinkRule.Required } : checkReferenceUrl(typed);
+    typed === undefined ? { rule: ReferenceLinkRule.Required } : checkReferenceUrl(typed, kept);
   if ("rule" in checked) {
     throw new CapabilityError(ErrorCode.RuleViolation, "Not an address a link can have", {
       violations: [{ field: "url", rule: checked.rule }],

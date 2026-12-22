@@ -10,7 +10,8 @@ import { restoreTrainingAfterEach } from "./restore.ts";
 const THIRD_PARTY =
   /^https:\/\/([\w-]+\.)*(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|ytimg\.com|vimeocdn\.com)\//;
 
-// Nova adds a reference link to an exercise of her own and plays it on the page. Nothing loads
+// Nova adds a reference link to an exercise of her own and plays it on the page: a channel is
+// refused, as a link must take her to one video. Nothing loads
 // from the video's site until she asks; the player is stood in for, so the journey never
 // depends on the site being reachable.
 restoreTrainingAfterEach(PersonaKey.New);
@@ -36,7 +37,12 @@ test("add a reference link to an exercise and play it here", async ({ page, stac
   const references = page.getByRole("region", { name: "References" });
   await references.getByRole("button", { name: "Add a video link" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a video link" });
-  await dialog.getByRole("textbox", { name: "Address" }).fill("https://youtu.be/IODxDxX7oi4");
+  const address = dialog.getByRole("textbox", { name: "Address" });
+  await expect(address).toHaveAccessibleDescription(/one YouTube or Vimeo video/);
+  await address.fill("https://www.youtube.com/@wellkin");
+  await dialog.getByRole("button", { name: "Add link" }).click();
+  await expect(address).toHaveAccessibleDescription(/Link to one video, not a channel/);
+  await address.fill("https://youtu.be/IODxDxX7oi4");
   await dialog.getByRole("textbox", { name: "Label (optional)" }).fill("Hold it tight");
   await dialog.getByRole("button", { name: "Add link" }).click();
 

@@ -121,8 +121,8 @@ export const NoMuscleInformation = meta.story({
 });
 
 // With alternate names, and no description: a system exercise without one leaves it out. Whose it
-// is and its other names read as one line, a "·" between them. A bodyweight exercise leaves out how
-// its load counts.
+// is and its other names read as one line, a "·" between them. A bodyweight exercise leaves out
+// Load recorded.
 export const AlsoCalled = meta.story({
   args: { path: `/training/exercises/${squat?.id}` },
   beforeEach: ({ msw }) => {
@@ -141,12 +141,12 @@ export const AlsoCalled = meta.story({
     await expect(ran.getByText("Both sides together", { selector: "dd" })).toHaveTextContent(
       /^Both sides together$/,
     );
-    await expect(ran.queryByText("Load counts", { selector: "dt" })).toBeNull();
+    await expect(ran.queryByText("Load recorded", { selector: "dt" })).toBeNull();
   },
 });
 
-// Alternating sides, with each implement's load: how load counts is its own fact, after what it
-// records, as it qualifies the load recorded, not the movement.
+// Alternating sides, with each implement's load: Load recorded is its own fact, after what it
+// records, as it qualifies the load, not the movement.
 export const PerImplement = meta.story({
   args: { path: `/training/exercises/${lunge?.id}` },
   beforeEach: ({ msw }) => {
@@ -158,8 +158,8 @@ export const PerImplement = meta.story({
     await expect(fact("Movement")).toHaveTextContent(/^Alternating sides$/);
     const facts = detail.getByText("Records", { selector: "dt" }).closest("dl");
     const terms = [...(facts?.querySelectorAll("dt") ?? [])].map((term) => term.textContent);
-    await expect(terms).toEqual(["Movement", "Records", "Load counts", "Your tags"]);
-    await expect(fact("Load counts")).toHaveTextContent(/^Each implement$/);
+    await expect(terms).toEqual(["Movement", "Records", "Load recorded", "Your tags"]);
+    await expect(fact("Load recorded")).toHaveTextContent(/^Per implement$/);
   },
 });
 

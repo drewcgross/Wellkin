@@ -208,8 +208,8 @@ function FitLine({ exercise }: { exercise: Exercise }) {
 }
 
 /**
- * The quieter facts: family, how the movement works, what can be recorded for it, how its load
- * counts, and the user's own tags. How load counts qualifies the load recorded, not the movement,
+ * The quieter facts: family, how the movement works, what can be recorded for it, how its load is
+ * recorded, and the user's own tags. Load recorded qualifies the load, not the movement,
  * so it follows Records as its own fact, as the editor asks it apart from Movement; it only
  * matters, so only shows, when load is recorded.
  */

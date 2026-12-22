@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
+import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { expect, fn, userEvent } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { Tag } from "../tag/tag.tsx";
-import { AddAction } from "./add-action.tsx";
+import { AddAction, AddActionLink } from "./add-action.tsx";
 
 const add = fn();
 
@@ -82,5 +84,46 @@ export const SamePlus = meta.story({
     await expect(b.outerHTML).toBe(a.outerHTML);
     await expect(getComputedStyle(b).color).toBe(getComputedStyle(a).color);
     await expect(getComputedStyle(iconOnly).color).toBe(getComputedStyle(labelled).color);
+  },
+});
+
+/** Where an add link leads, stood in for by its path. */
+function Elsewhere() {
+  return <p>{`Opened ${useLocation().pathname}`}</p>;
+}
+
+function Routed({ children }: { children: ReactNode }) {
+  const router = createMemoryRouter(
+    [
+      { path: "/", element: children },
+      { path: "*", Component: Elsewhere },
+    ],
+    { initialEntries: ["/"] },
+  );
+  return <RouterProvider router={router} />;
+}
+
+// An add that goes somewhere to do it, as "+ Add a description" opens the editor, is a link drawn
+// as the action: the same plus, text, colour and target, reading as a link.
+export const AsALink = meta.story({
+  render: (args) => (
+    <Routed>
+      <div className="flex items-center gap-6">
+        <AddAction {...args} />
+        <AddActionLink label={args.label} to="/edit" />
+      </div>
+    </Routed>
+  ),
+  play: async ({ canvas }) => {
+    const button = await canvas.findByRole("button", { name: "Add a tag" });
+    const link = canvas.getByRole("link", { name: "Add a tag" });
+    const [a, b] = [plusOf(button), plusOf(link)];
+    if (!a || !b) throw new Error("Each action draws a plus");
+    await expect(b.outerHTML).toBe(a.outerHTML);
+    for (const property of ["color", "fontSize", "fontWeight", "minHeight", "gap"] as const) {
+      await expect(getComputedStyle(link)[property]).toBe(getComputedStyle(button)[property]);
+    }
+    await userEvent.click(link);
+    await expect(await canvas.findByText("Opened /edit")).toBeVisible();
   },
 });

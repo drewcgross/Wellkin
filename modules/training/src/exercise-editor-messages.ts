@@ -53,7 +53,7 @@ export const exerciseEditorMessages = {
   "modules.training.editor.records": "Records",
   "modules.training.editor.recordsHint": "What you can record each time you do it.",
   "modules.training.editor.movement": "Movement",
-  "modules.training.editor.loadBasis": "Load counts",
+  "modules.training.editor.loadBasis": "Load recorded",
   "modules.training.editor.distanceScale": "Distance shown in",
   "modules.training.distanceScale.short": "Meters or yards",
   "modules.training.distanceScale.long": "Kilometers or miles",

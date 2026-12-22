@@ -13,7 +13,7 @@ const laterality = runtime(
   "How an exercise's sides work, chosen by its laterality under Movement on its page.",
 );
 const loadBasis = runtime(
-  "What an exercise's load counts, chosen by its load basis: under Load counts on its page and in its editor.",
+  "How an exercise's load is recorded, chosen by its load basis: under Load recorded on its page and in its editor.",
 );
 
 /** Metadata for Training's content entries, beside `trainingMessages`. */

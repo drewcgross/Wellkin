@@ -117,3 +117,31 @@ export const NewExerciseAtTheHead = meta.story({
     );
   },
 });
+
+// The user's own exercise with nothing optional yet: every add action draws the same plus, in the
+// same text style and colour, with the same target, whether it opens the editor (a link), a field
+// in place or a dialog.
+export const AddActionsMatch = meta.story({
+  args: { path: `/training/exercises/${OWN_ID}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...ownApi());
+  },
+  play: async ({ canvas }) => {
+    const detail = within(await canvas.findByRole("region", { name: "Deficit push-up" }));
+    const references = within(await detail.findByRole("region", { name: "References" }));
+    const actions = [
+      detail.getByRole("link", { name: "Add a description" }),
+      await detail.findByRole("button", { name: "Add a tag" }),
+      references.getByRole("button", { name: "Add a video link" }),
+      references.getByRole("button", { name: "Add an image" }),
+    ];
+    const [first, ...rest] = actions.map((action) => ({
+      plus: action.querySelector("svg")?.outerHTML,
+      style: ["color", "font-size", "font-weight", "min-height"].map((property) =>
+        getComputedStyle(action).getPropertyValue(property),
+      ),
+    }));
+    await expect(first?.plus).toBeDefined();
+    for (const action of rest) await expect(action).toEqual(first);
+  },
+});

@@ -272,7 +272,7 @@ describe("a system exercise's references", () => {
     const added = await administer("addSystemReferenceLink", {
       id,
       exercise: exercise.id,
-      url: "https://www.youtube.com/watch?v=abc123",
+      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     });
     const edited = await administer("editSystemReferenceLink", {
       id,

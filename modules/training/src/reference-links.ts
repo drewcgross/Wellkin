@@ -3,7 +3,9 @@ import { userText } from "@wellkin/core";
 // Reference links (glossary): which sites an exercise may point to and which of their videos can
 // play on the exercise's page. Shared by server and web: the capabilities refuse an address the
 // list doesn't allow, and the page reads a stored link against the list as it is now, so a site
-// taken off it stops being offered. Code, not data: changing it needs a release and a review.
+// taken off it stops being offered. A new address must be one video, so the link takes the user
+// straight to it; a channel or playlist stored before stays, as a plain link. Code, not data:
+// changing it needs a release and a review.
 
 /** The most reference links one exercise may have. */
 export const REFERENCE_LINKS_MAX = 10;
@@ -18,7 +20,7 @@ export const REFERENCE_LABEL_MAX = 100;
  */
 export const referenceLinkFields = {
   url: userText({ max: REFERENCE_URL_MAX }).meta({
-    description: `The whole https address, up to ${REFERENCE_URL_MAX} characters, on a site Wellkin allows: YouTube (youtube.com, www.youtube.com, m.youtube.com, youtu.be) or Vimeo (vimeo.com, www.vimeo.com, player.vimeo.com). Not a YouTube live stream (/live/), whose link stops working once the stream ends.`,
+    description: `The whole https address, up to ${REFERENCE_URL_MAX} characters, of one video on a site Wellkin allows: YouTube (youtube.com, www.youtube.com or m.youtube.com /watch?v=<id>, /shorts/<id> or /embed/<id>; youtu.be/<id>) or Vimeo (vimeo.com/<number>, www.vimeo.com/<number>, player.vimeo.com/video/<number>). Not a channel, playlist or other page, and not a YouTube live stream (/live/), whose link stops working once the stream ends. When changing a link, the address it already has is kept as it is, even one a new link couldn't have.`,
   }),
   label: userText({ max: REFERENCE_LABEL_MAX })
     .optional()
@@ -35,6 +37,8 @@ export const ReferenceLinkRule = {
   NotAllowed: "not_allowed",
   /** A live stream, whose link stops working once the stream ends. */
   LiveStream: "live_stream",
+  /** A page of an allowed site that isn't one video, such as a channel or a playlist. */
+  NotVideo: "not_video",
   TooMany: "too_many",
 } as const;
 export type ReferenceLinkRule = (typeof ReferenceLinkRule)[keyof typeof ReferenceLinkRule];
@@ -123,11 +127,22 @@ function parse(typed: string): Parsed {
 
 /**
  * The address to store for what the user typed, written as the browser would, or the rule it
- * breaks: it must be a whole https address on an allowed site.
+ * breaks: it must be a whole https address of one video on an allowed site. `kept`, the address
+ * a link being changed has now, may stay though it isn't one video: a channel or playlist added
+ * before videos were required.
  */
-export function checkReferenceUrl(typed: string): { url: string } | { rule: ReferenceLinkRule } {
+export function checkReferenceUrl(
+  typed: string,
+  kept?: string,
+): { url: string } | { rule: ReferenceLinkRule } {
   const parsed = parse(typed);
-  return "rule" in parsed ? parsed : { url: parsed.url.href };
+  if ("rule" in parsed) return parsed;
+  const url = parsed.url.href;
+  const video = (parsed.site.embed?.(parsed.url) ?? null) !== null;
+  if (!video && url !== kept) {
+    return { rule: ReferenceLinkRule.NotVideo };
+  }
+  return { url };
 }
 
 /** What a stored link is today: its site and, for one video, the player to load on request. */

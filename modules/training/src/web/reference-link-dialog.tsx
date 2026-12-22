@@ -38,14 +38,17 @@ interface Typed {
 
 const typedLink = z.strictObject(referenceLinkFields);
 
-/** What is wrong with the typed link, checked as the capability will check it. */
-export function linkErrors(typed: Typed): FieldErrors {
+/**
+ * What is wrong with the typed link, checked as the capability will check it; `kept`, the address
+ * a link being edited has now, may stay as it is.
+ */
+export function linkErrors(typed: Typed, kept?: string): FieldErrors {
   const parsed = typedLink.safeParse(typed);
   if (!parsed.success) return fieldErrorsFromIssues(parsed.error.issues, linkErrorMessages);
   const checked =
     parsed.data.url === undefined
       ? { rule: ReferenceLinkRule.Required }
-      : checkReferenceUrl(parsed.data.url);
+      : checkReferenceUrl(parsed.data.url, kept);
   return "rule" in checked ? { url: linkErrorMessages.url?.[checked.rule] } : {};
 }
 
@@ -110,7 +113,7 @@ export function ReferenceLinkDialog({ exercise, link, onClose }: ReferenceLinkDi
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (save.isPending) return;
-    const found = linkErrors(typed);
+    const found = linkErrors(typed, link?.url);
     setErrors(found);
     if (Object.keys(found).length === 0) save.mutate(typed);
   };

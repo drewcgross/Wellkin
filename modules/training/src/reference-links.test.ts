@@ -28,8 +28,53 @@ describe("checking a reference link's address", () => {
       "www.vimeo.com",
       "player.vimeo.com",
     ]) {
-      expect(checkReferenceUrl(`https://${host}/x`)).toEqual({ url: `https://${host}/x` });
+      expect(checkReferenceUrl(`https://${host}/x`)).not.toEqual({
+        rule: ReferenceLinkRule.NotAllowed,
+      });
     }
+  });
+
+  test("takes one YouTube or Vimeo video, from any of its addresses", () => {
+    for (const typed of [
+      `https://www.youtube.com/watch?v=${YOUTUBE_ID}`,
+      `https://m.youtube.com/watch?v=${YOUTUBE_ID}&list=PL123`,
+      `https://youtu.be/${YOUTUBE_ID}?si=abc`,
+      `https://www.youtube.com/shorts/${YOUTUBE_ID}`,
+      `https://www.youtube.com/embed/${YOUTUBE_ID}`,
+      "https://vimeo.com/76979871",
+      "https://player.vimeo.com/video/76979871",
+    ]) {
+      expect(checkReferenceUrl(typed)).toEqual({ url: typed });
+    }
+  });
+
+  test("refuses a channel, a playlist or any other page that isn't one video", () => {
+    for (const typed of [
+      "https://www.youtube.com/@wellkin",
+      "https://www.youtube.com/channel/UC1234567890",
+      "https://www.youtube.com/c/wellkin",
+      "https://www.youtube.com/playlist?list=PL123",
+      "https://www.youtube.com/",
+      "https://www.youtube.com/watch?v=tooShort",
+      `https://youtu.be/${YOUTUBE_ID}/extra`,
+      "https://vimeo.com/wellkin",
+      "https://vimeo.com/channels/staffpicks",
+      "https://vimeo.com/showcase/123456",
+      "https://vimeo.com/channels/staffpicks/76979871",
+    ]) {
+      expect(checkReferenceUrl(typed)).toEqual({ rule: ReferenceLinkRule.NotVideo });
+    }
+  });
+
+  test("keeps the address a link already has, though a new link couldn't have it", () => {
+    const channel = "https://www.youtube.com/@wellkin";
+    expect(checkReferenceUrl(channel, channel)).toEqual({ url: channel });
+    expect(checkReferenceUrl("https://vimeo.com/wellkin", channel)).toEqual({
+      rule: ReferenceLinkRule.NotVideo,
+    });
+    expect(checkReferenceUrl("https://example.com/squat", "https://example.com/squat")).toEqual({
+      rule: ReferenceLinkRule.NotAllowed,
+    });
   });
 
   test("refuses anything that isn't a web address", () => {

@@ -1,7 +1,9 @@
 import { Plus } from "lucide-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
+import type { LinkProps } from "react-router";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
+import { ButtonLink } from "../button/button-link.tsx";
 import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
 
@@ -26,16 +28,39 @@ export function AddAction({ label, iconOnly = false, className, ...props }: AddA
   const button = (
     <Button
       variant="link"
-      className={cn("gap-1 text-sm", className)}
+      className={cn(ADD_ACTION, className)}
       aria-label={iconOnly ? name : undefined}
       {...props}
     >
-      <Plus aria-hidden className="size-4 shrink-0" />
+      {PLUS}
       {!iconOnly && name}
     </Button>
   );
   // Wrapped either way, so the button keeps its place, and focus, as it turns icon-only or back.
   return <Tooltip text={iconOnly ? name : null}>{button}</Tooltip>;
+}
+
+const ADD_ACTION = "gap-1 text-sm";
+const PLUS = <Plus aria-hidden className="size-4 shrink-0" />;
+
+export interface AddActionLinkProps extends Omit<LinkProps, "children"> {
+  /** What it adds, as the action reads ("Add a description"). */
+  label: TextDescriptor;
+}
+
+/**
+ * An add action that goes somewhere to add, as "+ Add a description" opens the exercise's editor:
+ * AddAction's plus, label, colour and target, as a link. Always labelled: a link going elsewhere
+ * says where.
+ */
+export function AddActionLink({ label, className, ...props }: AddActionLinkProps) {
+  const text = useText();
+  return (
+    <ButtonLink variant="link" className={cn(ADD_ACTION, className)} {...props}>
+      {PLUS}
+      {text(label)}
+    </ButtonLink>
+  );
 }
 
 /**

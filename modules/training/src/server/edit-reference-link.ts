@@ -18,7 +18,7 @@ export const editReferenceLink = defineCapability({
   id: "modules.training.editReferenceLink",
   kind: "command",
   description:
-    "Change a reference link on one of the user's own exercises: its address and label, both given in full (a label left out is cleared). Fails with not_found if the user has no such link, it was removed, or it is on a system exercise or another user's; with conflict if expectedVersion is not its current version; and with rule_violation on `url` as addReferenceLink does.",
+    "Change a reference link on one of the user's own exercises: its address and label, both given in full (a label left out is cleared). Fails with not_found if the user has no such link, it was removed, or it is on a system exercise or another user's; with conflict if expectedVersion is not its current version; and with rule_violation on `url` as addReferenceLink does, except that the address the link already has is kept as it is, even a channel or playlist a new link couldn't have.",
   input: z.strictObject({
     id: linkId,
     ...referenceLinkFields,
@@ -26,9 +26,9 @@ export const editReferenceLink = defineCapability({
   }),
   output: referenceLinkOutput,
   async handler(ctx, { id, expectedVersion, ...input }) {
-    const url = storedUrl(input.url);
-    return editLink(ctx, await findOwnLink(ctx, id), expectedVersion, {
-      url,
+    const stored = await findOwnLink(ctx, id);
+    return editLink(ctx, stored, expectedVersion, {
+      url: storedUrl(input.url, stored.url),
       label: input.label ?? null,
     });
   },
