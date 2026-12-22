@@ -1,0 +1,99 @@
+import { CapabilityError, ErrorCode, userText } from "@wellkin/core";
+import type { CapabilityContext } from "@wellkin/core/server";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
+import {
+  checkReferenceUrl,
+  REFERENCE_LABEL_MAX,
+  REFERENCE_URL_MAX,
+  ReferenceLinkRule,
+} from "../reference-links.ts";
+import { exercise, referenceLink, type ReferenceLinkRow } from "./schema.ts";
+
+// How Training's capabilities read and write reference links. A link has no owner of its own:
+// it is the exercise's, so the exercise decides who sees it and who changes it.
+
+type User = CapabilityContext<"user">;
+
+/** A reference link as the capabilities return it. */
+export const referenceLinkOutput = z.object({
+  id: z.uuid(),
+  url: z.string().meta({
+    description:
+      "An https address. A site Wellkin no longer allows may still be stored: show it as text, not as a link.",
+  }),
+  label: z.string().nullable().meta({ description: "What the user calls it; null for none." }),
+  version: z.number().int().meta({ description: "For editReferenceLink's expectedVersion." }),
+});
+export type ReferenceLink = z.infer<typeof referenceLinkOutput>;
+
+/** The address and label a link is written with, as the user typed them. */
+export const referenceLinkFields = {
+  url: userText({ max: REFERENCE_URL_MAX }).meta({
+    description: `The whole https address, up to ${REFERENCE_URL_MAX} characters, on a site Wellkin allows: YouTube (youtube.com, www.youtube.com, m.youtube.com, youtu.be) or Vimeo (vimeo.com, www.vimeo.com, player.vimeo.com).`,
+  }),
+  label: userText({ max: REFERENCE_LABEL_MAX })
+    .optional()
+    .meta({ description: `An optional label, up to ${REFERENCE_LABEL_MAX} characters.` }),
+};
+
+export const linkOf = ({ id, url, label, version }: ReferenceLinkRow): ReferenceLink => ({
+  id,
+  url,
+  label,
+  version,
+});
+
+/** The address to store, or a `rule_violation` on `url`: blank, or not an allowed https link. */
+export function storedUrl(typed: string | undefined): string {
+  const checked =
+    typed === undefined ? { rule: ReferenceLinkRule.Required } : checkReferenceUrl(typed);
+  if ("rule" in checked) {
+    throw new CapabilityError(ErrorCode.RuleViolation, "Not an address a link can have", {
+      violations: [{ field: "url", rule: checked.rule }],
+    });
+  }
+  return checked.url;
+}
+
+/** The exercise's links, in the order added. */
+export function linksOf(ctx: User, exerciseId: string): Promise<ReferenceLinkRow[]> {
+  return ctx.db
+    .select()
+    .from(referenceLink)
+    .where(and(eq(referenceLink.exerciseId, exerciseId), isNull(referenceLink.deletedAt)))
+    .orderBy(asc(referenceLink.createdAt), asc(referenceLink.id));
+}
+
+/**
+ * Link `id` on one of the user's own exercises, removed ones included, or `not_found`: a link on
+ * a system exercise or another user's is not theirs to change, and reads like a missing one.
+ */
+export async function findOwnLink(ctx: User, id: string): Promise<ReferenceLinkRow> {
+  const [row] = await ctx.db
+    .select({ link: referenceLink })
+    .from(referenceLink)
+    .innerJoin(exercise, eq(exercise.id, referenceLink.exerciseId))
+    .where(
+      and(eq(referenceLink.id, id), eq(exercise.ownerId, ctx.userId), isNull(exercise.deletedAt)),
+    );
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such reference link", { id });
+  return row.link;
+}
+
+/**
+ * Puts a copy of each of `from`'s links on `to`, in the same order, as new links: removing one
+ * at the source later leaves the copy's. The caller has checked the user may read `from`.
+ */
+export async function copyReferenceLinks(ctx: User, from: string, to: string): Promise<void> {
+  const links = await linksOf(ctx, from);
+  if (links.length === 0) return;
+  const now = ctx.clock.now();
+  await ctx.db.insert(referenceLink).values(
+    links.map(({ url, label }, index) => {
+      // A millisecond apart, so the copy lists them in the source's order.
+      const at = new Date(now.getTime() + index);
+      return { id: ctx.ids.next(), exerciseId: to, url, label, createdAt: at, updatedAt: at };
+    }),
+  );
+}

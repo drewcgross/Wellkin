@@ -7,7 +7,7 @@ import {
   inCatalogueOrder,
   performanceFieldOf,
 } from "../vocabulary/performance-fields.ts";
-import { activityCategory, equipment, exercise, family } from "../server/schema.ts";
+import { activityCategory, equipment, exercise, family, referenceLink } from "../server/schema.ts";
 
 /** An equipment item or exercise family a seed adds, as an administrator would. */
 export interface SeedVocabularyItem {
@@ -131,4 +131,33 @@ export async function writeSeedExercises(
 /** Removes exercise `id` everywhere, as a deletion outside the application does. */
 export async function deleteSeedExercise(tx: Transaction, id: string, now: Date): Promise<void> {
   await tx.update(exercise).set({ deletedAt: now }).where(eq(exercise.id, id));
+}
+
+/** A reference link a seed puts on an exercise, as its owner or an administrator would. */
+export interface SeedReferenceLink {
+  id: string;
+  exerciseId: string;
+  url: string;
+  label?: string | null;
+}
+
+/**
+ * Writes `links` as given, in order, a millisecond apart so they list in that order. The address
+ * isn't checked, so a seed can hold one on a site the list no longer allows.
+ */
+export async function writeSeedReferenceLinks(
+  tx: Transaction,
+  links: readonly SeedReferenceLink[],
+  now: Date,
+): Promise<void> {
+  if (links.length === 0) return;
+  await tx
+    .insert(referenceLink)
+    .values(
+      links.map(({ label = null, ...link }, index) => {
+        const at = new Date(now.getTime() + index);
+        return { ...link, label, createdAt: at, updatedAt: at };
+      }),
+    )
+    .onConflictDoNothing();
 }
