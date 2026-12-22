@@ -94,6 +94,8 @@ test.describe("exercise library", () => {
 
     test("list your equipment, then find the exercises that fit it", async ({ page }) => {
       const library = await openLibraryAsLena(page);
+      // Equipment lives behind Filters: until it is listed, they lead with the way to list it.
+      await library.getByRole("button", { name: "Filters" }).click();
       await expect(library.getByRole("checkbox", { name: "Fits my equipment" })).toHaveCount(0);
       await library.getByRole("link", { name: "List your equipment" }).click();
       await expect(page).toHaveURL(/\/training\/equipment$/);
@@ -106,7 +108,10 @@ test.describe("exercise library", () => {
       await expectNoAxeViolations(page);
 
       await page.getByRole("link", { name: "Exercises", exact: true }).first().click();
+      const filters = library.getByRole("button", { name: "Filters", exact: true });
+      await filters.click();
       await library.getByRole("checkbox", { name: "Fits my equipment" }).click();
+      await expect(filters).toHaveText(/^Filters\s*\(1\)$/);
       // Pull-up and the six needing no equipment; her own push-up doesn't say what it needs.
       await expect(library.getByRole("status")).toHaveText(
         "7 exercises · 1 hidden because its equipment isn't specified",
@@ -115,7 +120,6 @@ test.describe("exercise library", () => {
       await expect(library.getByRole("link", { name: /^Band-assisted pull-up/ })).toHaveCount(0);
 
       // Combined with a filter, by and.
-      await library.getByRole("button", { name: "Filters" }).click();
       await library
         .getByRole("group", { name: "Uses" })
         .getByRole("checkbox", { name: "Pull-up bar" })

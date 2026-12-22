@@ -5,6 +5,7 @@ import {
   ResultsCount,
   SearchField,
   TextLink,
+  useFiltersOpen,
   useStartTaskHere,
 } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
@@ -37,10 +38,10 @@ export interface ExerciseCatalogueProps {
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
- * names, always on show; All or only the user's favourites, with the facets and Show retired
- * behind Filters beside it, and Fits my equipment in the open (or, until the user has listed their
- * equipment, the way to list it: the Equipment tab is the way to it after); then the exercises grouped by
- * activity, each with its equipment, Yours if it is the user's own (and Retired, once retired),
+ * names, always on show; All or only the user's favourites, with Filters beside it, behind which
+ * Fits my equipment leads the facets and Show retired (or, until the user has listed their
+ * equipment, the way to list it: the Equipment tab is the way to it after); then the exercises
+ * grouped by activity, each with its equipment, Yours if it is the user's own (and Retired, once retired),
  * and its own favourite star beside it. New exercise heads it. Every exercise is listed alike:
  * nothing suggests one is recommended or suitable. Over system exercises, in the Training
  * catalogue, what is the user's own (favourites, tags, equipment) is left out.
@@ -75,14 +76,15 @@ export function ExerciseCatalogue({
     clearAll,
     linkTo,
   } = useCatalogueView(options);
-  const filtersOn = facetsOn(facets) + (retired ? 1 : 0);
+  // Fits my equipment applies only once the list is set up; until then it offers setting it up.
+  const fitting = fits && available.kind !== "notSetUp";
+  const filtersOn = facetsOn(facets) + (retired ? 1 : 0) + (fitting ? 1 : 0);
+  const filtersOpen = useFiltersOpen(filtersOn);
   const viewed =
     show === "favourites"
       ? exercises.filter((exercise) => favourites.includes(exercise.id))
       : exercises;
   const found = searchExercises(filterExercises(viewed, facets), search);
-  // Fits my equipment applies only once the list is set up; until then it offers setting it up.
-  const fitting = fits && available.kind !== "notSetUp";
   const { fitting: fitted, hiddenUnknown } = fittingExercises(found, available);
   const shown = fitting ? fitted : found;
   const count = say(
@@ -97,72 +99,82 @@ export function ExerciseCatalogue({
   return (
     <nav
       aria-label={say({ key: "modules.training.exercises" })}
-      className="card flex flex-col gap-4 p-3"
+      className="card flex flex-col gap-2 p-3"
     >
-      <div>
-        <ButtonLink to={scope.newPath} state={startHere} variant="link">
-          <Plus aria-hidden className="size-4" />
-          {say({ key: "modules.training.new" })}
-        </ButtonLink>
-      </div>
-      <div role="search" className="flex flex-col gap-1">
-        <SearchField
-          label={{ key: "modules.training.catalogue.search" } satisfies TrainingText}
-          value={search}
-          onChange={changeSearch}
-        />
-      </div>
-      {/* Offered with an empty list too: Show retired may be what fills it. */}
-      <ExerciseFilters
-        facets={facets}
-        options={options}
-        onChange={changeFacets}
-        retired={retired}
-        onRetiredChange={changeRetired}
-        on={filtersOn}
-        onClear={clearFilters}
-        results={count}
-        beside={
-          exercises.length > 0 &&
-          !scope.system && (
-            <PillToggle
-              label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
-              options={[
-                {
-                  value: "all",
-                  label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
-                },
-                {
-                  value: "favourites",
-                  label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
-                },
-              ]}
-              value={show}
-              onChange={changeShow}
-            />
-          )
-        }
-      />
-      {exercises.length > 0 && !scope.system && (
-        <div className="px-1">
-          {available.kind === "notSetUp" ? (
-            <TextLink to={EQUIPMENT_PATH}>
-              {say({ key: "modules.training.catalogue.listEquipment" })}
-            </TextLink>
-          ) : (
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                className="accent-primary size-5 shrink-0"
-                checked={fits}
-                onChange={(event) => changeFits(event.target.checked)}
-              />
-              {say({ key: "modules.training.catalogue.fits" })}
-            </label>
-          )}
+      {/* New exercise stands apart from the discovery controls, which sit close as one group. */}
+      <div className="flex flex-col gap-3">
+        <div>
+          <ButtonLink to={scope.newPath} state={startHere} variant="link">
+            <Plus aria-hidden className="size-4" />
+            {say({ key: "modules.training.new" })}
+          </ButtonLink>
         </div>
-      )}
-      <ResultsCount onClearFilters={filtersOn > 0 ? clearFilters : undefined}>{count}</ResultsCount>
+        <div role="search" className="flex flex-col gap-2">
+          <SearchField
+            label={{ key: "modules.training.catalogue.search" } satisfies TrainingText}
+            value={search}
+            onChange={changeSearch}
+          />
+          {/* Offered with an empty list too: Show retired may be what fills it. */}
+          <ExerciseFilters
+            facets={facets}
+            options={options}
+            onChange={changeFacets}
+            retired={retired}
+            onRetiredChange={changeRetired}
+            on={filtersOn}
+            onClear={clearFilters}
+            results={count}
+            state={filtersOpen}
+            lead={
+              exercises.length > 0 &&
+              !scope.system &&
+              (available.kind === "notSetUp" ? (
+                <TextLink to={EQUIPMENT_PATH}>
+                  {say({ key: "modules.training.catalogue.listEquipment" })}
+                </TextLink>
+              ) : (
+                <label className="flex min-h-11 items-center gap-2 font-semibold pointer-fine:min-h-8">
+                  <input
+                    type="checkbox"
+                    className="accent-primary size-5 shrink-0"
+                    checked={fits}
+                    onChange={(event) => changeFits(event.target.checked)}
+                  />
+                  {say({ key: "modules.training.catalogue.fits" })}
+                </label>
+              ))
+            }
+            beside={
+              exercises.length > 0 &&
+              !scope.system && (
+                <PillToggle
+                  label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+                  options={[
+                    {
+                      value: "all",
+                      label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
+                    },
+                    {
+                      value: "favourites",
+                      label: {
+                        key: "modules.training.catalogue.favourites",
+                      } satisfies TrainingText,
+                    },
+                  ]}
+                  value={show}
+                  onChange={changeShow}
+                />
+              )
+            }
+          />
+        </div>
+      </div>
+      <ResultsCount
+        onClearFilters={filtersOn > 0 && !filtersOpen.inline ? clearFilters : undefined}
+      >
+        {count}
+      </ResultsCount>
       {exercises.length === 0 ? (
         <p className="text-text-muted px-1">{say({ key: "modules.training.catalogue.empty" })}</p>
       ) : viewed.length === 0 ? (

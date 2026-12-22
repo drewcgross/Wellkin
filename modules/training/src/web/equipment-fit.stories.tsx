@@ -22,7 +22,8 @@ const PULL_UP = exerciseOf({
 
 const meta = preview.meta({ title: "Training/Fits my equipment", component: RoutedPage });
 
-// Not set up: Fits my equipment isn't offered; a link to list equipment is, and leads there.
+// Not set up: Fits my equipment isn't offered; at the top of the filters, a link to list equipment
+// is, and leads there. Nothing about equipment shows outside the filters.
 export const ListYourEquipment = meta.story({
   args: { path: "/training/exercises" },
   beforeEach: ({ msw }) => {
@@ -30,15 +31,23 @@ export const ListYourEquipment = meta.story({
   },
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
+    await expect(list.queryByRole("link", { name: "List your equipment" })).toBeNull();
+    await userEvent.click(list.getByRole("button", { name: "Filters" }));
     await expect(list.queryByRole("checkbox", { name: "Fits my equipment" })).toBeNull();
-    await userEvent.click(list.getByRole("link", { name: "List your equipment" }));
+    const link = list.getByRole("link", { name: "List your equipment" });
+    await expect(link.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      list.getByRole("group", { name: "Activity" }).getBoundingClientRect().top,
+    );
+    await expect(list.getByRole("button", { name: "Filters" })).toHaveTextContent(/^Filters$/);
+    await userEvent.click(link);
     await expect(await canvas.findByRole("form", { name: "Your equipment" })).toBeVisible();
   },
 });
 
-// Fits my equipment shows only the compatible exercises, says how many it hid because their
-// equipment isn't specified, and stays on through Clear filters and the trip to an exercise. Once
-// equipment is listed, the list links to it no more: the Equipment tab is the way to change it.
+// Fits my equipment leads the filters, before the facets, and counts as one: it shows only the
+// compatible exercises, says how many it hid because their equipment isn't specified, stays on
+// through the trip to an exercise, and Clear filters turns it off with the rest. It sits only
+// behind Filters, never in the open.
 export const FitsMyEquipment = meta.story({
   args: { path: "/training/exercises?muscle=quadriceps" },
   beforeEach: ({ msw }) => {
@@ -46,23 +55,51 @@ export const FitsMyEquipment = meta.story({
   },
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
+    const filters = list.getByRole("button", { name: "Filters" });
     await expect(list.getByText("2 exercises")).toBeVisible();
     await expect(list.queryByRole("link", { name: /equipment/i })).toBeNull();
-    await userEvent.click(list.getByRole("checkbox", { name: "Fits my equipment" }));
+    const fits = list.getByRole("checkbox", { name: "Fits my equipment" });
+    await expect(fits.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      list.getByRole("group", { name: "Activity" }).getBoundingClientRect().top,
+    );
+    await userEvent.click(fits);
     await expect(list.getByText("1 exercise")).toBeVisible();
+    await expect(filters).toHaveTextContent(/^Filters\s*\(2\)$/);
+    await expect(filters).toHaveAccessibleDescription("2 filters on");
     await expect(list.getByRole("link", { name: /^Dumbbell lunge/ })).toBeVisible();
     await expect(list.queryByRole("link", { name: /^Barbell back squat/ })).toBeNull();
 
-    await userEvent.click(list.getByRole("button", { name: "Clear filters" }));
+    await userEvent.click(list.getByRole("checkbox", { name: "Quadriceps" }));
     await expect(
       list.getByText("4 exercises · 1 hidden because its equipment isn't specified"),
     ).toBeVisible();
-    await expect(list.getByRole("checkbox", { name: "Fits my equipment" })).toBeChecked();
-
     await userEvent.click(list.getByRole("link", { name: /^Push-up/ }));
     await canvas.findByRole("region", { name: "Push-up" });
     await expect(list.getByRole("checkbox", { name: "Fits my equipment" })).toBeChecked();
     await expect(list.queryByRole("link", { name: /^Deficit push-up/ })).toBeNull();
+
+    await userEvent.click(list.getByRole("button", { name: "Clear filters" }));
+    await expect(list.getByRole("checkbox", { name: "Fits my equipment" })).not.toBeChecked();
+    await expect(list.getByRole("status")).toHaveTextContent("7 exercises");
+    await expect(filters).toHaveTextContent(/^Filters$/);
+    await userEvent.click(filters);
+    await expect(list.queryByRole("checkbox", { name: "Fits my equipment" })).toBeNull();
+  },
+});
+
+// Having said they have no equipment, the user can still keep to exercises that need none.
+export const FitsNoEquipment = meta.story({
+  args: { path: "/training/exercises" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(STORY_LIBRARY, [], [], { kind: "none" }));
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await userEvent.click(list.getByRole("button", { name: "Filters" }));
+    await expect(list.queryByRole("link", { name: "List your equipment" })).toBeNull();
+    await userEvent.click(list.getByRole("checkbox", { name: "Fits my equipment" }));
+    await expect(list.queryByRole("link", { name: /^Barbell back squat/ })).toBeNull();
+    await expect(list.getByRole("link", { name: /^Push-up/ })).toBeVisible();
   },
 });
 

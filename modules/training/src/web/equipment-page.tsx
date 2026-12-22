@@ -207,7 +207,7 @@ function EquipmentForm({
           }}
           secondary={
             shown.kind !== "notSetUp" && (
-              <Button variant="secondary" onClick={() => change({ kind: "notSetUp" })}>
+              <Button variant="link" onClick={() => change({ kind: "notSetUp" })}>
                 {say({ key: "modules.training.equipment.clear" })}
               </Button>
             )
