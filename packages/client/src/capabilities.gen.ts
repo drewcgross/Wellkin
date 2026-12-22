@@ -1129,7 +1129,22 @@ export interface Capabilities {
       };
     };
   };
-  /** Make a copy of an exercise the user can read, a system one or their own, retired ones included: a new private exercise of the user's with the source's whole definition (name, alternate names, description, instructions, activity category, family, muscle groups, equipment requirement, performance fields, laterality, load basis, distance scale), retired vocabulary items included, and not retired itself, with copies of its reference images that stay with the copy whatever later happens to the source's. It doesn't carry the source's favourite or personal tags. The copy and its source are independent: editing either never changes the other. Idempotent on id: a retry with the same id and source returns the stored copy (outcome `replayed`) unless either has changed since, which fails with conflict. Fails with not_found when the source is another user's, deleted or missing, or the id is another user's exercise, and with rule_violation on `id` (`too_many`) when the user already has as many exercises as they may. */
+  /** Add a reference link to one of the user's own exercises, retired ones included: an https address on a site Wellkin allows, with an optional label. Listed after the exercise's other links. Idempotent on its id: a retry with the same input returns the stored link (outcome `replayed`); different input under the same id fails with conflict, and an id another user's link has fails with not_found. Fails with not_found if there is no such exercise or it isn't the user's own (a system exercise's links are an administrator's), and with rule_violation on `url` (`required`; `invalid`: not a web address; `not_https`; `not_allowed`: a site Wellkin doesn't allow, or an address with credentials or a port) or on `exercise` (`too_many`) when it already has 10. */
+  "modules.training.addReferenceLink": {
+    input: {
+      id: string;
+      exercise: string;
+      url: string;
+      label?: string;
+    };
+    output: {
+      id: string;
+      url: string;
+      label: string | null;
+      version: number;
+    };
+  };
+  /** Make a copy of an exercise the user can read, a system one or their own, retired ones included: a new private exercise of the user's with the source's whole definition (name, alternate names, description, instructions, activity category, family, muscle groups, equipment requirement, performance fields, laterality, load basis, distance scale), retired vocabulary items included, and not retired itself. The source's reference links and images are copied onto it in order, as the copy's own, and stay with the copy whatever later happens to the source's. It doesn't carry the source's favourite or personal tags. The copy and its source are independent: editing either never changes the other. Idempotent on id: a retry with the same id and source returns the stored copy (outcome `replayed`) unless either has changed since, which fails with conflict. Fails with not_found when the source is another user's, deleted or missing, or the id is another user's exercise, and with rule_violation on `id` (`too_many`) when the user already has as many exercises as they may. */
   "modules.training.copyExercise": {
     input: {
       id: string;
@@ -1332,6 +1347,21 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+    };
+  };
+  /** Change a reference link on one of the user's own exercises: its address and label, both given in full (a label left out is cleared). Fails with not_found if the user has no such link, it was removed, or it is on a system exercise or another user's; with conflict if expectedVersion is not its current version; and with rule_violation on `url` as addReferenceLink does. */
+  "modules.training.editReferenceLink": {
+    input: {
+      id: string;
+      url: string;
+      label?: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      url: string;
+      label: string | null;
+      version: number;
     };
   };
   /** Get the user's available equipment: what they can use, whether they own it or not. Private to the user: only ever their own list. Never set up reads notSetUp with version 0. */
@@ -1554,6 +1584,20 @@ export interface Capabilities {
       }[];
     };
   };
+  /** List an exercise's reference links in the order they were added: a system exercise's or one of the user's own, retired ones included. Each is an https address with an optional label. A link whose site Wellkin has since stopped allowing is still listed, to show as text rather than as a link. Unpaged: an exercise has at most 10. Fails with not_found if there is no such exercise or it is another user's. */
+  "modules.training.listReferenceLinks": {
+    input: {
+      exercise: string;
+    };
+    output: {
+      items: {
+        id: string;
+        url: string;
+        label: string | null;
+        version: number;
+      }[];
+    };
+  };
   /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, its muscle group ids included. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.listVariations": {
     input: {
@@ -1640,6 +1684,15 @@ export interface Capabilities {
     output: {
       exercise: string;
       tag: string;
+    };
+  };
+  /** Remove a reference link from one of the user's own exercises. Removing one already removed changes nothing. Fails with not_found if the user has no such link, or it is on a system exercise or another user's. */
+  "modules.training.removeReferenceLink": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
     };
   };
   /** Rename one of the user's personal tags. Its exercises refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case. */
@@ -2354,6 +2407,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/addPersonalTag",
     kind: "command",
   },
+  "modules.training.addReferenceLink": {
+    path: "/api/capabilities/modules/training/addReferenceLink",
+    kind: "command",
+  },
   "modules.training.copyExercise": {
     path: "/api/capabilities/modules/training/copyExercise",
     kind: "command",
@@ -2368,6 +2425,10 @@ export const capabilityRoutes = {
   },
   "modules.training.editExercise": {
     path: "/api/capabilities/modules/training/editExercise",
+    kind: "command",
+  },
+  "modules.training.editReferenceLink": {
+    path: "/api/capabilities/modules/training/editReferenceLink",
     kind: "command",
   },
   "modules.training.getAvailableEquipment": {
@@ -2406,6 +2467,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/listPersonalTags",
     kind: "query",
   },
+  "modules.training.listReferenceLinks": {
+    path: "/api/capabilities/modules/training/listReferenceLinks",
+    kind: "query",
+  },
   "modules.training.listVariations": {
     path: "/api/capabilities/modules/training/listVariations",
     kind: "query",
@@ -2420,6 +2485,10 @@ export const capabilityRoutes = {
   },
   "modules.training.removePersonalTag": {
     path: "/api/capabilities/modules/training/removePersonalTag",
+    kind: "command",
+  },
+  "modules.training.removeReferenceLink": {
+    path: "/api/capabilities/modules/training/removeReferenceLink",
     kind: "command",
   },
   "modules.training.renamePersonalTag": {

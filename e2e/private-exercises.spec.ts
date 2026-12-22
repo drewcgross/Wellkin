@@ -131,7 +131,7 @@ test.describe("private exercises", () => {
       .getByRole("region", { name: "References" });
     await expect(references.getByText(/^Up to 5 images/)).toBeVisible();
     const chooser = page.waitForEvent("filechooser");
-    await references.getByRole("button", { name: "Add image" }).click();
+    await references.getByRole("button", { name: "Add an image" }).click();
     await (await chooser).setFiles({
       name: "plank.png",
       mimeType: "image/png",

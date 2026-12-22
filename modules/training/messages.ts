@@ -4,6 +4,7 @@
 import { exerciseEditorMessages } from "./src/exercise-editor-messages.ts";
 import { administrationMessages } from "./src/administration-messages.ts";
 import { equipmentMessages } from "./src/equipment-messages.ts";
+import { referenceLinkMessages } from "./src/reference-link-messages.ts";
 import { referenceImageMessages } from "./src/reference-image-messages.ts";
 
 export const trainingMessages = {
@@ -74,6 +75,7 @@ export const trainingMessages = {
   ...exerciseEditorMessages,
   ...administrationMessages,
   ...equipmentMessages,
+  ...referenceLinkMessages,
   ...referenceImageMessages,
 } as const;
 

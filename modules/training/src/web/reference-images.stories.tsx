@@ -105,7 +105,7 @@ const body = () => within(document.body);
 const regionOf = (canvas: ReturnType<typeof within>) =>
   canvas.findByRole("region", { name: "References" });
 const references = async (canvas: ReturnType<typeof within>) => within(await regionOf(canvas));
-/** Chooses `file` as Add image's file picker would. */
+/** Chooses `file` as Add an image's file picker would. */
 async function choose(canvas: ReturnType<typeof within>, file: File) {
   const input = (await regionOf(canvas)).querySelector("input[type=file]");
   if (!(input instanceof HTMLInputElement)) throw new Error("No file input");
@@ -134,7 +134,7 @@ export const ViewWellkinImages = meta.story({
   },
   play: async ({ canvas }) => {
     const region = await references(canvas);
-    await expect(region.queryByRole("button", { name: "Add image" })).toBeNull();
+    await expect(region.queryByRole("button", { name: "Add an image" })).toBeNull();
     await expect(region.queryByRole("button", { name: /Remove image/ })).toBeNull();
 
     await userEvent.click(region.getByRole("button", { name: "Image 2 of 2" }));
@@ -201,7 +201,7 @@ export const FileTooBig = meta.story({
   },
 });
 
-// The server can't decode what the browser sent: it says so beside Add image.
+// The server can't decode what the browser sent: it says so beside Add an image.
 export const ServerRefusesTheImage = meta.story({
   beforeEach: ({ msw }) => {
     fake = imagesApi(OWN, [], "not_image");
@@ -240,7 +240,7 @@ export const RemoveAnImage = meta.story({
   },
 });
 
-// An exercise with five images, as many as it holds: it says so in place of Add image.
+// An exercise with five images, as many as it holds: it says so in place of Add an image.
 export const AsManyAsItHolds = meta.story({
   beforeEach: ({ msw }) => {
     fake = imagesApi(OWN, [1, 2, 3, 4, 5].map(imageOf));
@@ -253,6 +253,6 @@ export const AsManyAsItHolds = meta.story({
         "This exercise has 5 images, as many as it can hold. Remove one to add another.",
       ),
     ).toBeVisible();
-    await expect(region.queryByRole("button", { name: "Add image" })).toBeNull();
+    await expect(region.queryByRole("button", { name: "Add an image" })).toBeNull();
   },
 });

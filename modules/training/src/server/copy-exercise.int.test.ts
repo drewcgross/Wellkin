@@ -8,6 +8,7 @@ import {
   deleteSeedExercise,
   type SeedExercise,
   writeSeedExercises,
+  writeSeedReferenceLinks,
   writeSeedVocabulary,
 } from "../seed/write-exercises.ts";
 import { exerciseOutput } from "./exercise-output.ts";
@@ -40,6 +41,16 @@ const pullUp = {
   loadBasis: "per_implement",
   distanceScale: "long",
 } satisfies SeedExercise;
+// The second link's site is no longer allowed: a copy still carries it, as it was.
+const pullUpLinks = [
+  {
+    id: ctx.ids.next(),
+    exerciseId: pullUp.id,
+    url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    label: "Band set-up",
+  },
+  { id: ctx.ids.next(), exerciseId: pullUp.id, url: "https://example.com/pull-up" },
+];
 const theirs = { ...pullUp, id: ctx.ids.next(), ownerId: someoneElse.id, name: "Archer pull-up" };
 const gone = { ...pullUp, id: ctx.ids.next(), name: "Kipping pull-up" };
 await ctx.seed(async (tx) => {
@@ -59,6 +70,7 @@ await ctx.seed(async (tx) => {
     before,
   );
   await writeSeedExercises(tx, [pullUp, theirs, gone], before);
+  await writeSeedReferenceLinks(tx, pullUpLinks, before);
   await deleteSeedExercise(tx, gone.id, before);
 });
 
@@ -71,6 +83,14 @@ async function copied(source: string) {
   if (!made.ok) throw new Error(`Couldn't copy ${source}`);
   return exerciseOutput.parse(made.value);
 }
+const linksOutput = z.object({
+  items: z.array(z.object({ id: z.string(), url: z.string(), label: z.string().nullable() })),
+});
+const linksOf = async (id: string) => {
+  const got = await invoke("modules.training.listReferenceLinks", { exercise: id });
+  if (!got.ok) throw new Error(got.error.message);
+  return linksOutput.parse(got.value).items;
+};
 const read = async (id: string) => {
   const got = await invoke("modules.training.getExercise", { id });
   return got.ok ? exerciseOutput.parse(got.value) : got;
@@ -108,6 +128,23 @@ describe("making a copy of an exercise", () => {
       updatedAt: "2026-03-01T09:30:00.000Z",
     });
     expect(theCopy?.id).not.toBe(pullUp.id);
+  });
+
+  test("carries the source's reference links, in order, as the copy's own", async () => {
+    const mine = await copied(pullUp.id);
+    const links = await linksOf(mine.id);
+    expect(links).toEqual([
+      expect.objectContaining({ url: pullUpLinks[0]?.url, label: "Band set-up" }),
+      expect.objectContaining({ url: "https://example.com/pull-up", label: null }),
+    ]);
+    expect(links.map(({ id }) => id)).not.toContain(pullUpLinks[0]?.id);
+
+    // Removing a link from the copy of a copy leaves the copy's.
+    const again = await copied(mine.id);
+    const [first] = await linksOf(again.id);
+    await invoke("modules.training.removeReferenceLink", { id: first?.id });
+    expect(await linksOf(mine.id)).toEqual(links);
+    expect(await linksOf(again.id)).toHaveLength(1);
   });
 
   test("doesn't carry the source's favourite or personal tags", async () => {

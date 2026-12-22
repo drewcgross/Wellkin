@@ -10,19 +10,20 @@ import {
   definitionOfRow,
   holds,
 } from "./exercise-writes.ts";
+import { copyReferenceLinks } from "./reference-link-store.ts";
 import { copyImages } from "./reference-image-store.ts";
 import { type ExerciseRow, exercise } from "./schema.ts";
 
-// A copy is a new private exercise that starts with its source's definition and shares nothing
-// with it after: no link back, so later edits on either side never reach the other. What belongs
-// to the user rather than the exercise (favourite, personal tags) stays with the source, and only
-// the baseline gives a catalogue key.
+// A copy is a new private exercise that starts with its source's definition, reference links and
+// images, and shares nothing with it after: no link back, so later edits on either side never reach the
+// other. What belongs to the user rather than the exercise (favourite, personal tags) stays with
+// the source, and only the baseline gives a catalogue key.
 
 export const copyExercise = defineCapability({
   id: "modules.training.copyExercise",
   kind: "command",
   description:
-    "Make a copy of an exercise the user can read, a system one or their own, retired ones included: a new private exercise of the user's with the source's whole definition (name, alternate names, description, instructions, activity category, family, muscle groups, equipment requirement, performance fields, laterality, load basis, distance scale), retired vocabulary items included, and not retired itself, with copies of its reference images that stay with the copy whatever later happens to the source's. It doesn't carry the source's favourite or personal tags. The copy and its source are independent: editing either never changes the other. Idempotent on id: a retry with the same id and source returns the stored copy (outcome `replayed`) unless either has changed since, which fails with conflict. Fails with not_found when the source is another user's, deleted or missing, or the id is another user's exercise, and with rule_violation on `id` (`too_many`) when the user already has as many exercises as they may.",
+    "Make a copy of an exercise the user can read, a system one or their own, retired ones included: a new private exercise of the user's with the source's whole definition (name, alternate names, description, instructions, activity category, family, muscle groups, equipment requirement, performance fields, laterality, load basis, distance scale), retired vocabulary items included, and not retired itself. The source's reference links and images are copied onto it in order, as the copy's own, and stay with the copy whatever later happens to the source's. It doesn't carry the source's favourite or personal tags. The copy and its source are independent: editing either never changes the other. Idempotent on id: a retry with the same id and source returns the stored copy (outcome `replayed`) unless either has changed since, which fails with conflict. Fails with not_found when the source is another user's, deleted or missing, or the id is another user's exercise, and with rule_violation on `id` (`too_many`) when the user already has as many exercises as they may.",
   input: z.strictObject({
     id: z.uuidv7().meta({
       description:
@@ -65,8 +66,9 @@ export const copyExercise = defineCapability({
       // A concurrent call with the same id stored it first.
       throw new CapabilityError(ErrorCode.Conflict, "An exercise was just created with this id");
     }
-    // What else an exercise holds besides its definition, such as its reference links and images,
-    // is copied here, from source.id to id, in this same transaction.
+    // What else an exercise holds besides its definition is copied here, from source.id to id, in
+    // this same transaction.
+    await copyReferenceLinks(ctx, source.id, inserted.id);
     await copyImages(ctx, source.id, inserted.id);
     return outcome(CreateOutcome.Created, await describe(inserted));
   },

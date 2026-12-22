@@ -1,10 +1,9 @@
 import { DialogPart, type EntryMetadata, Presentation } from "@wellkin/core";
 
-// The text for reference images on an exercise's page: its References, adding, viewing and
-// removing images. Spread into `trainingMessages` and `trainingMetadata`.
+// The text for reference images in an exercise's References: adding, viewing and removing them.
+// Spread into `trainingMessages` and `trainingMetadata`.
 export const referenceImageMessages = {
-  "modules.training.references.title": "References",
-  "modules.training.images.add": "Add image",
+  "modules.training.images.add": "Add an image",
   "modules.training.images.limits": "Up to {max} images: JPEG, PNG or WebP, {size} MB each.",
   "modules.training.images.full":
     "This exercise has {max} images, as many as it can hold. Remove one to add another.",

@@ -20,7 +20,7 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { ImagePlus, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   MAX_REFERENCE_IMAGES,
   ReferenceImageRule,
@@ -77,23 +77,19 @@ const refetchExercise = (queryClient: ReturnType<typeof useQueryClient>, id: str
   queryClient.invalidateQueries({ queryKey: ["modules.training.getExercise", id] });
 
 /**
- * An exercise's References: its reference images as thumbnails, each opening the image in full,
- * and on the user's own exercise a way to add one, with the limits beside it, and to remove each.
- * Left out when there is nothing to show and nothing the user can add.
+ * An exercise's reference images, in its References after the links: thumbnails, each opening
+ * the image in full, and on the user's own exercise a way to add one, with the limits beside it,
+ * and to remove each. Left out when there is nothing to show and nothing the user can add.
  */
-export function ExerciseReferences({ exercise }: { exercise: Exercise }) {
+export function ReferenceImages({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
-  const id = useId();
   const own = exercise.origin === "private";
   const [open, setOpen] = useState<number | null>(null);
   if (!own && exercise.images.length === 0) return null;
   const count = String(exercise.images.length);
   const opened = open === null ? undefined : exercise.images[open];
   return (
-    <section aria-labelledby={`${id}-title`} className="flex flex-col gap-3">
-      <h3 id={`${id}-title`} className="text-xl">
-        {say({ key: "modules.training.references.title" })}
-      </h3>
+    <div className="flex flex-col gap-3">
       {exercise.images.length > 0 && (
         <ul className="flex flex-wrap gap-3">
           {exercise.images.map((image, index) => (
@@ -129,7 +125,7 @@ export function ExerciseReferences({ exercise }: { exercise: Exercise }) {
           <FullImage image={opened} number={open + 1} count={count} />
         </Dialog>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -167,7 +163,7 @@ function FullImage({ image, number, count }: { image: Thumbnail; number: number;
 }
 
 /**
- * Add image on the user's own exercise: the file is checked and shrunk in the browser, then
+ * Add an image on the user's own exercise: the file is checked and shrunk in the browser, then
  * uploaded, and shows once kept. A refused file says why beside the button; a failed upload
  * offers Retry, which sends the same image under the same id, so it is added once.
  */

@@ -241,6 +241,35 @@ export const availableEquipment = trainingSchema.table(
   (table) => [uniqueIndex("available_equipment_user_idx").on(table.userId)],
 );
 
+/**
+ * A reference link (glossary) on an exercise: an https address on a site `reference-links.ts`
+ * allows, with an optional label. It belongs to its exercise, so it is seen by whoever can see
+ * the exercise and changed by whoever may change it. Listed in the order added. Removing one sets
+ * `deleted_at`; history is kept by core's trigger.
+ */
+export const referenceLink = trainingSchema.table(
+  "reference_link",
+  {
+    id: uuid("id").primaryKey(),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercise.id),
+    url: text("url").notNull(),
+    label: text("label"),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("reference_link_exercise_idx")
+      .on(table.exerciseId, table.createdAt)
+      .where(sql`${table.deletedAt} IS NULL`),
+  ],
+);
+
+export type ReferenceLinkRow = typeof referenceLink.$inferSelect;
+
 /** Raw bytes, as Postgres `bytea`. */
 const bytes = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
