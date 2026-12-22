@@ -118,4 +118,45 @@ test.describe("exercise library", () => {
       await expect(library.getByText("No favourites yet.", { exact: false })).toBeVisible();
     });
   });
+
+  test.describe("personal tags", () => {
+    // The journey takes off what it puts on; should it fail first, Lena's tags come off. The tag
+    // itself stays hers, but a tag on no exercise is never offered as a filter.
+    test.afterEach(async ({ stack }) => {
+      const invoke = invokerAs(PersonaKey.LongHistory, stack.apiUrl);
+      const { tags } = await invoke("modules.training.listPersonalTags", {});
+      for (const { id: tag, exercises } of tags) {
+        for (const exercise of exercises) {
+          await invoke("modules.training.removePersonalTag", { exercise, tag });
+        }
+      }
+    });
+
+    test("tag a system exercise by typing a new tag, then filter by it", async ({ page }) => {
+      const library = await openLibraryAsLena(page);
+      await library.getByRole("link", { name: /^Push-up/ }).click();
+      const detail = page.getByRole("region", { name: "Push-up" });
+      await detail.getByRole("combobox", { name: "Add a tag" }).fill("Before work");
+      await detail.getByRole("button", { name: "Add" }).click();
+      await expect(
+        detail.getByRole("button", { name: "Remove Before work from your tags" }),
+      ).toBeVisible();
+      // Still a Wellkin exercise: the tag is only Lena's.
+      await expect(detail.getByText("Wellkin exercise")).toBeVisible();
+      await expectNoAxeViolations(page);
+
+      await library.getByRole("button", { name: "Filters" }).click();
+      await library
+        .getByRole("group", { name: "Your tags" })
+        .getByRole("checkbox", { name: "Before work" })
+        .click();
+      await expect(library.getByRole("status")).toHaveText("1 exercise");
+      await expect(library.getByRole("link", { name: /^Push-up/ })).toBeVisible();
+      // The address holds the tag's id, never its name.
+      await expect(page).toHaveURL(/\?tag=[0-9a-f-]{36}$/);
+
+      await page.reload();
+      await expect(library.getByRole("status")).toHaveText("1 exercise");
+    });
+  });
 });

@@ -10,6 +10,10 @@ import { editExercise } from "./src/server/edit-exercise.ts";
 import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
 import { getExerciseChoices } from "./src/server/get-exercise-choices.ts";
+import { addPersonalTag } from "./src/server/add-personal-tag.ts";
+import { listPersonalTags } from "./src/server/list-personal-tags.ts";
+import { removePersonalTag } from "./src/server/remove-personal-tag.ts";
+import { renamePersonalTag } from "./src/server/rename-personal-tag.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
 import { listFavourites } from "./src/server/list-favourites.ts";
@@ -52,6 +56,10 @@ export const trainingServer: ServerModule = {
     listVariations,
     listFavourites,
     setFavourite,
+    listPersonalTags,
+    addPersonalTag,
+    removePersonalTag,
+    renamePersonalTag,
     listVocabularies,
     createVocabularyItem,
     renameVocabularyItem,

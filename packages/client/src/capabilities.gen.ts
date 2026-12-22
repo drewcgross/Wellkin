@@ -1102,6 +1102,21 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Put one of the user's personal tags on an exercise, a system exercise or one of their own, retired ones included, by the tag's name: the user's tag with that name, ignoring case, or a new one when they have none. The exercise itself never changes, and tags are private to the user: another user's tag of the same name is never matched. Putting on a tag already on changes nothing. Returns the tag. Fails with not_found if there is no such exercise or it is another user's, and with rule_violation (`name`, `required`) when the name is blank. */
+  "modules.training.addPersonalTag": {
+    input: {
+      exercise: string;
+      name: string;
+    };
+    output: {
+      exercise: string;
+      tag: {
+        id: string;
+        name: string;
+        version: number;
+      };
+    };
+  };
   /** Create a private exercise, seen only by the user: only a name is required, the rest can be added later with editExercise. Its activity category, family and equipment come from getExerciseChoices; its muscle groups and performance fields are Wellkin's fixed ids. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id another user's exercise has fails with not_found. Fails with rule_violation on `name` (`required`), on `activityCategoryId`, `familyId`, `muscleGroups`, `performanceFields` or `equipmentRequirement` (`unknown`, or `retired`: a retired item is never chosen anew), on `muscleGroups` (`both`: primary and secondary), `equipmentRequirement` (`repeated`: an item in two needs), `loadBasis` (`without_load`), `distanceScale` (`without_distance`), and on `id` (`too_many`) when the user already has 1000 exercises. */
   "modules.training.createExercise": {
     input: {
@@ -1375,6 +1390,18 @@ export interface Capabilities {
       exercises: string[];
     };
   };
+  /** List the user's personal tags by name, each with the ids of the exercises it is on, in the order it was put on them. A tag on no exercise is listed too, to put on again. A tag stays on an exercise through its retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own tags, never another user's. Unpaged: a user's own tags stay few. */
+  "modules.training.listPersonalTags": {
+    input: Record<string, never>;
+    output: {
+      tags: {
+        id: string;
+        name: string;
+        version: number;
+        exercises: string[];
+      }[];
+    };
+  };
   /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, its muscle group ids included. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.listVariations": {
     input: {
@@ -1441,6 +1468,30 @@ export interface Capabilities {
         retired: boolean;
         version: number;
       }[];
+    };
+  };
+  /** Take one of the user's personal tags off an exercise. The tag itself stays, for other exercises and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such exercise or tag, or either is another user's. */
+  "modules.training.removePersonalTag": {
+    input: {
+      exercise: string;
+      tag: string;
+    };
+    output: {
+      exercise: string;
+      tag: string;
+    };
+  };
+  /** Rename one of the user's personal tags. Its exercises refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case. */
+  "modules.training.renamePersonalTag": {
+    input: {
+      tag: string;
+      name: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      version: number;
     };
   };
   /** Rename an activity category, piece of equipment or exercise family. Exercises refer to it by id, so the new name shows wherever it is used, on every user's exercises too. Bumps its version. Fails with not_found if the vocabulary has no such item, with conflict if expectedVersion is not its current version, and with rule_violation `name_taken` on `name` when another item in the vocabulary has the name, ignoring case, retired items included. Administrators only. */
@@ -2105,6 +2156,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "modules.training.addPersonalTag": {
+    path: "/api/capabilities/modules/training/addPersonalTag",
+    kind: "command",
+  },
   "modules.training.createExercise": {
     path: "/api/capabilities/modules/training/createExercise",
     kind: "command",
@@ -2133,6 +2188,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/listFavourites",
     kind: "query",
   },
+  "modules.training.listPersonalTags": {
+    path: "/api/capabilities/modules/training/listPersonalTags",
+    kind: "query",
+  },
   "modules.training.listVariations": {
     path: "/api/capabilities/modules/training/listVariations",
     kind: "query",
@@ -2140,6 +2199,14 @@ export const capabilityRoutes = {
   "modules.training.listVocabularies": {
     path: "/api/capabilities/modules/training/listVocabularies",
     kind: "query",
+  },
+  "modules.training.removePersonalTag": {
+    path: "/api/capabilities/modules/training/removePersonalTag",
+    kind: "command",
+  },
+  "modules.training.renamePersonalTag": {
+    path: "/api/capabilities/modules/training/renamePersonalTag",
+    kind: "command",
   },
   "modules.training.renameVocabularyItem": {
     path: "/api/capabilities/modules/training/renameVocabularyItem",

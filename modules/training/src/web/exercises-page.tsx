@@ -7,6 +7,7 @@ import { ExerciseDetail } from "./exercise-detail.tsx";
 import { exercisesQuery } from "./exercises-query.ts";
 import { FavouriteAnnouncer } from "./favourite-toggle.tsx";
 import { favouritesQuery } from "./favourites-query.ts";
+import { personalTagsQuery } from "./personal-tags-query.ts";
 import { EXERCISES_PATH } from "./paths.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -19,7 +20,8 @@ const SHOW_RETIRED = "retired";
  * way back. The library's search is kept in the view's history state, which the way back carries,
  * so it returns to the list as the user left it. A retired exercise is not listed but still opens;
  * Show retired, kept in the address, lists the user's own retired exercises too. The user's
- * favourites load with the library, as the list marks them and can show only them.
+ * favourites and personal tags load with the library, as the list marks favourites, can show only
+ * them, and filters by tag.
  */
 export function ExercisesPage() {
   const say = useTrainingText();
@@ -35,27 +37,30 @@ export function ExercisesPage() {
     setParams(next, { replace: true, state });
   };
   const client = useClient();
-  // Each its own observer, so Show retired keeps the library in place while the other loads.
+  // Each its own observer, so Show retired keeps the library in place while the others load.
   const listed = useQuery(exercisesQuery(client, showRetired));
   const marked = useQuery(favouritesQuery(client));
+  const tagged = useQuery(personalTagsQuery(client));
+  const refetch = () => Promise.all([listed.refetch(), marked.refetch(), tagged.refetch()]);
   const page: PageQuery<{
     library: NonNullable<typeof listed.data>;
     favourites: NonNullable<typeof marked.data>;
+    tags: NonNullable<typeof tagged.data>;
   }> =
-    listed.isSuccess && marked.isSuccess
+    listed.isSuccess && marked.isSuccess && tagged.isSuccess
       ? {
           status: "success",
-          data: { library: listed.data, favourites: marked.data },
-          refetch: () => Promise.all([listed.refetch(), marked.refetch()]),
+          data: { library: listed.data, favourites: marked.data, tags: tagged.data },
+          refetch,
         }
       : {
-          status: listed.isError || marked.isError ? "error" : "pending",
-          refetch: () => Promise.all([listed.refetch(), marked.refetch()]),
+          status: listed.isError || marked.isError || tagged.isError ? "error" : "pending",
+          refetch,
         };
 
   return (
     <PageLoad query={page}>
-      {({ library, favourites }) => (
+      {({ library, favourites, tags }) => (
         <>
           <ListDetailLayout
             heading={{ key: "modules.training.exercises" } satisfies TrainingText}
@@ -68,6 +73,7 @@ export function ExercisesPage() {
               <ExerciseCatalogue
                 exercises={library.items}
                 favourites={favourites.exercises}
+                tags={tags.tags}
                 showRetired={showRetired}
                 onShowRetiredChange={changeShowRetired}
               />

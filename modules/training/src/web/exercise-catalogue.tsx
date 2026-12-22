@@ -15,6 +15,7 @@ import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
 import { FavouriteStar } from "./favourite-toggle.tsx";
+import { type PersonalTag, withPersonalTags } from "./personal-tags-query.ts";
 import { exercisePath, NEW_EXERCISE_PATH } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -24,6 +25,8 @@ export interface ExerciseCatalogueProps {
   exercises: readonly ExerciseSummary[];
   /** The ids of the user's favourite exercises. */
   favourites: readonly string[];
+  /** The user's personal tags, which the tag facet offers. */
+  tags: readonly PersonalTag[];
   /** The user's retired exercises are listed too. */
   showRetired: boolean;
   onShowRetiredChange: (show: boolean) => void;
@@ -38,8 +41,9 @@ export interface ExerciseCatalogueProps {
  * suitable.
  */
 export function ExerciseCatalogue({
-  exercises,
+  exercises: library,
   favourites,
+  tags,
   showRetired,
   onShowRetiredChange,
 }: ExerciseCatalogueProps) {
@@ -49,6 +53,7 @@ export function ExerciseCatalogue({
   } satisfies TrainingText);
   const requirement = useRequirementText();
   const id = useId();
+  const exercises = useMemo(() => withPersonalTags(library, tags), [library, tags]);
   const options = useMemo(() => facetOptions(exercises), [exercises]);
   const { search, facets, show, changeSearch, changeFacets, changeShow, clearAll, linkTo } =
     useCatalogueView(options);
