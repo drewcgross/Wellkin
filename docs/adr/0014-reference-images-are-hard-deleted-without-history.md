@@ -4,10 +4,6 @@ An exercise's reference images are deleted outright and keep no history, an exce
 
 The exception is safe because an image carries no meaning a record depends on. Training's records keep their meaning through the exercise's definition (ADR 0013), not through its pictures. An image is never edited, only added or removed, so it has no versions to keep. A copied exercise gets its own copies of the images, so removing one at the source never takes it from the copy. Retiring an exercise keeps its images.
 
-## Favourites and personal-tag links are hard-deleted too
-
-Unmarking a favourite (`setFavourite`) and taking a personal tag off an exercise (`removePersonalTag`) delete their rows outright, with no `deleted_at`. Unlike images, both tables (`favourite`, `exercise_personal_tag`) keep their history trigger, so the delete is still recorded. A favourite is a toggle rather than a data point. A tag link isn't a first-class object, only the pairing of a tag and an exercise. Neither has an identity a record refers to, so a soft delete would keep nothing anyone reads. The tag itself (`personal_tag`) isn't deleted.
-
 ## Considered Options
 
 - **Soft-delete with history, as the standards default to**: rejected. It keeps every removed image's bytes forever and multiplies storage for no reader: nothing reads an image as of a time.

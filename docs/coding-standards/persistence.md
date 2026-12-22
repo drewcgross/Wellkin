@@ -37,7 +37,7 @@ Bound every read of a dataset that grows: cursor lists with a core-capped `limit
 UPDATE mod_biometrics.reading SET deleted_at = now(), version = version + 1 WHERE id = $1;
 ```
 
-Soft deletion is the standard delete; it keeps identity and referential integrity. Ordinary reads exclude soft-deleted rows unless the capability defines `includeDeleted`. Reference images are an exception: hard-deleted, without history. Favourites and personal-tag links are hard-deleted, but keep history (ADR 0014).
+Soft deletion is the standard delete; it keeps identity and referential integrity. Ordinary reads exclude soft-deleted rows unless the capability defines `includeDeleted`. Reference images are an exception: hard-deleted, without history (ADR 0014).
 
 ## Preserve record history through database triggers
 
