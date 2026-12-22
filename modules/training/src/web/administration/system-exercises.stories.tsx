@@ -171,6 +171,7 @@ export const RetireAndRestore = meta.story({
     await expect(detail.getByText(/not listed in any user's library/)).toBeVisible();
     await waitFor(() => expect(list.queryByRole("link", { name: /^Push-up/ })).toBeNull());
 
+    await userEvent.click(list.getByRole("button", { name: "Filters" }));
     await userEvent.click(list.getByRole("checkbox", { name: "Show retired" }));
     await expect(await list.findByRole("link", { name: /^Push-up/ })).toBeVisible();
     await userEvent.click(detail.getByRole("button", { name: "Restore" }));

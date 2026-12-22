@@ -74,6 +74,7 @@ export const OwnExercise = meta.story({
     await expect(detail.getByText(/Retired: it isn't listed/)).toBeVisible();
     const list = await listOf(canvas);
     await waitFor(() => expect(list.queryByRole("link", { name: /^Deficit push-up/ })).toBeNull());
+    await userEvent.click(list.getByRole("button", { name: "Filters" }));
     await userEvent.click(list.getByRole("checkbox", { name: "Show retired" }));
     await expect(list.getByRole("checkbox", { name: "Show retired" })).toBeChecked();
     await expect(await list.findByRole("link", { name: /^Deficit push-up/ })).toHaveTextContent(

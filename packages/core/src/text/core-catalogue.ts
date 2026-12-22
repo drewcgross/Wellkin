@@ -77,7 +77,9 @@ export const coreCatalogue = {
   "core.fieldErrors.ruleViolation": "This value isn't allowed.",
   "core.search.clear": "Clear search",
   "core.filters.title": "Filters",
-  // Beside Filters, while any are on: the list may be narrowed by filters out of sight.
+  // After Filters, inside it, while any are on: how many, as "Filters (2)".
+  "core.filters.count": "({count})",
+  // Filters' description while any are on: what its count means.
   "core.filters.on": "{count, plural, one {# filter on} other {# filters on}}",
   "core.filters.clear": "Clear filters",
   "core.filters.showResults": "Show results",

@@ -92,7 +92,11 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.fieldErrors.tooBig": validationMessage,
     "core.fieldErrors.ruleViolation": validationMessage,
     "core.search.clear": screenReaderText,
+    "core.filters.count": {
+      parameters: { count: { description: "How many of a list's filters are on", sample: 2 } },
+    },
     "core.filters.on": {
+      ...screenReaderText,
       parameters: { count: { description: "How many of a list's filters are on", sample: 2 } },
     },
     "core.chart.range": screenReaderText,

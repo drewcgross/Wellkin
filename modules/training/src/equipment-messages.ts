@@ -25,7 +25,6 @@ export const equipmentMessages = {
     "Only you see this. It helps you find exercises; it doesn't say whether one suits you.",
   "modules.training.catalogue.fits": "Fits my equipment",
   "modules.training.catalogue.listEquipment": "List your equipment",
-  "modules.training.catalogue.yourEquipment": "Your equipment",
   "modules.training.catalogue.countFitting":
     "{count, plural, one {# exercise} other {# exercises}} · {hidden, plural, one {# hidden because its equipment isn't specified} other {# hidden because their equipment isn't specified}}",
   "modules.training.fit.compatible": "Fits your equipment",

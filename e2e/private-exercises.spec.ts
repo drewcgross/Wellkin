@@ -48,7 +48,8 @@ test.describe("private exercises", () => {
     await expect(detail.getByText(/^Retired: it isn't listed/)).toBeVisible();
     await expect(library.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
 
-    // The address holds the choice, so the box shows it once the address has changed.
+    // Behind Filters. The address holds the choice, so the box shows it once the address has changed.
+    await library.getByRole("button", { name: "Filters", exact: true }).click();
     const showRetired = library.getByRole("checkbox", { name: "Show retired" });
     await showRetired.click();
     await expect(page).toHaveURL(/\?retired=1$/);

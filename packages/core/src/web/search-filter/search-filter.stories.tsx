@@ -21,7 +21,14 @@ const NIGHTS: readonly { name: string; quality: Exclude<Quality, "any"> }[] = [
  * A list of nights searched by name and filtered by quality, as a module composes the Core pieces:
  * the module owns the options and the matching, Core the presentation.
  */
-function Nights({ initialQuality = "any" }: { initialQuality?: Quality }) {
+function Nights({
+  initialQuality = "any",
+  tight = false,
+}: {
+  initialQuality?: Quality;
+  /** Narrow, with a control beside Filters that leaves it just room for its bare label. */
+  tight?: boolean;
+}) {
   const text = useText();
   const id = useId();
   const [search, setSearch] = useState("");
@@ -35,14 +42,22 @@ function Nights({ initialQuality = "any" }: { initialQuality?: Quality }) {
   const on = quality === "any" ? 0 : 1;
   const clearFilters = () => setQuality("any");
   return (
-    <nav aria-label="Nights" className="card flex max-w-sm flex-col gap-3 p-3">
+    <nav
+      aria-label="Nights"
+      className={`card flex flex-col gap-3 p-3 ${tight ? "w-60" : "max-w-sm"}`}
+    >
       <div role="search" className="flex flex-col gap-2">
         <SearchField
           label={demo({ key: "demo.nights.find" })}
           value={search}
           onChange={setSearch}
         />
-        <FiltersDisclosure on={on} results={count} onClear={clearFilters}>
+        <FiltersDisclosure
+          on={on}
+          results={count}
+          onClear={clearFilters}
+          beside={tight && <span data-testid="beside" className="block h-8 w-32" />}
+        >
           <div className="flex flex-col gap-1">
             <label htmlFor={`${id}-quality`} className="font-semibold">
               {text(demo({ key: "demo.nights.quality" }))}
@@ -104,6 +119,7 @@ export const Unfiltered = meta.story({
     await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
     const filters = canvas.getByRole("button", { name: "Filters" });
     await expect(filters).toHaveAttribute("aria-expanded", "false");
+    await expect(filters).toHaveTextContent(/^Filters$/);
     await expect(filters).not.toHaveAccessibleDescription();
   },
 });
@@ -143,8 +159,9 @@ export const SearchClearedWithEscape = meta.story({
 });
 
 /**
- * Wide: Filters opens inline, beside the list. Closed again, it still says how many filters are
- * on, and the quiet Clear filters by the count clears them, keeping the search.
+ * Wide: Filters opens inline, beside the list. With a filter on, the control reads Filters (1),
+ * its description saying what the count is, and it keeps its place. Closed again, the quiet Clear
+ * filters by the count clears them, keeping the search.
  */
 export const FiltersInlineWhenWide = meta.story({
   play: async ({ canvas }) => {
@@ -153,8 +170,15 @@ export const FiltersInlineWhenWide = meta.story({
     await userEvent.click(filters);
     await expect(filters).toHaveAttribute("aria-expanded", "true");
     await expect(screen.queryByRole("dialog")).toBeNull();
+    const before = filters.getBoundingClientRect();
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Quality" }), "Restful");
     await expect(listed(canvas)).toEqual(["Monday", "Wednesday"]);
+    await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
+    await expect(filters).toHaveAccessibleName("Filters");
+    await expect(filters).toHaveAccessibleDescription("1 filter on");
+    await expect(canvas.queryByText("1 filter on")).not.toBeVisible();
+    const after = filters.getBoundingClientRect();
+    await expect([after.top, after.right]).toEqual([before.top, before.right]);
     await userEvent.click(filters);
     await expect(filters).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.queryByRole("combobox", { name: "Quality" })).toBeNull();
@@ -199,6 +223,7 @@ export const FiltersInASheetWhenNarrow = meta.story({
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(listed(canvas)).toEqual(["Monday", "Wednesday"]);
     const filters = canvas.getByRole("button", { name: "Filters" });
+    await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
     await expect(filters).toHaveAccessibleDescription("1 filter on");
     await expect(filters).toHaveFocus();
   },
@@ -228,5 +253,22 @@ export const NoMatchRecovery = meta.story({
     await expect(listed(canvas)).toEqual(["Monday", "Tuesday", "Wednesday"]);
     await expect(canvas.getByRole("searchbox", { name: "Find a night" })).toHaveValue("");
     await expect(canvas.queryByRole("button", { name: "Clear search and filters" })).toBeNull();
+  },
+});
+
+/**
+ * Where the row is too tight for Filters and its count beside another control, Filters takes its
+ * own row whether or not filters are on: the width decides, never the count.
+ */
+export const RowDecidedByWidth = meta.story({
+  args: { tight: true },
+  play: async ({ canvas }) => {
+    const filters = canvas.getByRole("button", { name: "Filters" });
+    const before = filters.getBoundingClientRect();
+    await userEvent.click(filters);
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Quality" }), "Restful");
+    await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
+    const after = filters.getBoundingClientRect();
+    await expect([after.top, after.right]).toEqual([before.top, before.right]);
   },
 });

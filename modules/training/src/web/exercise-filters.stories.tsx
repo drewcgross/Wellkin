@@ -1,6 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { STORY_LIBRARY } from "../../seed.ts";
+import { REALISTIC_LIBRARY, REALISTIC_TAGS } from "./exercise-filters.fixtures.ts";
 import { api, listOf, RoutedPage } from "./exercises-page.fixtures.tsx";
 
 const meta = preview.meta({ title: "Training/Filters", component: RoutedPage });
@@ -37,10 +38,13 @@ export const FilterByMuscleAndEquipment = meta.story({
     await userEvent.click(uses.getByRole("checkbox", { name: "Kettlebells" }));
     await expect(list.getByRole("status")).toHaveTextContent("1 exercise");
     await expect(list.getByRole("link", { name: /^Dumbbell lunge/ })).toBeVisible();
-    await expect(list.getByText("2 filters on")).toBeVisible();
+    const filters = list.getByRole("button", { name: "Filters" });
+    await expect(filters).toHaveTextContent(/^Filters\s*\(2\)$/);
+    await expect(filters).toHaveAccessibleDescription("2 filters on");
     await userEvent.click(list.getByRole("button", { name: "Clear filters" }));
     await expect(list.getByRole("status")).toHaveTextContent("7 exercises");
-    await expect(list.queryByText(/filters? on/)).toBeNull();
+    await expect(filters).toHaveTextContent(/^Filters$/);
+    await expect(filters).not.toHaveAccessibleDescription();
   },
 });
 
@@ -98,7 +102,8 @@ export const NoMatchWithFilters = meta.story({
   },
 });
 
-// Narrow, the filters open in a sheet whose count matches the list's once it closes.
+// Narrow, the filters open in a sheet whose count matches the list's once it closes. Filters keeps
+// its place as its count comes on: only the width decides whether it shares All or Favourites' row.
 export const FiltersInASheet = meta.story({
   args: { path: "/training/exercises" },
   globals: { viewport: { value: "mobile1" } },
@@ -107,7 +112,9 @@ export const FiltersInASheet = meta.story({
   },
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
-    await userEvent.click(list.getByRole("button", { name: "Filters" }));
+    const filters = list.getByRole("button", { name: "Filters" });
+    const before = filters.getBoundingClientRect();
+    await userEvent.click(filters);
     const sheet = within(await canvas.findByRole("dialog", { name: "Filters" }));
     await userEvent.click(sheet.getByRole("checkbox", { name: "Barbell" }));
     await expect(sheet.getByRole("status")).toHaveTextContent("1 exercise");
@@ -115,6 +122,9 @@ export const FiltersInASheet = meta.story({
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
     await expect(list.getByRole("status")).toHaveTextContent("1 exercise");
     await expect(list.getByRole("link", { name: /^Barbell back squat/ })).toBeVisible();
+    await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
+    const after = filters.getBoundingClientRect();
+    await expect([after.top, after.right]).toEqual([before.top, before.right]);
   },
 });
 
@@ -134,11 +144,53 @@ export const FavouritesOutlastClearFilters = meta.story({
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await expect(list.getByRole("status")).toHaveTextContent("2 exercises");
-    await expect(list.getByText("1 filter on")).toBeVisible();
+    await expect(list.getByRole("button", { name: "Filters" })).toHaveAccessibleDescription(
+      "1 filter on",
+    );
     await userEvent.click(list.getByRole("button", { name: "Clear filters" }));
     await expect(list.getByRole("status")).toHaveTextContent("3 exercises");
     await expect(
       within(list.getByRole("group", { name: "Show" })).getByRole("button", { name: "Favourites" }),
     ).toHaveAttribute("aria-pressed", "true");
+  },
+});
+
+// Show retired sits behind Filters with the facets: it changes what the list holds out of sight,
+// so it counts as a filter, and Clear filters turns it off.
+export const ShowRetiredIsAFilter = meta.story({
+  args: { path: "/training/exercises" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await expect(list.queryByRole("checkbox", { name: "Show retired" })).toBeNull();
+    const filters = list.getByRole("button", { name: "Filters" });
+    await userEvent.click(filters);
+    await userEvent.click(list.getByRole("checkbox", { name: "Show retired" }));
+    await expect(list.getByRole("checkbox", { name: "Show retired" })).toBeChecked();
+    await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
+    await expect(filters).toHaveAccessibleDescription("1 filter on");
+    await userEvent.click(list.getByRole("button", { name: "Clear filters" }));
+    await expect(list.getByRole("checkbox", { name: "Show retired" })).not.toBeChecked();
+    await expect(filters).toHaveTextContent(/^Filters$/);
+  },
+});
+
+// A library as full as the shipped catalogue should be, to judge the expanded filters' density:
+// every facet offered, each value once, in a compact grid.
+export const RealisticDensity = meta.story({
+  args: { path: "/training/exercises" },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(REALISTIC_LIBRARY, [], REALISTIC_TAGS));
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await userEvent.click(list.getByRole("button", { name: "Filters" }));
+    const count = (group: string) =>
+      within(list.getByRole("group", { name: group })).getAllByRole("checkbox").length;
+    await expect(
+      ["Activity", "Family", "Muscle group", "Uses", "Made by", "Your tags"].map(count),
+    ).toEqual([6, 18, 19, 30, 2, 6]);
   },
 });

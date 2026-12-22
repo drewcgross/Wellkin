@@ -6,8 +6,6 @@ import {
   type Facet,
   type FacetChoices,
   type FacetOptions,
-  facetsOn,
-  NO_FACETS,
 } from "./exercise-filter.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -15,6 +13,13 @@ export interface ExerciseFiltersProps {
   facets: ExerciseFacets;
   options: FacetOptions;
   onChange: (patch: FacetChoices) => void;
+  /** Show retired: the user's retired exercises are listed too. */
+  retired: boolean;
+  onRetiredChange: (retired: boolean) => void;
+  /** How many of the filters are on: the facets chosen, and Show retired. */
+  on: number;
+  /** Turns the facets and Show retired off. */
+  onClear: () => void;
   /** How many exercises the search and filters leave, already rendered, for the narrow sheet. */
   results: string;
   /** What shares the Filters button's row, outside the filters: All or Favourites. */
@@ -38,12 +43,19 @@ const ORIGINS: Record<ExerciseOrigin, TrainingText> = {
 /**
  * Activity, family, muscle group, equipment used, who made it and the user's own tags, behind the Core Filters
  * disclosure. Each facet is a set of checkboxes: ticking several widens it (any of them), while
- * the facets narrow together. A facet the library offers nothing for is left out.
+ * the facets narrow together. A facet the library offers nothing for is left out. Show retired
+ * comes last: it is seldom wanted, and changes what the list holds, so it counts as a filter.
+ * With a mouse the rows are compact, as a full catalogue offers some eighty values; a touch
+ * screen keeps them a finger's height.
  */
 export function ExerciseFilters({
   facets,
   options,
   onChange,
+  retired,
+  onRetiredChange,
+  on,
+  onClear,
   results,
   beside,
 }: ExerciseFiltersProps) {
@@ -63,18 +75,13 @@ export function ExerciseFilters({
   ];
 
   return (
-    <FiltersDisclosure
-      on={facetsOn(facets)}
-      results={results}
-      onClear={() => onChange(NO_FACETS)}
-      beside={beside}
-    >
+    <FiltersDisclosure on={on} results={results} onClear={onClear} beside={beside}>
       {groups
         .filter(({ choices }) => choices.length > 0)
         .map(({ facet, choices }) => {
           const chosen: readonly string[] = facets[facet];
-          const toggle = (value: string, on: boolean) => {
-            const values = on ? [...chosen, value] : chosen.filter((v) => v !== value);
+          const toggle = (value: string, ticked: boolean) => {
+            const values = ticked ? [...chosen, value] : chosen.filter((v) => v !== value);
             onChange({ [facet]: values });
           };
           return (
@@ -82,7 +89,10 @@ export function ExerciseFilters({
               <legend className="mb-1 font-semibold">{say(LEGENDS[facet])}</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3">
                 {choices.map(({ value, label }) => (
-                  <label key={value} className="flex min-h-11 items-center gap-2">
+                  <label
+                    key={value}
+                    className="flex min-h-11 items-center gap-2 pointer-fine:min-h-8"
+                  >
                     <input
                       type="checkbox"
                       className="accent-primary size-5 shrink-0"
@@ -96,6 +106,15 @@ export function ExerciseFilters({
             </fieldset>
           );
         })}
+      <label className="flex min-h-11 items-center gap-2 pointer-fine:min-h-8">
+        <input
+          type="checkbox"
+          className="accent-primary size-5 shrink-0"
+          checked={retired}
+          onChange={(event) => onRetiredChange(event.target.checked)}
+        />
+        {say({ key: "modules.training.catalogue.showRetired" })}
+      </label>
     </FiltersDisclosure>
   );
 }

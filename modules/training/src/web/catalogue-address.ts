@@ -81,3 +81,20 @@ export function addressWithFits(address: string, on: boolean): string {
   const written = params.toString();
   return written === "" ? "" : `?${written}`;
 }
+
+/** The address parameter that lists the user's retired exercises too; absent is off. */
+const RETIRED = "retired";
+const RETIRED_ON = "1";
+
+/** Whether `address` lists retired exercises too. Behind Filters, so Clear filters turns it off. */
+export const retiredOfAddress = (address: string): boolean =>
+  new URLSearchParams(address).get(RETIRED) === RETIRED_ON;
+
+/** `address` with Show retired `on` or off, and its other parameters as they were. */
+export function addressWithRetired(address: string, on: boolean): string {
+  const params = new URLSearchParams(address);
+  if (on) params.set(RETIRED, RETIRED_ON);
+  else params.delete(RETIRED);
+  const written = params.toString();
+  return written === "" ? "" : `?${written}`;
+}

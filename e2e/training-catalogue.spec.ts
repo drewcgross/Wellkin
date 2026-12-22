@@ -98,6 +98,7 @@ test.describe("Training catalogue", () => {
     await expect(list.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
     expect(await usersSee()).toBeUndefined();
 
+    await list.getByRole("button", { name: "Filters", exact: true }).click();
     await list.getByRole("checkbox", { name: "Show retired" }).click();
     await expect(list.getByRole("link", { name: new RegExp(`^${name}`) })).toContainText("Retired");
     await detail.getByRole("button", { name: "Restore" }).click();
