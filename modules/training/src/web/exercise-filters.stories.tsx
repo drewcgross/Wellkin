@@ -128,6 +128,28 @@ export const FiltersInASheet = meta.story({
   },
 });
 
+// Narrow, with filters on, the sheet leads with the one quiet Clear filters, which keeps the
+// search, while the list behind it offers none of its own.
+export const SheetWithFiltersOn = meta.story({
+  args: { path: "/training/exercises?muscle=glutes&activity=strength" },
+  globals: { viewport: { value: "mobile1" } },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(REALISTIC_LIBRARY, [], REALISTIC_TAGS));
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await userEvent.type(list.getByRole("searchbox", { name: "Search exercises" }), "s");
+    await userEvent.click(list.getByRole("button", { name: "Filters" }));
+    const sheet = within(await canvas.findByRole("dialog", { name: "Filters" }));
+    const [clear, ...more] = sheet.getAllByRole("button", { name: "Clear filters" });
+    await expect(more).toEqual([]);
+    await expect(clear?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      sheet.getByRole("group", { name: "Activity" }).getBoundingClientRect().top,
+    );
+    await expect(sheet.queryByRole("button", { name: "Show results" })).toBeVisible();
+  },
+});
+
 // All or Favourites sits on the Filters row but isn't a filter: it isn't counted, and Clear
 // filters leaves it as it is.
 export const FavouritesOutlastClearFilters = meta.story({

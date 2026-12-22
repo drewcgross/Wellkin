@@ -1,4 +1,4 @@
-import { FiltersDisclosure, Select, useText } from "@wellkin/core/web";
+import { FiltersDisclosure, type FiltersOpen, Select, useText } from "@wellkin/core/web";
 import { type ChangeEvent, useId } from "react";
 import { ANY, type CatalogueFilter, type CatalogueSection } from "./catalogue-filter.ts";
 import type { TrackingGroup } from "./tracking-groups-query.ts";
@@ -19,6 +19,8 @@ export interface CatalogueFiltersProps {
   groups: readonly TrackingGroup[];
   /** How many measurements the filters leave, already rendered, for the narrow sheet. */
   results: string;
+  /** Whether the filters are open, shared with the count's Clear filters. */
+  state: FiltersOpen;
 }
 
 /** The facets that sit behind Filters; the search and Recorded or All are not among them. */
@@ -42,6 +44,7 @@ export function CatalogueFilters({
   categories,
   groups,
   results,
+  state,
 }: CatalogueFiltersProps) {
   const text = useText();
   const say = useBiometricsText();
@@ -53,6 +56,7 @@ export function CatalogueFilters({
       on={facetsOn(filter, groups)}
       results={results}
       onClear={() => onChange(FACETS)}
+      state={state}
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-category`} className="font-semibold">

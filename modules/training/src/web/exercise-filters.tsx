@@ -1,4 +1,4 @@
-import { FiltersDisclosure } from "@wellkin/core/web";
+import { FiltersDisclosure, type FiltersOpen } from "@wellkin/core/web";
 import type { ReactNode } from "react";
 import type { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
 import {
@@ -16,14 +16,18 @@ export interface ExerciseFiltersProps {
   /** Show retired: the user's retired exercises are listed too. */
   retired: boolean;
   onRetiredChange: (retired: boolean) => void;
-  /** How many of the filters are on: the facets chosen, and Show retired. */
+  /** How many of the filters are on: Fits my equipment, the facets chosen, and Show retired. */
   on: number;
-  /** Turns the facets and Show retired off. */
+  /** Turns Fits my equipment, the facets and Show retired off. */
   onClear: () => void;
   /** How many exercises the search and filters leave, already rendered, for the narrow sheet. */
   results: string;
   /** What shares the Filters button's row, outside the filters: All or Favourites. */
   beside?: ReactNode;
+  /** What leads the filters, before the facets: Fits my equipment, or the way to list equipment. */
+  lead?: ReactNode;
+  /** Whether the filters are open, shared with the count's Clear filters. */
+  state: FiltersOpen;
 }
 
 const LEGENDS: Record<Facet, TrainingText> = {
@@ -41,8 +45,8 @@ const ORIGINS: Record<ExerciseOrigin, TrainingText> = {
 };
 
 /**
- * Activity, family, muscle group, equipment used, who made it and the user's own tags, behind the Core Filters
- * disclosure. Each facet is a set of checkboxes: ticking several widens it (any of them), while
+ * Fits my equipment first (`lead`), then activity, family, muscle group, equipment used, who made
+ * it and the user's own tags, behind the Core Filters disclosure. Each facet is a set of checkboxes: ticking several widens it (any of them), while
  * the facets narrow together. A facet the library offers nothing for is left out. Show retired
  * comes last: it is seldom wanted, and changes what the list holds, so it counts as a filter.
  * With a mouse the rows are compact, as a full catalogue offers some eighty values; a touch
@@ -58,6 +62,8 @@ export function ExerciseFilters({
   onClear,
   results,
   beside,
+  lead,
+  state,
 }: ExerciseFiltersProps) {
   const say = useTrainingText();
   const named = (facet: Exclude<Facet, "origin">) =>
@@ -75,7 +81,14 @@ export function ExerciseFilters({
   ];
 
   return (
-    <FiltersDisclosure on={on} results={results} onClear={onClear} beside={beside}>
+    <FiltersDisclosure
+      on={on}
+      results={results}
+      onClear={onClear}
+      beside={beside}
+      lead={lead}
+      state={state}
+    >
       {groups
         .filter(({ choices }) => choices.length > 0)
         .map(({ facet, choices }) => {

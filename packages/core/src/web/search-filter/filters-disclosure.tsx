@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useId, useState } from "react";
 import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf } from "../../text/translator.ts";
 import { Button } from "../button/button.tsx";
@@ -23,6 +23,35 @@ export interface FiltersDisclosureProps {
    * (All or Favourites). It isn't one of the filters: Clear filters and the count leave it be.
    */
   beside?: ReactNode;
+  /**
+   * The filter that leads the open filters, on their top row beside Clear filters, such as one
+   * used far more than the rest. The others follow in `children`.
+   */
+  lead?: ReactNode;
+  /**
+   * Whether the filters are open, from `useFiltersOpen`, when the list needs to know: while they
+   * are open inline, Clear filters is theirs, so the count leaves it out. Kept inside otherwise.
+   */
+  state?: FiltersOpen | undefined;
+}
+
+/** Whether a list's filters are open, shared by `FiltersDisclosure` and the list's count. */
+export interface FiltersOpen {
+  open: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+  /** Open inline above the list: the one Clear filters is at their top, not by the count. */
+  inline: boolean;
+}
+
+/**
+ * Whether a list's filters are open. Opened on a wide screen with filters `on`, they start open,
+ * so what narrows the list is in sight.
+ */
+export function useFiltersOpen(on: number): FiltersOpen {
+  const wide = useWideScreen();
+  // UI state only: whether the filters are on show.
+  const [open, setOpen] = useState(() => on > 0 && wide);
+  return { open, setOpen, inline: open && wide };
 }
 
 const FILTERS: CoreText = { key: "core.filters.title" };
@@ -31,9 +60,9 @@ const FILTERS: CoreText = { key: "core.filters.title" };
  * A list's less common filters behind one Filters button which says how many are on, as Filters
  * (2): the list may be narrowed by filters out of sight. The count is the button's, so it never
  * moves the button; the row wraps only for want of width. On a wide screen they open inline; on a
- * narrow one, in a sheet over the list, which says how many results they leave and offers Clear
- * filters, and Show results to close it. The filters apply as they change, either way. Opened on
- * a wide screen with filters on, they start open, so what narrows the list is in sight.
+ * narrow one, in a sheet over the list, which says how many results they leave, and Show results
+ * closes it. Either way the filters apply as they change, and the one quiet Clear filters sits at
+ * their top, beside the `lead` filter, in a place kept for it so nothing moves as it comes.
  */
 export function FiltersDisclosure({
   on,
@@ -41,16 +70,34 @@ export function FiltersDisclosure({
   onClear,
   children,
   beside,
+  lead,
+  state,
 }: FiltersDisclosureProps) {
   const text = useText();
   const id = useId();
   const wide = useWideScreen();
-  // UI state only: whether the filters are on show.
-  const [open, setOpen] = useState(() => on > 0 && wide);
+  const own = useFiltersOpen(on);
+  const { open, setOpen } = state ?? own;
   const close = () => setOpen(false);
+  const filters = (
+    <div className="flex flex-col gap-3">
+      <div className="flex min-h-11 items-center justify-between gap-3 pointer-fine:min-h-8">
+        <div className="min-w-0">{lead}</div>
+        {/* Kept in place while no filter is on, out of sight and reach, so nothing moves. */}
+        <Button
+          variant="link"
+          onClick={onClear}
+          className={`shrink-0 text-sm pointer-fine:min-h-8 ${on > 0 ? "" : "invisible"}`}
+        >
+          {text({ key: "core.filters.clear" } satisfies CoreText)}
+        </Button>
+      </div>
+      {children}
+    </div>
+  );
 
   return (
-    <div className="@container flex flex-col gap-3">
+    <div className="@container flex flex-col gap-2">
       {/* The width alone decides whether Filters shares the row with what is beside it: with room
           for both and a count, they share it; without, Filters takes its own row, count or none. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
@@ -80,30 +127,21 @@ export function FiltersDisclosure({
         )}
       </div>
       {wide ? (
-        <div
-          id={`${id}-filters`}
-          hidden={!open}
-          className="border-border flex flex-col gap-3 border-t pt-4 pb-2"
-        >
-          {children}
+        <div id={`${id}-filters`} hidden={!open} className="border-border border-t pt-2 pb-1">
+          {filters}
         </div>
       ) : (
         open && (
           <Sheet title={text(FILTERS)} onClose={close}>
             <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-3">{children}</div>
+              {filters}
               <div className="border-border flex flex-col gap-3 border-t pt-4">
                 <p role="status" className="text-text-muted">
                   {results}
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button onClick={close}>{text({ key: "core.filters.showResults" })}</Button>
-                  {on > 0 && (
-                    <Button variant="secondary" onClick={onClear}>
-                      {text({ key: "core.filters.clear" } satisfies CoreText)}
-                    </Button>
-                  )}
-                </div>
+                <Button onClick={close} className="self-start">
+                  {text({ key: "core.filters.showResults" })}
+                </Button>
               </div>
             </div>
           </Sheet>

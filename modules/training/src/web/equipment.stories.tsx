@@ -122,8 +122,8 @@ export const EquipmentListed = meta.story({
   },
 });
 
-// Clear equipment preferences is staged in the footer: its consequence shows once chosen, Discard
-// undoes it, and saving goes back to not set up without "Equipment saved".
+// Clear equipment preferences is a quiet action at the footer's left, staged: its consequence shows
+// once chosen, Discard undoes it, and saving goes back to not set up without "Equipment saved".
 export const ClearPreferences = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(...equipmentApi(having(DUMBBELLS)));

@@ -4,7 +4,7 @@ import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { Select } from "../select/select.tsx";
 import { useText } from "../text/text.tsx";
-import { FiltersDisclosure } from "./filters-disclosure.tsx";
+import { FiltersDisclosure, useFiltersOpen } from "./filters-disclosure.tsx";
 import { NoMatch } from "./no-match.tsx";
 import { ResultsCount } from "./results-count.tsx";
 import { SearchField } from "./search-field.tsx";
@@ -40,6 +40,7 @@ function Nights({
   );
   const count = text(demo({ key: "demo.nights.count", values: { count: shown.length } }));
   const on = quality === "any" ? 0 : 1;
+  const filters = useFiltersOpen(on);
   const clearFilters = () => setQuality("any");
   return (
     <nav
@@ -56,6 +57,7 @@ function Nights({
           on={on}
           results={count}
           onClear={clearFilters}
+          state={filters}
           beside={tight && <span data-testid="beside" className="block h-8 w-32" />}
         >
           <div className="flex flex-col gap-1">
@@ -77,7 +79,9 @@ function Nights({
           </div>
         </FiltersDisclosure>
       </div>
-      <ResultsCount onClearFilters={on > 0 ? clearFilters : undefined}>{count}</ResultsCount>
+      <ResultsCount onClearFilters={on > 0 && !filters.inline ? clearFilters : undefined}>
+        {count}
+      </ResultsCount>
       {shown.length === 0 ? (
         <NoMatch
           message={text(demo({ key: "demo.nights.noMatch" }))}
@@ -160,8 +164,9 @@ export const SearchClearedWithEscape = meta.story({
 
 /**
  * Wide: Filters opens inline, beside the list. With a filter on, the control reads Filters (1),
- * its description saying what the count is, and it keeps its place. Closed again, the quiet Clear
- * filters by the count clears them, keeping the search.
+ * its description saying what the count is, and it keeps its place. While open, the one quiet
+ * Clear filters sits at the top of the filters, in a place kept for it, so nothing moves as it
+ * comes; closed again, it sits by the count, and clears them, keeping the search.
  */
 export const FiltersInlineWhenWide = meta.story({
   play: async ({ canvas }) => {
@@ -171,8 +176,20 @@ export const FiltersInlineWhenWide = meta.story({
     await expect(filters).toHaveAttribute("aria-expanded", "true");
     await expect(screen.queryByRole("dialog")).toBeNull();
     const before = filters.getBoundingClientRect();
-    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Quality" }), "Restful");
+    const quality = canvas.getByRole("combobox", { name: "Quality" });
+    const qualityBefore = quality.getBoundingClientRect();
+    const countBefore = canvas.getByRole("status").getBoundingClientRect();
+    await userEvent.selectOptions(quality, "Restful");
     await expect(listed(canvas)).toEqual(["Monday", "Wednesday"]);
+    const [clear, ...more] = canvas.getAllByRole("button", { name: "Clear filters" });
+    await expect(more).toEqual([]);
+    await expect(clear?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      quality.getBoundingClientRect().top,
+    );
+    await expect(quality.getBoundingClientRect().top).toBe(qualityBefore.top);
+    await expect(canvas.getByRole("status").getBoundingClientRect().height).toBe(
+      countBefore.height,
+    );
     await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
     await expect(filters).toHaveAccessibleName("Filters");
     await expect(filters).toHaveAccessibleDescription("1 filter on");
@@ -183,6 +200,7 @@ export const FiltersInlineWhenWide = meta.story({
     await expect(filters).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.queryByRole("combobox", { name: "Quality" })).toBeNull();
     await expect(filters).toHaveAccessibleDescription("1 filter on");
+    await expect(canvas.getAllByRole("button", { name: "Clear filters" })).toHaveLength(1);
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await expect(listed(canvas)).toEqual(["Monday", "Tuesday", "Wednesday"]);
     await expect(canvas.getByRole("searchbox", { name: "Find a night" })).toHaveValue("day");
@@ -206,16 +224,28 @@ export const OpensFiltered = meta.story({
 
 /**
  * Narrow: Filters opens a sheet over the list. Choosing narrows the list behind it, as inline; the
- * sheet's footer says how many it leaves, clears the filters, and Show results closes it.
+ * quiet Clear filters sits at the top of the filters, the footer says how many they leave, and Show
+ * results closes it.
  */
 export const FiltersInASheetWhenNarrow = meta.story({
   globals: { viewport: { value: "mobile1" } },
   play: async ({ canvas }) => {
+    // From the count to the list: Clear filters coming beside the count doesn't move the list.
+    const gap = () =>
+      (canvas.getAllByRole("listitem")[0]?.getBoundingClientRect().top ?? 0) -
+      canvas.getByRole("status").getBoundingClientRect().top;
+    const gapBefore = gap();
     await userEvent.click(canvas.getByRole("button", { name: "Filters" }));
     const sheet = within(await screen.findByRole("dialog", { name: "Filters" }));
     await expect(sheet.queryByRole("button", { name: "Clear filters" })).toBeNull();
-    await userEvent.selectOptions(sheet.getByRole("combobox", { name: "Quality" }), "Restless");
+    const quality = sheet.getByRole("combobox", { name: "Quality" });
+    await userEvent.selectOptions(quality, "Restless");
     await expect(sheet.getByText("1 night")).toBeVisible();
+    const [clear, ...more] = sheet.getAllByRole("button", { name: "Clear filters" });
+    await expect(more).toEqual([]);
+    await expect(clear?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      quality.getBoundingClientRect().top,
+    );
     await userEvent.click(sheet.getByRole("button", { name: "Clear filters" }));
     await expect(sheet.getByText("3 nights")).toBeVisible();
     await userEvent.selectOptions(sheet.getByRole("combobox", { name: "Quality" }), "Restful");
@@ -226,6 +256,8 @@ export const FiltersInASheetWhenNarrow = meta.story({
     await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
     await expect(filters).toHaveAccessibleDescription("1 filter on");
     await expect(filters).toHaveFocus();
+    await expect(canvas.getByRole("button", { name: "Clear filters" })).toBeVisible();
+    await expect(gap()).toBe(gapBefore);
   },
 });
 
