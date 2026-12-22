@@ -10,6 +10,7 @@ import {
   UserMenu,
   useAdministrationActions,
   useFocusedTaskOpen,
+  useModuleAvailabilities,
   useText,
   type WebModuleFrame,
   type WebModuleNav,
@@ -19,6 +20,7 @@ import { type ReactNode, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { webModules } from "../../modules.ts";
 import { useUserMenu } from "../account/account-tabs.ts";
+import { administrationItemsOf } from "./administration-items.ts";
 import { currentUserQuery } from "../user-query.ts";
 
 interface RailEntry {
@@ -51,8 +53,10 @@ const RAIL: readonly RailEntry[] = [
   ),
 ];
 
-// Each system module's administration tools, in registry order.
-const ADMINISTRATION = webModules.flatMap(({ administration = [] }) => administration);
+// The modules that say for themselves whether they answer, for their Administration item.
+const REPORTING = webModules.flatMap(({ id, ReportsAvailability }) =>
+  ReportsAvailability ? [{ id, ReportsAvailability }] : [],
+);
 
 // What system modules add around every page (content preview, the page editor dock), in registry
 // order.
@@ -91,6 +95,34 @@ export function AppFrame() {
 }
 
 /**
+ * Asks each module that reports its availability whether it answers, the earliest registered
+ * outermost, so the Administration menu can leave out a dark module's item.
+ */
+function ReportsAvailabilities({ children }: { children: ReactNode }) {
+  return REPORTING.reduceRight<ReactNode>(
+    (inner, { id, ReportsAvailability }) => (
+      <ReportsAvailability key={id}>{inner}</ReportsAvailability>
+    ),
+    children,
+  );
+}
+
+/**
+ * The Administration menu: each module's tools, less a dark module's. An action item shows only
+ * while its module's frame offers it on this page.
+ */
+function AdministrationTools() {
+  const navigate = useNavigate();
+  const actions = useAdministrationActions();
+  const items = administrationItemsOf(webModules, useModuleAvailabilities());
+  const tools = items.flatMap(({ label, path, action }): AdministrationMenuItem[] => {
+    const onSelect = action === undefined ? () => void navigate(path) : actions[action];
+    return onSelect ? [{ label: { key: label }, onSelect }] : [];
+  });
+  return <AdministrationMenu items={tools} />;
+}
+
+/**
  * The frame itself: a top bar, the icon rail and the
  * one scrolling content area. It owns the skip link and the header, nav and main landmarks; the
  * routed page supplies its single h1. Heights grow with text rather than clip, so the frame
@@ -104,17 +136,10 @@ function Frame() {
   const navigate = useNavigate();
   // Showing the menu is cosmetic: each administration capability enforces access itself.
   const administrator = useQuery(currentUserQuery()).data?.administrator === true;
-  const actions = useAdministrationActions();
   const userMenu = useUserMenu();
   const focusedTaskOpen = useFocusedTaskOpen();
   // At most one module supplies the avatar (`assertWebModules`); without it the avatar is neutral.
   const Avatar = FRAMES.find((frame) => frame.Avatar)?.Avatar;
-  // An action item shows only while its module's frame offers it on this page.
-  const tools = ADMINISTRATION.flatMap(({ label, path, action }): AdministrationMenuItem[] => {
-    const onSelect = action === undefined ? () => void navigate(path) : actions[action];
-    return onSelect ? [{ label: { key: label }, onSelect }] : [];
-  });
-
   return (
     <div className="flex h-dvh flex-col">
       {/* Focuses main directly rather than via #main, so it works under any router history. */}
@@ -136,7 +161,11 @@ function Frame() {
           {text({ key: "core.frame.wordmark" })}
         </Link>
         <div className="flex items-center gap-2">
-          {administrator && <AdministrationMenu items={tools} />}
+          {administrator && (
+            <ReportsAvailabilities>
+              <AdministrationTools />
+            </ReportsAvailabilities>
+          )}
           <UserMenu
             avatar={Avatar ? <Avatar placement="banner" /> : <NeutralAvatar />}
             header={Avatar ? <Avatar placement="menu" /> : <NeutralAvatar decorative />}

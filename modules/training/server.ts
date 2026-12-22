@@ -5,17 +5,28 @@ import type { Database, ServerModule } from "@wellkin/core/server";
 import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
+import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
 import {
   getAvailableEquipment,
   listEquipment,
   setAvailableEquipment,
 } from "./src/server/available-equipment.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
+import { addPersonalTag } from "./src/server/add-personal-tag.ts";
 import { listFavourites } from "./src/server/list-favourites.ts";
+import { listPersonalTags } from "./src/server/list-personal-tags.ts";
+import { removePersonalTag } from "./src/server/remove-personal-tag.ts";
+import { renamePersonalTag } from "./src/server/rename-personal-tag.ts";
 import { setFavourite } from "./src/server/set-favourite.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
 import { listVariations } from "./src/server/list-variations.ts";
+import { listVocabularies } from "./src/server/list-vocabularies.ts";
+import { renameVocabularyItem } from "./src/server/rename-vocabulary-item.ts";
+import {
+  restoreVocabularyItem,
+  retireVocabularyItem,
+} from "./src/server/retire-vocabulary-item.ts";
 import { syncVocabularies } from "./src/server/sync-vocabularies.ts";
 import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
 import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
@@ -41,6 +52,15 @@ export const trainingServer: ServerModule = {
     listVariations,
     listFavourites,
     setFavourite,
+    listPersonalTags,
+    addPersonalTag,
+    removePersonalTag,
+    renamePersonalTag,
+    listVocabularies,
+    createVocabularyItem,
+    renameVocabularyItem,
+    retireVocabularyItem,
+    restoreVocabularyItem,
     getAvailableEquipment,
     setAvailableEquipment,
     listEquipment,

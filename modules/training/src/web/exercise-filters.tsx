@@ -27,6 +27,7 @@ const LEGENDS: Record<Facet, TrainingText> = {
   muscle: { key: "modules.training.filters.muscle" },
   uses: { key: "modules.training.filters.uses" },
   origin: { key: "modules.training.filters.origin" },
+  tag: { key: "modules.training.filters.tag" },
 };
 
 const ORIGINS: Record<ExerciseOrigin, TrainingText> = {
@@ -35,7 +36,7 @@ const ORIGINS: Record<ExerciseOrigin, TrainingText> = {
 };
 
 /**
- * Activity, family, muscle group, equipment used and who made it, behind the Core Filters
+ * Activity, family, muscle group, equipment used, who made it and the user's own tags, behind the Core Filters
  * disclosure. Each facet is a set of checkboxes: ticking several widens it (any of them), while
  * the facets narrow together. A facet the library offers nothing for is left out.
  */
@@ -58,6 +59,7 @@ export function ExerciseFilters({
       facet: "origin",
       choices: options.origin.map((origin) => ({ value: origin, label: say(ORIGINS[origin]) })),
     },
+    { facet: "tag", choices: named("tag") },
   ];
 
   return (

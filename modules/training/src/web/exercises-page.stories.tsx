@@ -11,11 +11,12 @@ import {
   LIST,
   listOf,
   ok,
+  personalTagsApi,
   RETIRED,
   RoutedPage,
 } from "./exercises-page.fixtures.tsx";
 
-const [bandPullUp, squat, lunge, pushUp] = STORY_LIBRARY;
+const [bandPullUp, squat, lunge, pushUp, , tennis] = STORY_LIBRARY;
 
 const meta = preview.meta({ title: "Training/Exercises", component: RoutedPage });
 
@@ -82,6 +83,40 @@ export const ExerciseChosen = meta.story({
       "aria-current",
       "page",
     );
+  },
+});
+
+// The muscle groups it works: the front and back figure, with the text lists beside it carrying
+// the classification, each head to foot. The figure itself is hidden from assistive technology.
+export const MusclesWorked = meta.story({
+  args: { path: `/training/exercises/${pushUp?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const detail = within(await canvas.findByRole("region", { name: "Push-up" }));
+    const muscles = within(detail.getByRole("group", { name: "Muscle groups" }));
+    const listed = (term: string) => muscles.getByText(term, { selector: "dt" }).nextElementSibling;
+    await expect(listed("Primary")).toHaveTextContent(/^Chest$/);
+    await expect(listed("Secondary")).toHaveTextContent(/^Shoulders and Triceps$/);
+    const figures = detail.getAllByTestId("muscle-figure");
+    await expect(figures).toHaveLength(2);
+    for (const figure of figures) await expect(figure).toHaveAttribute("aria-hidden", "true");
+    await expect(figures[0]?.querySelector("title")?.textContent).toBe("Neck");
+  },
+});
+
+// No muscle information: the figure and its lists are left out, never an all-neutral body.
+export const NoMuscleInformation = meta.story({
+  args: { path: `/training/exercises/${tennis?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api());
+  },
+  play: async ({ canvas }) => {
+    const detail = within(await canvas.findByRole("region", { name: "Tennis" }));
+    await expect(detail.getByText("Sport")).toBeVisible();
+    await expect(detail.queryByRole("group", { name: "Muscle groups" })).toBeNull();
+    await expect(detail.queryAllByTestId("muscle-figure")).toEqual([]);
   },
 });
 
@@ -184,6 +219,7 @@ export const ExerciseFailsToLoad = meta.story({
     let calls = 0;
     msw.use(
       ...favouritesApi(),
+      ...personalTagsApi(),
       ...equipmentApi(),
       http.post(LIST, () => ok({ items: STORY_LIBRARY.map(summaryOf) })),
       http.post(GET, () => (++calls === 1 ? failure("internal", 500) : ok(pushUp))),
@@ -203,6 +239,7 @@ export const LibraryFailsToLoad = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       ...favouritesApi(),
+      ...personalTagsApi(),
       ...equipmentApi(),
       http.post(LIST, () => failure("internal", 500)),
     );
@@ -217,6 +254,7 @@ export const Loading = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
       ...favouritesApi(),
+      ...personalTagsApi(),
       ...equipmentApi(),
       http.post(LIST, () => delay("infinite")),
     );

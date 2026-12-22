@@ -9,6 +9,7 @@ import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
 import { FavouriteStar } from "./favourite-toggle.tsx";
+import { type PersonalTag, withPersonalTags } from "./personal-tags-query.ts";
 import { EQUIPMENT_PATH, exercisePath } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -18,6 +19,8 @@ export interface ExerciseCatalogueProps {
   exercises: readonly ExerciseSummary[];
   /** The ids of the user's favourite exercises. */
   favourites: readonly string[];
+  /** The user's personal tags, which the tag facet offers. */
+  tags: readonly PersonalTag[];
   /** The user's available equipment, which Fits my equipment keeps to. */
   available: Available;
 }
@@ -29,10 +32,16 @@ export interface ExerciseCatalogueProps {
  * user's own, and its own favourite star beside it. Every exercise is listed alike: nothing
  * suggests one is recommended or suitable.
  */
-export function ExerciseCatalogue({ exercises, favourites, available }: ExerciseCatalogueProps) {
+export function ExerciseCatalogue({
+  exercises: library,
+  favourites,
+  tags,
+  available,
+}: ExerciseCatalogueProps) {
   const say = useTrainingText();
   const requirement = useRequirementText();
   const id = useId();
+  const exercises = useMemo(() => withPersonalTags(library, tags), [library, tags]);
   const options = useMemo(() => facetOptions(exercises), [exercises]);
   const {
     search,

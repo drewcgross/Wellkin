@@ -41,7 +41,7 @@ export const ListYourEquipment = meta.story({
 export const FitsMyEquipment = meta.story({
   args: { path: "/training/exercises?muscle=quadriceps" },
   beforeEach: ({ msw }) => {
-    msw.use(...api(STORY_LIBRARY, [], having(KETTLEBELLS)));
+    msw.use(...api(STORY_LIBRARY, [], [], having(KETTLEBELLS)));
   },
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
@@ -68,7 +68,7 @@ export const FitsMyEquipment = meta.story({
 export const FitOnAnExercise = meta.story({
   args: { path: `/training/exercises/${squat?.id}` },
   beforeEach: ({ msw }) => {
-    msw.use(...api(STORY_LIBRARY, [], having(KETTLEBELLS)));
+    msw.use(...api(STORY_LIBRARY, [], [], having(KETTLEBELLS)));
   },
   play: async ({ canvas }) => {
     const squatPage = within(await canvas.findByRole("region", { name: "Barbell back squat" }));
@@ -89,7 +89,7 @@ export const FitOnAnExercise = meta.story({
 export const VariationFitsYourEquipment = meta.story({
   args: { path: `/training/exercises/${bandPullUp?.id}` },
   beforeEach: ({ msw }) => {
-    msw.use(...api([...STORY_LIBRARY, PULL_UP], [], having(BAR)));
+    msw.use(...api([...STORY_LIBRARY, PULL_UP], [], [], having(BAR)));
   },
   play: async ({ canvas }) => {
     const page = within(await canvas.findByRole("region", { name: "Band-assisted pull-up" }));

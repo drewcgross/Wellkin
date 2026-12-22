@@ -1,13 +1,15 @@
 import { HttpResponse, http } from "msw";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { LAZY_LOAD_TIMEOUT_MS } from "../../../../.storybook/lazy-load.ts";
 import {
   ACCOUNT_GET,
   ADA_ID,
+  administratorHandler,
   AVATAR_GET,
   frameHandlers,
   LIST_OWNERS,
+  LIST_VOCABULARIES,
   LIST_VERSIONS,
   PERSONAL_DETAILS_GET,
   RoutedApp,
@@ -79,7 +81,7 @@ export const ForAnAdministrator = meta.story({
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Content Studio", "Edit this page"]);
+    ).toEqual(["Training catalogue", "Content Studio", "Edit this page"]);
 
     await userEvent.keyboard("{Escape}");
     await expect(administration).toHaveFocus();
@@ -105,7 +107,29 @@ export const ForAnAdministrator = meta.story({
       within(await screen.findByRole("menu"))
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Content Studio"]);
+    ).toEqual(["Training catalogue", "Content Studio"]);
+  },
+});
+
+// While Training is dark (its catalogue read answers unavailable), the Administration menu leaves
+// out the Training catalogue; the system modules' tools stay.
+export const TrainingDarkForAnAdministrator = meta.story({
+  args: { path: "/" },
+  beforeEach: ({ msw }) => {
+    msw.use(administratorHandler(), http.post(LIST_VOCABULARIES, unavailable));
+  },
+  play: async ({ canvas }) => {
+    await canvas.findByRole("heading", { level: 1, name: "Hello, Ada" });
+    await userEvent.click(
+      within(canvas.getByRole("banner")).getByRole("button", { name: "Administration" }),
+    );
+    await waitFor(async () =>
+      expect(
+        within(await screen.findByRole("menu"))
+          .getAllByRole("menuitem")
+          .map((item) => item.textContent),
+      ).toEqual(["Content Studio", "Edit this page"]),
+    );
   },
 });
 

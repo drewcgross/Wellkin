@@ -1,5 +1,6 @@
 import type { ContentMetadata } from "@wellkin/core";
 import type { TrainingMessages } from "../messages.ts";
+import { administrationMetadata } from "./administration-metadata.ts";
 
 // Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page
 // text with no parameters.
@@ -58,10 +59,26 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     "modules.training.favourite.removed": {
       parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
     },
+    "modules.training.tags.remove": {
+      parameters: {
+        name: { description: "The personal tag's name, as the user wrote it", sample: "Home" },
+      },
+    },
+    "modules.training.tags.added": {
+      parameters: {
+        name: { description: "The personal tag's name, as the user wrote it", sample: "Home" },
+      },
+    },
+    "modules.training.tags.removed": {
+      parameters: {
+        name: { description: "The personal tag's name, as the user wrote it", sample: "Home" },
+      },
+    },
     "modules.training.laterality.bilateral": laterality,
     "modules.training.laterality.unilateral": laterality,
     "modules.training.laterality.alternating": laterality,
     "modules.training.loadBasis.total": loadBasis,
     "modules.training.loadBasis.per_implement": loadBasis,
+    ...administrationMetadata,
   },
 };

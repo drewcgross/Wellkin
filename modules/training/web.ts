@@ -4,7 +4,17 @@ import type { WebModule } from "@wellkin/core/web";
 import { Dumbbell } from "lucide-react";
 import { trainingMessages } from "./messages.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
+import {
+  ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
+  ADMINISTRATION_PATH,
+  BUILT_IN_ADMINISTRATION_PATH,
+  EQUIPMENT_ADMINISTRATION_PATH,
+  FAMILIES_ADMINISTRATION_PATH,
+} from "./src/web/administration/paths.ts";
+import { ReportsTrainingAvailability } from "./src/web/administration/reports-training-availability.tsx";
 import { EQUIPMENT_PATH, exercisePath, TRAINING_PATH } from "./src/web/paths.ts";
+
+const tabs = () => import("./src/web/administration/administration-tabs.tsx");
 
 export const trainingWeb: WebModule = {
   id: "training",
@@ -38,7 +48,43 @@ export const trainingWeb: WebModule = {
         },
       ],
     },
+    {
+      // The Training catalogue, where administrators maintain Training's system data (ADR 0012):
+      // under its own name and tabs, not Training's.
+      path: ADMINISTRATION_PATH,
+      lazy: async () => ({
+        Component: (await import("./src/web/administration/administration-layout.tsx"))
+          .AdministrationLayout,
+      }),
+      children: [
+        {
+          path: ADMINISTRATION_PATH,
+          lazy: async () => ({
+            Component: (await import("./src/web/administration/administration-layout.tsx"))
+              .AdministrationIndex,
+          }),
+        },
+        {
+          path: EQUIPMENT_ADMINISTRATION_PATH,
+          lazy: async () => ({ Component: (await tabs()).EquipmentTab }),
+        },
+        {
+          path: ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
+          lazy: async () => ({ Component: (await tabs()).ActivityCategoriesTab }),
+        },
+        {
+          path: FAMILIES_ADMINISTRATION_PATH,
+          lazy: async () => ({ Component: (await tabs()).FamiliesTab }),
+        },
+        {
+          path: BUILT_IN_ADMINISTRATION_PATH,
+          lazy: async () => ({ Component: (await tabs()).BuiltInTab }),
+        },
+      ],
+    },
   ],
+  administration: [{ label: "modules.training.administration.title", path: ADMINISTRATION_PATH }],
+  ReportsAvailability: ReportsTrainingAvailability,
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
 };

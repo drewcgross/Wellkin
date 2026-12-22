@@ -12,6 +12,8 @@ export interface Filterable {
   family: Item | null;
   muscleGroups: { primary: readonly string[]; secondary: readonly string[] };
   equipmentRequirement: { kind: "unknown" | "none" } | { kind: "needs"; needs: Item[][] };
+  /** The user's personal tags on it: the user's own, joined from their tags, never a classification. */
+  personalTags: readonly Item[];
 }
 
 /**
@@ -28,6 +30,8 @@ export interface ExerciseFacets {
   uses: readonly string[];
   /** Made by: Wellkin (`system`) or the user (`private`). */
   origin: readonly ExerciseOrigin[];
+  /** The user's personal tag ids. */
+  tag: readonly string[];
 }
 
 export type Facet = keyof ExerciseFacets;
@@ -41,6 +45,7 @@ export const NO_FACETS: ExerciseFacets = {
   muscle: [],
   uses: [],
   origin: [],
+  tag: [],
 };
 
 /** Each facet's values an exercise has. */
@@ -53,10 +58,11 @@ const valuesOf = (exercise: Filterable): { [F in Facet]: readonly string[] } => 
       ? exercise.equipmentRequirement.needs.flat().map(({ id }) => id)
       : [],
   origin: [exercise.origin],
+  tag: exercise.personalTags.map(({ id }) => id),
 });
 
 /** Every facet, in the order the filters and the address list them. */
-export const FACETS: readonly Facet[] = ["activity", "family", "muscle", "uses", "origin"];
+export const FACETS: readonly Facet[] = ["activity", "family", "muscle", "uses", "origin", "tag"];
 
 /**
  * The exercises `facets` keep, in their order: AND across facets, OR within one. An exercise
@@ -86,6 +92,7 @@ export interface FacetOptions {
   muscle: readonly Item[];
   uses: readonly Item[];
   origin: readonly ExerciseOrigin[];
+  tag: readonly Item[];
 }
 
 const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
@@ -104,6 +111,7 @@ export function facetOptions(exercises: readonly Filterable[]): FacetOptions {
   const uses = new Map<string, Item>();
   const muscle = new Set<string>();
   const origin = new Set<ExerciseOrigin>();
+  const tag = new Map<string, Item>();
   for (const exercise of exercises) {
     if (exercise.activityCategory) {
       activity.set(exercise.activityCategory.id, plain(exercise.activityCategory));
@@ -114,6 +122,7 @@ export function facetOptions(exercises: readonly Filterable[]): FacetOptions {
     }
     for (const id of valuesOf(exercise).muscle) muscle.add(id);
     origin.add(exercise.origin);
+    for (const personalTag of exercise.personalTags) tag.set(personalTag.id, plain(personalTag));
   }
   return {
     activity: [...activity.values()],
@@ -121,5 +130,6 @@ export function facetOptions(exercises: readonly Filterable[]): FacetOptions {
     muscle: MUSCLE_GROUPS.filter(({ id }) => muscle.has(id)).map(plain),
     uses: byName(uses.values()),
     origin: [ExerciseOrigin.System, ExerciseOrigin.Private].filter((value) => origin.has(value)),
+    tag: byName(tag.values()),
   };
 }

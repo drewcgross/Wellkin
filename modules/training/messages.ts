@@ -1,6 +1,7 @@
 // Public entrypoint (@wellkin/training/messages): the module's UI text, shared by its server and
 // web manifests. English is the source of truth and, through `as const`, the key type. Names of
 // exercises and their vocabularies are domain knowledge, kept with their records, never here.
+import { administrationMessages } from "./src/administration-messages.ts";
 import { equipmentMessages } from "./src/equipment-messages.ts";
 
 export const trainingMessages = {
@@ -21,6 +22,7 @@ export const trainingMessages = {
   "modules.training.filters.origin": "Made by",
   "modules.training.filters.origin.system": "Wellkin",
   "modules.training.filters.origin.private": "You",
+  "modules.training.filters.tag": "Your tags",
   "modules.training.catalogue.show": "Show",
   "modules.training.catalogue.all": "All",
   "modules.training.catalogue.favourites": "Favourites",
@@ -46,6 +48,18 @@ export const trainingMessages = {
   "modules.training.detail.family": "Family",
   "modules.training.detail.movement": "Movement",
   "modules.training.detail.records": "Records",
+  "modules.training.muscles.title": "Muscle groups",
+  "modules.training.muscles.primary": "Primary",
+  "modules.training.muscles.secondary": "Secondary",
+  "modules.training.muscles.front": "Front",
+  "modules.training.muscles.back": "Back",
+  "modules.training.tags": "Your tags",
+  "modules.training.tags.add": "Add a tag",
+  "modules.training.tags.addAction": "Add",
+  "modules.training.tags.blank": "Type a name to add a tag.",
+  "modules.training.tags.remove": "Remove {name} from your tags",
+  "modules.training.tags.added": "{name} added to this exercise.",
+  "modules.training.tags.removed": "{name} removed from this exercise.",
   "modules.training.variations.title": "{family} variations",
   "modules.training.variations.mainly": "Mainly {muscles}",
   "modules.training.variations.musclesUnspecified": "Muscles not specified",
@@ -55,6 +69,7 @@ export const trainingMessages = {
   "modules.training.laterality.alternating": "Alternating sides",
   "modules.training.loadBasis.total": "Total load",
   "modules.training.loadBasis.per_implement": "Load per implement",
+  ...administrationMessages,
   ...equipmentMessages,
 } as const;
 

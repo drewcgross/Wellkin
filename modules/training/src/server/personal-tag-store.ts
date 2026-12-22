@@ -1,0 +1,51 @@
+import { CapabilityError, ErrorCode, userText } from "@wellkin/core";
+import type { CapabilityContext } from "@wellkin/core/server";
+import { and, eq, sql } from "drizzle-orm";
+import { z } from "zod";
+import { PERSONAL_TAG_NAME_MAX_LENGTH } from "../personal-tag-name.ts";
+import { personalTag } from "./schema.ts";
+
+type User = CapabilityContext<"user">;
+
+/** A personal tag as the capabilities return it. */
+export const personalTagOutput = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  version: z.number().int().meta({ description: "For renamePersonalTag's expectedVersion." }),
+});
+
+/** A personal tag's name as the user typed it: normalized, trimmed and checked. */
+export const personalTagName = userText({ max: PERSONAL_TAG_NAME_MAX_LENGTH }).meta({
+  description: `The tag's name: up to ${PERSONAL_TAG_NAME_MAX_LENGTH} characters, trimmed; required.`,
+});
+
+/** The name a tag must have, or a `rule_violation` on `name` when it is blank. */
+export function requiredName(name: string | undefined): string {
+  if (name === undefined) {
+    throw new CapabilityError(ErrorCode.RuleViolation, "A personal tag needs a name", {
+      violations: [{ field: "name", rule: "required" }],
+    });
+  }
+  return name;
+}
+
+/** The user's tag named `name`, ignoring case, if they have one. */
+export async function findTagNamed(ctx: User, name: string) {
+  const [row] = await ctx.db
+    .select()
+    .from(personalTag)
+    .where(
+      and(eq(personalTag.ownerId, ctx.userId), sql`lower(${personalTag.name}) = lower(${name})`),
+    );
+  return row;
+}
+
+/** The user's own tag `id`, or `not_found`: another user's is hidden like a missing one. */
+export async function findOwnTag(ctx: User, id: string) {
+  const [row] = await ctx.db
+    .select()
+    .from(personalTag)
+    .where(and(eq(personalTag.id, id), eq(personalTag.ownerId, ctx.userId)));
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such personal tag", { id });
+  return row;
+}

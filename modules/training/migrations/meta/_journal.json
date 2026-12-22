@@ -19,8 +19,15 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1797897749165,
-      "tag": "0002_available_equipment",
+      "when": 1797897676671,
+      "tag": "0002_personal_tag",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797898842722,
+      "tag": "0003_available_equipment",
       "breakpoints": true
     }
   ]

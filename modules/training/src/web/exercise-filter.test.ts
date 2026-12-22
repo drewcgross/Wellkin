@@ -16,6 +16,9 @@ const bar = item("e-bar", "Pull-up bar");
 const band = item("e-band", "Resistance band");
 const dumbbells = item("e-dumbbells", "Dumbbells");
 const kettlebells = item("e-kettlebells", "Kettlebells");
+// The user's own tags: one named like an activity, which is still only a tag.
+const home = { id: "t-home", name: "Home" };
+const strengthTag = { id: "t-strength", name: "Strength" };
 
 const exercise = (overrides: Partial<Filterable> & { id: string }): Filterable => ({
   origin: "system",
@@ -23,6 +26,7 @@ const exercise = (overrides: Partial<Filterable> & { id: string }): Filterable =
   family: null,
   muscleGroups: { primary: [], secondary: [] },
   equipmentRequirement: { kind: "none" },
+  personalTags: [],
   ...overrides,
 });
 
@@ -36,18 +40,20 @@ const lunge = exercise({
   id: "lunge",
   muscleGroups: { primary: ["quadriceps", "glutes"], secondary: [] },
   equipmentRequirement: { kind: "needs", needs: [[dumbbells, kettlebells]] },
+  personalTags: [home],
 });
 const squat = exercise({
   id: "squat",
   family: squats,
   muscleGroups: { primary: ["quadriceps"], secondary: ["glutes"] },
 });
-const run = exercise({ id: "run", activityCategory: cardio });
+const run = exercise({ id: "run", activityCategory: cardio, personalTags: [strengthTag] });
 const mine = exercise({
   id: "mine",
   origin: "private",
   activityCategory: null,
   equipmentRequirement: { kind: "unknown" },
+  personalTags: [home, strengthTag],
 });
 const LIBRARY = [bandPullUp, lunge, squat, run, mine];
 
@@ -105,6 +111,23 @@ describe("filterExercises", () => {
     );
   });
 
+  it("matches the user's tags: any of them, and with the other facets", () => {
+    expect(ids(filterExercises(LIBRARY, { ...NO_FACETS, tag: ["t-home"] }))).toEqual([
+      "lunge",
+      "mine",
+    ]);
+    expect(ids(filterExercises(LIBRARY, { ...NO_FACETS, tag: ["t-home", "t-strength"] }))).toEqual([
+      "lunge",
+      "run",
+      "mine",
+    ]);
+    expect(
+      ids(filterExercises(LIBRARY, { ...NO_FACETS, tag: ["t-strength"], origin: ["system"] })),
+    ).toEqual(["run"]);
+    // A tag named like an activity is not the activity.
+    expect(ids(filterExercises(LIBRARY, { ...NO_FACETS, tag: ["a-strength"] }))).toEqual([]);
+  });
+
   it("never matches a stated facet value an exercise leaves unspecified", () => {
     expect(ids(filterExercises(LIBRARY, { ...NO_FACETS, family: ["f-pull-up"] }))).toEqual([
       "band-pull-up",
@@ -157,6 +180,11 @@ describe("facetOptions", () => {
     });
     expect(facetOptions([...LIBRARY, withOld]).uses.map(({ id }) => id)).toContain("e-old");
     expect(facetOptions(LIBRARY).uses.map(({ id }) => id)).not.toContain("e-old");
+  });
+
+  it("offers the user's tags the library's exercises have, by name", () => {
+    expect(facetOptions(LIBRARY).tag).toEqual([home, strengthTag]);
+    expect(facetOptions([squat]).tag).toEqual([]);
   });
 
   it("offers only the makers the library has", () => {

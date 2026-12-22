@@ -30,6 +30,8 @@ export function facetsOfAddress(address: string, options: FacetOptions): Exercis
     muscle: read("muscle"),
     uses: read("uses"),
     origin: options.origin.filter((origin) => read("origin").includes(origin)),
+    // Only the user's own tags are offered, so another user's tag id never matches.
+    tag: read("tag"),
   };
 }
 
