@@ -35,7 +35,7 @@ export const Correct = meta.story({
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Content Studio", "Edit this page"]);
+    ).toEqual(["Training catalogue", "Content Studio", "Edit this page"]);
     await expect(
       within(canvas.getByRole("navigation", { name: "Main" }))
         .getAllByRole("link")

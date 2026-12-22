@@ -65,6 +65,12 @@ test.each([
   ["--wk-chart-series", "var(--wk-primary)"],
   ["--wk-chart-goal", "#8a5a0b"],
   ["--wk-chart-grid", "var(--wk-border)"],
+  // Measured on the anatomy illustration (#242).
+  ["--wk-figure-body", "#dfe2e1"],
+  ["--wk-figure-outline", "#9aa3a1"],
+  ["--wk-figure-neutral", "#c9cecd"],
+  ["--wk-figure-secondary", "#81aea0"],
+  ["--wk-figure-primary", "var(--wk-primary)"],
 ])("defines %s once in :root as %s", async (token, value) => {
   const css = await buildWithTheme([]);
   const rootBlock = css.match(/:root\s*\{[^}]*color-scheme: light;[^}]*\}/)?.[0] ?? "";
@@ -72,6 +78,45 @@ test.each([
     (match) => match[1],
   );
   expect(definitions).toEqual([value]);
+});
+
+// WCAG relative luminance of a #rrggbb colour.
+function luminance(hex: string): number {
+  const channel = (at: number) => {
+    const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+// WCAG contrast ratio of two #rrggbb colours.
+function contrast(a: string, b: string): number {
+  const high = Math.max(luminance(a), luminance(b));
+  const low = Math.min(luminance(a), luminance(b));
+  return (high + 0.05) / (low + 0.05);
+}
+
+// The figure's states as #242 measured and accepted them: primary stands out from both, and
+// secondary, mostly told apart by hue, is still lighter than primary and darker than neutral.
+test("a figure's primary, secondary and neutral regions stay distinguishable", async () => {
+  const css = await buildWithTheme([]);
+  const value = (token: string): string => {
+    const found = css.match(new RegExp(`\\s${token}:\\s*([^;]+);`))?.[1] ?? "";
+    const alias = found.match(/^var\((--[\w-]+)\)$/)?.[1];
+    return alias ? value(alias) : found;
+  };
+  const primary = value("--wk-figure-primary");
+  const secondary = value("--wk-figure-secondary");
+  const neutral = value("--wk-figure-neutral");
+  expect(contrast(primary, neutral)).toBeGreaterThanOrEqual(3.2);
+  expect(contrast(primary, secondary)).toBeGreaterThanOrEqual(2);
+  expect(contrast(secondary, neutral)).toBeGreaterThanOrEqual(1.5);
+});
+
+test("figure colour utilities resolve to the --wk-figure-* tokens", async () => {
+  const css = await buildWithTheme(["fill-figure-primary", "stroke-figure-outline"]);
+  expect(css).toContain("fill: var(--wk-figure-primary)");
+  expect(css).toContain("stroke: var(--wk-figure-outline)");
 });
 
 test("headings use Nunito Sans and body text Inter", async () => {
