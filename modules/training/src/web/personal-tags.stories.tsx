@@ -38,6 +38,87 @@ const expectAnnounced = async (canvas: ReturnType<typeof within>, text: string) 
 const detailOf = async (canvas: ReturnType<typeof within>, name: string) =>
   within(await canvas.findByRole("region", { name }));
 
+/** Opens the add field from its action, which hands it focus, and returns the field. */
+const openAdd = async (detail: ReturnType<typeof within>) => {
+  await userEvent.click(detail.getByRole("button", { name: "Add a tag" }));
+  const field = detail.getByRole("combobox", { name: "Add a tag" });
+  await expect(field).toHaveFocus();
+  return field;
+};
+
+// The field is out of sight until asked for: with no tags on the exercise, a text action says
+// what it adds.
+export const NoTagsYet = meta.story({
+  args: { path: `/training/exercises/${pushUp?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(STORY_LIBRARY, [], TAGS));
+  },
+  play: async ({ canvas }) => {
+    const detail = await detailOf(canvas, "Push-up");
+    const action = detail.getByRole("button", { name: "Add a tag" });
+    await expect(action).toHaveTextContent("Add a tag");
+    await expect(action).toHaveAttribute("aria-expanded", "false");
+    await expect(detail.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+  },
+});
+
+// Beside tags, a plus says it by its accessible name alone.
+export const WithTags = meta.story({
+  args: { path: `/training/exercises/${squat?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(STORY_LIBRARY, [], TAGS));
+  },
+  play: async ({ canvas }) => {
+    const detail = await detailOf(canvas, "Barbell back squat");
+    await expect(detail.getByRole("button", { name: "Remove Home from your tags" })).toBeVisible();
+    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveTextContent("");
+    await expect(detail.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+  },
+});
+
+// Opened, the field sits under the tags, with Add and Cancel beside it.
+export const AddingATag = meta.story({
+  args: { path: `/training/exercises/${squat?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(STORY_LIBRARY, [], TAGS));
+  },
+  play: async ({ canvas }) => {
+    const detail = await detailOf(canvas, "Barbell back squat");
+    await openAdd(detail);
+    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await expect(detail.getByRole("button", { name: "Add" })).toBeVisible();
+    await expect(detail.getByRole("button", { name: "Cancel" })).toBeVisible();
+  },
+});
+
+// Escape or Cancel puts the field away, drops what was typed and hands focus back to the action
+// that opened it.
+export const CancelAdding = meta.story({
+  args: { path: `/training/exercises/${squat?.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(...api(STORY_LIBRARY, [], TAGS));
+  },
+  play: async ({ canvas }) => {
+    const detail = await detailOf(canvas, "Barbell back squat");
+    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await userEvent.type(await openAdd(detail), "Travel");
+    await userEvent.keyboard("{Escape}");
+    await expect(detail.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveFocus();
+
+    await expect(await openAdd(detail)).toHaveValue("");
+    await userEvent.click(detail.getByRole("button", { name: "Cancel" }));
+    await expect(detail.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveFocus();
+  },
+});
+
 // Typing a new name on a system exercise makes the tag and puts it on, said once kept; the tag
 // filter then finds the exercise by it.
 export const TagAnExerciseAndFilterByIt = meta.story({
@@ -48,12 +129,14 @@ export const TagAnExerciseAndFilterByIt = meta.story({
   play: async ({ canvas }) => {
     const detail = await detailOf(canvas, "Push-up");
     await expect(detail.getByText("Your tags")).toBeVisible();
-    await userEvent.type(detail.getByRole("combobox", { name: "Add a tag" }), "At the park");
+    await userEvent.type(await openAdd(detail), "At the park");
     await userEvent.click(detail.getByRole("button", { name: "Add" }));
     await expect(
       await detail.findByRole("button", { name: "Remove At the park from your tags" }),
     ).toBeVisible();
-    await expect(detail.getByRole("combobox", { name: "Add a tag" })).toHaveValue("");
+    // Kept, the field goes away and focus returns to the action, now a plus beside the tag.
+    await expect(detail.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
+    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveFocus();
     await expectAnnounced(canvas, "At the park added to this exercise.");
 
     const list = await listOf(canvas);
@@ -77,7 +160,7 @@ export const TypeATagYouHave = meta.story({
   },
   play: async ({ canvas, canvasElement }) => {
     const detail = await detailOf(canvas, "Push-up");
-    const field = detail.getByRole("combobox", { name: "Add a tag" });
+    const field = await openAdd(detail);
     const suggestions = canvasElement.querySelector(
       `#${CSS.escape(field.getAttribute("list") ?? "")}`,
     );
@@ -92,7 +175,7 @@ export const TypeATagYouHave = meta.story({
   },
 });
 
-// A tag comes off with its button, said once kept; the field keeps the user's place. The tag
+// A tag comes off with its button, said once kept; the add action keeps the user's place. The tag
 // stays the user's, for other exercises.
 export const RemoveATag = meta.story({
   args: { path: `/training/exercises/${squat?.id}` },
@@ -105,7 +188,8 @@ export const RemoveATag = meta.story({
     await waitFor(() =>
       expect(detail.queryByRole("button", { name: "Remove Home from your tags" })).toBeNull(),
     );
-    await expect(detail.getByRole("combobox", { name: "Add a tag" })).toHaveFocus();
+    // The button went with its tag, so focus goes to the add action beside the rest.
+    await expect(detail.getByRole("button", { name: "Add a tag" })).toHaveFocus();
     await expectAnnounced(canvas, "Home removed from this exercise.");
     const list = await listOf(canvas);
     await userEvent.click(list.getByRole("button", { name: "Filters" }));
@@ -122,7 +206,7 @@ export const AddWithNoName = meta.story({
   },
   play: async ({ canvas }) => {
     const detail = await detailOf(canvas, "Push-up");
-    await userEvent.type(detail.getByRole("combobox", { name: "Add a tag" }), "   ");
+    await userEvent.type(await openAdd(detail), "   ");
     await userEvent.click(detail.getByRole("button", { name: "Add" }));
     await expect(detail.getByRole("combobox", { name: "Add a tag" })).toHaveAccessibleDescription(
       "Type a name to add a tag.",
@@ -130,7 +214,8 @@ export const AddWithNoName = meta.story({
   },
 });
 
-// A failed save leaves the tags as they were and the name typed, and offers Retry.
+// A failed save leaves the tags as they were and the field open with the name typed, and offers
+// Retry.
 export const TagFailsToSave = meta.story({
   args: { path: `/training/exercises/${pushUp?.id}` },
   beforeEach: ({ msw }) => {
@@ -141,7 +226,7 @@ export const TagFailsToSave = meta.story({
   },
   play: async ({ canvas, canvasElement }) => {
     const detail = await detailOf(canvas, "Push-up");
-    await userEvent.type(detail.getByRole("combobox", { name: "Add a tag" }), "Home");
+    await userEvent.type(await openAdd(detail), "Home");
     await userEvent.click(detail.getByRole("button", { name: "Add" }));
     const page = within(canvasElement.ownerDocument.body);
     await expect(await page.findByRole("button", { name: "Retry" })).toBeVisible();
@@ -161,7 +246,7 @@ export const TooManyTags = meta.story({
   },
   play: async ({ canvas, canvasElement }) => {
     const detail = await detailOf(canvas, "Push-up");
-    await userEvent.type(detail.getByRole("combobox", { name: "Add a tag" }), "Travel");
+    await userEvent.type(await openAdd(detail), "Travel");
     await userEvent.click(detail.getByRole("button", { name: "Add" }));
     const page = within(canvasElement.ownerDocument.body);
     await expect(

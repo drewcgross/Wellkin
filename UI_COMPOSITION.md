@@ -144,7 +144,7 @@ Every page uses one of these. Contextual interaction (a dialog, drawer or panel 
 
 ## 6. Interaction patterns
 
-In `UI_COMPOSITION_BEHAVIOUR.md`: choosing an edit interaction, inline editing, contextual interaction (dialog, drawer or panel), saving, destructive and consequential actions, unsaved changes, search and filtering.
+In `UI_COMPOSITION_BEHAVIOUR.md`: choosing an edit interaction, inline editing, adding to an optional collection, contextual interaction, saving, destructive and consequential actions, unsaved changes, search and filtering.
 
 ## 7. Application states and feedback
 
