@@ -57,6 +57,7 @@ export const trainingMessages = {
   "modules.training.muscles.front": "Front",
   "modules.training.muscles.back": "Back",
   "modules.training.tags": "Your tags",
+  "modules.training.tags.open": "Add a tag",
   "modules.training.tags.add": "Add a tag",
   "modules.training.tags.addAction": "Add",
   "modules.training.tags.blank": "Type a name to add a tag.",

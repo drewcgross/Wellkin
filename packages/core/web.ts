@@ -117,6 +117,8 @@ export type { ResultsCountProps } from "./src/web/search-filter/results-count.ts
 export { SearchField } from "./src/web/search-filter/search-field.tsx";
 export type { SearchFieldProps } from "./src/web/search-filter/search-field.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
+export { Tag } from "./src/web/tag/tag.tsx";
+export type { TagProps, TagRemove } from "./src/web/tag/tag.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { BackLink } from "./src/web/link/back-link.tsx";
 export type { BackLinkProps, Destination } from "./src/web/link/back-link.tsx";
