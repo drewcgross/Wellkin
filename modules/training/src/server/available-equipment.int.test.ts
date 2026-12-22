@@ -2,24 +2,28 @@ import { grantAdministrator } from "@wellkin/core/server";
 import { createTestContext } from "@wellkin/core/testing";
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import { trainingServer } from "../../server.ts";
+import { BASELINE } from "../baseline/catalogue.ts";
 import { writeSeedVocabulary } from "../seed/write-exercises.ts";
+import { baselineId } from "./import-baseline.ts";
 import { equipment } from "./schema.ts";
 
 // Equipment is arranged with the module's seed writer, and retired in the seed transaction, as an
-// administrator will.
+// administrator will. Every migrate also imports the shipped baseline's equipment, so these are
+// named apart from it.
 const ctx = await createTestContext({ modules: [trainingServer] });
 const now = new Date("2026-02-01T08:00:00Z");
 
 const items = {
-  bar: { id: ctx.ids.next(), name: "Pull-up bar" },
-  bench: { id: ctx.ids.next(), name: "Bench" },
-  dumbbells: { id: ctx.ids.next(), name: "Dumbbells" },
-  rings: { id: ctx.ids.next(), name: "Gymnastic rings" },
+  sled: { id: ctx.ids.next(), name: "Sled" },
+  box: { id: ctx.ids.next(), name: "Plyo box" },
+  sandbag: { id: ctx.ids.next(), name: "Sandbag" },
+  vest: { id: ctx.ids.next(), name: "Weight vest" },
 };
 await ctx.seed(async (tx) => {
   await writeSeedVocabulary(tx, "equipment", Object.values(items), now);
-  await tx.update(equipment).set({ retiredAt: now }).where(eq(equipment.id, items.rings.id));
+  await tx.update(equipment).set({ retiredAt: now }).where(eq(equipment.id, items.vest.id));
 });
 const item = ({ id, name }: { id: string; name: string }, retired = false) => ({
   id,
@@ -46,13 +50,13 @@ describe("available equipment", () => {
     const user = await ctx.createUser();
     const listed = await save(
       user.id,
-      { kind: "items", items: [items.dumbbells.id, items.bar.id, items.dumbbells.id] },
+      { kind: "items", items: [items.sandbag.id, items.sled.id, items.sandbag.id] },
       0,
     );
     expect(listed).toEqual({
       ok: true,
       value: {
-        available: { kind: "items", items: [item(items.dumbbells), item(items.bar)] },
+        available: { kind: "items", items: [item(items.sandbag), item(items.sled)] },
         version: 1,
       },
     });
@@ -75,7 +79,7 @@ describe("available equipment", () => {
   test("a save over a version the user didn't read fails with conflict", async () => {
     const user = await ctx.createUser();
     await save(user.id, { kind: "none" }, 0);
-    expect(await save(user.id, { kind: "items", items: [items.bench.id] }, 0)).toMatchObject({
+    expect(await save(user.id, { kind: "items", items: [items.box.id] }, 0)).toMatchObject({
       ok: false,
       error: { code: "conflict" },
     });
@@ -88,26 +92,26 @@ describe("available equipment", () => {
 
   test("retired equipment stays listed, but can't be newly added", async () => {
     const user = await ctx.createUser();
-    expect(await save(user.id, { kind: "items", items: [items.rings.id] }, 0)).toMatchObject({
+    expect(await save(user.id, { kind: "items", items: [items.vest.id] }, 0)).toMatchObject({
       ok: false,
       error: { code: "rule_violation" },
     });
     await ctx.seed(async (tx) => {
-      await tx.update(equipment).set({ retiredAt: null }).where(eq(equipment.id, items.rings.id));
+      await tx.update(equipment).set({ retiredAt: null }).where(eq(equipment.id, items.vest.id));
     });
-    await save(user.id, { kind: "items", items: [items.rings.id] }, 0);
+    await save(user.id, { kind: "items", items: [items.vest.id] }, 0);
     await ctx.seed(async (tx) => {
-      await tx.update(equipment).set({ retiredAt: now }).where(eq(equipment.id, items.rings.id));
+      await tx.update(equipment).set({ retiredAt: now }).where(eq(equipment.id, items.vest.id));
     });
 
     expect(await read(user.id)).toMatchObject({
-      value: { available: { kind: "items", items: [item(items.rings, true)] } },
+      value: { available: { kind: "items", items: [item(items.vest, true)] } },
     });
     expect(
-      await save(user.id, { kind: "items", items: [items.rings.id, items.bench.id] }, 1),
+      await save(user.id, { kind: "items", items: [items.vest.id, items.box.id] }, 1),
     ).toMatchObject({
       ok: true,
-      value: { available: { items: [item(items.bench), item(items.rings, true)] } },
+      value: { available: { items: [item(items.box), item(items.vest, true)] } },
     });
   });
 
@@ -126,7 +130,7 @@ describe("available equipment", () => {
       userId: administrator.id,
       grantedBy: { kind: "system", id: "operator" },
     });
-    await save(user.id, { kind: "items", items: [items.bar.id] }, 0);
+    await save(user.id, { kind: "items", items: [items.sled.id] }, 0);
 
     for (const other of [administrator.id, (await ctx.createUser()).id]) {
       expect(await read(other)).toEqual({
@@ -138,9 +142,19 @@ describe("available equipment", () => {
 
   test("the equipment offered to choose from is every item not retired, by name", async () => {
     const user = await ctx.createUser();
-    expect(await invoke("modules.training.listEquipment", {}, user.id)).toEqual({
-      ok: true,
-      value: { items: [item(items.bench), item(items.dumbbells), item(items.bar)] },
-    });
+    const result = await invoke("modules.training.listEquipment", {}, user.id);
+    const offered = z
+      .object({ items: z.array(z.looseObject({ id: z.string() })) })
+      .parse(result.ok ? result.value : null).items;
+    const own = new Set(Object.values(items).map(({ id }) => id));
+
+    expect(offered.filter(({ id }) => own.has(id))).toEqual([
+      item(items.box),
+      item(items.sandbag),
+      item(items.sled),
+    ]);
+    expect(offered.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(BASELINE.equipment.map(({ key }) => baselineId("equipment", key))),
+    );
   });
 });

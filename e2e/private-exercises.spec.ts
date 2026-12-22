@@ -91,7 +91,7 @@ test.describe("private exercises", () => {
     await page.goto("/training/exercises");
     const library = page.getByRole("navigation", { name: "Exercises" });
     await library.getByRole("link", { name: /^Plank/ }).click();
-    const plank = page.getByRole("region", { name: "Plank" });
+    const plank = page.getByRole("region", { name: "Plank", exact: true });
     await plank.getByRole("button", { name: "Make a copy" }).click();
 
     // The copy opens in the editor straight away, named as the original.
@@ -106,13 +106,13 @@ test.describe("private exercises", () => {
     await expect(copy.getByText("Your exercise")).toBeVisible();
     await expect(copy.getByText("On my knees for now.")).toBeVisible();
     await expect(
-      copy.getByText("Rest on your forearms, elbows under your shoulders."),
+      copy.getByText("Lift your hips until your shoulders, hips and heels line up."),
     ).toBeVisible();
 
     await library.getByRole("link", { name: /^Plank/ }).click();
     await expect(plank.getByText("Wellkin exercise")).toBeVisible();
     await expect(
-      plank.getByText("Hold your body straight, resting on your forearms and toes."),
+      plank.getByText("A hold with your body straight and still on your forearms and toes."),
     ).toBeVisible();
     await expect(plank.getByText("On my knees for now.")).toHaveCount(0);
   });
@@ -123,7 +123,7 @@ test.describe("private exercises", () => {
     const library = page.getByRole("navigation", { name: "Exercises" });
     await library.getByRole("link", { name: /^Plank/ }).click();
     await page
-      .getByRole("region", { name: "Plank" })
+      .getByRole("region", { name: "Plank", exact: true })
       .getByRole("button", { name: "Make a copy" })
       .click();
     const edit = page.getByRole("form", { name: "Edit exercise" });

@@ -3,14 +3,7 @@ import { seedMetrics } from "@wellkin/biometrics/seed";
 import { writeSeedReadings } from "@wellkin/biometrics/seed/server";
 import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
-import {
-  DEV_EQUIPMENT,
-  DEV_EXERCISES,
-  DEV_FAMILIES,
-  devExerciseId,
-  writeSeedExercises,
-  writeSeedVocabulary,
-} from "@wellkin/training/seed/server";
+import { devExerciseId, writeSeedExercises } from "@wellkin/training/seed/server";
 import {
   type Database,
   fixedClock,
@@ -45,7 +38,7 @@ export interface SeedReport {
 /**
  * Seeds personas in one transaction as the seed principal. Existing users are skipped. With Admin,
  * also Biometrics' sample content versions, unless Biometrics already has versions. Training's
- * dev exercise library is written once, whichever personas are seeded.
+ * system exercises come from its baseline catalogue on migrate, not from here.
  */
 export async function seedPersonas(db: Database, options: SeedOptions): Promise<SeedReport> {
   const clock = fixedClock(options.anchor);
@@ -76,9 +69,6 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
         });
       }
     }
-    await writeSeedVocabulary(tx, "equipment", DEV_EQUIPMENT, options.anchor);
-    await writeSeedVocabulary(tx, "family", DEV_FAMILIES, options.anchor);
-    await writeSeedExercises(tx, DEV_EXERCISES, options.anchor);
     if (created.includes(PersonaKey.LongHistory)) {
       await writeSeedExercises(
         tx,

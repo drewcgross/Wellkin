@@ -1,6 +1,6 @@
 # Baseline catalogue
 
-Status: list and coverage matrix **approved** ([#262 comment](https://github.com/drewcgross/Wellkin/issues/262#issuecomment-7960116716)). The [pilot batch](baseline-catalogue/pilot.md) is in draft.
+Status: list and coverage matrix **approved** ([#262 comment](https://github.com/drewcgross/Wellkin/issues/262#issuecomment-7960116716)). The [pilot batch](baseline-catalogue/pilot.md) is approved and imported.
 
 The baseline catalogue is the system data Training ships: activity categories, families, equipment and exercises, imported on every migrate (`modules/training/src/baseline/catalogue.ts`). The rules come from [Wellkin licence and catalogue source reuse](https://github.com/drewcgross/Wellkin/issues/245) and [Baseline catalogue scope and authoring rules](https://github.com/drewcgross/Wellkin/issues/247).
 

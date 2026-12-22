@@ -16,8 +16,8 @@ const now = new Date("2026-02-01T08:00:00Z");
 const me = await ctx.createUser();
 const someoneElse = await ctx.createUser();
 
-const BAR = ctx.ids.next();
-const BAND = ctx.ids.next();
+const RIG = ctx.ids.next();
+const LOOP_BAND = ctx.ids.next();
 const SQUATS = ctx.ids.next();
 const base = {
   ownerId: null,
@@ -49,7 +49,7 @@ const exercises = {
     activity: "strength",
     familyId: SQUATS,
     muscleGroups: { primary: ["lats"], secondary: ["biceps"] },
-    equipment: { kind: "needs", needs: [[BAR], [BAND, BAR]] },
+    equipment: { kind: "needs", needs: [[RIG], [LOOP_BAND, RIG]] },
     performanceFields: ["setting", "assistance", "repetitions"],
     laterality: "unilateral",
     loadBasis: "per_implement",
@@ -78,8 +78,8 @@ await ctx.seed(async (tx) => {
     tx,
     "equipment",
     [
-      { id: BAR, name: "Pull-up bar" },
-      { id: BAND, name: "Resistance band" },
+      { id: RIG, name: "Rig" },
+      { id: LOOP_BAND, name: "Loop band" },
     ],
     now,
   );
@@ -90,12 +90,23 @@ await ctx.seed(async (tx) => {
 
 const invoke = (id: string, input: object, userId = me.id) =>
   ctx.dispatcher.invoke(id, input, ctx.as.user(userId));
-const list = () => invoke("modules.training.listExercises", {});
+/** The ids this file arranges; every migrate also imports the shipped baseline beside them. */
+const OWN = new Set(Object.values(exercises).map(({ id }) => id));
+const Listed = z.object({ items: z.array(z.looseObject({ id: z.string(), name: z.string() })) });
+/** The user's listing, keeping only this file's exercises, in the order listed. */
+const listOwn = async (userId = me.id) => {
+  const result = await invoke("modules.training.listExercises", {}, userId);
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    value: { items: Listed.parse(result.value).items.filter(({ id }) => OWN.has(id)) },
+  };
+};
 const get = (id: string, userId?: string) => invoke("modules.training.getExercise", { id }, userId);
 
 describe("listing exercises", () => {
   test("lists system exercises and the user's own, by activity in category order, then name", async () => {
-    expect(await list()).toMatchObject({
+    expect(await listOwn()).toMatchObject({
       ok: true,
       value: {
         items: [
@@ -108,8 +119,8 @@ describe("listing exercises", () => {
             equipmentRequirement: {
               kind: "needs",
               needs: [
-                [{ id: BAR, name: "Pull-up bar", retired: false }],
-                [{ name: "Resistance band" }, { name: "Pull-up bar" }],
+                [{ id: RIG, name: "Rig", retired: false }],
+                [{ name: "Loop band" }, { name: "Rig" }],
               ],
             },
           },
@@ -134,13 +145,10 @@ describe("listing exercises", () => {
   });
 
   test("each user sees the system exercises and only their own", async () => {
-    const theirs = await list();
-    const mine = await invoke("modules.training.listExercises", {}, someoneElse.id);
-    const names = (result: Awaited<ReturnType<typeof list>>) =>
-      z
-        .object({ items: z.array(z.looseObject({ name: z.string() })) })
-        .parse(result.ok ? result.value : null)
-        .items.map((e) => e.name);
+    const theirs = await listOwn();
+    const mine = await listOwn(someoneElse.id);
+    const names = (result: Awaited<ReturnType<typeof listOwn>>) =>
+      Listed.parse(result.ok ? result.value : null).items.map((e) => e.name);
 
     expect(names(theirs)).not.toContain("Archer push-up");
     expect(names(mine)).toEqual(["Archer push-up", "Band-assisted pull-up", "Push-up", "Run"]);
@@ -164,10 +172,10 @@ describe("getting an exercise", () => {
         equipmentRequirement: {
           kind: "needs",
           needs: [
-            [{ id: BAR, name: "Pull-up bar", retired: false }],
+            [{ id: RIG, name: "Rig", retired: false }],
             [
-              { id: BAND, name: "Resistance band", retired: false },
-              { id: BAR, name: "Pull-up bar", retired: false },
+              { id: LOOP_BAND, name: "Loop band", retired: false },
+              { id: RIG, name: "Rig", retired: false },
             ],
           ],
         },

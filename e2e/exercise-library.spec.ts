@@ -28,10 +28,12 @@ test.describe("exercise library", () => {
     await expect(library.getByRole("status")).toHaveText("1 exercise");
     await library.getByRole("link", { name: /^Push-up/ }).click();
 
-    const detail = page.getByRole("region", { name: "Push-up" });
+    const detail = page.getByRole("region", { name: "Push-up", exact: true });
     await expect(detail.getByRole("heading", { level: 2, name: "Push-up" })).toBeVisible();
     await expect(detail.getByText("Also called Press-up")).toBeVisible();
-    await expect(detail.getByRole("listitem")).toHaveCount(3);
+    await expect(
+      detail.getByRole("region", { name: "How to do it" }).getByRole("listitem"),
+    ).toHaveCount(4);
     await expectNoAxeViolations(page);
 
     // Away to another module, then the browser's Back: the search is as it was.
@@ -52,16 +54,16 @@ test.describe("exercise library", () => {
       .getByRole("group", { name: "Muscle group" })
       .getByRole("checkbox", { name: "Glutes" })
       .click();
-    // Worked primarily or secondarily: the squat, lunge, run and single-leg stand.
-    await expect(library.getByRole("status")).toHaveText("4 exercises");
+    // Worked primarily or secondarily: the two squats, the two lunges and the side plank.
+    await expect(library.getByRole("status")).toHaveText("5 exercises");
     await library
       .getByRole("group", { name: "Uses" })
       .getByRole("checkbox", { name: "Kettlebells" })
       .click();
     await expect(library.getByRole("status")).toHaveText("1 exercise");
     await expect(page).toHaveURL(/muscle=glutes.*uses=/);
-    await library.getByRole("link", { name: /^Dumbbell lunge/ }).click();
-    await expect(page.getByRole("region", { name: "Dumbbell lunge" })).toBeVisible();
+    await library.getByRole("link", { name: /^Goblet squat/ }).click();
+    await expect(page.getByRole("region", { name: "Goblet squat", exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
 
     await page.reload();
@@ -78,7 +80,7 @@ test.describe("exercise library", () => {
     await expect(filters).toHaveAccessibleDescription("2 filters on");
 
     await library.getByRole("button", { name: "Clear filters" }).click();
-    await expect(library.getByRole("status")).toHaveText("12 exercises");
+    await expect(library.getByRole("status")).toHaveText("28 exercises");
   });
 
   test("on a phone, collapse an activity, search into it, and find it collapsed again", async ({
@@ -96,7 +98,7 @@ test.describe("exercise library", () => {
     await search.fill("press-up");
     await expect(strength).toHaveAttribute("aria-expanded", "true");
     await library.getByRole("link", { name: /^Push-up/ }).click();
-    await expect(page.getByRole("region", { name: "Push-up" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Push-up", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "All exercises" }).click();
     await expect(search).toHaveValue("press-up");
     await expect(strength).toHaveAttribute("aria-expanded", "true");
@@ -138,9 +140,9 @@ test.describe("exercise library", () => {
       await filters.click();
       await library.getByRole("checkbox", { name: "Fits my equipment" }).click();
       await expect(filters).toHaveText(/^Filters\s*\(1\)$/);
-      // Pull-up and the six needing no equipment; her own push-up doesn't say what it needs.
+      // Pull-up and the ten needing no equipment; her own push-up doesn't say what it needs.
       await expect(library.getByRole("status")).toHaveText(
-        "7 exercises · 1 hidden because its equipment isn't specified",
+        "11 exercises · 1 hidden because its equipment isn't specified",
       );
       await expect(page).toHaveURL(/fits=equipment/);
       await expect(library.getByRole("link", { name: /^Band-assisted pull-up/ })).toHaveCount(0);
@@ -184,7 +186,7 @@ test.describe("exercise library", () => {
       await expect(library.getByRole("listitem")).toHaveCount(1);
       await library.getByRole("link", { name: /^Plank/ }).click();
 
-      const detail = page.getByRole("region", { name: "Plank" });
+      const detail = page.getByRole("region", { name: "Plank", exact: true });
       // The page's star, beside the name, follows the list's.
       const favourite = detail.getByRole("button", { name: "Favourite Plank", exact: true });
       await expect(favourite).toHaveAttribute("aria-pressed", "true");
@@ -215,7 +217,7 @@ test.describe("exercise library", () => {
     test("tag a system exercise by typing a new tag, then filter by it", async ({ page }) => {
       const library = await openLibraryAsLena(page);
       await library.getByRole("link", { name: /^Push-up/ }).click();
-      const detail = page.getByRole("region", { name: "Push-up" });
+      const detail = page.getByRole("region", { name: "Push-up", exact: true });
       // The field is out of sight until asked for.
       await detail.getByRole("button", { name: "Add a tag" }).click();
       await expectNoAxeViolations(page);

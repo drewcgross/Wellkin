@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-22
 - **Reviewer**: separate research agent (not the author)
-- **Batch**: [pilot](pilot.md), [strength](pilot-strength.md), [other](pilot-other.md), 23 entries plus seed equipment and families
+- **Batch**: [pilot](pilot.md), 23 entries plus seed equipment and families
 - **Sample**: all 23 entries (above the 20 minimum). No entry is adapted (`wger-cc0:` or `us-army-atp-7-22.02:`); every source is `wellkin`.
   - Strength: `barbell-back-squat`, `goblet-squat`, `dumbbell-walking-lunge`, `reverse-lunge`, `push-up`, `incline-push-up`, `pull-up`, `band-assisted-pull-up`, `plank`, `side-plank`, `farmers-carry`, `suitcase-carry`
   - Other: `running`, `treadmill-running`, `freestyle-swimming`, `breaststroke`, `standing-hamstring-stretch`, `seated-hamstring-stretch`, `single-leg-stand`, `balance-pad-single-leg-stand`, `tennis`, `boxing`, `heavy-bag`
