@@ -202,10 +202,10 @@ export const FiltersDisclosure = meta.story({
 
     await userEvent.click(filters);
     await expect(nav.queryByRole("combobox", { name: "Category" })).toBeNull();
-    // The count sits beside the button, which keeps its own fixed label.
+    // The count follows the button's fixed label; its description says what the count is.
+    await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
     await expect(filters).toHaveAccessibleName("Filters");
     await expect(filters).toHaveAccessibleDescription("1 filter on");
-    await expect(nav.getByText("1 filter on")).toBeVisible();
     await expect(linkNames(nav)).toEqual(["Resting heart rate"]);
   },
 });

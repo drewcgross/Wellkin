@@ -52,8 +52,8 @@ export function ExerciseDetail({ id }: { id: string }) {
 }
 
 /**
- * An exercise's page: its name and whose it is, with any other names, Favourite and Make a copy,
- * and for the user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
+ * An exercise's page: its name and whose it is, with any other names, and beside them Favourite
+ * and Make a copy, and for the user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
  * information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
  * variations and its references. Over system exercises, in the Training catalogue, an
@@ -96,14 +96,18 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
               )}
             </p>
           </div>
-          {own && <ExerciseActions exercise={exercise} />}
-        </div>
-        {!scope.system && (
-          <div className="flex flex-wrap gap-2">
-            <FavouriteButton exercise={exercise} />
-            <CopyExerciseButton exercise={exercise} />
+          {/* Beside the name when there is room, as the accepted prototype (issue 241) placed them;
+              below it when not. */}
+          <div className="flex flex-wrap items-center gap-2">
+            {!scope.system && (
+              <>
+                <FavouriteButton exercise={exercise} />
+                <CopyExerciseButton exercise={exercise} />
+              </>
+            )}
+            {own && <ExerciseActions exercise={exercise} />}
           </div>
-        )}
+        </div>
         {own && exercise.retiredAt !== null && (
           <p className="text-text-muted">
             {say({
@@ -124,7 +128,8 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
         )}
       </div>
       <div className="card grid gap-6 p-5 @2xl:p-6">
-        <div className="flex flex-col gap-6 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+        {/* Facts beside the figure and its legend, not pushed to the card's far edge. */}
+        <div className="flex flex-col gap-6 @2xl:flex-row @2xl:items-center @2xl:gap-12">
           <MusclesPanel worked={exercise.muscleGroups} />
           <dl className="flex flex-col gap-4">
             <div>

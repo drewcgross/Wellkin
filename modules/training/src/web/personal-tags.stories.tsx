@@ -186,7 +186,9 @@ export const FilterByTags = meta.story({
     const list = await listOf(canvas);
     await expect(list.getByRole("status")).toHaveTextContent("2 exercises");
     // Opened with filters on, they are in sight.
-    await expect(list.getByText("1 filter on")).toBeVisible();
+    await expect(list.getByRole("button", { name: "Filters" })).toHaveAccessibleDescription(
+      "1 filter on",
+    );
     const tags = within(list.getByRole("group", { name: "Your tags" }));
     // Only tags on an exercise are offered, by name.
     await expect(

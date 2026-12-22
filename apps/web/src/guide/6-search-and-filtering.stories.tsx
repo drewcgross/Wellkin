@@ -74,7 +74,7 @@ const listed = (list: List) =>
 /**
  * Biometrics Measurements searched for "arm" in Body circumference: search and Recorded or All sit
  * above the list, the results already updated as Ada typed, with a clear icon inside the search
- * box; the category sits behind Filters, which, closed, says one filter is on; a quiet Clear
+ * box; the category sits behind Filters, which, closed, reads Filters (1); a quiet Clear
  * filters sits by the count.
  */
 export const Correct = meta.story({
@@ -132,14 +132,14 @@ export const CorrectNoResults = meta.story({
 /**
  * Avoid: hiding that a list is filtered. The list is narrowed to Body circumference behind closed
  * Filters, but nothing on screen says so, so Ada reads it as every measurement there is. The app
- * says how many filters are on beside Filters and offers Clear filters by the count; the play hides
+ * says how many filters are on in Filters, as Filters (1), and offers Clear filters by the count; the play hides
  * both to draw this.
  */
 export const AvoidHidingThatTheListIsFiltered = meta.story({
   play: async ({ canvas }) => {
     const list = await measurementsList(canvas);
     const filters = await searchBodyCircumference(list, "");
-    const on = list.getByText("1 filter on");
+    const on = within(filters).getByText("(1)");
     const clear = list.getByRole("button", { name: "Clear filters" });
     filters.removeAttribute("aria-describedby");
     // Hidden, not removed: the app still owns them.

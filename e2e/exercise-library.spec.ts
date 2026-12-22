@@ -73,7 +73,9 @@ test.describe("exercise library", () => {
     await expect(page).toHaveURL(/\/goals$/);
     await page.goBack();
     await expect(library.getByRole("status")).toHaveText("1 exercise");
-    await expect(library.getByText("2 filters on")).toBeVisible();
+    const filters = library.getByRole("button", { name: "Filters", exact: true });
+    await expect(filters).toHaveText(/^Filters\s*\(2\)$/);
+    await expect(filters).toHaveAccessibleDescription("2 filters on");
 
     await library.getByRole("button", { name: "Clear filters" }).click();
     await expect(library.getByRole("status")).toHaveText("12 exercises");

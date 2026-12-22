@@ -48,7 +48,7 @@ Use semantic elements, accessible names, keyboard navigation, visible focus, and
 // not: "modules.biometrics.checkIns.startNamed": "Start {name}"
 ```
 
-Names, counts and other computed values go in a heading or nearby text, never in a button or link label. A fixed label stays editable as one catalogue entry, later from a CMS, without breaking the code that fills it. An icon-only control's accessible name may name its target. A link whose text is the name of the item it opens, such as a row's version number, is that item's name, not a label; its disable comment for `wellkin/fixed-control-label`, the lint rule that enforces this, says so. How text reads follows `COPY_VOICE.md`.
+Names, counts and other computed values go in a heading or nearby text, never in a button or link label. A fixed label stays editable as one catalogue entry, later from a CMS, without breaking the code that fills it. One exception: a count of a button's own interaction state or scope may follow its fixed label as a concise suffix, as Filters (2), from its own catalogue entry keyed `….count` that holds only the count. The label stays one fixed entry; the suffix doesn't move the composition around it as the count changes; the accessible name or description says what the count is ("2 filters on"). A count of what a destination or collection holds, such as a link to a list, stays out of the label. An icon-only control's accessible name may name its target. A link whose text is the name of the item it opens, such as a row's version number, is that item's name, not a label; its disable comment for `wellkin/fixed-control-label`, the lint rule that enforces this, says so. How text reads follows `COPY_VOICE.md`.
 
 ## Client-side persistence must earn its place
 

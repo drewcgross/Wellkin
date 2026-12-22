@@ -37,7 +37,8 @@ export const ListYourEquipment = meta.story({
 });
 
 // Fits my equipment shows only the compatible exercises, says how many it hid because their
-// equipment isn't specified, and stays on through Clear filters and the trip to an exercise.
+// equipment isn't specified, and stays on through Clear filters and the trip to an exercise. Once
+// equipment is listed, the list links to it no more: the Equipment tab is the way to change it.
 export const FitsMyEquipment = meta.story({
   args: { path: "/training/exercises?muscle=quadriceps" },
   beforeEach: ({ msw }) => {
@@ -46,6 +47,7 @@ export const FitsMyEquipment = meta.story({
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await expect(list.getByText("2 exercises")).toBeVisible();
+    await expect(list.queryByRole("link", { name: /equipment/i })).toBeNull();
     await userEvent.click(list.getByRole("checkbox", { name: "Fits my equipment" }));
     await expect(list.getByText("1 exercise")).toBeVisible();
     await expect(list.getByRole("link", { name: /^Dumbbell lunge/ })).toBeVisible();

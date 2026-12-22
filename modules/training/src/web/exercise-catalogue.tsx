@@ -13,7 +13,7 @@ import { NavLink } from "react-router";
 import { fittingExercises } from "../equipment-fit.ts";
 import { useCatalogueView } from "./catalogue-view.ts";
 import type { Available } from "./equipment-query.ts";
-import { facetOptions, facetsOn, filterExercises, NO_FACETS } from "./exercise-filter.ts";
+import { facetOptions, facetsOn, filterExercises } from "./exercise-filter.ts";
 import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
@@ -31,17 +31,15 @@ export interface ExerciseCatalogueProps {
   favourites: readonly string[];
   /** The user's personal tags, which the tag facet offers. */
   tags: readonly PersonalTag[];
-  /** The user's retired exercises are listed too. */
-  showRetired: boolean;
-  onShowRetiredChange: (show: boolean) => void;
   /** The user's available equipment, which Fits my equipment keeps to. */
   available: Available;
 }
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
- * names, always on show, with Show retired; All or only the user's favourites, with the facets
- * behind Filters beside it, and Fits my equipment in the open; then the exercises grouped by
+ * names, always on show; All or only the user's favourites, with the facets and Show retired
+ * behind Filters beside it, and Fits my equipment in the open (or, until the user has listed their
+ * equipment, the way to list it: the Equipment tab is the way to it after); then the exercises grouped by
  * activity, each with its equipment, Yours if it is the user's own (and Retired, once retired),
  * and its own favourite star beside it. New exercise heads it. Every exercise is listed alike:
  * nothing suggests one is recommended or suitable. Over system exercises, in the Training
@@ -51,8 +49,6 @@ export function ExerciseCatalogue({
   exercises: library,
   favourites,
   tags,
-  showRetired,
-  onShowRetiredChange,
   available,
 }: ExerciseCatalogueProps) {
   const say = useTrainingText();
@@ -69,14 +65,17 @@ export function ExerciseCatalogue({
     facets,
     show,
     fits,
+    retired,
     changeSearch,
     changeFacets,
     changeShow,
     changeFits,
+    changeRetired,
+    clearFilters,
     clearAll,
     linkTo,
   } = useCatalogueView(options);
-  const filtered = facetsOn(facets) > 0;
+  const filtersOn = facetsOn(facets) + (retired ? 1 : 0);
   const viewed =
     show === "favourites"
       ? exercises.filter((exercise) => favourites.includes(exercise.id))
@@ -112,70 +111,58 @@ export function ExerciseCatalogue({
           value={search}
           onChange={changeSearch}
         />
-        <label className="text-text-muted flex min-h-11 items-center gap-3 px-1 text-sm">
-          <input
-            type="checkbox"
-            className="accent-primary size-4"
-            checked={showRetired}
-            onChange={(event) => onShowRetiredChange(event.target.checked)}
-          />
-          {say({ key: "modules.training.catalogue.showRetired" })}
-        </label>
       </div>
-      {exercises.length > 0 && (
-        <ExerciseFilters
-          facets={facets}
-          options={options}
-          onChange={changeFacets}
-          results={count}
-          beside={
-            !scope.system && (
-              <PillToggle
-                label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
-                options={[
-                  {
-                    value: "all",
-                    label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
-                  },
-                  {
-                    value: "favourites",
-                    label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
-                  },
-                ]}
-                value={show}
-                onChange={changeShow}
-              />
-            )
-          }
-        />
-      )}
+      {/* Offered with an empty list too: Show retired may be what fills it. */}
+      <ExerciseFilters
+        facets={facets}
+        options={options}
+        onChange={changeFacets}
+        retired={retired}
+        onRetiredChange={changeRetired}
+        on={filtersOn}
+        onClear={clearFilters}
+        results={count}
+        beside={
+          exercises.length > 0 &&
+          !scope.system && (
+            <PillToggle
+              label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+              options={[
+                {
+                  value: "all",
+                  label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
+                },
+                {
+                  value: "favourites",
+                  label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
+                },
+              ]}
+              value={show}
+              onChange={changeShow}
+            />
+          )
+        }
+      />
       {exercises.length > 0 && !scope.system && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
+        <div className="px-1">
           {available.kind === "notSetUp" ? (
             <TextLink to={EQUIPMENT_PATH}>
               {say({ key: "modules.training.catalogue.listEquipment" })}
             </TextLink>
           ) : (
-            <>
-              <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="accent-primary size-5 shrink-0"
-                  checked={fits}
-                  onChange={(event) => changeFits(event.target.checked)}
-                />
-                {say({ key: "modules.training.catalogue.fits" })}
-              </label>
-              <TextLink to={EQUIPMENT_PATH} className="text-sm">
-                {say({ key: "modules.training.catalogue.yourEquipment" })}
-              </TextLink>
-            </>
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                className="accent-primary size-5 shrink-0"
+                checked={fits}
+                onChange={(event) => changeFits(event.target.checked)}
+              />
+              {say({ key: "modules.training.catalogue.fits" })}
+            </label>
           )}
         </div>
       )}
-      <ResultsCount onClearFilters={filtered ? () => changeFacets(NO_FACETS) : undefined}>
-        {count}
-      </ResultsCount>
+      <ResultsCount onClearFilters={filtersOn > 0 ? clearFilters : undefined}>{count}</ResultsCount>
       {exercises.length === 0 ? (
         <p className="text-text-muted px-1">{say({ key: "modules.training.catalogue.empty" })}</p>
       ) : viewed.length === 0 ? (

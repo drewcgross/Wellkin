@@ -3,10 +3,12 @@ import { type To, useLocation, useNavigate } from "react-router";
 import {
   addressOfFacets,
   addressWithFits,
+  addressWithRetired,
   addressWithShow,
   type CatalogueShow,
   facetsOfAddress,
   fitsOfAddress,
+  retiredOfAddress,
   showOfAddress,
 } from "./catalogue-address.ts";
 import {
@@ -41,14 +43,19 @@ export interface CatalogueView {
   show: CatalogueShow;
   /** Fits my equipment: in the open, not behind Filters, so Clear filters leaves it on. */
   fits: boolean;
+  /** Show retired: behind Filters, so it counts as one and Clear filters turns it off. */
+  retired: boolean;
   changeSearch: (search: string) => void;
   /** Changes some facets, keeping the rest as the last change left them. */
   changeFacets: (patch: FacetChoices) => void;
   changeShow: (show: CatalogueShow) => void;
   changeFits: (fits: boolean) => void;
+  changeRetired: (retired: boolean) => void;
+  /** Turns every facet and Show retired off: what is behind Filters. */
+  clearFilters: () => void;
   /**
-   * Clears the search, turns every facet and Fits my equipment off: the reset when nothing
-   * matches. All or Favourites stays.
+   * Clears the search, turns every facet, Show retired and Fits my equipment off: the reset when
+   * nothing matches. All or Favourites stays.
    */
   clearAll: () => void;
   /** Opens an exercise with the library as it is, so back and the way back return to it. */
@@ -95,10 +102,13 @@ export function useCatalogueView(options: FacetOptions): CatalogueView {
     facets?: Required<FacetChoices>;
     show?: CatalogueShow;
     fits?: boolean;
+    retired?: boolean;
   }) => {
     const filtered = addressOfFacets(latest.current.address, patch.facets ?? latest.current.facets);
     const shown = patch.show === undefined ? filtered : addressWithShow(filtered, patch.show);
-    const address = patch.fits === undefined ? shown : addressWithFits(shown, patch.fits);
+    const fitted = patch.fits === undefined ? shown : addressWithFits(shown, patch.fits);
+    const address =
+      patch.retired === undefined ? fitted : addressWithRetired(fitted, patch.retired);
     const next = {
       ...latest.current,
       search: patch.search ?? latest.current.search,
@@ -117,11 +127,14 @@ export function useCatalogueView(options: FacetOptions): CatalogueView {
     facets,
     show: showOfAddress(location.search),
     fits: fitsOfAddress(location.search),
+    retired: retiredOfAddress(location.search),
     changeSearch: (next) => change({ search: next }),
     changeFacets: (patch) => change({ facets: { ...latest.current.facets, ...patch } }),
     changeShow: (show) => change({ show }),
     changeFits: (fits) => change({ fits }),
-    clearAll: () => change({ search: "", facets: NO_FACETS, fits: false }),
+    changeRetired: (retired) => change({ retired }),
+    clearFilters: () => change({ facets: NO_FACETS, retired: false }),
+    clearAll: () => change({ search: "", facets: NO_FACETS, fits: false, retired: false }),
     linkTo: (pathname) => ({
       to: { pathname, search: addressOfFacets(location.search, facets) },
       state: stateWithSearch(null, search),
