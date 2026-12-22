@@ -50,7 +50,7 @@ Imports are insert-only: an entry already stored is never updated. So every alte
 | `planks`              | Planks              | Plank, Side plank                                    |
 | `carries`             | Carries             | Farmer's carry, Suitcase carry                       |
 | `running`             | Running             | Running, Treadmill running                           |
-| `swimming-strokes`    | Swimming strokes    | Freestyle swimming, Breaststroke                     |
+| `swimming`            | Swimming            | Freestyle swimming, Breaststroke                     |
 | `hamstring-stretches` | Hamstring stretches | Standing hamstring stretch, Seated hamstring stretch |
 | `single-leg-balances` | Single-leg balances | Single-leg stand, Balance pad single-leg stand       |
 
@@ -62,4 +62,4 @@ Imports are insert-only: an entry already stored is never updated. So every alte
 
 ## Dip sample
 
-[Findings](pilot-dip-sample.md). Revisions made for them: triceps moved to secondary on both push-ups; descriptions rewritten as noun phrases with no recording guidance; the rules above for reps in reserve and unilateral distance; MMA gloves; dumbbells only on the walking lunge; Hands-elevated push-up as an alternate name; repeated phrasing varied; and the tennis, boxing, heavy bag and standing hamstring stretch fixes. Noted, not changed: farmer's handles and trap bars aren't accepted for carries (dumbbells and kettlebells only), and a balance pad means a purpose-made pad.
+[Findings](pilot-dip-sample.md). Revisions made for them: triceps moved to secondary on both push-ups; descriptions rewritten as noun phrases with no recording guidance; the rules above for reps in reserve and unilateral distance; MMA gloves; dumbbells only on the walking lunge; Hands-elevated push-up as an alternate name; Run dropped as an alternate name of Running; squat depth to "about parallel, or as deep as you can control"; muscle lists head to foot; repeated phrasing varied; and the tennis, boxing, heavy bag and standing hamstring stretch fixes. Noted, not changed: farmer's handles and trap bars aren't accepted for carries (dumbbells and kettlebells only), and a balance pad means a purpose-made pad.

@@ -6,7 +6,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 
 ### `running`: Running
 
-- **Also called**: Run, Jogging
+- **Also called**: Jogging
 - **Activity**: Cardio · **Family**: Running
 - **Equipment**: None
 - **Records**: Duration, Distance · **Movement**: Bilateral · **Distance**: long (km, mi)
@@ -28,7 +28,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 ### `freestyle-swimming`: Freestyle swimming
 
 - **Also called**: Front crawl
-- **Activity**: Cardio · **Family**: Swimming strokes
+- **Activity**: Cardio · **Family**: Swimming
 - **Equipment**: Pool
 - **Records**: Duration, Distance · **Movement**: Bilateral · **Distance**: short (m, yd)
 - **Muscles**: none
@@ -38,7 +38,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 
 ### `breaststroke`: Breaststroke
 
-- **Activity**: Cardio · **Family**: Swimming strokes
+- **Activity**: Cardio · **Family**: Swimming
 - **Equipment**: Pool
 - **Records**: Duration, Distance · **Movement**: Bilateral · **Distance**: short (m, yd)
 - **Muscles**: none
@@ -53,10 +53,10 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Mobility · **Family**: Hamstring stretches
 - **Equipment**: None
 - **Records**: Hold · **Movement**: Bilateral
-- **Primary**: Hamstrings · **Secondary**: Calves, Lower back
+- **Primary**: Hamstrings · **Secondary**: Lower back, Calves
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, ACE
-- **Description**: A stretch for the backs of your thighs, folding forward from your hips while standing.
+- **Description**: A standing forward fold from the hips that stretches the backs of your thighs.
 - **Steps**:
   1. Stand with your feet hip-width apart and your knees soft.
   2. Hinge forward from your hips and let your hands reach toward your shins or the floor.
@@ -68,7 +68,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Mobility · **Family**: Hamstring stretches
 - **Equipment**: None
 - **Records**: Hold · **Movement**: Bilateral
-- **Primary**: Hamstrings · **Secondary**: Calves, Lower back
+- **Primary**: Hamstrings · **Secondary**: Lower back, Calves
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, ACE
 - **Description**: A stretch for the backs of your thighs, sitting with your legs out straight and reaching toward your feet.
@@ -103,7 +103,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Source**: `wellkin` · **References checked**: NASM
 - **Description**: A balance on one foot on a soft balance pad, which moves under you more than the floor does.
 - **Steps**:
-  1. Put the pad near something steady and step onto it with one foot.
+  1. Set the pad beside a wall or chair back and step onto it with one foot.
   2. Raise the other foot and settle your balance.
   3. Hold, then step off and repeat on the other leg.
 

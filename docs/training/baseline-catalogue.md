@@ -140,7 +140,7 @@ Counted over all 136 proposed entries; the pilot column counts the 23 pilot entr
 | `running`              | Running              | 2       | 2     |
 | `walking`              | Walking              | 3       | 0     |
 | `cycling`              | Cycling              | 2       | 0     |
-| `swimming-strokes`     | Swimming strokes     | 3       | 2     |
+| `swimming`             | Swimming             | 3       | 2     |
 | `hamstring-stretches`  | Hamstring stretches  | 2       | 2     |
 | `quadriceps-stretches` | Quadriceps stretches | 2       | 0     |
 | `leg-swings`           | Leg swings           | 2       | 0     |

@@ -4,24 +4,24 @@ Proposed entries, part of the [baseline catalogue](../baseline-catalogue.md) pro
 
 ## Cardio
 
-|     | Key                  | Name               | Alternate names        | Family           | Equipment          | Fields | Lat | Basis | Scale | Primary muscles | ATP                  | P90X |
-| --- | -------------------- | ------------------ | ---------------------- | ---------------- | ------------------ | ------ | --- | ----- | ----- | --------------- | -------------------- | ---- |
-| ★   | `running`            | Running            | Run, Jogging           | Running          | None               | D Di   | B   |       | L     |                 | ability group run    |      |
-| ★   | `treadmill-running`  | Treadmill running  |                        | Running          | Treadmill          | D Di S | B   |       | L     |                 |                      |      |
-|     | `shuttle-run`        | Shuttle run        |                        |                  | None               | R D Di | B   |       | S     |                 | 300-yard shuttle run |      |
-|     | `walking`            | Walking            |                        | Walking          | None               | D Di   | B   |       | L     |                 |                      |      |
-|     | `hiking`             | Hiking             |                        | Walking          | None               | D Di   | B   |       | L     |                 |                      |      |
-|     | `rucking`            | Rucking            | Ruck march, Foot march | Walking          | Weighted backpack  | L D Di | B   | T     | L     |                 | foot march           |      |
-|     | `cycling`            | Cycling            |                        | Cycling          | Bicycle            | D Di   | B   |       | L     |                 |                      |      |
-|     | `indoor-cycling`     | Indoor cycling     | Stationary cycling     | Cycling          | Stationary bike    | D Di S | B   |       | L     |                 |                      |      |
-| ★   | `freestyle-swimming` | Freestyle swimming | Front crawl            | Swimming strokes | Pool               | D Di   | B   |       | S     |                 |                      |      |
-| ★   | `breaststroke`       | Breaststroke       |                        | Swimming strokes | Pool               | D Di   | B   |       | S     |                 |                      |      |
-|     | `backstroke`         | Backstroke         |                        | Swimming strokes | Pool               | D Di   | B   |       | S     |                 |                      |      |
-|     | `indoor-rowing`      | Indoor rowing      | Erg                    |                  | Rowing machine     | D Di S | B   |       | S     |                 |                      |      |
-|     | `elliptical`         | Elliptical         |                        |                  | Elliptical trainer | D S    | B   |       |       |                 |                      |      |
-|     | `jump-rope`          | Jump rope          | Skipping               |                  | Jump rope          | R D    | B   |       |       | calves          |                      |      |
-|     | `jumping-jack`       | Jumping jack       | Star jump              |                  | None               | R D    | B   |       |       |                 | half jack            | ✓    |
-|     | `mountain-climber`   | Mountain climber   |                        |                  | None               | R D    | A   |       |       |                 | mountain climber     |      |
+|     | Key                  | Name               | Alternate names        | Family   | Equipment          | Fields | Lat | Basis | Scale | Primary muscles | ATP                  | P90X |
+| --- | -------------------- | ------------------ | ---------------------- | -------- | ------------------ | ------ | --- | ----- | ----- | --------------- | -------------------- | ---- |
+| ★   | `running`            | Running            | Jogging                | Running  | None               | D Di   | B   |       | L     |                 | ability group run    |      |
+| ★   | `treadmill-running`  | Treadmill running  |                        | Running  | Treadmill          | D Di S | B   |       | L     |                 |                      |      |
+|     | `shuttle-run`        | Shuttle run        |                        |          | None               | R D Di | B   |       | S     |                 | 300-yard shuttle run |      |
+|     | `walking`            | Walking            |                        | Walking  | None               | D Di   | B   |       | L     |                 |                      |      |
+|     | `hiking`             | Hiking             |                        | Walking  | None               | D Di   | B   |       | L     |                 |                      |      |
+|     | `rucking`            | Rucking            | Ruck march, Foot march | Walking  | Weighted backpack  | L D Di | B   | T     | L     |                 | foot march           |      |
+|     | `cycling`            | Cycling            |                        | Cycling  | Bicycle            | D Di   | B   |       | L     |                 |                      |      |
+|     | `indoor-cycling`     | Indoor cycling     | Stationary cycling     | Cycling  | Stationary bike    | D Di S | B   |       | L     |                 |                      |      |
+| ★   | `freestyle-swimming` | Freestyle swimming | Front crawl            | Swimming | Pool               | D Di   | B   |       | S     |                 |                      |      |
+| ★   | `breaststroke`       | Breaststroke       |                        | Swimming | Pool               | D Di   | B   |       | S     |                 |                      |      |
+|     | `backstroke`         | Backstroke         |                        | Swimming | Pool               | D Di   | B   |       | S     |                 |                      |      |
+|     | `indoor-rowing`      | Indoor rowing      | Erg                    |          | Rowing machine     | D Di S | B   |       | S     |                 |                      |      |
+|     | `elliptical`         | Elliptical         |                        |          | Elliptical trainer | D S    | B   |       |       |                 |                      |      |
+|     | `jump-rope`          | Jump rope          | Skipping               |          | Jump rope          | R D    | B   |       |       | calves          |                      |      |
+|     | `jumping-jack`       | Jumping jack       | Star jump              |          | None               | R D    | B   |       |       |                 | half jack            | ✓    |
+|     | `mountain-climber`   | Mountain climber   |                        |          | None               | R D    | A   |       |       |                 | mountain climber     |      |
 
 ## Sport
 

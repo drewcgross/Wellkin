@@ -8,7 +8,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Squats
 - **Equipment**: Barbell + Squat rack
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
-- **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors, Lower back
+- **Primary**: Glutes, Quadriceps · **Secondary**: Lower back, Adductors, Hamstrings
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, NASM, ACE
 - **Description**: A squat with a barbell resting across your upper back, taken from a rack.
@@ -16,7 +16,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
   1. Set the bar in the rack at about shoulder height and step under it.
   2. Rest the bar across the top of your upper back, grip it just outside your shoulders, and stand to lift it off.
   3. Step back and set your feet about shoulder-width apart, toes turned slightly out.
-  4. Bend your hips and knees to sit down between your heels, chest up, until your thighs are at least parallel to the floor.
+  4. Bend your hips and knees to sit down between your heels, chest up, until your thighs are about parallel to the floor, or as deep as you can control.
   5. Push through your whole foot to stand back up.
   6. When the set is done, walk the bar forward into the rack.
 
@@ -25,7 +25,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Squats
 - **Equipment**: Dumbbells or Kettlebells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
-- **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors, Abdominals
+- **Primary**: Glutes, Quadriceps · **Secondary**: Abdominals, Adductors, Hamstrings
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: NASM, ExRx, ACE
 - **Description**: A squat holding one dumbbell or kettlebell upright against your chest.
@@ -40,7 +40,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Lunges
 - **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Alternating · **Load recorded**: Per implement
-- **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors
+- **Primary**: Glutes, Quadriceps · **Secondary**: Adductors, Hamstrings
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, NSCA, ACE
 - **Description**: A lunge that travels forward step after step, with a dumbbell in each hand.
@@ -56,7 +56,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Lunges
 - **Equipment**: None
 - **Records**: Repetitions, Reps in reserve · **Movement**: Alternating
-- **Primary**: Quadriceps, Glutes · **Secondary**: Hamstrings, Adductors
+- **Primary**: Glutes, Quadriceps · **Secondary**: Adductors, Hamstrings
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, ACE
 - **Description**: A lunge made by stepping backward, coming back to standing between reps.
@@ -103,7 +103,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Pull-ups
 - **Equipment**: Pull-up bar
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Total load
-- **Primary**: Lats · **Secondary**: Biceps, Upper back, Forearms
+- **Primary**: Lats · **Secondary**: Biceps, Forearms, Upper back
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: ExRx, NASM
 - **Description**: A pull from a dead hang on a bar, palms facing away, until your chin is over it.
@@ -134,7 +134,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Planks
 - **Equipment**: None
 - **Records**: Hold · **Movement**: Bilateral
-- **Primary**: Abdominals · **Secondary**: Obliques, Shoulders
+- **Primary**: Abdominals · **Secondary**: Shoulders, Obliques
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: NASM, ExRx
 - **Description**: A hold with your body straight and still on your forearms and toes.
@@ -149,7 +149,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Activity**: Strength · **Family**: Planks
 - **Equipment**: None
 - **Records**: Hold · **Movement**: Unilateral
-- **Primary**: Obliques · **Secondary**: Abdominals, Glutes, Shoulders
+- **Primary**: Obliques · **Secondary**: Shoulders, Abdominals, Glutes
 - **Muscle basis**: Primary agreed; secondary judged
 - **Source**: `wellkin` · **References checked**: NASM, ExRx
 - **Description**: A hold with your body straight on one forearm and the edge of one foot, facing sideways.
