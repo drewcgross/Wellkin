@@ -3,6 +3,7 @@ import type { TrainingMessages } from "../messages.ts";
 import { exerciseEditorMetadata } from "./exercise-editor-messages.ts";
 import { administrationMetadata } from "./administration-metadata.ts";
 import { referenceLinkMetadata } from "./reference-link-messages.ts";
+import { referenceImageMetadata } from "./reference-image-messages.ts";
 
 // Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page
 // text with no parameters.
@@ -84,5 +85,6 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...exerciseEditorMetadata,
     ...referenceLinkMetadata,
     ...administrationMetadata,
+    ...referenceImageMetadata,
   },
 };

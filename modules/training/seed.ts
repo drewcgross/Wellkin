@@ -42,6 +42,7 @@ export const exerciseOf = (
   version: 1,
   createdAt: "2026-02-01T08:00:00.000Z",
   updatedAt: "2026-02-01T08:00:00.000Z",
+  images: [],
   ...overrides,
 });
 

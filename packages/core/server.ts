@@ -27,8 +27,10 @@ export type {
 export {
   CapabilityKind,
   CapabilityScope,
+  DEFAULT_BODY_LIMIT,
   defineCapability,
   PrincipalKind,
+  UPLOAD_BODY_LIMIT,
 } from "./src/capability/capability.ts";
 export type { CursorKey } from "./src/capability/list.ts";
 export {

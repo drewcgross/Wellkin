@@ -10,7 +10,7 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { CircleAlert, ExternalLink, Play, Plus, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { REFERENCE_LINKS_MAX, type Reference, referenceOf } from "../reference-links.ts";
 import type { Exercise } from "./exercises-query.ts";
 import { ReferenceLinkDialog } from "./reference-link-dialog.tsx";
@@ -28,10 +28,16 @@ type Editing = { kind: "new" } | { kind: "edit"; id: string } | null;
 /**
  * References: the exercise's links to videos and pages elsewhere, after its variations. Each
  * opens in a new tab; a video can also play here, loaded only once the user asks. Left out of a
- * system exercise without links. On the user's own exercise, links are added, edited and removed
- * here.
+ * system exercise without links or images. On the user's own exercise, links are added, edited
+ * and removed here. `children`, the exercise's reference images, follow the links.
  */
-export function ReferenceLinks({ exercise }: { exercise: Exercise }) {
+export function ReferenceLinks({
+  exercise,
+  children,
+}: {
+  exercise: Exercise;
+  children?: ReactNode;
+}) {
   const say = useTrainingText();
   const text = useText();
   const id = useId();
@@ -41,18 +47,21 @@ export function ReferenceLinks({ exercise }: { exercise: Exercise }) {
   const own = exercise.origin === "private";
   if (query.isError) {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-3">
-        <CircleAlert aria-hidden className="text-error size-5" />
-        <span>{say({ key: "modules.training.references.loadFailed" })}</span>
-        <Button variant="secondary" onClick={() => void query.refetch()}>
-          {text({ key: "core.actions.tryAgain" })}
-        </Button>
-      </div>
+      <>
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <CircleAlert aria-hidden className="text-error size-5" />
+          <span>{say({ key: "modules.training.references.loadFailed" })}</span>
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            {text({ key: "core.actions.tryAgain" })}
+          </Button>
+        </div>
+        {children}
+      </>
     );
   }
   if (!query.isSuccess) return null;
   const links = query.data.items;
-  if (links.length === 0 && !own) return null;
+  if (links.length === 0 && !own && exercise.images.length === 0) return null;
   const full = links.length >= REFERENCE_LINKS_MAX;
   const edited = editing?.kind === "edit" ? links.find((link) => link.id === editing.id) : null;
 
@@ -70,7 +79,9 @@ export function ReferenceLinks({ exercise }: { exercise: Exercise }) {
         )}
       </div>
       {links.length === 0 ? (
-        <p className="text-text-muted">{say({ key: "modules.training.references.empty" })}</p>
+        own && (
+          <p className="text-text-muted">{say({ key: "modules.training.references.empty" })}</p>
+        )
       ) : (
         <ul className="divide-border flex flex-col divide-y">
           {links.map((link) => (
@@ -89,6 +100,7 @@ export function ReferenceLinks({ exercise }: { exercise: Exercise }) {
           {say({ key: "modules.training.references.full" })}
         </p>
       )}
+      {children}
       {editing?.kind === "new" && (
         <ReferenceLinkDialog exercise={exercise.id} onClose={() => setEditing(null)} />
       )}

@@ -4,6 +4,7 @@ import { PersonaKey } from "@wellkin/dev-seed";
 import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
 import { invokerAs } from "./invoke.ts";
+import { solidPng } from "./pictures.ts";
 
 // A user defines an exercise of their own, edits it, retires it and restores it, and copies one.
 // Exercises cannot be deleted and specs share Nova's data, so the exercise's name is the
@@ -110,5 +111,48 @@ test.describe("private exercises", () => {
       plank.getByText("Hold your body straight, resting on your forearms and toes."),
     ).toBeVisible();
     await expect(plank.getByText("On my knees for now.")).toHaveCount(0);
+  });
+
+  test("add a reference image to an exercise, view it in full and remove it", async ({ page }) => {
+    const name = `Pictured plank ${randomUUID().slice(0, 8)}`;
+    await page.goto("/training/exercises");
+    const library = page.getByRole("navigation", { name: "Exercises" });
+    await library.getByRole("link", { name: /^Plank/ }).click();
+    await page
+      .getByRole("region", { name: "Plank" })
+      .getByRole("button", { name: "Make a copy" })
+      .click();
+    const edit = page.getByRole("form", { name: "Edit exercise" });
+    await edit.getByRole("textbox", { name: "Name" }).fill(name);
+    await edit.getByRole("button", { name: "Save" }).click();
+
+    const references = page
+      .getByRole("region", { name })
+      .getByRole("region", { name: "References" });
+    await expect(references.getByText(/^Up to 5 images/)).toBeVisible();
+    const chooser = page.waitForEvent("filechooser");
+    await references.getByRole("button", { name: "Add an image" }).click();
+    await (await chooser).setFiles({
+      name: "plank.png",
+      mimeType: "image/png",
+      buffer: solidPng(1200, 800, [30, 120, 90]),
+    });
+    await expect(page.getByText("Image added")).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await references.getByRole("button", { name: "Image 1 of 1" }).click();
+    const viewer = page.getByRole("dialog", { name: `${name}: image 1 of 1` });
+    const full = viewer.getByRole("img", { name: "Image 1 of 1" });
+    await expect(full).toHaveAttribute("src", /^data:image\/webp;base64,/);
+    await expect(full).toHaveAttribute("width", "1200");
+    await page.keyboard.press("Escape");
+
+    await references.getByRole("button", { name: "Remove image 1" }).click();
+    await page
+      .getByRole("alertdialog", { name: "Remove image 1?" })
+      .getByRole("button", { name: "Remove image" })
+      .click();
+    await expect(page.getByText("Image removed")).toBeVisible();
+    await expect(references.getByRole("button", { name: /^Image/ })).toHaveCount(0);
   });
 });

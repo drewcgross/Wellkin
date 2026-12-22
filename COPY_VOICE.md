@@ -60,6 +60,7 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Personal tag**: "Your tags", the label for them on an exercise's page and their filter; "tag" alone only in a control beside that label ("Add a tag").
 - **Reference link**: "References", the heading on an exercise's page; "link" alone only in a control beside it ("Add a link"). "Play here" shows a video on the page; nothing says a link was checked or endorsed.
 - **Available equipment**: "Your equipment", the tab and the way to it from the list; "Equipment you can use", its checklist; "Fits my equipment", the list's toggle, and "Fits your equipment" on an exercise. It helps find exercises: never say an exercise suits, is safe for, or is recommended to the user.
+- **Reference image**: under "References", after the links; "image" in its controls ("Add an image", "Remove image 2"). Never "photo", "media" or "attachment".
 
 Tabs read: Exercises / Your equipment.
 

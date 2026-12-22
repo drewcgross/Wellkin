@@ -1102,6 +1102,18 @@ export interface Capabilities {
       nextCursor: string | null;
     };
   };
+  /** Add a reference image to one of the user's own exercises, retired ones included. The image is a JPEG, PNG or WebP file, sent base64-encoded; the server turns it upright, shrinks it to at most 1600 px on its long edge, re-encodes it as WebP without any metadata (camera, place), and makes a 320 px thumbnail. An exercise holds up to 5 images. Returns the image's id and thumbnail. Idempotent on id: a retry with the same id returns the stored image (outcome `replayed`). Fails with not_found when the exercise is a system exercise, another user's, deleted or missing, or the id is another exercise's image; with rule_violation on `image` when it isn't a JPEG, PNG or WebP that decodes (`not_image`), has too many pixels (`too_large`), or the exercise already holds 5 (`too_many`). */
+  "modules.training.addExerciseImage": {
+    input: {
+      id: string;
+      exercise: string;
+      image: string;
+    };
+    output: {
+      id: string;
+      thumbnail: string;
+    };
+  };
   /** Put one of the user's personal tags on an exercise, a system exercise or one of their own, retired ones included, by the tag's name: the user's tag with that name, ignoring case, or a new one when they have none. The exercise itself never changes, and tags are private to the user: another user's tag of the same name is never matched. Putting on a tag already on changes nothing. Returns the tag. Fails with not_found if there is no such exercise or it is another user's, and with rule_violation (`name`, `required`) when the name is blank. */
   "modules.training.addPersonalTag": {
     input: {
@@ -1132,7 +1144,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Make a copy of an exercise the user can read, a system one or their own, retired ones included: a new private exercise of the user's with the source's whole definition (name, alternate names, description, instructions, activity category, family, muscle groups, equipment requirement, performance fields, laterality, load basis, distance scale), retired vocabulary items included, and not retired itself. The source's reference links are copied onto it in order, as the copy's own. It doesn't carry the source's favourite or personal tags. The copy and its source are independent: editing either never changes the other. Idempotent on id: a retry with the same id and source returns the stored copy (outcome `replayed`) unless either has changed since, which fails with conflict. Fails with not_found when the source is another user's, deleted or missing, or the id is another user's exercise, and with rule_violation on `id` (`too_many`) when the user already has as many exercises as they may. */
+  /** Make a copy of an exercise the user can read, a system one or their own, retired ones included: a new private exercise of the user's with the source's whole definition (name, alternate names, description, instructions, activity category, family, muscle groups, equipment requirement, performance fields, laterality, load basis, distance scale), retired vocabulary items included, and not retired itself. The source's reference links and images are copied onto it in order, as the copy's own, and stay with the copy whatever later happens to the source's. It doesn't carry the source's favourite or personal tags. The copy and its source are independent: editing either never changes the other. Idempotent on id: a retry with the same id and source returns the stored copy (outcome `replayed`) unless either has changed since, which fails with conflict. Fails with not_found when the source is another user's, deleted or missing, or the id is another user's exercise, and with rule_violation on `id` (`too_many`) when the user already has as many exercises as they may. */
   "modules.training.copyExercise": {
     input: {
       id: string;
@@ -1371,7 +1383,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, and version. Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
+  /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, version, and its reference images' thumbnails in the order they were added (getExerciseImage gives one in full). Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.getExercise": {
     input: {
       id: string;
@@ -1417,6 +1429,10 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+      images: {
+        id: string;
+        thumbnail: string;
+      }[];
     };
   };
   /** Get one exercise as it was at a given time: its definition then (name, description, instructions, muscle groups, equipment requirement, performance fields and the rest, as getExercise returns them), marked by retiredAt if it was retired then. Use it to read what an exercise meant when it was used, for example when a workout was done. Vocabulary items come with their current name. Fails with not_found if it didn't exist yet at that time, if it is another user's, or if it has since been removed. */
@@ -1482,6 +1498,19 @@ export interface Capabilities {
         name: string;
         retired: boolean;
       }[];
+    };
+  };
+  /** Get one reference image in full, of an exercise the user can read (a system exercise or their own): the image at most 1600 px on its long edge as a data:image/webp;base64 URL, with its width and height in pixels. Fails with not_found if there is no such image or its exercise is another user's or deleted. */
+  "modules.training.getExerciseImage": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      exercise: string;
+      image: string;
+      width: number;
+      height: number;
     };
   };
   /** List the equipment a user can choose from, by name: every item not retired. Retired items stay where they are already used, marked retired, but are not offered. */
@@ -1635,6 +1664,15 @@ export interface Capabilities {
         retired: boolean;
         version: number;
       }[];
+    };
+  };
+  /** Remove a reference image from one of the user's own exercises. It is deleted for good; copies of the exercise keep their own. Fails with not_found if there is no such image (removing it twice included) or its exercise isn't the user's own. */
+  "modules.training.removeExerciseImage": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
     };
   };
   /** Take one of the user's personal tags off an exercise. The tag itself stays, for other exercises and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such exercise or tag, or either is another user's. */
@@ -2361,6 +2399,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/goals/listGoals",
     kind: "query",
   },
+  "modules.training.addExerciseImage": {
+    path: "/api/capabilities/modules/training/addExerciseImage",
+    kind: "command",
+  },
   "modules.training.addPersonalTag": {
     path: "/api/capabilities/modules/training/addPersonalTag",
     kind: "command",
@@ -2405,6 +2447,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/getExerciseChoices",
     kind: "query",
   },
+  "modules.training.getExerciseImage": {
+    path: "/api/capabilities/modules/training/getExerciseImage",
+    kind: "query",
+  },
   "modules.training.listEquipment": {
     path: "/api/capabilities/modules/training/listEquipment",
     kind: "query",
@@ -2432,6 +2478,10 @@ export const capabilityRoutes = {
   "modules.training.listVocabularies": {
     path: "/api/capabilities/modules/training/listVocabularies",
     kind: "query",
+  },
+  "modules.training.removeExerciseImage": {
+    path: "/api/capabilities/modules/training/removeExerciseImage",
+    kind: "command",
   },
   "modules.training.removePersonalTag": {
     path: "/api/capabilities/modules/training/removePersonalTag",

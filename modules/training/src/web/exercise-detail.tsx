@@ -8,6 +8,7 @@ import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
 import { CopyExerciseButton } from "./copy-exercise.tsx";
 import { AddDescription, ExerciseActions } from "./exercise-actions.tsx";
 import { useEquipmentFit } from "./equipment-query.ts";
+import { ReferenceImages } from "./exercise-references.tsx";
 import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
 import { FavouriteButton } from "./favourite-toggle.tsx";
@@ -151,7 +152,9 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
         </section>
       )}
       <ExerciseVariations exercise={exercise} />
-      <ReferenceLinks exercise={exercise} />
+      <ReferenceLinks exercise={exercise}>
+        <ReferenceImages exercise={exercise} />
+      </ReferenceLinks>
     </section>
   );
 }
