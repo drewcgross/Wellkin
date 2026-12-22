@@ -12,7 +12,7 @@ import { ReferenceImages } from "./exercise-references.tsx";
 import { useExerciseScope } from "./exercise-scope.tsx";
 import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
-import { FavouriteButton } from "./favourite-toggle.tsx";
+import { FavouriteStar } from "./favourite-toggle.tsx";
 import { MusclesPanel } from "./muscle-figure.tsx";
 import { PersonalTags } from "./personal-tags.tsx";
 import { ReferenceLinks } from "./reference-links.tsx";
@@ -52,9 +52,9 @@ export function ExerciseDetail({ id }: { id: string }) {
 }
 
 /**
- * An exercise's page: its name and whose it is, with any other names, and beside them Favourite
- * and Make a copy, and for the user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
- * information region: the muscle groups it works as its focal point, the facts that decide whether
+ * An exercise's page: its name with its favourite star beside it, and whose it is, with any other
+ * names; beside them Make a copy, and for the user's own exercise Edit and Retire or Restore; what
+ * it is and how to do it; then one information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
  * variations and its references. Over system exercises, in the Training catalogue, an
  * administrator edits, retires and restores them, and what is the user's own is left out.
@@ -75,10 +75,19 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
     <section aria-labelledby={`${id}-name`} className="flex max-w-4xl flex-col gap-8">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-col">
-            <h2 id={`${id}-name`} className="text-3xl">
-              {exercise.name}
-            </h2>
+          <div className="flex min-w-0 flex-col">
+            {/* The star belongs to the exercise, not its actions: just after the name, on its
+                last line however it wraps. Outside the heading, which names the page. */}
+            <div className="text-3xl">
+              <h2 id={`${id}-name`} className="inline text-3xl break-words">
+                {exercise.name}
+              </h2>
+              {!scope.system && (
+                <span className="-my-1 ms-1 inline-block align-middle">
+                  <FavouriteStar exercise={exercise} />
+                </span>
+              )}
+            </div>
             <p className="text-text-muted flex flex-wrap gap-x-2">
               <span>{say(byline)}</span>
               {exercise.alternateNames.length > 0 && (
@@ -105,12 +114,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
           {/* Beside the name when there is room, as the accepted prototype (issue 241) placed them;
               below it when not. */}
           <div className="flex flex-wrap items-center gap-2">
-            {!scope.system && (
-              <>
-                <FavouriteButton exercise={exercise} />
-                <CopyExerciseButton exercise={exercise} />
-              </>
-            )}
+            {!scope.system && <CopyExerciseButton exercise={exercise} />}
             {own && <ExerciseActions exercise={exercise} />}
           </div>
         </div>

@@ -185,7 +185,8 @@ test.describe("exercise library", () => {
       await library.getByRole("link", { name: /^Plank/ }).click();
 
       const detail = page.getByRole("region", { name: "Plank" });
-      const favourite = detail.getByRole("button", { name: "Favourite" });
+      // The page's star, beside the name, follows the list's.
+      const favourite = detail.getByRole("button", { name: "Favourite Plank", exact: true });
       await expect(favourite).toHaveAttribute("aria-pressed", "true");
       await expectNoAxeViolations(page);
 

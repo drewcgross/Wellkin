@@ -76,7 +76,8 @@ export const WithTags = meta.story({
     await expect(action).toHaveTextContent("");
     await expect(detail.queryByRole("combobox", { name: "Add a tag" })).toBeNull();
     await userEvent.hover(action);
-    await expect(detail.getByRole("tooltip", { hidden: true })).toHaveTextContent("Add a tag");
+    // Its own tooltip: the favourite star has one too.
+    await expect(detail.getByText("Add a tag", { selector: "[role=tooltip]" })).toBeVisible();
     await expect(action).toHaveClass("text-primary");
   },
 });
