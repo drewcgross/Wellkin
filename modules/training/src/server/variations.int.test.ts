@@ -80,6 +80,7 @@ describe("an exercise's variations", () => {
             name: "Incline push-up",
             alternateNames: [],
             origin: "system",
+            retiredAt: null,
             activityCategory: { id: expect.any(String), name: "Strength", retired: false },
             equipmentRequirement: {
               kind: "needs",

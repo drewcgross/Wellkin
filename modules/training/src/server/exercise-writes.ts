@@ -1,0 +1,157 @@
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import type { CapabilityContext } from "@wellkin/core/server";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import {
+  definitionViolations,
+  type ExerciseDefinition,
+  ExerciseRule,
+  NOTHING_KEPT,
+  type Violation,
+} from "../exercise-definition.ts";
+import { RequirementKind } from "../vocabulary/exercise-terms.ts";
+import { activityCategory, equipment, type ExerciseRow, exercise, family } from "./schema.ts";
+
+// How Training's capabilities write a user's private exercises: only the owner's, and only
+// with a definition that keeps every rule.
+
+type User = CapabilityContext<"user">;
+
+/** How many private exercises one user may have, retired ones included. */
+export const MAX_PRIVATE_EXERCISES = 1000;
+
+/**
+ * The user's own exercise `id`, retired or not, or `not_found`: a system exercise, another user's,
+ * a deleted one and a missing one are alike, as none of them is the user's to change.
+ */
+export async function findOwnExercise(ctx: User, id: string): Promise<ExerciseRow> {
+  const [row] = await ctx.db
+    .select()
+    .from(exercise)
+    .where(and(eq(exercise.id, id), eq(exercise.ownerId, ctx.userId), isNull(exercise.deletedAt)));
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such private exercise", { id });
+  return row;
+}
+
+const neededBy = (row: Pick<ExerciseRow, "equipmentNeeds"> | null) =>
+  (row?.equipmentNeeds ?? []).flat();
+
+type VocabularyTable = typeof family | typeof equipment | typeof activityCategory;
+
+/**
+ * The rule `ids` of one vocabulary break, if any: an id the vocabulary doesn't have, or a retired
+ * item the exercise doesn't name already (`kept`).
+ */
+async function vocabularyViolation(
+  ctx: User,
+  table: VocabularyTable,
+  ids: readonly string[],
+  kept: readonly (string | null)[],
+): Promise<ExerciseRule | undefined> {
+  if (ids.length === 0) return undefined;
+  const stored = await ctx.db
+    .select({ id: table.id, retiredAt: table.retiredAt })
+    .from(table)
+    .where(inArray(table.id, [...ids]));
+  if (new Set(ids).size !== stored.length) return ExerciseRule.Unknown;
+  return stored.some((row) => row.retiredAt !== null && !kept.includes(row.id))
+    ? ExerciseRule.Retired
+    : undefined;
+}
+
+/**
+ * Fails with rule_violation unless `definition` keeps every rule, the stored vocabularies'
+ * included. `stored` is the exercise as it is, whose retired items may stay.
+ */
+export async function assertDefinition(
+  ctx: User,
+  definition: ExerciseDefinition,
+  stored: ExerciseRow | null,
+): Promise<void> {
+  const kept = stored
+    ? {
+        muscleGroups: [...stored.primaryMuscleGroups, ...stored.secondaryMuscleGroups],
+        performanceFields: stored.performanceFields,
+      }
+    : NOTHING_KEPT;
+  const requirement = definition.equipmentRequirement;
+  // One after another: the reads share the capability's transaction.
+  const activity = await vocabularyViolation(
+    ctx,
+    activityCategory,
+    definition.activityCategoryId === null ? [] : [definition.activityCategoryId],
+    [stored?.activityCategoryId ?? null],
+  );
+  const familyRule = await vocabularyViolation(
+    ctx,
+    family,
+    definition.familyId === null ? [] : [definition.familyId],
+    [stored?.familyId ?? null],
+  );
+  const equipmentRule = await vocabularyViolation(
+    ctx,
+    equipment,
+    requirement.kind === RequirementKind.Needs ? [...new Set(requirement.needs.flat())] : [],
+    neededBy(stored),
+  );
+  const fromVocabularies: Violation[] = [
+    ...(activity ? [{ field: "activityCategoryId", rule: activity }] : []),
+    ...(familyRule ? [{ field: "familyId", rule: familyRule }] : []),
+    ...(equipmentRule ? [{ field: "equipmentRequirement", rule: equipmentRule }] : []),
+  ];
+  const code = definitionViolations(definition, kept).filter(
+    ({ field }) => !fromVocabularies.some((violation) => violation.field === field),
+  );
+  const violations = [...code, ...fromVocabularies];
+  if (violations.length > 0) {
+    throw new CapabilityError(ErrorCode.RuleViolation, "The exercise breaks a rule", {
+      violations,
+    });
+  }
+}
+
+/** The exercise table's columns that hold `definition`. */
+export function definitionColumns(definition: ExerciseDefinition) {
+  const requirement = definition.equipmentRequirement;
+  return {
+    name: definition.name,
+    alternateNames: definition.alternateNames,
+    description: definition.description,
+    instructions: definition.instructions,
+    activityCategoryId: definition.activityCategoryId,
+    familyId: definition.familyId,
+    primaryMuscleGroups: definition.muscleGroups.primary,
+    secondaryMuscleGroups: definition.muscleGroups.secondary,
+    equipmentRequirement: requirement.kind,
+    equipmentNeeds: requirement.kind === RequirementKind.Needs ? requirement.needs : null,
+    performanceFields: definition.performanceFields,
+    laterality: definition.laterality,
+    loadBasis: definition.loadBasis,
+    distanceScale: definition.distanceScale,
+  };
+}
+
+/** The definition `row` holds. */
+function definitionOfRow(row: ExerciseRow): ExerciseDefinition {
+  return {
+    name: row.name,
+    alternateNames: row.alternateNames,
+    description: row.description,
+    instructions: row.instructions,
+    activityCategoryId: row.activityCategoryId,
+    familyId: row.familyId,
+    muscleGroups: { primary: row.primaryMuscleGroups, secondary: row.secondaryMuscleGroups },
+    equipmentRequirement:
+      row.equipmentRequirement === RequirementKind.Needs
+        ? { kind: RequirementKind.Needs, needs: row.equipmentNeeds ?? [] }
+        : { kind: row.equipmentRequirement },
+    performanceFields: row.performanceFields,
+    laterality: row.laterality,
+    loadBasis: row.loadBasis,
+    distanceScale: row.distanceScale,
+  };
+}
+
+/** Whether `row` holds `definition` as it is, so a retried create can replay it. */
+export const holds = (row: ExerciseRow, definition: ExerciseDefinition): boolean =>
+  JSON.stringify(definitionColumns(definitionOfRow(row))) ===
+  JSON.stringify(definitionColumns(definition));

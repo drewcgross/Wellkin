@@ -1,4 +1,13 @@
-import { NoMatch, PillToggle, ResultsCount, SearchField, TextLink } from "@wellkin/core/web";
+import {
+  ButtonLink,
+  NoMatch,
+  PillToggle,
+  ResultsCount,
+  SearchField,
+  TextLink,
+  useStartTaskHere,
+} from "@wellkin/core/web";
+import { Plus } from "lucide-react";
 import { useId, useMemo } from "react";
 import { NavLink } from "react-router";
 import { fittingExercises } from "../equipment-fit.ts";
@@ -10,7 +19,7 @@ import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
 import { FavouriteStar } from "./favourite-toggle.tsx";
 import { type PersonalTag, withPersonalTags } from "./personal-tags-query.ts";
-import { EQUIPMENT_PATH, exercisePath } from "./paths.ts";
+import { EQUIPMENT_PATH, exercisePath, NEW_EXERCISE_PATH } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -21,24 +30,33 @@ export interface ExerciseCatalogueProps {
   favourites: readonly string[];
   /** The user's personal tags, which the tag facet offers. */
   tags: readonly PersonalTag[];
+  /** The user's retired exercises are listed too. */
+  showRetired: boolean;
+  onShowRetiredChange: (show: boolean) => void;
   /** The user's available equipment, which Fits my equipment keeps to. */
   available: Available;
 }
 
 /**
  * The exercise library as a compact catalogue browser in a panel: search by name and alternate
- * names, always on show; All or only the user's favourites, with the facets behind Filters
- * beside it, and Fits my equipment in the open; then the exercises grouped by activity, each with its equipment, Yours if it is the
- * user's own, and its own favourite star beside it. Every exercise is listed alike: nothing
- * suggests one is recommended or suitable.
+ * names, always on show, with Show retired; All or only the user's favourites, with the facets
+ * behind Filters beside it, and Fits my equipment in the open; then the exercises grouped by
+ * activity, each with its equipment, Yours if it is the user's own (and Retired, once retired),
+ * and its own favourite star beside it. New exercise heads it. Every exercise is listed alike:
+ * nothing suggests one is recommended or suitable.
  */
 export function ExerciseCatalogue({
   exercises: library,
   favourites,
   tags,
+  showRetired,
+  onShowRetiredChange,
   available,
 }: ExerciseCatalogueProps) {
   const say = useTrainingText();
+  const startHere = useStartTaskHere({
+    key: "modules.training.exercises.backToList",
+  } satisfies TrainingText);
   const requirement = useRequirementText();
   const id = useId();
   const exercises = useMemo(() => withPersonalTags(library, tags), [library, tags]);
@@ -79,12 +97,27 @@ export function ExerciseCatalogue({
       aria-label={say({ key: "modules.training.exercises" })}
       className="card flex flex-col gap-4 p-3"
     >
-      <div role="search">
+      <div>
+        <ButtonLink to={NEW_EXERCISE_PATH} state={startHere} variant="link">
+          <Plus aria-hidden className="size-4" />
+          {say({ key: "modules.training.new" })}
+        </ButtonLink>
+      </div>
+      <div role="search" className="flex flex-col gap-1">
         <SearchField
           label={{ key: "modules.training.catalogue.search" } satisfies TrainingText}
           value={search}
           onChange={changeSearch}
         />
+        <label className="text-text-muted flex min-h-11 items-center gap-3 px-1 text-sm">
+          <input
+            type="checkbox"
+            className="accent-primary size-4"
+            checked={showRetired}
+            onChange={(event) => onShowRetiredChange(event.target.checked)}
+          />
+          {say({ key: "modules.training.catalogue.showRetired" })}
+        </label>
       </div>
       {exercises.length > 0 && (
         <ExerciseFilters
@@ -177,6 +210,11 @@ export function ExerciseCatalogue({
                             {exercise.origin === "private" && (
                               <span className="font-semibold">
                                 {say({ key: "modules.training.catalogue.yours" })}
+                              </span>
+                            )}
+                            {exercise.retiredAt !== null && (
+                              <span className="font-semibold">
+                                {say({ key: "modules.training.detail.retired" })}
                               </span>
                             )}
                           </span>

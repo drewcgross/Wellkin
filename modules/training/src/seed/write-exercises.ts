@@ -13,6 +13,7 @@ import { activityCategory, equipment, exercise, family } from "../server/schema.
 export interface SeedVocabularyItem {
   id: string;
   name: string;
+  retiredAt?: Date | null;
 }
 
 /** An exercise a seed adds: a system exercise when `ownerId` is null, else that user's own. */
@@ -54,7 +55,15 @@ export async function writeSeedVocabulary(
   if (items.length === 0) return;
   await tx
     .insert(kind === "equipment" ? equipment : family)
-    .values(items.map(({ id, name }) => ({ id, name, createdAt: now, updatedAt: now })))
+    .values(
+      items.map(({ id, name, retiredAt = null }) => ({
+        id,
+        name,
+        retiredAt,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
     .onConflictDoNothing();
 }
 

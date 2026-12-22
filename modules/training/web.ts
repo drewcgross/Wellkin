@@ -12,7 +12,13 @@ import {
   FAMILIES_ADMINISTRATION_PATH,
 } from "./src/web/administration/paths.ts";
 import { ReportsTrainingAvailability } from "./src/web/administration/reports-training-availability.tsx";
-import { EQUIPMENT_PATH, exercisePath, TRAINING_PATH } from "./src/web/paths.ts";
+import {
+  EQUIPMENT_PATH,
+  editExercisePath,
+  exercisePath,
+  NEW_EXERCISE_PATH,
+  TRAINING_PATH,
+} from "./src/web/paths.ts";
 
 const tabs = () => import("./src/web/administration/administration-tabs.tsx");
 
@@ -35,9 +41,22 @@ export const trainingWeb: WebModule = {
           }),
         },
         {
+          path: NEW_EXERCISE_PATH,
+          lazy: async () => ({
+            Component: (await import("./src/web/new-exercise-page.tsx")).NewExercisePage,
+          }),
+        },
+        {
+          // Ranks below `exercises/new`, so no exercise may have the id `new`.
           path: exercisePath(":exercise?"),
           lazy: async () => ({
             Component: (await import("./src/web/exercises-page.tsx")).ExercisesPage,
+          }),
+        },
+        {
+          path: editExercisePath(":exercise"),
+          lazy: async () => ({
+            Component: (await import("./src/web/edit-exercise-page.tsx")).EditExercisePage,
           }),
         },
         {

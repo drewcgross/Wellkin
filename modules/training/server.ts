@@ -5,6 +5,8 @@ import type { Database, ServerModule } from "@wellkin/core/server";
 import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
+import { createExercise } from "./src/server/create-exercise.ts";
+import { editExercise } from "./src/server/edit-exercise.ts";
 import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
 import {
   getAvailableEquipment,
@@ -12,15 +14,17 @@ import {
   setAvailableEquipment,
 } from "./src/server/available-equipment.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
+import { getExerciseChoices } from "./src/server/get-exercise-choices.ts";
 import { addPersonalTag } from "./src/server/add-personal-tag.ts";
-import { listFavourites } from "./src/server/list-favourites.ts";
 import { listPersonalTags } from "./src/server/list-personal-tags.ts";
 import { removePersonalTag } from "./src/server/remove-personal-tag.ts";
 import { renamePersonalTag } from "./src/server/rename-personal-tag.ts";
-import { setFavourite } from "./src/server/set-favourite.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
+import { listFavourites } from "./src/server/list-favourites.ts";
 import { listVariations } from "./src/server/list-variations.ts";
+import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
+import { setFavourite } from "./src/server/set-favourite.ts";
 import { listVocabularies } from "./src/server/list-vocabularies.ts";
 import { renameVocabularyItem } from "./src/server/rename-vocabulary-item.ts";
 import {
@@ -49,6 +53,11 @@ export const trainingServer: ServerModule = {
   capabilities: [
     listExercises,
     getExercise,
+    getExerciseChoices,
+    createExercise,
+    editExercise,
+    retireExercise,
+    restoreExercise,
     listVariations,
     listFavourites,
     setFavourite,

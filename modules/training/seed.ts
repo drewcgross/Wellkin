@@ -6,6 +6,9 @@ import type { Capabilities } from "@wellkin/client";
 type Exercise = Capabilities["modules.training.getExercise"]["output"];
 type ExerciseSummary = Capabilities["modules.training.listExercises"]["output"]["items"][number];
 type Item = { id: string; name: string; retired: boolean };
+type Choices = Capabilities["modules.training.getExerciseChoices"]["output"] & {
+  equipment: readonly Item[];
+};
 
 const item = (id: string, name: string): Item => ({ id, name, retired: false });
 
@@ -52,6 +55,7 @@ export const summaryOf = (exercise: Exercise): ExerciseSummary => ({
   equipmentRequirement: exercise.equipmentRequirement,
   family: exercise.family,
   muscleGroups: exercise.muscleGroups,
+  retiredAt: exercise.retiredAt,
 });
 
 const equipment = {
@@ -68,6 +72,18 @@ export const STORY_EQUIPMENT: readonly Item[] = Object.values(equipment).toSorte
   a.name.localeCompare(b.name),
 );
 
+const families = {
+  pullUp: item("01963d40-0000-7000-8000-000000000301", "Pull-up"),
+  squat: item("01963d40-0000-7000-8000-000000000302", "Squat"),
+};
+
+/** The editor's choices in stories: every activity, both families, all the equipment. */
+export const STORY_CHOICES: Choices = {
+  activityCategories: Object.values(ACTIVITIES),
+  families: Object.values(families),
+  equipment: STORY_EQUIPMENT,
+};
+
 /** A small library for stories, in library order, covering the shapes the library shows. */
 export const STORY_LIBRARY: readonly Exercise[] = [
   exerciseOf({
@@ -79,7 +95,7 @@ export const STORY_LIBRARY: readonly Exercise[] = [
       "Hang with straight arms, hands just wider than your shoulders.",
       "Pull until your chin is over the bar, then lower with control.",
     ],
-    family: item("01963d40-0000-7000-8000-000000000301", "Pull-up"),
+    family: families.pullUp,
     muscleGroups: { primary: ["lats"], secondary: ["biceps"] },
     equipmentRequirement: { kind: "needs", needs: [[equipment.bar], [equipment.band]] },
     performanceFields: ["repetitions", "assistance", "setting"],

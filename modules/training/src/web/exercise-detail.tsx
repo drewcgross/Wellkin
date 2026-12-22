@@ -5,6 +5,7 @@ import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
 import { Check, CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
+import { AddDescription, ExerciseActions } from "./exercise-actions.tsx";
 import { useEquipmentFit } from "./equipment-query.ts";
 import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
@@ -47,16 +48,19 @@ export function ExerciseDetail({ id }: { id: string }) {
 }
 
 /**
- * An exercise's page: its name and whose it is, with any other names, and Favourite; what it is
- * and how to do it; then one information region: the muscle groups it works as its focal point,
- * the facts that decide whether it suits (activity and equipment) beside them, and the quieter
- * metadata below; then its variations.
+ * An exercise's page: its name and whose it is, with any other names, and Favourite, and for the
+ * user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
+ * information region: the muscle groups it works as its focal point, the facts that decide whether
+ * it suits (activity and equipment) beside them, and the quieter metadata below; then its
+ * variations.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
   const requirement = useRequirementText();
   const id = useId();
   const others = new Intl.ListFormat(LOCALE, { type: "conjunction" });
+  // Only the user's own exercises come back private: anyone else's are never shown.
+  const own = exercise.origin === "private";
   const byline: TrainingText =
     exercise.origin === "private"
       ? { key: "modules.training.detail.private" }
@@ -64,32 +68,44 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
   return (
     <section aria-labelledby={`${id}-name`} className="flex max-w-4xl flex-col gap-8">
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col">
-          <h2 id={`${id}-name`} className="text-3xl">
-            {exercise.name}
-          </h2>
-          <p className="text-text-muted flex flex-wrap gap-x-2">
-            <span>{say(byline)}</span>
-            {exercise.alternateNames.length > 0 && (
-              <span>
-                {say({
-                  key: "modules.training.detail.alsoCalled",
-                  values: { names: others.format(exercise.alternateNames) },
-                })}
-              </span>
-            )}
-            {exercise.retiredAt !== null && (
-              <span className="font-semibold">
-                {say({ key: "modules.training.detail.retired" })}
-              </span>
-            )}
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-col">
+            <h2 id={`${id}-name`} className="text-3xl">
+              {exercise.name}
+            </h2>
+            <p className="text-text-muted flex flex-wrap gap-x-2">
+              <span>{say(byline)}</span>
+              {exercise.alternateNames.length > 0 && (
+                <span>
+                  {say({
+                    key: "modules.training.detail.alsoCalled",
+                    values: { names: others.format(exercise.alternateNames) },
+                  })}
+                </span>
+              )}
+              {exercise.retiredAt !== null && (
+                <span className="font-semibold">
+                  {say({ key: "modules.training.detail.retired" })}
+                </span>
+              )}
+            </p>
+          </div>
+          {own && <ExerciseActions exercise={exercise} />}
         </div>
         <div className="flex flex-wrap gap-2">
           <FavouriteButton exercise={exercise} />
         </div>
-        {exercise.description !== null && (
+        {own && exercise.retiredAt !== null && (
+          <p className="text-text-muted">{say({ key: "modules.training.detail.retiredNote" })}</p>
+        )}
+        {exercise.description !== null ? (
           <p className="max-w-prose text-lg">{exercise.description}</p>
+        ) : (
+          own && (
+            <div>
+              <AddDescription exercise={exercise} />
+            </div>
+          )
         )}
       </div>
       <div className="card grid gap-6 p-5 @2xl:p-6">

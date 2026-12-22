@@ -128,6 +128,9 @@ export type PerformanceFieldId = (typeof PERFORMANCE_FIELDS)[number]["id"];
 /** The field that needs its exercise to choose a distance scale. */
 export const DISTANCE_FIELD = "distance" satisfies PerformanceFieldId;
 
+/** The field whose values the exercise's load basis says what they count. */
+export const LOAD_FIELD = "load" satisfies PerformanceFieldId;
+
 const BY_ID: ReadonlyMap<string, PerformanceField> = new Map(
   PERFORMANCE_FIELDS.map((field) => [field.id, field]),
 );

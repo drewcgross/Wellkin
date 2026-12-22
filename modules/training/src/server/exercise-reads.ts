@@ -110,6 +110,7 @@ export function summaryOf(row: ExerciseRow, vocabularies: Vocabularies): Exercis
     equipmentRequirement: requirementOf(row, vocabularies),
     family: row.familyId === null ? null : lookUp(vocabularies.families, row.familyId),
     muscleGroups: { primary: row.primaryMuscleGroups, secondary: row.secondaryMuscleGroups },
+    retiredAt: row.retiredAt?.toISOString() ?? null,
   };
 }
 
@@ -123,7 +124,6 @@ export function exerciseOf(row: ExerciseRow, vocabularies: Vocabularies): Exerci
     laterality: row.laterality,
     loadBasis: row.loadBasis,
     distanceScale: row.distanceScale,
-    retiredAt: row.retiredAt?.toISOString() ?? null,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
