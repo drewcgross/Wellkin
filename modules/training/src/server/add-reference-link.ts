@@ -1,5 +1,10 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
-import { CreateOutcome, defineCapability, outcome } from "@wellkin/core/server";
+import {
+  type CapabilityContext,
+  CreateOutcome,
+  defineCapability,
+  outcome,
+} from "@wellkin/core/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { REFERENCE_LINKS_MAX, ReferenceLinkRule, referenceLinkFields } from "../reference-links.ts";
@@ -11,7 +16,7 @@ import {
   referenceLinkOutput,
   storedUrl,
 } from "./reference-link-store.ts";
-import { exercise, referenceLink } from "./schema.ts";
+import { type ExerciseRow, exercise, referenceLink, type ReferenceLinkRow } from "./schema.ts";
 
 export const addReferenceLink = defineCapability({
   id: "modules.training.addReferenceLink",
@@ -28,41 +33,55 @@ export const addReferenceLink = defineCapability({
   output: referenceLinkOutput,
   async handler(ctx, { id, ...input }) {
     const url = storedUrl(input.url);
-    const label = input.label ?? null;
     const own = await findOwnExercise(ctx, input.exercise);
-    const [existing] = await ctx.db.select().from(referenceLink).where(eq(referenceLink.id, id));
-    if (existing) {
-      const stored = await findOwnLink(ctx, id);
-      const same =
-        stored.exerciseId === own.id &&
-        stored.url === url &&
-        stored.label === label &&
-        stored.deletedAt === null;
-      if (!same) throw new CapabilityError(ErrorCode.Conflict, "A different link has this id");
-      return outcome(CreateOutcome.Replayed, linkOf(stored));
-    }
-
-    // Holds the exercise until this transaction ends, so two adds at once can't pass the limit.
-    await ctx.db
-      .select({ id: exercise.id })
-      .from(exercise)
-      .where(eq(exercise.id, own.id))
-      .for("update");
-    if ((await linksOf(ctx, own.id)).length >= REFERENCE_LINKS_MAX) {
-      throw new CapabilityError(ErrorCode.RuleViolation, "Too many reference links", {
-        violations: [{ field: "exercise", rule: ReferenceLinkRule.TooMany }],
-      });
-    }
-    const now = ctx.clock.now();
-    const [inserted] = await ctx.db
-      .insert(referenceLink)
-      .values({ id, exerciseId: own.id, url, label, createdAt: now, updatedAt: now })
-      .onConflictDoNothing()
-      .returning();
-    if (!inserted) {
-      // A concurrent call with the same id stored it first.
-      throw new CapabilityError(ErrorCode.Conflict, "A link was just added with this id");
-    }
-    return outcome(CreateOutcome.Created, linkOf(inserted));
+    return addLink(ctx, own, { id, url, label: input.label ?? null }, (link) =>
+      findOwnLink(ctx, link),
+    );
   },
 });
+
+/**
+ * Adds the link `id` to `target`, an exercise the caller may change, after its other links;
+ * `findLink` finds a link the caller may change, or fails with not_found. Idempotent on `id`.
+ */
+export async function addLink(
+  ctx: CapabilityContext,
+  target: ExerciseRow,
+  { id, url, label }: { id: string; url: string; label: string | null },
+  findLink: (id: string) => Promise<ReferenceLinkRow>,
+) {
+  const [existing] = await ctx.db.select().from(referenceLink).where(eq(referenceLink.id, id));
+  if (existing) {
+    const stored = await findLink(id);
+    const same =
+      stored.exerciseId === target.id &&
+      stored.url === url &&
+      stored.label === label &&
+      stored.deletedAt === null;
+    if (!same) throw new CapabilityError(ErrorCode.Conflict, "A different link has this id");
+    return outcome(CreateOutcome.Replayed, linkOf(stored));
+  }
+
+  // Holds the exercise until this transaction ends, so two adds at once can't pass the limit.
+  await ctx.db
+    .select({ id: exercise.id })
+    .from(exercise)
+    .where(eq(exercise.id, target.id))
+    .for("update");
+  if ((await linksOf(ctx, target.id)).length >= REFERENCE_LINKS_MAX) {
+    throw new CapabilityError(ErrorCode.RuleViolation, "Too many reference links", {
+      violations: [{ field: "exercise", rule: ReferenceLinkRule.TooMany }],
+    });
+  }
+  const now = ctx.clock.now();
+  const [inserted] = await ctx.db
+    .insert(referenceLink)
+    .values({ id, exerciseId: target.id, url, label, createdAt: now, updatedAt: now })
+    .onConflictDoNothing()
+    .returning();
+  if (!inserted) {
+    // A concurrent call with the same id stored it first.
+    throw new CapabilityError(ErrorCode.Conflict, "A link was just added with this id");
+  }
+  return outcome(CreateOutcome.Created, linkOf(inserted));
+}

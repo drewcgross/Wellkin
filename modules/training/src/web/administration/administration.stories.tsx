@@ -159,10 +159,10 @@ const actionsFor = async (name: string) => {
   return within(await screen.findByRole("menu"));
 };
 
-// The catalogue opens on Equipment: under its own name and tabs, each item with its catalogue
-// key when the baseline brought it, retired ones marked.
+// Equipment: under the catalogue's own name and tabs, each item with its catalogue key when the
+// baseline brought it, retired ones marked.
 export const Equipment = meta.story({
-  args: { path: "/training/administration" },
+  args: { path: "/training/administration/equipment" },
   play: async ({ canvas }) => {
     const list = await listOf(canvas, "Equipment");
     await expect(
@@ -172,7 +172,7 @@ export const Equipment = meta.story({
       within(canvas.getByRole("navigation", { name: "Training catalogue" }))
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Equipment", "Activity categories", "Families", "Built-in"]);
+    ).toEqual(["Exercises", "Equipment", "Activity categories", "Families", "Built-in"]);
     await expect(canvas.getByRole("link", { name: "Equipment" })).toHaveAttribute(
       "aria-current",
       "page",

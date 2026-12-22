@@ -35,6 +35,7 @@ export async function invalidateVocabularies(queryClient: QueryClient): Promise<
     [
       "modules.training.listVocabularies",
       "modules.training.listExercises",
+      "modules.training.listSystemExercises",
       "modules.training.getExercise",
     ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
   );

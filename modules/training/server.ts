@@ -42,6 +42,20 @@ import {
   retireVocabularyItem,
 } from "./src/server/retire-vocabulary-item.ts";
 import { syncVocabularies } from "./src/server/sync-vocabularies.ts";
+import {
+  createSystemExercise,
+  editSystemExercise,
+  listSystemExercises,
+  restoreSystemExercise,
+  retireSystemExercise,
+} from "./src/server/system-exercises.ts";
+import {
+  addSystemExerciseImage,
+  addSystemReferenceLink,
+  editSystemReferenceLink,
+  removeSystemExerciseImage,
+  removeSystemReferenceLink,
+} from "./src/server/system-references.ts";
 import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
 import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
 
@@ -89,6 +103,16 @@ export const trainingServer: ServerModule = {
     renameVocabularyItem,
     retireVocabularyItem,
     restoreVocabularyItem,
+    listSystemExercises,
+    createSystemExercise,
+    editSystemExercise,
+    retireSystemExercise,
+    restoreSystemExercise,
+    addSystemReferenceLink,
+    editSystemReferenceLink,
+    removeSystemReferenceLink,
+    addSystemExerciseImage,
+    removeSystemExerciseImage,
     getAvailableEquipment,
     setAvailableEquipment,
     listEquipment,

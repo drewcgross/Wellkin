@@ -24,8 +24,8 @@ Use these terms for the thing they name:
 - **Content version**, **draft**, **live**, **past version**.
 - **Publish**: make a draft live. **Make live**: make a past version live again. Never "restore", "revert" or "deploy".
 - **Default wording**: what Wellkin supplies. **Customized**: an entry whose wording a version changes.
-- **Training catalogue**: where administrators maintain Training's system data. Tabs read: Equipment / Activity categories / Families / Built-in.
-- **Retire** and **Restore**, for a Training vocabulary item: it leaves new choices and comes back. Never "delete", "archive" or "disable".
+- **Training catalogue**: where administrators maintain Training's system data. Tabs read: Exercises / Equipment / Activity categories / Families / Built-in.
+- **Retire** and **Restore**, for a Training vocabulary item: it leaves new choices and comes back. For a system exercise: it leaves every user's library and comes back. Never "delete", "archive" or "disable".
 - **Built-in**: muscle groups and performance fields, which ship with releases and aren't changed on screen.
 
 ## Unchanged

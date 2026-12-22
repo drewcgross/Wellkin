@@ -2,6 +2,7 @@
 // ADMIN_COPY_VOICE.md; spread into `trainingMessages`.
 export const administrationMessages = {
   "modules.training.administration.title": "Training catalogue",
+  "modules.training.administration.tabs.exercises": "Exercises",
   "modules.training.administration.tabs.equipment": "Equipment",
   "modules.training.administration.tabs.activityCategories": "Activity categories",
   "modules.training.administration.tabs.families": "Families",
@@ -9,6 +10,12 @@ export const administrationMessages = {
   "modules.training.administration.notFound": "Page not found",
   "modules.training.administration.notFoundDetail": "There's nothing at this address.",
   "modules.training.administration.home": "Go to Home",
+  "modules.training.administration.exercises.choose":
+    "Choose a system exercise to edit, retire or restore it. Changes show in every user's library at once.",
+  "modules.training.administration.exercises.retiredNote":
+    "Retired: not listed in any user's library. Restore it to list it again.",
+  "modules.training.administration.images.licence":
+    "Image licensing is the administrator's responsibility: add only images Wellkin has the right to use.",
   "modules.training.administration.equipment.description":
     "Equipment an exercise can need. Users choose from these when they say what equipment they have.",
   "modules.training.administration.activityCategories.description":

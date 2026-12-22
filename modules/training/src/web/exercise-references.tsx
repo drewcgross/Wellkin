@@ -26,6 +26,7 @@ import {
   ReferenceImageRule,
   SOURCE_IMAGE_MAX_BYTES,
 } from "../reference-images.ts";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import type { Exercise } from "./exercises-query.ts";
 import {
   ACCEPTED_TYPES,
@@ -78,12 +79,13 @@ const refetchExercise = (queryClient: ReturnType<typeof useQueryClient>, id: str
 
 /**
  * An exercise's reference images, in its References after the links: thumbnails, each opening
- * the image in full, and on the user's own exercise a way to add one, with the limits beside it,
- * and to remove each. Left out when there is nothing to show and nothing the user can add.
+ * the image in full, and on the user's own exercise, or a system one in the Training catalogue, a
+ * way to add one, with the limits beside it, and to remove each. Left out when there is nothing to
+ * show and nothing the user can add.
  */
 export function ReferenceImages({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
-  const own = exercise.origin === "private";
+  const own = useExerciseScope().changes(exercise);
   const [open, setOpen] = useState<number | null>(null);
   if (!own && exercise.images.length === 0) return null;
   const count = String(exercise.images.length);
@@ -163,7 +165,7 @@ function FullImage({ image, number, count }: { image: Thumbnail; number: number;
 }
 
 /**
- * Add an image on the user's own exercise: the file is checked and shrunk in the browser, then
+ * Add an image on an exercise changed here: the file is checked and shrunk in the browser, then
  * uploaded, and shows once kept. A refused file says why beside the button; a failed upload
  * offers Retry, which sends the same image under the same id, so it is added once.
  */
@@ -173,12 +175,12 @@ function AddImage({ exercise }: { exercise: Exercise }) {
   const client = useClient();
   const clock = useClock();
   const queryClient = useQueryClient();
+  const scope = useExerciseScope();
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<TextDescriptor | null>(null);
   const [preparing, setPreparing] = useState(false);
   const add = useMutation({
-    mutationFn: (sent: AddImageInput) =>
-      valueOf(client.invoke("modules.training.addExerciseImage", sent)),
+    mutationFn: (sent: AddImageInput) => scope.addImage(client, sent),
     onSuccess: async () => {
       toast.success({ key: "modules.training.images.added" } satisfies TrainingText);
       await refetchExercise(queryClient, exercise.id);
@@ -252,6 +254,11 @@ function AddImage({ exercise }: { exercise: Exercise }) {
           values: { max: String(MAX_REFERENCE_IMAGES), size: SIZE_MB },
         })}
       </p>
+      {scope.system && (
+        <p className="text-text-muted text-sm">
+          {say({ key: "modules.training.administration.images.licence" })}
+        </p>
+      )}
       <p role="alert" className="text-error text-sm empty:hidden">
         {problem && text(problem)}
       </p>
@@ -272,9 +279,9 @@ function RemoveImage({
   const say = useTrainingText();
   const client = useClient();
   const queryClient = useQueryClient();
+  const scope = useExerciseScope();
   const remove = useMutation({
-    mutationFn: () =>
-      valueOf(client.invoke("modules.training.removeExerciseImage", { id: image.id })),
+    mutationFn: () => scope.removeImage(client, { id: image.id }),
     onSuccess: async () => {
       toast.success({ key: "modules.training.images.removed" } satisfies TrainingText);
       await refetchExercise(queryClient, exercise);

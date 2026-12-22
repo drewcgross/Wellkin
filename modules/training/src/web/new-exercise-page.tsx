@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Capabilities, FailedResult, useClient, valueOf } from "@wellkin/client";
+import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, newEntityId } from "@wellkin/core";
 import {
   errorToastText,
@@ -21,20 +21,24 @@ import {
   sameDraft,
 } from "./exercise-draft.ts";
 import { ExerciseFields } from "./exercise-fields.tsx";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import { type Choices, exerciseChoicesQuery, invalidateExercises } from "./exercises-query.ts";
-import { EXERCISES_PATH, exercisePath } from "./paths.ts";
 import type { TrainingText } from "./training-text.ts";
 
 type CreateExerciseInput = Capabilities["modules.training.createExercise"]["input"];
 
-/** New exercise at `/training/exercises/new`: the editor, empty, over the current choices. */
+/**
+ * New exercise at `/training/exercises/new`, or in the Training catalogue a new system exercise:
+ * the editor, empty, over the current choices.
+ */
 export function NewExercisePage() {
   const choices = useQuery(exerciseChoicesQuery(useClient()));
   return <PageLoad query={choices}>{(data) => <NewExerciseForm choices={data} />}</PageLoad>;
 }
 
 /**
- * A private exercise, defined from scratch: only the name is required. A focused task, so leaving
+ * An exercise, defined from scratch: only the name is required, and on a system exercise its
+ * activity and whether it needs equipment too. A focused task, so leaving
  * with changes asks first and Cancel returns where it was started. Saved once the server
  * confirms, then opened; a retry of the same exercise reuses its id, so it is stored once.
  */
@@ -43,8 +47,9 @@ function NewExerciseForm({ choices }: { choices: Choices }) {
   const clock = useClock();
   const queryClient = useQueryClient();
   const leave = useLeaveTask();
+  const scope = useExerciseScope();
   const back = useTaskOrigin({
-    to: EXERCISES_PATH,
+    to: scope.listPath,
     label: { key: "modules.training.exercises.backToList" } satisfies TrainingText,
   });
   const [draft, setDraft] = useState<ExerciseDraft>(EMPTY_DRAFT);
@@ -54,13 +59,12 @@ function NewExerciseForm({ choices }: { choices: Choices }) {
   const [pending, setPending] = useState<CreateExerciseInput | null>(null);
 
   const create = useMutation({
-    mutationFn: (input: CreateExerciseInput) =>
-      valueOf(client.invoke("modules.training.createExercise", input)),
+    mutationFn: (input: CreateExerciseInput) => scope.create(client, input),
     onSuccess: async (exercise) => {
       setPending(null);
       toast.success({ key: "modules.training.new.saved" } satisfies TrainingText);
       await invalidateExercises(queryClient);
-      leave(exercisePath(exercise.id));
+      leave(scope.exercisePath(exercise.id));
     },
     onError: (error, input) => {
       const failure = error instanceof FailedResult ? error.failure : null;
@@ -86,7 +90,7 @@ function NewExerciseForm({ choices }: { choices: Choices }) {
       create.mutate(pending);
       return;
     }
-    const checked = checkDraft(draft, NOTHING_KEPT);
+    const checked = checkDraft(draft, NOTHING_KEPT, { system: scope.system });
     if ("errors" in checked) {
       setErrors(checked.errors);
       return;

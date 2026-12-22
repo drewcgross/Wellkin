@@ -131,6 +131,18 @@ describe("checking a draft before sending it", () => {
   test("a draft that keeps the rules is sent", () => {
     expect(checkDraft(draft({}), NOTHING_KEPT)).toEqual({ input: inputOf(draft({})) });
   });
+
+  test("a system exercise also needs its activity and whether it needs equipment", () => {
+    const unstated = draft({ activityCategoryId: "", requirement: "unknown" });
+
+    expect(checkDraft(unstated, NOTHING_KEPT)).toEqual({ input: inputOf(unstated) });
+    expect(checkDraft(unstated, NOTHING_KEPT, { system: true })).toEqual({
+      errors: {
+        activityCategoryId: { key: "modules.training.editor.error.activityRequired" },
+        equipmentRequirement: { key: "modules.training.editor.error.equipmentRequired" },
+      },
+    });
+  });
 });
 
 test("the editor offers retired items only where the exercise already names them", () => {

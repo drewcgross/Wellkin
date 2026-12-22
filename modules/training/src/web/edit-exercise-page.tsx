@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { type Capabilities, FailedResult, useClient, valueOf } from "@wellkin/client";
+import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import {
   BackLink,
@@ -25,6 +25,7 @@ import {
   sameDraft,
 } from "./exercise-draft.ts";
 import { ExerciseFields } from "./exercise-fields.tsx";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import {
   type Choices,
   type Exercise,
@@ -32,7 +33,6 @@ import {
   exerciseQuery,
   invalidateExercises,
 } from "./exercises-query.ts";
-import { exercisePath } from "./paths.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 type EditExerciseInput = Capabilities["modules.training.editExercise"]["input"];
@@ -44,11 +44,13 @@ interface EditExerciseData {
 
 /**
  * Edit exercise at `/training/exercises/:exercise/edit`, a focused task over one of the user's own
- * exercises, retired or not. Cancel returns where it was started, the exercise by default, and so
- * does saving. Anyone else's exercise, or one that doesn't exist, has nothing to edit.
+ * exercises, retired or not, or in the Training catalogue over a system exercise. Cancel returns
+ * where it was started, the exercise by default, and so does saving. An exercise not changed
+ * here, or one that doesn't exist, has nothing to edit.
  */
 export function EditExercisePage() {
   const client = useClient();
+  const scope = useExerciseScope();
   const id = useParams().exercise ?? "";
   const page = useQueries({
     queries: [exerciseQuery(client, id), exerciseChoicesQuery(client)],
@@ -72,7 +74,7 @@ export function EditExercisePage() {
   return (
     <PageLoad query={page}>
       {(data) =>
-        data === null || data.exercise.origin !== "private" ? (
+        data === null || !scope.changes(data.exercise) ? (
           <NothingToEdit id={id} />
         ) : (
           // Keyed by exercise, so opening another exercise's editor starts from that exercise.
@@ -93,7 +95,7 @@ function EditExercise(latest: EditExerciseData) {
   const queryClient = useQueryClient();
   const [shown, setShown] = useState(latest);
   const back = useTaskOrigin({
-    to: exercisePath(shown.exercise.id),
+    to: useExerciseScope().exercisePath(shown.exercise.id),
     label: { key: "modules.training.edit.back" } satisfies TrainingText,
   });
   const reload = async (): Promise<void> => {
@@ -133,6 +135,7 @@ function EditExerciseForm({ exercise, choices, back, onReload }: EditExerciseFor
   const client = useClient();
   const queryClient = useQueryClient();
   const leave = useLeaveTask();
+  const scope = useExerciseScope();
   const [initial, setInitial] = useState(() => draftOf(exercise));
   const [draft, setDraft] = useState(initial);
   const [version, setVersion] = useState(exercise.version);
@@ -147,8 +150,7 @@ function EditExerciseForm({ exercise, choices, back, onReload }: EditExerciseFor
   const kept = keptOf(exercise);
 
   const save = useMutation({
-    mutationFn: (input: EditExerciseInput) =>
-      valueOf(client.invoke("modules.training.editExercise", input)),
+    mutationFn: (input: EditExerciseInput) => scope.edit(client, input),
     onSuccess: async () => {
       toast.success({ key: "modules.training.edit.saved" } satisfies TrainingText);
       await invalidateExercises(queryClient);
@@ -171,7 +173,7 @@ function EditExerciseForm({ exercise, choices, back, onReload }: EditExerciseFor
   });
 
   const submit = () => {
-    const checked = checkDraft(draft, kept);
+    const checked = checkDraft(draft, kept, { system: scope.system });
     if ("errors" in checked) {
       setErrors(checked.errors);
       return;
@@ -207,6 +209,7 @@ function EditExerciseForm({ exercise, choices, back, onReload }: EditExerciseFor
 /** No exercise of the user's own to edit here, with the way to it. */
 function NothingToEdit({ id }: { id: string }) {
   const say = useTrainingText();
+  const { exercisePath } = useExerciseScope();
   return (
     <div className="flex max-w-xl flex-col gap-2">
       <BackLink

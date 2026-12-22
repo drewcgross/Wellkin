@@ -17,9 +17,10 @@ import { facetOptions, facetsOn, filterExercises, NO_FACETS } from "./exercise-f
 import { ExerciseFilters } from "./exercise-filters.tsx";
 import { byActivity, searchExercises } from "./exercise-search.ts";
 import type { ExerciseSummary } from "./exercises-query.ts";
+import { useExerciseScope } from "./exercise-scope.tsx";
 import { FavouriteStar } from "./favourite-toggle.tsx";
 import { type PersonalTag, withPersonalTags } from "./personal-tags-query.ts";
-import { EQUIPMENT_PATH, exercisePath, NEW_EXERCISE_PATH } from "./paths.ts";
+import { EQUIPMENT_PATH } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
@@ -43,7 +44,8 @@ export interface ExerciseCatalogueProps {
  * behind Filters beside it, and Fits my equipment in the open; then the exercises grouped by
  * activity, each with its equipment, Yours if it is the user's own (and Retired, once retired),
  * and its own favourite star beside it. New exercise heads it. Every exercise is listed alike:
- * nothing suggests one is recommended or suitable.
+ * nothing suggests one is recommended or suitable. Over system exercises, in the Training
+ * catalogue, what is the user's own (favourites, tags, equipment) is left out.
  */
 export function ExerciseCatalogue({
   exercises: library,
@@ -54,6 +56,7 @@ export function ExerciseCatalogue({
   available,
 }: ExerciseCatalogueProps) {
   const say = useTrainingText();
+  const scope = useExerciseScope();
   const startHere = useStartTaskHere({
     key: "modules.training.exercises.backToList",
   } satisfies TrainingText);
@@ -98,7 +101,7 @@ export function ExerciseCatalogue({
       className="card flex flex-col gap-4 p-3"
     >
       <div>
-        <ButtonLink to={NEW_EXERCISE_PATH} state={startHere} variant="link">
+        <ButtonLink to={scope.newPath} state={startHere} variant="link">
           <Plus aria-hidden className="size-4" />
           {say({ key: "modules.training.new" })}
         </ButtonLink>
@@ -126,25 +129,27 @@ export function ExerciseCatalogue({
           onChange={changeFacets}
           results={count}
           beside={
-            <PillToggle
-              label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
-              options={[
-                {
-                  value: "all",
-                  label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
-                },
-                {
-                  value: "favourites",
-                  label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
-                },
-              ]}
-              value={show}
-              onChange={changeShow}
-            />
+            !scope.system && (
+              <PillToggle
+                label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+                options={[
+                  {
+                    value: "all",
+                    label: { key: "modules.training.catalogue.all" } satisfies TrainingText,
+                  },
+                  {
+                    value: "favourites",
+                    label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
+                  },
+                ]}
+                value={show}
+                onChange={changeShow}
+              />
+            )
           }
         />
       )}
-      {exercises.length > 0 && (
+      {exercises.length > 0 && !scope.system && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 px-1">
           {available.kind === "notSetUp" ? (
             <TextLink to={EQUIPMENT_PATH}>
@@ -193,7 +198,7 @@ export function ExerciseCatalogue({
                     {/* Active is a tinted card and a bolder name, never colour alone (aria-current
                         too). Full-contrast text on the tint: muted text is too faint on it. */}
                     <NavLink
-                      {...linkTo(exercisePath(exercise.id))}
+                      {...linkTo(scope.exercisePath(exercise.id))}
                       className={({ isActive }) =>
                         `flex min-w-0 flex-1 flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
                       }
@@ -221,7 +226,7 @@ export function ExerciseCatalogue({
                         </>
                       )}
                     </NavLink>
-                    <FavouriteStar exercise={exercise} />
+                    {!scope.system && <FavouriteStar exercise={exercise} />}
                   </li>
                 ))}
               </ul>
