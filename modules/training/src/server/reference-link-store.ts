@@ -9,7 +9,8 @@ import { exercise, referenceLink, type ReferenceLinkRow } from "./schema.ts";
 // it is the exercise's, so the exercise decides who sees it and who changes it.
 
 type User = CapabilityContext<"user">;
-type Any = CapabilityContext;
+/** A user-scoped or a global (administrator) capability's context. */
+type EitherScope = CapabilityContext;
 
 /** A reference link as the capabilities return it. */
 export const referenceLinkOutput = z.object({
@@ -43,7 +44,7 @@ export function storedUrl(typed: string | undefined): string {
 }
 
 /** The exercise's links, in the order added. */
-export function linksOf(ctx: Any, exerciseId: string): Promise<ReferenceLinkRow[]> {
+export function linksOf(ctx: EitherScope, exerciseId: string): Promise<ReferenceLinkRow[]> {
   return ctx.db
     .select()
     .from(referenceLink)
@@ -71,7 +72,7 @@ export async function findOwnLink(ctx: User, id: string): Promise<ReferenceLinkR
  * Link `id` on a system exercise, removed ones included, or `not_found`: a link on a user's own
  * exercise is never an administrator's to change (ADR 0012), and reads like a missing one.
  */
-export async function findSystemLink(ctx: Any, id: string): Promise<ReferenceLinkRow> {
+export async function findSystemLink(ctx: EitherScope, id: string): Promise<ReferenceLinkRow> {
   const [row] = await ctx.db
     .select({ link: referenceLink })
     .from(referenceLink)

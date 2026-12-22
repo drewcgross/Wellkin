@@ -1,18 +1,16 @@
-import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { CreateOutcome, defineCapability, outcome } from "@wellkin/core/server";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { definitionFields, definitionOf } from "../exercise-definition.ts";
 import { exerciseOutput } from "./exercise-output.ts";
-import { exerciseOf, vocabulariesOf } from "./exercise-reads.ts";
+import { describeExercise } from "./exercise-reads.ts";
 import {
   assertDefinition,
   assertRoomForAnother,
-  definitionColumns,
   holds,
+  insertExercise,
   MAX_PRIVATE_EXERCISES,
+  storedByEarlierTry,
 } from "./exercise-writes.ts";
-import { type ExerciseRow, exercise } from "./schema.ts";
 
 export const createExercise = defineCapability({
   id: "modules.training.createExercise",
@@ -28,36 +26,12 @@ export const createExercise = defineCapability({
   output: exerciseOutput,
   async handler(ctx, { id, ...sent }) {
     const definition = definitionOf(sent);
-    const describe = async (row: ExerciseRow) => exerciseOf(row, await vocabulariesOf(ctx, [row]));
-    const [existing] = await ctx.db.select().from(exercise).where(eq(exercise.id, id));
-    if (existing) {
-      if (existing.ownerId !== ctx.userId || existing.deletedAt !== null) {
-        throw new CapabilityError(ErrorCode.NotFound, "No such exercise", { id });
-      }
-      if (!holds(existing, definition)) {
-        throw new CapabilityError(ErrorCode.Conflict, "A different exercise already has this id");
-      }
-      return outcome(CreateOutcome.Replayed, await describe(existing));
-    }
+    const existing = await storedByEarlierTry(ctx, id, ctx.userId, (row) => holds(row, definition));
+    if (existing) return outcome(CreateOutcome.Replayed, await describeExercise(ctx, existing));
 
     await assertDefinition(ctx, definition, null);
-    await assertRoomForAnother(ctx);
-    const now = ctx.clock.now();
-    const [inserted] = await ctx.db
-      .insert(exercise)
-      .values({
-        id,
-        ownerId: ctx.userId,
-        ...definitionColumns(definition),
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing()
-      .returning();
-    if (!inserted) {
-      // A concurrent call with the same id stored it first.
-      throw new CapabilityError(ErrorCode.Conflict, "An exercise was just created with this id");
-    }
-    return outcome(CreateOutcome.Created, await describe(inserted));
+    await assertRoomForAnother(ctx, ctx.userId);
+    const inserted = await insertExercise(ctx, id, ctx.userId, definition);
+    return outcome(CreateOutcome.Created, await describeExercise(ctx, inserted));
   },
 });

@@ -2,6 +2,7 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { trainingServer } from "../../server.ts";
+import { MAX_PERSONAL_TAGS } from "./personal-tag-store.ts";
 import {
   deleteSeedExercise,
   type SeedExercise,
@@ -218,5 +219,22 @@ describe("personal tags", () => {
     await ctx.seed((tx) => deleteSeedExercise(tx, gone.id, now));
 
     expect((await tags()).find(({ id }) => id === cardio.id)?.exercises).toEqual([]);
+  });
+
+  test("a user may have so many tags: one more is refused, an existing one still goes on", async () => {
+    const collector = await ctx.createUser();
+    for (let index = 1; index <= MAX_PERSONAL_TAGS; index += 1) {
+      await added(exercises.pushUp.id, `Tag ${index}`, collector.id);
+    }
+
+    expect(await add(exercises.squat.id, "One too many", collector.id)).toMatchObject({
+      ok: false,
+      error: {
+        code: "rule_violation",
+        details: { violations: [{ field: "name", rule: "too_many" }] },
+      },
+    });
+    expect(await add(exercises.squat.id, "tag 1", collector.id)).toMatchObject({ ok: true });
+    expect(await tags(collector.id)).toHaveLength(MAX_PERSONAL_TAGS);
   });
 });

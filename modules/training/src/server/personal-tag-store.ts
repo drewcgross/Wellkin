@@ -7,6 +7,9 @@ import { personalTag } from "./schema.ts";
 
 type User = CapabilityContext<"user">;
 
+/** How many personal tags one user may have; listPersonalTags lists them all, unpaged. */
+export const MAX_PERSONAL_TAGS = 100;
+
 /** A personal tag as the capabilities return it. */
 export const personalTagOutput = z.object({
   id: z.uuid(),
@@ -38,6 +41,22 @@ export async function findTagNamed(ctx: User, name: string) {
       and(eq(personalTag.ownerId, ctx.userId), sql`lower(${personalTag.name}) = lower(${name})`),
     );
   return row;
+}
+
+/**
+ * Fails with rule_violation `too_many` on `name` when the user already has as many tags as they
+ * may: a new one would be one too many.
+ */
+export async function assertRoomForAnotherTag(ctx: User): Promise<void> {
+  const [owned] = await ctx.db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(personalTag)
+    .where(eq(personalTag.ownerId, ctx.userId));
+  if ((owned?.count ?? 0) >= MAX_PERSONAL_TAGS) {
+    throw new CapabilityError(ErrorCode.RuleViolation, "Too many personal tags", {
+      violations: [{ field: "name", rule: "too_many" }],
+    });
+  }
 }
 
 /** The user's own tag `id`, or `not_found`: another user's is hidden like a missing one. */

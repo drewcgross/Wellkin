@@ -5,11 +5,14 @@ import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
 import { invokerAs } from "./invoke.ts";
 import { solidPng } from "./pictures.ts";
+import { restoreTrainingAfterEach } from "./restore.ts";
 
 // A user defines an exercise of their own, edits it, retires it and restores it, and copies one.
-// Exercises cannot be deleted and specs share Nova's data, so the exercise's name is the
-// journey's own and no other spec counts Nova's exercises.
+// Exercises cannot be deleted, so each journey's are retired after it and their names are the
+// journey's own.
 test.describe("private exercises", () => {
+  restoreTrainingAfterEach(PersonaKey.New);
+
   test("create, edit, retire, show retired and restore an exercise", async ({ page }) => {
     const name = `Wall sit ${randomUUID().slice(0, 8)}`;
     await page.goto("/training/exercises");
@@ -65,7 +68,7 @@ test.describe("private exercises", () => {
   });
 
   test("equipment an administrator adds is offered in the editor", async ({ page, stack }) => {
-    // Unique per run: the worker's database outlives the test.
+    // Unique per run: it is retired, not deleted, after the test.
     const name = `Sandbag ${randomUUID().slice(0, 8)}`;
     await invokerAs(PersonaKey.Admin, stack.apiUrl)("modules.training.createVocabularyItem", {
       vocabulary: "equipment",

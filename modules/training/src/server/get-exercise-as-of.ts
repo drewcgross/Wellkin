@@ -8,7 +8,7 @@ import {
   RequirementKind,
 } from "../vocabulary/exercise-terms.ts";
 import { exerciseOutput } from "./exercise-output.ts";
-import { exerciseOf, findVisibleExercise, vocabulariesOf } from "./exercise-reads.ts";
+import { describeExercise, findVisibleExercise } from "./exercise-reads.ts";
 import { type ExerciseRow, exercise } from "./schema.ts";
 
 // A definition as it was when it was used (ADR 0013): Routines and Workout Logging will refer to
@@ -19,7 +19,7 @@ const timestamp = z.iso.datetime({ offset: true }).transform((value) => new Date
 /**
  * An exercise's history snapshot (snake_case, as stored). A column added to `exercise` later is
  * missing from older snapshots, so it must be optional here, with a default that keeps their
- * meaning (CODING_STANDARDS.md "Change a history-enabled table additively").
+ * meaning (docs/coding-standards/persistence.md, "Change a history-enabled table additively").
  */
 const snapshot = z
   .object({
@@ -94,6 +94,6 @@ export const getExerciseAsOf = defineCapability({
       throw new CapabilityError(ErrorCode.NotFound, "No such exercise at that time", { id, at });
     }
     const row = snapshot.parse(stored);
-    return exerciseOf(row, await vocabulariesOf(ctx, [row]));
+    return describeExercise(ctx, row);
   },
 });

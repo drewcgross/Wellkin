@@ -25,14 +25,18 @@ beforeEach(() => {
 
 afterEach(() => rmSync(repo, { recursive: true, force: true }));
 
-test("the same files give the same tree", () => {
+// A test that takes the tree starts git several times. Alone each takes about 4s on Windows, where
+// starting a process is slow; beside a full `pnpm check` it outlasts the 5s default.
+const SPAWNS_GIT = { timeout: 20_000 };
+
+test("the same files give the same tree", SPAWNS_GIT, () => {
   expect(workingTree(repo)).toBe(workingTree(repo));
 });
 
 test.each([
   ["an unstaged edit", "tracked.ts", "export const a = 2;\n"],
   ["an untracked file", "new.ts", "export const b = 1;\n"],
-])("%s gives a new tree", (_, file, content) => {
+])("%s gives a new tree", SPAWNS_GIT, (_, file, content) => {
   const before = workingTree(repo);
   writeFileSync(join(repo, file), content);
   expect(workingTree(repo)).not.toBe(before);
@@ -41,7 +45,7 @@ test.each([
 // A racily clean entry: an edit that keeps the size and lands in the same second as the index
 // write, so the file's stats still match the entry. Git re-hashes it because its mtime is not
 // older than the index. Whole seconds, because Node cannot set an mtime to the nanosecond.
-test("a same-size edit as old as the index gives a new tree", () => {
+test("a same-size edit as old as the index gives a new tree", SPAWNS_GIT, () => {
   // Node cannot reset a ctime after writeFileSync, so git would spot the edit by ctime instead.
   git("config", "core.trustctime", "false");
   const file = join(repo, "tracked.ts");
@@ -57,13 +61,13 @@ test("a same-size edit as old as the index gives a new tree", () => {
   expect(workingTree(repo)).not.toBe(before);
 });
 
-test("an ignored file leaves the tree as it was", () => {
+test("an ignored file leaves the tree as it was", SPAWNS_GIT, () => {
   const before = workingTree(repo);
   writeFileSync(join(repo, "ignored.txt"), "local\n");
   expect(workingTree(repo)).toBe(before);
 });
 
-test("taking the tree leaves what is staged as it was", () => {
+test("taking the tree leaves what is staged as it was", SPAWNS_GIT, () => {
   writeFileSync(join(repo, "new.ts"), "export const b = 1;\n");
   workingTree(repo);
   expect(git("diff", "--cached", "--name-only").stdout).toBe("");

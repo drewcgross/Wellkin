@@ -1,5 +1,5 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
-import type { CapabilityContext } from "@wellkin/core/server";
+import { type CapabilityContext, staleVersion } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   definitionViolations,
@@ -16,22 +16,29 @@ import { activityCategory, equipment, type ExerciseRow, exercise, family } from 
 // administrator only system ones, and only with a definition that keeps every rule.
 
 type User = CapabilityContext<"user">;
-/** Either scope: what a write needs of its context is its transaction. */
-type Any = CapabilityContext;
+/** A user-scoped or a global (administrator) capability's context: a write needs only its transaction. */
+type EitherScope = CapabilityContext;
 
 /** How many private exercises one user may have, retired ones included. */
 export const MAX_PRIVATE_EXERCISES = 1000;
 
 /**
- * Fails with rule_violation `too_many` on `id` when the user already has as many exercises as
- * they may: a new one, made or copied, would be one too many.
+ * How many system exercises there may be, retired ones and the baseline's included, so the
+ * library and the administrators' list stay bounded and unpaged.
  */
-export async function assertRoomForAnother(ctx: User): Promise<void> {
+export const MAX_SYSTEM_EXERCISES = 2000;
+
+/**
+ * Fails with rule_violation `too_many` on `id` when `owner` (null: the system) already has as
+ * many exercises as it may: a new one, made or copied, would be one too many.
+ */
+export async function assertRoomForAnother(ctx: EitherScope, owner: string | null): Promise<void> {
   const [owned] = await ctx.db
     .select({ count: sql<number>`count(*)::int` })
     .from(exercise)
-    .where(eq(exercise.ownerId, ctx.userId));
-  if ((owned?.count ?? 0) >= MAX_PRIVATE_EXERCISES) {
+    .where(owner === null ? isNull(exercise.ownerId) : eq(exercise.ownerId, owner));
+  const most = owner === null ? MAX_SYSTEM_EXERCISES : MAX_PRIVATE_EXERCISES;
+  if ((owned?.count ?? 0) >= most) {
     throw new CapabilityError(ErrorCode.RuleViolation, "Too many exercises", {
       violations: [{ field: "id", rule: ExerciseRule.TooMany }],
     });
@@ -55,7 +62,7 @@ export async function findOwnExercise(ctx: User, id: string): Promise<ExerciseRo
  * The system exercise `id`, retired or not, or `not_found`: a user's private exercise, a deleted
  * one and a missing one are alike, as none of them is an administrator's to change (ADR 0012).
  */
-export async function findSystemExercise(ctx: Any, id: string): Promise<ExerciseRow> {
+export async function findSystemExercise(ctx: EitherScope, id: string): Promise<ExerciseRow> {
   const [row] = await ctx.db
     .select()
     .from(exercise)
@@ -74,7 +81,7 @@ type VocabularyTable = typeof family | typeof equipment | typeof activityCategor
  * item the exercise doesn't name already (`kept`).
  */
 async function vocabularyViolation(
-  ctx: Any,
+  ctx: EitherScope,
   table: VocabularyTable,
   ids: readonly string[],
   kept: readonly (string | null)[],
@@ -96,7 +103,7 @@ async function vocabularyViolation(
  * also keeps the rules only system exercises have.
  */
 export async function assertDefinition(
-  ctx: Any,
+  ctx: EitherScope,
   definition: ExerciseDefinition,
   stored: ExerciseRow | null,
   { system = false }: { system?: boolean } = {},
@@ -142,6 +149,77 @@ export async function assertDefinition(
       violations,
     });
   }
+}
+
+/**
+ * The exercise an earlier try of the same create stored under `id`, or undefined when there is
+ * none. It must be `owner`'s (null: a system exercise), else `not_found`, and `matches` this try,
+ * else `conflict`.
+ */
+export async function storedByEarlierTry(
+  ctx: EitherScope,
+  id: string,
+  owner: string | null,
+  matches: (row: ExerciseRow) => boolean,
+): Promise<ExerciseRow | undefined> {
+  const [existing] = await ctx.db.select().from(exercise).where(eq(exercise.id, id));
+  if (!existing) return undefined;
+  if (existing.ownerId !== owner || existing.deletedAt !== null) {
+    const what = owner === null ? "No such system exercise" : "No such exercise";
+    throw new CapabilityError(ErrorCode.NotFound, what, { id });
+  }
+  if (!matches(existing)) {
+    throw new CapabilityError(ErrorCode.Conflict, "A different exercise already has this id");
+  }
+  return existing;
+}
+
+/** Stores a new exercise `id`, `owner`'s (null: a system exercise), holding `definition`. */
+export async function insertExercise(
+  ctx: EitherScope,
+  id: string,
+  owner: string | null,
+  definition: ExerciseDefinition,
+): Promise<ExerciseRow> {
+  const now = ctx.clock.now();
+  const [inserted] = await ctx.db
+    .insert(exercise)
+    .values({
+      id,
+      ownerId: owner,
+      ...definitionColumns(definition),
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing()
+    .returning();
+  if (!inserted) {
+    // A concurrent call with the same id stored it first.
+    throw new CapabilityError(ErrorCode.Conflict, "An exercise was just created with this id");
+  }
+  return inserted;
+}
+
+/**
+ * Replaces `stored`'s definition with `definition`, bumping its version; `conflict` if it changed
+ * since it was read.
+ */
+export async function replaceDefinition(
+  ctx: EitherScope,
+  stored: ExerciseRow,
+  definition: ExerciseDefinition,
+): Promise<ExerciseRow> {
+  const [updated] = await ctx.db
+    .update(exercise)
+    .set({
+      ...definitionColumns(definition),
+      version: sql`${exercise.version} + 1`,
+      updatedAt: ctx.clock.now(),
+    })
+    .where(and(eq(exercise.id, stored.id), eq(exercise.version, stored.version)))
+    .returning();
+  if (!updated) throw staleVersion("exercise", stored.version + 1);
+  return updated;
 }
 
 /** The exercise table's columns that hold `definition`. */

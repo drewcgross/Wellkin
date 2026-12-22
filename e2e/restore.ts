@@ -139,3 +139,75 @@ export function restoreAccountAfterEach(persona: PersonaKey): void {
     await restoreAccount(invokerAs(persona, stack.apiUrl), before);
   });
 }
+
+interface TrainingState {
+  /** Live system exercises' ids. */
+  systemExercises: Set<string>;
+  /** Live equipment's versions, by id. */
+  equipment: Map<string, number>;
+  /** The persona's live exercises' ids. */
+  ownExercises: Set<string>;
+}
+
+async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState> {
+  const [system, { equipment }, library] = await Promise.all([
+    admin("modules.training.listSystemExercises", {}),
+    admin("modules.training.listVocabularies", {}),
+    user("modules.training.listExercises", {}),
+  ]);
+  const own = library.items.filter(({ origin }) => origin === "private");
+  return {
+    systemExercises: new Set(system.items.map(({ id }) => id)),
+    equipment: new Map(
+      equipment.filter(({ retired }) => !retired).map(({ id, version }) => [id, version]),
+    ),
+    ownExercises: new Set(own.map(({ id }) => id)),
+  };
+}
+
+/** The ids in `now` that weren't in `before`. */
+const added = (before: ReadonlySet<string>, now: ReadonlySet<string>) =>
+  [...now].filter((id) => !before.has(id));
+
+// Exercises and equipment can't be deleted, so what a journey added is retired: then no list a
+// journey counts shows it.
+async function restoreTraining(admin: Invoke, user: Invoke, before: TrainingState) {
+  const now = await trainingState(admin, user);
+  for (const id of added(before.systemExercises, now.systemExercises)) {
+    const { version } = await admin("modules.training.getExercise", { id });
+    await admin("modules.training.retireSystemExercise", { id, expectedVersion: version });
+  }
+  for (const [id, version] of now.equipment) {
+    if (before.equipment.has(id)) continue;
+    await admin("modules.training.retireVocabularyItem", {
+      vocabulary: "equipment",
+      id,
+      expectedVersion: version,
+    });
+  }
+  for (const id of added(before.ownExercises, now.ownExercises)) {
+    const { version } = await user("modules.training.getExercise", { id });
+    await user("modules.training.retireExercise", { id, expectedVersion: version });
+  }
+}
+
+/**
+ * Retires, after each test in the file, the system exercises and equipment it added and the
+ * exercises `persona` made or copied.
+ */
+export function restoreTrainingAfterEach(persona: PersonaKey): void {
+  let before: TrainingState;
+  test.beforeEach(async ({ stack }) => {
+    before = await trainingState(
+      invokerAs(PersonaKey.Admin, stack.apiUrl),
+      invokerAs(persona, stack.apiUrl),
+    );
+  });
+  test.afterEach(async ({ stack }) => {
+    await restoreTraining(
+      invokerAs(PersonaKey.Admin, stack.apiUrl),
+      invokerAs(persona, stack.apiUrl),
+      before,
+    );
+  });
+}

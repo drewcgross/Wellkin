@@ -156,7 +156,7 @@ In `UI_COMPOSITION_BEHAVIOUR.md`: measurement presentation, temporal comparisons
 
 ## 9. Responsive design and accessibility
 
-Each page pattern states its narrow composition; these hold on every screen. Semantics, accessible names, keyboard support, visible focus and not relying on colour alone follow `CODING_STANDARDS.md` (Accessibility is part of correctness); the rules below are what that means for composition.
+Each page pattern states its narrow composition; these hold on every screen. Semantics, accessible names, keyboard support, visible focus and not relying on colour alone follow `docs/coding-standards/frontend.md` (Accessibility is part of correctness); the rules below are what that means for composition.
 
 ### Narrow and wide
 

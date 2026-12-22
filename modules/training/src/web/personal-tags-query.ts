@@ -8,6 +8,7 @@ import {
 } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import { errorToastText, toast } from "@wellkin/core/web";
+import type { TrainingText } from "./training-text.ts";
 
 export type PersonalTags = Capabilities["modules.training.listPersonalTags"]["output"];
 export type PersonalTag = PersonalTags["tags"][number];
@@ -51,9 +52,14 @@ export function withPersonalTags<T extends { id: string }>(
   }));
 }
 
-/** Says a change failed, offering `retry`. */
+/** Says a change failed, offering `retry` unless trying again can't help. */
 function failed(error: Error, retry: () => void) {
   const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
+  // A blank name never reaches Wellkin, so the only rule left to break is the most tags.
+  if (code === ErrorCode.RuleViolation) {
+    toast.error({ key: "modules.training.tags.tooMany" } satisfies TrainingText);
+    return;
+  }
   toast.error(errorToastText(code), { onRetry: retry });
 }
 

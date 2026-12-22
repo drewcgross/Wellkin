@@ -34,6 +34,7 @@ export const linkErrorMessages: FieldErrorMessages = {
     [ReferenceLinkRule.Invalid]: { key: "modules.training.references.error.invalid" },
     [ReferenceLinkRule.NotHttps]: { key: "modules.training.references.error.notHttps" },
     [ReferenceLinkRule.NotAllowed]: { key: "modules.training.references.error.notAllowed" },
+    [ReferenceLinkRule.LiveStream]: { key: "modules.training.references.error.liveStream" },
     too_big: { key: "modules.training.references.error.urlTooLong" },
     custom: hiddenCharacters,
   },

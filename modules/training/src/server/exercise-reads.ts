@@ -10,7 +10,8 @@ import { activityCategory, equipment, type ExerciseRow, exercise, family } from 
 // another user's, and never one deleted outside the application.
 
 type User = CapabilityContext<"user">;
-type Any = CapabilityContext;
+/** A user-scoped or a global (administrator) capability's context. */
+type EitherScope = CapabilityContext;
 
 /** The exercises `ctx`'s user may see, narrowed by `where`. */
 export const visibleExercises = (ctx: User, where?: SQL) =>
@@ -50,7 +51,7 @@ const item = (row: { id: string; name: string; retiredAt: Date | null }): Vocabu
 
 /** The vocabulary items `rows` name, each fetched once in one query per vocabulary. */
 export async function vocabulariesOf(
-  ctx: Any,
+  ctx: EitherScope,
   rows: readonly ExerciseRow[],
 ): Promise<Vocabularies> {
   const ids = (pick: (row: ExerciseRow) => (string | null)[]) => [
@@ -113,6 +114,11 @@ export function summaryOf(row: ExerciseRow, vocabularies: Vocabularies): Exercis
     muscleGroups: { primary: row.primaryMuscleGroups, secondary: row.secondaryMuscleGroups },
     retiredAt: row.retiredAt?.toISOString() ?? null,
   };
+}
+
+/** `row` in full, with its vocabulary items fetched. */
+export async function describeExercise(ctx: EitherScope, row: ExerciseRow): Promise<Exercise> {
+  return exerciseOf(row, await vocabulariesOf(ctx, [row]));
 }
 
 /** `row` in full. */

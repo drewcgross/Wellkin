@@ -1,5 +1,4 @@
 import { defineCapability, expectedVersionField, UPLOAD_BODY_LIMIT } from "@wellkin/core/server";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { MAX_REFERENCE_IMAGES } from "../reference-images.ts";
 import { REFERENCE_LINKS_MAX, referenceLinkFields } from "../reference-links.ts";
@@ -8,9 +7,14 @@ import { ADMINISTRATOR_ONLY } from "./administrator-only.ts";
 import { editLink, removeLink } from "./edit-reference-link.ts";
 import { findSystemExercise } from "./exercise-writes.ts";
 import { findSystemImage, imageThumbnailOutput } from "./reference-image-store.ts";
-import { addImage, imageId } from "./reference-images.ts";
+import {
+  addImage,
+  imageId,
+  removeImage,
+  UPLOAD_LIMITS,
+  uploadedImage,
+} from "./reference-images.ts";
 import { findSystemLink, referenceLinkOutput, storedUrl } from "./reference-link-store.ts";
-import { exerciseImage } from "./schema.ts";
 
 // How administrators maintain a system exercise's reference links and images (ADR 0012). Users
 // read them through listReferenceLinks, getExercise and getExerciseImage.
@@ -77,12 +81,12 @@ export const addSystemExerciseImage = defineCapability({
   id: "modules.training.addSystemExerciseImage",
   kind: "command",
   ...ADMINISTRATOR_ONLY,
-  description: `Add a reference image to a system exercise, retired ones included, as addExerciseImage does to a user's own: a JPEG, PNG or WebP file, base64-encoded, turned upright, shrunk to at most 1600 px, re-encoded as WebP without metadata, with a 320 px thumbnail. Every user sees it. The administrator is responsible for having the right to use it. An exercise holds up to ${MAX_REFERENCE_IMAGES} images. Idempotent on id (outcome \`replayed\`). Fails with not_found if there is no such system exercise or the id is another exercise's image, and with rule_violation on \`image\` as addExerciseImage does. Administrators only.`,
+  description: `Add a reference image to a system exercise, retired ones included, as addExerciseImage does to a user's own: a JPEG, PNG or WebP file, base64-encoded. ${UPLOAD_LIMITS} It is turned upright, shrunk to at most 1600 px, re-encoded as WebP without metadata, with a 320 px thumbnail. Every user sees it. The administrator is responsible for having the right to use it. An exercise holds up to ${MAX_REFERENCE_IMAGES} images. Idempotent on id (outcome \`replayed\`). Fails with not_found if there is no such system exercise or the id is another exercise's image, and with rule_violation on \`image\` as addExerciseImage does. Administrators only.`,
   bodyLimit: UPLOAD_BODY_LIMIT,
   input: z.strictObject({
     id: z.uuidv7().meta({ description: "A UUIDv7 the client makes for the image." }),
     exercise: systemExercise,
-    image: z.base64().max(UPLOAD_BODY_LIMIT),
+    image: uploadedImage,
   }),
   output: imageThumbnailOutput,
   handler: async (ctx, input) =>
@@ -98,8 +102,7 @@ export const removeSystemExerciseImage = defineCapability({
   input: z.strictObject({ id: imageId }),
   output: z.object({ id: imageId }),
   async handler(ctx, { id }) {
-    await findSystemImage(ctx, id);
-    await ctx.db.delete(exerciseImage).where(eq(exerciseImage.id, id));
+    await removeImage(ctx, await findSystemImage(ctx, id));
     return { id };
   },
 });
