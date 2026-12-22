@@ -19,6 +19,8 @@ export interface SheetProps {
    * whether to discard them. The content's own Cancel is an explicit discard and closes at once.
    */
   unsaved?: boolean | undefined;
+  /** A quiet action on the whole sheet, beside its heading and before Close, such as Clear filters. */
+  action?: ReactNode;
   children: ReactNode;
 }
 
@@ -29,7 +31,14 @@ const CLOSE: DescriptorOf<typeof coreCatalogue> = { key: "core.actions.close" };
  * right edge on a wider screen. Esc or Close closes it. A native modal `<dialog>`, so the page
  * behind is inert, Tab stays inside, and focus returns to what opened it.
  */
-export function Sheet({ title, description, onClose, unsaved = false, children }: SheetProps) {
+export function Sheet({
+  title,
+  description,
+  onClose,
+  unsaved = false,
+  action,
+  children,
+}: SheetProps) {
   const text = useText();
   const id = useId();
   const { asking, requestClose, question } = useUnsavedQuestion(unsaved, onClose);
@@ -59,14 +68,17 @@ export function Sheet({ title, description, onClose, unsaved = false, children }
           )}
         </div>
         {/* Hidden, not unmounted, while asking, so Keep editing can give it focus back. */}
-        <Button
-          variant="link"
-          className={`text-text-muted hover:text-text -mt-1 -mr-3 shrink-0 ${asking ? "hidden" : ""}`}
-          aria-label={text(CLOSE)}
-          onClick={requestClose}
-        >
-          <X aria-hidden className="size-5" />
-        </Button>
+        <div className={`-mt-1 -mr-3 flex shrink-0 items-center gap-2 ${asking ? "hidden" : ""}`}>
+          {action}
+          <Button
+            variant="link"
+            className="text-text-muted hover:text-text"
+            aria-label={text(CLOSE)}
+            onClick={requestClose}
+          >
+            <X aria-hidden className="size-5" />
+          </Button>
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
         {/* Hidden, not unmounted, while asking: Keep editing returns to the changes as they were. */}

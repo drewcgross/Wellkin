@@ -197,7 +197,7 @@ export const NewFullyDefined = meta.story({
 
     await userEvent.click(form.getByRole("checkbox", { name: "Repetitions" }));
     await userEvent.click(form.getByRole("checkbox", { name: "Load" }));
-    await userEvent.click(form.getByRole("radio", { name: "Load per implement" }));
+    await userEvent.click(form.getByRole("radio", { name: "Each implement" }));
     await userEvent.click(form.getByRole("checkbox", { name: "Distance" }));
     await expect(form.getByRole("radio", { name: "Kilometers or miles" })).toBeChecked();
     await userEvent.click(form.getByRole("checkbox", { name: "Distance" }));
@@ -287,7 +287,7 @@ export const EditKeepsRetired = meta.story({
     await expect(
       within(need.getByRole("combobox")).queryByRole("option", { name: /Bench/ }),
     ).toBeNull();
-    await expect(form.getByRole("radio", { name: "Total load" })).toBeChecked();
+    await expect(form.getByRole("radio", { name: "The total" })).toBeChecked();
 
     await userEvent.type(form.getByRole("textbox", { name: "Name" }), "es");
     await userEvent.click(form.getByRole("button", { name: "Save" }));

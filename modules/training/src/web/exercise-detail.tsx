@@ -82,17 +82,23 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
             <p className="text-text-muted flex flex-wrap gap-x-2">
               <span>{say(byline)}</span>
               {exercise.alternateNames.length > 0 && (
-                <span>
-                  {say({
-                    key: "modules.training.detail.alsoCalled",
-                    values: { names: others.format(exercise.alternateNames) },
-                  })}
-                </span>
+                <>
+                  <Separator />
+                  <span>
+                    {say({
+                      key: "modules.training.detail.alsoCalled",
+                      values: { names: others.format(exercise.alternateNames) },
+                    })}
+                  </span>
+                </>
               )}
               {exercise.retiredAt !== null && (
-                <span className="font-semibold">
-                  {say({ key: "modules.training.detail.retired" })}
-                </span>
+                <>
+                  <Separator />
+                  <span className="font-semibold">
+                    {say({ key: "modules.training.detail.retired" })}
+                  </span>
+                </>
               )}
             </p>
           </div>
@@ -175,6 +181,11 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
   );
 }
 
+/** The "·" between parts of one line (COPY_VOICE.md); a screen reader reads the parts alone. */
+function Separator() {
+  return <span aria-hidden>·</span>;
+}
+
 /**
  * Whether the exercise fits the user's equipment, under its equipment: only when it needs some
  * and the user has listed theirs.
@@ -197,8 +208,10 @@ function FitLine({ exercise }: { exercise: Exercise }) {
 }
 
 /**
- * The quieter facts: family, how the movement works, what can be recorded for it, and the user's
- * own tags. Load basis only matters, so only shows, when load is recorded.
+ * The quieter facts: family, how the movement works, what can be recorded for it, how its load
+ * counts, and the user's own tags. How load counts qualifies the load recorded, not the movement,
+ * so it follows Records as its own fact, as the editor asks it apart from Movement; it only
+ * matters, so only shows, when load is recorded.
  */
 function Metadata({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -218,19 +231,18 @@ function Metadata({ exercise }: { exercise: Exercise }) {
       )}
       <div className="contents">
         <dt className="text-text-muted">{say({ key: "modules.training.detail.movement" })}</dt>
-        <dd>
-          {say({ key: `modules.training.laterality.${exercise.laterality}` })}
-          {loaded && (
-            <span className="block">
-              {say({ key: `modules.training.loadBasis.${exercise.loadBasis}` })}
-            </span>
-          )}
-        </dd>
+        <dd>{say({ key: `modules.training.laterality.${exercise.laterality}` })}</dd>
       </div>
       {records.length > 0 && (
         <div className="contents">
           <dt className="text-text-muted">{say({ key: "modules.training.detail.records" })}</dt>
           <dd>{list.format(records)}</dd>
+        </div>
+      )}
+      {loaded && (
+        <div className="contents">
+          <dt className="text-text-muted">{say({ key: "modules.training.detail.loadBasis" })}</dt>
+          <dd>{say({ key: `modules.training.loadBasis.${exercise.loadBasis}` })}</dd>
         </div>
       )}
       {personal && <PersonalTags exercise={exercise.id} />}
