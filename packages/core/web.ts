@@ -110,6 +110,12 @@ export type { UnsavedChangesGuardProps } from "./src/web/save-bar/unsaved-change
 export { LeaveGuards, useLeaveGuard } from "./src/web/save-bar/leave-guards.tsx";
 export { FiltersDisclosure } from "./src/web/search-filter/filters-disclosure.tsx";
 export type { FiltersDisclosureProps } from "./src/web/search-filter/filters-disclosure.tsx";
+export { GroupedList, useGroupDisclosure } from "./src/web/grouped-list/grouped-list.tsx";
+export type {
+  GroupDisclosure,
+  GroupedListProps,
+  ListGroup,
+} from "./src/web/grouped-list/grouped-list.tsx";
 export { NoMatch } from "./src/web/search-filter/no-match.tsx";
 export type { NoMatchProps } from "./src/web/search-filter/no-match.tsx";
 export { ResultsCount } from "./src/web/search-filter/results-count.tsx";

@@ -81,6 +81,32 @@ test.describe("exercise library", () => {
     await expect(library.getByRole("status")).toHaveText("12 exercises");
   });
 
+  test("on a phone, collapse an activity, search into it, and find it collapsed again", async ({
+    page,
+  }) => {
+    const library = await openLibraryAsLena(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const strength = library.getByRole("button", { name: "Strength", exact: true });
+    await strength.click();
+    await expect(strength).toHaveAttribute("aria-expanded", "false");
+    await expect(library.getByRole("link", { name: /^Push-up/ })).toHaveCount(0);
+
+    // A search opens the activities with a match; the list and the exercise take turns.
+    const search = library.getByRole("searchbox", { name: "Search exercises" });
+    await search.fill("press-up");
+    await expect(strength).toHaveAttribute("aria-expanded", "true");
+    await library.getByRole("link", { name: /^Push-up/ }).click();
+    await expect(page.getByRole("region", { name: "Push-up" })).toBeVisible();
+    await page.getByRole("link", { name: "All exercises" }).click();
+    await expect(search).toHaveValue("press-up");
+    await expect(strength).toHaveAttribute("aria-expanded", "true");
+    await expectNoAxeViolations(page);
+
+    // Clearing the search returns the activities as they were before it.
+    await library.getByRole("button", { name: "Clear search" }).click();
+    await expect(strength).toHaveAttribute("aria-expanded", "false");
+  });
+
   test.describe("equipment", () => {
     // Lena's equipment is put back to not set up, as the seed leaves it.
     test.afterEach(async ({ stack }) => {

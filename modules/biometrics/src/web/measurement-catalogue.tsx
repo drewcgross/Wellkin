@@ -1,6 +1,7 @@
 import {
   Button,
   ButtonLink,
+  GroupedList,
   NoMatch,
   PillToggle,
   ResultsCount,
@@ -9,7 +10,6 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
-import { useId } from "react";
 import { NavLink } from "react-router";
 import {
   byCategory,
@@ -51,7 +51,6 @@ export interface MeasurementCatalogueProps {
 export function MeasurementCatalogue({ measurements, groups, prefs }: MeasurementCatalogueProps) {
   const text = useText();
   const say = useBiometricsText();
-  const id = useId();
   const startHere = useStartTaskHere({
     key: "modules.biometrics.measurements",
   } satisfies BiometricsText);
@@ -125,45 +124,47 @@ export function MeasurementCatalogue({ measurements, groups, prefs }: Measuremen
           onClear={clearAll}
         />
       ) : (
-        sections.map(({ key, heading, items }) => (
-          <section key={key} aria-labelledby={`${id}-${key}`} className="flex flex-col gap-1">
-            <h2 id={`${id}-${key}`} className="text-text-muted px-1 text-sm font-semibold">
-              {heading}
-            </h2>
-            <ul className="flex flex-col gap-1">
-              {items.map((measurement) => (
-                <li key={measurement.id}>
-                  {/* Active is a tinted card and a bolder name, never colour alone (aria-current
-                      too). Full-contrast text on the tint: muted text is too faint on it. */}
-                  <NavLink
-                    {...linkTo(measurementPath(measurement.id))}
-                    className={({ isActive }) =>
-                      `flex flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <span
-                          className={`text-text-strong ${isActive ? "font-bold" : "font-medium"}`}
-                        >
-                          {text(measurementName(measurement))}
-                        </span>
-                        {/* Unread measurements skip the request: they have no latest value. A
-                            derived one "has readings" once each of its inputs has. */}
-                        {measurement.hasReadings && isRecorded(measurement) && (
-                          <LatestSummary measurement={measurement} prefs={prefs} />
-                        )}
-                        {measurement.hasReadings && isDerived(measurement) && (
-                          <DerivedSummary measurement={measurement} prefs={prefs} />
-                        )}
-                      </>
-                    )}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        <GroupedList
+          groups={sections.map(({ key, heading, items }) => ({
+            key,
+            heading,
+            count: items.length,
+            countLabel: say({
+              key: "modules.biometrics.catalogue.count",
+              values: { count: items.length },
+            }),
+            children: items.map((measurement) => (
+              <li key={measurement.id}>
+                {/* Active is a tinted card and a bolder name, never colour alone (aria-current
+                    too). Full-contrast text on the tint: muted text is too faint on it. */}
+                <NavLink
+                  {...linkTo(measurementPath(measurement.id))}
+                  className={({ isActive }) =>
+                    `flex flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={`text-text-strong ${isActive ? "font-bold" : "font-medium"}`}
+                      >
+                        {text(measurementName(measurement))}
+                      </span>
+                      {/* Unread measurements skip the request: they have no latest value. A
+                          derived one "has readings" once each of its inputs has. */}
+                      {measurement.hasReadings && isRecorded(measurement) && (
+                        <LatestSummary measurement={measurement} prefs={prefs} />
+                      )}
+                      {measurement.hasReadings && isDerived(measurement) && (
+                        <DerivedSummary measurement={measurement} prefs={prefs} />
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            )),
+          }))}
+        />
       )}
       <div className="border-border flex flex-col items-start border-t px-1 pt-2">
         <CatalogueFilters

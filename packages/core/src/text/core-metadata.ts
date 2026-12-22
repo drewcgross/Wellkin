@@ -99,6 +99,9 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
       ...screenReaderText,
       parameters: { count: { description: "How many of a list's filters are on", sample: 2 } },
     },
+    "core.groupedList.count": {
+      parameters: { count: { description: "How many of a list group's items match", sample: 12 } },
+    },
     "core.chart.range": screenReaderText,
     "core.chart.range.1M": chartRange,
     "core.chart.range.3M": chartRange,

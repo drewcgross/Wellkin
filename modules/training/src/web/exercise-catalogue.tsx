@@ -1,14 +1,16 @@
 import {
   ButtonLink,
+  GroupedList,
   NoMatch,
   PillToggle,
   ResultsCount,
   SearchField,
   TextLink,
+  useGroupDisclosure,
   useStartTaskHere,
 } from "@wellkin/core/web";
 import { Plus } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import { NavLink } from "react-router";
 import { fittingExercises } from "../equipment-fit.ts";
 import { useCatalogueView } from "./catalogue-view.ts";
@@ -40,7 +42,7 @@ export interface ExerciseCatalogueProps {
  * names, always on show; All or only the user's favourites, with the facets and Show retired
  * behind Filters beside it, and Fits my equipment in the open (or, until the user has listed their
  * equipment, the way to list it: the Equipment tab is the way to it after); then the exercises grouped by
- * activity, each with its equipment, Yours if it is the user's own (and Retired, once retired),
+ * activity, each group collapsible (searching opens those with a match), each with its equipment, Yours if it is the user's own (and Retired, once retired),
  * and its own favourite star beside it. New exercise heads it. Every exercise is listed alike:
  * nothing suggests one is recommended or suitable. Over system exercises, in the Training
  * catalogue, what is the user's own (favourites, tags, equipment) is left out.
@@ -57,7 +59,6 @@ export function ExerciseCatalogue({
     key: "modules.training.exercises.backToList",
   } satisfies TrainingText);
   const requirement = useRequirementText();
-  const id = useId();
   const exercises = useMemo(() => withPersonalTags(library, tags), [library, tags]);
   const options = useMemo(() => facetOptions(exercises), [exercises]);
   const {
@@ -75,6 +76,8 @@ export function ExerciseCatalogue({
     clearAll,
     linkTo,
   } = useCatalogueView(options);
+  // Kept here, mounted while an exercise opens and when nothing matches, so the groups survive both.
+  const groups = useGroupDisclosure(search);
   const filtersOn = facetsOn(facets) + (retired ? 1 : 0);
   const viewed =
     show === "favourites"
@@ -172,54 +175,54 @@ export function ExerciseCatalogue({
       ) : shown.length === 0 ? (
         <NoMatch message={say({ key: "modules.training.catalogue.noMatch" })} onClear={clearAll} />
       ) : (
-        byActivity(shown).map(({ activity, items }) => {
-          const key = activity?.id ?? "unspecified";
-          return (
-            <section key={key} aria-labelledby={`${id}-${key}`} className="flex flex-col gap-1">
-              <h2 id={`${id}-${key}`} className="text-text-muted px-1 text-sm font-semibold">
-                {activity?.name ?? say({ key: "modules.training.activity.unspecified" })}
-              </h2>
-              <ul className="flex flex-col gap-1">
-                {items.map((exercise) => (
-                  <li key={exercise.id} className="flex items-center gap-1">
-                    {/* Active is a tinted card and a bolder name, never colour alone (aria-current
-                        too). Full-contrast text on the tint: muted text is too faint on it. */}
-                    <NavLink
-                      {...linkTo(scope.exercisePath(exercise.id))}
-                      className={({ isActive }) =>
-                        `flex min-w-0 flex-1 flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <span
-                            className={`text-text-strong ${isActive ? "font-bold" : "font-medium"}`}
-                          >
-                            {exercise.name}
+        <GroupedList
+          disclosure={groups}
+          groups={byActivity(shown).map(({ activity, items }) => ({
+            key: activity?.id ?? "unspecified",
+            heading: activity?.name ?? say({ key: "modules.training.activity.unspecified" }),
+            count: items.length,
+            countLabel: say({
+              key: "modules.training.catalogue.count",
+              values: { count: items.length },
+            }),
+            children: items.map((exercise) => (
+              <li key={exercise.id} className="flex items-center gap-1">
+                {/* Active is a tinted card and a bolder name, never colour alone (aria-current
+                    too). Full-contrast text on the tint: muted text is too faint on it. */}
+                <NavLink
+                  {...linkTo(scope.exercisePath(exercise.id))}
+                  className={({ isActive }) =>
+                    `flex min-w-0 flex-1 flex-col rounded-xl px-3 py-2 no-underline ${isActive ? "bg-accent-surface text-text" : "text-text-muted hover:bg-accent-surface/50 hover:text-text"}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={`text-text-strong ${isActive ? "font-bold" : "font-medium"}`}
+                      >
+                        {exercise.name}
+                      </span>
+                      <span className="flex flex-wrap gap-x-2 text-sm">
+                        <span>{requirement(exercise.equipmentRequirement)}</span>
+                        {exercise.origin === "private" && (
+                          <span className="font-semibold">
+                            {say({ key: "modules.training.catalogue.yours" })}
                           </span>
-                          <span className="flex flex-wrap gap-x-2 text-sm">
-                            <span>{requirement(exercise.equipmentRequirement)}</span>
-                            {exercise.origin === "private" && (
-                              <span className="font-semibold">
-                                {say({ key: "modules.training.catalogue.yours" })}
-                              </span>
-                            )}
-                            {exercise.retiredAt !== null && (
-                              <span className="font-semibold">
-                                {say({ key: "modules.training.detail.retired" })}
-                              </span>
-                            )}
+                        )}
+                        {exercise.retiredAt !== null && (
+                          <span className="font-semibold">
+                            {say({ key: "modules.training.detail.retired" })}
                           </span>
-                        </>
-                      )}
-                    </NavLink>
-                    {!scope.system && <FavouriteStar exercise={exercise} />}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })
+                        )}
+                      </span>
+                    </>
+                  )}
+                </NavLink>
+                {!scope.system && <FavouriteStar exercise={exercise} />}
+              </li>
+            )),
+          }))}
+        />
       )}
     </nav>
   );

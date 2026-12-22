@@ -85,6 +85,8 @@ export const coreCatalogue = {
   "core.filters.showResults": "Show results",
   // Offered only when nothing matches: one reset of the search and every filter.
   "core.filters.clearAll": "Clear search and filters",
+  // Beside a list group's heading, muted: how many of its items match. Its description says what.
+  "core.groupedList.count": "{count, plural, other {#}}",
   "core.chart.range": "Range",
   "core.chart.range.1M": "1M",
   "core.chart.range.3M": "3M",
