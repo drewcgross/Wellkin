@@ -112,7 +112,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 ### `tennis`: Tennis
 
 - **Activity**: Sport
-- **Equipment**: Unknown
+- **Equipment**: None
 - **Records**: Duration · **Movement**: Bilateral
 - **Muscles**: none
 - **Muscle basis**: None: sport
@@ -124,7 +124,7 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 ### `boxing`: Boxing
 
 - **Activity**: Martial arts
-- **Equipment**: Unknown
+- **Equipment**: None
 - **Records**: Duration · **Movement**: Bilateral
 - **Muscles**: none
 - **Muscle basis**: None: style

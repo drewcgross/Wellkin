@@ -27,27 +27,27 @@ Proposed entries, part of the [baseline catalogue](../baseline-catalogue.md) pro
 
 |     | Key               | Name            | Alternate names | Family | Equipment | Fields | Lat | Basis | Scale | Primary muscles | ATP | P90X |
 | --- | ----------------- | --------------- | --------------- | ------ | --------- | ------ | --- | ----- | ----- | --------------- | --- | ---- |
-| ★   | `tennis`          | Tennis          |                 |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `pickleball`      | Pickleball      |                 |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `badminton`       | Badminton       |                 |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `basketball`      | Basketball      |                 |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `soccer`          | Soccer          | Football        |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `volleyball`      | Volleyball      |                 |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `golf`            | Golf            |                 |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `bouldering`      | Bouldering      |                 |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `downhill-skiing` | Downhill skiing | Alpine skiing   |        | Unknown   | D      | B   |       |       |                 |     |      |
-|     | `kayaking`        | Kayaking        |                 |        | Unknown   | D Di   | B   |       | L     |                 |     |      |
+| ★   | `tennis`          | Tennis          |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `pickleball`      | Pickleball      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `badminton`       | Badminton       |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `basketball`      | Basketball      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `soccer`          | Soccer          | Football        |        | None      | D      | B   |       |       |                 |     |      |
+|     | `volleyball`      | Volleyball      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `golf`            | Golf            |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `bouldering`      | Bouldering      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `downhill-skiing` | Downhill skiing | Alpine skiing   |        | None      | D      | B   |       |       |                 |     |      |
+|     | `kayaking`        | Kayaking        |                 |        | None      | D Di   | B   |       | L     |                 |     |      |
 
 ## Martial arts
 
 |     | Key                   | Name                | Alternate names | Family   | Equipment                                 | Fields | Lat | Basis | Scale | Primary muscles | ATP | P90X |
 | --- | --------------------- | ------------------- | --------------- | -------- | ----------------------------------------- | ------ | --- | ----- | ----- | --------------- | --- | ---- |
-| ★   | `boxing`              | Boxing              |                 |          | Unknown                                   | D      | B   |       |       |                 |     |      |
-|     | `mixed-martial-arts`  | Mixed martial arts  | MMA             |          | Unknown                                   | D      | B   |       |       |                 |     |      |
-|     | `shotokan-karate`     | Shotokan karate     |                 |          | Unknown                                   | D      | B   |       |       |                 |     |      |
-|     | `judo`                | Judo                |                 |          | Unknown                                   | D      | B   |       |       |                 |     |      |
-|     | `brazilian-jiu-jitsu` | Brazilian jiu-jitsu | BJJ             |          | Unknown                                   | D      | B   |       |       |                 |     |      |
-|     | `kendo`               | Kendo               |                 |          | Unknown                                   | D      | B   |       |       |                 |     |      |
+| ★   | `boxing`              | Boxing              |                 |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `mixed-martial-arts`  | Mixed martial arts  | MMA             |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `shotokan-karate`     | Shotokan karate     |                 |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `judo`                | Judo                |                 |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `brazilian-jiu-jitsu` | Brazilian jiu-jitsu | BJJ             |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `kendo`               | Kendo               |                 |          | None                                      | D      | B   |       |       |                 |     |      |
 |     | `shadowboxing`        | Shadowboxing        |                 |          | None                                      | D      | B   |       |       |                 |     | ✓    |
 | ★   | `heavy-bag`           | Heavy bag work      |                 |          | Heavy bag + Boxing gloves or MMA gloves   | D      | B   |       |       |                 |     |      |
 |     | `pad-work`            | Pad work            |                 |          | Focus mitts + Boxing gloves or MMA gloves | D      | B   |       |       |                 |     |      |

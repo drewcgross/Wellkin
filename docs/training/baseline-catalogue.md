@@ -31,6 +31,7 @@ Muscles here are provisional. Drafting keeps a primary only when 2+ references a
 7. **Chin-up** is its own exercise in the _Pull-ups_ family, not an alternate name for Pull-up.
 8. **Sparring** is a family (Sparring, Boxing sparring). Martial-arts styles still have none: the Martial arts activity already filters to them.
 9. **Carries** accept dumbbells and kettlebells only; **Balance pad** covers cushions and discs.
+10. **No unknown equipment**: sports and martial-arts styles state _none_ rather than _unknown_, which reads as missing information. #247 allowed unknown for them; this replaces that.
 
 ## Coverage matrix
 
@@ -84,13 +85,12 @@ Counted over all 137 proposed entries; the pilot column counts the 27 pilot entr
 
 ### Equipment requirement (min 2)
 
-| State                                        | Entries | Pilot |
-| -------------------------------------------- | ------- | ----- |
-| None                                         | 53      | 8     |
-| Needs listed                                 | 68      | 17    |
-| …with alternatives in a need                 | 20      | 5     |
-| …with 2+ needs together                      | 11      | 3     |
-| Unknown (sport and martial-arts styles only) | 16      | 2     |
+| State                        | Entries | Pilot |
+| ---------------------------- | ------- | ----- |
+| None                         | 69      | 10    |
+| Needs listed                 | 68      | 17    |
+| …with alternatives in a need | 20      | 5     |
+| …with 2+ needs together      | 11      | 3     |
 
 ### Muscle groups as primary (min 3)
 
@@ -100,7 +100,7 @@ Counted over all 137 proposed entries; the pilot column counts the 27 pilot entr
 | traps        | 3       | 0     |
 | shoulders    | 11      | 2     |
 | chest        | 8       | 2     |
-| biceps       | 4       | 2     |
+| biceps       | 3       | 1     |
 | triceps      | 11      | 0     |
 | forearms     | 3       | 2     |
 | abdominals   | 8       | 1     |

@@ -196,22 +196,26 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
 - **Primary**: Biceps · **Secondary**: Forearms
-- **Description**: A curl that brings a dumbbell in each hand from your thighs up to your shoulders, palms facing up.
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, NASM, ACE
+- **Description**: A curl that brings a dumbbell in each hand from your thighs up to your shoulders, with an underhand grip.
 - **Steps**:
-  1. Stand holding a dumbbell in each hand, arms straight and palms facing forward.
+  1. Stand holding a dumbbell in each hand, arms straight and palms turned forward.
   2. Keep your elbows close to your sides and bend them to lift the weights toward your shoulders.
-  3. Lower slowly until your arms are straight again.
+  3. Pause at the top, then let the weights back down to your thighs.
 
 ## `hammer-curl`: Hammer curl
 
 - **Activity**: Strength · **Family**: Curls
 - **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
-- **Primary**: Biceps, Forearms
-- **Description**: A curl with your palms facing each other the whole way, as if holding a pair of hammers.
+- **Primary**: Forearms · **Secondary**: Biceps
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, NASM, ACE
+- **Description**: A curl with your palms facing in the whole way, as if holding a pair of hammers.
 - **Steps**:
-  1. Stand with a dumbbell in each hand at your sides, palms toward your body.
-  2. Without turning your wrists, bend your elbows to raise the weights toward your shoulders.
+  1. Stand with a dumbbell in each hand at your sides, palms facing in.
+  2. Without turning your wrists, bend your elbows until the dumbbells are near your shoulders.
   3. Lower them under control to the start.
 
 ## `dumbbell-lateral-raise`: Dumbbell lateral raise
@@ -220,7 +224,9 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
 - **Primary**: Shoulders · **Secondary**: Traps
-- **Description**: A shoulder raise that takes a dumbbell in each hand out to your sides, up to shoulder height.
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, ACE, NSCA
+- **Description**: A raise for the sides of the shoulders, the arms sweeping out until they are level with them.
 - **Steps**:
   1. Stand with a dumbbell in each hand by your sides, palms facing in.
   2. With a slight bend in your elbows, lift your arms out sideways until they are level with your shoulders.
@@ -232,6 +238,8 @@ Drafts, part of the [pilot batch](pilot.md). Source for every entry: `wellkin`. 
 - **Equipment**: Dumbbells
 - **Records**: Repetitions, Load, Reps in reserve · **Movement**: Bilateral · **Load recorded**: Per implement
 - **Primary**: Shoulders · **Secondary**: Chest
+- **Muscle basis**: Primary agreed; secondary judged
+- **Source**: `wellkin` · **References checked**: ExRx, ACE
 - **Description**: A shoulder raise that lifts a dumbbell in each hand straight out in front of you to shoulder height.
 - **Steps**:
   1. Hold a dumbbell in each hand in front of your thighs, palms facing you.
