@@ -97,31 +97,73 @@ const isFilledText = (node) =>
       property.key.name === "values",
   );
 
-/** A button or link label is one fixed catalogue entry (CODING_STANDARDS: A button or link label holds no computed values). */
+/** `say(LABEL)` or `say({ key })`: one fixed catalogue entry. */
+const isFixedText = (node) =>
+  node.type === "CallExpression" &&
+  node.callee.type === "Identifier" &&
+  TEXT_CALLS.has(node.callee.name) &&
+  node.arguments.length === 1 &&
+  !isFilledText(node);
+
+/** `say({ key: "….count", values: { count } })`: a catalogue count suffix filled with the count alone. */
+const isCountSuffix = (node) => {
+  const [descriptor] = node.arguments;
+  const property = (name) =>
+    descriptor.properties.find(
+      (p) => p.type === "Property" && p.key.type === "Identifier" && p.key.name === name,
+    );
+  const key = property("key")?.value;
+  const values = property("values")?.value;
+  return (
+    key?.type === "Literal" &&
+    typeof key.value === "string" &&
+    key.value.endsWith(".count") &&
+    values?.type === "ObjectExpression" &&
+    values.properties.length === 1 &&
+    values.properties[0].type === "Property" &&
+    values.properties[0].key.type === "Identifier" &&
+    values.properties[0].key.name === "count"
+  );
+};
+
+/**
+ * A button or link label is one fixed catalogue entry (docs/coding-standards/frontend.md: A button
+ * or link label holds no computed values). One exception: a button's fixed label may be followed
+ * by a count of the interaction's own state or scope, as "Filters (2)", from a catalogue entry
+ * keyed `….count` that holds the count alone. A link's count describes its destination, so it has
+ * no such exception.
+ */
 const fixedControlLabel = {
   meta: {
     type: "problem",
     messages: {
       computed:
-        "A {{control}} label holds no computed values: use a fixed catalogue entry and put the name or count in a heading or nearby text. A link whose text is the name of the item it opens may disable this rule with that reason.",
+        "A {{control}} label holds no computed values: use a fixed catalogue entry and put the name or count in a heading or nearby text. A button's fixed label may be followed by a count of its own state (a `….count` entry holding only `count`). A link whose text is the name of the item it opens may disable this rule with that reason.",
     },
   },
   create(context) {
-    // Visible children only: an icon-only control's accessible name (an attribute) may name its target.
-    const check = (node, control) => {
+    // Visible children only: an icon-only control's accessible name (an attribute) may name its
+    // target. `labelled` is whether a fixed label came first, in reading order.
+    const check = (node, control, state) => {
       if (node.type === "JSXExpressionContainer") {
-        if (isFilledText(node.expression) || node.expression.type === "TemplateLiteral") {
+        const { expression } = node;
+        if (isFixedText(expression)) state.labelled = true;
+        else if (isFilledText(expression)) {
+          const suffix = state.button && state.labelled && isCountSuffix(expression);
+          if (!suffix) context.report({ node, messageId: "computed", data: { control } });
+        } else if (expression.type === "TemplateLiteral") {
           context.report({ node, messageId: "computed", data: { control } });
         }
       } else if (node.type === "JSXElement" || node.type === "JSXFragment") {
-        for (const child of node.children) check(child, control);
+        for (const child of node.children) check(child, control, state);
       }
     };
     return {
       JSXElement(node) {
         const name = elementName(node.openingElement);
         if (!CONTROL.test(name)) return;
-        for (const child of node.children) check(child, name);
+        const state = { button: !/(?:^a|Link)$/.test(name), labelled: false };
+        for (const child of node.children) check(child, name, state);
       },
     };
   },

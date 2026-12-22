@@ -1,0 +1,315 @@
+import { createTestContext } from "@wellkin/core/testing";
+import { describe, expect, test } from "vitest";
+import { z } from "zod";
+import { trainingServer } from "../../server.ts";
+import { writeSeedVocabulary } from "../seed/write-exercises.ts";
+import { exerciseOutput, exerciseSummaryOutput, vocabularyItemOutput } from "./exercise-output.ts";
+
+// Now is 2026-03-01T09:30:00Z. Equipment and families are an administrator's, so they are
+// seeded; activity categories come with the baseline.
+const ctx = await createTestContext({ modules: [trainingServer] });
+const now = new Date("2026-02-01T08:00:00Z");
+const me = await ctx.createUser();
+const someoneElse = await ctx.createUser();
+
+const BARBELL = ctx.ids.next();
+const BAND = ctx.ids.next();
+const BAR = ctx.ids.next();
+const ROPE = ctx.ids.next();
+const OLD_MAT = ctx.ids.next();
+const PULL_UPS = ctx.ids.next();
+const OLD_FAMILY = ctx.ids.next();
+await ctx.seed(async (tx) => {
+  await writeSeedVocabulary(
+    tx,
+    "equipment",
+    [
+      { id: BARBELL, name: "Barbell" },
+      { id: BAND, name: "Resistance band" },
+      { id: BAR, name: "Pull-up bar" },
+      { id: ROPE, name: "Jump rope" },
+      { id: OLD_MAT, name: "Old mat", retiredAt: now },
+    ],
+    now,
+  );
+  await writeSeedVocabulary(
+    tx,
+    "family",
+    [
+      { id: PULL_UPS, name: "Pull-up" },
+      { id: OLD_FAMILY, name: "Old family", retiredAt: now },
+    ],
+    now,
+  );
+});
+
+const invoke = (id: string, input: object, userId = me.id) =>
+  ctx.dispatcher.invoke(id, input, ctx.as.user(userId));
+const create = (input: object, userId?: string) =>
+  invoke("modules.training.createExercise", { id: ctx.ids.next(), ...input }, userId);
+
+const choices = await invoke("modules.training.getExerciseChoices", {});
+if (!choices.ok) throw new Error("getExerciseChoices failed");
+const { activityCategories } = z
+  .object({ activityCategories: z.array(vocabularyItemOutput) })
+  .parse(choices.value);
+const activity = (name: string) => {
+  const found = activityCategories.find((item) => item.name === name);
+  if (!found) throw new Error(`No activity ${name}`);
+  return found.id;
+};
+
+describe("the choices an exercise is defined from", () => {
+  test("are the current activity categories in their order, families by name, never retired ones", async () => {
+    expect(choices.value).toEqual({
+      activityCategories: [
+        "Strength",
+        "Cardio",
+        "Mobility",
+        "Balance",
+        "Sport",
+        "Martial arts",
+      ].map((name) => ({ id: expect.any(String), name, retired: false })),
+      families: [{ id: PULL_UPS, name: "Pull-up", retired: false }],
+    });
+    // The equipment is listEquipment's, the same as Your equipment offers.
+    expect(await invoke("modules.training.listEquipment", {})).toEqual({
+      ok: true,
+      value: {
+        items: [
+          { id: BARBELL, name: "Barbell", retired: false },
+          { id: ROPE, name: "Jump rope", retired: false },
+          { id: BAR, name: "Pull-up bar", retired: false },
+          { id: BAND, name: "Resistance band", retired: false },
+        ],
+      },
+    });
+  });
+});
+
+describe("creating an exercise", () => {
+  test("needs only a name: the rest starts unknown or empty, and only its owner sees it", async () => {
+    const created = await create({ name: "  Wall sit  " });
+    expect(created).toMatchObject({
+      ok: true,
+      value: {
+        name: "Wall sit",
+        origin: "private",
+        alternateNames: [],
+        description: null,
+        instructions: [],
+        activityCategory: null,
+        family: null,
+        muscleGroups: { primary: [], secondary: [] },
+        equipmentRequirement: { kind: "unknown" },
+        performanceFields: [],
+        laterality: "bilateral",
+        loadBasis: "total",
+        distanceScale: null,
+        retiredAt: null,
+        version: 1,
+        createdAt: "2026-03-01T09:30:00.000Z",
+      },
+    });
+    if (!created.ok) return;
+    const { id } = exerciseOutput.parse(created.value);
+    const listed = await invoke("modules.training.listExercises", {});
+    expect(
+      listed.ok &&
+        z
+          .object({ items: z.array(exerciseSummaryOutput) })
+          .parse(listed.value)
+          .items.map((item) => item.name),
+    ).toContain("Wall sit");
+    expect(await invoke("modules.training.getExercise", { id }, someoneElse.id)).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+  });
+
+  // The five acceptance examples: none needs sets and repetitions to stand in for what it records.
+  test.each([
+    {
+      example: "a loaded strength movement",
+      input: {
+        name: "Barbell back squat",
+        activityCategoryId: "Strength",
+        muscleGroups: { primary: ["quadriceps", "glutes"], secondary: ["lower-back"] },
+        equipmentRequirement: { kind: "needs", needs: [[BARBELL]] },
+        performanceFields: ["load", "repetitions", "reps-in-reserve"],
+      },
+    },
+    {
+      example: "a band-assisted movement",
+      input: {
+        name: "Band-assisted pull-up",
+        activityCategoryId: "Strength",
+        familyId: PULL_UPS,
+        equipmentRequirement: { kind: "needs", needs: [[BAR], [BAND]] },
+        performanceFields: ["assistance", "setting", "repetitions"],
+      },
+    },
+    {
+      example: "a timed hold",
+      input: {
+        name: "Side plank",
+        activityCategoryId: "Strength",
+        equipmentRequirement: { kind: "none" },
+        performanceFields: ["hold"],
+        laterality: "unilateral",
+      },
+    },
+    {
+      example: "a distance activity",
+      input: {
+        name: "Rowing",
+        activityCategoryId: "Cardio",
+        performanceFields: ["distance", "duration"],
+        distanceScale: "short",
+      },
+    },
+    {
+      example: "a recreational activity",
+      input: { name: "Pickleball", activityCategoryId: "Sport", performanceFields: ["duration"] },
+    },
+  ])("defines $example as it is recorded", async ({ input }) => {
+    const created = await create({
+      ...input,
+      activityCategoryId: activity(input.activityCategoryId),
+    });
+    expect(created).toMatchObject({
+      ok: true,
+      value: {
+        name: input.name,
+        activityCategory: { name: input.activityCategoryId },
+        // Shown in catalogue order, whatever order they were chosen in.
+        performanceFields: [
+          "repetitions",
+          "load",
+          "assistance",
+          "setting",
+          "hold",
+          "duration",
+          "distance",
+          "reps-in-reserve",
+        ].filter((field) => input.performanceFields.includes(field)),
+      },
+    });
+  });
+
+  test("keeps every field it is given, needs as equipment alternatives", async () => {
+    expect(
+      await create({
+        name: "Dumbbell lunge",
+        alternateNames: ["Walking lunge", "  "],
+        description: "A step forward into a lunge,\nholding a weight in each hand.",
+        instructions: ["Step forward.", "", "Lower the back knee."],
+        familyId: PULL_UPS,
+        equipmentRequirement: { kind: "needs", needs: [[BARBELL, ROPE], [BAR]] },
+        performanceFields: ["distance", "load"],
+        laterality: "alternating",
+        loadBasis: "per_implement",
+      }),
+    ).toMatchObject({
+      ok: true,
+      value: {
+        alternateNames: ["Walking lunge"],
+        description: "A step forward into a lunge,\nholding a weight in each hand.",
+        instructions: ["Step forward.", "Lower the back knee."],
+        family: { name: "Pull-up" },
+        equipmentRequirement: {
+          kind: "needs",
+          needs: [[{ name: "Barbell" }, { name: "Jump rope" }], [{ name: "Pull-up bar" }]],
+        },
+        performanceFields: ["load", "distance"],
+        laterality: "alternating",
+        loadBasis: "per_implement",
+        // A distance is shown in km or mi unless the exercise says short.
+        distanceScale: "long",
+      },
+    });
+  });
+
+  test.each([
+    ["a blank name", { name: "   " }, "name", "required"],
+    [
+      "a muscle group both primary and secondary",
+      { muscleGroups: { primary: ["chest"], secondary: ["chest"] } },
+      "muscleGroups",
+      "both",
+    ],
+    [
+      "an unknown muscle group",
+      { muscleGroups: { primary: ["wings"], secondary: [] } },
+      "muscleGroups",
+      "unknown",
+    ],
+    [
+      "an unknown performance field",
+      { performanceFields: ["speed"] },
+      "performanceFields",
+      "unknown",
+    ],
+    [
+      "an item in two needs",
+      { equipmentRequirement: { kind: "needs", needs: [[BAR], [BAND, BAR]] } },
+      "equipmentRequirement",
+      "repeated",
+    ],
+    [
+      "a load basis without load",
+      { performanceFields: ["repetitions"], loadBasis: "per_implement" },
+      "loadBasis",
+      "without_load",
+    ],
+    [
+      "a distance scale without distance",
+      { distanceScale: "short" },
+      "distanceScale",
+      "without_distance",
+    ],
+    ["an unknown activity", { activityCategoryId: BAR }, "activityCategoryId", "unknown"],
+    ["a retired family", { familyId: OLD_FAMILY }, "familyId", "retired"],
+    [
+      "retired equipment",
+      { equipmentRequirement: { kind: "needs", needs: [[OLD_MAT]] } },
+      "equipmentRequirement",
+      "retired",
+    ],
+    [
+      "unknown equipment",
+      { equipmentRequirement: { kind: "needs", needs: [[PULL_UPS]] } },
+      "equipmentRequirement",
+      "unknown",
+    ],
+  ])("refuses %s, creating nothing", async (_, overrides, field, rule) => {
+    const id = ctx.ids.next();
+    expect(
+      await invoke("modules.training.createExercise", { id, name: "Mystery", ...overrides }),
+    ).toMatchObject({
+      ok: false,
+      error: { code: "rule_violation", details: { violations: [{ field, rule }] } },
+    });
+    expect(await invoke("modules.training.getExercise", { id })).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+  });
+
+  test("a retry with the same id and input creates it once; different input conflicts", async () => {
+    const input = { id: ctx.ids.next(), name: "Bear crawl", performanceFields: ["distance"] };
+    const first = await invoke("modules.training.createExercise", input);
+    expect(first).toMatchObject({ ok: true, meta: { outcome: "created" } });
+    expect(await invoke("modules.training.createExercise", input)).toEqual({
+      ...first,
+      meta: { outcome: "replayed" },
+    });
+    expect(
+      await invoke("modules.training.createExercise", { ...input, name: "Crab walk" }),
+    ).toMatchObject({ ok: false, error: { code: "conflict" } });
+    expect(await invoke("modules.training.createExercise", input, someoneElse.id)).toMatchObject({
+      ok: false,
+      error: { code: "not_found" },
+    });
+  });
+});

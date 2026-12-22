@@ -1,0 +1,122 @@
+// Public entrypoint (@wellkin/training/server): the module's server manifest. Only composition
+// roots import it.
+import { fileURLToPath } from "node:url";
+import type { Database, ServerModule } from "@wellkin/core/server";
+import { trainingMessages } from "./messages.ts";
+import { BASELINE } from "./src/baseline/catalogue.ts";
+import { trainingMetadata } from "./src/messages-metadata.ts";
+import { copyExercise } from "./src/server/copy-exercise.ts";
+import { addReferenceLink } from "./src/server/add-reference-link.ts";
+import {
+  addExerciseImage,
+  getExerciseImage,
+  removeExerciseImage,
+} from "./src/server/reference-images.ts";
+import { createExercise } from "./src/server/create-exercise.ts";
+import { editExercise } from "./src/server/edit-exercise.ts";
+import { editReferenceLink, removeReferenceLink } from "./src/server/edit-reference-link.ts";
+import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
+import {
+  getAvailableEquipment,
+  listEquipment,
+  setAvailableEquipment,
+} from "./src/server/available-equipment.ts";
+import { getExercise } from "./src/server/get-exercise.ts";
+import { getExerciseAsOf } from "./src/server/get-exercise-as-of.ts";
+import { getExerciseChoices } from "./src/server/get-exercise-choices.ts";
+import { addPersonalTag } from "./src/server/add-personal-tag.ts";
+import { listPersonalTags } from "./src/server/list-personal-tags.ts";
+import { removePersonalTag } from "./src/server/remove-personal-tag.ts";
+import { renamePersonalTag } from "./src/server/rename-personal-tag.ts";
+import { importBaseline } from "./src/server/import-baseline.ts";
+import { listExercises } from "./src/server/list-exercises.ts";
+import { listReferenceLinks } from "./src/server/list-reference-links.ts";
+import { listFavourites } from "./src/server/list-favourites.ts";
+import { listVariations } from "./src/server/list-variations.ts";
+import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
+import { setFavourite } from "./src/server/set-favourite.ts";
+import { listVocabularies } from "./src/server/list-vocabularies.ts";
+import { renameVocabularyItem } from "./src/server/rename-vocabulary-item.ts";
+import {
+  restoreVocabularyItem,
+  retireVocabularyItem,
+} from "./src/server/retire-vocabulary-item.ts";
+import { syncVocabularies } from "./src/server/sync-vocabularies.ts";
+import {
+  createSystemExercise,
+  editSystemExercise,
+  listSystemExercises,
+  restoreSystemExercise,
+  retireSystemExercise,
+} from "./src/server/system-exercises.ts";
+import {
+  addSystemExerciseImage,
+  addSystemReferenceLink,
+  editSystemReferenceLink,
+  removeSystemExerciseImage,
+  removeSystemReferenceLink,
+} from "./src/server/system-references.ts";
+import { MUSCLE_GROUPS } from "./src/vocabulary/muscle-groups.ts";
+import { PERFORMANCE_FIELDS } from "./src/vocabulary/performance-fields.ts";
+
+/** On every migrate: the code vocabularies first, as the baseline's exercises name them. */
+async function afterMigrate(db: Database): Promise<void> {
+  await syncVocabularies(db, {
+    muscleGroups: MUSCLE_GROUPS,
+    performanceFields: PERFORMANCE_FIELDS,
+  });
+  await importBaseline(db, BASELINE);
+}
+
+export const trainingServer: ServerModule = {
+  id: "training",
+  name: "modules.training.name",
+  schema: "mod_training",
+  migrations: fileURLToPath(new URL("./migrations", import.meta.url)),
+  afterMigrate,
+  capabilities: [
+    listExercises,
+    getExercise,
+    getExerciseAsOf,
+    getExerciseChoices,
+    createExercise,
+    editExercise,
+    copyExercise,
+    addExerciseImage,
+    getExerciseImage,
+    removeExerciseImage,
+    retireExercise,
+    restoreExercise,
+    listVariations,
+    listReferenceLinks,
+    addReferenceLink,
+    editReferenceLink,
+    removeReferenceLink,
+    listFavourites,
+    setFavourite,
+    listPersonalTags,
+    addPersonalTag,
+    removePersonalTag,
+    renamePersonalTag,
+    listVocabularies,
+    createVocabularyItem,
+    renameVocabularyItem,
+    retireVocabularyItem,
+    restoreVocabularyItem,
+    listSystemExercises,
+    createSystemExercise,
+    editSystemExercise,
+    retireSystemExercise,
+    restoreSystemExercise,
+    addSystemReferenceLink,
+    editSystemReferenceLink,
+    removeSystemReferenceLink,
+    addSystemExerciseImage,
+    removeSystemExerciseImage,
+    getAvailableEquipment,
+    setAvailableEquipment,
+    listEquipment,
+  ],
+  messages: trainingMessages,
+  messageMetadata: trainingMetadata,
+};

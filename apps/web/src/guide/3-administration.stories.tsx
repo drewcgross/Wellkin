@@ -35,12 +35,12 @@ export const Correct = meta.story({
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Content Studio", "Edit this page"]);
+    ).toEqual(["Training catalogue", "Content Studio", "Edit this page"]);
     await expect(
       within(canvas.getByRole("navigation", { name: "Main" }))
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Home", "Biometrics", "Goals"]);
+    ).toEqual(["Home", "Biometrics", "Goals", "Training"]);
   },
 });
 
@@ -63,7 +63,7 @@ export const AvoidToolInGlobalNavigation = meta.story({
       within(rail)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Home", "Biometrics", "Goals", "Content Studio"]);
+    ).toEqual(["Home", "Biometrics", "Goals", "Training", "Content Studio"]);
     await expect(administration).not.toBeVisible();
   },
 });

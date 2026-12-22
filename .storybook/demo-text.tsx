@@ -43,8 +43,14 @@ const demoCatalogue = {
   "demo.nights.quality": "Quality",
   "demo.nights.actions": "Actions for {night}",
   "demo.nights.rename": "Rename",
+  "demo.nights.find": "Find a night",
+  "demo.nights.count": "{count, plural, one {# night} other {# nights}}",
+  "demo.nights.noMatch": "No nights match your search and filters.",
+  "demo.nights.anyQuality": "Any quality",
   "demo.notes.title": "Night notes",
   "demo.notes.close": "Close night notes",
+  "demo.tags.remove": "Remove {name} from your tags",
+  "demo.tags.add": "Add a tag",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */

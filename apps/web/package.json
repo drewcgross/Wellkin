@@ -15,6 +15,7 @@
     "@wellkin/content": "workspace:*",
     "@wellkin/core": "workspace:*",
     "@wellkin/goals": "workspace:*",
+    "@wellkin/training": "workspace:*",
     "lucide-react": "1.89.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

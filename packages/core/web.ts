@@ -11,6 +11,8 @@ export type {
   AdministrationMenuItem,
   AdministrationMenuProps,
 } from "./src/web/administration-menu/administration-menu.tsx";
+export { AddAction, AddActionLink } from "./src/web/add-action/add-action.tsx";
+export type { AddActionLinkProps, AddActionProps } from "./src/web/add-action/add-action.tsx";
 export { Breadcrumb } from "./src/web/breadcrumb/breadcrumb.tsx";
 export type { BreadcrumbProps, Crumb } from "./src/web/breadcrumb/breadcrumb.tsx";
 export { Button } from "./src/web/button/button.tsx";
@@ -86,6 +88,8 @@ export { PillToggle } from "./src/web/pill-toggle/pill-toggle.tsx";
 export type { PillOption, PillToggleProps } from "./src/web/pill-toggle/pill-toggle.tsx";
 export { DelayedSpinner, PageLoad } from "./src/web/page-load/page-load.tsx";
 export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx";
+export { PageHeader } from "./src/web/page-header/page-header.tsx";
+export type { PageHeaderProps } from "./src/web/page-header/page-header.tsx";
 export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
 export type { SaveBarProps, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
@@ -108,7 +112,27 @@ export {
 } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export type { UnsavedChangesGuardProps } from "./src/web/save-bar/unsaved-changes-guard.tsx";
 export { LeaveGuards, useLeaveGuard } from "./src/web/save-bar/leave-guards.tsx";
+export { FiltersDisclosure, useFiltersOpen } from "./src/web/search-filter/filters-disclosure.tsx";
+export type {
+  FiltersDisclosureProps,
+  FiltersOpen,
+} from "./src/web/search-filter/filters-disclosure.tsx";
+export { GroupedList, useGroupDisclosure } from "./src/web/grouped-list/grouped-list.tsx";
+export type {
+  GroupDisclosure,
+  GroupedListProps,
+  ListGroup,
+} from "./src/web/grouped-list/grouped-list.tsx";
+export { NoMatch } from "./src/web/search-filter/no-match.tsx";
+export type { NoMatchProps } from "./src/web/search-filter/no-match.tsx";
+export { ResultsCount } from "./src/web/search-filter/results-count.tsx";
+export type { ResultsCountProps } from "./src/web/search-filter/results-count.tsx";
+export { SearchField } from "./src/web/search-filter/search-field.tsx";
+export type { SearchFieldProps } from "./src/web/search-filter/search-field.tsx";
 export { Sheet } from "./src/web/sheet/sheet.tsx";
+export { Tag } from "./src/web/tag/tag.tsx";
+export type { TagProps, TagRemove } from "./src/web/tag/tag.tsx";
+export { Tooltip } from "./src/web/tooltip/tooltip.tsx";
 export type { SheetProps } from "./src/web/sheet/sheet.tsx";
 export { BackLink } from "./src/web/link/back-link.tsx";
 export type { BackLinkProps, Destination } from "./src/web/link/back-link.tsx";

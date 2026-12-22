@@ -1,6 +1,7 @@
 // Server-only entrypoint of @wellkin/core: persistence and server-side primitives.
 export type { Database, DatabaseConnection } from "./src/db/database.ts";
 export { connectDatabase, migrateCore } from "./src/db/database.ts";
+export { snapshotAsOf } from "./src/db/history-as-of.ts";
 export type { IdGenerator } from "./src/ids/ids.ts";
 export { randomIds } from "./src/ids/ids.ts";
 export { uuidV5 } from "./src/ids/uuid-v5.ts";
@@ -26,8 +27,10 @@ export type {
 export {
   CapabilityKind,
   CapabilityScope,
+  DEFAULT_BODY_LIMIT,
   defineCapability,
   PrincipalKind,
+  UPLOAD_BODY_LIMIT,
 } from "./src/capability/capability.ts";
 export type { CursorKey } from "./src/capability/list.ts";
 export {

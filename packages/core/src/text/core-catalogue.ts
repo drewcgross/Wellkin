@@ -75,6 +75,18 @@ export const coreCatalogue = {
   "core.fieldErrors.tooSmall": "This value is below the minimum.",
   "core.fieldErrors.tooBig": "This value is above the maximum.",
   "core.fieldErrors.ruleViolation": "This value isn't allowed.",
+  "core.search.clear": "Clear search",
+  "core.filters.title": "Filters",
+  // After Filters, inside it, while any are on: how many, as "Filters (2)".
+  "core.filters.count": "({count})",
+  // Filters' description while any are on: what its count means.
+  "core.filters.on": "{count, plural, one {# filter on} other {# filters on}}",
+  "core.filters.clear": "Clear filters",
+  "core.filters.showResults": "Show results",
+  // Offered only when nothing matches: one reset of the search and every filter.
+  "core.filters.clearAll": "Clear search and filters",
+  // Beside a list group's heading, muted: how many of its items match. Its description says what.
+  "core.groupedList.count": "{count, plural, other {#}}",
   "core.chart.range": "Range",
   "core.chart.range.1M": "1M",
   "core.chart.range.3M": "3M",

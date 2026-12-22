@@ -1,4 +1,4 @@
-import { Dimension, type UnitOf } from "@wellkin/core";
+import { type DefaultDisplayUnitOf, Dimension, type UnitOf } from "@wellkin/core";
 import type { Limits } from "./catalogue.ts";
 
 /** What a quantity measurement of one dimension is stored, shown and checked with. */
@@ -6,7 +6,7 @@ export interface QuantitySpec<D extends Dimension> {
   dimension: D;
   /** What its readings are stored in: the dimension's canonical unit, as for standard measurements. */
   canonicalUnit: UnitOf<D>;
-  precision: Readonly<Record<UnitOf<D>, number>>;
+  precision: Readonly<Record<DefaultDisplayUnitOf<D>, number>>;
   /** The plausible range of a value, in the canonical unit. */
   limits: Limits;
   minChartSpan: number;

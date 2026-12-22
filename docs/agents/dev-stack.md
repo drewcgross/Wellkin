@@ -20,7 +20,7 @@ pnpm db:reset
 
 ## E2E stacks
 
-`pnpm e2e` seeds one template database and builds the SPA once, then gives each Playwright worker its own stack: a database copied from the template, an API server and a web server. Workers never see each other's writes. Journeys that change content or a persona's account put it back after each test (`e2e/restore.ts`), because the next journey on that worker shares the database.
+`pnpm e2e` seeds one template database and builds the SPA once, then gives each Playwright worker its own stack: a database copied from the template, an API server and a web server. Workers never see each other's writes. Journeys that change content or a persona's account put it back after each test (`e2e/restore.ts`), because the next journey on that worker shares the database. What can't be deleted, such as exercises and equipment, is retired instead.
 
 A run can't finish before its longest serial stretch does: a spec file's tests run one after another on one worker unless the file opts in with `test.describe.configure({ mode: "parallel" })`. Opt a file in when none of its tests relies on another's leftovers; a journey that needs a starting state arranges it through the API (`e2e/invoke.ts`) rather than an earlier test. Keep each journey to one behaviour, so no single test sets the floor.
 

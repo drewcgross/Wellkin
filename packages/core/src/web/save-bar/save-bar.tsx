@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { ErrorCode } from "../../capability/result.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
@@ -42,6 +42,12 @@ export interface SaveBarProps {
   failure?: SaveFailure | null | undefined;
   /** Puts the form back to what is saved. */
   onDiscard: () => void;
+  /**
+   * A secondary change staged like any other, such as clearing the form's preferences: a quiet
+   * text action (a link-style button) at the bar's left, apart from Discard and Save, which only
+   * edits the draft and is saved with Save.
+   */
+  secondary?: ReactNode;
 }
 
 /**
@@ -51,9 +57,10 @@ export interface SaveBarProps {
  * something to discard or save; after a failure Save reads Try again. When the item changed
  * elsewhere both give way to Discard and reload: Discard alone would drop the draft too, but leave
  * the stale version to save over; once chosen, focus moves to the form's first field, to carry on
- * editing the version now shown. Save submits the form it sits in.
+ * editing the version now shown. Save submits the form it sits in. A `secondary` action sits at
+ * the left, before the status, and gives way while a save has failed.
  */
-export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarProps) {
+export function SaveBar({ dirty, saving, saved, failure, onDiscard, secondary }: SaveBarProps) {
   const text = useText();
   // Whether the form has changed since `saved` was confirmed, for as long as it stays confirmed.
   const [editedSince, setEditedSince] = useState(false);
@@ -76,18 +83,19 @@ export function SaveBar({ dirty, saving, saved, failure, onDiscard }: SaveBarPro
         failed ? "bg-error-subtle" : !saving && dirty ? "bg-warning-subtle" : "bg-surface",
       )}
     >
-      <p
-        role="status"
-        className={cn(
-          "mr-auto flex min-w-0 items-start gap-2 font-semibold",
-          failed && "text-error",
-        )}
-      >
-        {failed && <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />}
-        {confirmed && <CircleCheck aria-hidden className="text-success mt-0.5 size-5 shrink-0" />}
-        {status && text(status)}
-      </p>
-      <div className="flex gap-3">
+      <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        {/* Gives way to a failure, whose message and recovery hold the bar. */}
+        {!failed && secondary}
+        <p
+          role="status"
+          className={cn("flex min-w-0 items-start gap-2 font-semibold", failed && "text-error")}
+        >
+          {failed && <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />}
+          {confirmed && <CircleCheck aria-hidden className="text-success mt-0.5 size-5 shrink-0" />}
+          {status && text(status)}
+        </p>
+      </div>
+      <div className="flex flex-wrap justify-end gap-3">
         {reload ? (
           <Button
             onClick={(event) => {

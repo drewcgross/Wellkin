@@ -3,6 +3,7 @@ import { biometricsServer } from "@wellkin/biometrics/server";
 import { contentServer } from "@wellkin/content/server";
 import type { ServerModule } from "@wellkin/core/server";
 import { goalsServer } from "@wellkin/goals/server";
+import { trainingServer } from "@wellkin/training/server";
 
 /**
  * The module registry's server half: every wellness and system module the server runs, in
@@ -12,6 +13,7 @@ import { goalsServer } from "@wellkin/goals/server";
 export const serverModules: readonly ServerModule[] = [
   biometricsServer,
   goalsServer,
+  trainingServer,
   contentServer,
   accountServer,
 ];

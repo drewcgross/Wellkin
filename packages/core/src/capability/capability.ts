@@ -16,6 +16,15 @@ export type Subject = { kind: "user"; userId: string } | { kind: "global" };
 export const CapabilityKind = { Query: "query", Command: "command" } as const;
 export type CapabilityKind = (typeof CapabilityKind)[keyof typeof CapabilityKind];
 
+/**
+ * The most bytes of request body the HTTP adapter reads for a capability that states no limit
+ * of its own: far above any ordinary input, so only an abusive body is refused, before it is buffered.
+ */
+export const DEFAULT_BODY_LIMIT = 1024 * 1024;
+
+/** The limit a capability that takes an uploaded file states (`bodyLimit`). */
+export const UPLOAD_BODY_LIMIT = 4 * 1024 * 1024;
+
 export const CapabilityScope = { User: "user", Global: "global" } as const;
 export type CapabilityScope = (typeof CapabilityScope)[keyof typeof CapabilityScope];
 
@@ -58,6 +67,11 @@ export interface Capability<
    * subject and being an administrator never reaches another user's wellness data.
    */
   requiresAdministrator?: S extends "global" ? boolean : never;
+  /**
+   * The most bytes of request body HTTP reads for it; `DEFAULT_BODY_LIMIT` when unset. Only a
+   * capability that takes an uploaded file raises it, to `UPLOAD_BODY_LIMIT`.
+   */
+  bodyLimit?: number;
   input: I;
   output: O;
   /** An idempotent create returns its value wrapped in an `Outcome` (`created`/`replayed`). */

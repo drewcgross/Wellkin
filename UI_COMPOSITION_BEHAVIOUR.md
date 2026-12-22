@@ -23,6 +23,17 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Avoid**: several items in edit at once; an edit control that hides the value being edited; saving on every keystroke.
 - **Examples**: correcting a reading in a measurement's readings; correcting a recording in History.
 
+### Adding to an optional collection
+
+- **Purpose**: put one more short item, such as a tag, on something, without a permanent field for it.
+- **Use when**: the collection is optional and often empty, and adding is a name or a choice from what the user already has.
+- **Don't use when**: the item needs more than one field (a dialog or page, Choosing an edit interaction); the collection is the page's main content.
+- **Composition**: the items sit in a row, compact enough to align with the text around them, each with its own labelled remove. With none yet, a short text action ("+ Add a tag") stands in their place; with some, a plus beside the last one, named for what it adds, its name also a tooltip on hover and keyboard focus. Both are Core's add action. The action opens the field in place, under the row or anchored to the action, never in a modal; the field suggests the user's existing items and takes a new name, with add and cancel beside it.
+- **Interaction**: opening moves focus to the field. Cancel or the escape key puts the field away, drops what was typed and returns focus to the action. A kept item shows in the row, is announced, and puts the field away with focus back on the action. A failed save keeps the field open with what was typed (section 7). Removing an item saves at once and moves focus to the action.
+- **Avoid**: a field always showing for a collection most users leave empty; a modal for one name; losing what was typed when a save fails.
+- **Examples**: Your tags on an exercise in Training.
+- **Add actions elsewhere**: every add of optional content is Core's add action, or its link form for an add that goes to a page, so all draw the same plus, text style, colour and target. What one opens fits the task, not the action: a name stays inline, as above; a task with its own rules or consequences takes a dialog that states them, as "+ Add an image" (file limits, licence) and "+ Add a video link" (which links it takes); writing part of the item takes its editor, as "+ Add a description". Inline is never required of an add because a lighter one is.
+
 ### Contextual interaction (dialog, drawer or panel)
 
 - **Purpose**: a task over or beside the current page, without leaving it.
@@ -71,9 +82,9 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Purpose**: narrow a collection to what the user wants.
 - **Use when**: scanning the collection is slow, or the user looks for items by a quality, such as equipment or category, that narrowing finds faster.
 - **Don't use when**: the collection is small and readily understood without narrowing it; show it whole.
-- **Composition**: search and the most common filter sit above the list; other filters sit behind one disclosure that, while closed, says how many are on. Results update as the user types or chooses.
-- **Interaction**: the search and filters survive a trip to an item and back (section 3). With no results, say so and offer to clear the filters.
-- **Avoid**: hiding that a list is filtered; a search button where results could update as the user types; resetting filters when the user returns.
+- **Composition**: discovery controls take as little room as the list they serve allows: search, what to browse and Filters sit close as one group, apart from the list's main action, and the list follows soon after. Search and the most common filter sit above the list; other filters sit behind one Filters disclosure whose label carries how many are on as a suffix, Filters (2), so a filter coming on never moves it; the row wraps only for want of width. A filter comes out from behind Filters because users reach for it often, never because what it does matters; one used far more than the rest leads the open filters instead. Filters opens inline on a wide screen and as a sheet on a narrow one, whose footer says how many results remain, with Show results. The search box has a clear icon inside it. A live count says how many results show. One quiet Clear filters shows while filters are on: at the top of the open filters, in a place kept for it, or beside the count while they are closed; nothing moves as it comes. Results update as the user types or chooses. Core supplies this presentation (`SearchField`, `FiltersDisclosure`, `ResultsCount`, `NoMatch`); each module keeps its own options, matching and meaning.
+- **Interaction**: filtering behaves the same inline and in the sheet. The search and filters survive a trip to an item and back (section 3): filters live in the address, free search text in the view's history state, never the address. With no results, say so and offer one reset of the search and filters together. Results grouped under headings, such as by category, show each heading in the heading style with a muted count of its matches beside it, never in it, and more space between groups than within one. With many groups, each heading may collapse its group: all start open, a search opens every group with a match, clearing it returns the groups as the user left them, and filters, a trip to an item and a group left empty keep them as they are. Core supplies this presentation (`GroupedList`).
+- **Avoid**: hiding that a list is filtered; a search button where results could update as the user types; resetting filters when the user returns; a full-width combined clear button while results show.
 - **Examples**: Biometrics Measurements, with Filters for category, origin and tracking group. **Administration**: a version's content entries.
 
 ## 7. Application states and feedback

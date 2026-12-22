@@ -1,5 +1,5 @@
 import type { UnitSystem } from "../user/user.ts";
-import { convertQuantity, type Quantity } from "./convert.ts";
+import { convertQuantity, dimensionOf, type Quantity } from "./convert.ts";
 import type { Dimension, Unit } from "./dimension.ts";
 import { displayUnit, formatQuantity, quantityParts, unitSymbol } from "./format.ts";
 import { type ScaleBounds, scaleBoundsOf, scaleUnit, type ValueUnit } from "./scale.ts";
@@ -7,9 +7,15 @@ import { type ScaleBounds, scaleBoundsOf, scaleUnit, type ValueUnit } from "./sc
 /**
  * What a measurement or metric declares about display: a quantity's dimension and step per unit, or,
  * with no dimension, a bounded scale's unit (`scale:<min>-<max>`), whose values are whole numbers.
+ * A quantity names the unit it is shown in per unit system with `displayUnits` (a distance in km or
+ * mi, or in m or yd); without them it is shown in its dimension's usual unit (`displayUnit`).
  */
 export type DisplaySpec =
-  | { dimension: Dimension; precision: Readonly<Partial<Record<Unit, number>>> }
+  | {
+      dimension: Dimension;
+      precision: Readonly<Partial<Record<Unit, number>>>;
+      displayUnits?: Readonly<Record<UnitSystem, Unit>>;
+    }
   | { dimension: null; canonicalUnit: string };
 
 /**
@@ -44,7 +50,9 @@ function shownIn(
       throw new Error(`${spec.canonicalUnit} is neither a dimension's unit nor a scale's`);
     return { unit: scaleUnit(bounds), step: 1, bounds };
   }
-  const unit = displayUnit(spec.dimension, unitSystem);
+  const unit = spec.displayUnits?.[unitSystem] ?? displayUnit(spec.dimension, unitSystem);
+  if (dimensionOf(unit) !== spec.dimension)
+    throw new Error(`${unit} is not a unit of ${spec.dimension}`);
   // Every catalogue measurement declares a step for each unit it can be shown in.
   return { unit, step: spec.precision[unit] ?? 0.1, bounds: null };
 }

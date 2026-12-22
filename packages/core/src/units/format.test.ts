@@ -44,6 +44,8 @@ describe("formatQuantity", () => {
   });
 
   test.each([
+    [{ value: 5.04, unit: "km" }, 0.01, "5.04 km"],
+    [{ value: 1200, unit: "m" }, 1, "1,200 m"],
     [{ value: 61.4, unit: "bpm" }, 1, "61 bpm"],
     [{ value: 118, unit: "mmHg" }, 1, "118 mmHg"],
     [{ value: 42.5, unit: "ms" }, 1, "43 ms"],
@@ -66,6 +68,11 @@ describe("unitSymbol", () => {
     ["lb", "lb"],
     ["cm", "cm"],
     ["in", "in"],
+    ["m", "m"],
+    ["km", "km"],
+    ["ft", "ft"],
+    ["yd", "yd"],
+    ["mi", "mi"],
     ["percent", "%"],
     ["bpm", "bpm"],
     ["mmHg", "mmHg"],

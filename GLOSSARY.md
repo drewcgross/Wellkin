@@ -187,8 +187,12 @@ An image attached to an exercise to show how it is done: by its owner on their o
 _Avoid_: Media, attachment, photo
 
 **Reference link**:
-A web address an exercise points to for more information, such as a video, limited to sites Wellkin allows.
+A web address an exercise points to for more information: one video on a site Wellkin allows. A link added before that was required may be another page of the site, such as a channel or playlist, and stays.
 _Avoid_: Media, video (alone), URL, embed
+
+**Favourite**:
+An exercise, system or their own, that a user marked to find again. Private to that user, and kept through the exercise's retirement. Never a recommendation or a rating.
+_Avoid_: Bookmark, saved exercise, starred, like
 
 **Personal tag**:
 A label a user creates and attaches to exercises, system or their own, to organize them for themselves. Private to that user, and never a system classification.

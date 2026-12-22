@@ -1,4 +1,4 @@
-import { UNITS_BY_DIMENSION } from "@wellkin/core";
+import { UNITS_BY_DIMENSION, displayUnit, UnitSystem } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
 import { biometricsMessages } from "../messages.ts";
 import { MEASUREMENTS, MeasurementCategory } from "./catalogue.ts";
@@ -56,7 +56,10 @@ describe("the derived measurements", () => {
       expect(biometricsMessages).toHaveProperty([descriptionKey]);
       const units: readonly string[] = UNITS_BY_DIMENSION[dimension];
       expect(units).toContain(canonicalUnit);
-      expect(Object.keys(precision).toSorted()).toEqual(units.toSorted());
+      const shownIn = new Set(
+        Object.values(UnitSystem).map((system) => displayUnit(dimension, system)),
+      );
+      expect(Object.keys(precision).toSorted()).toEqual([...shownIn].toSorted());
     }
   });
 

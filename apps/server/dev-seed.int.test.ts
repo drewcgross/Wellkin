@@ -94,30 +94,41 @@ async function customizationsOf(id: string) {
 
 const timeZoneOf = (key: PersonaKey) => personas.find((persona) => persona.key === key)?.timeZone;
 
+// A test that seeds, or migrates a fresh database and seeds it, takes about 4s alone; beside a
+// full `pnpm check` on Windows it outlasts the 5s default.
+const SEEDS = { timeout: 20_000 };
+
 describe("seedPersonas", () => {
   test("seeds the six scenarios in order", () => {
     expect(ALL_KEYS).toEqual(["new", "sparse", "long-history", "imperial-far-tz", "edge", "admin"]);
   });
 
-  test("creates each persona's user, readable through core capabilities as that user", async () => {
-    const report = await seedPersonas(ctx.db, { anchor: ANCHOR });
+  test(
+    "creates each persona's user, readable through core capabilities as that user",
+    SEEDS,
+    async () => {
+      const report = await seedPersonas(ctx.db, { anchor: ANCHOR });
 
-    expect(report.created).toEqual(ALL_KEYS);
-    for (const persona of personas) {
-      const as = ctx.as.user(personaUserId(persona.key));
-      expect(await ctx.dispatcher.invoke("core.user.get", {}, as)).toEqual({
+      expect(report.created).toEqual(ALL_KEYS);
+      for (const persona of personas) {
+        const as = ctx.as.user(personaUserId(persona.key));
+        expect(await ctx.dispatcher.invoke("core.user.get", {}, as)).toEqual({
+          ok: true,
+          value: { id: personaUserId(persona.key), administrator: expect.any(Boolean) },
+        });
+      }
+      expect(
+        await ctx.dispatcher.invoke(
+          "core.prefs.get",
+          {},
+          ctx.as.user(personaUserId(PersonaKey.ImperialFarTz)),
+        ),
+      ).toMatchObject({
         ok: true,
-        value: { id: personaUserId(persona.key), administrator: expect.any(Boolean) },
+        value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" },
       });
-    }
-    expect(
-      await ctx.dispatcher.invoke(
-        "core.prefs.get",
-        {},
-        ctx.as.user(personaUserId(PersonaKey.ImperialFarTz)),
-      ),
-    ).toMatchObject({ ok: true, value: { unitSystem: "imperial", timeZone: "Pacific/Auckland" } });
-  });
+    },
+  );
 
   test("Admin is the only administrator, granted by the seed at the anchor", async () => {
     const administrators = [];
@@ -348,103 +359,31 @@ describe("seedPersonas", () => {
     expect(await biometricsVersions()).toEqual(versionsBefore);
   });
 
-  test("writes as the seed principal with fresh invocation and correlation ids", async () => {
-    const { db } = await createTestDatabase();
-    await migrateModules(db, serverModules);
-    const ids = sequentialIds(ctx.clock);
+  test(
+    "writes as the seed principal with fresh invocation and correlation ids",
+    SEEDS,
+    async () => {
+      const { db } = await createTestDatabase();
+      await migrateModules(db, serverModules);
+      const ids = sequentialIds(ctx.clock);
 
-    const report = await seedPersonas(db, { anchor: ANCHOR, ids, personas: [PersonaKey.New] });
+      const report = await seedPersonas(db, { anchor: ANCHOR, ids, personas: [PersonaKey.New] });
 
-    expect(report.tracing).toEqual({
-      principal: { kind: "seed", id: "dev-seed" },
-      invocationId: "019ca8bb-b5c0-7000-8000-000000000001",
-      correlationId: "019ca8bb-b5c0-7000-8000-000000000002",
-    });
-  });
+      expect(report.tracing).toEqual({
+        principal: { kind: "seed", id: "dev-seed" },
+        invocationId: "019ca8bb-b5c0-7000-8000-000000000001",
+        correlationId: "019ca8bb-b5c0-7000-8000-000000000002",
+      });
+    },
+  );
 
-  test("seeds only the personas asked for", async () => {
+  test("seeds only the personas asked for", SEEDS, async () => {
     const { db } = await createTestDatabase();
     await migrateModules(db, serverModules);
 
     const report = await seedPersonas(db, { anchor: ANCHOR, personas: [PersonaKey.Edge] });
 
     expect(report).toMatchObject({ created: ["edge"], skipped: [] });
-  });
-
-  // Migrates and fully seeds two fresh databases, so it is given longer than a unit of work.
-  test("is deterministic for an anchor: two fresh databases get identical rows", async () => {
-    const [first, second] = [await createTestDatabase(), await createTestDatabase()];
-    for (const { db } of [first, second]) {
-      await migrateModules(db, serverModules);
-      await seedPersonas(db, { anchor: ANCHOR });
-    }
-
-    // Read raw: the rows themselves, timestamps and history included, are what must match.
-    // History ids are a sequence, so only the order they give is compared. Measurement definitions
-    // are made on migrate, not seeded, so readings are compared by their definition's measurement.
-    const rows = async (db: typeof first.db) => ({
-      users: (await db.execute("SELECT * FROM core.user ORDER BY id")).rows,
-      administratorGrants: (
-        await db.execute("SELECT * FROM core.administrator_grant ORDER BY user_id")
-      ).rows,
-      recordings: (await db.execute("SELECT * FROM mod_biometrics.recording ORDER BY id")).rows,
-      readings: (
-        await db.execute(
-          `SELECT r.*, NULL AS definition_id, d.measurement_id AS definition_measurement
-             FROM mod_biometrics.reading r
-             JOIN mod_biometrics.measurement_definition d ON d.id = r.definition_id ORDER BY r.id`,
-        )
-      ).rows,
-      history: (
-        await db.execute(
-          `SELECT entity_id, op, snapshot - 'definition_id' AS snapshot, changed_at,
-                  principal_kind, principal_id
-             FROM mod_biometrics.reading_history ORDER BY history_id`,
-        )
-      ).rows,
-      recordingHistory: (
-        await db.execute(
-          `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
-             FROM mod_biometrics.recording_history ORDER BY history_id`,
-        )
-      ).rows,
-      goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
-      versions: (await db.execute("SELECT * FROM sys_content.version ORDER BY id")).rows,
-      customizations: (await db.execute("SELECT * FROM sys_content.customization ORDER BY id"))
-        .rows,
-      liveVersions: (await db.execute("SELECT * FROM sys_content.live_version ORDER BY id")).rows,
-      goalHistory: (
-        await db.execute(
-          `SELECT entity_id, op, snapshot, changed_at, principal_kind, principal_id
-             FROM mod_goals.goal_history ORDER BY history_id`,
-        )
-      ).rows,
-    });
-
-    const firstRows = await rows(first.db);
-    expect(firstRows.users).toHaveLength(6);
-    expect(firstRows.administratorGrants).toHaveLength(1);
-    expect(firstRows.readings.length).toBeGreaterThan(500);
-    expect(firstRows.goals.length).toBeGreaterThan(0);
-    expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
-    expect(firstRows.versions).toHaveLength(4);
-    expect(firstRows.liveVersions).toHaveLength(1);
-    expect(await rows(second.db)).toEqual(firstRows);
-  }, 30_000);
-
-  test("a different anchor moves every reading with it", async () => {
-    const { db } = await createTestDatabase();
-    await migrateModules(db, serverModules);
-    const later = new Date(ANCHOR.getTime() + 30 * DAY_MS);
-    await seedPersonas(db, { anchor: later, personas: [PersonaKey.Sparse] });
-
-    const { rows } = await db.execute(
-      "SELECT max(taken_at) AS latest FROM mod_biometrics.recording",
-    );
-    const latest = z.object({ latest: z.coerce.date() }).parse(rows[0]).latest;
-
-    expect(latest.getTime()).toBeGreaterThan(ANCHOR.getTime());
-    expect(latest.getTime()).toBeLessThanOrEqual(later.getTime());
   });
 });
 

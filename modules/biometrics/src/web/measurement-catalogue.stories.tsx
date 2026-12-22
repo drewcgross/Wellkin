@@ -4,7 +4,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../.storybook/preview.tsx";
 import { StoryTimeZone } from "../../../../.storybook/time-zones.ts";
@@ -134,6 +134,9 @@ export const Browse = meta.story({
     await expect(await nav.findByRole("link", { name: /^Waist\s*84\.0 cm$/ })).toBeVisible();
     // Not recorded: no request, no value.
     await expect(nav.getByRole("link", { name: "Neck" })).toBeVisible();
+    // Nothing narrows the list, so there is nothing to clear.
+    await expect(nav.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    await expect(nav.queryByRole("button", { name: "Clear search" })).toBeNull();
     await expect(nav.queryByRole("button", { name: "Clear search and filters" })).toBeNull();
   },
 });
@@ -199,16 +202,17 @@ export const FiltersDisclosure = meta.story({
 
     await userEvent.click(filters);
     await expect(nav.queryByRole("combobox", { name: "Category" })).toBeNull();
-    // The count sits beside the button, which keeps its own fixed label.
+    // The count follows the button's fixed label; its description says what the count is.
+    await expect(filters).toHaveTextContent(/^Filters\s*\(1\)$/);
     await expect(filters).toHaveAccessibleName("Filters");
     await expect(filters).toHaveAccessibleDescription("1 filter on");
-    await expect(nav.getByText("1 filter on")).toBeVisible();
     await expect(linkNames(nav)).toEqual(["Resting heart rate"]);
   },
 });
 
 // Search matches descriptions as well as names, and combines with the toggle and the filters.
-// Clearing resets search and filters, not the toggle.
+// The clear icon in the search box clears the search alone; Clear filters, by the count, clears the
+// filters alone. Neither resets the toggle.
 export const Filtered = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
@@ -221,8 +225,12 @@ export const Filtered = meta.story({
 
     await userEvent.click(nav.getByRole("button", { name: "Recorded" }));
     await expect(linkNames(nav)).toEqual(["Waist"]);
+    // A search is no filter: Clear filters waits for one.
+    await expect(nav.queryByRole("button", { name: "Clear filters" })).toBeNull();
 
-    await userEvent.clear(nav.getByRole("searchbox", { name: "Find a measurement" }));
+    await userEvent.click(nav.getByRole("button", { name: "Clear search" }));
+    await expect(nav.getByRole("searchbox", { name: "Find a measurement" })).toHaveValue("");
+    await expect(nav.getByRole("status")).toHaveTextContent("3 measurements");
     await openFilters(nav);
     await userEvent.selectOptions(
       nav.getByRole("combobox", { name: "Category" }),
@@ -237,17 +245,22 @@ export const Filtered = meta.story({
       "Cardiovascular",
     ]);
 
-    await userEvent.click(nav.getByRole("button", { name: "Clear search and filters" }));
-    await expect(nav.getByRole("status")).toHaveTextContent("3 measurements");
+    await userEvent.type(nav.getByRole("searchbox", { name: "Find a measurement" }), "heart");
+    // No full-width reset above the list while something matches.
+    await expect(nav.queryByRole("button", { name: "Clear search and filters" })).toBeNull();
+    await userEvent.click(nav.getByRole("button", { name: "Clear filters" }));
+    await expect(nav.getByRole("searchbox", { name: "Find a measurement" })).toHaveValue("heart");
     await expect(nav.getByRole("button", { name: "Recorded" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     await expect(nav.getByRole("combobox", { name: "Category" })).toHaveValue("any");
+    await expect(nav.getByRole("combobox", { name: "Standard or custom" })).toHaveValue("any");
+    await expect(nav.queryByRole("button", { name: "Clear filters" })).toBeNull();
   },
 });
 
-// Nothing matches: say so, and offer the way back.
+// Nothing matches: say so, and offer the way back, search and filters cleared together.
 export const EmptyResult = meta.story({
   play: async ({ canvasElement }) => {
     const nav = catalogue(canvasElement);
@@ -262,8 +275,11 @@ export const EmptyResult = meta.story({
     await expect(nav.getByRole("status")).toHaveTextContent("0 measurements");
     await expect(linkNames(nav)).toEqual([]);
 
+    await userEvent.type(nav.getByRole("searchbox", { name: "Find a measurement" }), "glass");
     await userEvent.click(nav.getByRole("button", { name: "Clear search and filters" }));
     await expect(nav.getByRole("status")).toHaveTextContent(EVERY);
+    await expect(nav.getByRole("searchbox", { name: "Find a measurement" })).toHaveValue("");
+    await expect(nav.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
   },
 });
 
@@ -312,9 +328,30 @@ export const ByTrackingGroup = meta.story({
     await userEvent.click(nav.getByRole("button", { name: "Recorded" }));
     await expect(linkNames(nav)).toEqual(["Resting heart rate", "Weight"]);
 
-    await userEvent.click(nav.getByRole("button", { name: "Clear search and filters" }));
+    await userEvent.click(nav.getByRole("button", { name: "Clear filters" }));
     await expect(nav.getByRole("combobox", { name: "Tracking group" })).toHaveValue("any");
     await expect(nav.getByRole("status")).toHaveTextContent("3 measurements");
+  },
+});
+
+// Narrow, Filters opens a sheet over the catalogue; the filters apply as they would inline.
+export const FiltersInASheetWhenNarrow = meta.story({
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvasElement }) => {
+    const nav = catalogue(canvasElement);
+    await openFilters(nav);
+    const sheet = within(await screen.findByRole("dialog", { name: "Filters" }));
+    await userEvent.selectOptions(
+      sheet.getByRole("combobox", { name: "Category" }),
+      "Cardiovascular",
+    );
+    await expect(sheet.getByText("1 measurement")).toBeVisible();
+    await userEvent.click(sheet.getByRole("button", { name: "Show results" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(linkNames(nav)).toEqual(["Resting heart rate"]);
+    await expect(nav.getByRole("button", { name: "Filters" })).toHaveAccessibleDescription(
+      "1 filter on",
+    );
   },
 });
 

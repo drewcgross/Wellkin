@@ -1,4 +1,10 @@
-import { Dimension, type Quantity, type UnitOf, type ValueUnit } from "@wellkin/core";
+import {
+  type DefaultDisplayUnitOf,
+  Dimension,
+  type Quantity,
+  type UnitOf,
+  type ValueUnit,
+} from "@wellkin/core";
 import type { BiometricsMessages } from "../messages.ts";
 import {
   catalogueUnit,
@@ -26,7 +32,7 @@ export interface DerivedMeasurement<D extends Dimension = Dimension> {
   dimension: D;
   canonicalUnit: UnitOf<D>;
   /** Display step per unit the measurement is shown in; never applied to values. */
-  precision: Readonly<Record<UnitOf<D>, number>>;
+  precision: Readonly<Record<DefaultDisplayUnitOf<D>, number>>;
   /** The range a goal's target must fall within; values themselves are never checked. */
   limits: Limits;
   /** The smallest y-axis span a chart of the measurement shows, in the canonical unit. */
