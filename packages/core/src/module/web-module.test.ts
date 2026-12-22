@@ -5,6 +5,7 @@ import { assertWebModules, type WebModule, webModuleProblems } from "./web-modul
 const Icon = () => null;
 const Page = () => null;
 const lazy = async () => ({ Component: Page });
+const ReportsAvailability = ({ children }: { children: ReactNode }) => children;
 
 function webModule(overrides: Partial<WebModule> = {}): WebModule {
   return {
@@ -177,16 +178,39 @@ describe("webModuleProblems for a system module", () => {
     ]);
   });
 
-  test("a wellness module needs a rail entry and contributes no administration items", () => {
+  test("a wellness module needs a rail entry", () => {
     const { nav: _nav, ...withoutNav } = webModule();
+    expect(webModuleProblems(withoutNav)).toEqual(["a wellness module has a rail entry"]);
+  });
+
+  test("a wellness module may add one administration item opening one of its own pages", () => {
+    const administration = [{ label: "modules.sleep.name", path: "/sleep/administration" }];
+    expect(webModuleProblems(webModule({ administration, ReportsAvailability }))).toEqual([]);
+  });
+
+  test("reports a wellness module's action item, second item or item under another prefix", () => {
     expect(
-      webModuleProblems({
-        ...withoutNav,
-        administration: [{ label: "modules.sleep.name", path: "/sleep" }],
-      }),
+      webModuleProblems(
+        webModule({
+          administration: [
+            { label: "modules.sleep.name", action: "edit-page" },
+            { label: "modules.sleep.name", path: "/goals" },
+          ],
+          ReportsAvailability,
+        }),
+      ),
     ).toEqual([
-      "a wellness module has a rail entry",
-      "a wellness module contributes no administration items",
+      "a wellness module contributes at most one administration item",
+      "a wellness module's administration item opens a page, never runs an action",
+      "administration item edit-page runs an action, but the module adds nothing to the frame",
+      "administration item /goals is not under /sleep",
+    ]);
+  });
+
+  test("a wellness module's administration item needs the module to say when it is dark", () => {
+    const administration = [{ label: "modules.sleep.name", path: "/sleep/administration" }];
+    expect(webModuleProblems(webModule({ administration }))).toEqual([
+      "a wellness module with an administration item reports its availability",
     ]);
   });
 

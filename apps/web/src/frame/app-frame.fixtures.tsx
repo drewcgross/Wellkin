@@ -22,6 +22,7 @@ export const LIST_VERSIONS = "/api/capabilities/system/content/listVersions";
 export const PERSONAL_DETAILS_GET = "/api/capabilities/system/account/getPersonalDetails";
 export const AVATAR_GET = "/api/capabilities/system/account/getAvatar";
 export const ACCOUNT_GET = "/api/capabilities/system/account/getAccount";
+export const LIST_VOCABULARIES = "/api/capabilities/modules/training/listVocabularies";
 export const ADA_ID = "019ca8bb-b5c0-7000-8000-00000000000a";
 
 type FrameRouter = ReturnType<typeof frameRouter>;
@@ -89,6 +90,13 @@ export const frameHandlers = () => [
   http.post(LIST_MEASUREMENTS, () => HttpResponse.json({ ok: true, value: measurementList() })),
   http.post(LIST_TRACKING_GROUPS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
   http.post(LIST_CHECK_INS, () => HttpResponse.json({ ok: true, value: { items: [] } })),
+  // Training's catalogue read, which tells an administrator's frame that Training answers.
+  http.post(LIST_VOCABULARIES, () =>
+    HttpResponse.json({
+      ok: true,
+      value: { activityCategories: [], equipment: [], families: [] },
+    }),
+  ),
   http.post(LIST_RECORDINGS, () =>
     HttpResponse.json({ ok: true, value: { items: [], nextCursor: null } }),
   ),
