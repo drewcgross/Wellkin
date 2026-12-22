@@ -8,8 +8,21 @@ import { useTrainingText } from "./training-text.ts";
 
 const starClass = (on: boolean) => `size-5 ${on ? "text-primary fill-current" : ""}`;
 
+// Beside a row's link: a rounded target of its own. Set apart: the row's full height behind a
+// divider, its own tint on hover and when pressed, as a variation's row is two areas.
+const BESIDE = "min-w-11 rounded-lg";
+const APART =
+  "border-border w-14 self-stretch border-s hover:bg-selected/50 active:bg-selected focus-visible:-outline-offset-2";
+
 /** A list row's star, beside the row's link: it never opens the exercise. */
-export function FavouriteStar({ exercise }: { exercise: FavouriteSubject }) {
+export function FavouriteStar({
+  exercise,
+  apart = false,
+}: {
+  exercise: FavouriteSubject;
+  /** Sets the star apart from the row's link as its own area, the row's height. */
+  apart?: boolean;
+}) {
   const say = useTrainingText();
   const { on, pending, toggle } = useFavourite(exercise);
   return (
@@ -19,7 +32,7 @@ export function FavouriteStar({ exercise }: { exercise: FavouriteSubject }) {
       aria-disabled={pending}
       aria-label={say({ key: "modules.training.favourite.named", values: { name: exercise.name } })}
       onClick={toggle}
-      className="text-text-muted hover:text-text inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg"
+      className={`text-text-muted hover:text-text inline-flex min-h-11 shrink-0 items-center justify-center ${apart ? APART : BESIDE}`}
     >
       <Star aria-hidden className={starClass(on)} />
     </button>

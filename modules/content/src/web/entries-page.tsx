@@ -3,6 +3,7 @@ import { useClient } from "@wellkin/client";
 import {
   Breadcrumb,
   Button,
+  PageHeader,
   FormField,
   Identifier,
   ItemRow,
@@ -139,20 +140,22 @@ function Entries({ owner, ownerNameKey, version, liveVersion, items, unused }: E
         ]}
         current={say({ key: "system.content.entries.title", values: { number } })}
       />
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+      <PageHeader
+        heading={
           <div className="flex flex-wrap items-center gap-4">
             <h1 className="text-3xl">
               {say({ key: "system.content.entries.title", values: { number } })}
             </h1>
             <VersionStateLabel state={version.state} />
           </div>
-          {version.description && <p className="text-text-muted">{version.description}</p>}
-        </div>
-        <Button onClick={() => preview.start({ owner: version.owner, version: version.id })}>
-          {say({ key: "system.content.entries.preview" })}
-        </Button>
-      </div>
+        }
+        description={version.description || undefined}
+        action={
+          <Button onClick={() => preview.start({ owner: version.owner, version: version.id })}>
+            {say({ key: "system.content.entries.preview" })}
+          </Button>
+        }
+      />
       {!editable && (
         <p className="bg-bg flex items-start gap-2 rounded-xl px-4 py-3">
           <Lock aria-hidden className="text-text-muted mt-0.5 size-5 shrink-0" />

@@ -8,6 +8,7 @@ import {
   errorToastText,
   type FieldErrors,
   fieldErrorsFromFailure,
+  PageHeader,
   toast,
   useClock,
 } from "@wellkin/core/web";
@@ -94,19 +95,21 @@ export function VocabularyTab({ vocabulary }: { vocabulary: Vocabulary }) {
   const items = data === undefined ? [] : text.items(data);
 
   return (
-    <section aria-labelledby={headingId} className="flex max-w-3xl flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+    <section aria-labelledby={headingId} className="flex max-w-3xl flex-col gap-6">
+      <PageHeader
+        heading={
           <h2 id={headingId} className="text-2xl">
             {say(text.title)}
           </h2>
-          <p className="text-text-muted">{say(text.description)}</p>
-        </div>
-        <Button onClick={() => setEditing({ kind: "add" })}>
-          <Plus aria-hidden className="size-5" />
-          {say(text.add)}
-        </Button>
-      </div>
+        }
+        description={say(text.description)}
+        action={
+          <Button onClick={() => setEditing({ kind: "add" })}>
+            <Plus aria-hidden className="size-5" />
+            {say(text.add)}
+          </Button>
+        }
+      />
       {items.length === 0 ? (
         <p>{say(text.empty)}</p>
       ) : (

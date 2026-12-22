@@ -1,4 +1,4 @@
-import { ButtonLink, useStartTaskHere, useText } from "@wellkin/core/web";
+import { ButtonLink, PageHeader, useStartTaskHere, useText } from "@wellkin/core/web";
 import { useId } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { DerivedDetail } from "./derived-value.tsx";
@@ -37,34 +37,40 @@ export function MeasurementDetail({ measurement, measurements, prefs }: Measurem
   const startHere = useStartTaskHere(measurementName(measurement));
   return (
     <section aria-labelledby={titleId} className="flex min-w-0 flex-1 flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+      <PageHeader
+        heading={
           <h2 id={titleId} className="text-text-strong text-3xl">
             {name}
           </h2>
-          {(measurement.origin === "standard" || measurement.description !== "") && (
-            <p className="text-text-muted">{text(measurementDescription(measurement))}</p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {measurement.origin === "custom" && (
-            <ButtonLink
-              to={editMeasurementPath(measurement.id)}
-              state={startHere}
-              variant="secondary"
-            >
-              <Pencil aria-hidden className="size-4" />
-              {say({ key: "modules.biometrics.customMeasurement.edit" })}
-            </ButtonLink>
-          )}
-          {isRecorded(measurement) && (
-            <ButtonLink to={record}>
-              <Plus aria-hidden className="size-5" />
-              {say({ key: "modules.biometrics.detail.record" })}
-            </ButtonLink>
-          )}
-        </div>
-      </div>
+        }
+        description={
+          measurement.origin === "standard" || measurement.description !== ""
+            ? text(measurementDescription(measurement))
+            : undefined
+        }
+        action={
+          measurement.origin === "custom" || isRecorded(measurement) ? (
+            <>
+              {measurement.origin === "custom" && (
+                <ButtonLink
+                  to={editMeasurementPath(measurement.id)}
+                  state={startHere}
+                  variant="secondary"
+                >
+                  <Pencil aria-hidden className="size-4" />
+                  {say({ key: "modules.biometrics.customMeasurement.edit" })}
+                </ButtonLink>
+              )}
+              {isRecorded(measurement) && (
+                <ButtonLink to={record}>
+                  <Plus aria-hidden className="size-5" />
+                  {say({ key: "modules.biometrics.detail.record" })}
+                </ButtonLink>
+              )}
+            </>
+          ) : undefined
+        }
+      />
       {isDerived(measurement) ? (
         <DerivedDetail
           key={measurement.id}
