@@ -1,5 +1,5 @@
 import { PersonaKey } from "@wellkin/dev-seed";
-import { expect, type Page, test } from "./fixtures.ts";
+import { expect, type Locator, type Page, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { rail } from "./frame.ts";
 import { invokerAs } from "./invoke.ts";
@@ -17,6 +17,13 @@ async function openLibraryAsLena(page: Page) {
   return page.getByRole("navigation", { name: "Exercises" });
 }
 
+/**
+ * The list's count as shown now, so a journey can expect it again later without depending on how
+ * many exercises the baseline catalogue ships.
+ */
+const countShown = async (library: Locator) =>
+  (await library.getByRole("status").textContent()) ?? "";
+
 test.describe("exercise library", () => {
   test("search by another name, open an exercise and come back to the search", async ({ page }) => {
     const library = await openLibraryAsLena(page);
@@ -25,13 +32,18 @@ test.describe("exercise library", () => {
 
     const search = library.getByRole("searchbox", { name: "Search exercises" });
     await search.fill("press-up");
-    await expect(library.getByRole("status")).toHaveText("1 exercise");
+    // Found by its other name; her own push-up, which has none, is not.
+    await expect(library.getByRole("link", { name: /^Push-up/ })).toBeVisible();
+    await expect(library.getByRole("link", { name: /^Deficit push-up/ })).toHaveCount(0);
+    const found = await library.getByRole("listitem").count();
     await library.getByRole("link", { name: /^Push-up/ }).click();
 
-    const detail = page.getByRole("region", { name: "Push-up" });
+    const detail = page.getByRole("region", { name: "Push-up", exact: true });
     await expect(detail.getByRole("heading", { level: 2, name: "Push-up" })).toBeVisible();
     await expect(detail.getByText("Also called Press-up")).toBeVisible();
-    await expect(detail.getByRole("listitem")).toHaveCount(3);
+    await expect(
+      detail.getByRole("region", { name: "How to do it" }).getByRole("listitem"),
+    ).toHaveCount(4);
     await expectNoAxeViolations(page);
 
     // Away to another module, then the browser's Back: the search is as it was.
@@ -40,45 +52,50 @@ test.describe("exercise library", () => {
     await page.goBack();
     await expect(detail).toBeVisible();
     await expect(search).toHaveValue("press-up");
-    await expect(library.getByRole("listitem")).toHaveCount(1);
+    await expect(library.getByRole("listitem")).toHaveCount(found);
   });
 
   test("filter by muscle group and equipment, and keep the filters through a reload and back", async ({
     page,
   }) => {
     const library = await openLibraryAsLena(page);
+    const everything = await countShown(library);
     await library.getByRole("button", { name: "Filters" }).click();
     await library
       .getByRole("group", { name: "Muscle group" })
       .getByRole("checkbox", { name: "Glutes" })
       .click();
-    // Worked primarily or secondarily: the squat, lunge, run and single-leg stand.
-    await expect(library.getByRole("status")).toHaveText("4 exercises");
+    // Worked primarily or secondarily: squats are in, push-ups (no glutes) are out.
+    await expect(library.getByRole("link", { name: /^Barbell back squat/ })).toBeVisible();
+    await expect(library.getByRole("link", { name: /^Push-up/ })).toHaveCount(0);
     await library
       .getByRole("group", { name: "Uses" })
       .getByRole("checkbox", { name: "Kettlebells" })
       .click();
-    await expect(library.getByRole("status")).toHaveText("1 exercise");
+    // Both filters, by and: the barbell squat works the glutes but uses no kettlebell.
+    await expect(library.getByRole("link", { name: /^Goblet squat/ })).toBeVisible();
+    await expect(library.getByRole("link", { name: /^Barbell back squat/ })).toHaveCount(0);
+    const filtered = await countShown(library);
     await expect(page).toHaveURL(/muscle=glutes.*uses=/);
-    await library.getByRole("link", { name: /^Dumbbell lunge/ }).click();
-    await expect(page.getByRole("region", { name: "Dumbbell lunge" })).toBeVisible();
+    await library.getByRole("link", { name: /^Goblet squat/ }).click();
+    await expect(page.getByRole("region", { name: "Goblet squat", exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
 
     await page.reload();
     await expect(library.getByRole("checkbox", { name: "Glutes" })).toBeChecked();
     await expect(library.getByRole("checkbox", { name: "Kettlebells" })).toBeChecked();
-    await expect(library.getByRole("status")).toHaveText("1 exercise");
+    await expect(library.getByRole("status")).toHaveText(filtered);
 
     await rail(page).getByRole("link", { name: "Goals" }).click();
     await expect(page).toHaveURL(/\/goals$/);
     await page.goBack();
-    await expect(library.getByRole("status")).toHaveText("1 exercise");
+    await expect(library.getByRole("status")).toHaveText(filtered);
     const filters = library.getByRole("button", { name: "Filters", exact: true });
     await expect(filters).toHaveText(/^Filters\s*\(2\)$/);
     await expect(filters).toHaveAccessibleDescription("2 filters on");
 
     await library.getByRole("button", { name: "Clear filters" }).click();
-    await expect(library.getByRole("status")).toHaveText("12 exercises");
+    await expect(library.getByRole("status")).toHaveText(everything);
   });
 
   test("on a phone, collapse an activity, search into it, and find it collapsed again", async ({
@@ -96,7 +113,7 @@ test.describe("exercise library", () => {
     await search.fill("press-up");
     await expect(strength).toHaveAttribute("aria-expanded", "true");
     await library.getByRole("link", { name: /^Push-up/ }).click();
-    await expect(page.getByRole("region", { name: "Push-up" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Push-up", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "All exercises" }).click();
     await expect(search).toHaveValue("press-up");
     await expect(strength).toHaveAttribute("aria-expanded", "true");
@@ -138,19 +155,22 @@ test.describe("exercise library", () => {
       await filters.click();
       await library.getByRole("checkbox", { name: "Fits my equipment" }).click();
       await expect(filters).toHaveText(/^Filters\s*\(1\)$/);
-      // Pull-up and the six needing no equipment; her own push-up doesn't say what it needs.
-      await expect(library.getByRole("status")).toHaveText(
-        "7 exercises · 1 hidden because its equipment isn't specified",
+      // What needs a pull-up bar or nothing fits; her own push-up doesn't say what it needs.
+      await expect(library.getByRole("status")).toContainText(
+        " · 1 hidden because its equipment isn't specified",
       );
       await expect(page).toHaveURL(/fits=equipment/);
+      await expect(library.getByRole("link", { name: /^Pull-up/ })).toBeVisible();
+      await expect(library.getByRole("link", { name: /^Push-up/ })).toBeVisible();
       await expect(library.getByRole("link", { name: /^Band-assisted pull-up/ })).toHaveCount(0);
+      await expect(library.getByRole("link", { name: /^Barbell back squat/ })).toHaveCount(0);
 
       // Combined with a filter, by and.
       await library
         .getByRole("group", { name: "Uses" })
         .getByRole("checkbox", { name: "Pull-up bar" })
         .click();
-      await expect(library.getByRole("status")).toHaveText("1 exercise");
+      await expect(library.getByRole("link", { name: /^Push-up/ })).toHaveCount(0);
       await library.getByRole("link", { name: /^Pull-up/ }).click();
       const detail = page.getByRole("region", { name: "Pull-up", exact: true });
       await expect(detail.getByText("Fits your equipment").first()).toBeVisible();
@@ -184,7 +204,7 @@ test.describe("exercise library", () => {
       await expect(library.getByRole("listitem")).toHaveCount(1);
       await library.getByRole("link", { name: /^Plank/ }).click();
 
-      const detail = page.getByRole("region", { name: "Plank" });
+      const detail = page.getByRole("region", { name: "Plank", exact: true });
       // The page's star, beside the name, follows the list's.
       const favourite = detail.getByRole("button", { name: "Favourite Plank", exact: true });
       await expect(favourite).toHaveAttribute("aria-pressed", "true");
@@ -215,7 +235,7 @@ test.describe("exercise library", () => {
     test("tag a system exercise by typing a new tag, then filter by it", async ({ page }) => {
       const library = await openLibraryAsLena(page);
       await library.getByRole("link", { name: /^Push-up/ }).click();
-      const detail = page.getByRole("region", { name: "Push-up" });
+      const detail = page.getByRole("region", { name: "Push-up", exact: true });
       // The field is out of sight until asked for.
       await detail.getByRole("button", { name: "Add a tag" }).click();
       await expectNoAxeViolations(page);

@@ -3,7 +3,9 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { trainingServer } from "../../server.ts";
+import { BASELINE } from "../baseline/catalogue.ts";
 import { writeSeedExercises, writeSeedVocabulary } from "../seed/write-exercises.ts";
+import { baselineId } from "./import-baseline.ts";
 
 // Now is 2026-03-01T09:30:00Z; the seeded items date from a month before.
 const ctx = await createTestContext({ modules: [trainingServer] });
@@ -15,19 +17,24 @@ await grantAdministrator(ctx.db, ctx, {
 });
 const user = await ctx.createUser();
 
-const KETTLEBELL = ctx.ids.next();
-const SWING = ctx.ids.next();
+const MEDICINE_BALL = ctx.ids.next();
+const SLAM = ctx.ids.next();
 await ctx.seed(async (tx) => {
-  await writeSeedVocabulary(tx, "equipment", [{ id: KETTLEBELL, name: "Kettlebell" }], seeded);
+  await writeSeedVocabulary(
+    tx,
+    "equipment",
+    [{ id: MEDICINE_BALL, name: "Medicine ball" }],
+    seeded,
+  );
   await writeSeedExercises(
     tx,
     [
       {
-        id: SWING,
+        id: SLAM,
         ownerId: null,
-        name: "Kettlebell swing",
+        name: "Medicine ball slam",
         activity: "strength",
-        equipment: { kind: "needs", needs: [[KETTLEBELL]] },
+        equipment: { kind: "needs", needs: [[MEDICINE_BALL]] },
         performanceFields: ["repetitions"],
       },
     ],
@@ -44,13 +51,19 @@ const as = (id: string, capability: string, input: object) =>
 const administer = (capability: string, input: object) =>
   as(administrator.id, `modules.training.${capability}`, input);
 const vocabularies = () => administer("listVocabularies", {});
-const swing = () =>
-  ctx.dispatcher.invoke("modules.training.getExercise", { id: SWING }, ctx.as.user(user.id));
+const slam = () =>
+  ctx.dispatcher.invoke("modules.training.getExercise", { id: SLAM }, ctx.as.user(user.id));
 
 const itemsOf = (result: Awaited<ReturnType<typeof vocabularies>>, list: string) =>
   z
-    .record(z.string(), z.array(z.looseObject({ name: z.string(), retired: z.boolean() })))
+    .record(
+      z.string(),
+      z.array(z.looseObject({ id: z.string(), name: z.string(), retired: z.boolean() })),
+    )
     .parse(result.ok ? result.value : null)[list];
+
+/** The shipped baseline's equipment, which every migrate imports beside this file's. */
+const SHIPPED = new Set(BASELINE.equipment.map(({ key }) => baselineId("equipment", key)));
 
 describe("listing the vocabularies", () => {
   test("gives each vocabulary's items, activity categories in the library's order", async () => {
@@ -67,12 +80,18 @@ describe("listing the vocabularies", () => {
           { name: "Sport" },
           { name: "Martial arts" },
         ],
-        equipment: [
-          { id: KETTLEBELL, name: "Kettlebell", catalogueKey: null, retired: false, version: 1 },
-        ],
-        families: [],
       },
     });
+    const value = z
+      .object({
+        equipment: z.array(z.looseObject({ id: z.string() })),
+        families: z.array(z.unknown()),
+      })
+      .parse(result.ok ? result.value : null);
+    expect(value.equipment.filter(({ id }) => !SHIPPED.has(id))).toEqual([
+      { id: MEDICINE_BALL, name: "Medicine ball", catalogueKey: null, retired: false, version: 1 },
+    ]);
+    expect(value.families).toHaveLength(BASELINE.families.length);
   });
 });
 
@@ -91,10 +110,11 @@ describe("adding a vocabulary item", () => {
       value: { id, name: "Ab wheel", catalogueKey: null, retired: false, version: 1 },
       meta: { outcome: "created" },
     });
-    expect(itemsOf(await vocabularies(), "equipment")?.map(({ name }) => name)).toEqual([
-      "Ab wheel",
-      "Kettlebell",
-    ]);
+    expect(
+      itemsOf(await vocabularies(), "equipment")
+        ?.filter((item) => !SHIPPED.has(item.id))
+        .map(({ name }) => name),
+    ).toEqual(["Ab wheel", "Medicine ball"]);
   });
 
   test("puts a new activity category after the others", async () => {
@@ -121,7 +141,7 @@ describe("adding a vocabulary item", () => {
     const taken = await administer("createVocabularyItem", {
       vocabulary: "equipment",
       id: ctx.ids.next(),
-      name: "KETTLEBELL",
+      name: "MEDICINE BALL",
     });
 
     expect(taken).toMatchObject({
@@ -148,18 +168,18 @@ describe("renaming, retiring and restoring a vocabulary item", () => {
   test("a new name shows on every exercise that names the item", async () => {
     const renamed = await administer("renameVocabularyItem", {
       vocabulary: "equipment",
-      id: KETTLEBELL,
-      name: "Kettlebells",
+      id: MEDICINE_BALL,
+      name: "Medicine balls",
       expectedVersion: 1,
     });
 
-    expect(renamed).toMatchObject({ ok: true, value: { name: "Kettlebells", version: 2 } });
-    expect(await swing()).toMatchObject({
+    expect(renamed).toMatchObject({ ok: true, value: { name: "Medicine balls", version: 2 } });
+    expect(await slam()).toMatchObject({
       ok: true,
       value: {
         equipmentRequirement: {
           kind: "needs",
-          needs: [[{ id: KETTLEBELL, name: "Kettlebells", retired: false }]],
+          needs: [[{ id: MEDICINE_BALL, name: "Medicine balls", retired: false }]],
         },
       },
     });
@@ -169,36 +189,36 @@ describe("renaming, retiring and restoring a vocabulary item", () => {
     const { version } = z
       .object({ version: z.number() })
       .parse(
-        itemsOf(await vocabularies(), "equipment")?.find(({ name }) => name === "Kettlebells"),
+        itemsOf(await vocabularies(), "equipment")?.find(({ name }) => name === "Medicine balls"),
       );
 
     const retired = await administer("retireVocabularyItem", {
       vocabulary: "equipment",
-      id: KETTLEBELL,
+      id: MEDICINE_BALL,
       expectedVersion: version,
     });
 
     expect(retired).toMatchObject({ ok: true, value: { retired: true, version: version + 1 } });
-    expect(await swing()).toMatchObject({
-      value: { equipmentRequirement: { needs: [[{ id: KETTLEBELL, retired: true }]] } },
+    expect(await slam()).toMatchObject({
+      value: { equipmentRequirement: { needs: [[{ id: MEDICINE_BALL, retired: true }]] } },
     });
 
     const restored = await administer("restoreVocabularyItem", {
       vocabulary: "equipment",
-      id: KETTLEBELL,
+      id: MEDICINE_BALL,
       expectedVersion: version + 1,
     });
 
     expect(restored).toMatchObject({ ok: true, value: { retired: false, version: version + 2 } });
-    expect(await swing()).toMatchObject({
-      value: { equipmentRequirement: { needs: [[{ id: KETTLEBELL, retired: false }]] } },
+    expect(await slam()).toMatchObject({
+      value: { equipmentRequirement: { needs: [[{ id: MEDICINE_BALL, retired: false }]] } },
     });
   });
 
   test("refuses a change made against a version other than the current one", async () => {
     const stale = await administer("retireVocabularyItem", {
       vocabulary: "equipment",
-      id: KETTLEBELL,
+      id: MEDICINE_BALL,
       expectedVersion: 1,
     });
 
@@ -209,13 +229,13 @@ describe("renaming, retiring and restoring a vocabulary item", () => {
     const [abWheel] = itemsOf(await vocabularies(), "equipment") ?? [];
     const taken = await administer("renameVocabularyItem", {
       vocabulary: "equipment",
-      id: KETTLEBELL,
+      id: MEDICINE_BALL,
       name: abWheel?.name ?? "",
       expectedVersion: 4,
     });
     const elsewhere = await administer("retireVocabularyItem", {
       vocabulary: "family",
-      id: KETTLEBELL,
+      id: MEDICINE_BALL,
       expectedVersion: 4,
     });
 

@@ -2,8 +2,10 @@ import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { trainingServer } from "../../server.ts";
+import { BASELINE } from "../baseline/catalogue.ts";
 import { writeSeedVocabulary } from "../seed/write-exercises.ts";
 import { exerciseOutput, exerciseSummaryOutput, vocabularyItemOutput } from "./exercise-output.ts";
+import { baselineId } from "./import-baseline.ts";
 
 // Now is 2026-03-01T09:30:00Z. Equipment and families are an administrator's, so they are
 // seeded; activity categories come with the baseline.
@@ -12,9 +14,9 @@ const now = new Date("2026-02-01T08:00:00Z");
 const me = await ctx.createUser();
 const someoneElse = await ctx.createUser();
 
-const BARBELL = ctx.ids.next();
-const BAND = ctx.ids.next();
-const BAR = ctx.ids.next();
+const TRAP_BAR = ctx.ids.next();
+const LOOP_BAND = ctx.ids.next();
+const RIG = ctx.ids.next();
 const ROPE = ctx.ids.next();
 const OLD_MAT = ctx.ids.next();
 const PULL_UPS = ctx.ids.next();
@@ -24,9 +26,9 @@ await ctx.seed(async (tx) => {
     tx,
     "equipment",
     [
-      { id: BARBELL, name: "Barbell" },
-      { id: BAND, name: "Resistance band" },
-      { id: BAR, name: "Pull-up bar" },
+      { id: TRAP_BAR, name: "Trap bar" },
+      { id: LOOP_BAND, name: "Loop band" },
+      { id: RIG, name: "Rig" },
       { id: ROPE, name: "Jump rope" },
       { id: OLD_MAT, name: "Old mat", retiredAt: now },
     ],
@@ -59,31 +61,35 @@ const activity = (name: string) => {
   return found.id;
 };
 
+/** What this file arranges; every migrate also imports the shipped baseline's vocabularies. */
+const OWN = new Set([TRAP_BAR, LOOP_BAND, RIG, ROPE, OLD_MAT, PULL_UPS, OLD_FAMILY]);
+const SHIPPED_FAMILIES = BASELINE.families.map(({ key }) => baselineId("family", key));
+
 describe("the choices an exercise is defined from", () => {
   test("are the current activity categories in their order, families by name, never retired ones", async () => {
-    expect(choices.value).toEqual({
-      activityCategories: [
-        "Strength",
-        "Cardio",
-        "Mobility",
-        "Balance",
-        "Sport",
-        "Martial arts",
-      ].map((name) => ({ id: expect.any(String), name, retired: false })),
-      families: [{ id: PULL_UPS, name: "Pull-up", retired: false }],
-    });
+    const { families } = z.object({ families: z.array(vocabularyItemOutput) }).parse(choices.value);
+    expect(activityCategories).toEqual(
+      ["Strength", "Cardio", "Mobility", "Balance", "Sport", "Martial arts"].map((name) => ({
+        id: expect.any(String),
+        name,
+        retired: false,
+      })),
+    );
+    expect(families.filter(({ id }) => OWN.has(id))).toEqual([
+      { id: PULL_UPS, name: "Pull-up", retired: false },
+    ]);
+    expect(families.map(({ id }) => id)).toEqual(expect.arrayContaining(SHIPPED_FAMILIES));
     // The equipment is listEquipment's, the same as Your equipment offers.
-    expect(await invoke("modules.training.listEquipment", {})).toEqual({
-      ok: true,
-      value: {
-        items: [
-          { id: BARBELL, name: "Barbell", retired: false },
-          { id: ROPE, name: "Jump rope", retired: false },
-          { id: BAR, name: "Pull-up bar", retired: false },
-          { id: BAND, name: "Resistance band", retired: false },
-        ],
-      },
-    });
+    const listed = await invoke("modules.training.listEquipment", {});
+    const { items } = z
+      .object({ items: z.array(vocabularyItemOutput) })
+      .parse(listed.ok ? listed.value : null);
+    expect(items.filter(({ id }) => OWN.has(id))).toEqual([
+      { id: ROPE, name: "Jump rope", retired: false },
+      { id: LOOP_BAND, name: "Loop band", retired: false },
+      { id: RIG, name: "Rig", retired: false },
+      { id: TRAP_BAR, name: "Trap bar", retired: false },
+    ]);
   });
 });
 
@@ -135,7 +141,7 @@ describe("creating an exercise", () => {
         name: "Barbell back squat",
         activityCategoryId: "Strength",
         muscleGroups: { primary: ["quadriceps", "glutes"], secondary: ["lower-back"] },
-        equipmentRequirement: { kind: "needs", needs: [[BARBELL]] },
+        equipmentRequirement: { kind: "needs", needs: [[TRAP_BAR]] },
         performanceFields: ["load", "repetitions", "reps-in-reserve"],
       },
     },
@@ -145,7 +151,7 @@ describe("creating an exercise", () => {
         name: "Band-assisted pull-up",
         activityCategoryId: "Strength",
         familyId: PULL_UPS,
-        equipmentRequirement: { kind: "needs", needs: [[BAR], [BAND]] },
+        equipmentRequirement: { kind: "needs", needs: [[RIG], [LOOP_BAND]] },
         performanceFields: ["assistance", "setting", "repetitions"],
       },
     },
@@ -205,7 +211,7 @@ describe("creating an exercise", () => {
         description: "A step forward into a lunge,\nholding a weight in each hand.",
         instructions: ["Step forward.", "", "Lower the back knee."],
         familyId: PULL_UPS,
-        equipmentRequirement: { kind: "needs", needs: [[BARBELL, ROPE], [BAR]] },
+        equipmentRequirement: { kind: "needs", needs: [[TRAP_BAR, ROPE], [RIG]] },
         performanceFields: ["distance", "load"],
         laterality: "alternating",
         loadBasis: "per_implement",
@@ -219,7 +225,7 @@ describe("creating an exercise", () => {
         family: { name: "Pull-up" },
         equipmentRequirement: {
           kind: "needs",
-          needs: [[{ name: "Barbell" }, { name: "Jump rope" }], [{ name: "Pull-up bar" }]],
+          needs: [[{ name: "Trap bar" }, { name: "Jump rope" }], [{ name: "Rig" }]],
         },
         performanceFields: ["load", "distance"],
         laterality: "alternating",
@@ -252,7 +258,7 @@ describe("creating an exercise", () => {
     ],
     [
       "an item in two needs",
-      { equipmentRequirement: { kind: "needs", needs: [[BAR], [BAND, BAR]] } },
+      { equipmentRequirement: { kind: "needs", needs: [[RIG], [LOOP_BAND, RIG]] } },
       "equipmentRequirement",
       "repeated",
     ],
@@ -268,7 +274,7 @@ describe("creating an exercise", () => {
       "distanceScale",
       "without_distance",
     ],
-    ["an unknown activity", { activityCategoryId: BAR }, "activityCategoryId", "unknown"],
+    ["an unknown activity", { activityCategoryId: RIG }, "activityCategoryId", "unknown"],
     ["a retired family", { familyId: OLD_FAMILY }, "familyId", "retired"],
     [
       "retired equipment",

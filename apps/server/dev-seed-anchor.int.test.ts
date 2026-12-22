@@ -52,7 +52,12 @@ describe("seedPersonas on a fresh database", () => {
         )
       ).rows,
       goals: (await db.execute("SELECT * FROM mod_goals.goal ORDER BY id")).rows,
-      exercises: (await db.execute("SELECT * FROM mod_training.exercise ORDER BY id")).rows,
+      // Only the seed's own: the baseline catalogue's exercises are imported on migrate.
+      exercises: (
+        await db.execute(
+          "SELECT * FROM mod_training.exercise WHERE catalogue_key IS NULL ORDER BY id",
+        )
+      ).rows,
       versions: (await db.execute("SELECT * FROM sys_content.version ORDER BY id")).rows,
       customizations: (await db.execute("SELECT * FROM sys_content.customization ORDER BY id"))
         .rows,
@@ -73,8 +78,8 @@ describe("seedPersonas on a fresh database", () => {
     expect(firstRows.goalHistory.length).toBeGreaterThan(firstRows.goals.length);
     expect(firstRows.versions).toHaveLength(4);
     expect(firstRows.liveVersions).toHaveLength(1);
-    // The dev library's 11 system exercises and the long-history persona's own.
-    expect(firstRows.exercises).toHaveLength(12);
+    // The long-history persona's own exercise.
+    expect(firstRows.exercises).toHaveLength(1);
     expect(await rows(second.db)).toEqual(firstRows);
   }, 30_000);
 

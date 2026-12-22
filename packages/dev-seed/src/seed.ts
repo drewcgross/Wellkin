@@ -3,14 +3,7 @@ import { seedMetrics } from "@wellkin/biometrics/seed";
 import { writeSeedReadings } from "@wellkin/biometrics/seed/server";
 import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
-import {
-  DEV_EQUIPMENT,
-  DEV_EXERCISES,
-  DEV_FAMILIES,
-  devExerciseId,
-  writeSeedExercises,
-  writeSeedVocabulary,
-} from "@wellkin/training/seed/server";
+import { writeSeedExercises } from "@wellkin/training/seed/server";
 import {
   type Database,
   fixedClock,
@@ -22,6 +15,7 @@ import {
   runSeed,
   setTracing,
   type Tracing,
+  uuidV5,
 } from "@wellkin/core/seed";
 import { BIOMETRICS_OWNER, biometricsVersions } from "./content-versions.ts";
 import { PersonaKey, personas, personaUserId } from "./personas.ts";
@@ -45,7 +39,7 @@ export interface SeedReport {
 /**
  * Seeds personas in one transaction as the seed principal. Existing users are skipped. With Admin,
  * also Biometrics' sample content versions, unless Biometrics already has versions. Training's
- * dev exercise library is written once, whichever personas are seeded.
+ * system exercises come from its baseline catalogue on migrate, not from here.
  */
 export async function seedPersonas(db: Database, options: SeedOptions): Promise<SeedReport> {
   const clock = fixedClock(options.anchor);
@@ -76,9 +70,6 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
         });
       }
     }
-    await writeSeedVocabulary(tx, "equipment", DEV_EQUIPMENT, options.anchor);
-    await writeSeedVocabulary(tx, "family", DEV_FAMILIES, options.anchor);
-    await writeSeedExercises(tx, DEV_EXERCISES, options.anchor);
     if (created.includes(PersonaKey.LongHistory)) {
       await writeSeedExercises(
         tx,
@@ -103,10 +94,16 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
   return { ...value, tracing };
 }
 
+// Fixed forever: changing it changes the id of every exercise the seed writes.
+const EXERCISE_NAMESPACE = "5a0f0d5e-6f4e-4e8b-9a39-5f5b2b0e7c11";
+
+/** A seeded exercise's id: the UUIDv5 of its key, so it is the same in every dev database. */
+const seedExerciseId = (key: string) => uuidV5(`dev-seed:${key}`, EXERCISE_NAMESPACE);
+
 /** A private exercise of the user's own, beside the library's system exercises. */
 const deficitPushUp = (ownerId: string) =>
   ({
-    id: devExerciseId(`exercise:${ownerId}:deficit-push-up`),
+    id: seedExerciseId(`exercise:${ownerId}:deficit-push-up`),
     ownerId,
     name: "Deficit push-up",
     description: "A push-up with the hands raised, so the chest goes below them.",

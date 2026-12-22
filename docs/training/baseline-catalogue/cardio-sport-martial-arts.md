@@ -1,0 +1,56 @@
+# Baseline catalogue: cardio, sport and martial arts
+
+Proposed entries, part of the [baseline catalogue](../baseline-catalogue.md) proposal. ★ = pilot entry. Fields: R repetitions, L load, A assistance, S setting, H hold, D duration, Di distance, RIR reps in reserve. Equipment: "+" joins needs required together; "or" separates alternatives within one need. Lat: B bilateral, U unilateral, A alternating. Basis: T total, P per implement. Scale: S short, L long. Primary muscles are provisional. ATP: the ATP 7-22.02 exercise that signals frequency. P90X: in P90X, the program the user trains on.
+
+## Cardio
+
+|     | Key                  | Name               | Alternate names        | Family   | Equipment          | Fields | Lat | Basis | Scale | Primary muscles | ATP                  | P90X |
+| --- | -------------------- | ------------------ | ---------------------- | -------- | ------------------ | ------ | --- | ----- | ----- | --------------- | -------------------- | ---- |
+| ★   | `running`            | Running            | Jogging                | Running  | None               | D Di   | B   |       | L     |                 | ability group run    |      |
+| ★   | `treadmill-running`  | Treadmill running  |                        | Running  | Treadmill          | D Di S | B   |       | L     |                 |                      |      |
+|     | `shuttle-run`        | Shuttle run        |                        |          | None               | R D Di | B   |       | S     |                 | 300-yard shuttle run |      |
+|     | `walking`            | Walking            |                        | Walking  | None               | D Di   | B   |       | L     |                 |                      |      |
+|     | `hiking`             | Hiking             |                        | Walking  | None               | D Di   | B   |       | L     |                 |                      |      |
+|     | `rucking`            | Rucking            | Ruck march, Foot march | Walking  | Weighted backpack  | L D Di | B   | T     | L     |                 | foot march           |      |
+|     | `cycling`            | Cycling            |                        | Cycling  | Bicycle            | D Di   | B   |       | L     |                 |                      |      |
+|     | `indoor-cycling`     | Indoor cycling     | Stationary cycling     | Cycling  | Stationary bike    | D Di S | B   |       | L     |                 |                      |      |
+| ★   | `freestyle-swimming` | Freestyle swimming | Front crawl            | Swimming | Pool               | D Di   | B   |       | S     |                 |                      |      |
+| ★   | `breaststroke`       | Breaststroke       |                        | Swimming | Pool               | D Di   | B   |       | S     |                 |                      |      |
+|     | `backstroke`         | Backstroke         |                        | Swimming | Pool               | D Di   | B   |       | S     |                 |                      |      |
+|     | `indoor-rowing`      | Indoor rowing      | Erg                    |          | Rowing machine     | D Di S | B   |       | S     |                 |                      |      |
+|     | `elliptical`         | Elliptical         |                        |          | Elliptical trainer | D S    | B   |       |       |                 |                      |      |
+|     | `jump-rope`          | Jump rope          | Skipping               |          | Jump rope          | R D    | B   |       |       | calves          |                      |      |
+|     | `jumping-jack`       | Jumping jack       | Star jump              |          | None               | R D    | B   |       |       |                 | half jack            | ✓    |
+|     | `mountain-climber`   | Mountain climber   |                        |          | None               | R D    | A   |       |       |                 | mountain climber     |      |
+
+## Sport
+
+|     | Key               | Name            | Alternate names | Family | Equipment | Fields | Lat | Basis | Scale | Primary muscles | ATP | P90X |
+| --- | ----------------- | --------------- | --------------- | ------ | --------- | ------ | --- | ----- | ----- | --------------- | --- | ---- |
+| ★   | `tennis`          | Tennis          |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `pickleball`      | Pickleball      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `badminton`       | Badminton       |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `basketball`      | Basketball      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `soccer`          | Soccer          | Football        |        | None      | D      | B   |       |       |                 |     |      |
+|     | `volleyball`      | Volleyball      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `golf`            | Golf            |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `bouldering`      | Bouldering      |                 |        | None      | D      | B   |       |       |                 |     |      |
+|     | `downhill-skiing` | Downhill skiing | Alpine skiing   |        | None      | D      | B   |       |       |                 |     |      |
+|     | `kayaking`        | Kayaking        |                 |        | None      | D Di   | B   |       | L     |                 |     |      |
+
+## Martial arts
+
+|     | Key                   | Name                | Alternate names | Family   | Equipment                                 | Fields | Lat | Basis | Scale | Primary muscles | ATP | P90X |
+| --- | --------------------- | ------------------- | --------------- | -------- | ----------------------------------------- | ------ | --- | ----- | ----- | --------------- | --- | ---- |
+| ★   | `boxing`              | Boxing              |                 |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `mixed-martial-arts`  | Mixed martial arts  | MMA             |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `shotokan-karate`     | Shotokan karate     |                 |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `judo`                | Judo                |                 |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `brazilian-jiu-jitsu` | Brazilian jiu-jitsu | BJJ             |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `kendo`               | Kendo               |                 |          | None                                      | D      | B   |       |       |                 |     |      |
+|     | `shadowboxing`        | Shadowboxing        |                 |          | None                                      | D      | B   |       |       |                 |     | ✓    |
+| ★   | `heavy-bag`           | Heavy bag work      |                 |          | Heavy bag + Boxing gloves or MMA gloves   | D      | B   |       |       |                 |     |      |
+|     | `pad-work`            | Pad work            |                 |          | Focus mitts + Boxing gloves or MMA gloves | D      | B   |       |       |                 |     |      |
+|     | `boxing-sparring`     | Boxing sparring     |                 | Sparring | Boxing gloves                             | D      | B   |       |       |                 |     |      |
+|     | `sparring`            | Sparring            |                 | Sparring | None                                      | D      | B   |       |       |                 |     |      |
+|     | `kata`                | Kata                |                 |          | None                                      | D R    | B   |       |       |                 |     |      |

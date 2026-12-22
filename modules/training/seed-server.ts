@@ -12,9 +12,3 @@ export {
   writeSeedReferenceLinks,
   writeSeedVocabulary,
 } from "./src/seed/write-exercises.ts";
-export {
-  DEV_EQUIPMENT,
-  DEV_EXERCISES,
-  DEV_FAMILIES,
-  devExerciseId,
-} from "./src/seed/dev-library.ts";
