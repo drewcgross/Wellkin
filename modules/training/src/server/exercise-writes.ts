@@ -1,6 +1,6 @@
 import { CapabilityError, ErrorCode } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   definitionViolations,
   type ExerciseDefinition,
@@ -18,6 +18,22 @@ type User = CapabilityContext<"user">;
 
 /** How many private exercises one user may have, retired ones included. */
 export const MAX_PRIVATE_EXERCISES = 1000;
+
+/**
+ * Fails with rule_violation `too_many` on `id` when the user already has as many exercises as
+ * they may: a new one, made or copied, would be one too many.
+ */
+export async function assertRoomForAnother(ctx: User): Promise<void> {
+  const [owned] = await ctx.db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(exercise)
+    .where(eq(exercise.ownerId, ctx.userId));
+  if ((owned?.count ?? 0) >= MAX_PRIVATE_EXERCISES) {
+    throw new CapabilityError(ErrorCode.RuleViolation, "Too many exercises", {
+      violations: [{ field: "id", rule: ExerciseRule.TooMany }],
+    });
+  }
+}
 
 /**
  * The user's own exercise `id`, retired or not, or `not_found`: a system exercise, another user's,
@@ -131,7 +147,7 @@ export function definitionColumns(definition: ExerciseDefinition) {
 }
 
 /** The definition `row` holds. */
-function definitionOfRow(row: ExerciseRow): ExerciseDefinition {
+export function definitionOfRow(row: ExerciseRow): ExerciseDefinition {
   return {
     name: row.name,
     alternateNames: row.alternateNames,
