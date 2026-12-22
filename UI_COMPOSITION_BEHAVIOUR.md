@@ -23,6 +23,16 @@ Prefer the least disruptive interaction that fits the task. Weigh:
 - **Avoid**: several items in edit at once; an edit control that hides the value being edited; saving on every keystroke.
 - **Examples**: correcting a reading in a measurement's readings; correcting a recording in History.
 
+### Adding to an optional collection
+
+- **Purpose**: put one more short item, such as a tag, on something, without a permanent field for it.
+- **Use when**: the collection is optional and often empty, and adding is a name or a choice from what the user already has.
+- **Don't use when**: the item needs more than one field (a dialog or page, Choosing an edit interaction); the collection is the page's main content.
+- **Composition**: the items sit in a row, compact enough to align with the text around them, each with its own labelled remove. With none yet, a short text action ("+ Add a tag") stands in their place; with some, a plus beside the last one, named for what it adds. The action opens the field in place, under the row or anchored to the action, never in a modal; the field suggests the user's existing items and takes a new name, with add and cancel beside it.
+- **Interaction**: opening moves focus to the field. Cancel or the escape key puts the field away, drops what was typed and returns focus to the action. A kept item shows in the row, is announced, and puts the field away with focus back on the action. A failed save keeps the field open with what was typed (section 7). Removing an item saves at once and moves focus to the action.
+- **Avoid**: a field always showing for a collection most users leave empty; a modal for one name; losing what was typed when a save fails.
+- **Examples**: Your tags on an exercise in Training.
+
 ### Contextual interaction (dialog, drawer or panel)
 
 - **Purpose**: a task over or beside the current page, without leaving it.

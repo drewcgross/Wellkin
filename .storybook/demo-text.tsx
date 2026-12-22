@@ -49,6 +49,7 @@ const demoCatalogue = {
   "demo.nights.anyQuality": "Any quality",
   "demo.notes.title": "Night notes",
   "demo.notes.close": "Close night notes",
+  "demo.tags.remove": "Remove {name} from your tags",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */

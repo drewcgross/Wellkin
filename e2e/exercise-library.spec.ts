@@ -185,8 +185,11 @@ test.describe("exercise library", () => {
       const library = await openLibraryAsLena(page);
       await library.getByRole("link", { name: /^Push-up/ }).click();
       const detail = page.getByRole("region", { name: "Push-up" });
+      // The field is out of sight until asked for.
+      await detail.getByRole("button", { name: "Add a tag" }).click();
+      await expectNoAxeViolations(page);
       await detail.getByRole("combobox", { name: "Add a tag" }).fill("Before work");
-      await detail.getByRole("button", { name: "Add" }).click();
+      await detail.getByRole("button", { name: "Add", exact: true }).click();
       await expect(
         detail.getByRole("button", { name: "Remove Before work from your tags" }),
       ).toBeVisible();
