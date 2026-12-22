@@ -94,6 +94,10 @@ test.describe("Training catalogue", () => {
 
     await detail.getByRole("button", { name: `Actions for ${name}` }).click();
     await page.getByRole("menuitem", { name: "Retire" }).click();
+    // It says what retiring does before anything changes.
+    const confirm = page.getByRole("alertdialog", { name: `Retire ${name}?` });
+    await expect(confirm).toContainText("It leaves every user's library at once.");
+    await confirm.getByRole("button", { name: "Retire" }).click();
     await expect(detail.getByRole("button", { name: "Restore" })).toBeVisible();
     await expect(list.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
     expect(await usersSee()).toBeUndefined();
