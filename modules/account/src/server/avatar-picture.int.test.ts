@@ -49,6 +49,18 @@ describe("system.account.uploadPicture", () => {
     });
   });
 
+  test("the largest picture fits the request body limit over HTTP", async () => {
+    const user = await kit.createUserWithAccount();
+
+    const response = await ctx.app.request("/api/capabilities/system/account/uploadPicture", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-wellkin-dev-user": user.id },
+      body: JSON.stringify({ image: webpOfSize(PICTURE_MAX_BYTES) }),
+    });
+
+    expect(response.status).toBe(200);
+  });
+
   test("a WebP of exactly the largest size is stored", async () => {
     const user = await kit.createUserWithAccount();
     const largest = webpOfSize(PICTURE_MAX_BYTES);

@@ -2,6 +2,7 @@ import type { ContentMetadata } from "@wellkin/core";
 import type { TrainingMessages } from "../messages.ts";
 import { exerciseEditorMetadata } from "./exercise-editor-messages.ts";
 import { administrationMetadata } from "./administration-metadata.ts";
+import { referenceImageMetadata } from "./reference-image-messages.ts";
 
 // Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page
 // text with no parameters.
@@ -82,5 +83,6 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     "modules.training.loadBasis.per_implement": loadBasis,
     ...exerciseEditorMetadata,
     ...administrationMetadata,
+    ...referenceImageMetadata,
   },
 };

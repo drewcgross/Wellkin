@@ -6,6 +6,11 @@ import { trainingMessages } from "./messages.ts";
 import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
 import { copyExercise } from "./src/server/copy-exercise.ts";
+import {
+  addExerciseImage,
+  getExerciseImage,
+  removeExerciseImage,
+} from "./src/server/reference-images.ts";
 import { createExercise } from "./src/server/create-exercise.ts";
 import { editExercise } from "./src/server/edit-exercise.ts";
 import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
@@ -60,6 +65,9 @@ export const trainingServer: ServerModule = {
     createExercise,
     editExercise,
     copyExercise,
+    addExerciseImage,
+    getExerciseImage,
+    removeExerciseImage,
     retireExercise,
     restoreExercise,
     listVariations,

@@ -2,7 +2,11 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createTestContext } from "../../testing.ts";
 import { grantAdministrator } from "../administrator/administrator-grant.ts";
-import { defineCapability } from "../capability/capability.ts";
+import {
+  DEFAULT_BODY_LIMIT,
+  defineCapability,
+  UPLOAD_BODY_LIMIT,
+} from "../capability/capability.ts";
 import { CapabilityError, ErrorCode } from "../capability/result.ts";
 
 let ran = 0;
@@ -58,8 +62,29 @@ const administration = defineCapability({
   handler: () => Promise.resolve({ used: true as const }),
 });
 
+const takesText = { text: z.string() };
+
+const echoes = defineCapability({
+  id: "test.http.echoes",
+  kind: "query",
+  description: "Answers how long the text it was sent is.",
+  input: z.strictObject(takesText),
+  output: z.object({ length: z.number() }),
+  handler: (_ctx, input) => Promise.resolve({ length: input.text.length }),
+});
+
+const uploads = defineCapability({
+  id: "test.http.uploads",
+  kind: "command",
+  description: "Takes a large body, as an upload does.",
+  bodyLimit: UPLOAD_BODY_LIMIT,
+  input: z.strictObject(takesText),
+  output: z.object({ length: z.number() }),
+  handler: (_ctx, input) => Promise.resolve({ length: input.text.length }),
+});
+
 const ctx = await createTestContext({
-  capabilities: [failsWith, explodes, counts, globalOnly, administration],
+  capabilities: [failsWith, explodes, counts, globalOnly, administration, echoes, uploads],
 });
 
 function post(path: string, body: unknown, headers: Record<string, string> = {}) {
@@ -74,6 +99,9 @@ async function asNewUser() {
   const user = await ctx.createUser();
   return { user, headers: { "x-wellkin-dev-user": user.id } };
 }
+
+/** The body of `{"text":"…"}` with `size` bytes in all. */
+const bodyOfSize = (size: number) => JSON.stringify({ text: "x".repeat(size - 11) });
 
 describe("HTTP transport", () => {
   test("serves a capability at its slashed path with the Result envelope", async () => {
@@ -128,6 +156,69 @@ describe("HTTP transport", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+  });
+
+  test("a body over the default limit answers 413 invalid_input before the capability runs", async () => {
+    const { headers } = await asNewUser();
+
+    const fits = await post(
+      "/api/capabilities/test/http/echoes",
+      bodyOfSize(DEFAULT_BODY_LIMIT),
+      headers,
+    );
+    const over = await post(
+      "/api/capabilities/test/http/echoes",
+      bodyOfSize(DEFAULT_BODY_LIMIT + 1),
+      headers,
+    );
+
+    expect(fits.status).toBe(200);
+    expect(over.status).toBe(413);
+    expect(await over.json()).toMatchObject({ ok: false, error: { code: "invalid_input" } });
+  });
+
+  test("a body with no stated length is limited as it arrives", async () => {
+    const { headers } = await asNewUser();
+    const body = new Blob([bodyOfSize(DEFAULT_BODY_LIMIT + 1)]).stream();
+
+    const response = await ctx.app.request("/api/capabilities/test/http/echoes", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body,
+      duplex: "half",
+    } as RequestInit);
+
+    expect(response.status).toBe(413);
+  });
+
+  test("a capability that takes uploads accepts a larger body, up to its own limit", async () => {
+    const { headers } = await asNewUser();
+
+    const large = await post(
+      "/api/capabilities/test/http/uploads",
+      bodyOfSize(DEFAULT_BODY_LIMIT * 2),
+      headers,
+    );
+    const over = await post(
+      "/api/capabilities/test/http/uploads",
+      bodyOfSize(UPLOAD_BODY_LIMIT + 1),
+      headers,
+    );
+
+    expect(large.status).toBe(200);
+    expect(over.status).toBe(413);
+  });
+
+  test("an unknown capability path takes no more than the default limit", async () => {
+    const { headers } = await asNewUser();
+
+    const response = await post(
+      "/api/capabilities/core/prefs/nope",
+      bodyOfSize(DEFAULT_BODY_LIMIT + 1),
+      headers,
+    );
+
+    expect(response.status).toBe(413);
   });
 
   test("a user calling a global capability answers 403 forbidden", async () => {

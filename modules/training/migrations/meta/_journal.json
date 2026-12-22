@@ -36,6 +36,13 @@
       "when": 1797899949533,
       "tag": "0004_exercise_as_of",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797903132159,
+      "tag": "0005_exercise_image",
+      "breakpoints": true
     }
   ]
 }

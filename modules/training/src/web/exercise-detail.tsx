@@ -8,6 +8,7 @@ import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
 import { CopyExerciseButton } from "./copy-exercise.tsx";
 import { AddDescription, ExerciseActions } from "./exercise-actions.tsx";
 import { useEquipmentFit } from "./equipment-query.ts";
+import { ExerciseReferences } from "./exercise-references.tsx";
 import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
 import { FavouriteButton } from "./favourite-toggle.tsx";
@@ -53,7 +54,7 @@ export function ExerciseDetail({ id }: { id: string }) {
  * and for the user's own exercise Edit and Retire or Restore; what it is and how to do it; then one
  * information region: the muscle groups it works as its focal point, the facts that decide whether
  * it suits (activity and equipment) beside them, and the quieter metadata below; then its
- * variations.
+ * variations, and its References.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -150,6 +151,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
         </section>
       )}
       <ExerciseVariations exercise={exercise} />
+      <ExerciseReferences exercise={exercise} />
     </section>
   );
 }

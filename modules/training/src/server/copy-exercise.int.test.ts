@@ -1,6 +1,8 @@
 import { createTestContext } from "@wellkin/core/testing";
 import { eq, sql } from "drizzle-orm";
+import sharp from "sharp";
 import { describe, expect, test } from "vitest";
+import { z } from "zod";
 import { trainingServer } from "../../server.ts";
 import {
   deleteSeedExercise,
@@ -9,7 +11,8 @@ import {
   writeSeedVocabulary,
 } from "../seed/write-exercises.ts";
 import { exerciseOutput } from "./exercise-output.ts";
-import { exercise } from "./schema.ts";
+import { imageThumbnailOutput } from "./reference-image-store.ts";
+import { exercise, exerciseImage } from "./schema.ts";
 
 // Now is 2026-03-01T09:30:00Z. The system exercise names retired items, and an administrator's
 // edit is made in a seed transaction, as there is no administrator's exercise editor yet.
@@ -188,5 +191,69 @@ describe("making a copy of an exercise", () => {
       ok: false,
       error: { code: "not_found" },
     });
+  });
+});
+
+/** A small PNG, its red `r` telling it apart. */
+const png = (r: number) =>
+  sharp({ create: { width: 40, height: 30, channels: 3, background: { r, g: 0, b: 0 } } })
+    .png()
+    .toBuffer();
+const imagesOf = async (id: string) => {
+  const got = await invoke("modules.training.getExercise", { id });
+  return got.ok ? z.object({ images: z.array(imageThumbnailOutput) }).parse(got.value).images : [];
+};
+
+describe("a copy's reference images", () => {
+  test("are copies of the source's, in its order, kept when the source's go", async () => {
+    const source = await copied(pullUp.id);
+    for (const r of [10, 200]) {
+      await invoke("modules.training.addExerciseImage", {
+        id: ctx.ids.next(),
+        exercise: source.id,
+        image: (await png(r)).toString("base64"),
+      });
+    }
+    const sourceImages = await imagesOf(source.id);
+
+    const theCopy = await copied(source.id);
+    for (const image of sourceImages) {
+      await invoke("modules.training.removeExerciseImage", { id: image.id });
+    }
+
+    const copiedImages = await imagesOf(theCopy.id);
+    expect(copiedImages.map((image) => image.thumbnail)).toEqual(
+      sourceImages.map((image) => image.thumbnail),
+    );
+    expect(copiedImages.map((image) => image.id)).not.toContain(sourceImages[0]?.id);
+    expect(await imagesOf(source.id)).toEqual([]);
+  });
+
+  test("a system exercise's images come with its copy, and the copy's owner may remove them", async () => {
+    const withImage = { ...pullUp, id: ctx.ids.next(), name: "Commando pull-up" };
+    const thumbnail = await sharp(await png(90))
+      .webp()
+      .toBuffer();
+    await ctx.seed(async (tx) => {
+      await writeSeedExercises(tx, [withImage], before);
+      await tx.insert(exerciseImage).values({
+        id: ctx.ids.next(),
+        exerciseId: withImage.id,
+        image: thumbnail,
+        width: 40,
+        height: 30,
+        thumbnail,
+        createdAt: before,
+      });
+    });
+
+    const theCopy = await copied(withImage.id);
+    const [image] = await imagesOf(theCopy.id);
+
+    expect(image).toBeDefined();
+    expect(
+      await invoke("modules.training.removeExerciseImage", { id: image?.id ?? "" }),
+    ).toMatchObject({ ok: true });
+    expect(await imagesOf(withImage.id)).toHaveLength(1);
   });
 });

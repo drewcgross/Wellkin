@@ -177,6 +177,7 @@ describe("getting an exercise", () => {
         distanceScale: null,
         retiredAt: null,
         version: 1,
+        images: [],
         createdAt: "2026-02-01T08:00:00.000Z",
         updatedAt: "2026-02-01T08:00:00.000Z",
       },

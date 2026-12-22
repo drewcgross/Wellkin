@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -238,4 +239,29 @@ export const availableEquipment = trainingSchema.table(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
   },
   (table) => [uniqueIndex("available_equipment_user_idx").on(table.userId)],
+);
+
+/** Raw bytes, as Postgres `bytea`. */
+const bytes = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * A reference image (glossary) on an exercise, re-encoded by the server: the image as WebP at most
+ * 1600 px on its long edge, its size, and a thumbnail at most 320 px. It belongs to its exercise
+ * and is seen by whoever sees that. Never changed, only added and removed, and removal deletes it:
+ * no history (#240), as a snapshot of every image would cost several times its size.
+ */
+export const exerciseImage = trainingSchema.table(
+  "exercise_image",
+  {
+    id: uuid("id").primaryKey(),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercise.id),
+    image: bytes("image").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    thumbnail: bytes("thumbnail").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("exercise_image_exercise_idx").on(table.exerciseId, table.createdAt)],
 );

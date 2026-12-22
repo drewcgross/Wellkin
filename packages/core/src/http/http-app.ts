@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { CapabilityScope } from "../capability/capability.ts";
+import { bodyLimit } from "hono/body-limit";
+import { CapabilityScope, DEFAULT_BODY_LIMIT } from "../capability/capability.ts";
 import type { Dispatcher, Invocation } from "../capability/dispatcher.ts";
 import type { CapabilityRegistry } from "../capability/registry.ts";
 import { ErrorCode, type Result } from "../capability/result.ts";
@@ -7,7 +8,7 @@ import { TracingHeader } from "./headers.ts";
 import { CAPABILITY_PREFIX, capabilityRoute } from "./openapi.ts";
 import type { PrincipalResolver } from "./principal.ts";
 
-type Status = 200 | 201 | 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503;
+type Status = 200 | 201 | 400 | 401 | 403 | 404 | 409 | 413 | 422 | 500 | 503;
 
 const STATUS_BY_CODE: Record<ErrorCode, Status> = {
   [ErrorCode.InvalidInput]: 400,
@@ -81,17 +82,40 @@ export function createHttpApp(deps: HttpAppDeps): Hono {
 
   for (const capability of deps.registry.list()) {
     // The documented route, served unvalidated: validation is the dispatcher's.
-    app.post(capabilityRoute(capability).path, (c) =>
-      serve(capability.id, c.req.raw, capability.scope),
+    app.post(
+      capabilityRoute(capability).path,
+      limitedTo(capability.bodyLimit ?? DEFAULT_BODY_LIMIT),
+      (c) => serve(capability.id, c.req.raw, capability.scope),
     );
   }
   // Registered routes match first, so this only sees ids the registry lacks; the dispatcher
   // answers `unavailable`, indistinguishable from a dark module.
-  app.post(`${CAPABILITY_PREFIX}/*`, (c) =>
+  app.post(`${CAPABILITY_PREFIX}/*`, limitedTo(DEFAULT_BODY_LIMIT), (c) =>
     serve(c.req.path.slice(CAPABILITY_PREFIX.length + 1).replaceAll("/", "."), c.req.raw),
   );
 
   return app;
+}
+
+/**
+ * Refuses a body over `maxSize` bytes before it is buffered, whether its length is stated or not,
+ * with the Result envelope; the capability never runs. No dispatch, so no tracing ids or log line.
+ */
+function limitedTo(maxSize: number) {
+  return bodyLimit({
+    maxSize,
+    onError: () =>
+      Response.json(
+        {
+          ok: false,
+          error: {
+            code: ErrorCode.InvalidInput,
+            message: `The request body is larger than ${maxSize} bytes`,
+          },
+        } satisfies Result<never>,
+        { status: 413 },
+      ),
+  });
 }
 
 /** A missing or malformed body reaches the dispatcher as `undefined` and fails validation. */
