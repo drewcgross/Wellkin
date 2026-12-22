@@ -18,6 +18,9 @@ export const GET = `${API}/modules/training/getExercise`;
 const VARIATIONS = `${API}/modules/training/listVariations`;
 const FAVOURITES = `${API}/modules/training/listFavourites`;
 export const SET_FAVOURITE = `${API}/modules/training/setFavourite`;
+const TAGS = `${API}/modules/training/listPersonalTags`;
+export const ADD_TAG = `${API}/modules/training/addPersonalTag`;
+const REMOVE_TAG = `${API}/modules/training/removePersonalTag`;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
@@ -88,12 +91,63 @@ export const favouritesApi = (favourites: readonly string[] = []) => {
   ];
 };
 
+const addTagBody = z.object({ exercise: z.string(), name: z.string() });
+const removeTagBody = z.object({ exercise: z.string(), tag: z.string() });
+
+/** A personal tag as the fake keeps it. */
+export interface StoryTag {
+  id: string;
+  name: string;
+  exercises: string[];
+}
+
+/**
+ * The user's personal tags, faked: they start as `tags`; adding by a name finds the tag of that
+ * name, ignoring case, or makes one, and taking one off keeps.
+ */
+export const personalTagsApi = (tags: readonly StoryTag[] = []) => {
+  const kept = tags.map((tag) => ({ ...tag, version: 1, exercises: [...tag.exercises] }));
+  let made = 0;
+  return [
+    http.post(TAGS, () =>
+      ok({ tags: kept.toSorted((a, b) => a.name.localeCompare(b.name, "en-US")) }),
+    ),
+    http.post(ADD_TAG, async ({ request }) => {
+      const { exercise, name } = addTagBody.parse(await request.json());
+      let tag = kept.find((other) => other.name.toLowerCase() === name.trim().toLowerCase());
+      if (!tag) {
+        tag = {
+          id: `01963d40-0000-7000-8000-0000000004${String(++made).padStart(2, "0")}`,
+          name: name.trim(),
+          version: 1,
+          exercises: [],
+        };
+        kept.push(tag);
+      }
+      if (!tag.exercises.includes(exercise)) tag.exercises.push(exercise);
+      return ok({ exercise, tag: { id: tag.id, name: tag.name, version: tag.version } });
+    }),
+    http.post(REMOVE_TAG, async ({ request }) => {
+      const { exercise, tag } = removeTagBody.parse(await request.json());
+      const found = kept.find(({ id }) => id === tag);
+      if (found) found.exercises = found.exercises.filter((id) => id !== exercise);
+      return ok({ exercise, tag });
+    }),
+  ];
+};
+
 /**
  * The Training API, faked: the story library, plus a retired exercise that still opens by id; an
- * exercise's variations are the rest of its family in the library; and the user's favourites.
+ * exercise's variations are the rest of its family in the library; and the user's favourites and
+ * personal tags.
  */
-export const api = (library = STORY_LIBRARY, favourites: readonly string[] = []) => [
+export const api = (
+  library = STORY_LIBRARY,
+  favourites: readonly string[] = [],
+  tags: readonly StoryTag[] = [],
+) => [
   ...favouritesApi(favourites),
+  ...personalTagsApi(tags),
   http.post(LIST, () => ok({ items: library.map(summaryOf) })),
   http.post(GET, async ({ request }) => {
     const { id } = getBody.parse(await request.json());

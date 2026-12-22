@@ -11,6 +11,7 @@ const OPTIONS: FacetOptions = {
   ],
   uses: [{ id: "e-bar", name: "Pull-up bar" }],
   origin: ["system", "private"],
+  tag: [{ id: "t-home", name: "Home" }],
 };
 
 describe("catalogue address", () => {
@@ -32,6 +33,7 @@ describe("catalogue address", () => {
       muscle: ["glutes"],
       uses: ["e-bar"],
       origin: ["private" as const],
+      tag: ["t-home"],
     };
     expect(facetsOfAddress(addressOfFacets("", facets), OPTIONS)).toEqual(facets);
   });
@@ -40,6 +42,13 @@ describe("catalogue address", () => {
     expect(
       facetsOfAddress("?muscle=lats&muscle=lats&muscle=wings&origin=robot&family=gone", OPTIONS),
     ).toEqual({ ...NO_FACETS, muscle: ["lats"] });
+  });
+
+  it("ignores a tag that isn't one of the user's, such as another user's", () => {
+    expect(facetsOfAddress("?tag=t-someone-elses&tag=t-home", OPTIONS)).toEqual({
+      ...NO_FACETS,
+      tag: ["t-home"],
+    });
   });
 
   it("keeps the address's other parameters and leaves out facets turned off", () => {
