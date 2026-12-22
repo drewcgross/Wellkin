@@ -103,6 +103,8 @@ describe("listing exercises", () => {
             name: "Band-assisted pull-up",
             origin: "system",
             activityCategory: { name: "Strength" },
+            family: { id: SQUATS, name: "Pull-up", retired: false },
+            muscleGroups: { primary: ["lats"], secondary: ["biceps"] },
             equipmentRequirement: {
               kind: "needs",
               needs: [
@@ -122,6 +124,8 @@ describe("listing exercises", () => {
             name: "Deficit push-up",
             origin: "private",
             activityCategory: null,
+            family: null,
+            muscleGroups: { primary: [], secondary: [] },
             equipmentRequirement: { kind: "unknown" },
           },
         ],

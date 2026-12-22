@@ -1,5 +1,18 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { type To, useLocation, useNavigate } from "react-router";
+import {
+  addressOfFacets,
+  addressWithShow,
+  type CatalogueShow,
+  facetsOfAddress,
+  showOfAddress,
+} from "./catalogue-address.ts";
+import {
+  type ExerciseFacets,
+  type FacetChoices,
+  type FacetOptions,
+  NO_FACETS,
+} from "./exercise-filter.ts";
 
 /** The history state key that keeps the library's search with the view, out of the address. */
 const SEARCH = "catalogueSearch";
@@ -21,32 +34,84 @@ export const stateWithSearch = (state: unknown, search: string): Record<string, 
 
 export interface CatalogueView {
   search: string;
+  facets: ExerciseFacets;
+  /** All or Favourites: not a filter, so neither Clear filters nor the count of filters on touches it. */
+  show: CatalogueShow;
   changeSearch: (search: string) => void;
+  /** Changes some facets, keeping the rest as the last change left them. */
+  changeFacets: (patch: FacetChoices) => void;
+  changeShow: (show: CatalogueShow) => void;
+  /** Clears the search and turns every facet off: the reset when nothing matches. All or Favourites stays. */
+  clearAll: () => void;
   /** Opens an exercise with the library as it is, so back and the way back return to it. */
   linkTo: (pathname: string) => { to: To; state: Record<string, unknown> };
 }
 
+interface View {
+  search: string;
+  facets: ExerciseFacets;
+  address: string;
+}
+
 /**
- * The library's search, kept in the view's history state: what the user writes never enters the
- * address, yet opening an exercise and coming back, back, and reload all find the list as they
- * left it. Changes replace the current entry rather than adding one for each keystroke. The
- * address's own query is kept, for filters to come.
+ * The library's view: its facets and All or Favourites in the address, its search in the view's
+ * history state, so opening an exercise and coming back, back, and reload all find the list as
+ * the user left it, and a link can open it filtered, while what the user writes never enters the
+ * address. Changes replace the current entry rather than adding one for each keystroke or tick.
+ * `options` are the values the library offers; the address's others are ignored.
+ *
+ * A change applies to the view the last change asked for, not the one last rendered: the router
+ * renders a navigation later, so two quick changes (a muscle group, then an equipment item) would
+ * otherwise each start from the same view, and the second would undo the first.
  */
-export function useCatalogueView(): CatalogueView {
+export function useCatalogueView(options: FacetOptions): CatalogueView {
   const location = useLocation();
   const navigate = useNavigate();
   const [search, setSearch] = useState(() => searchOfState(location.state));
+  const facets = facetsOfAddress(location.search, options);
+  // The view as the last change left it. Only a new location resets it: a render for the search
+  // alone still shows the address from before a pending change.
+  const latest = useRef<View & { key: string }>({
+    key: location.key,
+    search,
+    facets,
+    address: location.search,
+  });
+  useLayoutEffect(() => {
+    if (latest.current.key !== location.key) {
+      latest.current = { key: location.key, search, facets, address: location.search };
+    }
+  });
+  const change = (patch: {
+    search?: string;
+    facets?: Required<FacetChoices>;
+    show?: CatalogueShow;
+  }) => {
+    const filtered = addressOfFacets(latest.current.address, patch.facets ?? latest.current.facets);
+    const address = patch.show === undefined ? filtered : addressWithShow(filtered, patch.show);
+    const next = {
+      ...latest.current,
+      search: patch.search ?? latest.current.search,
+      address,
+      facets: facetsOfAddress(address, options),
+    };
+    latest.current = next;
+    setSearch(next.search);
+    void navigate(
+      { search: next.address },
+      { replace: true, state: stateWithSearch(location.state, next.search) },
+    );
+  };
   return {
     search,
-    changeSearch: (next) => {
-      setSearch(next);
-      void navigate(
-        { search: location.search },
-        { replace: true, state: stateWithSearch(location.state, next) },
-      );
-    },
+    facets,
+    show: showOfAddress(location.search),
+    changeSearch: (next) => change({ search: next }),
+    changeFacets: (patch) => change({ facets: { ...latest.current.facets, ...patch } }),
+    changeShow: (show) => change({ show }),
+    clearAll: () => change({ search: "", facets: NO_FACETS }),
     linkTo: (pathname) => ({
-      to: { pathname, search: location.search },
+      to: { pathname, search: addressOfFacets(location.search, facets) },
       state: stateWithSearch(null, search),
     }),
   };

@@ -7,8 +7,11 @@ import { BASELINE } from "./src/baseline/catalogue.ts";
 import { trainingMetadata } from "./src/messages-metadata.ts";
 import { createVocabularyItem } from "./src/server/create-vocabulary-item.ts";
 import { getExercise } from "./src/server/get-exercise.ts";
+import { listFavourites } from "./src/server/list-favourites.ts";
+import { setFavourite } from "./src/server/set-favourite.ts";
 import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
+import { listVariations } from "./src/server/list-variations.ts";
 import { listVocabularies } from "./src/server/list-vocabularies.ts";
 import { renameVocabularyItem } from "./src/server/rename-vocabulary-item.ts";
 import {
@@ -37,6 +40,9 @@ export const trainingServer: ServerModule = {
   capabilities: [
     listExercises,
     getExercise,
+    listVariations,
+    listFavourites,
+    setFavourite,
     listVocabularies,
     createVocabularyItem,
     renameVocabularyItem,

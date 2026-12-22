@@ -108,6 +108,8 @@ export function summaryOf(row: ExerciseRow, vocabularies: Vocabularies): Exercis
     origin: row.ownerId === null ? ExerciseOrigin.System : ExerciseOrigin.Private,
     activityCategory: activityOf(row, vocabularies),
     equipmentRequirement: requirementOf(row, vocabularies),
+    family: row.familyId === null ? null : lookUp(vocabularies.families, row.familyId),
+    muscleGroups: { primary: row.primaryMuscleGroups, secondary: row.secondaryMuscleGroups },
   };
 }
 
@@ -117,8 +119,6 @@ export function exerciseOf(row: ExerciseRow, vocabularies: Vocabularies): Exerci
     ...summaryOf(row, vocabularies),
     description: row.description,
     instructions: row.instructions,
-    family: row.familyId === null ? null : lookUp(vocabularies.families, row.familyId),
-    muscleGroups: { primary: row.primaryMuscleGroups, secondary: row.secondaryMuscleGroups },
     performanceFields: inCatalogueOrder(row.performanceFields),
     laterality: row.laterality,
     loadBasis: row.loadBasis,

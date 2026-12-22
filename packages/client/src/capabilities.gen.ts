@@ -1144,8 +1144,6 @@ export interface Capabilities {
           retired: boolean;
         }[][];
       };
-      description: string | null;
-      instructions: string[];
       family: {
         id: string;
         name: string;
@@ -1155,6 +1153,8 @@ export interface Capabilities {
         primary: string[];
         secondary: string[];
       };
+      description: string | null;
+      instructions: string[];
       performanceFields: string[];
       laterality: "bilateral" | "unilateral" | "alternating";
       loadBasis: "total" | "per_implement";
@@ -1190,6 +1190,62 @@ export interface Capabilities {
             name: string;
             retired: boolean;
           }[][];
+        };
+        family: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        muscleGroups: {
+          primary: string[];
+          secondary: string[];
+        };
+      }[];
+    };
+  };
+  /** List the ids of the user's favourite exercises, in the order they were marked. A favourite stays through its exercise's retirement, so retired exercises may be among them (getExercise marks them retired); the library never lists retired exercises. Only the user's own favourites, never another user's. */
+  "modules.training.listFavourites": {
+    input: Record<string, never>;
+    output: {
+      exercises: string[];
+    };
+  };
+  /** List an exercise's variations: the other exercises in its exercise family that the user may see (system exercises and the user's own), never retired ones. Empty when it has no family or is the only one in it. Ordered as the library is. For each: what listExercises gives, its muscle group ids included. Sharing a family never means two exercises work the same muscles, need the same equipment or can replace each other. Works for a retired exercise too. Fails with not_found if there is no such exercise or it is another user's. */
+  "modules.training.listVariations": {
+    input: {
+      id: string;
+    };
+    output: {
+      items: {
+        id: string;
+        name: string;
+        alternateNames: string[];
+        origin: "system" | "private";
+        activityCategory: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
+        family: {
+          id: string;
+          name: string;
+          retired: boolean;
+        } | null;
+        muscleGroups: {
+          primary: string[];
+          secondary: string[];
         };
       }[];
     };
@@ -1265,6 +1321,17 @@ export interface Capabilities {
       catalogueKey: string | null;
       retired: boolean;
       version: number;
+    };
+  };
+  /** Mark or unmark an exercise as one of the user's favourites: a system exercise or one of their own, retired ones included. Favourites are private to the user. Marking one already marked, or unmarking one that isn't, changes nothing. The last choice made wins: there is no expectedVersion. Returns whether it is now a favourite. Fails with not_found if there is no such exercise or it is another user's. */
+  "modules.training.setFavourite": {
+    input: {
+      exercise: string;
+      favourite: boolean;
+    };
+    output: {
+      exercise: string;
+      favourite: boolean;
     };
   };
   /** Choose what the user's avatar shows: their initials or their picture. Choosing initials keeps the picture, so it can be chosen again. Returns the avatar as getAvatar does. Fails with rule_violation on `choice` (`no_picture`) when the picture is chosen and the user has none, and with not_found when the user has no account. */
@@ -1786,6 +1853,14 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/listExercises",
     kind: "query",
   },
+  "modules.training.listFavourites": {
+    path: "/api/capabilities/modules/training/listFavourites",
+    kind: "query",
+  },
+  "modules.training.listVariations": {
+    path: "/api/capabilities/modules/training/listVariations",
+    kind: "query",
+  },
   "modules.training.listVocabularies": {
     path: "/api/capabilities/modules/training/listVocabularies",
     kind: "query",
@@ -1800,6 +1875,10 @@ export const capabilityRoutes = {
   },
   "modules.training.retireVocabularyItem": {
     path: "/api/capabilities/modules/training/retireVocabularyItem",
+    kind: "command",
+  },
+  "modules.training.setFavourite": {
+    path: "/api/capabilities/modules/training/setFavourite",
     kind: "command",
   },
   "system.account.chooseAvatar": {

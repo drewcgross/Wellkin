@@ -18,6 +18,11 @@ export interface FiltersDisclosureProps {
   onClear: () => void;
   /** The filters: the module's own controls, which apply as they change. */
   children: ReactNode;
+  /**
+   * A control that shares the Filters button's row, before it, such as which items to browse
+   * (All or Favourites). It isn't one of the filters: Clear filters and the count leave it be.
+   */
+  beside?: ReactNode;
 }
 
 const FILTERS: CoreText = { key: "core.filters.title" };
@@ -29,7 +34,13 @@ const FILTERS: CoreText = { key: "core.filters.title" };
  * filters, and Show results to close it. The filters apply as they change, either way. Opened on
  * a wide screen with filters on, they start open, so what narrows the list is in sight.
  */
-export function FiltersDisclosure({ on, results, onClear, children }: FiltersDisclosureProps) {
+export function FiltersDisclosure({
+  on,
+  results,
+  onClear,
+  children,
+  beside,
+}: FiltersDisclosureProps) {
   const text = useText();
   const id = useId();
   const wide = useWideScreen();
@@ -39,24 +50,27 @@ export function FiltersDisclosure({ on, results, onClear, children }: FiltersDis
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-2">
-        <Button
-          variant="link"
-          aria-expanded={open}
-          aria-controls={wide ? `${id}-filters` : undefined}
-          aria-haspopup={wide ? undefined : "dialog"}
-          aria-describedby={on > 0 ? `${id}-on` : undefined}
-          onClick={() => setOpen((was) => !was)}
-          className="gap-1"
-        >
-          {text(FILTERS)}
-          <ChevronRight aria-hidden className={`size-4 ${open && wide ? "rotate-90" : ""}`} />
-        </Button>
-        {on > 0 && (
-          <span id={`${id}-on`} className="text-text-muted text-sm">
-            {text({ key: "core.filters.on", values: { count: on } } satisfies CoreText)}
-          </span>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+        {beside}
+        <span className="flex flex-wrap items-center gap-x-2">
+          <Button
+            variant="link"
+            aria-expanded={open}
+            aria-controls={wide ? `${id}-filters` : undefined}
+            aria-haspopup={wide ? undefined : "dialog"}
+            aria-describedby={on > 0 ? `${id}-on` : undefined}
+            onClick={() => setOpen((was) => !was)}
+            className="gap-1"
+          >
+            {text(FILTERS)}
+            <ChevronRight aria-hidden className={`size-4 ${open && wide ? "rotate-90" : ""}`} />
+          </Button>
+          {on > 0 && (
+            <span id={`${id}-on`} className="text-text-muted text-sm">
+              {text({ key: "core.filters.on", values: { count: on } } satisfies CoreText)}
+            </span>
+          )}
+        </span>
       </div>
       {wide ? (
         <div id={`${id}-filters`} hidden={!open} className="flex flex-col gap-3 pb-2">

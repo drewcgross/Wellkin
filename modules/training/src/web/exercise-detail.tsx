@@ -5,7 +5,9 @@ import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { performanceFieldOf } from "../vocabulary/performance-fields.ts";
+import { ExerciseVariations } from "./exercise-variations.tsx";
 import { type Exercise, exerciseQuery } from "./exercises-query.ts";
+import { FavouriteButton } from "./favourite-toggle.tsx";
 import { EXERCISES_PATH } from "./paths.ts";
 import { useRequirementText } from "./requirement-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -42,9 +44,9 @@ export function ExerciseDetail({ id }: { id: string }) {
 }
 
 /**
- * An exercise's page: its name and whose it is, with any other names; what it is and how to do
- * it; then the facts that decide whether it suits (activity and equipment), with the quieter
- * metadata below them.
+ * An exercise's page: its name and whose it is, with any other names, and Favourite; what it is
+ * and how to do it; then the facts that decide whether it suits (activity and equipment), with
+ * the quieter metadata below them; then its variations.
  */
 export function ExerciseView({ exercise }: { exercise: Exercise }) {
   const say = useTrainingText();
@@ -78,6 +80,9 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
               </span>
             )}
           </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <FavouriteButton exercise={exercise} />
         </div>
         {exercise.description !== null && (
           <p className="max-w-prose text-lg">{exercise.description}</p>
@@ -116,6 +121,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
           </ol>
         </section>
       )}
+      <ExerciseVariations exercise={exercise} />
     </section>
   );
 }

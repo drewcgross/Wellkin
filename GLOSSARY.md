@@ -190,6 +190,10 @@ _Avoid_: Media, attachment, photo
 A web address an exercise points to for more information, such as a video, limited to sites Wellkin allows.
 _Avoid_: Media, video (alone), URL, embed
 
+**Favourite**:
+An exercise, system or their own, that a user marked to find again. Private to that user, and kept through the exercise's retirement. Never a recommendation or a rating.
+_Avoid_: Bookmark, saved exercise, starred, like
+
 **Personal tag**:
 A label a user creates and attaches to exercises, system or their own, to organize them for themselves. Private to that user, and never a system classification.
 _Avoid_: Tag alone, label, category
