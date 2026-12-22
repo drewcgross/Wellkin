@@ -34,8 +34,8 @@ test("add a reference link to an exercise and play it here", async ({ page, stac
 
   await page.goto(`/training/exercises/${exercise.id}`);
   const references = page.getByRole("region", { name: "References" });
-  await references.getByRole("button", { name: "Add a link" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add a link" });
+  await references.getByRole("button", { name: "Add a video link" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add a video link" });
   await dialog.getByRole("textbox", { name: "Address" }).fill("https://youtu.be/IODxDxX7oi4");
   await dialog.getByRole("textbox", { name: "Label (optional)" }).fill("Hold it tight");
   await dialog.getByRole("button", { name: "Add link" }).click();

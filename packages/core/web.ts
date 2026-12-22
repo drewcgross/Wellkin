@@ -11,6 +11,8 @@ export type {
   AdministrationMenuItem,
   AdministrationMenuProps,
 } from "./src/web/administration-menu/administration-menu.tsx";
+export { AddAction } from "./src/web/add-action/add-action.tsx";
+export type { AddActionProps } from "./src/web/add-action/add-action.tsx";
 export { Breadcrumb } from "./src/web/breadcrumb/breadcrumb.tsx";
 export type { BreadcrumbProps, Crumb } from "./src/web/breadcrumb/breadcrumb.tsx";
 export { Button } from "./src/web/button/button.tsx";

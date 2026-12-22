@@ -6,7 +6,7 @@ import preview from "../../../../.storybook/preview.tsx";
 import { tokenTextColour } from "../../../../.storybook/token-colour.ts";
 import { exerciseOf, STORY_LIBRARY } from "../../seed.ts";
 import type { Exercise } from "./exercises-query.ts";
-import { api, failure, GET, ok, RoutedPage } from "./exercises-page.fixtures.tsx";
+import { api, failure, GET, ok, REFERENCE_LINKS, RoutedPage } from "./exercises-page.fixtures.tsx";
 
 const API = "/api/capabilities";
 const ADD = `${API}/modules/training/addExerciseImage`;
@@ -105,9 +105,14 @@ const body = () => within(document.body);
 const regionOf = (canvas: ReturnType<typeof within>) =>
   canvas.findByRole("region", { name: "References" });
 const references = async (canvas: ReturnType<typeof within>) => within(await regionOf(canvas));
-/** Chooses `file` as Add an image's file picker would. */
-async function choose(canvas: ReturnType<typeof within>, file: File) {
-  const input = (await regionOf(canvas)).querySelector("input[type=file]");
+/** Opens Add an image's dialog from References, and returns it. */
+async function openAdd(canvas: ReturnType<typeof within>) {
+  await userEvent.click((await references(canvas)).getByRole("button", { name: "Add an image" }));
+  return within(await body().findByRole("dialog", { name: "Add an image" }));
+}
+/** Chooses `file` in the open dialog, as its Choose an image's file picker would. */
+async function choose(file: File) {
+  const input = (await body().findByRole("dialog")).querySelector("input[type=file]");
   if (!(input instanceof HTMLInputElement)) throw new Error("No file input");
   await userEvent.upload(input, file);
 }
@@ -157,8 +162,52 @@ export const NoReferences = meta.story({
   },
 });
 
-// The user adds an image to their own exercise: the limits show beforehand, the browser shrinks
-// it to 2048 px, and it shows once kept.
+// The user's own exercise with a link and images: the add actions follow them, together, the same
+// lightweight plus actions as Add a tag.
+export const OwnReferences = meta.story({
+  beforeEach: ({ msw }) => {
+    fake = imagesApi(OWN, [imageOf(1), imageOf(2)]);
+    msw.use(
+      http.post(REFERENCE_LINKS, () =>
+        ok({
+          items: [
+            {
+              id: "01963d40-0000-7000-8000-000000000601",
+              url: "https://www.youtube.com/watch?v=IODxDxX7oi4",
+              label: "Form check",
+              version: 1,
+            },
+          ],
+        }),
+      ),
+      ...fake.handlers,
+    );
+  },
+  play: async ({ canvas }) => {
+    const region = await references(canvas);
+    await expect(await region.findByRole("link", { name: /^Form check/ })).toBeVisible();
+    const actions = within(region.getByRole("group", { name: "Add to references" }));
+    await expect(actions.getByRole("button", { name: "Add a video link" })).toBeVisible();
+    await expect(actions.getByRole("button", { name: "Add an image" })).toBeVisible();
+  },
+});
+
+// Add an image opens a dialog that gives the limits before any file is chosen.
+export const AddImageDialog = meta.story({
+  beforeEach: ({ msw }) => {
+    fake = imagesApi(OWN, []);
+    msw.use(...fake.handlers);
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openAdd(canvas);
+    await expect(dialog.getByText("Up to 5 images: JPEG, PNG or WebP, 10 MB each.")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Choose an image" })).toBeVisible();
+    await expect(dialog.queryByText(/licensing/)).toBeNull();
+  },
+});
+
+// The user adds an image to their own exercise: the browser shrinks it to 2048 px, and it shows
+// once kept, closing the dialog.
 export const AddAnImage = meta.story({
   beforeEach: ({ msw }) => {
     fake = imagesApi(OWN, []);
@@ -166,11 +215,13 @@ export const AddAnImage = meta.story({
   },
   play: async ({ canvas }) => {
     const region = await references(canvas);
-    await expect(region.getByText("Up to 5 images: JPEG, PNG or WebP, 10 MB each.")).toBeVisible();
+    await expect(region.queryByText(/^Up to 5 images/)).toBeNull();
+    await openAdd(canvas);
 
-    await choose(canvas, await photo(3000, 1500));
+    await choose(await photo(3000, 1500));
 
     await expect(await body().findByText("Image added")).toBeVisible();
+    await waitFor(() => expect(body().queryByRole("dialog")).toBeNull());
     await expect(await region.findByRole("button", { name: "Image 1 of 1" })).toBeVisible();
     const sent = new Image();
     sent.src = `data:image;base64,${fake.adds[0]?.image ?? ""}`;
@@ -182,38 +233,52 @@ export const AddAnImage = meta.story({
   },
 });
 
-// A file over 10 MB is refused in the browser, before any upload.
+// Cancel puts the dialog away, adding nothing.
+export const CancelAddingAnImage = meta.story({
+  beforeEach: ({ msw }) => {
+    fake = imagesApi(OWN, []);
+    msw.use(...fake.handlers);
+  },
+  play: async ({ canvas }) => {
+    const dialog = await openAdd(canvas);
+    await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+    await expect(body().queryByRole("dialog")).toBeNull();
+    await expect(fake.adds).toEqual([]);
+  },
+});
+
+// A file over 10 MB is refused in the browser, before any upload; the dialog says why.
 export const FileTooBig = meta.story({
   beforeEach: ({ msw }) => {
     fake = imagesApi(OWN, []);
     msw.use(...fake.handlers);
   },
   play: async ({ canvas }) => {
-    const region = await references(canvas);
+    const dialog = await openAdd(canvas);
     const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], "big.png", { type: "image/png" });
 
-    await choose(canvas, big);
+    await choose(big);
 
     await expect(
-      await region.findByText("That file is over 10 MB. Choose a smaller one."),
+      await dialog.findByText("That file is over 10 MB. Choose a smaller one."),
     ).toBeVisible();
     await expect(fake.adds).toEqual([]);
   },
 });
 
-// The server can't decode what the browser sent: it says so beside Add an image.
+// The server can't decode what the browser sent: the dialog stays open and says so.
 export const ServerRefusesTheImage = meta.story({
   beforeEach: ({ msw }) => {
     fake = imagesApi(OWN, [], "not_image");
     msw.use(...fake.handlers);
   },
   play: async ({ canvas }) => {
-    const region = await references(canvas);
+    const dialog = await openAdd(canvas);
 
-    await choose(canvas, await photo(200, 100));
+    await choose(await photo(200, 100));
 
     await expect(
-      await region.findByText("That image couldn't be read. Choose a JPEG, PNG or WebP image."),
+      await dialog.findByText("That image couldn't be read. Choose a JPEG, PNG or WebP image."),
     ).toBeVisible();
   },
 });
@@ -240,7 +305,7 @@ export const RemoveAnImage = meta.story({
   },
 });
 
-// An exercise with five images, as many as it holds: it says so in place of Add an image.
+// An exercise with five images, as many as it holds: References says so, and Add an image goes.
 export const AsManyAsItHolds = meta.story({
   beforeEach: ({ msw }) => {
     fake = imagesApi(OWN, [1, 2, 3, 4, 5].map(imageOf));

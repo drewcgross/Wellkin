@@ -123,7 +123,7 @@ export const WellkinExerciseReferences = meta.story({
     await expect(section.getAllByRole("button", { name: "Play here" })).toHaveLength(2);
     await expect(section.queryByRole("link", { name: /Push-up guide/ })).toBeNull();
     await expect(section.getByText("Wellkin no longer opens links to this site.")).toBeVisible();
-    await expect(section.queryByRole("button", { name: "Add a link" })).toBeNull();
+    await expect(section.queryByRole("button", { name: "Add a video link" })).toBeNull();
 
     const [play] = section.getAllByRole("button", { name: "Play here" });
     if (!play) throw new Error("No Play here");
@@ -153,8 +153,9 @@ export const NoReferences = meta.story({
   },
 });
 
-// The user's own exercise starts with none, and adds a link: the dialog checks the address is
-// a whole https address on YouTube or Vimeo before it sends it.
+// The user's own exercise starts with none: References holds only its two add actions, together,
+// and says nothing more. The user adds a video link: the dialog checks the address is a whole
+// https address on YouTube or Vimeo before it sends it.
 export const AddALink = meta.story({
   args: { path: `/training/exercises/${OWN_ID}` },
   beforeEach: ({ msw }) => {
@@ -162,9 +163,11 @@ export const AddALink = meta.story({
   },
   play: async ({ canvas }) => {
     const section = await references(canvas);
-    await expect(section.getByText("No reference links yet.")).toBeVisible();
-    await userEvent.click(section.getByRole("button", { name: "Add a link" }));
-    const dialog = within(await body().findByRole("dialog", { name: "Add a link" }));
+    const actions = within(section.getByRole("group", { name: "Add to references" }));
+    await expect(actions.getByRole("button", { name: "Add an image" })).toBeVisible();
+    await expect(section.queryByRole("paragraph")).toBeNull();
+    await userEvent.click(actions.getByRole("button", { name: "Add a video link" }));
+    const dialog = within(await body().findByRole("dialog", { name: "Add a video link" }));
     const address = dialog.getByRole("textbox", { name: "Address" });
     const add = dialog.getByRole("button", { name: "Add link" });
 
@@ -190,7 +193,6 @@ export const AddALink = meta.story({
     await expect(
       await section.findByRole("link", { name: "Tempo (opens in a new tab)" }),
     ).toHaveAttribute("href", "https://youtu.be/IODxDxX7oi4");
-    await expect(section.queryByText("No reference links yet.")).toBeNull();
   },
 });
 
@@ -225,7 +227,7 @@ export const EditAndRemoveALink = meta.story({
   },
 });
 
-// With as many links as an exercise can have, Add a link gives way to a note saying so.
+// With as many links as an exercise can have, Add a video link gives way to a note saying so.
 export const AsManyAsItCanHave = meta.story({
   args: { path: `/training/exercises/${OWN_ID}` },
   beforeEach: ({ msw }) => {
@@ -238,7 +240,7 @@ export const AsManyAsItCanHave = meta.story({
     const section = await references(canvas);
     await expect(section.getAllByRole("listitem")).toHaveLength(REFERENCE_LINKS_MAX);
     await expect(section.getByText("An exercise can have up to 10 links.")).toBeVisible();
-    await expect(section.queryByRole("button", { name: "Add a link" })).toBeNull();
+    await expect(section.queryByRole("button", { name: "Add a video link" })).toBeNull();
   },
 });
 

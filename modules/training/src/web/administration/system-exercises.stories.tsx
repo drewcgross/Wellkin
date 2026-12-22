@@ -8,6 +8,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
+import { tokenTextColour } from "../../../../../.storybook/token-colour.ts";
 import { trainingMessages } from "../../../messages.ts";
 import { exerciseOf, STORY_CHOICES, STORY_LIBRARY, summaryOf } from "../../../seed.ts";
 import { AdministrationIndex, AdministrationLayout } from "./administration-layout.tsx";
@@ -151,9 +152,9 @@ export const Exercises = meta.story({
 });
 
 // A system exercise's page: Edit beside its name and Retire behind its menu, without Favourite or
-// Copy; the image limits say licensing is the administrator's. Retire first says it leaves every
-// user's library; confirmed, it takes it off the list and offers Restore; Show retired lists it
-// again; Restore brings it back at once.
+// Copy; licensing waits for Add an image's dialog (AddImageWithLicensing). Retire first says it
+// leaves every user's library; confirmed, it takes it off the list and offers Restore; Show retired
+// lists it again; Restore brings it back at once.
 export const RetireAndRestore = meta.story({
   args: { path: `/training/administration/exercises/${PUSH_UP.id}` },
   play: async ({ canvas }) => {
@@ -164,7 +165,8 @@ export const RetireAndRestore = meta.story({
       `/training/administration/exercises/${PUSH_UP.id}/edit`,
     );
     await expect(detail.queryByRole("button", { name: /Copy/ })).toBeNull();
-    await expect(await detail.findByText(/Image licensing is the administrator's/)).toBeVisible();
+    await expect(await detail.findByRole("region", { name: "References" })).toBeVisible();
+    await expect(detail.queryByText(/Image licensing is the administrator's/)).toBeNull();
 
     await userEvent.click(detail.getByRole("button", { name: "Actions for Push-up" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Retire" }));
@@ -215,5 +217,70 @@ export const NewNeedsActivityAndEquipment = meta.story({
       ]),
     );
     await expect(await canvas.findByRole("region", { name: "Wall sit" })).toBeVisible();
+  },
+});
+
+const pushUpImage = (n: number) => ({
+  id: `01963d40-0000-7000-8000-0000000007${String(n).padStart(2, "0")}`,
+  thumbnail: `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="100%" height="100%" fill="${tokenTextColour(n === 1 ? "text-primary" : "text-warning")}"/></svg>`,
+  )}`,
+});
+
+// A system exercise with nothing in its References yet: only the two add actions, together.
+export const ReferencesToAdd = meta.story({
+  args: { path: `/training/administration/exercises/${PUSH_UP.id}` },
+  play: async ({ canvas }) => {
+    const references = within(await canvas.findByRole("region", { name: "References" }));
+    const actions = within(references.getByRole("group", { name: "Add to references" }));
+    await expect(actions.getByRole("button", { name: "Add a video link" })).toBeVisible();
+    await expect(actions.getByRole("button", { name: "Add an image" })).toBeVisible();
+  },
+});
+
+// A system exercise's links and images, with the add actions after them.
+export const ReferencesWithItems = meta.story({
+  args: { path: `/training/administration/exercises/${PUSH_UP.id}` },
+  beforeEach: ({ msw }) => {
+    msw.use(
+      http.post(`${API}/getExercise`, () =>
+        ok({ ...PUSH_UP, images: [pushUpImage(1), pushUpImage(2)] }),
+      ),
+      http.post(`${API}/listReferenceLinks`, () =>
+        ok({
+          items: [
+            {
+              id: "01963d40-0000-7000-8000-000000000801",
+              url: "https://www.youtube.com/watch?v=IODxDxX7oi4",
+              label: "Form check",
+              version: 1,
+            },
+          ],
+        }),
+      ),
+    );
+  },
+  play: async ({ canvas }) => {
+    const references = within(await canvas.findByRole("region", { name: "References" }));
+    await expect(await references.findByRole("link", { name: /^Form check/ })).toBeVisible();
+    await expect(references.getByRole("button", { name: "Image 2 of 2" })).toBeVisible();
+    await expect(references.getByRole("button", { name: "Add an image" })).toBeVisible();
+  },
+});
+
+// Adding an image to a system exercise: the dialog gives the limits and the administrator's
+// licensing duty before any file is chosen.
+export const AddImageWithLicensing = meta.story({
+  args: { path: `/training/administration/exercises/${PUSH_UP.id}` },
+  play: async ({ canvas }) => {
+    const references = within(await canvas.findByRole("region", { name: "References" }));
+    await userEvent.click(references.getByRole("button", { name: "Add an image" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add an image" }));
+    await expect(dialog.getByText(/^Up to 5 images/)).toBeVisible();
+    await expect(
+      dialog.getByText(
+        "Image licensing is the administrator's responsibility: add only images Wellkin has the right to use.",
+      ),
+    ).toBeVisible();
   },
 });
