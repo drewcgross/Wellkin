@@ -2,7 +2,7 @@
 
 Status: Agreed product and architectural baseline for initial exploration (2026-12-21).
 
-Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Next capability: [Exercise Library requirements](EXERCISE_LIBRARY_REQUIREMENTS.md). Related, non-implementation concept notes: [Tools and composed experiences](TOOLS_CONCEPT_NOTES.md).
+Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Next capability: [Exercise Library requirements](EXERCISE_LIBRARY_REQUIREMENTS.md).
 
 ## 1. Objective and exploration boundaries
 
@@ -101,7 +101,7 @@ Modules may expose tools that provide convenient, task-oriented interactions wit
 
 For example, a future timing tool may support live workout recording and may also be useful independently. This does not make the ability to record a workout optional or require a generic tool platform.
 
-The agreed broader principles and open questions are recorded in [Tools and composed experiences](TOOLS_CONCEPT_NOTES.md). No tool registration framework, shared timer service, widget infrastructure, tool launcher, customization UI or cross-domain experience orchestration is a foundation deliverable.
+No tool registration framework, shared timer service, widget infrastructure, tool launcher, customization UI or cross-domain experience orchestration is a foundation deliverable.
 
 ## 2. Foundation delivery scope
 

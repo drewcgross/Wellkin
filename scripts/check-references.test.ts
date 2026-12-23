@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { findReferenceViolations } from "./check-references.ts";
+import { findBrokenLinks, findReferenceViolations } from "./check-references.ts";
 
 const rulesHit = (source: string) => findReferenceViolations(source).map(({ rule }) => rule);
 
@@ -31,4 +31,29 @@ test.each([
 
 test("reports the line of each citation", () => {
   expect(findReferenceViolations("ok\n// see §4\n").map(({ line }) => line)).toEqual([2]);
+});
+
+const tree = new Set(["docs/adr/0001-goals.md", "docs/reference/shot.png", "GLOSSARY.md"]);
+const brokenIn = (file: string, source: string) =>
+  findBrokenLinks(file, source, (path) => tree.has(path.replaceAll("\\", "/"))).map(
+    ({ target }) => target,
+  );
+
+test("relative links to files that exist pass", () => {
+  expect(
+    brokenIn(
+      "docs/adr/README.md",
+      "[Goals](0001-goals.md#context), ![shot](../reference/shot.png), [g](/GLOSSARY.md), [web](https://example.com), [top](#top)",
+    ),
+  ).toEqual([]);
+});
+
+test("a link to a missing file is broken, with its line", () => {
+  expect(findBrokenLinks("docs/a.md", "ok\n[Notes](NOTES.md)\n", (path) => tree.has(path))).toEqual(
+    [{ line: 2, target: "NOTES.md" }],
+  );
+});
+
+test("links inside code spans and fences are not checked", () => {
+  expect(brokenIn("docs/a.md", "`[x](gone.md)`\n```\n[y](gone.md)\n```\n")).toEqual([]);
 });

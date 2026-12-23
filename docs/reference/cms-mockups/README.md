@@ -16,7 +16,7 @@ These are the pages of `../Wellkin_CMS_UI_UX_Design_Concept.pdf`, rendered as im
 
 ## Known deviations
 
-These come from `docs/requirements/CMS_REQUIREMENTS.md` v0.2 and the spec issue.
+These come from `docs/requirements/content/CMS_REQUIREMENTS.md` v0.2 and the spec issue.
 
 - **Terms**: the mockups say "module" where they mean content owner. "Working version" is "draft". "Active" is "live". "Historical" is "past version". "Restore" is "Make live".
 - **Filters (04)**: "All pages" becomes a key group filter.

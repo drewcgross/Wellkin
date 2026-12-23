@@ -6,7 +6,7 @@ export default {
   "*.{ts,tsx,mts,cts}": () => "tsc -p tsconfig.json",
   "**/*.{ts,tsx}": "vitest related --run --project unit --passWithNoTests",
   "*.{ts,tsx,js,mjs,cjs,css,html,mdx}": "node scripts/check-theme-values.ts",
-  "*.{ts,tsx,mts,cts,js,mjs,cjs,sql,json,jsonc,css,html,mdx,yml,yaml,sh}":
+  "*.{ts,tsx,mts,cts,js,mjs,cjs,sql,json,jsonc,css,html,md,mdx,yml,yaml,sh}":
     "node scripts/check-references.ts",
   "**/migrations/**": () => "node scripts/check-migrations.ts",
   "*": "sh scripts/check-file-tokens.sh",
