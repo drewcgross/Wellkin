@@ -242,6 +242,10 @@ _Avoid_: Plan, programming
 One prescribed value for a performance field or a duration, such as 8 to 12 repetitions. An absent target is unspecified, never zero.
 _Avoid_: Goal, requirement, minimum
 
+**To failure**:
+A repetitions or hold target met by continuing until good form can't be kept, in place of a value or range. Chosen by the routine's author, never a default.
+_Avoid_: AMRAP, max effort, until exhaustion
+
 **Note**:
 Guidance a routine's author adds to the routine, a step or a set. A note step is a note placed on its own in the sequence. Never the exercise's own instructions on how to do it.
 _Avoid_: Instruction (for a routine's guidance), cue, comment
