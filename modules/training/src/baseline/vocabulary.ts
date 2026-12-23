@@ -50,6 +50,74 @@ export const FAMILIES: readonly BaselineItem[] = [
     key: "single-leg-balances",
     name: "Single-leg balances",
   },
+  {
+    key: "walking",
+    name: "Walking",
+  },
+  {
+    key: "cycling",
+    name: "Cycling",
+  },
+  {
+    key: "sparring",
+    name: "Sparring",
+  },
+  {
+    key: "quadriceps-stretches",
+    name: "Quadriceps stretches",
+  },
+  {
+    key: "leg-swings",
+    name: "Leg swings",
+  },
+  {
+    key: "deadlifts",
+    name: "Deadlifts",
+  },
+  {
+    key: "bridges",
+    name: "Bridges",
+  },
+  {
+    key: "back-extensions",
+    name: "Back extensions",
+  },
+  {
+    key: "calf-raises",
+    name: "Calf raises",
+  },
+  {
+    key: "bench-presses",
+    name: "Bench presses",
+  },
+  {
+    key: "dips",
+    name: "Dips",
+  },
+  {
+    key: "overhead-presses",
+    name: "Overhead presses",
+  },
+  {
+    key: "rows",
+    name: "Rows",
+  },
+  {
+    key: "triceps-extensions",
+    name: "Triceps extensions",
+  },
+  {
+    key: "shrugs",
+    name: "Shrugs",
+  },
+  {
+    key: "crunches",
+    name: "Crunches",
+  },
+  {
+    key: "leg-raises",
+    name: "Leg raises",
+  },
 ];
 
 /** The baseline's equipment items. */
@@ -117,5 +185,65 @@ export const EQUIPMENT: readonly BaselineItem[] = [
   {
     key: "mma-gloves",
     name: "MMA gloves",
+  },
+  {
+    key: "weighted-backpack",
+    name: "Weighted backpack",
+  },
+  {
+    key: "bicycle",
+    name: "Bicycle",
+  },
+  {
+    key: "stationary-bike",
+    name: "Stationary bike",
+  },
+  {
+    key: "bike-trainer",
+    name: "Bike trainer",
+  },
+  {
+    key: "rowing-machine",
+    name: "Rowing machine",
+  },
+  {
+    key: "elliptical-trainer",
+    name: "Elliptical trainer",
+  },
+  {
+    key: "jump-rope",
+    name: "Jump rope",
+  },
+  {
+    key: "focus-mitts",
+    name: "Focus mitts",
+  },
+  {
+    key: "thai-pads",
+    name: "Thai pads",
+  },
+  {
+    key: "back-extension-bench",
+    name: "Back extension bench",
+  },
+  {
+    key: "leg-press-machine",
+    name: "Leg press machine",
+  },
+  {
+    key: "dip-station",
+    name: "Dip station",
+  },
+  {
+    key: "cable-station",
+    name: "Cable station",
+  },
+  {
+    key: "assisted-pull-up-machine",
+    name: "Assisted pull-up machine",
+  },
+  {
+    key: "lat-pulldown-machine",
+    name: "Lat pulldown machine",
   },
 ];

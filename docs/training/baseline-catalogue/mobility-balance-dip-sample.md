@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-22
 - **Reviewer**: separate research agent (not the author)
-- **Batch**: mobility and balance drafts, [part 1](mobility-balance-draft-1.md) and [part 2](mobility-balance-draft-2.md): 24 entries (20 mobility, 4 balance) and 2 new families. Issue [#276](https://github.com/drewcgross/Wellkin/issues/276).
+- **Batch**: mobility and balance drafts, [part 1](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/mobility-balance-draft-1.md) and [part 2](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/mobility-balance-draft-2.md): 24 entries (20 mobility, 4 balance) and 2 new families. Issue [#276](https://github.com/drewcgross/Wellkin/issues/276).
 - **Sample**: all 24 entries (the group is under the 20 minimum plus margin, so the whole group). No entry is adapted (`wger-cc0:` or `us-army-atp-7-22.02:`); every source is `wellkin`.
   - Mobility: `kneeling-hip-flexor-stretch`, `standing-quadriceps-stretch`, `couch-stretch`, `standing-calf-stretch`, `butterfly-stretch`, `pigeon-pose`, `downward-facing-dog`, `warrior-ii-pose`, `triangle-pose`, `childs-pose`, `cobra-pose`, `cat-cow`, `worlds-greatest-stretch`, `front-to-back-leg-swing`, `side-to-side-leg-swing`, `arm-circles`, `cross-body-shoulder-stretch`, `overhead-triceps-stretch`, `open-book-stretch`, `neck-side-stretch`
   - Balance: `tree-pose`, `single-leg-reach`, `balance-pad-squat`, `heel-to-toe-walk`

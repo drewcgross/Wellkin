@@ -1,7 +1,6 @@
 # Baseline catalogue
 
-Status: list and coverage matrix **approved** ([#262 comment](https://github.com/drewcgross/Wellkin/issues/262#issuecomment-7960116716)). The [pilot batch](baseline-catalogue/pilot.md) is approved and imported.
-The [remaining entries](baseline-catalogue/remaining.md) are drafted and dip-sampled, awaiting review.
+Status: list and coverage matrix **approved** ([#262 comment](https://github.com/drewcgross/Wellkin/issues/262#issuecomment-7960116716)). The [pilot batch](baseline-catalogue/pilot.md) and the [remaining entries](baseline-catalogue/remaining.md) are approved and imported: 140 entries.
 
 The baseline catalogue is the system data Training ships: activity categories, families, equipment and exercises, imported on every migrate (`modules/training/src/baseline/catalogue.ts`). The rules come from [Wellkin licence and catalogue source reuse](https://github.com/drewcgross/Wellkin/issues/245) and [Baseline catalogue scope and authoring rules](https://github.com/drewcgross/Wellkin/issues/247).
 
@@ -19,7 +18,7 @@ One file per authoring batch from #247:
 2. **Common exercises within it.** Frequency signals are the user's training (P90X, the same exercise list as their logs) and ATP 7-22.02, both marked per entry, plus general prevalence.
 3. **Pilot.** The ★ entries are the pilot batch: 27 entries in every category. Every family they use has 2 pilot members, so the pilot import passes the validation test by itself.
 
-Muscles here are provisional. Drafting keeps a primary only when 2+ references agree.
+Muscles in the list files are provisional; the shipped entries keep a primary only when 2+ references agree, so they differ from the lists (see each batch's provenance).
 
 ## Decisions at list review
 
@@ -36,13 +35,13 @@ Muscles here are provisional. Drafting keeps a primary only when 2+ references a
 
 ## Coverage matrix
 
-Counted over all 137 proposed entries; the pilot column counts the 27 pilot entries. ✗ marks a gap.
+Counted from the shipped baseline (`modules/training/src/baseline/`), 140 entries; the pilot column counts the 27 pilot entries. Every minimum is met.
 
 ### Activity categories
 
 | Category     | Target               | Entries | Pilot |
 | ------------ | -------------------- | ------- | ----- |
-| Strength     | ~60                  | 71      | 16    |
+| Strength     | ~60                  | 74      | 16    |
 | Cardio       | ~15                  | 16      | 4     |
 | Mobility     | ~20                  | 22      | 2     |
 | Balance      | ~6                   | 6       | 2     |
@@ -53,28 +52,28 @@ Counted over all 137 proposed entries; the pilot column counts the 27 pilot entr
 
 | Field           | Entries | Pilot |
 | --------------- | ------- | ----- |
-| Repetitions     | 77      | 12    |
-| Load            | 42      | 10    |
+| Repetitions     | 80      | 12    |
+| Load            | 43      | 10    |
 | Assistance      | 2       | 1     |
 | Setting         | 7       | 2     |
 | Hold            | 27      | 6     |
 | Duration        | 41      | 9     |
 | Distance        | 16      | 6     |
-| Reps in reserve | 64      | 12    |
+| Reps in reserve | 67      | 12    |
 
 ### Laterality (min 2)
 
 | Laterality  | Entries | Pilot |
 | ----------- | ------- | ----- |
 | Bilateral   | 103     | 21    |
-| Unilateral  | 27      | 4     |
+| Unilateral  | 30      | 4     |
 | Alternating | 7       | 2     |
 
 ### Load basis (min 2, entries with Load)
 
 | Load basis    | Entries | Pilot |
 | ------------- | ------- | ----- |
-| Total         | 27      | 4     |
+| Total         | 28      | 4     |
 | Per implement | 15      | 6     |
 
 ### Distance scale (min 2, entries with Distance)
@@ -88,10 +87,10 @@ Counted over all 137 proposed entries; the pilot column counts the 27 pilot entr
 
 | State                        | Entries | Pilot |
 | ---------------------------- | ------- | ----- |
-| None                         | 69      | 10    |
-| Needs listed                 | 68      | 17    |
-| …with alternatives in a need | 20      | 5     |
-| …with 2+ needs together      | 11      | 3     |
+| None                         | 71      | 10    |
+| Needs listed                 | 69      | 17    |
+| …with alternatives in a need | 25      | 6     |
+| …with 2+ needs together      | 12      | 3     |
 
 ### Muscle groups as primary (min 3)
 
@@ -99,23 +98,23 @@ Counted over all 137 proposed entries; the pilot column counts the 27 pilot entr
 | ------------ | ------- | ----- |
 | neck         | 3       | 0     |
 | traps        | 3       | 0     |
-| shoulders    | 11      | 2     |
+| shoulders    | 9       | 2     |
 | chest        | 8       | 2     |
 | biceps       | 3       | 1     |
-| triceps      | 11      | 0     |
+| triceps      | 7       | 0     |
 | forearms     | 3       | 2     |
-| abdominals   | 8       | 1     |
-| obliques     | 6       | 2     |
-| upper-back   | 5       | 0     |
+| abdominals   | 7       | 1     |
+| obliques     | 4       | 2     |
+| upper-back   | 4       | 0     |
 | lats         | 8       | 2     |
 | lower-back   | 6       | 0     |
-| glutes       | 19      | 4     |
-| hip-flexors  | 6       | 0     |
+| glutes       | 17      | 4     |
+| hip-flexors  | 5       | 0     |
 | abductors    | 3       | 0     |
-| adductors    | 4       | 0     |
-| quadriceps   | 13      | 4     |
-| hamstrings   | 11      | 2     |
-| calves       | 5       | 0     |
+| adductors    | 3       | 0     |
+| quadriceps   | 11      | 4     |
+| hamstrings   | 9       | 2     |
+| calves       | 4       | 0     |
 
 ### Families (min 2 members)
 
@@ -123,66 +122,68 @@ Counted over all 137 proposed entries; the pilot column counts the 27 pilot entr
 | ---------------------- | -------------------- | ------- | ----- |
 | `squats`               | Squats               | 4       | 2     |
 | `lunges`               | Lunges               | 3       | 2     |
+| `push-ups`             | Push-ups             | 4       | 2     |
+| `pull-ups`             | Pull-ups             | 4       | 2     |
+| `planks`               | Planks               | 3       | 2     |
+| `carries`              | Carries              | 2       | 2     |
+| `curls`                | Curls                | 4       | 2     |
+| `shoulder-raises`      | Shoulder raises      | 2       | 2     |
+| `running`              | Running              | 2       | 2     |
+| `swimming`             | Swimming             | 3       | 2     |
+| `hamstring-stretches`  | Hamstring stretches  | 2       | 2     |
+| `single-leg-balances`  | Single-leg balances  | 3       | 2     |
+| `walking`              | Walking              | 3       | 0     |
+| `cycling`              | Cycling              | 2       | 0     |
+| `sparring`             | Sparring             | 2       | 0     |
+| `quadriceps-stretches` | Quadriceps stretches | 2       | 0     |
+| `leg-swings`           | Leg swings           | 2       | 0     |
 | `deadlifts`            | Deadlifts            | 4       | 0     |
 | `bridges`              | Bridges              | 2       | 0     |
 | `back-extensions`      | Back extensions      | 2       | 0     |
 | `calf-raises`          | Calf raises          | 2       | 0     |
 | `bench-presses`        | Bench presses        | 3       | 0     |
-| `push-ups`             | Push-ups             | 4       | 2     |
 | `dips`                 | Dips                 | 2       | 0     |
 | `overhead-presses`     | Overhead presses     | 2       | 0     |
-| `pull-ups`             | Pull-ups             | 4       | 2     |
 | `rows`                 | Rows                 | 2       | 0     |
-| `curls`                | Curls                | 3       | 2     |
-| `shoulder-raises`      | Shoulder raises      | 2       | 2     |
 | `triceps-extensions`   | Triceps extensions   | 3       | 0     |
 | `shrugs`               | Shrugs               | 2       | 0     |
-| `planks`               | Planks               | 3       | 2     |
 | `crunches`             | Crunches             | 2       | 0     |
 | `leg-raises`           | Leg raises           | 2       | 0     |
-| `carries`              | Carries              | 2       | 2     |
-| `running`              | Running              | 2       | 2     |
-| `walking`              | Walking              | 3       | 0     |
-| `cycling`              | Cycling              | 2       | 0     |
-| `swimming`             | Swimming             | 3       | 2     |
-| `hamstring-stretches`  | Hamstring stretches  | 2       | 2     |
-| `quadriceps-stretches` | Quadriceps stretches | 2       | 0     |
-| `leg-swings`           | Leg swings           | 2       | 0     |
-| `single-leg-balances`  | Single-leg balances  | 3       | 2     |
-| `sparring`             | Sparring             | 2       | 0     |
 
 ### Equipment items
 
 | Key                        | Item                     | Entries | Pilot |
 | -------------------------- | ------------------------ | ------- | ----- |
 | `barbell`                  | Barbell                  | 9       | 1     |
-| `dumbbells`                | Dumbbells                | 21      | 8     |
-| `kettlebells`              | Kettlebells              | 6       | 3     |
 | `squat-rack`               | Squat rack               | 2       | 1     |
-| `bench`                    | Bench                    | 13      | 1     |
-| `adjustable-bench`         | Adjustable bench         | 14      | 1     |
+| `adjustable-squat-stand`   | Adjustable squat stand   | 3       | 1     |
+| `dumbbells`                | Dumbbells                | 22      | 8     |
+| `kettlebells`              | Kettlebells              | 6       | 3     |
+| `bench`                    | Bench                    | 14      | 1     |
+| `adjustable-bench`         | Adjustable bench         | 15      | 1     |
+| `elevated-surface`         | Elevated surface         | 10      | 1     |
 | `pull-up-bar`              | Pull-up bar              | 5       | 2     |
-| `dip-station`              | Dip station              | 1       | 0     |
-| `cable-station`            | Cable station            | 2       | 0     |
-| `lat-pulldown-machine`     | Lat pulldown machine     | 1       | 0     |
-| `leg-press-machine`        | Leg press machine        | 1       | 0     |
-| `leg-curl-machine`         | Leg curl machine         | 0       | 0     |
-| `leg-extension-machine`    | Leg extension machine    | 0       | 0     |
-| `assisted-pull-up-machine` | Assisted pull-up machine | 1       | 0     |
-| `back-extension-bench`     | Back extension bench     | 1       | 0     |
 | `resistance-band`          | Resistance band          | 3       | 1     |
-| `elevated-surface`         | Elevated surface         | 7       | 1     |
-| `weighted-backpack`        | Weighted backpack        | 1       | 0     |
-| `jump-rope`                | Jump rope                | 1       | 0     |
 | `treadmill`                | Treadmill                | 1       | 1     |
-| `bicycle`                  | Bicycle                  | 1       | 0     |
-| `stationary-bike`          | Stationary bike          | 1       | 0     |
-| `rowing-machine`           | Rowing machine           | 1       | 0     |
-| `elliptical-trainer`       | Elliptical trainer       | 1       | 0     |
-| `stair-climber`            | Stair climber            | 0       | 0     |
 | `pool`                     | Pool                     | 3       | 2     |
 | `balance-pad`              | Balance pad              | 2       | 1     |
 | `heavy-bag`                | Heavy bag                | 1       | 1     |
 | `boxing-gloves`            | Boxing gloves            | 3       | 1     |
 | `mma-gloves`               | MMA gloves               | 2       | 1     |
+| `weighted-backpack`        | Weighted backpack        | 1       | 0     |
+| `bicycle`                  | Bicycle                  | 1       | 0     |
+| `stationary-bike`          | Stationary bike          | 1       | 0     |
+| `bike-trainer`             | Bike trainer             | 1       | 0     |
+| `rowing-machine`           | Rowing machine           | 1       | 0     |
+| `elliptical-trainer`       | Elliptical trainer       | 1       | 0     |
+| `jump-rope`                | Jump rope                | 1       | 0     |
 | `focus-mitts`              | Focus mitts              | 1       | 0     |
+| `thai-pads`                | Thai pads                | 1       | 0     |
+| `back-extension-bench`     | Back extension bench     | 1       | 0     |
+| `leg-press-machine`        | Leg press machine        | 1       | 0     |
+| `dip-station`              | Dip station              | 1       | 0     |
+| `cable-station`            | Cable station            | 3       | 0     |
+| `assisted-pull-up-machine` | Assisted pull-up machine | 1       | 0     |
+| `lat-pulldown-machine`     | Lat pulldown machine     | 1       | 0     |
+
+Dropped from the approved list, as no entry needs them: `leg-curl-machine`, `leg-extension-machine` and `stair-climber` (with the stairs coverage). Added at drafting: `adjustable-squat-stand`, `bike-trainer` and `thai-pads`.

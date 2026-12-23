@@ -63,7 +63,7 @@ Of the groups at exactly 3, **abductors and adductors fall to 2** (side-to-side 
 
 ## Coverage entries (first review)
 
-Independent check of `clamshell`, `side-lying-hip-adduction` and `concentration-curl` ([draft 3](strength-upper-body-and-core-draft-3.md)), 2026-12-22. Drafts unchanged. Same method as above; 6 exact-phrase searches (description and one step each). ExRx and MuscleWiki still refuse automated fetches (403), so their claims are unverified here. No ruled-out source opened (Bodybuilding.com seen in one result list).
+Independent check of `clamshell`, `side-lying-hip-adduction` and `concentration-curl` ([draft 3](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/strength-upper-body-and-core-draft-3.md)), 2026-12-22. Drafts unchanged. Same method as above; 6 exact-phrase searches (description and one step each). ExRx and MuscleWiki still refuse automated fetches (403), so their claims are unverified here. No ruled-out source opened (Bodybuilding.com seen in one result list).
 
 **Verbatim**: no match for any of the 6. One close-tracking hit: `side-lying-hip-adduction` steps 2–3 follow Physitrack's "Bend your upper leg and place the foot on the floor in front of your lower knee. Keeping your body stable, raise your lower leg up off the floor" (search summary; page not opened).
 
