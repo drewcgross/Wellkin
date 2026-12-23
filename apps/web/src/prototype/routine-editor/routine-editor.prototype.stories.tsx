@@ -34,8 +34,10 @@ import {
 import { VariantA } from "./variant-a.tsx";
 import { VariantB } from "./variant-b.tsx";
 import { VariantC } from "./variant-c.tsx";
+import { VariantD } from "./variant-d.tsx";
 
 const VARIANTS = [
+  { key: "D", name: "Readable list, edited in place", Component: VariantD },
   { key: "A", name: "One form", Component: VariantA },
   { key: "B", name: "Outline and step", Component: VariantB },
   { key: "C", name: "Read, then edit a step", Component: VariantC },
@@ -206,3 +208,44 @@ export const StrengthCSheet = meta.story({
   },
 });
 export const CircuitC = meta.story(edit("circuit", "C"));
+
+// ---------- Variant D (round 2)
+const openD =
+  (name: RegExp) =>
+  async ({
+    canvas,
+  }: {
+    canvas: { findByRole: (role: string, o: object, w: object) => Promise<HTMLElement> };
+  }) => {
+    await userEvent.click(await canvas.findByRole("button", { name }, { timeout: 10_000 }));
+  };
+export const StrengthD = meta.story(edit("lower-strength", "D"));
+/** D with the back squat open in place. */
+export const StrengthDOpen = meta.story({
+  ...edit("lower-strength", "D"),
+  play: openD(/^Barbell back squat/),
+});
+export const SupersetD = meta.story(edit("upper-superset", "D"));
+export const CircuitD = meta.story(edit("circuit", "D"));
+export const RunWalkD = meta.story(edit("run-walk", "D"));
+export const HikeD = meta.story({ ...edit("hike", "D"), play: openD(/^Hiking/) });
+export const EmptyD = meta.story(edit("empty", "D"));
+/** D's picker: several exercises ticked, ready to add as a series. */
+export const PickerD = meta.story({
+  ...edit("empty", "D"),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Add exercises" }, { timeout: 10_000 }),
+    );
+    await userEvent.click(await canvas.findByRole("checkbox", { name: /Barbell bench press/ }));
+    await userEvent.click(await canvas.findByRole("checkbox", { name: /Barbell bent-over row/ }));
+  },
+});
+export const StrengthDPhone = meta.story({
+  ...edit("lower-strength", "D"),
+  ...PHONE,
+  play: openD(/^Barbell back squat/),
+});
+export const CircuitDPhone = meta.story({ ...edit("circuit", "D"), ...PHONE });
+export const RunWalkDPhone = meta.story({ ...edit("run-walk", "D"), ...PHONE });
+export const PickerDPhone = meta.story({ ...PickerD.input, ...PHONE });

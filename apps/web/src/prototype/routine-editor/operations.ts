@@ -260,3 +260,47 @@ export function setTarget(set: SetP, field: Field, target: Target | null): Parti
   else delete targets[field];
   return { targets };
 }
+
+/** Drag and drop: take the step from wherever it is and put it beside another, series or not. */
+export function moveTo(
+  routine: Routine,
+  id: string,
+  targetId: string,
+  place: "before" | "after",
+): Routine {
+  if (id === targetId) return routine;
+  const moving = findStep(routine, id);
+  if (!moving) return routine;
+  const into = seriesOf(routine, targetId);
+  if (into && (moving.kind === "series" || moving.kind === "warmup" || moving.kind === "cooldown"))
+    return routine;
+  const item = into ? asMember(moving as MemberStep) : moving;
+  return mapSteps(removeStep(routine, id), (steps) =>
+    steps.flatMap((s) => (s.id === targetId ? (place === "before" ? [item, s] : [s, item]) : [s])),
+  );
+}
+
+/** Several exercises at once, each its own step, or together as a new series. */
+export function addExercises(
+  routine: Routine,
+  exercises: readonly Exercise[],
+  how: "steps" | "series",
+  seriesId?: string,
+): { routine: Routine; first: string | null } {
+  const steps = exercises.map((ex) => newExerciseStep(ex));
+  if (how === "series" && !seriesId) {
+    const series: SeriesStep = {
+      kind: "series",
+      id: newId(),
+      rounds: 3,
+      steps,
+      recovery: null,
+      recoveryNote: "",
+      note: "",
+    };
+    return { routine: { ...routine, steps: [...routine.steps, series] }, first: series.id };
+  }
+  let next = routine;
+  for (const s of steps) next = addStep(next, s, seriesId);
+  return { routine: next, first: steps[0]?.id ?? null };
+}
