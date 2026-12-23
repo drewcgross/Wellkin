@@ -6,7 +6,7 @@ Wellkin is an extensible personal wellness platform: a core framework to which w
 
 Terms are grouped by the module that owns them, with core terms first. Each module names its own concepts with its own nouns rather than reusing another module's. Where two modules must share a word, each entry names its module after the headword, e.g. **Recording** (Biometrics), and an unqualified use means the meaning in the section it sits in. Plain verbs such as record are not terms: any module may use them.
 
-An _Avoid_ list stops a word being used for the term it sits under, not everywhere. Another concept may use the word once its own entry here defines it. Session, routine, template, log and entry (other than content entry) are reserved for modules such as Training and Nutrition: leave them unused until those modules define them.
+An _Avoid_ list stops a word being used for the term it sits under, not everywhere. Another concept may use the word once its own entry here defines it. Session, template, log and entry (other than content entry) are reserved for modules such as Training and Nutrition: leave them unused until those modules define them.
 
 ### Core
 
@@ -197,6 +197,54 @@ _Avoid_: Bookmark, saved exercise, starred, like
 **Personal tag**:
 A label a user creates and attaches to exercises, system or their own, to organize them for themselves. Private to that user, and never a system classification.
 _Avoid_: Tag alone, label, category
+
+**Routine**:
+A reusable prescription for one workout: an ordered sequence of steps. Never scheduled, and never a record of what was performed.
+_Avoid_: Template, workout, session, program
+
+**Step**:
+One item in a routine's ordered sequence: an exercise step, warm-up, cooldown, rest, note step or series. Being a step never makes it an activity.
+_Avoid_: Element, item, block, entry
+
+**Exercise step**:
+A step that prescribes an exercise as one or more sets. The same exercise may appear in several exercise steps with different prescriptions. An exercise used to warm up, cool down or recover actively is still just an exercise step.
+_Avoid_: Exercise occurrence, routine exercise, exercise entry
+
+**Set**:
+One prescribed bout of an exercise step, either warm-up or working. Each set carries its own prescription.
+_Avoid_: Bout, effort
+
+**Warm-up** and **cooldown**:
+A step for warming up or cooling down without naming each exercise performed. Never an exercise. A warm-up set is a set, not this step.
+_Avoid_: Warm-up exercise, cooldown exercise
+
+**Series**:
+A step whose steps are performed in order for a number of rounds, every round the same. Circuit, superset and interval describe a series; they are not kinds of it.
+_Avoid_: Circuit, superset, interval block, group
+
+**Round**:
+One pass through a series.
+_Avoid_: Lap, cycle, set (for a round)
+
+**Rest**:
+A step for an intentional break, such as to hydrate or move between stations.
+_Avoid_: Recovery (for a rest step), pause
+
+**Recovery**:
+The break between the sets of an exercise step or the rounds of a series, never after the last one. Walking between running intervals is an exercise step, not recovery.
+_Avoid_: Rest (for recovery), rest period
+
+**Prescription**:
+What a routine asks for at one point: the targets and note of a set, step or recovery.
+_Avoid_: Plan, programming
+
+**Target**:
+One prescribed value for a performance field or a duration, such as 8 to 12 repetitions. An absent target is unspecified, never zero.
+_Avoid_: Goal, requirement, minimum
+
+**Note**:
+Guidance a routine's author adds to the routine, a step or a set. A note step is a note placed on its own in the sequence. Never the exercise's own instructions on how to do it.
+_Avoid_: Instruction (for a routine's guidance), cue, comment
 
 ### Content
 
