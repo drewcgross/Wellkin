@@ -13,7 +13,9 @@ The pilot sets the voice for the rest of the catalogue: 27 entries spanning ever
 - **Equipment**: every entry states none or what it needs, never unknown. Sports and martial-arts styles state none.
 - **Steps**: 2–6, only for discrete movements. Runs, swims, sports, styles and continuous drills have none.
 - **Muscles**: each entry records its basis. _Agreed_ means 2+ references name the group primary. _Judged_ means 1 credible reference supports it and it fits the mechanics. Running, swimming, balance holds, sports and martial arts have none.
-- **References checked** lists the fact references consulted for classification, never as text sources.
+- **Movements in Balance and Mobility** (a balance pad squat, a hinge reach) carry muscles when 2+ references agree, like any other entry. Holds with no consensus target still have none.
+- **References checked** lists the fact references actually read for classification, never as text sources. A reference counts when it is in #247's set (ExRx, NASM, ACE, NSCA, MuscleWiki, ATP 7-22.02, governing bodies) or is another credible source: an exercise-science or anatomy publisher (Human Kinetics, for example), a professional or certifying body (ACSM, NCSF), peer-reviewed research, a university or hospital page, or an established publication for its own discipline (Yoga Journal for yoga poses). General fitness or health sites, app blogs and ruled-out sources don't count.
+- **ACE body-part tags**: _Butt/Hips_ counts as glutes. _Back_ counts as lower back only when the page places it there (the spinal erectors); otherwise it means the whole back and counts for nothing. _Legs - Thighs_ counts only alongside another reference that names the muscle.
 
 ## Seed equipment and families
 
@@ -24,6 +26,7 @@ All Wellkin-authored. Imports are insert-only: an entry already stored is never 
 - `heavy-bag` is named **Heavy bag work**, so the exercise doesn't share its name with the Heavy bag equipment item. The key is unchanged.
 - **MMA gloves** joins the equipment, as an alternative to boxing gloves for heavy bag work (and pad work in batch 2).
 - **Dumbbell walking lunge** needs dumbbells only: its name says dumbbell, so it doesn't accept kettlebells. The same applies to Dumbbell Bulgarian split squat in batch 1.
+- **Barbell back squat** accepts a Squat rack or an Adjustable squat stand, decided at the review of the remaining entries ([#276](https://github.com/drewcgross/Wellkin/issues/276)). Changed in code after the pilot import, so a database imported before it keeps the rack-only need; dev and test databases are reseeded.
 - **Arm and shoulder entries** join the pilot at review: Dumbbell curl, Hammer curl, Dumbbell lateral raise and Dumbbell front raise, with the Curls and Shoulder raises families. Dumbbell front raise is new to the list.
 
 ## Provenance
