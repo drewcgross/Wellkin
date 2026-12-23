@@ -3,6 +3,7 @@
 // In-memory routines, the pure edit operations every variant calls, the floating variant
 // switcher, and the few pieces every variant shows the same way: a target field, the exercise
 // picker (the library's discovery, condensed), routine details, readiness and indications.
+import { extraRoutines } from "./e-data.ts";
 import { Button, Dialog, FormField, Select, Tag } from "@wellkin/core/web";
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Info } from "lucide-react";
 import {
@@ -39,7 +40,10 @@ interface PrototypeState {
 const StateContext = createContext<PrototypeState | null>(null);
 
 export function PrototypeStateProvider({ children }: { children: ReactNode }) {
-  const [routines, setRoutines] = useState<readonly Routine[]>(sampleRoutines);
+  const [routines, setRoutines] = useState<readonly Routine[]>(() => [
+    ...sampleRoutines(),
+    ...extraRoutines(),
+  ]);
   const value = useMemo(
     () => ({
       routines,

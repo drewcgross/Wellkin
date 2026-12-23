@@ -16,7 +16,7 @@ import { useId, useState } from "react";
 import { type Activity, type Exercise, EXERCISES } from "./data.ts";
 import { t } from "./text.tsx";
 
-const FAVOURITES = new Set(["back-squat", "push-up", "running", "plank"]);
+export const FAVOURITES = new Set(["back-squat", "push-up", "running", "plank"]);
 const AVAILABLE = new Set([
   "Barbell",
   "Squat rack",
@@ -26,11 +26,11 @@ const AVAILABLE = new Set([
   "Kettlebell",
   "None",
 ]);
-const fits = (e: Exercise) =>
+export const fits = (e: Exercise) =>
   e.equipment === "None" ||
   (e.equipment !== "Not specified" &&
     e.equipment.split(", ").every((need) => need.split(" or ").some((alt) => AVAILABLE.has(alt))));
-const ACTIVITIES: readonly Activity[] = [
+export const ACTIVITIES: readonly Activity[] = [
   "Strength",
   "Cardio",
   "Mobility",

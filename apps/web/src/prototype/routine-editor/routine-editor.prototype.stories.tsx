@@ -35,8 +35,10 @@ import { VariantA } from "./variant-a.tsx";
 import { VariantB } from "./variant-b.tsx";
 import { VariantC } from "./variant-c.tsx";
 import { VariantD } from "./variant-d.tsx";
+import { VariantE } from "./variant-e.tsx";
 
 const VARIANTS = [
+  { key: "E", name: "Composition workspace", Component: VariantE },
   { key: "D", name: "Readable list, edited in place", Component: VariantD },
   { key: "A", name: "One form", Component: VariantA },
   { key: "B", name: "Outline and step", Component: VariantB },
@@ -249,3 +251,44 @@ export const StrengthDPhone = meta.story({
 export const CircuitDPhone = meta.story({ ...edit("circuit", "D"), ...PHONE });
 export const RunWalkDPhone = meta.story({ ...edit("run-walk", "D"), ...PHONE });
 export const PickerDPhone = meta.story({ ...PickerD.input, ...PHONE });
+
+// ---------- Variant E (round 3): the reviewed composition, refined
+const TABLET = { globals: { viewport: { value: "tablet" } } };
+const clickE =
+  (name: RegExp | string) =>
+  async ({
+    canvas,
+  }: {
+    canvas: { findByRole: (role: string, o: object, w: object) => Promise<HTMLElement> };
+  }) => {
+    await userEvent.click(await canvas.findByRole("button", { name }, { timeout: 10_000 }));
+  };
+export const StrengthE = meta.story(edit("lower-strength", "E"));
+/** The squat's set table open. */
+export const StrengthESets = meta.story({
+  ...edit("lower-strength", "E"),
+  play: clickE("Edit sets, Barbell back squat"),
+});
+export const SupersetE = meta.story(edit("upper-superset", "E"));
+/** Adding into the series: ringed, and named in the library. */
+export const SupersetEAdding = meta.story({
+  ...edit("upper-superset", "E"),
+  play: clickE("+ Add to series"),
+});
+export const SeveralSeriesE = meta.story(edit("push-pull", "E"));
+export const CircuitE = meta.story(edit("circuit", "E"));
+export const RunWalkE = meta.story(edit("run-walk", "E"));
+export const MobilityE = meta.story(edit("mobility", "E"));
+export const HikeE = meta.story(edit("hike", "E"));
+export const EmptyE = meta.story(edit("empty", "E"));
+export const NewE = meta.story({ args: { path: "/training/routines/new?variant=E" } });
+export const StrengthETablet = meta.story({ ...edit("lower-strength", "E"), ...TABLET });
+export const SeveralSeriesETablet = meta.story({ ...edit("push-pull", "E"), ...TABLET });
+export const StrengthEPhone = meta.story({ ...edit("lower-strength", "E"), ...PHONE });
+export const StrengthESetsPhone = meta.story({
+  ...edit("lower-strength", "E"),
+  ...PHONE,
+  play: clickE("Edit sets, Barbell back squat"),
+});
+export const SeveralSeriesEPhone = meta.story({ ...edit("push-pull", "E"), ...PHONE });
+export const RunWalkEPhone = meta.story({ ...edit("run-walk", "E"), ...PHONE });
