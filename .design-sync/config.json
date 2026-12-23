@@ -1,0 +1,87 @@
+{
+  "pkg": "@wellkin/core-web",
+  "globalName": "Wellkin",
+  "shape": "storybook",
+  "storybookConfigDir": ".storybook",
+  "storybookStatic": ".design-sync/sb-reference",
+  "buildCmd": "node .design-sync/build-dist.mjs",
+  "srcDir": "../src/web",
+  "titleMap": {
+    "Addaction": "AddAction",
+    "Groupedlist": "GroupedList",
+    "Searchandfilter": "SearchField",
+    "Toast": "Toaster"
+  },
+  "overrides": {
+    "Dashboard": {
+      "skip": [
+        "guide-5-page-composition-patterns-dashboard--correct",
+        "guide-5-page-composition-patterns-dashboard--avoid-card-that-only-links"
+      ]
+    },
+    "TimeSeriesChart": {
+      "skip": [
+        "core-charts-timeserieschart--caption-all-without-readings",
+        "core-charts-timeserieschart--facts-none"
+      ],
+      "cardMode": "single"
+    },
+    "Dialog": {
+      "cardMode": "single"
+    },
+    "ContextualPanel": {
+      "cardMode": "single"
+    },
+    "FocusedTask": {
+      "cardMode": "column"
+    },
+    "ItemTable": {
+      "cardMode": "column"
+    },
+    "ModuleHeader": {
+      "cardMode": "column"
+    },
+    "ModuleTabs": {
+      "cardMode": "column"
+    },
+    "PageHeader": {
+      "cardMode": "column"
+    },
+    "TextLink": {
+      "cardMode": "column"
+    },
+    "UnsavedChangesGuard": {
+      "cardMode": "column"
+    },
+    "SettingsLayout": {
+      "cardMode": "column"
+    },
+    "Toaster": {
+      "skip": [
+        "core-toast--success",
+        "core-toast--error-toast",
+        "core-toast--error-with-retry",
+        "core-toast--conflict-with-reload"
+      ]
+    },
+    "ConfirmDialog": {
+      "cardMode": "single"
+    },
+    "Sheet": {
+      "cardMode": "single"
+    }
+  },
+  "storyImports": {
+    "shim": [
+      "packages/core/index.ts",
+      "@wellkin/core/web",
+      "packages/core/web.ts",
+      "packages/core/src/web/"
+    ]
+  },
+  "libOverrides": {
+    "story-imports.mjs": "adds definePreviewAddon to the inert Storybook stub (msw-storybook-addon calls it at module scope from .storybook/preview.tsx)"
+  },
+  "extraEntries": ["react-router"],
+  "readmeHeader": ".design-sync/conventions.md"
+}

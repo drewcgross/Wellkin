@@ -25,3 +25,13 @@ test-results/
 Thumbs.db
 *.swp
 *~
+
+# design-sync (Claude Design System artifact sync): build output and working state
+.design-sync/sb-reference/
+.design-sync/learnings/
+.design-sync/.cache/
+.design-sync/node_modules
+.design-sync/*.log
+.ds-sync/
+.ds-sync-install.log
+ds-bundle/

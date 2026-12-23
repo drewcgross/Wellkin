@@ -67,7 +67,13 @@
     // imports the factory itself, so JSX never needs React in scope.
     "react/react-in-jsx-scope": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/coverage/**", ".claude/**", ".storybook/public/**"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/coverage/**",
+    ".claude/**",
+    ".design-sync/**",
+    ".storybook/public/**"
+  ],
   "overrides": [
     {
       "files": ["**/*.stories.tsx"],
