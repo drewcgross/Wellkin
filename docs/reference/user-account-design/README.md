@@ -1,6 +1,6 @@
 # My account design
 
-The PNGs are pages of `Wellkin_Account_UI_UX_Design_Concept.pdf`. Requirements: `ACCOUNT_REQUIREMENTS.md`.
+The PNGs are pages of `Wellkin_Account_UI_UX_Design_Concept.pdf`. Requirements: `docs/requirements/account/ACCOUNT_REQUIREMENTS.md`.
 
 | Page | Screen |
 | --- | --- |

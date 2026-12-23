@@ -24,5 +24,6 @@ Run `pnpm check`. A change is complete only when it passes; the pre-commit hook 
 - `UI_COMPOSITION.md`: how screens are composed: hierarchy, navigation, layout, interaction and feedback. Read before building or reviewing UI.
 - `docs/agents/visual-check.md`: screenshot a UI change and compare it to its mockup. Read before building or reviewing UI that has a design in `docs/reference/`.
 - `docs/agents/dev-stack.md`: the shared local Postgres, E2E stacks and worker count, and agent worktree cleanup. Read before starting the dev stack, seeding, changing E2E setup, or removing worktrees.
+- `docs/requirements/<module>/`: what a feature must do: its fields, states, decisions and open questions. Read before building or changing a feature; write each decision back to it in the change that makes it.
 - `GLOSSARY.md`: domain vocabulary. Use its terms in code, docs and tickets.
 - `docs/adr/`: hard-to-reverse decisions and why. Read before changing architecture, boundaries or tooling.
