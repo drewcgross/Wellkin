@@ -1,18 +1,18 @@
 # Baseline catalogue: remaining entries
 
-Status: **drafted, dip-sampled and reviewed once; awaiting final review** ([#276](https://github.com/drewcgross/Wellkin/issues/276)). Part of the [baseline catalogue](../baseline-catalogue.md).
+Status: **approved and imported** ([#276](https://github.com/drewcgross/Wellkin/issues/276), drafts reviewed in [#287](https://github.com/drewcgross/Wellkin/pull/287)). Part of the [baseline catalogue](../baseline-catalogue.md).
 
-The 113 entries after the [pilot](pilot.md) (110 from the approved list, 3 added at the first review), written to the pilot's rules ("How the entries are written"). Every source is `wellkin`; no entry adapts text, and no ruled-out source was opened. Nothing is imported yet.
+The 113 entries after the [pilot](pilot.md) (110 from the approved list, 3 added at the first review), written to the pilot's rules ("How the entries are written"). Every source is `wellkin`; no entry adapts text, and no ruled-out source was opened. They ship in Training's baseline (`modules/training/src/baseline/`) with 15 new equipment items and 17 new families, imported on every migrate.
 
-## Drafts
+## Provenance
 
-| Group                       | Entries | Drafts                                                                                                                                                                                                   | Dip sample                                                                                                                                                                                    |
-| --------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Strength                    | 58      | [lower body](strength-lower-body-draft.md); upper body and core [1](strength-upper-body-and-core-draft-1.md), [2](strength-upper-body-and-core-draft-2.md), [3](strength-upper-body-and-core-draft-3.md) | [findings](strength-dip-sample.md), [entries](strength-dip-sample-entries.md), [search log](strength-dip-sample-search-log.md): 24 sampled                                                    |
-| Cardio, sport, martial arts | 31      | [1](cardio-sport-martial-arts-draft-1.md), [2](cardio-sport-martial-arts-draft-2.md)                                                                                                                     | [findings](cardio-sport-martial-arts-dip-sample.md), [entries](cardio-sport-martial-arts-dip-sample-entries.md), [search log](cardio-sport-martial-arts-dip-sample-search-log.md): 22 sampled |
-| Mobility, balance           | 24      | [1](mobility-balance-draft-1.md), [2](mobility-balance-draft-2.md)                                                                                                                                       | [findings](mobility-balance-dip-sample.md), [entries](mobility-balance-dip-sample-entries.md), [search log](mobility-balance-dip-sample-search-log.md): all 24 sampled                        |
+| Group                       | Entries | Provenance                                                                                                                            | Dip sample                                                                                                                                                                                    |
+| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Strength                    | 58      | [lower body](strength-lower-body-provenance.md), [upper body](strength-upper-body-provenance.md), [core](strength-core-provenance.md) | [findings](strength-dip-sample.md), [entries](strength-dip-sample-entries.md), [search log](strength-dip-sample-search-log.md): 24 sampled                                                    |
+| Cardio, sport, martial arts | 31      | [provenance](cardio-sport-martial-arts-provenance.md)                                                                                 | [findings](cardio-sport-martial-arts-dip-sample.md), [entries](cardio-sport-martial-arts-dip-sample-entries.md), [search log](cardio-sport-martial-arts-dip-sample-search-log.md): 22 sampled |
+| Mobility, balance           | 24      | [provenance](mobility-balance-provenance.md)                                                                                          | [findings](mobility-balance-dip-sample.md), [entries](mobility-balance-dip-sample-entries.md), [search log](mobility-balance-dip-sample-search-log.md): all 24 sampled                        |
 
-Each draft's first file ends with its new equipment and families, and its changes from the approved list.
+Each provenance file has one row per entry (source, muscle basis, references checked), the reference tags its rows use, and the group's new equipment, families and changes from the approved list. Each links the drafts as reviewed, kept at merge commit `97a5bb3`.
 
 ## Dip sample: what was revised
 
@@ -27,7 +27,7 @@ No verbatim or close-tracking match in any group (121 exact-phrase searches). Sy
 
 ## Coverage after revision
 
-Primary muscles recounted over all 137 entries (pilot code plus drafts), after the first review's re-check against other credible references and the [citation check](remaining-citation-check.md). The citation check found every paper real. It moved four primaries to secondary: side-to-side leg swing (abductors, adductors), chin-up (biceps), single-leg Romanian deadlift (glutes) and standing calf raise (calves). Those drafts' "Changes from the approved list" sections predate it.
+Primary muscles recounted over all 137 entries (pilot plus drafts), after the first review's re-check against other credible references and the [citation check](remaining-citation-check.md). The citation check found every paper real. It moved four primaries to secondary: side-to-side leg swing (abductors, adductors), chin-up (biceps), single-leg Romanian deadlift (glutes) and standing calf raise (calves). The "Changes from the approved list" sections in the provenance files predate it.
 
 The revision changed no field, laterality, load basis, distance scale or family, so those minimums hold as approved. The citation check left abductors, adductors and biceps primary only twice, so three entries were added at the first review: _Clamshell_ (abductors), _Side-lying hip adduction_ (adductors) and _Concentration curl_ (biceps, in the Curls family). Their check is in the [citation check](remaining-citation-check.md#coverage-entries-first-review).
 
@@ -48,4 +48,4 @@ First review, 2026-12-22:
 9. **Chin-up**: lats primary and biceps secondary, confirmed by the human.
 10. **Coverage entries**: Clamshell, Side-lying hip adduction and Concentration curl added.
 
-After review: move the approved entries, equipment and families into `modules/training/src/baseline/`, trim these drafts to provenance rows, and update the coverage matrix.
+Final review, 2026-12-22: approved as drafted by merging [#287](https://github.com/drewcgross/Wellkin/pull/287).

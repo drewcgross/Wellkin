@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-22
 - **Reviewer**: separate research agent (not the author)
-- **Batch**: batch 2 drafts, [part 1](cardio-sport-martial-arts-draft-1.md) and [part 2](cardio-sport-martial-arts-draft-2.md), 31 entries plus 9 new equipment items and 3 families
+- **Batch**: batch 2 drafts, [part 1](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/cardio-sport-martial-arts-draft-1.md) and [part 2](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/cardio-sport-martial-arts-draft-2.md), 31 entries plus 9 new equipment items and 3 families
 - **Sample**: 22 entries (above the 20 minimum; 10% would be 4). No entry is adapted (`wger-cc0:` or `us-army-atp-7-22.02:`); every source is `wellkin`.
   - Cardio (10): `shuttle-run`, `hiking`, `rucking`, `indoor-cycling`, `backstroke`, `indoor-rowing`, `elliptical`, `jump-rope`, `jumping-jack`, `mountain-climber`
   - Sport (6): `pickleball`, `badminton`, `volleyball`, `bouldering`, `downhill-skiing`, `kayaking`

@@ -73,6 +73,7 @@ const list = async () => {
 };
 /** Every migrate imports the shipped baseline too, so these leave its exercises out. */
 const SHIPPED = new Set(BASELINE.exercises.map(({ name }) => name));
+const SHIPPED_KEYS = new Set(BASELINE.exercises.map(({ key }) => key));
 const names = async () =>
   (await list()).items.map(({ name }) => name).filter((name) => !SHIPPED.has(name));
 const idOf = async (name: string) =>
@@ -100,6 +101,22 @@ describe("importing the baseline catalogue", () => {
       const stored = new Set(rows.map((row) => String(row.catalogue_key)));
       expect(BASELINE[kind].map(({ key }) => key).filter((key) => !stored.has(key))).toEqual([]);
     }
+  });
+
+  test("migrating again stores each shipped item once and changes none of them", async () => {
+    const stored = async () =>
+      (
+        await ctx.db.execute(
+          sql`SELECT catalogue_key, to_jsonb(e) - 'id' AS row FROM mod_training.exercise e WHERE catalogue_key IS NOT NULL ORDER BY catalogue_key`,
+        )
+      ).rows;
+    const before = await stored();
+    await importBaseline(ctx.db, BASELINE);
+    await migrate();
+    expect(await stored()).toEqual(before);
+    expect(
+      before.filter(({ catalogue_key }) => SHIPPED_KEYS.has(String(catalogue_key))),
+    ).toHaveLength(BASELINE.exercises.length);
   });
 
   test("the shipped baseline gives the six activity categories, in order, on migrate", async () => {

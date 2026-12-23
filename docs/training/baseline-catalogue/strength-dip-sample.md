@@ -2,7 +2,7 @@
 
 - **Date**: 2026-12-22
 - **Reviewer**: separate research agent (not the author)
-- **Batch**: strength drafts, [lower body](strength-lower-body-draft.md) and upper body and core [part 1](strength-upper-body-and-core-draft-1.md), [part 2](strength-upper-body-and-core-draft-2.md), [part 3](strength-upper-body-and-core-draft-3.md): 55 entries. Issue [#276](https://github.com/drewcgross/Wellkin/issues/276).
+- **Batch**: strength drafts, [lower body](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/strength-lower-body-draft.md) and upper body and core [part 1](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/strength-upper-body-and-core-draft-1.md), [part 2](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/strength-upper-body-and-core-draft-2.md), [part 3](https://github.com/drewcgross/Wellkin/blob/97a5bb3/docs/training/baseline-catalogue/strength-upper-body-and-core-draft-3.md): 55 entries. Issue [#276](https://github.com/drewcgross/Wellkin/issues/276).
 - **Sample**: 24 entries (10% of 55 is under the 20 minimum, so 20 plus margin, weighted to new equipment and thin coverage groups). No entry is adapted (`wger-cc0:` or `us-army-atp-7-22.02:`); every source is `wellkin`.
   - Lower body: `sumo-squat`, `barbell-deadlift`, `barbell-hip-thrust`, `back-extension`, `superman`, `leg-press`, `single-leg-calf-raise`
   - Upper body, part 1: `barbell-bench-press`, `diamond-push-up`, `dumbbell-upright-row`, `face-pull`, `chin-up`
