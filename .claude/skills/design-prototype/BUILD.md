@@ -10,11 +10,11 @@ The artboard decides layout, order, emphasis, spacing, type, colour and shape. W
 
 ## 2. Fidelity review
 
-Dispatch a reviewer subagent that did not build it. Give it the handoff note, the artboard PNGs, the story ids and routes, and `docs/agents/visual-check.md`; it shoots the build at 1440 and 390 and reports each difference from the artboard by category (order, emphasis, spacing, type, colour, shape) with the component involved.
+Dispatch a reviewer subagent that did not build it. Give it the handoff note, the artboard PNGs, the story ids and routes, and `docs/agents/visual-check.md`; it makes the fidelity review there and writes its list.
 
-Fix each difference, or put it to the human as a decision and record the outcome in the handoff note. Review again after fixes.
+Fix each defect, or put it to the human as a decision and record the outcome in the requirements doc. Review again after fixes.
 
-Done when the reviewer's list holds only differences recorded as accepted decisions.
+Done when every state was reviewed and the reviewer's list holds only decisions and wording and data.
 
 ## 3. Capture
 
