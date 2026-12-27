@@ -10,9 +10,10 @@ Copied at 1.3.1 (line endings normalised to LF; the Codex-only `agents/openai.ya
 
 <!-- One line per changed skill: the skill, what changed, the issue. -->
 
-- prototype: the UI branch is the design loop (`UI.md` design and handoff, new `BUILD.md` build and fidelity review), replacing variants in code; decisions are written back to requirements (#302).
+- prototype: stays the lightweight prototype; its UI branch is for variations inside an existing pattern and points larger UI work to design-prototype; decisions are written back to requirements (#302).
+- wayfinder: prototype tickets about a new screen, component, redesign, layout or theme go to design-prototype (#302).
 - grill-with-docs: settled decisions are written into the feature's requirements doc (#302).
 - code-review: the requirements doc is part of the spec; the Spec axis reports requirements drift (#302).
-- ui-audit: new, not from the plugin (#302).
+- design-prototype, ui-audit: new, not from the plugin (#302).
 
 `the-perfect-codebase` is not from the plugin.

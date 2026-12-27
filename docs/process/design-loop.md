@@ -11,7 +11,7 @@ This playbook is for the human and the agents alike. It is on trial (#302): the 
 - Theme work, such as dark mode.
 - An analysis of an existing screen (the audit, below).
 
-Bug fixes, copy changes and tweaks an existing pattern already covers go straight to code.
+A variation inside an existing pattern, or a logic or state question, takes the lightweight `/prototype` instead. Bug fixes, copy changes and tweaks an existing pattern already covers go straight to code.
 
 ## Where things live
 
@@ -29,7 +29,7 @@ Bug fixes, copy changes and tweaks an existing pattern already covers go straigh
 | # | Step | Who | Done when |
 | --- | --- | --- | --- |
 | 1 | **Requirements**: the ticket and requirements doc say what the screen must do; reference images go in `docs/reference/<feature>/` | Human, via `/grill-with-docs` or `/wayfinder` | Fields, states and scope are written down |
-| 2 | **Inventory and brief**: `/prototype` writes `handoff.md` with the inventory, gaps and a `/design` brief | Agent | Every requirement the screen presents is an inventory row or a gap |
+| 2 | **Inventory and brief**: `/design-prototype` writes `handoff.md` with the inventory, gaps and a `/design` brief | Agent | Every requirement the screen presents is an inventory row or a gap |
 | 3 | **Design**: run `/design` in your own local session, pasting the brief; ask for variants when the question is open | Human | Artboards exist at 1440 and 390 for each state |
 | 4 | **Artboard review**: the agent reads the artboard and reports coverage, additions and composition conflicts | Agent | The human has the report |
 | 5 | **Approve** the artboard, or iterate in the design session and repeat step 4 | Human | Approval recorded in `handoff.md` with the artboard link and version; PNGs saved |
@@ -38,11 +38,11 @@ Bug fixes, copy changes and tweaks an existing pattern already covers go straigh
 | 8 | **Fidelity review** by an agent that didn't build it (`docs/agents/visual-check.md`) | Agent | Every difference is fixed or recorded as a decision the human accepted |
 | 9 | **Sign off** the screen | Human | |
 
-Steps 2 to 6 are `.claude/skills/prototype/UI.md`; steps 7 and 8 are its `BUILD.md`.
+Steps 2 to 6 are `.claude/skills/design-prototype/UI.md`; steps 7 and 8 are its `BUILD.md`.
 
 ### The `/design` brief
 
-`/prototype` writes it into `handoff.md`; its shape:
+`/design-prototype` writes it into `handoff.md`; its shape:
 
 > Using the **Wellkin** design system, design `<screen>` starting from `<closest screen or core component>`. Draw artboards at 1440 and 390 wide for each state below. Read `UI_COMPOSITION.md`, `<requirements doc>` and the design system's conventions first. Inventory: `<rows>`. Reference images: `<paths>`. Must not change: `<invariants>`. `<Optional: N structurally different variants.>`
 

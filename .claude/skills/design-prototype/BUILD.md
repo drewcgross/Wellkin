@@ -1,4 +1,4 @@
-# UI Prototype: build and fidelity review
+# Design prototype: build and fidelity review
 
 Implement an **approved** artboard. Its handoff note is `docs/reference/<feature>/handoff.md`; if there is no approval recorded there, go back to [UI.md](UI.md).
 
