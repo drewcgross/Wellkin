@@ -1,26 +1,16 @@
 # Visual check
 
-A UI change with a design (a mockup under `docs/reference/`) is done when screenshots of the change match the mockup at desktop and phone widths. The mockup governs how its screen looks: order, emphasis, colour, spacing and component shape. When a ticket's wording and the mockup disagree on layout, build the mockup and note the difference in your report. Wording follows `COPY_VOICE.md` and the ticket.
+A UI change with a design is done when screenshots of the change match the design at desktop and phone widths. The design is the folder the ticket links under `docs/reference/<feature>/`: an approved artboard's PNGs at 1440 and 390 and its `handoff.md` (inventory, component mapping, decisions), or, for older screens, a mockup and its README. The design governs how its screen looks: order, emphasis, spacing, type, colour and shape. When a ticket's wording and the design disagree on layout, build the design and raise the difference. Wording follows `COPY_VOICE.md` and the ticket.
 
-Composition follows `UI_COMPOSITION.md`. A mockup whose composition conflicts with that guide is raised, never resolved silently: follow section 10 of `UI_COMPOSITION.md`.
+Composition follows `UI_COMPOSITION.md`. A design whose composition conflicts with that guide is raised, never resolved silently: follow section 10 of `UI_COMPOSITION.md`.
 
-## Mockups
-
-Each design PDF has its pages rendered as PNGs in a folder beside it. Read the PNG for the screen you are building:
-
-| Design | Pages |
-| --- | --- |
-| `Wellkin_Biometrics_UI_UX_Design_Concept.pdf` | `biometrics-design/` (overview, measurement detail, recording sheet, components, groups, visual language) |
-| `Wellkin_CMS_UI_UX_Design_Concept.pdf` | `cms-mockups/` (Content Studio, entry editor, page editor dock, preview, Show it, lifecycle). Its `README.md` lists where the build deliberately differs. |
-| `user-account-design/Wellkin_Account_UI_UX_Design_Concept.pdf` | `user-account-design/` (user menu, personal details, account and avatar, preferences, security, handoff). Its `README.md` lists where the build deliberately differs. |
-
-A new PDF gets its own folder of PNGs in the same change that adds it:
+A reference that arrives as a PDF gets its pages rendered as PNGs in its folder, then each renamed for its screen:
 
 ```sh
 python -c "import pymupdf, sys; d = pymupdf.open(sys.argv[1]); [p.get_pixmap(dpi=110).save(f'{sys.argv[2]}/{i + 1}.png') for i, p in enumerate(d)]" <pdf> <folder>
 ```
 
-Then rename each PNG for its screen and add a row above. PyMuPDF (`pymupdf`) is the only Python package this expects; nothing else here needs Python.
+PyMuPDF (`pymupdf`) is the only Python package this expects; nothing else here needs Python.
 
 ## Screenshots
 
@@ -44,17 +34,21 @@ pnpm shoot --story app-frame--user-menu-open --story account-avatar-dialog--init
 
 Read each PNG directly; don't crop or process it. To see a part closer, shoot a story of that component alone.
 
-## Comparing
+## Fidelity review
 
-Read each screenshot beside its mockup page and list every difference in:
+The review is done by an agent that did not build the change, so it isn't anchored on the builder's choices. Read each screenshot beside the design at the same width and list every difference, each with the component that renders it:
 
-- section order, and what sits above, below or beside what
-- which field leads a row and which is emphasised (weight, size, colour)
-- surface and text colours: Evergreen, Soft Mint, the green text links
-- component shape: pill or card, link or button, how much space it takes
-- the 390 layout: nothing clipped, squeezed or wrapped mid-word
+- **order**: section order, and what sits above, below or beside what
+- **emphasis**: which field leads a row and which is emphasised (weight, size, colour)
+- **spacing**: gaps, padding, alignment, how much room each element takes
+- **type**: size, weight and font of headings, labels and values
+- **colour**: surface and text colours: Evergreen, Soft Mint, the green text links
+- **shape**: pill or card, link or button, outlined or underlined input
+- **narrow**: at 390, nothing clipped, squeezed, scrolled sideways or wrapped mid-word
 
-Fix and shoot again until the list holds only wording and data differences. Report the screenshot paths and any layout difference you kept, with the reason.
+Check the inventory too: every row in `handoff.md` appears in some screenshot. A missing row is a difference.
+
+Each difference is fixed, or put to a human and recorded in `handoff.md` (or the mockup's README) as an accepted decision. The change is done when the list holds only recorded decisions and wording and data differences. Report the screenshot paths and each recorded decision.
 
 ## In a pull request
 
@@ -69,4 +63,4 @@ gh pr edit 189 --body-file .scratch/pr-body.md \
 
 ## Reviewing
 
-A review of a diff that changes a screen with a mockup shoots that screen and makes the same comparison. Each layout difference that the implementer didn't report, or that the mockup's known deviations don't cover, is a finding.
+A review of a diff that changes a screen with a design shoots that screen and makes the same fidelity review. Each difference that is neither fixed nor recorded as a decision is a finding.

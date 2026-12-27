@@ -22,7 +22,8 @@ Run `pnpm check`. A change is complete only when it passes; the pre-commit hook 
 - `COPY_VOICE.md`: how on-screen text reads. Read before writing or reviewing UI text.
 - `ADMIN_COPY_VOICE.md`: how administration screens read, where they differ from `COPY_VOICE.md`. Read before writing or reviewing administration UI text.
 - `UI_COMPOSITION.md`: how screens are composed: hierarchy, navigation, layout, interaction and feedback. Read before building or reviewing UI.
-- `docs/agents/visual-check.md`: screenshot a UI change and compare it to its mockup. Read before building or reviewing UI that has a design in `docs/reference/`.
+- `docs/process/design-loop.md`: design first, then build. Read before a new screen, a redesign, a layout or hierarchy change, or theme work; fixes, copy and tweaks an existing pattern covers skip it.
+- `docs/agents/visual-check.md`: screenshot a UI change and review its fidelity to its design. Read before building or reviewing UI that has a design in `docs/reference/`.
 - `docs/agents/dev-stack.md`: the shared local Postgres, E2E stacks and worker count, and agent worktree cleanup. Read before starting the dev stack, seeding, changing E2E setup, or removing worktrees.
 - `docs/requirements/<module>/`: what a feature must do: its fields, states, decisions and open questions. Read before building or changing a feature; write each decision back to it in the change that makes it.
 - `GLOSSARY.md`: domain vocabulary. Use its terms in code, docs and tickets.

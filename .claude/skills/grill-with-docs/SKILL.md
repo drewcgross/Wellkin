@@ -5,3 +5,5 @@ disable-model-invocation: true
 ---
 
 Call the Skill tool twice, for "grilling" and "domain-modeling".
+
+When a decision settles what a feature must do (a field, a state, a rule, a scope line), write it into that feature's requirements doc under `docs/requirements/<module>/` the moment it is settled, the way domain-modeling writes terms into the glossary: as an inventory row, a decision, or an open question resolved. A requirement still open when the session ends goes under the doc's open questions.

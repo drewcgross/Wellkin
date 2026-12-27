@@ -23,7 +23,7 @@ This guide says what a good outcome is, never how to build it. It names no frame
 1. Read section 2 before building or reviewing any screen.
 2. Pick the page pattern (section 5) the screen uses and name it in the ticket or PR.
 3. For each interaction, read its pattern in section 6; for states, section 7; for wellness data, section 8. All three are in `UI_COMPOSITION_BEHAVIOUR.md`, which holds how screens behave; this file holds their layout and composition.
-4. If no page pattern fits, or a mockup conflicts with this guide, follow section 10.
+4. If no page pattern fits, or a design conflicts with this guide, follow section 10.
 5. See the relevant examples in the companion, `docs/reference/ui-composition/`. It adds no rules; the text wins.
 
 Binding strength:
@@ -192,19 +192,19 @@ Every UI ticket and PR names the page pattern it uses. When none fits, stop befo
 
 Inside a page, design a new interaction against the principles and record the decision, with its reason, in the PR. When the same need comes up again, evaluate the existing interaction for promotion into section 6. Promote a common pattern, in that change, only when both uses show a shared interaction that fits them; the first solution isn't the pattern by default.
 
-### A mockup that conflicts with the guide
+### A design that conflicts with the guide
 
-A conflict between a mockup in `docs/reference/` and this guide is always raised, and a human picks one outcome:
+A conflict between a design (an artboard or mockup in `docs/reference/`) and this guide is always raised, and a human picks one outcome:
 
-1. **Change the mockup** to follow the guide.
+1. **Change the design** to follow the guide.
 2. **Amend the guide** with a new pattern or variation, in the same change.
-3. **Record an exception**, with its reason, in the mockup's README.
+3. **Record an exception**, with its reason, in the feature's requirements doc.
 
 A second exception of the same kind is not allowed: it forces outcome 1 or 2.
 
 - **Building**: stop on that layout decision, raise the conflict on the issue and label it `needs-info`. Carry on with the rest of the work.
 - **Reviewing**: a conflict nobody raised is a finding.
-- **Designing**: check a new mockup against this guide before tickets are cut from it.
+- **Designing**: check a new design against this guide before it is approved.
 
 ### Review prompts
 
