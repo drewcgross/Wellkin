@@ -27,7 +27,7 @@ The CMS enables authorized administrators to maintain application-authored text 
 
 V1 supports plain text with application-supplied parameters, working versions, visual preview, publication and restoration. User administration, localization management and richer content formats are deferred. The CMS does not change application behavior, author pages or manage user-generated wellness information.
 
-The companion UI/UX design concept illustrates the intended experience; it is not an implementation specification.
+The built screens' stories are the record of their layout; the design concept that preceded them was illustrative, not a specification.
 
 ## 2. Functional principles
 

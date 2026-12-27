@@ -19,7 +19,19 @@ Vocabulary follows `GLOSSARY.md`: **user**, **account**, **personal details**, *
 
 V1 has no sign-in. Development authentication stays as it is. These are deferred to the backlog: the Security page, the appearance preference, Gravatar, sign-out, onboarding, account lifecycle, privacy management and companion customization.
 
-The design concept (`Wellkin_Account_UI_UX_Design_Concept.pdf`, pages rendered as PNGs beside it) shows the intended layout. `README.md` lists where V1 deliberately differs from it.
+The built tabs' stories are the record of their layout. The original design concept was an unvetted starting point, refined over several rounds during implementation; where the build looks different from the concept, the build is the decision. Those worth naming:
+
+- Personal details puts identity and the avatar first, and the username and email in their own read-only card at the bottom. The avatar is chosen in a dialog.
+- Labels follow `GLOSSARY.md`: "Personal details", not "Profile"; "Unit system", not "Measurement system"; "Avatar", not "Profile picture" ("Change avatar", "Save avatar").
+- The user menu shows the avatar and full name, then "Personal details" and "Preferences". It has no email line.
+- Each tab saves with the shared save bar, which shows saving, saved or why a save failed, in place of a "Save changes" button and toasts (`UI_COMPOSITION_BEHAVIOUR.md` Saving).
+- Controls are sized to their content: date of birth is a short field with Age beside it, and selects fit their options (`UI_COMPOSITION.md` §4 Width and density).
+- Preferences is one card with headed sections, so its one save bar plainly covers the whole form (`UI_COMPOSITION.md` §4 Cards).
+- Content is capped in width rather than filling the page (`UI_COMPOSITION.md` §4 Width and density).
+- Every field is a labelled control of the shared form styles: First day of week is a select like the others, all labels share one weight, selects keep the native chevron, and "Change avatar" is the shared outline button.
+- The selected unit system is a radio card with a Soft Mint fill.
+
+The unbuilt Security page and Appearance section are drawn in `docs/reference/user-account-design/`.
 
 ## 2. Principles
 
@@ -90,6 +102,7 @@ As a user, I choose between my initials (the default) and a picture I upload. Th
 - Any image the browser can decode is centre-cropped and resized to 256×256 WebP before upload.
 - The server accepts only WebP up to 200 KB with a valid file signature.
 - Uploading selects the picture. Removing it returns the avatar to initials.
+- In the avatar dialog, "Upload a picture" (or "Replace picture") is its own button beside the two options, and "Use a picture" can't be chosen until there is a picture.
 - A rejected upload explains why and leaves the previous picture in place.
 - Pictures are soft-deleted and have history.
 
