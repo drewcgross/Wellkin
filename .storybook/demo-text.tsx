@@ -61,6 +61,8 @@ const demoCatalogue = {
   "demo.time.lessRecovery": "15 seconds less recovery",
   "demo.time.moreRecovery": "15 seconds more recovery",
   "demo.time.pace": "Pace",
+  "demo.steps.removed": "{name} removed",
+  "demo.steps.moved": "{name} moved into #1 - Superset. Its 2 warm-up sets were removed.",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */
