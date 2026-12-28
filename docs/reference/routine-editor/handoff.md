@@ -104,7 +104,7 @@ The routine editor: building and editing a routine on wide (1440) and narrow (39
 
 ## Decisions
 
-Settled by the human on 2026-12-27; written back to `ROUTINE_REQUIREMENTS.md`, "Decisions from the routine editor design".
+Settled by the human on 2026-12-27; written back to `ROUTINE_EDITOR_DECISIONS.md`.
 
 | Gap | Outcome |
 |-|-|
@@ -139,7 +139,7 @@ Paste into `/design`:
 >
 > Redraw the reference boards in `docs/reference/routine-editor/` (see its `README.md`; boards 01, 03–08 at 1440 and 11–31 at 390) on the design system's components and tokens. **Keep their hierarchy and how they read**: series as one framed group on the dark brand surface (`--wk-brand-surface`, as the boards draw it) with its rounds and recovery, sets as rows, warm-up sets set apart, recovery and targets in place, durations like `5 min`, `1:30`, `2–3 min`. Change only what the design system or the decisions below force, and list each change.
 >
-> Read first: `UI_COMPOSITION.md` (sections 2–5, 9), `UI_COMPOSITION_BEHAVIOUR.md` (sections 6–7), `docs/requirements/training/ROUTINE_REQUIREMENTS.md` (especially "Decisions from the routine editor design"), and `docs/reference/routine-editor/handoff.md`: its **Inventory** is the list of what must appear, and its **Decisions** and **Proposed defaults** override the boards. Use the design system's conventions: tokens only, text through keys. Light theme only.
+> Read first: `UI_COMPOSITION.md` (sections 2–5, 9), `UI_COMPOSITION_BEHAVIOUR.md` (sections 6–7), `docs/requirements/training/ROUTINE_REQUIREMENTS.md` and `ROUTINE_EDITOR_DECISIONS.md`, and `docs/reference/routine-editor/handoff.md`: its **Inventory** is the list of what must appear, and its **Decisions** and **Proposed defaults** override the boards. Use the design system's conventions: tokens only, text through keys. Light theme only.
 >
 > Draw artboards at **1440 and 390** for: the editor with a strength routine (varied set, warm-up sets, per-set recovery); a superset and a circuit; running intervals with warm-up, cooldown and a pace target; a timed-hold mobility routine; a single hike; a new empty routine; an incomplete routine (what "not ready" shows); retired and updated exercises; long names; the library with filters and an exercise preview, and no matching exercises; reordering a step; moving a step into and out of a series; an invalid value with its message; and the save bar unsaved, saving, saved and failed. Plus 1440 at laptop height (820) with the save bar pinned.
 >

@@ -2,7 +2,7 @@
 
 Status: Agreed product baseline for Routines exploration (2026-12-23).
 
-Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md).
+Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md). Decisions from the routine editor design: [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md).
 
 ## 1\. Objective and exploration boundaries
 
@@ -30,7 +30,7 @@ A routine defines an ordered sequence of prescribed activities, intentional brea
 |Generic warm-up|An intentional warm-up activity without requiring enumeration of each exercise performed. May have optional duration and notes.|
 |Generic cooldown|An intentional cooldown activity, with optional duration and notes, without requiring a detailed exercise list.|
 |Rest|An independently positioned break, e.g. to hydrate, stretch or transition.|
-|Note step|Guidance placed at a meaningful point in the sequence, without requiring performance recording.|
+|Instruction|Guidance placed on its own at a meaningful point in the sequence, without requiring performance recording.|
 |Repeated series|An ordered collection of prescribed activities and relevant steps performed repeatedly.|
 
 * Support explicitly prescribed exercises used for warm-up, cooldown or active recovery in addition to generic warm-up and cooldown steps. These roles do not require separate exercise definitions or a new mandatory section hierarchy.
@@ -45,8 +45,8 @@ Support traditional sets of an exercise and single-level repeated series of mult
 
 * Traditional sets may share a common prescription; users must also be able to prescribe different targets and notes for individual sets without creating separate exercise definitions or unnecessarily duplicating exercise steps.
 * Provide convenient ways to prescribe multiple identical sets and adjust individual sets. Support distinguishing warm-up and working sets without requiring an exhaustive taxonomy of advanced training methods.
-* A repeated multi-activity series specifies its sequence and positive repeat count. Initially, rounds repeat the same prescription.
-* Support repeated series without nested series or per-round overrides in the initial capability. Revisit these only when concrete use cases demonstrate a need.
+* A repeated multi-activity series specifies its sequence and positive repeat count. Rounds repeat the same prescription unless the author varies it: an exercise in a series may have different targets by round, such as more load in the last round.
+* Series are not nested. Revisit this only when concrete use cases demonstrate a need.
 * The user experience should present concepts in ways that suit their use cases. A common underlying representation does not require a generic programming-style builder or identical interaction patterns for strength sets, circuits and intervals.
 * Do not mandate distinct persistence types or semantic differences for labels such as circuit, superset and interval unless the exploration demonstrates distinct required behavior.
 * Preserve independently prescribed set targets and notes and the scope/order of repeated activities.
@@ -62,8 +62,10 @@ Use the Exercise Library's existing controlled performance-field definitions, ap
 * Support an explicit **To failure** repetition target as an alternative to a fixed or ranged repetition target. It is author-selected, not a default or automatic recommendation. Do not introduce an arbitrary stopping-condition language.
 * Support non-numeric targets where the exercise's controlled recording fields genuinely permit them, such as a setting. Do not equate band ratings or assistance with added free-weight load or invent equivalent mass.
 * Permit multiple applicable targets on the same prescription. Do not implicitly turn duration, distance, repetition or other simultaneous targets into automated completion conditions.
+* Exception: the editor sets distance or duration for a step, not both; either may be exact, a range or empty. Pace may go with either, or stand alone ("run at 6:00 min/km").
+* **Pace** is an optional target of its own, exact or a range, entered as time per distance. It can't always be derived, because distance or duration may not be set. Its unit follows the exercise and the user's metric or imperial setting: per km or mile, per 500 m for rowing, per 100 m or 100 yd for swimming. Exercises and recorded workouts are unchanged: there, pace stays derived from distance and duration, and it is not a performance field. Comparing a recorded pace with the target is not part of Routines.
 * Encourage useful targets by presenting applicable fields naturally in the authoring experience; do not force targets, score prescription completeness or warn about every omission.
-* Support notes at routine, exercise step, individual set, series and note step level. Preserve the distinction between general exercise technique and notes specific to a routine prescription.
+* Support notes at routine, exercise step, individual set and series level, and instructions as steps of their own. Preserve the distinction between general exercise technique and notes specific to a routine prescription.
 * The existence of guidance does not require all guidance to appear during future live logging. Appropriate execution-time disclosure is fog; do not introduce speculative visibility infrastructure now.
 
 ## R-5. Rest and recovery
@@ -146,16 +148,3 @@ Adopting an exercise into a routine preserves its prescription-relevant meaning.
 * Invalid supplied values or contradictory structure receive actionable validation feedback. Preserve inputs on recoverable errors and follow existing save/discard and conflict behavior.
 * Do not expose a nonfunctional Start workout action. Eligibility may inform routine presentation; actual starting and recording are downstream.
 * Apply existing shared patterns for list/detail, action placement, optional additions, favourites, collapsible collections and responsive controls where appropriate. Avoid speculative component extraction or unrelated redesign.
-
-## Decisions from the routine editor design (#295)
-
-Settled against the editor's reference boards (`docs/reference/routine-editor/`), before its design on the Wellkin design system. They refine R-3 to R-5 and R-10 and the decisions in #290 and #293.
-
-* **Recovery**: set once for an exercise step, or for each set where its sets vary. Both are supported.
-* **Rounds**: every round of a series is the same. An exercise is not varied by round.
-* **What the target is**: the author says what an activity aims at, such as distance or duration for a run, or load and repetitions for a strength exercise. A target describes the aim; it is never an end condition (R-4).
-* **Pace**: a target in its own right, entered as time per distance (min/km, or min/mi in the imperial unit system). Devices measure training against a target pace, so it is not only derived from distance and duration. This adds a field to #293's targets.
-* **Ready**: a routine is ready when it has a name, at least one exercise, and no empty note step. A missing optional target is never flagged.
-* **Name**: required to save, so a routine never appears unnamed in a list.
-* **Series label**: Superset, Intervals or Series, chosen from the series' shape; its hint explains that shape. Nothing extra is stored.
-* **Retired or updated exercise**: the editor marks it. "Got it" acknowledges the change; Replace swaps the exercise in this routine only. This is not the deferred exercise substitution.
