@@ -18,9 +18,12 @@ About 900 fields on the approved boards are drawn by hand; none use the shared f
 | | No colour change | It stays amber with dark text. Preferences, Personal details and Equipment look the same on wide screens. |
 | **Side sheet** | Option to stay full screen up to a chosen width | The tablet library needs it up to 1279px; now it stops at 640px. |
 | | Bottom sheet for phone | For the exercise preview: a heading, scrolling content and a pinned action. |
+| | Room for the close button's focus ring | A pinned header never covers the ring while the list scrolls. |
+| | Footer at the foot of the screen on phone | When the content is short, "Done" and "Show 8 exercises" stay at the bottom, not mid-screen. |
 | **Breadcrumb** | Better wrapping of long names on phone | A wrapped line never starts with "/": the separator ends the line before it, and the current page never breaks. |
 
 - **Discard confirmation**: no new component. The routine editor opens the existing `ConfirmDialog` (`core.unsavedChanges.*`) before it discards. Don't build it into the save bar.
+  - **Check on the built screen** (the boards can't show it): the confirmation opens with focus on "Keep editing", Esc keeps editing, and focus then returns to Discard.
 - **Menu**: no new option. `ActionMenu` is already white; make sure it keeps its light colours when opened inside the dark series card, then drop the editor's local override (the canvas captures the light tokens at the page root as `--wk-l-*`).
 - **React fix**: the canvas copy of `bundle.js` carries a small "canvas compat" patch for older React versions. The design system's copy lacks it, so the next canvas could hit the same error. Add it in `.design-sync/build-dist.mjs` or elsewhere in the sync, **not** in the app.
 - **Keep local to the routine editor**: series cards, the set and round tables, the round count, and "Adding here".

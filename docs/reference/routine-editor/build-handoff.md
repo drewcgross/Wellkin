@@ -128,6 +128,6 @@ phone Undo text:       font-size: var(--text-sm);
 
 Measured phone heights: clean 69, unsaved, saving and saved 73, Undo 69 (long Undo 123), failed 129, conflict 153. Wide: 69.
 
-## Section 3 of the update notes
+## Later additions
 
-Not yet provided. `wellkin-routine-editor-canvas-updates-follow-up.md` has only section 1; its 1.3 points to "part 3" for the focus ring that is clipped once the library list scrolls. Add it here when it arrives.
+The update notes (section 3) added two side sheet changes and a check for the Discard confirmation. They are in [`design-system-changes.md`](design-system-changes.md). On the canvas the library header clears the close button's focus ring before the list scrolls, but not after; the side sheet change fixes that.
