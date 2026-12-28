@@ -18,35 +18,41 @@ export interface BreadcrumbProps {
   current: string;
 }
 
+/**
+ * Ends each page above this one. No space before it, so a line never breaks between a name and
+ * its "/" (no break comes before a slash), and a break opportunity after it, so a wrapped line
+ * starts with the next name, never with "/".
+ */
 const separator = (
-  <span aria-hidden className="text-text-muted">
-    /
-  </span>
+  <>
+    <span aria-hidden className="text-text-muted mx-2">
+      /
+    </span>
+    <wbr />
+  </>
 );
 
 /**
  * Where a page sits in nested lists, above its heading: each page above it, outermost first, as a
  * link back, then the page itself. It is the page's visible way back on every screen, so it wraps
- * on a narrow one rather than hiding any step.
+ * on a narrow one rather than hiding any step: as running text, so a long name wraps within its
+ * line, while this page's name never breaks.
  */
 export function Breadcrumb({ label, trail, current }: BreadcrumbProps) {
   const text = useText();
   return (
     <nav aria-label={text(label)}>
-      <ol className="flex flex-wrap items-center gap-x-2 font-semibold">
+      {/* Inline, 24px lines padded to 44px; each link's padding keeps a 44px touch area. */}
+      <ol className="py-2.5 font-semibold">
         {trail.map((crumb, index) => (
-          <li key={index} className="flex items-center gap-2">
-            {index > 0 && separator}
-            <Link
-              to={crumb.to}
-              className="text-primary inline-flex min-h-11 items-center hover:underline"
-            >
+          <li key={index} className="inline">
+            <Link to={crumb.to} className="text-primary py-2.5 hover:underline">
               {crumb.name}
             </Link>
+            {separator}
           </li>
         ))}
-        <li aria-current="page" className="text-text-muted flex min-h-11 items-center gap-2">
-          {separator}
+        <li aria-current="page" className="text-text-muted inline whitespace-nowrap">
           {current}
         </li>
       </ol>

@@ -104,3 +104,45 @@ export const Destructive = meta.story({
     await expect(remove).toHaveBeenCalledOnce();
   },
 });
+
+/** The routine editor's series card: a dark card that remaps the tokens inside it. */
+const SERIES_REMAP = [
+  "[--wk-surface:var(--wk-brand-surface)]",
+  "[--wk-text:var(--wk-on-brand-surface)]",
+  "[--wk-text-strong:var(--wk-on-brand-surface)]",
+  "[--wk-text-muted:var(--wk-accent-border)]",
+  "[--wk-border-strong:var(--wk-accent-border)]",
+  "[--wk-border:color-mix(in_oklab,var(--wk-on-brand-surface)_22%,transparent)]",
+  "[--wk-primary:var(--wk-selected)]",
+  "[--wk-primary-hover:var(--wk-accent-border)]",
+  "[--wk-on-primary:var(--wk-brand-surface)]",
+  "[--wk-bg:color-mix(in_oklab,var(--wk-on-brand-surface)_10%,var(--wk-brand-surface))]",
+  "[--wk-warning:var(--wk-selected)]",
+].join(" ");
+
+// Opened inside a dark card that remaps the tokens (as a routine's series card does), the menu
+// keeps the page's light colours while its button takes the card's.
+export const InsideDarkCard = meta.story({
+  decorators: [
+    (Story) => (
+      <div className={`surface-brand bg-surface text-text rounded-2xl p-5 ${SERIES_REMAP}`}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const card = canvasElement.querySelector<HTMLElement>(".rounded-2xl");
+    const trigger = canvas.getByRole("button", { name: "Actions for 81.6 kg" });
+    await userEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    const page = getComputedStyle(document.documentElement);
+    const menuStyle = getComputedStyle(menu);
+    await expect(menuStyle.getPropertyValue("--wk-surface").trim()).toBe(
+      page.getPropertyValue("--wk-surface").trim(),
+    );
+    await expect(menuStyle.backgroundColor).not.toBe(
+      card ? getComputedStyle(card).backgroundColor : "",
+    );
+    await expect(menuStyle.color).not.toBe(getComputedStyle(trigger).color);
+  },
+});

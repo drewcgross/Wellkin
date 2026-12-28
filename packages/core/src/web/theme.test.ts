@@ -73,11 +73,17 @@ test.each([
   ["--wk-figure-primary", "var(--wk-primary)"],
 ])("defines %s once in :root as %s", async (token, value) => {
   const css = await buildWithTheme([]);
-  const rootBlock = css.match(/:root\s*\{[^}]*color-scheme: light;[^}]*\}/)?.[0] ?? "";
+  const rootBlock = css.match(/:root[^{]*\{[^}]*color-scheme: light;[^}]*\}/)?.[0] ?? "";
   const definitions = [...rootBlock.matchAll(new RegExp(`\\s${token}:\\s*([^;]+);`, "g"))].map(
     (match) => match[1],
   );
   expect(definitions).toEqual([value]);
+});
+
+// A menu opened inside a dark card that remaps the tokens keeps the page's own colours.
+test("a page surface defines the page's tokens again", async () => {
+  const css = await buildWithTheme([]);
+  expect(css).toMatch(/:root,\s*\.surface-page\s*\{[^}]*--wk-surface: #ffffff;/);
 });
 
 // WCAG relative luminance of a #rrggbb colour.
