@@ -122,3 +122,10 @@ export const trainingWeb: WebModule = {
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
 };
+
+// PROTOTYPE (issue 295): the routine editor as drawn, for its throwaway stories. Never merged.
+export {
+  RoutineEditorPrototype,
+  type RoutineEditorPrototypeProps,
+} from "./src/web/routine-editor-prototype/routine-editor-page.tsx";
+export * as routineEditorFixtures from "./src/web/routine-editor-prototype/fixtures.ts";

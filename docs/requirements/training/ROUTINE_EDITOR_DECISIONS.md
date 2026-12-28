@@ -19,3 +19,29 @@ Settled against the editor's reference boards (`docs/reference/routine-editor/`)
 * **Estimates**: when pace and either distance or duration are set, the missing value shows as text, never as a field. For ranges, it shows the smallest and largest possible result. Estimated distances round to one decimal place.
 * **Typing a time**: one field takes a value or a range, and is tidied when the user leaves it. A bare number means minutes for warm-up, cooldown and cardio outside a series, and seconds for a timed hold. For rest, recovery and cardio inside a series, 15 or more means seconds and less than 15 means minutes. For a range, the larger number decides. Text that is not a time stays as typed, with an error.
 * **Plus and minus**: only recovery between rounds has them. Each press moves the time by 15 seconds, a range as a whole; reaching zero empties the field.
+
+## Decisions from the build prototype
+
+Made while building the approved boards (`prototype/295-routine-editor-design`, stories "Prototype/Routine Editor Build"). Where a board and a rule disagreed, the rule won.
+
+* **Collapsed sets summary**: lists at most two runs of identical sets, working sets first, then a warm-up run if there is room.
+* **Go by**: the distance-or-duration switch shows in the step only while the chosen value is empty; afterwards it lives in the step's menu ("Go by duration" or "Go by distance").
+* **Series label over the Undo board**: a series of three exercises is labelled "Series", though board 47 draws "Superset".
+* **Set to failure**: a step whose target is To failure shows To failure in its target choice; board 01's Push-up draws "Reps", a drawing artefact.
+* **RIR in a series**: shows for every exercise that records RIR; the boards show it for some members and not others.
+* **"Adding to" after a step**: "Add exercise after" names its place as "After #2 - Barbell back squat" (or "After #1 - Superset"). No board draws this.
+* **Library filter headings**: `h3`, not the boards' `h4`, so the heading order holds under the panel's `h2`.
+* **Fits my equipment**: on by default and not counted in "Filters (n)".
+* **New series**: Add a step → Series adds an empty series and opens the library pointed at it.
+* **Breadcrumb links**: core's Breadcrumb fails axe `link-in-text-block` when the name is shorter than "Edit routine"; the prototype's stories turn that rule off. To raise against core before the build ships.
+* **Series colours**: the series' remapped tokens live in core as `.surface-brand-tokens` (`packages/core/theme.css`), since a module may not set `--wk-*`; `.surface-page` puts the page's tokens back for menus inside it.
+* **Exercise preview on a phone**: its content is a focusable group, so a keyboard can scroll the bottom sheet when nothing in it takes focus.
+* **Rail on a phone**: the editor is a focused task, so the app frame hides its rail below `sm`, as boards 02 to 49 at 390 draw it.
+* **Adding here**: the series pill and outline follow the add destination, with the library open or not (board 02).
+* **Readiness with an empty series**: "Add an exercise to series N" stands in for "Add an exercise"; the list never shows both (board 13). The status icon is an info mark and its links are primary, underlined on hover.
+* **Emptied name**: a saved routine whose name is emptied shows an error underline and "Name the routine to save it."; a new routine starts nameless with no error.
+* **A hold's target**: a timed hold offers the target choice too, with Time and To failure (board 07).
+* **Bodyweight exercises**: record reps or time, not RIR (board 03).
+* **Retired or updated exercise**: the card keeps its plain border; the notice uses a refresh icon for an update and an alert icon for a retirement (board 15).
+* **Move up and Move down**: a member's menu leaves out a move it cannot make (no Move down on the last member), though board 30 draws both.
+* **Description and note**: always stacked, full width (board 17).
