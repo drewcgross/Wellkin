@@ -98,7 +98,8 @@ How a routine's targets show a length of time, in fields and in text. Recorded t
 4. **Range, both ends whole minutes:** `min` once, at the end: `2–3 min`.
 5. **Range, either end not whole:** both ends use the colon form, with no unit: `1:00–1:30`.
 6. Ranges use an en dash with no spaces, smaller value first. If both ends are equal, show one value.
-7. Stay in minutes past an hour: `75 min`, `75:30`.
+7. Stay in minutes past an hour: `75 min`, `75:30`. Estimates are the exception: from an hour up, they show hours and minutes to the nearest minute, `1 h 15 min`.
+8. **Empty:** a muted `–`, never `0 min` or `0:00`.
 
 | Length | Show | Never show |
 |---|---|---|
@@ -115,6 +116,8 @@ How a routine's targets show a length of time, in fields and in text. Recorded t
 `1:00` appears only as one end of a range. On its own it is `1 min`.
 
 A pace is a time per distance, and keeps its unit beside it: `5:30–6:00 min/km`.
+
+Screen readers hear words: "1 minute 30 seconds", "2 to 3 minutes".
 
 ## Words to avoid
 

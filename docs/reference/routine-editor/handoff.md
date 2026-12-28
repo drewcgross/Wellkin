@@ -13,7 +13,7 @@ The routine editor: building and editing a routine on wide (1440) and narrow (39
 | 5 | Steps: one ordered list; exercise steps and series numbered, supporting steps lighter | R-2, R-10, #290 | 03, 12 |
 | 6 | Readiness line: "Ready to use", or what still blocks it, with a count; not an error | R-10, #290 | 01, 28, 29 |
 | 7 | Exercise step, simple: N identical sets with one shared prescription edited in place | R-3, #290 | 01, 11, 22 (step 4) |
-| 8 | Exercise step: which of the exercise's fields a set shows first, and a choice to switch (e.g. Reps or Seconds) | #293 (left to the prototype); T comment | 21, 22, 26, 30 |
+| 8 | Exercise step: which of the exercise's fields a set shows first, and a choice to switch (Reps, Time or To failure) | #293 (left to the prototype); T comment | 21, 22, 26, 30 |
 | 9 | Exercise step, sets varied: "Customize individual sets" opens a set table, one row per set, one column per field | R-3, A-1 | 03, 12, 17 |
 | 10 | Warm-up sets marked apart from working sets; "+ Add set", "+ Add warm-up set" | R-3, A-1, #290 | 03, 12, 22 |
 | 11 | A set can use a different field from its siblings (Set 3 as hold, the rest reps) | #293 (each set chooses) | 31 |
@@ -25,10 +25,10 @@ The routine editor: building and editing a routine on wide (1440) and narrow (39
 | 17 | Targets: fixed value, range (5:30–6:00, 2–3 min), blank shown as "–", never 0 | R-4, A-5, #293 | 01, 08, 18, 27 |
 | 18 | To failure for repetitions (and hold), in place of a value | R-4, A-5, #293 | 01, 03, 22, 31 |
 | 19 | Load in the exercise's unit, RIR, hold and duration in seconds or minutes | R-4, #293 | 01, 22, 24, 26 |
-| 20 | Distance targets, with distance and duration together on one set | #293 (combinations) | 08, 18, 19 |
+| 20 | Distance or duration target, never both, with an optional pace. The missing value shows as an estimate | #293 (combinations) | 08, 18, 19 |
 | 21 | Imperial setting: lb, mi, yd follow Preferences | R-4, #293, TF-3 | 21 |
 | 22 | Series: rounds (1 or more) with − / +, its members indented and lettered (1a, 1b), its extent clear | R-3, R-10, A-2, #290 | 01, 20, 23, 24 |
-| 23 | Series member: one prescription, edited inline, with its own note | #290, #293 | 23, 26 |
+| 23 | Series member: one prescription, edited inline, or different targets by round; with its own note | #290, #293 | 23, 26 |
 | 24 | Recovery between rounds: optional; "+ Add recovery between rounds" when blank; range allowed | R-5, #290 | 08, 25, 31 |
 | 25 | Superset: a two-exercise series | A-2 | 01, 23 |
 | 26 | Circuit: a series of many exercises | A-2 | 24 |
@@ -38,8 +38,8 @@ The routine editor: building and editing a routine on wide (1440) and narrow (39
 | 30 | Single activity (a walk or hike) with no targets | R-2, A-4 | 18 (step 3), 27 |
 | 31 | Warm-up and cooldown steps: duration fixed, range or blank, plus note | R-2, #290, #293 | 03, 22, 25 |
 | 32 | Rest step: duration fixed, range or blank, plus note | R-5, #290 | 03, 12 |
-| 33 | Note step: free text placed in the sequence | R-2, #290 | 03, 26, 31 |
-| 34 | Add a step: Exercise, Series, Warm-up, Cooldown, Rest, Note step | R-2 | 01, 11 |
+| 33 | Instruction: free text placed in the sequence | R-2, #290 | 03, 26, 31 |
+| 34 | Add a step: Exercise, Series, Warm-up, Cooldown, Rest, Instruction | R-2 | 01, 11 |
 | 35 | Step ⋯ menu: reorder, move into or out of a series, duplicate, remove | R-2, T | 20 ("Move into" only) |
 | 36 | Moving a step into a series: choose an existing series or a new one | R-3, T | 20 |
 | 37 | Empty routine: named, no steps; says what to add; saveable but not ready | R-10, A-4 | 28 |
@@ -104,30 +104,30 @@ The routine editor: building and editing a routine on wide (1440) and narrow (39
 
 ## Decisions
 
-Settled by the human on 2026-12-27; written back to `ROUTINE_EDITOR_DECISIONS.md`.
+Settled by the human on 2026-12-27 and 2026-12-28; written back to `ROUTINE_EDITOR_DECISIONS.md`.
 
 | Gap | Outcome |
 |-|-|
 | a1 Recovery per set | Both: once per exercise step, or per set where sets vary |
-| a2 Varying by round | Dropped: every round is the same |
+| a2 Varying by round | Kept: rounds repeat by default, and an exercise in a series may have different targets by round |
 | a3 Series labels | Kept: label chosen from the series' shape, hint explains it, nothing stored |
 | a4 Completion target | Reframed: the author says what the target is (distance or duration, load and reps); never an end condition |
 | a5 Pace | A target in its own right (min/km, min/mi) |
-| a8 Readiness | Ready = a name, at least one exercise, no empty note step; optional targets never flagged |
+| a8 Readiness | Ready = a name, at least one exercise, no empty series, no empty instruction and no invalid value; optional targets and times are never flagged |
 | a9 Replace, Got it | Kept: Replace swaps in this routine only; not substitution |
-| a7 Imperial board | Board error: imperial shows yards or miles throughout |
+| a7 Imperial board | Distances, loads and paces follow the imperial setting. A track distance such as 400 m stays in meters |
 | a14 Series surface | Kept from the boards: series sit on the dark brand surface (`--wk-brand-surface`), a contrast point that may become a design element elsewhere |
 | b9 Unnamed save | A name is required to save |
+| a17 "Instruction" | The standalone step is an "Instruction". "Note" is guidance on a routine, step or set |
 | b1, b2, b7, b6, b8 | Drawn in the redesign: reordering, moving out of a series, the save bar's states, an invalid value, no matching exercises |
 
 ### Proposed defaults (the human can overrule at artboard review)
 
 - a6 Estimated duration or distance: shown, labelled as an estimate (UIC 2.8).
-- a7 Units: each target follows the field's unit and the Preferences unit system; no unit select per target.
+- a7 Units: each target follows the field's unit and the Preferences unit system; no unit select per target. A track distance stays in meters.
 - a13 "Each side": shown from the exercise's laterality, not typed as a note.
 - a15 Phone: the app frame stays (UIC 3).
 - a16 Placeholders: real lists, collapsed with a count.
-- a17 "Instruction": the step is a "Note" (GLOSSARY).
 - b17 Derived summaries: on the routine's page, not the editor.
 - The remaining (b) gaps (notes on every level, special targets, mixed routine, equipment, update difference, inaccessible references, keyboard) follow shared patterns and are covered in the build's stories, not drawn.
 
