@@ -51,6 +51,16 @@ const demoCatalogue = {
   "demo.notes.close": "Close night notes",
   "demo.tags.remove": "Remove {name} from your tags",
   "demo.tags.add": "Add a tag",
+  "demo.sets.load": "Load",
+  "demo.sets.reps": "Reps",
+  "demo.step.instruction": "Instruction",
+  "demo.step.writeInstruction": "Write the instruction, or remove this step.",
+  "demo.time.warmUp": "Warm-up",
+  "demo.time.hold": "Hold",
+  "demo.time.recovery": "Recovery between rounds",
+  "demo.time.lessRecovery": "15 seconds less recovery",
+  "demo.time.moreRecovery": "15 seconds more recovery",
+  "demo.time.pace": "Pace",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */
