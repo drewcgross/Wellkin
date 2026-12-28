@@ -2,6 +2,9 @@
  * Public entrypoint (@wellkin/core/theme.css): the one semantic --wk-* token tier, mapped into
  * Tailwind. See spec #21 "Theming and accessibility" and issue #17.
  *
+ * `.surface-page` puts the page's own tokens back inside a part that remaps them (a dark card),
+ * for what opens over it in place, such as a menu. A dark theme's block covers it too.
+ *
  * Brand hex values appear only as token values; there is no primitive palette. Components and
  * module /web packages use token utilities only and never define colours. Light theme only:
  * dark mode, when it comes, is one block of --wk-* overrides.
@@ -10,7 +13,8 @@
 @import "@fontsource-variable/inter";
 @import "tailwindcss";
 
-:root {
+:root,
+.surface-page {
   color-scheme: light;
 
   --wk-bg: #f7f8f3;
