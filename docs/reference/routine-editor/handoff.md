@@ -2,6 +2,11 @@
 
 The routine editor: building and editing a routine on wide (1440) and narrow (390) screens, light theme, including picking exercises from the library (panel, filters, preview). Ticket [#295](https://github.com/drewcgross/Wellkin/issues/295), with its composition and target decisions in #290 and #293. Requirements: `docs/requirements/training/ROUTINE_REQUIREMENTS.md` (R-n), `ROUTINE_ACCEPTANCE.md` (A-n), and the discovery parts of `EXERCISE_LIBRARY_REQUIREMENTS.md` (EL-n). The 31 boards in this folder (see `README.md`) are the human's worked design, drawn with no design system. They are the reference to redraw on the Wellkin design system: keep their hierarchy and how series, sets, recovery, targets and durations read. Boards are cited by number. Tablet (09, 10) and 320 (17) are extra reference, not required widths.
 
+
+## Approval
+
+Approved by the human on 2026-12-28: the "Routine editor" canvas, https://claude.ai/artifact/3NhwQPeNU8B9HGKf7LFXB7, at version `1798489517-7374`. Its 50 boards are saved as PNGs in [`approved/`](approved/README.md). The build works from [`build-handoff.md`](build-handoff.md) (components, values, menus) and [`design-system-changes.md`](design-system-changes.md) (what moves into `@wellkin/core/web` first), with this note's Inventory and Decisions. The numbered boards in this folder are the earlier reference; where they differ from the approved boards, the approved boards win.
+
 ## Inventory
 
 | # | Row | Source | Reference board(s) |

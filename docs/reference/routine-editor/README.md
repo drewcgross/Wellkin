@@ -1,5 +1,7 @@
 # Wellkin routine editor: screenshots and boards
 
+The earlier reference boards, before the design system. The approved boards are in [`approved/`](approved/README.md).
+
 PNG, 2x scale. Each file is one board on the canvas: https://claude.ai/code/artifact/0172854a-26d0-4c22-9390-b18fda634488
 
 | Screenshot | Size (px, 1x) | Board |
