@@ -108,7 +108,7 @@ export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx
 export { PageHeader } from "./src/web/page-header/page-header.tsx";
 export type { PageHeaderProps } from "./src/web/page-header/page-header.tsx";
 export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
-export type { SaveBarProps, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
+export type { SaveBarProps, SaveBarUndo, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
 export { ControlWidth } from "./src/web/form-field/control-width.ts";
 export { Field, FieldGrid, FieldRow } from "./src/web/settings/field-layout.tsx";
