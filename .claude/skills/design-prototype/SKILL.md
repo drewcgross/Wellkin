@@ -5,7 +5,7 @@ description: Design a UI on a Claude Design canvas, get it approved by a human, 
 
 # Design prototype
 
-The design loop: a UI is **designed before it is built**. A design session draws it on a Claude Design canvas from the synced Wellkin design system; a human approves it; a separate build implements it as drawn, and an agent that didn't build it reviews its fidelity. The whole loop, with who does what, is in `docs/process/design-loop.md`. Read it first.
+The design loop: a UI is **designed before it is built**. A design session designs it on one Claude Design canvas from the synced Wellkin design system; a human approves it; a separate build implements it as drawn, and an agent that didn't build it reviews its fidelity. The whole loop, with who does what, is in `docs/process/design-loop.md`. Read it first.
 
 For variations inside an existing pattern, or a logic or state question, `prototype` is the lighter tool.
 
@@ -14,6 +14,6 @@ For variations inside an existing pattern, or a logic or state question, `protot
 
 ## Rules
 
-- **Throwaway, and marked as such.** The prototype lives next to what it's for, on a throwaway branch, named so a reader sees it's a prototype. Persistence is stubbed.
+- **Two branches.** The design (decisions, `docs/reference/<feature>/`, core component changes) goes on `prototype/<issue>-<name>`, which merges once the prototype is accepted. The prototype code goes on `prototype/<issue>-<name>-build` off it: throwaway, named so a reader sees it's a prototype, never merged. Persistence is stubbed. `docs/process/design-loop.md` (Branches) has the close-out check.
 - **The artboard decides how it looks.** Build and review measure against it; neither redesigns.
-- **Capture it.** Write each decision back to the feature's requirements doc under `docs/requirements/<module>/`. Commit the prototype to its throwaway branch and leave a pointer to that branch, and the verdict, on the issue. The design folder stays until the screen ships, and the shipping PR deletes it.
+- **Capture it.** Write each decision back to the feature's requirements doc under `docs/requirements/<module>/`, on the design branch. Push the build branch and leave a pointer to both branches, and the verdict, on the issue. Accepted: open the design branch's PR. Rejected: close it unmerged. The design folder stays until the screen ships, and the shipping PR deletes it.

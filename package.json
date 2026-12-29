@@ -33,7 +33,8 @@
     "bundle:check": "node scripts/check-prod-bundle.ts",
     "e2e": "playwright test",
     "e2e:cache-keys": "node scripts/e2e-cache-keys.ts",
-    "shoot": "node scripts/shoot.ts"
+    "shoot": "node scripts/shoot.ts",
+    "boards": "node scripts/board-coverage.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

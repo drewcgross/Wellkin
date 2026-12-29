@@ -33,15 +33,23 @@ pnpm shoot --story app-frame--user-menu-open --story account-avatar-dialog--init
 
 `--story <id>` shoots a Storybook story once its play function has finished, at the same widths, beside any routes. Use it for an open menu, a dialog part-way through, or a failure. The id is the one in Storybook's URL (`?id=`); an unknown id names the index that lists them. It needs no Docker. When no story ends in the state you need, add one whose play leaves it there, as `App/Frame`'s `UserMenuOpen` does.
 
-A shot shows where the play ends, which can be past the state a story is named for (a dialog closed again, a form saved). Read a story's source before shooting it, and what its wrapper adds (stand-in tabs, a location readout) that isn't page content.
+A shot shows where the play ends, which can be past the state a story is named for (a dialog closed again, a form saved). A story's play ends by asserting its named state (the dialog open, the row focused), so a play that runs past it fails. Read a story's source before shooting it, and what its wrapper adds (stand-in tabs, a location readout) that isn't page content.
+
+A story that shows an approved board claims it with `parameters: { board: "<png name without .png>" }`; `pnpm boards <feature>` lists the boards no story claims.
 
 Read each PNG directly; don't crop or process it, and confirm it shows the state you shot it for. To see a part closer, shoot a story of that component alone.
+
+## State checklist
+
+The states a canvas draws or rules out, and a review shoots, for every control and row they apply to: **hover**, **focus**, **selected** or open, **disabled**, **error**, **empty**, **busy** (loading, saving), and the widths **320**, **390**, **820** and **1440**. Hover and focus are shot from a story whose play hovers or focuses the element.
 
 ## Fidelity review
 
 The review is done by an agent that did not build the change, so it isn't anchored on the builder's choices. It reads the design, the requirements doc's decisions and the screenshots, and changes nothing.
 
-**Inventory first.** The screen under review is the feature's own; the app frame around it is reviewed only where the design draws it. List every field, state and variant the screen must show: the rows of `handoff.md`, or, for an older mockup, what its images and README show. Each row appears in some screenshot, and each thing a screenshot shows appears in the inventory; a missing row, or an addition, is a difference. A state no screenshot reaches is listed as not reviewed, with the story that would reach it (the builder adds the story), and the review stays incomplete until it is shot.
+**Inventory first.** The screen under review is the feature's own; the app frame around it is reviewed only where the design draws it. List every field, state and variant the screen must show: the rows of `handoff.md`, or, for an older mockup, what its images and README show. Each row appears in some screenshot, and each thing a screenshot shows appears in the inventory; a missing row, or an addition, is a difference. Run `pnpm boards <feature>` first: a board it lists has no story, and is listed as not reviewed with the story that would reach it (the builder adds the story). Not reviewed is only for a state no story reaches; a board with a story is compared, and the review stays incomplete until every board is.
+
+**One context per group.** A screen with more boards than one context holds (about 10 boards with their shots) splits them into groups, each compared in full by its own subagent, and merges the groups' rows into one report.
 
 **Then compare.** Read each screenshot beside the design at the same width. An older mockup drawn at another size is compared by proportion, A state the design doesn't draw (an error, a refusal, a narrow screen with no drawing) is compared against the requirements doc and `UI_COMPOSITION.md` instead. List every difference under one category:
 
@@ -61,7 +69,7 @@ Classify each one:
 - **guide**: the build follows `UI_COMPOSITION.md` where the design doesn't. It needs a section 10 decision.
 - **concept**: against an older mockup, which was an unvetted concept refined during the build, a difference of look that breaks no requirement and no rule of the guide. The build stands. A change to what the user can do is never concept: unless the requirements doc records it, it is a defect.
 - **filed**: a defect already in an issue. Cite the issue.
-- **defect**: anything else, including a build that breaks the guide where the design is silent. **Major** when the user would notice it at a glance or it changes what they can do: order, what leads, a control's kind, a dropped row, a broken narrow layout; **minor** otherwise.
+- **defect**: anything else, including a build that breaks the guide where the design is silent. **Major** when the user would notice it at a glance or it changes what they can do: order, what leads, a control's kind, a dropped row, a broken narrow layout; **minor** otherwise. A defect whose fix would remove an interaction or a field (a table read-only, a control gone) cites the board region that shows it so; without one it is a question for the human, not a defect.
 
 Write `.scratch/fidelity/<feature>.md`: one table row per difference (`# | Screenshots | Design image | Category | Difference | Class | Severity | Component`; the component, as a file, only for a defect), then the not reviewed states. The builder fixes each defect, or puts it to a human and records the accepted difference in the requirements doc, as the guide class requires too. The change is done when every state was reviewed and the list holds no defect and no unsettled guide difference.
 
