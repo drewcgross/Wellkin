@@ -205,7 +205,7 @@ export function SetGrid({
         onClick={() => onToggleNote?.(row.id)}
         className="text-primary inline-flex size-11 items-center justify-center rounded-md"
       >
-        <MessageSquare aria-hidden className="size-5" />
+        <MessageSquare aria-hidden className="size-4" />
       </button>
     ) : null;
 
@@ -260,7 +260,7 @@ export function SetGrid({
         <tbody>
           {rows.map((row, i) => (
             <Fragment key={row.id}>
-              <tr className={row.warmUp ? "bg-bg" : ""}>
+              <tr>
                 <th scope="row" className="h-12 rounded-l-md px-3 text-left whitespace-nowrap">
                   <span
                     className={`inline-flex items-center gap-1 ${row.warmUp ? "text-text-muted font-semibold" : "text-text-strong font-bold"}`}
@@ -332,7 +332,7 @@ export function SetGrid({
         {rows.map((row, i) => (
           <li
             key={row.id}
-            className={`${row.warmUp ? "bg-bg rounded-md px-1" : "px-1"} ${i === lastWarm + 1 && lastWarm >= 0 ? "border-border mt-2 border-t pt-2" : ""}`}
+            className={`px-1 ${i === lastWarm + 1 && lastWarm >= 0 ? "border-border mt-2 border-t pt-2" : ""}`}
           >
             <div className="grid items-center gap-x-1" style={{ gridTemplateColumns: template }}>
               <span

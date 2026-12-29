@@ -369,7 +369,7 @@ export function LibraryList({
                           aria-expanded={lib.preview === e.id}
                           className="text-text group/name flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col justify-center text-left"
                         >
-                          <span className="[overflow-wrap:anywhere] underline-offset-4 group-hover/name:underline">
+                          <span className="text-text-strong font-medium [overflow-wrap:anywhere] underline-offset-4 group-hover/name:underline">
                             {e.name}
                           </span>
                           {inRoutine.has(e.id) && (

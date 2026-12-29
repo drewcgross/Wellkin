@@ -37,7 +37,7 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Series colours**: the series' remapped tokens live in core as `.surface-brand-tokens` (`packages/core/theme.css`), since a module may not set `--wk-*`; `.surface-page` puts the page's tokens back for menus inside it.
 * **Exercise preview on a phone**: its content is a focusable group, so a keyboard can scroll the bottom sheet when nothing in it takes focus.
 * **Rail on a phone**: the editor is a focused task, so the app frame hides its rail below `sm`, as boards 02 to 49 at 390 draw it.
-* **Adding here**: the series pill and outline follow the add destination, with the library open or not (board 02).
+* **Adding here**: the series pill and outline follow the add destination, with the library open or not (board 02). The pill has no plus: it isn't a button. While the library is open on it, the series drops its Add to series link.
 * **Readiness with an empty series**: "Add an exercise to series N" stands in for "Add an exercise"; the list never shows both (board 13). The status icon is an info mark and its links are primary, underlined on hover.
 * **Emptied name**: a saved routine whose name is emptied shows an error underline and "Name the routine to save it."; a new routine starts nameless with no error.
 * **A hold's target**: a timed hold offers the target choice too, with Time and To failure (board 07).
@@ -45,5 +45,6 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Retired or updated exercise**: the card keeps its plain border; the notice uses a refresh icon for an update and an alert icon for a retirement (board 15).
 * **Move up and Move down**: a member's menu leaves out a move it cannot make (no Move down on the last member), though board 30 draws both.
 * **Description and note**: always stacked, full width (board 17).
-* **Series member rows, wide**: name, fields and menu on one line, fields to the right; by the member's own width (container query, from 30rem), so a narrow member column (820 screen: ~230px) stacks fields under the name instead of breaking the name a letter a line; a member's note and a cardio member's estimate take their own rows below. The product owner's call after testing, over boards 03 and 32, which put the fields on a row below the name.
-* **Library rows**: a row tints on hover, its name underlines, and the add plus fills green with a white plus; the row whose preview is open keeps a stronger tint. "In routine" has a green tick on plain text. No board draws these hover states.
+* **Series member rows, wide**: name, fields and menu on one line, fields to the right, to save height on a data-heavy screen. Each member wraps its fields under its name when the name would get under 8rem beside them, so a narrow member column (an 820 screen) stacks instead of breaking names a letter a line. The rounds column is 240px, leaving members room to stay on one line at 1440.
+* **Library rows**: a row tints on hover, its name underlines, and the add plus fills green with a white plus; the row whose preview is open keeps a stronger tint. "In routine" has a green tick on plain text. No board draws these hover states. Names are medium weight in the strong text colour, as in the concept.
+* **Warm-up sets**: told apart by a muted label and the divider before the working sets, not a tinted row, which read as a disabled field.

@@ -68,18 +68,12 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
   ];
   const highlighted = editor.highlight === m.id;
   // Wide: name, fields and menu on one line, fields to the right; a note gets its own row.
-  // Same line only when the member has room (its own width, not the screen's): at 820 the member
-  // column is ~230px, and a name beside three fields breaks a letter per line.
+  // The fields wrap under the name when the name would get less than 8rem beside them, so the
+  // member's own width decides, not the screen's (an 820 screen leaves a member ~230px).
   const inline = width === "wide" && !m.byRound;
   const fields = (
     // A cardio member's estimate sits on its own line under its fields.
-    <div
-      className={
-        cardio
-          ? `flex flex-col gap-2 ${inline ? "@min-[30rem]:items-end" : ""}`
-          : "flex flex-wrap items-center gap-x-3 gap-y-2"
-      }
-    >
+    <div className={cardio ? "flex flex-col gap-2" : "flex flex-wrap items-center gap-x-3 gap-y-2"}>
       {cardio ? (
         <CardioFields
           owner={m.id}
@@ -97,22 +91,28 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
   );
   return (
     <li
-      className={`border-border relative border-t py-3 ${inline ? "@container" : ""} ${highlighted ? "outline-primary rounded-md outline-2" : ""}`}
+      className={`border-border relative border-t py-3 ${highlighted ? "outline-primary rounded-md outline-2" : ""}`}
     >
-      <div className={`flex items-start gap-2 ${inline ? "@min-[30rem]:items-center" : ""}`}>
-        <span className="text-text-muted w-7 shrink-0 pt-0.5 font-semibold">{letter}</span>
-        <div
-          className={`flex min-w-0 flex-1 flex-col gap-2 ${inline ? "@min-[30rem]:flex-row @min-[30rem]:items-center @min-[30rem]:gap-3" : ""}`}
+      <div className="flex items-start gap-2">
+        <span
+          className={`text-text-muted flex w-7 shrink-0 font-semibold ${inline ? "min-h-11 items-center" : "pt-0.5"}`}
         >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+          {letter}
+        </span>
+        <div
+          className={`flex min-w-0 flex-1 ${inline ? "flex-wrap items-start gap-x-3 gap-y-2" : ""}`}
+        >
+          <div
+            className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 ${inline ? "min-h-11 basis-32" : "pt-0.5"}`}
+          >
             <h4 className="font-heading text-base leading-snug font-bold [overflow-wrap:anywhere]">
               {m.exercise.name}
             </h4>
             {m.exercise.eachSide && <EachSide />}
           </div>
-          {inline && <div className={`shrink-0 @min-[30rem]:-my-1.5`}>{fields}</div>}
+          {inline && <div className="shrink-0">{fields}</div>}
         </div>
-        <div className={`-mt-2.5 flex shrink-0 items-center ${inline ? "@min-[30rem]:-mt-1" : ""}`}>
+        <div className={`flex shrink-0 items-center ${inline ? "min-h-11" : "-mt-2.5"}`}>
           {m.byRound && (
             <Button variant="link" onClick={() => setRoundsOpen((o) => !o)}>
               {roundsOpen ? "Done" : "Edit rounds"}
@@ -310,13 +310,18 @@ export function SeriesCard({ series }: { series: Series }) {
           className="pb-2"
         />
       )}
-      <div className="border-border border-t pt-2">
-        <AddAction
-          id={fieldId(series.id, "add")}
-          label={t("Add to series")}
-          onClick={() => ctx.addFromLibrary({ kind: "series", id: series.id })}
-        />
-      </div>
+      {/* While the library is open and adding here, the pill says it: no link to open it again. */}
+      {adding && editor.library ? (
+        <div className="border-border border-t" />
+      ) : (
+        <div className="border-border border-t pt-2">
+          <AddAction
+            id={fieldId(series.id, "add")}
+            label={t("Add to series")}
+            onClick={() => ctx.addFromLibrary({ kind: "series", id: series.id })}
+          />
+        </div>
+      )}
     </div>
   );
 
@@ -332,8 +337,7 @@ export function SeriesCard({ series }: { series: Series }) {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="font-heading text-lg leading-snug font-bold">{label}</h3>
           {adding && (
-            <span className="bg-selected text-brand-surface inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 text-sm font-semibold">
-              <Plus aria-hidden className="size-3.5" />
+            <span className="bg-selected text-brand-surface inline-flex min-h-7 items-center rounded-full px-2.5 text-sm font-semibold">
               Adding here
             </span>
           )}
@@ -345,7 +349,7 @@ export function SeriesCard({ series }: { series: Series }) {
       {wide ? (
         <div
           className="mt-3 grid gap-8 pl-8"
-          style={{ gridTemplateColumns: "296px minmax(0, 1fr)" }}
+          style={{ gridTemplateColumns: "240px minmax(0, 1fr)" }}
         >
           <div className="flex flex-col gap-5">
             {rounds}
