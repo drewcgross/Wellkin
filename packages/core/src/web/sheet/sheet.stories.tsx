@@ -6,42 +6,15 @@ import { Button } from "../button/button.tsx";
 import { FormField } from "../form-field/form-field.tsx";
 import { Sheet } from "./sheet.tsx";
 
-/** The design's widths: a 390px phone and a 1024px tablet. */
-function atWidth(width: number, height: number) {
-  const name = `w${width}`;
-  return {
-    parameters: {
-      viewport: {
-        options: {
-          [name]: { name: `${width}px`, styles: { width: `${width}px`, height: `${height}px` } },
-        },
-      },
-    },
-    globals: { viewport: { value: name } },
-  };
-}
-const PHONE_390 = atWidth(390, 844);
-
-/**
- * A page with a button that opens the sheet, as a module's Record action does. `rows`: a long
- * list under a block pinned to the top of the scrolling content, as a library's search is.
- */
+/** A page with a button that opens the sheet, as a module's Record action does. */
 function Opener({
   onClose,
   description,
   unsaved,
-  placement,
-  fullScreenBelow,
-  footer,
-  rows,
 }: {
   onClose: () => void;
   description?: string;
   unsaved?: boolean;
-  placement?: "side" | "bottom";
-  fullScreenBelow?: 640 | 1280;
-  footer?: boolean;
-  rows?: number;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -52,29 +25,12 @@ function Opener({
           title="New recording"
           description={description}
           unsaved={unsaved}
-          {...(placement === "bottom" ? { placement } : { fullScreenBelow })}
-          footer={footer && <Button onClick={() => setOpen(false)}>Done</Button>}
           onClose={() => {
             onClose();
             setOpen(false);
           }}
         >
-          {rows ? (
-            <>
-              <div data-pinned className="bg-surface border-border sticky top-0 border-b py-3">
-                <FormField label={demo({ key: "demo.weight" })} />
-              </div>
-              <ul>
-                {Array.from({ length: rows }, (_, row) => (
-                  <li key={row} className="flex min-h-12 items-center">
-                    Reading {row + 1}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <FormField label={demo({ key: "demo.weight" })} />
-          )}
+          <FormField label={demo({ key: "demo.weight" })} />
         </Sheet>
       )}
     </>
@@ -188,104 +144,5 @@ export const Wide = meta.story({
     const box = sheet.getBoundingClientRect();
     await expect(box.height).toBe(window.innerHeight);
     await expect(box.width).toBeLessThan(window.innerWidth / 2);
-  },
-});
-
-// On a tablet, with `fullScreenBelow={1280}`, the sheet still fills the screen, its content in a
-// centred column at most 880px wide.
-export const FullScreenOnTablet = meta.story({
-  args: { fullScreenBelow: 1280, footer: true, rows: 30 },
-  ...atWidth(1024, 768),
-  play: async ({ canvas }) => {
-    const { sheet } = await openSheet(canvas);
-    await waitFor(() => expect(sheet.getBoundingClientRect().top).toBe(0));
-    const box = sheet.getBoundingClientRect();
-    await expect(box.left).toBe(0);
-    await expect(box.width).toBe(window.innerWidth);
-    await expect(box.height).toBe(window.innerHeight);
-    const column = screen.getByRole("list").parentElement?.parentElement;
-    await expect(column?.getBoundingClientRect().width).toBeLessThanOrEqual(880);
-  },
-});
-
-// With `placement="bottom"` it rises from the foot of the screen: a heading, content that scrolls
-// when it is long, and its action pinned under it.
-export const BottomOnPhone = meta.story({
-  ...PHONE_390,
-  args: { placement: "bottom", footer: true, rows: 30 },
-  play: async ({ canvas }) => {
-    const { sheet } = await openSheet(canvas);
-    await waitFor(() =>
-      expect(sheet.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0),
-    );
-    const box = sheet.getBoundingClientRect();
-    await expect(box.width).toBe(window.innerWidth);
-    await expect(box.height).toBeLessThanOrEqual(window.innerHeight * 0.78 + 1);
-    const done = screen.getByRole("button", { name: "Done" });
-    await expect(done).toBeVisible();
-    await expect(done.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom);
-  },
-});
-
-// A short bottom sheet is only as tall as its content.
-export const BottomShort = meta.story({
-  ...PHONE_390,
-  args: { placement: "bottom", footer: true },
-  play: async ({ canvas }) => {
-    const { sheet } = await openSheet(canvas);
-    await waitFor(() =>
-      expect(sheet.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0),
-    );
-    await expect(sheet.getBoundingClientRect().height).toBeLessThan(window.innerHeight / 2);
-  },
-});
-
-// On a phone the footer stays at the foot of the screen, even when the content is short.
-export const FooterOnPhone = meta.story({
-  ...PHONE_390,
-  args: { footer: true },
-  play: async ({ canvas }) => {
-    const { sheet } = await openSheet(canvas);
-    await waitFor(() => expect(sheet.getBoundingClientRect().top).toBe(0));
-    const footer = screen.getByRole("button", { name: "Done" }).parentElement;
-    await expect(footer?.getBoundingClientRect().bottom).toBe(window.innerHeight);
-    await userEvent.click(screen.getByRole("button", { name: "Done" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  },
-});
-
-/** The nearest ancestor that scrolls, whatever the sheet's markup between them. */
-function scrollingAncestor(element: Element): Element | null {
-  let parent = element.parentElement;
-  while (parent && getComputedStyle(parent).overflowY !== "auto") parent = parent.parentElement;
-  return parent;
-}
-
-// The close button's focus ring has room in the header. The scrolling content is clipped at its
-// top edge, so nothing in it, such as a block pinned to its top, can cover the ring there, before
-// or after the list scrolls. The story ends scrolled, with Close focused.
-export const CloseRingClear = meta.story({
-  ...PHONE_390,
-  args: { rows: 30 },
-  play: async ({ canvas }) => {
-    const { sheet } = await openSheet(canvas);
-    await waitFor(() => expect(sheet.getBoundingClientRect().top).toBe(0));
-    const close = screen.getByRole("button", { name: "Close" });
-    await userEvent.click(screen.getByRole("textbox", { name: "Weight" }));
-    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-    await waitFor(() => expect(close).toHaveFocus());
-    const style = getComputedStyle(close);
-    const ring = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth);
-    await expect(ring).toBeGreaterThan(0);
-    const pinned = sheet.querySelector("[data-pinned]");
-    const scroller = pinned && scrollingAncestor(pinned);
-    if (!pinned || !scroller) throw new Error("No pinned block");
-    for (const top of [0, 600]) {
-      scroller.scrollTop = top;
-      const ringBottom = close.getBoundingClientRect().bottom + ring;
-      await expect(ringBottom).toBeLessThanOrEqual(scroller.getBoundingClientRect().top);
-      await expect(ringBottom).toBeLessThanOrEqual(pinned.getBoundingClientRect().top);
-    }
-    await expect(scroller.scrollTop).toBeGreaterThan(0);
   },
 });

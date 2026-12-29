@@ -26,6 +26,7 @@ export interface ActionMenuProps {
  * item, arrows move, Enter chooses, and Esc closes it with focus back on the button. The menu
  * renders in place (not in a portal), so it stays inside the page's landmarks, stacked above
  * the positioned content around it (a table row's stretched link and later rows' ⋯ buttons).
+ * It keeps the page's colours (`.surface-page`) inside a part that remaps them, such as a dark card.
  */
 export function ActionMenu({ label, items, ref, className }: ActionMenuProps) {
   const text = useText();
@@ -44,7 +45,7 @@ export function ActionMenu({ label, items, ref, className }: ActionMenuProps) {
       <DropdownMenu.Content
         align="end"
         sideOffset={4}
-        className="border-border bg-surface text-text z-10 flex min-w-40 flex-col rounded-lg border p-1 shadow-lg"
+        className="surface-page border-border bg-surface text-text z-10 flex min-w-55 flex-col rounded-lg border p-1 shadow-lg"
       >
         {items.map((item, index) => (
           <Fragment key={item.label.key}>

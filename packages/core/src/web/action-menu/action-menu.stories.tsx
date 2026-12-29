@@ -104,3 +104,34 @@ export const Destructive = meta.story({
     await expect(remove).toHaveBeenCalledOnce();
   },
 });
+
+/**
+ * Opened inside a dark brand card that remaps the tokens (a routine's series): the menu keeps the
+ * page's light colours, at least 220px wide, while its button takes the card's.
+ */
+export const InsideBrandSurface = meta.story({
+  decorators: [
+    (Story) => (
+      <div className="surface-brand surface-brand-tokens flex justify-end rounded-2xl p-5">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole("button", { name: "Actions for 81.6 kg" });
+    await userEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    const page = getComputedStyle(canvasElement.ownerDocument.documentElement);
+    const card = canvasElement.querySelector<HTMLElement>(".surface-brand-tokens");
+    const style = getComputedStyle(menu);
+    // The card is dark: the menu is not.
+    await expect(card && getComputedStyle(card).backgroundColor).toBe("rgb(22, 59, 56)");
+    await expect(style.backgroundColor).toBe("rgb(255, 255, 255)");
+    await expect(style.color).toBe("rgb(32, 51, 47)");
+    await expect(style.getPropertyValue("--wk-text-muted").trim()).toBe(
+      page.getPropertyValue("--wk-text-muted").trim(),
+    );
+    await expect(getComputedStyle(trigger).color).not.toBe(style.color);
+    await expect(menu.getBoundingClientRect().width).toBeGreaterThanOrEqual(220);
+  },
+});
