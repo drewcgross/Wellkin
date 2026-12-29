@@ -75,6 +75,8 @@ export const coreCatalogue = {
   "core.fieldErrors.tooSmall": "This value is below the minimum.",
   "core.fieldErrors.tooBig": "This value is above the maximum.",
   "core.fieldErrors.ruleViolation": "This value isn't allowed.",
+  // A field's label as assistive technology reads it, when its unit is shown outside the box.
+  "core.formField.labelWithUnit": "{label} ({unit})",
   "core.search.clear": "Clear search",
   "core.filters.title": "Filters",
   // After Filters, inside it, while any are on: how many, as "Filters (2)".

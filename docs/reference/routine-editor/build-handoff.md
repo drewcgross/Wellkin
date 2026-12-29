@@ -98,6 +98,7 @@ textarea.wkf { field-sizing: content; padding-top: 10px; padding-bottom: 8px; re
 - Width is set by content: `calc(<n>ch + 24px)` outlined, `calc(<n>ch + 14px)` underlined, where n is the longest value (at least 2). Time fields use n = 11, enough for `10:00–12:30`. Pace adds 8px, and so does every time field at 320.
 - Choices in the underlined looks: `calc(<longest option>ch + 34px)`, with a chevron and 22px right padding.
 - Unit: outside, `gap 1.5`, `aria-hidden`; the hidden label carries it, such as "Load (kg)".
+- Built in core (#316): the outlined look keeps its 12px padding and proportional numerals, so existing fields don't move; its content width is `calc(<n>ch + 28px)`, room for a flag's 2px border. Tabular numerals are in the underlined looks only.
 - Messages: `--text-sm` 600 with an alert icon, `--wk-error` for invalid, `--wk-warning` for missing. The invalid time message: "Enter a time like 1:30 or 2–3 min."
 
 ## Menus
