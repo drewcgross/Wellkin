@@ -26,7 +26,13 @@ function Row({
 }) {
   const { width } = useEditorContext();
   const Icon = ICON[kind];
-  const gap = width === "wide" ? "gap-3 px-3" : width === "narrow" ? "gap-2 px-1" : "gap-1 px-1";
+  // The right inset matches a card's padding, so every step's menu sits on one line.
+  const gap =
+    width === "wide"
+      ? "gap-3 pr-5 pl-3"
+      : width === "narrow"
+        ? "gap-2 pr-4 pl-1"
+        : "gap-1 pr-3 pl-1";
   return (
     <div className={`flex items-center ${gap}`}>
       <span className="text-text-muted inline-flex w-7 shrink-0 justify-center">
