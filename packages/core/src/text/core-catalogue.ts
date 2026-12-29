@@ -77,6 +77,18 @@ export const coreCatalogue = {
   "core.fieldErrors.ruleViolation": "This value isn't allowed.",
   // A field's label as assistive technology reads it, when its unit is shown outside the box.
   "core.formField.labelWithUnit": "{label} ({unit})",
+  // A time field's placeholder while empty: never 0 min or 0:00.
+  "core.time.empty": "–",
+  "core.time.invalid": "Enter a time like 1:30 or 2–3 min.",
+  // A time field's minus and plus, unless the field names what they change.
+  "core.time.less": "15 seconds less",
+  "core.time.more": "15 seconds more",
+  "core.time.spoken.minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+  "core.time.spoken.seconds": "{seconds, plural, one {# second} other {# seconds}}",
+  "core.time.spoken.minutesSeconds":
+    "{minutes, plural, one {# minute} other {# minutes}} {seconds, plural, one {# second} other {# seconds}}",
+  "core.time.spoken.minutesRange": "{low} to {high, plural, one {# minute} other {# minutes}}",
+  "core.time.spoken.range": "{low} to {high}",
   "core.search.clear": "Clear search",
   "core.filters.title": "Filters",
   // After Filters, inside it, while any are on: how many, as "Filters (2)".

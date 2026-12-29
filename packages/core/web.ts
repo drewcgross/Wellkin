@@ -79,6 +79,18 @@ export { FormField } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps, UnitPosition } from "./src/web/form-field/form-field.tsx";
 export { TextAreaField } from "./src/web/form-field/text-area-field.tsx";
 export type { TextAreaFieldProps } from "./src/web/form-field/text-area-field.tsx";
+export { spokenTime } from "./src/web/time-field/spoken-time.ts";
+export {
+  formatTime,
+  parseTime,
+  sameTime,
+  stepTime,
+  TIME_STEP_SECONDS,
+  TimeKind,
+} from "./src/web/time-field/time.ts";
+export type { TimeEntry, TimeRange, TimeValue } from "./src/web/time-field/time.ts";
+export { TimeField } from "./src/web/time-field/time-field.tsx";
+export type { TimeFieldProps, TimeSteps } from "./src/web/time-field/time-field.tsx";
 export {
   Availability,
   ModuleAvailability,
