@@ -373,7 +373,7 @@ export function LibraryList({
                             {e.name}
                           </span>
                           {inRoutine.has(e.id) && (
-                            <span className="text-primary inline-flex items-center gap-1 text-sm">
+                            <span className="text-text inline-flex items-center gap-1 text-sm">
                               <Check aria-hidden className="text-success size-3.5" />
                               In routine
                             </span>

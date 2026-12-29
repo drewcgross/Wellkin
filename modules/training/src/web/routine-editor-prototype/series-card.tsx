@@ -68,13 +68,15 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
   ];
   const highlighted = editor.highlight === m.id;
   // Wide: name, fields and menu on one line, fields to the right; a note gets its own row.
+  // Same line only when the member has room (its own width, not the screen's): at 820 the member
+  // column is ~230px, and a name beside three fields breaks a letter per line.
   const inline = width === "wide" && !m.byRound;
   const fields = (
     // A cardio member's estimate sits on its own line under its fields.
     <div
       className={
         cardio
-          ? `flex flex-col gap-2 ${inline ? "items-end" : ""}`
+          ? `flex flex-col gap-2 ${inline ? "@min-[30rem]:items-end" : ""}`
           : "flex flex-wrap items-center gap-x-3 gap-y-2"
       }
     >
@@ -95,18 +97,22 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
   );
   return (
     <li
-      className={`border-border relative border-t py-3 ${highlighted ? "outline-primary rounded-md outline-2" : ""}`}
+      className={`border-border relative border-t py-3 ${inline ? "@container" : ""} ${highlighted ? "outline-primary rounded-md outline-2" : ""}`}
     >
-      <div className={`flex gap-2 ${inline ? "items-center" : "items-start"}`}>
+      <div className={`flex items-start gap-2 ${inline ? "@min-[30rem]:items-center" : ""}`}>
         <span className="text-text-muted w-7 shrink-0 pt-0.5 font-semibold">{letter}</span>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-          <h4 className="font-heading text-base leading-snug font-bold [overflow-wrap:anywhere]">
-            {m.exercise.name}
-          </h4>
-          {m.exercise.eachSide && <EachSide />}
+        <div
+          className={`flex min-w-0 flex-1 flex-col gap-2 ${inline ? "@min-[30rem]:flex-row @min-[30rem]:items-center @min-[30rem]:gap-3" : ""}`}
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+            <h4 className="font-heading text-base leading-snug font-bold [overflow-wrap:anywhere]">
+              {m.exercise.name}
+            </h4>
+            {m.exercise.eachSide && <EachSide />}
+          </div>
+          {inline && <div className={`shrink-0 @min-[30rem]:-my-1.5`}>{fields}</div>}
         </div>
-        {inline && <div className="-my-1.5 flex shrink-0 justify-end">{fields}</div>}
-        <div className={`flex shrink-0 items-center ${inline ? "-mt-1" : "-mt-2.5"}`}>
+        <div className={`-mt-2.5 flex shrink-0 items-center ${inline ? "@min-[30rem]:-mt-1" : ""}`}>
           {m.byRound && (
             <Button variant="link" onClick={() => setRoundsOpen((o) => !o)}>
               {roundsOpen ? "Done" : "Edit rounds"}
