@@ -56,6 +56,8 @@ const demoCatalogue = {
   "demo.sets.enterLoad": "Enter the load, or remove this set.",
   "demo.step.instruction": "Instruction",
   "demo.step.writeInstruction": "Write the instruction, or remove this step.",
+  "demo.steps.removed": "{name} removed",
+  "demo.steps.moved": "{name} moved into #1 - Superset. Its 2 warm-up sets were removed.",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */
