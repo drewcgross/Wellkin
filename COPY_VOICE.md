@@ -86,6 +86,37 @@ A list of recordings shows the date only, with no time.
 - Chart y-axis ticks carry no unit; the headline shows it.
 - "·" separates parts of one line: "80.0 kg · Dec 13".
 
+## Lengths of time
+
+How a routine's targets show a length of time, in fields and in text. Recorded times still show as `h:mm:ss` for now.
+
+1. **Whole minutes:** number, space, `min`: `5 min`.
+2. **Anything else:** minutes, colon, two-digit seconds, with no unit: `1:30`.
+3. **Under a minute:** start with zero: `0:45`.
+4. **Range, both ends whole minutes:** `min` once, at the end: `2–3 min`.
+5. **Range, either end not whole:** both ends use the colon form, with no unit: `1:00–1:30`.
+6. Ranges use an en dash with no spaces, smaller value first. If both ends are equal, show one value.
+7. Stay in minutes past an hour: `75 min`, `75:30`. Estimates are the exception: from an hour up, they show hours and minutes to the nearest minute, `1 h 15 min`.
+8. **Empty:** a muted `–`, never `0 min` or `0:00`.
+
+| Length | Show | Never show |
+|---|---|---|
+| 5 minutes | 5 min | 5:00, 5:00 min, 5 mins |
+| 1 minute | 1 min | 1:00, 60 sec |
+| 90 seconds | 1:30 | 90 sec, 1:30 min, 1.5 min |
+| 45 seconds | 0:45 | 45 sec, :45, 0:45 min |
+| 2 to 3 minutes | 2–3 min | 2:00–3:00, 2 min–3 min, 2 - 3 min |
+| 60 to 90 seconds | 1:00–1:30 | 1 min–1:30, 60–90 sec |
+| 90 seconds to 2 minutes | 1:30–2:00 | 1:30–2 min |
+| 30 to 45 seconds | 0:30–0:45 | 30–45 sec |
+| 75 minutes | 75 min | 1:15, 1:15:00 |
+
+`1:00` appears only as one end of a range. On its own it is `1 min`.
+
+A pace is a time per distance, and keeps its unit beside it: `5:30–6:00 min/km`.
+
+Screen readers hear words: "1 minute 30 seconds", "2 to 3 minutes".
+
 ## Words to avoid
 
 | Avoid | Use |
