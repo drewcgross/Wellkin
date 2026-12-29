@@ -10,7 +10,6 @@ export const coreCatalogue = {
   "core.actions.save": "Save",
   "core.actions.saving": "Saving…",
   "core.actions.tryAgain": "Try again",
-  "core.actions.undo": "Undo",
   "core.frame.skipToMain": "Skip to main content",
   "core.frame.wordmark": "Wellkin",
   "core.frame.navigation": "Main",

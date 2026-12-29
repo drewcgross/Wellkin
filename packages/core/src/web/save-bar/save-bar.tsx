@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { flushSync } from "react-dom";
 import { ErrorCode } from "../../capability/result.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
@@ -7,9 +7,6 @@ import { Button } from "../button/button.tsx";
 import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
 import { errorToastText } from "../toast/error-toast-text.ts";
-
-/** Lets an Undo message wrap before its "· Undo"; a bare `{" "}` is a literal. */
-const WORD_SPACE = " ";
 
 /** Why the last save failed, and how to recover when Try again won't help. */
 export interface SaveFailure {
@@ -29,13 +26,6 @@ export function saveFailure(code: ErrorCode, onReload: () => void): SaveFailure 
   return code === ErrorCode.Conflict
     ? { message: { key: "core.saveBar.conflict" }, onReload }
     : { message: errorToastText(code) };
-}
-
-/** A change the form just made that the user can take back, such as a step removed. */
-export interface SaveBarUndo {
-  /** What happened, such as "Push-up removed". */
-  message: TextDescriptor;
-  onUndo: () => void;
 }
 
 export interface SaveBarProps {
@@ -58,11 +48,6 @@ export interface SaveBarProps {
    * edits the draft and is saved with Save.
    */
   secondary?: ReactNode;
-  /**
-   * The last change, offered back: its message and Undo stand in for "Unsaved changes", which
-   * returns once it's null. Gives way to saving and to a failure.
-   */
-  undo?: SaveBarUndo | null | undefined;
 }
 
 /**
@@ -73,19 +58,9 @@ export interface SaveBarProps {
  * elsewhere both give way to Discard and reload: Discard alone would drop the draft too, but leave
  * the stale version to save over; once chosen, focus moves to the form's first field, to carry on
  * editing the version now shown. Save submits the form it sits in. A `secondary` action sits at
- * the left, before the status, and gives way while a save has failed. An `undo` offers back the
- * last change in place of "Unsaved changes". On a phone the bar keeps one row; a failure, or an
- * Undo message longer than two lines, takes its own row above the buttons.
+ * the left, before the status, and gives way while a save has failed.
  */
-export function SaveBar({
-  dirty,
-  saving,
-  saved,
-  failure,
-  onDiscard,
-  secondary,
-  undo,
-}: SaveBarProps) {
+export function SaveBar({ dirty, saving, saved, failure, onDiscard, secondary }: SaveBarProps) {
   const text = useText();
   // Whether the form has changed since `saved` was confirmed, for as long as it stays confirmed.
   const [editedSince, setEditedSince] = useState(false);
@@ -98,32 +73,17 @@ export function SaveBar({
   let status: TextDescriptor | null = null;
   if (saving) status = { key: "core.saveBar.saving" };
   else if (failed) status = failed.message;
-  else if (undo) status = undo.message;
   else if (dirty) status = { key: "core.saveBar.unsaved" };
   else if (confirmed) status = confirmed;
 
-  const undoing = !saving && !failed && undo ? undo : null;
-  const statusText = status && text(status);
-  const { ref, stacked: longUndo } = useStackedOnPhone(undoing ? statusText : null);
-  // On a phone the status shares one row with the buttons, unless it is a failure or an Undo
-  // message too long for two lines there: then it takes its own row, with the buttons below.
-  const stacked = !!failed || longUndo;
-
   return (
     <div
-      ref={ref}
       className={cn(
-        "flex items-center justify-end gap-3 rounded-b-lg px-4 py-3 sm:flex-wrap sm:p-4",
-        stacked && "flex-wrap",
+        "flex flex-wrap items-center justify-end gap-3 rounded-b-lg p-4",
         failed ? "bg-error-subtle" : !saving && dirty ? "bg-warning-subtle" : "bg-surface",
       )}
     >
-      <div
-        className={cn(
-          "mr-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1",
-          stacked && "max-sm:basis-full",
-        )}
-      >
+      <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
         {/* Gives way to a failure, whose message and recovery hold the bar. */}
         {!failed && secondary}
         <p
@@ -132,30 +92,10 @@ export function SaveBar({
         >
           {failed && <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />}
           {confirmed && <CircleCheck aria-hidden className="text-success mt-0.5 size-5 shrink-0" />}
-          {undoing ? (
-            <span data-undo className="max-sm:text-sm">
-              {statusText}
-              {WORD_SPACE}
-              <span className="whitespace-nowrap">
-                <span aria-hidden>·</span>
-                {WORD_SPACE}
-                {/* Inline in the message; the padding, taken back by the margin, keeps a 44px target. */}
-                <Button
-                  variant="link"
-                  className="-mx-1 -my-3 inline min-h-0 min-w-0 px-1 py-3"
-                  onClick={undoing.onUndo}
-                >
-                  {text({ key: "core.actions.undo" })}
-                </Button>
-              </span>
-            </span>
-          ) : (
-            statusText
-          )}
+          {status && text(status)}
         </p>
       </div>
-      {/* No label wraps: on a phone the status gives way first, then takes its own row. */}
-      <div className="flex shrink-0 justify-end gap-3 whitespace-nowrap sm:flex-wrap">
+      <div className="flex flex-wrap justify-end gap-3">
         {reload ? (
           <Button
             onClick={(event) => {
@@ -187,30 +127,6 @@ export function SaveBar({
       </div>
     </div>
   );
-}
-
-/**
- * Whether an Undo `message` is too long for two lines beside the buttons on a phone, measured in
- * the one-row layout before it paints, again whenever the message or the window's width changes.
- */
-function useStackedOnPhone(message: string | null) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [stackedFor, setStackedFor] = useState<string | null>(null);
-  useLayoutEffect(() => {
-    const bar = ref.current;
-    const shown = bar?.querySelector<HTMLElement>("[data-undo]");
-    if (!bar || !shown || message === null || stackedFor === message) return;
-    // Wide screens wrap the bar as they need; one row is the phone's.
-    if (getComputedStyle(bar).flexWrap !== "nowrap") return;
-    const lineHeight = Number.parseFloat(getComputedStyle(shown).lineHeight);
-    if (shown.offsetHeight > lineHeight * 2 + 1) setStackedFor(message);
-  }, [message, stackedFor]);
-  useEffect(() => {
-    const remeasure = () => setStackedFor(null);
-    window.addEventListener("resize", remeasure);
-    return () => window.removeEventListener("resize", remeasure);
-  }, []);
-  return { ref, stacked: message !== null && stackedFor === message };
 }
 
 /** The form's first field a user can edit; in a group of options, the one chosen. */

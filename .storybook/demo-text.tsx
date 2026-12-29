@@ -51,8 +51,6 @@ const demoCatalogue = {
   "demo.notes.close": "Close night notes",
   "demo.tags.remove": "Remove {name} from your tags",
   "demo.tags.add": "Add a tag",
-  "demo.steps.removed": "{name} removed",
-  "demo.steps.moved": "{name} moved into #1 - Superset. Its 2 warm-up sets were removed.",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */
