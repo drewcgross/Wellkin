@@ -142,7 +142,10 @@ export function ExerciseCard({ step }: { step: ExerciseStep }) {
           <ActionMenu label={t(`Actions for ${step.exercise.name}`)} items={menu} />
         </div>
       </div>
-      <div className={`mt-3 flex flex-col gap-2 ${width === "wide" ? "pl-8" : ""}`}>
+      {/* A body with a set table stacks at 8, as drawn; one with fields only at 12. */}
+      <div
+        className={`mt-3 flex flex-col ${sets ? "gap-2" : "gap-3"} ${width === "wide" ? "pl-8" : ""}`}
+      >
         <LibraryNotice
           exercise={step.exercise}
           onDone={() => change((s) => ({ ...s, exercise: { ...s.exercise, status: undefined } }))}

@@ -167,7 +167,7 @@ export function SetGrid({
             {...common}
             id={id}
             label={label(name.distance)}
-            chars={4}
+            chars={5}
             inputMode="decimal"
             value={row.p.distance}
             onChange={(distance) => set({ distance })}

@@ -84,7 +84,7 @@ export function RoutineTimesPrototype() {
                   {label}
                 </th>
                 <td className="py-3 pr-4 whitespace-nowrap tabular-nums">
-                  {tidyTime(value) || "–"}
+                  <Spoken text={tidyTime(value)} />
                 </td>
                 {LOOKS.map(([look, kind], c) => (
                   <td key={look} className="py-3 pr-4 align-top">
@@ -174,13 +174,16 @@ export function RoutineTimesPrototype() {
   );
 }
 
-/** A time shown in its colon form and read in words: "1 minute 45 seconds", or "Not set" for "–". */
+/**
+ * A time shown as text and read in words: "1 minute 45 seconds", "Not set" for "–", and text that
+ * is not a time as typed.
+ */
 function Spoken({ text }: { text: string }) {
   const range = parseTime(text);
   return (
     <>
       <span aria-hidden>{text || "–"}</span>
-      <span className="sr-only">{range ? speakTime(range) : "Not set"}</span>
+      <span className="sr-only">{range ? speakTime(range) : text || "Not set"}</span>
     </>
   );
 }
