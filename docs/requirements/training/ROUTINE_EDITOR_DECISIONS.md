@@ -24,14 +24,14 @@ Settled against the editor's reference boards (`docs/reference/routine-editor/`)
 
 Made while building the approved boards (`prototype/295-routine-editor-design`, stories "Prototype/Routine Editor Build"). Where a board and a rule disagreed, the rule won.
 
-* **Collapsed sets summary**: lists at most two runs of identical sets, working sets first, then a warm-up run if there is room.
+* **Collapsed sets summary**: lists at most two runs of identical sets, working sets first, then a warm-up run if there is room. Revised for the full build below.
 * **Go by**: the distance-or-duration switch shows in the step only while the chosen value is empty; afterwards it lives in the step's menu ("Go by duration" or "Go by distance").
 * **Series label over the Undo board**: a series of three exercises is labelled "Series", though board 47 draws "Superset". The Undo message names the series as it reads: "moved into #1 - Series".
 * **Set to failure**: a step whose target is To failure shows To failure in its target choice; board 01's Push-up draws "Reps", a drawing artefact.
 * **RIR in a series**: shows for every exercise that records RIR; the boards show it for some members and not others.
 * **"Adding to" after a step**: "Add exercise after" names its place as "After #2 - Barbell back squat" (or "After #1 - Superset"). No board draws this.
 * **Library filter headings**: `h3`, not the boards' `h4`, so the heading order holds under the panel's `h2`.
-* **Fits my equipment**: on by default and not counted in "Filters (n)".
+* **Fits my equipment**: on by default and not counted in "Filters (n)". Revised for the full build below.
 * **New series**: Add a step → Series adds an empty series and opens the library pointed at it.
 * **Breadcrumb links**: core's Breadcrumb passes axe `link-in-text-block` when the name is shorter than "Edit routine" (#320): the current page is a box of its own, not running text around the links. Stories keep the rule on.
 * **Series colours**: the series' remapped tokens live in core as `.surface-brand-tokens` (`packages/core/theme.css`), since a module may not set `--wk-*`; `.surface-page` puts the page's tokens back for menus inside it.
@@ -41,15 +41,24 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Readiness with an empty series**: "Add an exercise to series N" stands in for "Add an exercise"; the list never shows both (board 13). The status icon is an info mark and its links are primary, underlined on hover.
 * **Emptied name**: a saved routine whose name is emptied shows an error underline and "Name the routine to save it."; a new routine starts nameless with no error.
 * **A hold's target**: a timed hold offers the target choice too, with Time and To failure (board 07).
-* **Bodyweight exercises**: record reps or time, not RIR (board 03).
+* **Bodyweight exercises**: record reps or time, not RIR (board 03). Revised for the full build below.
 * **Retired or updated exercise**: the card keeps its plain border; the notice uses a refresh icon for an update and an alert icon for a retirement (board 15).
 * **Move up and Move down**: a member's menu leaves out a move it cannot make (no Move down on the last member), though board 30 draws both.
 * **Description and note**: always stacked, full width (board 17).
 * **Series member rows, wide**: name, fields and menu on one line, fields to the right, to save height on a data-heavy screen. Each member wraps its fields under its name when the name would get under 8rem beside them, so a narrow member column (an 820 screen) stacks instead of breaking names a letter a line. The rounds column is 240px, leaving members room to stay on one line at 1440.
 * **Library rows**: a row tints on hover, its name underlines, and the add plus fills green with a white plus; the row whose preview is open keeps a stronger tint. "In routine" has a green tick on plain text. No board draws these hover states. Names are medium weight in the strong text colour, as in the concept.
-* **Warm-up sets**: told apart by a muted label and the divider before the working sets, not a tinted row, which read as a disabled field.
+* **Warm-up sets**: told apart by a muted label and the divider before the working sets, not a tinted row, which read as a disabled field. Kept for the full build; see below.
 * **Note fields**: grow with their text and can't be dragged taller, though the canvas lets them.
 * **Exercise preview on a phone, focus**: opening the preview moves focus to its own close button, as UI_COMPOSITION requires for a modal; board 22 draws the ring on the library's close.
 * **Menu focus**: a keyboard-highlighted menu item keeps the app's focus ring over its fill, though boards 26, 27, 30, 31 and 44 draw the fill only. The ring is the app's only focus style, and keyboard focus stays visible everywhere.
 * **Filters sheet footer on a phone**: "Done" and "Show n exercises" stay pinned to the bottom of the screen, even when the filters are short, though board 20 draws them under the last filter.
 * **Times board layout**: board 50 is a reference sheet for how times show and are heard, not a screen. Its content and spoken words follow the canvas; its spacing, column widths and line breaks need not.
+
+## Revised for the full build
+
+The prototype is left as it is. The full implementation follows these instead of the build prototype's decisions above.
+
+* **Collapsed sets summary**: shows every run of identical sets, so 60, 70 and 80 kg all appear. Where they don't fit, the last item reads "+ n more"; a run is never dropped silently.
+* **Bodyweight exercises**: record RIR as well as reps or time, as the approved boards draw for Pull-up (6 reps, 1 RIR). RIR is a useful target there.
+* **Fits my equipment**: off by default. When on, it counts in "Filters (n)" like any other filter, so a shorter list always has a visible reason.
+* **Warm-up sets**: keep the prototype's muted label and divider, not the boards' tinted rows. This departs from the approved design, so the build lists it as a design change for sign-off.

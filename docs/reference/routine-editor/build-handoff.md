@@ -2,6 +2,8 @@
 
 What the build session needs alongside the approved canvas. Read with `handoff.md` (Inventory, Decisions) and [`design-system-changes.md`](design-system-changes.md) (what moves into `@wellkin/core/web` first).
 
+**Revised for the full build** in [`ROUTINE_EDITOR_DECISIONS.md`](../../requirements/training/ROUTINE_EDITOR_DECISIONS.md#revised-for-the-full-build) overrides the approved boards and the prototype where they differ, including this note's "the board wins".
+
 - **Canvas**: https://claude.ai/artifact/3NhwQPeNU8B9HGKf7LFXB7, approved at version `1798489517-7374`. Each board is `project/<Board>.dc.html`; its markup is the source for every value below. Where this note and a board differ, the board wins.
 - **PNGs**: [`approved/`](approved/README.md), one per board, in canvas order.
 - **Copy**: the canvas puts text through keys under `app.routine.*`. Use the Training module's own namespace in the build; the English is final.
@@ -60,7 +62,7 @@ Spacing is `calc(var(--spacing) * n)`; values below give n.
 
 **Supporting step row.** Icon cell 7 wide; label 24 wide, 20 phone; then the field and the menu. Row gap 3 wide, 2 phone, 1 at 320. Side padding 3 wide, 1 phone.
 
-**Set table, wide.** `border-collapse: separate`, full width, rows 48px. Columns: Set (row header), the target heading (Reps, Time or Target by R-4), the columns in use (Load (kg), RIR, Distance (m), Pace / 100 m), "Recovery after set", actions. Cell padding right 4; headings `--text-sm` muted. Warm-up rows on `--wk-bg`, label muted; a rule (1px `--wk-border`) after the last warm-up. The last set has no recovery. A set note sits in a row of its own under its set.
+**Set table, wide.** `border-collapse: separate`, full width, rows 48px. Columns: Set (row header), the target heading (Reps, Time or Target by R-4), the columns in use (Load (kg), RIR, Distance (m), Pace / 100 m), "Recovery after set", actions. Cell padding right 4; headings `--text-sm` muted. Warm-up rows have no tint; label muted; a rule (1px `--wk-border`) after the last warm-up. The last set has no recovery. A set note sits in a row of its own under its set.
 
 **Set list, phone.** One grid per set: first column 32px (28 at 320; 52 for Round), target `minmax(96px, 1fr)` (84 at 320; `calc(11ch + 14px)` when any set is timed), load 68px (44 at 320), RIR 36px, distance `minmax(0, 1fr)`, pace `minmax(0, 1.4fr)`, menu 44px; column gap 4px. One aria-hidden heading row above. At 320 "Load (kg)" breaks after "Load". Recovery on its own muted line, indented past the first column: "↳ Recovery" plus a time field.
 
