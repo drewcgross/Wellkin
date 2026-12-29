@@ -7,7 +7,16 @@ import { contentWidth, FieldLook, fieldBoxClassName } from "./field-look.ts";
 import { FieldMessageList, type FieldMessages, useFieldMessages } from "./field-message.tsx";
 
 /** Where a field's unit is shown. */
-export type UnitPosition = "inside" | "outside" | "none";
+export const UnitPosition = {
+  /** Inside the box's end. */
+  Inside: "inside",
+  /** After the box, where the label carries it for screen readers ("Load (kg)"). */
+  Outside: "outside",
+  /** Not shown, where the label already names it. */
+  None: "none",
+} as const;
+
+export type UnitPosition = (typeof UnitPosition)[keyof typeof UnitPosition];
 
 export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describedby"> &
   FieldMessages & {
@@ -41,6 +50,13 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
     width?: ControlWidth | undefined;
     /** Sizes the box to its longest value, in characters, instead of `width`. */
     chars?: number | undefined;
+    /** Added to the width `chars` gives, as a CSS length: room a value's form needs beyond it. */
+    extraWidth?: string | undefined;
+    /**
+     * The value in words, read first in the description, where screen readers would read its
+     * written form wrongly: `1:30` as a clock time, not "1 minute 30 seconds".
+     */
+    valueInWords?: string | undefined;
   };
 
 /**
@@ -53,7 +69,7 @@ export function FormField({
   labelHidden = false,
   look = FieldLook.Outlined,
   unit,
-  unitPosition = "inside",
+  unitPosition = UnitPosition.Inside,
   unitInLabel = true,
   context,
   action,
@@ -62,16 +78,23 @@ export function FormField({
   missing,
   width,
   chars,
+  extraWidth,
+  valueInWords,
   className,
   style,
   ...input
 }: FormFieldProps) {
   const text = useText();
-  const { ids, describedBy, flag } = useFieldMessages({ hint, error, missing }, !!context);
-  const unitInside = unitPosition === "inside" ? unit : undefined;
-  const unitOutside = unitPosition === "outside" ? unit : undefined;
+  const hasWords = !!valueInWords;
+  const { ids, flag, controlProps } = useFieldMessages(
+    { hint, error, missing },
+    { hasContext: !!context, hasWords },
+  );
+  const unitInside = unitPosition === UnitPosition.Inside ? unit : undefined;
+  const unitOutside = unitPosition === UnitPosition.Outside ? unit : undefined;
   const labelShown = !labelInside && !labelHidden;
-  const fills = chars === undefined;
+  // Without `chars` the box fills its column; with it, the box is as wide as its longest value.
+  const fillsColumn = chars === undefined;
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
@@ -104,27 +127,26 @@ export function FormField({
           </p>
         )}
       </div>
-      <div className={cn("flex items-stretch gap-x-2", !fills && "max-w-full", width)}>
-        <div className={cn("flex min-w-0 items-center gap-x-1.5", fills && "flex-1")}>
+      <div className={cn("flex items-stretch gap-x-2", !fillsColumn && "max-w-full", width)}>
+        <div className={cn("flex min-w-0 items-center gap-x-1.5", fillsColumn && "flex-1")}>
           {/* The unit overlays the input's end; the input keeps room for it, so text never runs under. */}
-          <div className={cn("grid min-w-0 self-stretch", fills && "flex-1")}>
+          <div className={cn("grid min-w-0 self-stretch", fillsColumn && "flex-1")}>
             <input
-              id={ids.field}
+              {...controlProps}
               type="text"
-              aria-describedby={describedBy}
-              aria-invalid={error ? true : undefined}
-              data-missing={flag === "missing" ? true : undefined}
               placeholder={labelInside ? text(label) : undefined}
               style={{
                 ...(unitInside === undefined
                   ? undefined
                   : { paddingInlineEnd: `calc(${unitInside.length}ch + 1.5rem)` }),
-                ...(fills ? undefined : { width: contentWidth(look, chars, unitInside) }),
+                ...(fillsColumn
+                  ? undefined
+                  : { width: contentWidth(look, chars, unitInside, extraWidth) }),
                 ...style,
               }}
               className={cn(
                 "col-start-1 row-start-1 max-w-full",
-                fills && "w-full",
+                fillsColumn && "w-full",
                 fieldBoxClassName(look, flag),
               )}
               {...input}
@@ -143,6 +165,11 @@ export function FormField({
         </div>
         {action}
       </div>
+      {hasWords && (
+        <span id={ids.words} className="sr-only">
+          {valueInWords}
+        </span>
+      )}
       <FieldMessageList hint={hint} error={error} missing={missing} ids={ids} />
     </div>
   );

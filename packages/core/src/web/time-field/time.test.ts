@@ -1,5 +1,20 @@
 import { describe, expect, test } from "vitest";
-import { formatTime, parseTime, stepTime, TimeKind, type TimeValue } from "./time.ts";
+import { coreCatalogue } from "../../text/core-catalogue.ts";
+import { createTextRenderer } from "../../text/translator.ts";
+import {
+  formatTime as formatTimeWith,
+  parseTime,
+  seconds,
+  stepTime,
+  TIME_STEP,
+  TimeKind,
+  type TimeValue,
+} from "./time.ts";
+
+const text = createTextRenderer({ bundled: coreCatalogue });
+const formatTime = (value: TimeValue | null, kind: TimeKind) => formatTimeWith(value, kind, text);
+/** `low` to `high` seconds. */
+const range = (low: number, high: number) => ({ low: seconds(low), high: seconds(high) });
 
 /** What a field shows once it tidies `typed`: the formatted time, or the text left as typed. */
 function tidied(typed: string, kind: TimeKind): string {
@@ -99,48 +114,55 @@ describe("in a range, the larger number decides, and a colon makes bare numbers 
   test("ranges come back smallest first, and equal ends are one time", () => {
     expect(parseTime("90-60s", TimeKind.Recovery)).toEqual({
       kind: "time",
-      time: { low: 60, high: 90 },
+      time: range(60, 90),
     });
-    expect(parseTime("1:30-90s", TimeKind.Recovery)).toEqual({ kind: "time", time: 90 });
+    expect(parseTime("1:30-90s", TimeKind.Recovery)).toEqual({ kind: "time", time: seconds(90) });
   });
 });
 
-test("a value is whole seconds, empty is null and never 0", () => {
-  expect(parseTime("1:30", TimeKind.Recovery)).toEqual({ kind: "time", time: 90 });
-  expect(parseTime("1.33 min", TimeKind.Minutes)).toEqual({ kind: "time", time: 80 });
+test("a value is whole seconds, in milliseconds; empty is null and never 0", () => {
+  expect(parseTime("1:30", TimeKind.Recovery)).toEqual({
+    kind: "time",
+    time: { value: 90_000, unit: "ms" },
+  });
+  expect(parseTime("1.33 min", TimeKind.Minutes)).toEqual({ kind: "time", time: seconds(80) });
   expect(parseTime("0", TimeKind.Minutes)).toEqual({ kind: "empty" });
   expect(formatTime(null, TimeKind.Minutes)).toBe("");
 });
 
 describe("display follows COPY_VOICE", () => {
   test.each<[TimeValue, string]>([
-    [300, "5 min"],
-    [60, "1 min"],
-    [90, "1:30"],
-    [45, "0:45"],
-    [{ low: 120, high: 180 }, "2–3 min"],
-    [{ low: 60, high: 90 }, "1:00–1:30"],
-    [{ low: 90, high: 120 }, "1:30–2:00"],
-    [{ low: 30, high: 45 }, "0:30–0:45"],
-    [4500, "75 min"],
-    [4530, "75:30"],
-    [{ low: 600, high: 750 }, "10:00–12:30"],
+    [seconds(300), "5 min"],
+    [seconds(60), "1 min"],
+    [seconds(90), "1:30"],
+    [seconds(45), "0:45"],
+    [range(120, 180), "2–3 min"],
+    [range(60, 90), "1:00–1:30"],
+    [range(90, 120), "1:30–2:00"],
+    [range(30, 45), "0:30–0:45"],
+    [seconds(4500), "75 min"],
+    [seconds(4530), "75:30"],
+    [range(600, 750), "10:00–12:30"],
   ])("%j → %s", (value, shown) => {
     for (const kind of everyKindButPace) expect(formatTime(value, kind)).toBe(shown);
   });
 
   test("pace is always the colon form, never 6 min", () => {
-    expect(formatTime(360, TimeKind.Pace)).toBe("6:00");
-    expect(formatTime({ low: 330, high: 360 }, TimeKind.Pace)).toBe("5:30–6:00");
+    expect(formatTime(seconds(360), TimeKind.Pace)).toBe("6:00");
+    expect(formatTime(range(330, 360), TimeKind.Pace)).toBe("5:30–6:00");
     expect(tidied("5:30-6", TimeKind.Pace)).toBe("5:30–6:00");
     expect(tidied("6 min", TimeKind.Pace)).toBe("6:00");
   });
 });
 
 describe("plus and minus step 15 seconds", () => {
+  test("one step is 15 seconds", () => {
+    expect(TIME_STEP).toEqual({ value: 15_000, unit: "ms" });
+  });
+
   test("display follows the rules after every press: 1:45 → 2 min → 2:15", () => {
     const shown: string[] = [];
-    let value: TimeValue | null = 105;
+    let value: TimeValue | null = seconds(105);
     for (let press = 0; press < 2; press++) {
       value = stepTime(value, 1);
       shown.push(formatTime(value, TimeKind.Recovery));
@@ -149,16 +171,16 @@ describe("plus and minus step 15 seconds", () => {
   });
 
   test("a range moves as a whole: 1:00–1:30 → 1:15–1:45", () => {
-    expect(stepTime({ low: 60, high: 90 }, 1)).toEqual({ low: 75, high: 105 });
-    expect(stepTime({ low: 60, high: 90 }, -1)).toEqual({ low: 45, high: 75 });
+    expect(stepTime(range(60, 90), 1)).toEqual(range(75, 105));
+    expect(stepTime(range(60, 90), -1)).toEqual(range(45, 75));
   });
 
   test("never below zero: reaching zero empties the field", () => {
-    expect(stepTime(15, -1)).toBeNull();
-    expect(stepTime(10, -1)).toBeNull();
+    expect(stepTime(seconds(15), -1)).toBeNull();
+    expect(stepTime(seconds(10), -1)).toBeNull();
     expect(stepTime(null, -1)).toBeNull();
-    expect(stepTime({ low: 0, high: 15 }, -1)).toBeNull();
-    expect(stepTime({ low: 10, high: 45 }, -1)).toEqual({ low: 0, high: 30 });
+    expect(stepTime(range(0, 15), -1)).toBeNull();
+    expect(stepTime(range(10, 45), -1)).toEqual(range(0, 30));
   });
 
   test("plus on an empty field starts at 0:15", () => {

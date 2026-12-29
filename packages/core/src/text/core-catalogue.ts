@@ -81,9 +81,13 @@ export const coreCatalogue = {
   // A time field's placeholder while empty: never 0 min or 0:00.
   "core.time.empty": "–",
   "core.time.invalid": "Enter a time like 1:30 or 2–3 min.",
-  // A time field's minus and plus, unless the field names what they change.
-  "core.time.less": "15 seconds less",
-  "core.time.more": "15 seconds more",
+  // A length of time as a field shows it; the colon form (`1:30`) is written in code.
+  "core.time.minutes": "{minutes} min",
+  "core.time.minutesRange": "{low}–{high} min",
+  "core.time.range": "{low}–{high}",
+  // A time field's minus and plus, unless the field names what they change. `step` is in words.
+  "core.time.less": "{step} less",
+  "core.time.more": "{step} more",
   "core.time.spoken.minutes": "{minutes, plural, one {# minute} other {# minutes}}",
   "core.time.spoken.seconds": "{seconds, plural, one {# second} other {# seconds}}",
   "core.time.spoken.minutesSeconds":

@@ -80,7 +80,7 @@ test.each([
   expect(definitions).toEqual([value]);
 });
 
-// A dark brand card holding ordinary controls (a routine's series) remaps the tokens they read.
+// A dark brand card holding ordinary controls remaps the tokens they read.
 test(".surface-brand-tokens remaps the controls' tokens onto the brand surface", async () => {
   const css = await buildWithTheme([]);
   const block = css.match(/\.surface-brand-tokens\s*\{[\s\S]*?\n\}/)?.[0] ?? "";

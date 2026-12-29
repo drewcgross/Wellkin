@@ -78,8 +78,8 @@
   --wk-focus: #b8e6ce;
 }
 
-/* A dark brand card holding ordinary controls (a routine's series): every token the controls
-   read is remapped onto Evergreen, so fields, rules and links inside need no colours of their
+/* A dark brand card holding ordinary controls, such as a group set apart in a list: every token
+   the controls read is remapped onto Evergreen, so fields, rules and links inside need no colours of their
    own. Pair with .surface-brand. Menus opened from inside keep the light tokens. */
 .surface-brand-tokens {
   background: var(--wk-brand-surface);

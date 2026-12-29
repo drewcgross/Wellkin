@@ -61,8 +61,8 @@ const demoCatalogue = {
   "demo.time.warmUp": "Warm-up",
   "demo.time.hold": "Hold",
   "demo.time.recovery": "Recovery between rounds",
-  "demo.time.lessRecovery": "15 seconds less recovery",
-  "demo.time.moreRecovery": "15 seconds more recovery",
+  "demo.time.lessRecovery": "{step} less recovery",
+  "demo.time.moreRecovery": "{step} more recovery",
   "demo.time.pace": "Pace",
 } as const;
 
