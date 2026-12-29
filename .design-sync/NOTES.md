@@ -78,13 +78,22 @@ screens/patterns and drop out as `[TITLE_UNMAPPED]` (expected).
   blocker - unverified.
 - [GENERAL] Overlays that mount open in play: owned previews render them open - Dialog, ConfirmDialog
   (controlled `open`), Sheet (open while rendered). All `cardMode: "single"`.
-- ContextualPanel: Narrow is `close` - its position:fixed bottom panel anchors to the preview cell
-  (~408px) not the viewport, covering the page; storybook anchors to the viewport. Harness framing;
-  `cardMode: "single"`.
+- ContextualPanel: its position:fixed bottom panel (below lg) anchored to the content-high preview
+  cell and covered the page -> owned `previews/ContextualPanel.tsx` wraps each story in
+  `minHeight: calc(100vh - 48px)` so it sits at the viewport bottom like storybook. `cardMode: "single"`.
 - Toaster: all 4 stories sb-error (play raises toasts, play's clock dismisses them; capture sees
   nothing) -> all skipped; ships without a verified preview.
-- SaveBar AllStates is clipped at the 700px capture height (last bar's button). Graded match; a
-  taller `overrides.SaveBar.viewport` would show it (re-grades SaveBar).
+- Tall stories clip at the 700px capture height -> `overrides.<Name>.viewport` taller: SaveBar
+  900x1500 (Each State), FormField 900x3000 (All Looks, 27 fields). compare.mjs caps capture at
+  2000px, so All Looks' Inline rows (19-27) stay unseen; the separate Inline story covers that look.
+- [GENERAL] Capture ignores story `globals.viewport` on BOTH sides (both render 900px wide), so
+  phone/tablet stories (Breadcrumb, ListDetailLayout, SettingsLayout, ContextualPanel, Sheet, Dialog,
+  SaveBar/Phone) grade match without their narrow layout being verified. `overrides.viewport` is
+  per component, not per story, so it can't cover both. Root of ListDetailLayout/SettingsLayout
+  `[RENDER_THIN]` (stories identical at 900px) - triaged, expected.
+- Sheet: owned preview gained the #319 stories (FullScreenOnTablet, BottomOnPhone, BottomShort,
+  FooterOnPhone, CloseRingClear). Run the driver with `--max-stories 11` so they (and other tails)
+  stay captured; all graded match at 11.
 - Story caps (default 6) left tails uncaptured: ModuleTabs
   6/8, FormField/SearchField 6/9, SaveBar 6/8, UnsavedChangesGuard 6/9. ConfirmDialog 7/7, DashboardCardFrame 8/8, Sparkline 7/7,
   TimeSeriesChart 21/21.
