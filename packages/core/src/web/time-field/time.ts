@@ -1,22 +1,44 @@
-// A routine target's length of time: how it is typed, tidied and shown (COPY_VOICE "Lengths of
-// time"). Values are whole seconds; an empty field is `null`, never 0.
+// A length of time a field takes: how it is typed, tidied and shown (COPY_VOICE "Lengths of
+// time"). Values are the time dimension's canonical unit, milliseconds, always in whole seconds;
+// an empty field is `null`, never 0.
+import type { Quantity } from "../../units/convert.ts";
+import type { UnitOf } from "../../units/dimension.ts";
+import type { RenderText } from "../../text/translator.ts";
 
-/** A range of time in whole seconds, `low` below `high`. Equal ends are a single time. */
+/** A length of time, in milliseconds: the time dimension's canonical unit. */
+export type Duration = Quantity<UnitOf<"time">>;
+
+/** A range of time, `low` below `high`. Equal ends are a single time. */
 export interface TimeRange {
-  readonly low: number;
-  readonly high: number;
+  readonly low: Duration;
+  readonly high: Duration;
 }
 
-/** A length of time in whole seconds, or a range of them. */
-export type TimeValue = number | TimeRange;
+/** A length of time, or a range of them. */
+export type TimeValue = Duration | TimeRange;
+
+const MS_PER_SECOND = 1000;
+
+/** `count` whole seconds as a duration. */
+export const seconds = (count: number): Duration => ({
+  value: Math.round(count) * MS_PER_SECOND,
+  unit: "ms",
+});
+
+/** A duration in whole seconds, the unit a time field works in. */
+export const wholeSeconds = (duration: Duration): number =>
+  Math.round(duration.value / MS_PER_SECOND);
+
+/** Whether a time is a range rather than a single length. */
+export const isTimeRange = (value: TimeValue): value is TimeRange => "low" in value;
 
 /** What a bare number means in a time field, and how the field shows its time. */
 export const TimeKind = {
-  /** Warm-up, cooldown, cardio outside a series: `45` is 45 minutes. */
+  /** A length of time in minutes, such as a long activity: `45` is 45 minutes. */
   Minutes: "minutes",
-  /** A timed hold, such as a plank: `45` is 45 seconds. */
+  /** A short length of time, such as a timed hold: `45` is 45 seconds. */
   Seconds: "seconds",
-  /** Rest, recovery, cardio inside a series: 15 or more is seconds, below 15 is minutes. */
+  /** A rest between efforts: 15 or more is seconds, below 15 is minutes. */
   Recovery: "recovery",
   /** Minutes per distance: always the colon form (`6:00`, never `6 min`); `6` is 6 minutes. */
   Pace: "pace",
@@ -71,11 +93,15 @@ export function parseTime(text: string, kind: TimeKind): TimeEntry {
   if (parts.length > 2) return { kind: "not-a-time" };
   const ends = parts.map(readEnd).filter((end) => end !== undefined);
   if (ends.length < parts.length) return { kind: "not-a-time" };
-  const seconds = resolveEnds(ends, kind);
-  const low = Math.min(...seconds);
-  const high = Math.max(...seconds);
-  if (high === 0) return { kind: "empty" };
-  return { kind: "time", time: low === high ? low : { low, high } };
+  const endSeconds = resolveEnds(ends, kind);
+  return timeOf(Math.min(...endSeconds), Math.max(...endSeconds));
+}
+
+/** Whole seconds `low` to `high` as a time: a single time when they are equal, empty at zero. */
+function timeOf(low: number, high: number): TimeEntry {
+  if (high <= 0) return { kind: "empty" };
+  const time = low === high ? seconds(low) : { low: seconds(low), high: seconds(high) };
+  return { kind: "time", time };
 }
 
 function readEnd(text: string): End | undefined {
@@ -92,8 +118,8 @@ function readEnd(text: string): End | undefined {
   // `1:15 h` is hours and minutes; any other colon form ends in seconds.
   if (unitSeconds === 3600 && fields.length === 3) return undefined;
   const scale = unitSeconds === 3600 ? [3600, 60] : fields.length === 3 ? [3600, 60, 1] : [60, 1];
-  const seconds = fields.reduce((total, field, index) => total + field * (scale[index] ?? 0), 0);
-  return { seconds, colon: true };
+  const total = fields.reduce((sum, field, index) => sum + field * (scale[index] ?? 0), 0);
+  return { seconds: total, colon: true };
 }
 
 function resolveEnds(ends: readonly End[], kind: TimeKind): number[] {
@@ -119,43 +145,57 @@ function bareNumberUnit(largest: number, kind: TimeKind): number {
  * minutes past an hour (`75 min`). Pace is always the colon form. Empty shows as `""`; the field
  * shows its muted `–` placeholder instead.
  */
-export function formatTime(value: TimeValue | null, kind: TimeKind): string {
+export function formatTime(value: TimeValue | null, kind: TimeKind, text: RenderText): string {
   if (value === null) return "";
   const colonOnly = kind === TimeKind.Pace;
-  if (typeof value === "number") {
-    return !colonOnly && isWholeMinutes(value) ? `${value / 60} min` : colonForm(value);
+  if (!isTimeRange(value)) {
+    const total = wholeSeconds(value);
+    return !colonOnly && isWholeMinutes(total)
+      ? text({ key: "core.time.minutes", values: { minutes: String(total / 60) } })
+      : colonForm(total);
   }
-  if (!colonOnly && isWholeMinutes(value.low) && isWholeMinutes(value.high)) {
-    return `${value.low / 60}–${value.high / 60} min`;
+  const [low, high] = [wholeSeconds(value.low), wholeSeconds(value.high)];
+  if (!colonOnly && isWholeMinutes(low) && isWholeMinutes(high)) {
+    return text({
+      key: "core.time.minutesRange",
+      values: { low: String(low / 60), high: String(high / 60) },
+    });
   }
-  return `${colonForm(value.low)}–${colonForm(value.high)}`;
+  return text({ key: "core.time.range", values: { low: colonForm(low), high: colonForm(high) } });
 }
 
-const isWholeMinutes = (seconds: number) => seconds % 60 === 0;
+const isWholeMinutes = (total: number) => total % 60 === 0;
 
-function colonForm(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+// Not the units library's clock form: a target stays in minutes past an hour (`75:30`).
+function colonForm(total: number): string {
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 /** How much one press of plus or minus changes a time. */
-export const TIME_STEP_SECONDS = 15;
+export const TIME_STEP: Duration = seconds(15);
 
 /**
- * One press of plus (`1`) or minus (`-1`): 15 seconds more or less, a range moving as a whole.
- * Never below zero; reaching zero empties the field. Plus on an empty field starts at 0:15.
+ * One press of plus (`1`) or minus (`-1`): `TIME_STEP` more or less, a range moving as a whole.
+ * Never below zero; reaching zero empties the field. Plus on an empty field starts at one step.
  */
 export function stepTime(value: TimeValue | null, direction: 1 | -1): TimeValue | null {
-  const step = direction * TIME_STEP_SECONDS;
-  if (value === null) return direction === 1 ? step : null;
-  if (typeof value === "number") return value + step > 0 ? value + step : null;
-  const high = value.high + step;
-  if (high <= 0) return null;
-  const low = Math.max(0, value.low + step);
-  return low === high ? low : { low, high };
+  const step = direction * wholeSeconds(TIME_STEP);
+  const [low, high] =
+    value === null
+      ? [0, 0]
+      : isTimeRange(value)
+        ? [wholeSeconds(value.low), wholeSeconds(value.high)]
+        : [wholeSeconds(value), wholeSeconds(value)];
+  const entry = timeOf(Math.max(0, low + step), high + step);
+  return entry.kind === "time" ? entry.time : null;
 }
 
 /** Whether two times, either possibly empty, are the same. */
 export function sameTime(a: TimeValue | null, b: TimeValue | null): boolean {
-  if (a === null || b === null || typeof a === "number" || typeof b === "number") return a === b;
-  return a.low === b.low && a.high === b.high;
+  if (a === null || b === null) return a === b;
+  if (isTimeRange(a) !== isTimeRange(b)) return false;
+  if (isTimeRange(a) && isTimeRange(b)) {
+    return a.low.value === b.low.value && a.high.value === b.high.value;
+  }
+  return !isTimeRange(a) && !isTimeRange(b) && a.value === b.value;
 }

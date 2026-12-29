@@ -6,7 +6,7 @@ export const FieldLook = {
   Outlined: "outlined",
   /** Underlined, in a table cell whose column heading names it. */
   Table: "table",
-  /** Underlined, set into a line of other content, such as a routine step. */
+  /** Underlined, set into a line of other content, such as a step in a list of steps. */
   Inline: "inline",
 } as const;
 
@@ -14,28 +14,42 @@ export type FieldLook = (typeof FieldLook)[keyof typeof FieldLook];
 
 /**
  * What a field asks of the user: `invalid` (its value can't be used) or `missing` (it is empty
- * where something is needed). Missing is a softer warning, never an error.
+ * where something is needed). Missing is a softer warning, never an error. An unflagged field
+ * has none (`undefined`).
  */
-export type FieldFlag = "invalid" | "missing" | undefined;
+export const FieldFlag = {
+  Invalid: "invalid",
+  Missing: "missing",
+} as const;
+
+export type FieldFlag = (typeof FieldFlag)[keyof typeof FieldFlag];
+
+/** A flag's colour, for the box's border and for its message. */
+export const FIELD_FLAG_CLASSES: Readonly<Record<FieldFlag, { border: string; text: string }>> = {
+  invalid: { border: "border-error", text: "text-error" },
+  missing: { border: "border-warning", text: "text-warning" },
+};
 
 const underlined = (look: FieldLook) => look !== FieldLook.Outlined;
 
 /**
  * The classes of a field's box in `look`. Hover and focus give way to a flag's colour, which
- * holds while the field is focused. Outlined keeps the page's focus ring; the underlined looks
- * draw focus as a thicker underline on a tint.
+ * holds while the field is focused. Outlined keeps the page's focus ring. The underlined looks
+ * draw focus as a thicker focus-coloured underline on a tint; a flagged one keeps its flag's
+ * underline, so it keeps the page's focus ring too.
  */
-export function fieldBoxClassName(look: FieldLook, flag: FieldFlag): string {
+export function fieldBoxClassName(look: FieldLook, flag: FieldFlag | undefined): string {
   const base =
     "text-text placeholder:text-text-muted min-h-11 min-w-0 disabled:text-text-muted disabled:cursor-not-allowed";
+  const flagBorder = flag && FIELD_FLAG_CLASSES[flag].border;
   if (underlined(look)) {
     return cn(
       base,
       "border-border-strong rounded-none border-0 border-b bg-transparent px-1.5 tabular-nums",
-      "focus:bg-focus/8 focus:outline-none",
-      flag === undefined && "hover:border-text focus:border-focus focus:border-b-2",
-      flag === "invalid" && "border-error border-b-2",
-      flag === "missing" && "border-warning border-b-2",
+      "focus:bg-focus/8",
+      flag === undefined
+        ? "hover:border-text focus:border-focus focus:border-b-2 focus:outline-none"
+        : [flagBorder, "border-b-2"],
     );
   }
   return cn(
@@ -44,19 +58,23 @@ export function fieldBoxClassName(look: FieldLook, flag: FieldFlag): string {
     "disabled:bg-bg",
     // Read-only reads as fixed: the page background, not the editable surface.
     "read-only:bg-bg",
-    flag === undefined && "hover:border-text",
-    flag === "invalid" && "border-error border-2",
-    flag === "missing" && "border-warning border-2",
+    flag === undefined ? "hover:border-text" : [flagBorder, "border-2"],
   );
 }
 
 /**
  * A width that fits `chars` characters, the longest value the field takes, plus the box's
- * padding and a flagged border, and a unit drawn inside its end.
+ * padding and a flagged border, a unit drawn inside its end, and any `extra` CSS length.
  */
-export function contentWidth(look: FieldLook, chars: number, unitInside?: string): string {
+export function contentWidth(
+  look: FieldLook,
+  chars: number,
+  unitInside?: string,
+  extra?: string,
+): string {
   // Outlined: 12px padding and up to 2px border each side. Underlined: 6px padding, no side border.
   const [frame, endPadding] = underlined(look) ? ["14px", "6px"] : ["28px", "12px"];
   const unit = unitInside === undefined ? "" : ` + ${unitInside.length}ch + 1.5rem - ${endPadding}`;
-  return `calc(${Math.max(chars, 2)}ch + ${frame}${unit})`;
+  const more = extra === undefined ? "" : ` + ${extra}`;
+  return `calc(${Math.max(chars, 2)}ch + ${frame}${unit}${more})`;
 }

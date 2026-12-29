@@ -29,17 +29,14 @@ export function TextAreaField({
   ...textarea
 }: TextAreaFieldProps) {
   const text = useText();
-  const { ids, describedBy, flag } = useFieldMessages({ hint, error, missing });
+  const { ids, flag, controlProps } = useFieldMessages({ hint, error, missing });
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <label htmlFor={ids.field} className={labelHidden ? "sr-only" : "font-semibold"}>
         {text(label)}
       </label>
       <textarea
-        id={ids.field}
-        aria-describedby={describedBy}
-        aria-invalid={error ? true : undefined}
-        data-missing={flag === "missing" ? true : undefined}
+        {...controlProps}
         className={cn(
           fieldBoxClassName(look, flag),
           "field-sizing-content w-full resize-none pt-2.5 pb-2 leading-normal",

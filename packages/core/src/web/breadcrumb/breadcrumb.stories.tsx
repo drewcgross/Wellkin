@@ -121,6 +121,49 @@ export const LongNamesOnPhone = meta.story({
       await expect(Math.abs(middle(separator) - middle(lastLine))).toBeLessThan(2);
     }
     await expect(canvas.getByText("Edit routine").getClientRects()).toHaveLength(1);
+
+    // Each line of a link is a 44px touch area, and lines' touch areas never overlap.
+    const areas = links.flatMap((link) => [...link.getClientRects()]);
+    for (const area of areas) await expect(area.height).toBeGreaterThanOrEqual(44);
+    for (const [index, area] of areas.entries()) {
+      for (const other of areas.slice(index + 1)) {
+        if (Math.abs(area.top - other.top) < 1) continue;
+        const overlap = Math.min(area.bottom, other.bottom) - Math.max(area.top, other.top);
+        await expect(overlap).toBeLessThanOrEqual(0.5);
+      }
+    }
+  },
+});
+
+const PHONE_320 = {
+  viewport: {
+    options: { phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" } } },
+  },
+};
+
+/**
+ * A current page too long for one line at 320px: it starts its own line and wraps within it, so
+ * nothing runs off the side of the page.
+ */
+export const LongCurrentPageAt320 = meta.story({
+  args: {
+    trail: [{ to: "/sleep", name: "Training" }],
+    current: "Physiotherapist-recommended shoulder and upper back rebuild, weeks 5 to 8",
+  },
+  parameters: PHONE_320,
+  globals: { viewport: { value: "phone320" } },
+  play: async ({ canvas }) => {
+    const trail = canvas.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(trail.scrollWidth).toBeLessThanOrEqual(trail.clientWidth);
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+      document.documentElement.clientWidth,
+    );
+    const link = canvas.getByRole("link", { name: "Training" }).getBoundingClientRect();
+    const current = canvas.getByText(/^Physiotherapist/);
+    await expect(current.getBoundingClientRect().top).toBeGreaterThan(link.top);
+    await expect(current.getBoundingClientRect().right).toBeLessThanOrEqual(
+      trail.getBoundingClientRect().right,
+    );
   },
 });
 

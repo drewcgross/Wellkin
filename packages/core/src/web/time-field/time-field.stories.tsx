@@ -3,7 +3,7 @@ import { expect, fn, userEvent } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { FieldLook } from "../form-field/field-look.ts";
-import { TimeKind, type TimeValue } from "./time.ts";
+import { seconds, TimeKind, type TimeValue } from "./time.ts";
 import { TimeField, type TimeFieldProps } from "./time-field.tsx";
 
 /** A time field holding its own value, as a form holds a draft. */
@@ -63,12 +63,12 @@ export const TidiesOnLeaveAndEnter = meta.story({
     await expect(args.onChange).not.toHaveBeenCalled();
     await userEvent.tab();
     await expect(input).toHaveValue("1:30");
-    await expect(args.onChange).toHaveBeenLastCalledWith(90);
+    await expect(args.onChange).toHaveBeenLastCalledWith(seconds(90));
 
     await userEvent.clear(input);
     await userEvent.type(input, "2 to 3 min{Enter}");
     await expect(input).toHaveValue("2–3 min");
-    await expect(args.onChange).toHaveBeenLastCalledWith({ low: 120, high: 180 });
+    await expect(args.onChange).toHaveBeenLastCalledWith({ low: seconds(120), high: seconds(180) });
 
     // Leaving again with nothing changed reports nothing new.
     await userEvent.click(input);
@@ -149,12 +149,10 @@ export const NotATime = meta.story({
 // Recovery between rounds has minus and plus: 15 seconds a press, display tidied each time.
 export const Steps = meta.story({
   args: {
-    value: 105,
+    value: seconds(105),
     look: FieldLook.Inline,
-    steps: {
-      less: demo({ key: "demo.time.lessRecovery" }),
-      more: demo({ key: "demo.time.moreRecovery" }),
-    },
+    // Each label's `{step}` is the step in words, filled in by the field.
+    steps: { less: { key: "demo.time.lessRecovery" }, more: { key: "demo.time.moreRecovery" } },
   },
   play: async ({ canvas, args }) => {
     const input = canvas.getByRole("textbox");
@@ -170,7 +168,7 @@ export const Steps = meta.story({
     await userEvent.click(more);
     await expect(input).toHaveValue("2:15");
     await expect(canvas.getByRole("status")).toHaveTextContent("2 minutes 15 seconds");
-    await expect(args.onChange).toHaveBeenLastCalledWith(135);
+    await expect(args.onChange).toHaveBeenLastCalledWith(seconds(135));
 
     await userEvent.click(less);
     await userEvent.click(less);
@@ -180,7 +178,7 @@ export const Steps = meta.story({
 
 // A range moves as a whole; minus never goes below zero, and reaching zero empties the field.
 export const StepsRangeToEmpty = meta.story({
-  args: { value: { low: 15, high: 30 }, steps: true },
+  args: { value: { low: seconds(15), high: seconds(30) }, steps: true },
   play: async ({ canvas, args }) => {
     const input = canvas.getByRole("textbox");
     const less = canvas.getByRole("button", { name: "15 seconds less" });
@@ -203,6 +201,24 @@ export const StepsRangeToEmpty = meta.story({
   },
 });
 
+// Screen readers hear the time in words, as the field's description: when focused, and once tidied.
+export const SpokenInWords = meta.story({
+  args: { value: seconds(90) },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("textbox");
+    await expect(input).toHaveAccessibleDescription("1 minute 30 seconds");
+    await enter(input, "2-3");
+    await expect(input).toHaveValue("2–3 min");
+    await expect(input).toHaveAccessibleDescription("2 to 3 minutes");
+    // While a new time is typed, the old one isn't read as if it were still there.
+    await userEvent.clear(input);
+    await userEvent.type(input, "45");
+    await expect(input).toHaveAccessibleDescription("");
+    await enter(input, "");
+    await expect(input).toHaveAccessibleDescription("");
+  },
+});
+
 // Pace keeps the colon form, with its unit outside the box and read with the label.
 export const Pace = meta.story({
   args: { kind: TimeKind.Pace, unit: "min/km", label: demo({ key: "demo.time.pace" }) },
@@ -219,20 +235,84 @@ export const Pace = meta.story({
 // A value changed from outside, such as by Undo, replaces the text in the field.
 export const ValueFromOutside = meta.story({
   render: function Render(args) {
-    const [value, setValue] = useState<TimeValue | null>(90);
+    const [value, setValue] = useState<TimeValue | null>(seconds(90));
     return (
       <>
         <TimeField {...args} value={value} onChange={setValue} />
-        <button type="button" onClick={() => setValue(180)}>
+        <button type="button" onClick={() => setValue(seconds(180))}>
           Undo
+        </button>
+        <button type="button" onClick={() => setValue(seconds(90))}>
+          Revert
         </button>
       </>
     );
   },
-  play: async ({ canvas }) => {
+  args: { onInvalidChange: fn() },
+  play: async ({ canvas, args }) => {
     const input = canvas.getByRole("textbox");
     await expect(input).toHaveValue("1:30");
     await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
     await expect(input).toHaveValue("3 min");
+
+    // Text that isn't a time gives way to the new value, and the field is no longer invalid.
+    await enter(input, "abc");
+    await expect(input).toBeInvalid();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true);
+    await userEvent.click(canvas.getByRole("button", { name: "Revert" }));
+    await expect(input).toHaveValue("1:30");
+    await expect(input).not.toBeInvalid();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(false);
+  },
+});
+
+/** The width of `chars` tabular digits in `input`'s font. */
+function charsWidth(input: HTMLElement, chars: number): number {
+  const probe = document.createElement("span");
+  probe.style.cssText = `position:absolute;visibility:hidden;width:${chars}ch;font:inherit;font-variant-numeric:tabular-nums`;
+  input.parentElement?.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return width;
+}
+
+/** An input's rendered width. */
+const widthOf = (input: HTMLElement) => input.getBoundingClientRect().width;
+
+// Pace is 8px wider than other time fields; outlined, a time field is 11 digits plus its frame.
+export const PaceWidth = meta.story({
+  render: (args) => (
+    <>
+      <Controlled {...args} />
+      <Controlled
+        {...args}
+        kind={TimeKind.Pace}
+        unit="min/km"
+        label={demo({ key: "demo.time.pace" })}
+      />
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const recovery = canvas.getByRole("textbox", { name: "Recovery between rounds" });
+    const pace = canvas.getByRole("textbox", { name: "Pace (min/km)" });
+    await expect(Math.round(widthOf(recovery))).toBe(Math.round(charsWidth(recovery, 11) + 28));
+    await expect(Math.round(widthOf(pace) - widthOf(recovery))).toBe(8);
+  },
+});
+
+// At 320 every time field is 8px wider; pace too, by the same 8px.
+export const WidthAt320 = meta.story({
+  render: PaceWidth.input.render,
+  parameters: {
+    viewport: {
+      options: { phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" } } },
+    },
+  },
+  globals: { viewport: { value: "phone320" } },
+  play: async ({ canvas }) => {
+    const recovery = canvas.getByRole("textbox", { name: "Recovery between rounds" });
+    const pace = canvas.getByRole("textbox", { name: "Pace (min/km)" });
+    await expect(Math.round(widthOf(recovery))).toBe(Math.round(charsWidth(recovery, 11) + 36));
+    await expect(Math.round(widthOf(pace))).toBe(Math.round(widthOf(recovery)));
   },
 });

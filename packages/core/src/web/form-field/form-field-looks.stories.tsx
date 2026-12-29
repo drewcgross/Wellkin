@@ -1,8 +1,8 @@
 import { expect, userEvent, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
-import { type FieldFlag, FieldLook } from "./field-look.ts";
-import { FormField, type UnitPosition } from "./form-field.tsx";
+import { FieldFlag, FieldLook } from "./field-look.ts";
+import { FormField, UnitPosition } from "./form-field.tsx";
 
 const meta = preview.meta({
   title: "Core/FormField/Looks",
@@ -20,15 +20,15 @@ const meta = preview.meta({
 });
 
 const looks = [FieldLook.Outlined, FieldLook.Table, FieldLook.Inline] as const;
-const flags = [undefined, "invalid", "missing"] as const satisfies readonly FieldFlag[];
-const unitPositions = ["inside", "outside", "none"] as const satisfies readonly UnitPosition[];
+const flags = [undefined, FieldFlag.Invalid, FieldFlag.Missing] as const;
+const unitPositions = Object.values(UnitPosition);
 
 const loadError = demo({ key: "demo.weightRange", values: { min: "1 kg", max: "500 kg" } });
 const loadMissing = demo({ key: "demo.sets.enterLoad" });
 const errorText = "Enter a weight between 1 kg and 500 kg.";
 const missingText = "Enter the load, or remove this set.";
 
-const comboId = (look: FieldLook, flag: FieldFlag, unitPosition: UnitPosition) =>
+const comboId = (look: FieldLook, flag: FieldFlag | undefined, unitPosition: UnitPosition) =>
   `${look}-${flag ?? "none"}-${unitPosition}`;
 
 /** The width of `chars` characters of the field's own font. */
@@ -59,9 +59,9 @@ export const AllLooks = meta.story({
                 name={comboId(look, flag, unitPosition)}
                 look={look}
                 unitPosition={unitPosition}
-                defaultValue={flag === "missing" ? "" : args.defaultValue}
-                error={flag === "invalid" ? loadError : undefined}
-                missing={flag === "missing" ? loadMissing : undefined}
+                defaultValue={flag === FieldFlag.Missing ? "" : args.defaultValue}
+                error={flag === FieldFlag.Invalid ? loadError : undefined}
+                missing={flag === FieldFlag.Missing ? loadMissing : undefined}
               />
             </div>
           )),
@@ -82,11 +82,11 @@ export const AllLooks = meta.story({
           );
           if (cell === null) throw new Error(`No field ${comboId(look, flag, unitPosition)}`);
           const field = within(cell);
-          const name = unitPosition === "outside" ? "Load (kg)" : "Load";
+          const name = unitPosition === UnitPosition.Outside ? "Load (kg)" : "Load";
           const input = field.getByRole("textbox", { name });
 
           await expect(input.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-          if (unitPosition === "none") await expect(field.queryByText("kg")).toBeNull();
+          if (unitPosition === UnitPosition.None) await expect(field.queryByText("kg")).toBeNull();
           else await expect(field.getByText("kg")).toBeVisible();
 
           const edge = look === FieldLook.Outlined ? "borderTop" : "borderBottom";
@@ -103,10 +103,10 @@ export const AllLooks = meta.story({
             await expect(border().width).toBe("1px");
             continue;
           }
-          const message = field.getByText(flag === "invalid" ? errorText : missingText);
+          const message = field.getByText(flag === FieldFlag.Invalid ? errorText : missingText);
           await expect(message.closest("p")?.querySelector("svg")).not.toBeNull();
           await expect(input).toHaveAccessibleDescription(message.textContent ?? "");
-          if (flag === "invalid") {
+          if (flag === FieldFlag.Invalid) {
             await expect(input).toBeInvalid();
             await expect(input).not.toHaveAttribute("data-missing");
           } else {
@@ -242,3 +242,62 @@ export const ErrorOverMissing = meta.story({
     await expect(input).toHaveAccessibleDescription(errorText);
   },
 });
+
+const underlinedLooks = [FieldLook.Table, FieldLook.Inline] as const;
+const flagged = Object.values(FieldFlag);
+
+// A flagged underlined field keeps its flag's underline while focused, so focus draws the page's
+// focus ring around it: plain to see on the page and in a dark brand card alike. The brand card
+// holds only missing fields: it remaps the warning colour, not the error colour.
+export const FlaggedFocus = meta.story({
+  render: (args) => (
+    <div className="grid gap-6">
+      {[false, true].map((onBrand) => (
+        <div
+          key={String(onBrand)}
+          data-surface={onBrand ? "brand" : "page"}
+          className={onBrand ? "surface-brand surface-brand-tokens grid gap-6 p-4" : "grid gap-6"}
+        >
+          {underlinedLooks.flatMap((look) =>
+            (onBrand ? [FieldFlag.Missing] : flagged).map((flag) => (
+              <div key={`${look}-${flag}`} data-combo={`${look}-${flag}`}>
+                <FormField
+                  {...args}
+                  name={`${look}-${flag}`}
+                  look={look}
+                  defaultValue={flag === FieldFlag.Missing ? "" : args.defaultValue}
+                  error={flag === FieldFlag.Invalid ? loadError : undefined}
+                  missing={flag === FieldFlag.Missing ? loadMissing : undefined}
+                />
+              </div>
+            )),
+          )}
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    for (const surface of canvasElement.querySelectorAll<HTMLElement>("[data-surface]")) {
+      const focusColour = getComputedStyle(surface).getPropertyValue("--wk-focus").trim();
+      for (const cell of surface.querySelectorAll<HTMLElement>("[data-combo]")) {
+        const input = within(cell).getByRole("textbox");
+        input.focus();
+        const style = getComputedStyle(input);
+        await expect(style.outlineStyle).toBe("solid");
+        await expect(style.outlineWidth).toBe("2px");
+        await expect(style.outlineColor).toBe(colourOf(surface, focusColour));
+        input.blur();
+      }
+    }
+  },
+});
+
+/** `colour` as the browser computes it, inside `scope`. */
+function colourOf(scope: HTMLElement, colour: string): string {
+  const probe = document.createElement("i");
+  probe.style.color = colour;
+  scope.append(probe);
+  const computed = getComputedStyle(probe).color;
+  probe.remove();
+  return computed;
+}
