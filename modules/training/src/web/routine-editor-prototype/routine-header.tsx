@@ -122,14 +122,14 @@ export function Readiness() {
   if (left.length === 0)
     return (
       <p role="status" className="text-text-muted flex items-center gap-2">
-        <CircleCheck aria-hidden className="size-5" />
+        <CircleCheck aria-hidden className="text-success size-[18px]" />
         Ready to use
       </p>
     );
   return (
     <div role="status" className="flex basis-full flex-col">
       <p className="text-text flex items-center gap-2">
-        <Info aria-hidden className="text-info size-5 shrink-0" />
+        <Info aria-hidden className="text-info size-[18px] shrink-0" />
         <span>
           <span className="font-semibold">Not ready to use yet</span> · {left.length}{" "}
           {left.length === 1 ? "thing" : "things"} to finish
@@ -140,7 +140,7 @@ export function Readiness() {
           <li key={f.target + f.label}>
             <a
               href={`#${f.target}`}
-              className="text-primary inline-flex min-h-11 items-center font-semibold hover:underline"
+              className="text-primary hover:text-primary-hover inline-flex min-h-11 items-center font-semibold underline-offset-3 hover:underline"
               onClick={(e) => {
                 e.preventDefault();
                 const el = document.getElementById(f.target);

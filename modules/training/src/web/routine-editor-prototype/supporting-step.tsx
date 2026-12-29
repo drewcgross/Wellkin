@@ -80,9 +80,10 @@ export function SupportingRow({ step }: { step: SupportingStep }) {
         <LongText
           id={fieldId(step.id, "note")}
           label={`${LABEL[step.kind]} note`}
+          labelHidden
           value={step.note}
           onChange={(note) => set({ note })}
-          className={ctx.width === "wide" ? "pr-14 pl-[calc(var(--spacing)*37)]" : "px-1"}
+          className={ctx.width === "wide" ? "pt-1 pb-2 pl-10" : "px-1"}
         />
       )}
     </div>

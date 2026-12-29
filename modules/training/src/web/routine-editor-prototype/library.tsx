@@ -61,9 +61,9 @@ function Disclosure({
           className="text-text flex min-h-11 w-full items-center gap-2 px-2 font-semibold"
         >
           {open ? (
-            <ChevronDown aria-hidden className="size-4" />
+            <ChevronDown aria-hidden className="size-[18px]" />
           ) : (
-            <ChevronRight aria-hidden className="size-4" />
+            <ChevronRight aria-hidden className="size-[18px]" />
           )}
           <span className="flex-1 text-left">{label}</span>
           {count > 0 && (
@@ -346,9 +346,9 @@ export function LibraryList({
                     className="font-heading text-text-strong flex min-h-11 w-full items-center gap-2 px-2 font-bold"
                   >
                     {open ? (
-                      <ChevronDown aria-hidden className="size-4" />
+                      <ChevronDown aria-hidden className="size-[18px]" />
                     ) : (
-                      <ChevronRight aria-hidden className="size-4" />
+                      <ChevronRight aria-hidden className="size-[18px]" />
                     )}
                     <span className="flex-1 text-left">{g.label}</span>
                     <span className="text-text-muted font-body font-normal tabular-nums">
@@ -361,17 +361,20 @@ export function LibraryList({
                     {shown.map((e) => (
                       <li
                         key={e.id}
-                        className={`flex items-center gap-1 rounded-md px-2 ${lib.preview === e.id ? "bg-accent-surface" : ""}`}
+                        className={`flex items-center gap-1 rounded-md px-2 ${lib.preview === e.id ? "bg-selected/50" : "hover:bg-accent-surface"}`}
                       >
                         <button
                           type="button"
                           onClick={() => lib.setPreview(e.id)}
-                          className="text-text flex min-h-12 min-w-0 flex-1 flex-col justify-center text-left"
+                          aria-expanded={lib.preview === e.id}
+                          className="text-text group/name flex min-h-12 min-w-0 flex-1 cursor-pointer flex-col justify-center text-left"
                         >
-                          <span className="[overflow-wrap:anywhere]">{e.name}</span>
+                          <span className="[overflow-wrap:anywhere] underline-offset-4 group-hover/name:underline">
+                            {e.name}
+                          </span>
                           {inRoutine.has(e.id) && (
-                            <span className="text-text inline-flex items-center gap-1 text-sm">
-                              <Check aria-hidden className="size-3.5" />
+                            <span className="text-primary inline-flex items-center gap-1 text-sm">
+                              <Check aria-hidden className="text-success size-3.5" />
                               In routine
                             </span>
                           )}
@@ -388,7 +391,12 @@ export function LibraryList({
                             className={`size-5 ${lib.favourites.has(e.id) ? "text-primary fill-current" : ""}`}
                           />
                         </button>
-                        <AddAction label={t(`Add ${e.name}`)} iconOnly onClick={() => add(e)} />
+                        <AddAction
+                          label={t(`Add ${e.name}`)}
+                          iconOnly
+                          onClick={() => add(e)}
+                          className="hover:not-disabled:bg-primary hover:not-disabled:text-on-primary size-11 justify-center rounded-lg"
+                        />
                       </li>
                     ))}
                     {g.exercises.length > shown.length && (

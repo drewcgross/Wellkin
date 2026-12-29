@@ -67,11 +67,37 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
     item("Remove", () => editor.structural((r) => removeMember(r, series.id, m.id)), true),
   ];
   const highlighted = editor.highlight === m.id;
+  // Wide: name, fields and menu on one line, fields to the right; a note gets its own row.
+  const inline = width === "wide" && !m.byRound;
+  const fields = (
+    // A cardio member's estimate sits on its own line under its fields.
+    <div
+      className={
+        cardio
+          ? `flex flex-col gap-2 ${inline ? "items-end" : ""}`
+          : "flex flex-wrap items-center gap-x-3 gap-y-2"
+      }
+    >
+      {cardio ? (
+        <CardioFields
+          owner={m.id}
+          exercise={m.exercise}
+          p={m.shared}
+          goBy={m.goBy}
+          inSeries
+          onChange={shared}
+          onGoBy={(goBy) => change((x) => ({ ...x, goBy }))}
+        />
+      ) : (
+        <StrengthFields owner={m.id} exercise={m.exercise} p={m.shared} onChange={shared} />
+      )}
+    </div>
+  );
   return (
     <li
       className={`border-border relative border-t py-3 ${highlighted ? "outline-primary rounded-md outline-2" : ""}`}
     >
-      <div className="flex items-start gap-2">
+      <div className={`flex gap-2 ${inline ? "items-center" : "items-start"}`}>
         <span className="text-text-muted w-7 shrink-0 pt-0.5 font-semibold">{letter}</span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
           <h4 className="font-heading text-base leading-snug font-bold [overflow-wrap:anywhere]">
@@ -79,7 +105,8 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
           </h4>
           {m.exercise.eachSide && <EachSide />}
         </div>
-        <div className="-mt-2.5 flex shrink-0 items-center">
+        {inline && <div className="-my-1.5 flex shrink-0 justify-end">{fields}</div>}
+        <div className={`flex shrink-0 items-center ${inline ? "-mt-1" : "-mt-2.5"}`}>
           {m.byRound && (
             <Button variant="link" onClick={() => setRoundsOpen((o) => !o)}>
               {roundsOpen ? "Done" : "Edit rounds"}
@@ -88,7 +115,9 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
           <ActionMenu label={t(`Actions for ${m.exercise.name}`)} items={menu} />
         </div>
       </div>
-      <div className={`mt-2 flex flex-col gap-2 ${width === "wide" ? "pl-9" : ""}`}>
+      <div
+        className={`flex flex-col gap-2 empty:hidden ${inline ? "" : "mt-2"} ${width === "wide" ? "pl-9" : ""}`}
+      >
         <LibraryNotice
           exercise={m.exercise}
           onDone={() => change((x) => ({ ...x, exercise: { ...x.exercise, status: undefined } }))}
@@ -134,34 +163,8 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
             )}
           </>
         )}
-        {!m.byRound && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {cardio ? (
-              <CardioFields
-                owner={m.id}
-                exercise={m.exercise}
-                p={m.shared}
-                goBy={m.goBy}
-                inSeries
-                onChange={shared}
-                onGoBy={(goBy) => change((x) => ({ ...x, goBy }))}
-              />
-            ) : (
-              <StrengthFields owner={m.id} exercise={m.exercise} p={m.shared} onChange={shared} />
-            )}
-            {m.note !== null && width === "wide" && (
-              <LongText
-                id={fieldId(m.id, "note")}
-                label={`${m.exercise.name} note`}
-                labelHidden
-                value={m.note}
-                onChange={(note) => change((x) => ({ ...x, note }))}
-                className="flex-1"
-              />
-            )}
-          </div>
-        )}
-        {m.note !== null && (width !== "wide" || m.byRound) && (
+        {!m.byRound && !inline && fields}
+        {m.note !== null && (
           <LongText
             id={fieldId(m.id, "note")}
             label={`${m.exercise.name} note`}
@@ -278,7 +281,7 @@ export function SeriesCard({ series }: { series: Series }) {
               id={`${seriesSectionId(series.id)}-m`}
               className="flex items-start gap-2 font-semibold"
             >
-              <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+              <CircleAlert aria-hidden className="text-selected mt-[3px] size-[18px] shrink-0" />
               No exercises in this series yet. Add one from the library, or remove the series.
             </p>
           </li>

@@ -45,3 +45,5 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Retired or updated exercise**: the card keeps its plain border; the notice uses a refresh icon for an update and an alert icon for a retirement (board 15).
 * **Move up and Move down**: a member's menu leaves out a move it cannot make (no Move down on the last member), though board 30 draws both.
 * **Description and note**: always stacked, full width (board 17).
+* **Series member rows, wide**: name, fields and menu on one line, fields to the right; a member's note and a cardio member's estimate take their own rows below. The product owner's call after testing, over boards 03 and 32, which put the fields on a row below the name.
+* **Library rows**: a row tints on hover, its name underlines, and the add plus fills green with a white plus; the row whose preview is open keeps a stronger tint. "In routine" is green. No board draws these hover states.

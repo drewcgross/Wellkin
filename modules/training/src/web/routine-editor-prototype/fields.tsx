@@ -34,9 +34,9 @@ export function FieldMessage({
   return (
     <p
       id={id}
-      className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${tone === "error" ? "text-error" : "text-warning"}`}
+      className={`mt-1 flex items-start gap-1 text-sm font-semibold ${tone === "error" ? "text-error" : "text-warning"}`}
     >
-      <CircleAlert aria-hidden className="size-4 shrink-0" />
+      <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
       {children}
     </p>
   );
