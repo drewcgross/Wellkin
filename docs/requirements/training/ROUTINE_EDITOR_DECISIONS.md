@@ -52,3 +52,4 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Exercise preview on a phone, focus**: opening the preview moves focus to its own close button, as UI_COMPOSITION requires for a modal; board 22 draws the ring on the library's close.
 * **Menu focus**: a keyboard-highlighted menu item keeps the app's focus ring over its fill, though boards 26, 27, 30, 31 and 44 draw the fill only. The ring is the app's only focus style, and keyboard focus stays visible everywhere.
 * **Filters sheet footer on a phone**: "Done" and "Show n exercises" stay pinned to the bottom of the screen, even when the filters are short, though board 20 draws them under the last filter.
+* **Times board layout**: board 50 is a reference sheet for how times show and are heard, not a screen. Its content and spoken words follow the canvas; its spacing, column widths and line breaks need not.
