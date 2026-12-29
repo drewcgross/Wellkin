@@ -18,36 +18,47 @@ export interface BreadcrumbProps {
   current: string;
 }
 
+/**
+ * Ends each page above this one: a space's width, "/", then 8px. The space is a margin, not a
+ * character, so a line never breaks between a name and its "/", and a break opportunity after it,
+ * so a wrapped line starts with the next name, never with "/".
+ */
 const separator = (
-  <span aria-hidden className="text-text-muted">
-    /
-  </span>
+  <>
+    <span aria-hidden className="text-text-muted mr-2 ml-1">
+      /
+    </span>
+    <wbr />
+  </>
 );
 
 /**
  * Where a page sits in nested lists, above its heading: each page above it, outermost first, as a
  * link back, then the page itself. It is the page's visible way back on every screen, so it wraps
- * on a narrow one rather than hiding any step.
+ * on a narrow one rather than hiding any step: as running text, so a long name wraps within its
+ * line, while this page's name never breaks: it moves to a line of its own, and wraps there only if
+ * it is longer than a whole line.
  */
 export function Breadcrumb({ label, trail, current }: BreadcrumbProps) {
   const text = useText();
   return (
     <nav aria-label={text(label)}>
-      <ol className="flex flex-wrap items-center gap-x-2 font-semibold">
+      {/* Inline, in 48px lines: each link's padding makes every line of it a 44px touch area,
+          and a wrapped line's areas stay clear of the line above. */}
+      <ol className="leading-12 font-semibold">
         {trail.map((crumb, index) => (
-          <li key={index} className="flex items-center gap-2">
-            {index > 0 && separator}
-            <Link
-              to={crumb.to}
-              className="text-primary inline-flex min-h-11 items-center hover:underline"
-            >
+          <li key={index} className="inline">
+            <Link to={crumb.to} className="text-primary py-3 hover:underline">
               {crumb.name}
             </Link>
+            {separator}
           </li>
         ))}
-        <li aria-current="page" className="text-text-muted flex min-h-11 items-center gap-2">
-          {separator}
-          {current}
+        {/* A box the line never breaks inside, its name in a block: a list item, not running text
+            the links sit in, so the links pass axe's link-in-text-block however short their
+            names. Too long for a line, it takes its own and wraps within it. */}
+        <li aria-current="page" className="text-text-muted inline-block max-w-full align-top">
+          <span className="block py-3 leading-6">{current}</span>
         </li>
       </ol>
     </nav>

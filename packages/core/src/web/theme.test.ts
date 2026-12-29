@@ -73,11 +73,31 @@ test.each([
   ["--wk-figure-primary", "var(--wk-primary)"],
 ])("defines %s once in :root as %s", async (token, value) => {
   const css = await buildWithTheme([]);
-  const rootBlock = css.match(/:root\s*\{[^}]*color-scheme: light;[^}]*\}/)?.[0] ?? "";
+  const rootBlock = css.match(/:root[^{]*\{[^}]*color-scheme: light;[^}]*\}/)?.[0] ?? "";
   const definitions = [...rootBlock.matchAll(new RegExp(`\\s${token}:\\s*([^;]+);`, "g"))].map(
     (match) => match[1],
   );
   expect(definitions).toEqual([value]);
+});
+
+// A dark brand card holding ordinary controls remaps the tokens they read.
+test(".surface-brand-tokens remaps the controls' tokens onto the brand surface", async () => {
+  const css = await buildWithTheme([]);
+  const block = css.match(/\.surface-brand-tokens\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
+  expect(block).toMatch(/background(?:-color)?: var\(--wk-brand-surface\);/);
+  expect(block).toContain("color: var(--wk-on-brand-surface);");
+  expect(block).toContain("--wk-surface: var(--wk-brand-surface);");
+  expect(block).toContain("--wk-text: var(--wk-on-brand-surface);");
+  expect(block).toContain("--wk-primary: var(--wk-selected);");
+  expect(block).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+});
+
+// What opens in place inside such a card, such as a menu, keeps the page's own colours.
+test(".surface-page defines the page's tokens again", async () => {
+  const css = await buildWithTheme([]);
+  expect(css).toMatch(
+    /:root,\s*\.surface-page\s*\{[^}]*--wk-surface: #ffffff;[^}]*--wk-text: #20332f;/,
+  );
 });
 
 // WCAG relative luminance of a #rrggbb colour.

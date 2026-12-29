@@ -2,6 +2,9 @@
  * Public entrypoint (@wellkin/core/theme.css): the one semantic --wk-* token tier, mapped into
  * Tailwind. See spec #21 "Theming and accessibility" and issue #17.
  *
+ * `.surface-page` puts the page's own tokens back inside a part that remaps them (a dark card),
+ * for what opens over it in place, such as a menu. A dark theme's block covers it too.
+ *
  * Brand hex values appear only as token values; there is no primitive palette. Components and
  * module /web packages use token utilities only and never define colours. Light theme only:
  * dark mode, when it comes, is one block of --wk-* overrides.
@@ -10,7 +13,8 @@
 @import "@fontsource-variable/inter";
 @import "tailwindcss";
 
-:root {
+:root,
+.surface-page {
   color-scheme: light;
 
   --wk-bg: #f7f8f3;
@@ -72,6 +76,25 @@
 /* Dark surfaces scope their own focus colour so the ring stays visible. */
 .surface-brand {
   --wk-focus: #b8e6ce;
+}
+
+/* A dark brand card holding ordinary controls, such as a group set apart in a list: every token
+   the controls read is remapped onto Evergreen, so fields, rules and links inside need no colours of their
+   own. Pair with .surface-brand. Menus opened from inside keep the light tokens. */
+.surface-brand-tokens {
+  background: var(--wk-brand-surface);
+  color: var(--wk-on-brand-surface);
+  --wk-surface: var(--wk-brand-surface);
+  --wk-text: var(--wk-on-brand-surface);
+  --wk-text-strong: var(--wk-on-brand-surface);
+  --wk-text-muted: var(--wk-accent-border);
+  --wk-border-strong: var(--wk-accent-border);
+  --wk-border: color-mix(in oklab, var(--wk-on-brand-surface) 22%, transparent);
+  --wk-primary: var(--wk-selected);
+  --wk-primary-hover: var(--wk-accent-border);
+  --wk-on-primary: var(--wk-brand-surface);
+  --wk-bg: color-mix(in oklab, var(--wk-on-brand-surface) 10%, var(--wk-brand-surface));
+  --wk-warning: var(--wk-selected);
 }
 
 /* `inline` makes utilities reference var(--wk-*) directly, so a scoped override (e.g.

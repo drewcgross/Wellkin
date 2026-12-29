@@ -72,8 +72,27 @@ export type {
 export { ListDetailLayout } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { ListDetailLayoutProps } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
-export { FormField } from "./src/web/form-field/form-field.tsx";
+export { FieldFlag, FieldLook } from "./src/web/form-field/field-look.ts";
+export type { FieldMessages } from "./src/web/form-field/field-message.tsx";
+export { FormField, UnitPosition } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
+export { TextAreaField } from "./src/web/form-field/text-area-field.tsx";
+export type { TextAreaFieldProps } from "./src/web/form-field/text-area-field.tsx";
+export { spokenTime } from "./src/web/time-field/spoken-time.ts";
+export {
+  formatTime,
+  isTimeRange,
+  parseTime,
+  sameTime,
+  seconds,
+  stepTime,
+  TIME_STEP,
+  TimeKind,
+  wholeSeconds,
+} from "./src/web/time-field/time.ts";
+export type { Duration, TimeEntry, TimeRange, TimeValue } from "./src/web/time-field/time.ts";
+export { TimeField } from "./src/web/time-field/time-field.tsx";
+export type { TimeFieldProps, TimeSteps } from "./src/web/time-field/time-field.tsx";
 export {
   Availability,
   ModuleAvailability,
@@ -91,7 +110,7 @@ export type { PageLoadProps, PageQuery } from "./src/web/page-load/page-load.tsx
 export { PageHeader } from "./src/web/page-header/page-header.tsx";
 export type { PageHeaderProps } from "./src/web/page-header/page-header.tsx";
 export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
-export type { SaveBarProps, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
+export type { SaveBarProps, SaveBarUndo, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
 export { ControlWidth } from "./src/web/form-field/control-width.ts";
 export { Field, FieldGrid, FieldRow } from "./src/web/settings/field-layout.tsx";

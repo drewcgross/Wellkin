@@ -33,7 +33,7 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Library filter headings**: `h3`, not the boards' `h4`, so the heading order holds under the panel's `h2`.
 * **Fits my equipment**: on by default and not counted in "Filters (n)".
 * **New series**: Add a step → Series adds an empty series and opens the library pointed at it.
-* **Breadcrumb links**: core's Breadcrumb fails axe `link-in-text-block` when the name is shorter than "Edit routine"; the prototype's stories turn that rule off. To raise against core before the build ships.
+* **Breadcrumb links**: core's Breadcrumb passes axe `link-in-text-block` when the name is shorter than "Edit routine" (#320): the current page is a box of its own, not running text around the links. Stories keep the rule on.
 * **Series colours**: the series' remapped tokens live in core as `.surface-brand-tokens` (`packages/core/theme.css`), since a module may not set `--wk-*`; `.surface-page` puts the page's tokens back for menus inside it.
 * **Exercise preview on a phone**: its content is a focusable group, so a keyboard can scroll the bottom sheet when nothing in it takes focus.
 * **Rail on a phone**: the editor is a focused task, so the app frame hides its rail below `sm`, as boards 02 to 49 at 390 draw it.

@@ -20,6 +20,12 @@ const chartRange = {
 
 const count = { description: "How many readings the chart shows", sample: 12 } as const;
 const date = { description: "The date of the reading, already formatted", sample: "14 Mar" };
+const minutes = { description: "Whole minutes in a length of time", sample: 1 } as const;
+const seconds = { description: "Seconds past the whole minutes", sample: 30 } as const;
+const step = {
+  description: "How much one press of plus or minus changes a time, in words",
+  sample: "15 seconds",
+} as const;
 const zone = { description: "A time zone's name", sample: "Pacific/Auckland" };
 /** A time format option, chosen by the format it names, showing the time now in it. */
 const timeFormat = (sample: string) =>
@@ -91,6 +97,51 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.fieldErrors.tooSmall": validationMessage,
     "core.fieldErrors.tooBig": validationMessage,
     "core.fieldErrors.ruleViolation": validationMessage,
+    "core.formField.labelWithUnit": {
+      ...screenReaderText,
+      parameters: {
+        label: { description: "The field's label, already written", sample: "Load" },
+        unit: { description: "The unit symbol shown after the field", sample: "kg" },
+      },
+    },
+    "core.time.invalid": validationMessage,
+    "core.time.minutes": {
+      parameters: { minutes: { description: "Whole minutes, already written", sample: "5" } },
+    },
+    "core.time.minutesRange": {
+      parameters: {
+        low: { description: "The range's lower end in minutes, already written", sample: "2" },
+        high: { description: "The range's upper end in minutes, already written", sample: "3" },
+      },
+    },
+    "core.time.range": {
+      parameters: {
+        low: { description: "The range's lower end, already written", sample: "1:00" },
+        high: { description: "The range's upper end, already written", sample: "1:30" },
+      },
+    },
+    "core.time.less": { ...screenReaderText, parameters: { step } },
+    "core.time.more": { ...screenReaderText, parameters: { step } },
+    "core.time.spoken.minutes": { ...screenReaderText, parameters: { minutes } },
+    "core.time.spoken.seconds": { ...screenReaderText, parameters: { seconds } },
+    "core.time.spoken.minutesSeconds": { ...screenReaderText, parameters: { minutes, seconds } },
+    "core.time.spoken.minutesRange": {
+      ...screenReaderText,
+      parameters: {
+        low: { description: "The range's lower end in minutes, already written", sample: "2" },
+        high: { description: "The range's upper end in minutes", sample: 3 },
+      },
+    },
+    "core.time.spoken.range": {
+      ...screenReaderText,
+      parameters: {
+        low: { description: "The range's lower end, already in words", sample: "1 minute" },
+        high: {
+          description: "The range's upper end, already in words",
+          sample: "1 minute 30 seconds",
+        },
+      },
+    },
     "core.search.clear": screenReaderText,
     "core.filters.count": {
       parameters: { count: { description: "How many of a list's filters are on", sample: 2 } },
