@@ -203,7 +203,7 @@ A reusable prescription for one workout: an ordered sequence of steps. Never sch
 _Avoid_: Template, workout, session, program
 
 **Step**:
-One item in a routine's ordered sequence: an exercise step, warm-up, cooldown, rest, note step or series. Being a step never makes it an activity.
+One item in a routine's ordered sequence: an exercise step, warm-up, cooldown, rest, instruction or series. Being a step never makes it an activity.
 _Avoid_: Element, item, block, entry
 
 **Exercise step**:
@@ -219,7 +219,7 @@ A step for warming up or cooling down without naming each exercise performed. Ne
 _Avoid_: Warm-up exercise, cooldown exercise
 
 **Series**:
-A step whose steps are performed in order for a number of rounds, every round the same. Circuit, superset and interval describe a series; they are not kinds of it.
+A step whose steps are performed in order for a number of rounds. Rounds repeat, but an exercise's targets may differ by round. Circuit, superset and interval describe a series; they are not kinds of it.
 _Avoid_: Circuit, superset, interval block, group
 
 **Round**:
@@ -239,7 +239,7 @@ What a routine asks for at one point: the targets and note of a set, step or rec
 _Avoid_: Plan, programming
 
 **Target**:
-One prescribed value for a performance field or a duration, such as 8 to 12 repetitions. An absent target is unspecified, never zero.
+One prescribed value for a performance field, a duration or a pace, such as 8 to 12 repetitions or 5:30 to 6:00 per km. An absent target is unspecified, never zero.
 _Avoid_: Goal, requirement, minimum
 
 **To failure**:
@@ -247,8 +247,12 @@ A repetitions or hold target met by continuing until good form can't be kept, in
 _Avoid_: AMRAP, max effort, until exhaustion
 
 **Note**:
-Guidance a routine's author adds to the routine, a step or a set. A note step is a note placed on its own in the sequence. Never the exercise's own instructions on how to do it.
-_Avoid_: Instruction (for a routine's guidance), cue, comment
+Guidance a routine's author adds to the routine, a step or a set. Never the exercise's own instructions on how to do it.
+_Avoid_: Instruction (for guidance on a routine, step or set), cue, comment
+
+**Instruction**:
+A step that gives guidance on its own at a point in the sequence, such as "repeat last week if your shoulder is sore". It records nothing.
+_Avoid_: Note step, note (for this step)
 
 ### Content
 
