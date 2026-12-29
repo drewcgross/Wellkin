@@ -4,7 +4,7 @@
 // import, which the converter then bundles) and web.d.ts with the src/ tree.
 // Run from the repo root: node .design-sync/build-dist.mjs
 import { execFileSync } from "node:child_process";
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 
@@ -22,7 +22,10 @@ const TEXT_EXPORTS = [
   'export { coreCatalogue } from "./src/text/core-catalogue.ts";',
   'export { createTextRenderer } from "./src/text/translator.ts";',
 ];
+// Runs before any component renders, so the canvas's older React gets Context.Provider (#321).
+const canvasCompat = readFileSync(join(import.meta.dirname, "canvas-compat.js"), "utf8");
 await esbuild.build({
+  banner: { js: canvasCompat },
   stdin: {
     contents: ['export * from "./web.ts";', ...TEXT_EXPORTS].join("\n"),
     resolveDir: core,
