@@ -51,6 +51,11 @@ const demoCatalogue = {
   "demo.notes.close": "Close night notes",
   "demo.tags.remove": "Remove {name} from your tags",
   "demo.tags.add": "Add a tag",
+  "demo.sets.load": "Load",
+  "demo.sets.reps": "Reps",
+  "demo.sets.enterLoad": "Enter the load, or remove this set.",
+  "demo.step.instruction": "Instruction",
+  "demo.step.writeInstruction": "Write the instruction, or remove this step.",
 } as const;
 
 /** Checks a demo descriptor's key and values against the demo catalogue. */

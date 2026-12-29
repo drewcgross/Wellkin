@@ -91,6 +91,13 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
     "core.fieldErrors.tooSmall": validationMessage,
     "core.fieldErrors.tooBig": validationMessage,
     "core.fieldErrors.ruleViolation": validationMessage,
+    "core.formField.labelWithUnit": {
+      ...screenReaderText,
+      parameters: {
+        label: { description: "The field's label, already written", sample: "Load" },
+        unit: { description: "The unit symbol shown after the field", sample: "kg" },
+      },
+    },
     "core.search.clear": screenReaderText,
     "core.filters.count": {
       parameters: { count: { description: "How many of a list's filters are on", sample: 2 } },

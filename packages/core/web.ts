@@ -72,8 +72,13 @@ export type {
 export { ListDetailLayout } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { ListDetailLayoutProps } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
+export { FieldLook } from "./src/web/form-field/field-look.ts";
+export type { FieldFlag } from "./src/web/form-field/field-look.ts";
+export type { FieldMessages } from "./src/web/form-field/field-message.tsx";
 export { FormField } from "./src/web/form-field/form-field.tsx";
-export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
+export type { FormFieldProps, UnitPosition } from "./src/web/form-field/form-field.tsx";
+export { TextAreaField } from "./src/web/form-field/text-area-field.tsx";
+export type { TextAreaFieldProps } from "./src/web/form-field/text-area-field.tsx";
 export {
   Availability,
   ModuleAvailability,
