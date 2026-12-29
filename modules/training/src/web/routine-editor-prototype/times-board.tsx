@@ -53,115 +53,135 @@ function Cell({
 
 export function RoutineTimesPrototype() {
   return (
-    <div className="bg-bg text-text min-h-dvh px-12 py-10">
-      <h1 className="font-heading text-text-strong text-4xl font-bold">
-        Times, in every field look
-      </h1>
-      <p className="text-text-muted mt-2 max-w-[60ch]">
-        One field holds the whole time. Minutes past an hour stay minutes in fields; only estimates
-        use hours. A range runs short to long with an en dash and no spaces.
-      </p>
-      <h2 className="font-heading text-text-strong mt-10 text-2xl font-bold">Display</h2>
-      <table className="mt-4 w-full max-w-[1120px] border-collapse">
-        <thead>
-          <tr className="border-border border-b">
-            {["Value", "Shown", ...LOOKS.map(([l]) => l), "Heard"].map((h) => (
-              <th
-                key={h}
-                scope="col"
-                className="text-text-muted pb-2 text-left text-sm font-semibold"
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {ROWS.map(([label, value], r) => (
-            <tr key={label} className="border-border border-b">
-              <th scope="row" className="max-w-[16rem] py-3 pr-4 text-left font-semibold">
-                {label}
-              </th>
-              <td className="py-3 pr-4 tabular-nums">{tidyTime(value) || "–"}</td>
-              {LOOKS.map(([look, kind], c) => (
-                <td key={look} className="py-3 pr-4 align-top">
-                  <Cell
-                    id={`time-${r}-${c}`}
-                    label={`${label}, ${look.toLowerCase()}`}
-                    look={kind}
-                    initial={value}
-                  />
-                </td>
+    <div className="bg-bg text-text min-h-dvh">
+      <main className="mx-auto max-w-[1240px] px-8 py-12">
+        <h1 className="font-heading text-text-strong text-4xl font-bold">
+          Times, in every field look
+        </h1>
+        <p className="text-text-muted mt-2 max-w-[60ch]">
+          One field holds the whole time. Minutes past an hour stay minutes in fields; only
+          estimates use hours. A range runs short to long with an en dash and no spaces.
+        </p>
+        <h2 className="font-heading text-text-strong mt-10 text-2xl font-bold">Display</h2>
+        <table className="mt-3 w-full border-collapse">
+          <thead>
+            <tr className="border-border border-b">
+              {["Value", "Shown", ...LOOKS.map(([l]) => l), "Heard"].map((h) => (
+                <th
+                  key={h}
+                  scope="col"
+                  className={`text-text-muted pb-2 text-left text-sm font-semibold ${h === "Value" ? "w-[228px]" : ""}`}
+                >
+                  {h}
+                </th>
               ))}
-              <td className="text-text-muted py-3">{heard(value)}</td>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {ROWS.map(([label, value], r) => (
+              <tr key={label} className="border-border border-b">
+                <th scope="row" className="py-3 pr-4 text-left font-semibold">
+                  {label}
+                </th>
+                <td className="py-3 pr-4 whitespace-nowrap tabular-nums">
+                  {tidyTime(value) || "–"}
+                </td>
+                {LOOKS.map(([look, kind], c) => (
+                  <td key={look} className="py-3 pr-4 align-top">
+                    <Cell
+                      id={`time-${r}-${c}`}
+                      label={`${label}, ${look.toLowerCase()}`}
+                      look={kind}
+                      initial={value}
+                    />
+                  </td>
+                ))}
+                <td className="text-text-muted py-3">{heard(value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
 
-      <h2 className="font-heading text-text-strong mt-12 text-2xl font-bold">Typing</h2>
-      <table className="mt-4 w-full max-w-[1120px] border-collapse">
-        <thead>
-          <tr className="border-border border-b">
-            <th scope="col" className="text-text-muted pb-2 text-left text-sm font-semibold">
-              Field
-            </th>
-            <th scope="col" className="text-text-muted pb-2 text-left text-sm font-semibold">
-              Typed, then tidied on leaving the field or Enter
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {TYPING.map(([field, bare, typed]) => (
-            <tr key={field} className="border-border border-b">
-              <th scope="row" className="py-3 pr-6 text-left font-semibold">
-                {field}
+        <h2 className="font-heading text-text-strong mt-10 text-2xl font-bold">Typing</h2>
+        <table className="mt-3 w-full border-collapse">
+          <thead>
+            <tr className="border-border border-b">
+              <th
+                scope="col"
+                className="text-text-muted w-[360px] pb-2 text-left text-sm font-semibold"
+              >
+                Field
               </th>
-              <td className="py-3">
-                <ul className="flex flex-wrap gap-x-8 gap-y-2">
-                  {typed.map((t) => (
-                    <li key={t} className="whitespace-nowrap">
-                      <code className="text-sm">{t}</code>
-                      <span aria-hidden> → </span>
-                      <span className="sr-only"> becomes </span>
-                      <strong>{tidyTime(t, bare)}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </td>
+              <th scope="col" className="text-text-muted pb-2 text-left text-sm font-semibold">
+                Typed, then tidied on leaving the field or Enter
+              </th>
             </tr>
+          </thead>
+          <tbody>
+            {TYPING.map(([field, bare, typed]) => (
+              <tr key={field} className="border-border border-b">
+                <th scope="row" className="py-3 pr-6 text-left font-semibold whitespace-nowrap">
+                  {field}
+                </th>
+                <td className="py-3">
+                  <ul className="flex flex-wrap gap-x-8 gap-y-2">
+                    {typed.map((t) => (
+                      <li key={t} className="whitespace-nowrap">
+                        <code className="text-sm">{t}</code>
+                        <span aria-hidden> → </span>
+                        <span className="sr-only"> shows </span>
+                        <strong>{tidyTime(t, bare)}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <h2 className="font-heading text-text-strong mt-10 text-2xl font-bold">
+          Plus and minus: recovery between rounds only
+        </h2>
+        <ul className="mt-3 flex flex-wrap gap-x-12 gap-y-2 tabular-nums">
+          {STEPS.map(([from, by]) => (
+            <li key={`${from}${by}`} className="whitespace-nowrap">
+              <Spoken text={from} /> {by > 0 ? "+" : "−"} 15 s<span aria-hidden> → </span>
+              <span className="sr-only"> becomes </span>
+              <strong>
+                <Spoken text={stepTime(from, by)} />
+              </strong>
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ul>
 
-      <h2 className="font-heading text-text-strong mt-12 text-2xl font-bold">
-        Plus and minus: recovery between rounds only
-      </h2>
-      <ul className="mt-4 flex flex-wrap gap-x-12 gap-y-2 tabular-nums">
-        {STEPS.map(([from, by]) => (
-          <li key={`${from}${by}`} className="whitespace-nowrap">
-            {from || "–"} {by > 0 ? "+" : "−"} 15 s<span aria-hidden> → </span>
-            <span className="sr-only"> becomes </span>
-            <strong>{stepTime(from, by) || "–"}</strong>
-          </li>
-        ))}
-      </ul>
+        <h2 className="font-heading text-text-strong mt-10 text-2xl font-bold">Pace</h2>
+        <div className="mt-3">
+          <PaceField />
+        </div>
 
-      <h2 className="font-heading text-text-strong mt-12 text-2xl font-bold">Pace</h2>
-      <div className="mt-4">
-        <PaceField />
-      </div>
-
-      <h2 className="font-heading text-text-strong mt-12 text-2xl font-bold">Elsewhere</h2>
-      <dl className="mt-4 grid max-w-[640px] grid-cols-[14rem_1fr] gap-y-2">
-        {elsewhere().map(([term, text]) => (
-          <div key={term} className="contents">
-            <dt className="text-text-muted">{term}</dt>
-            <dd className="font-semibold tabular-nums">{text}</dd>
-          </div>
-        ))}
-      </dl>
+        <h2 className="font-heading text-text-strong mt-10 text-2xl font-bold">Elsewhere</h2>
+        <dl className="mt-3 grid grid-cols-[280px_1fr] gap-x-6 gap-y-2">
+          {elsewhere().map(([term, text]) => (
+            <div key={term} className="contents">
+              <dt className="text-text-muted">{term}</dt>
+              <dd className="font-semibold tabular-nums">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </main>
     </div>
+  );
+}
+
+/** A time shown in its colon form and read in words: "1 minute 45 seconds", or "Not set" for "–". */
+function Spoken({ text }: { text: string }) {
+  const range = parseTime(text);
+  return (
+    <>
+      <span aria-hidden>{text || "–"}</span>
+      <span className="sr-only">{range ? speakTime(range) : "Not set"}</span>
+    </>
   );
 }
 

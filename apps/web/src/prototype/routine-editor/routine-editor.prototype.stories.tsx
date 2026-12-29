@@ -61,7 +61,7 @@ const BOARDS = {
   supersetCircuit: () => ({ routine: F.supersetCircuit(), ui: dirty }),
   mobility: () => ({ routine: F.mobility(), ui: dirty }),
   hike: () => ({ routine: F.hike(), ui: dirty }),
-  targetSwim: () => ({ routine: F.targetSwim(), ui: dirty }),
+  targetSwim: () => ({ routine: F.targetSwim(), ui: { ...dirty, open: ["swim"] } }),
   imperial: () => ({ routine: F.imperial(), ui: dirty, units: "imperial" as const }),
   longNames: () => ({ routine: F.longNames(), ui: { ...dirty, open: ["long-press"] } }),
   empty: () => ({ routine: F.empty(), ui: { ...dirty, library: true, isNew: true } }),
@@ -266,7 +266,7 @@ export const Mobility = meta.story(at("mobility", W1440));
 export const Mobility390 = meta.story(at("mobility", W390));
 export const Hike = meta.story(at("hike", W1440));
 export const Hike390 = meta.story(at("hike", W390));
-// Boards 43 and 44: Rowing's menu open, Go by distance highlighted, the swim table read-only.
+// Boards 43 and 44: Rowing's menu open, Go by distance highlighted, the swim set table open.
 export const TargetSwim = meta.story({
   ...at("targetSwim", W1440),
   play: highlight("Actions for Rowing", "Go by distance"),
