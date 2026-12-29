@@ -12,6 +12,10 @@ screens/patterns and drop out as `[TITLE_UNMAPPED]` (expected).
   `--node-modules <repo>/packages/core/node_modules`. `srcDir` is `../src/web` (relative to dist/).
 - [GENERAL] tsc6 (TypeScript 6, `@typescript/typescript6`) is used for declarations; TS 7 is the repo's
   compiler but docgen needs 6. Spawned via `process.execPath` (the repo path has spaces).
+- [GENERAL] Canvas compat: the canvas runs an older React (<19) as `window.React`, which needs
+  `Context.Provider` where core renders `<Context value>`. `build-dist.mjs` prepends
+  `canvas-compat.js` to `web.js` as an esbuild banner, so every synced bundle carries the shim.
+  Never patch a canvas's `bundle.js` by hand (#321). Remove once the canvas runs React 19 (#323).
 - [GENERAL] Component CSS is Tailwind v4 compiled by Storybook's vite; the converter scrapes it from
   sb-reference (`[CSS_FROM_STORYBOOK]`). Rebuild sb-reference whenever core styles change.
 - [GENERAL] titleMap keys are single whitespace-stripped title segments (`Addaction`, not
