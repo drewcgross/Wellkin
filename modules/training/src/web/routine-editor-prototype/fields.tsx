@@ -3,7 +3,7 @@
 // Field looks). Stands in for core's form field until it gains them; swap when it lands.
 import { CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { type BareNumber, parseTime, tidyTime } from "./time.ts";
+import { type BareNumber, parseTime, speakTime, tidyTime } from "./time.ts";
 
 export type Look = "outlined" | "line";
 
@@ -67,6 +67,8 @@ export interface TextFieldProps {
   inputMode?: "decimal" | "numeric" | "text";
   /** Fills its cell (a phone set list) instead of sizing to its content. */
   fill?: boolean;
+  /** Read after the value, for what the value's characters don't say: a time in words. */
+  spoken?: string | undefined;
 }
 
 export function TextField({
@@ -89,8 +91,12 @@ export function TextField({
   inputClassName = "",
   inputMode,
   fill = false,
+  spoken,
 }: TextFieldProps) {
   const message = error ?? missing;
+  const describedBy = [spoken ? `${id}-spoken` : "", message ? `${id}-message` : ""]
+    .filter(Boolean)
+    .join(" ");
   return (
     <div className={`flex min-w-0 flex-col ${labelHidden ? "" : "gap-1"} ${className}`}>
       <label htmlFor={id} className={labelHidden ? "sr-only" : labelClassName}>
@@ -110,10 +116,15 @@ export function TextField({
           placeholder={placeholder}
           aria-invalid={error ? true : undefined}
           data-missing={missing ? true : undefined}
-          aria-describedby={message ? `${id}-message` : undefined}
+          aria-describedby={describedBy || undefined}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
         />
+        {spoken && (
+          <span id={`${id}-spoken`} className="sr-only">
+            {spoken}
+          </span>
+        )}
         {unit && (
           <span aria-hidden className="whitespace-nowrap">
             {unit}
@@ -147,7 +158,10 @@ export function TimeField({
   useEffect(() => {
     if (parseTime(value, bare) === null) setLeft(true);
   }, []);
-  const invalid = left && parseTime(value, bare) === null;
+  const range = parseTime(value, bare);
+  const invalid = left && range === null;
+  // Screen readers hear words: "1:30" as "1 minute 30 seconds"; an empty field as "Not set".
+  const spoken = range ? speakTime(range) : range === undefined ? "Not set" : undefined;
   return (
     <div
       onKeyDown={(e) => {
@@ -170,6 +184,7 @@ export function TimeField({
           onChange(tidyTime(value, bare));
         }}
         error={invalid ? INVALID_TIME : undefined}
+        spoken={spoken}
       />
     </div>
   );

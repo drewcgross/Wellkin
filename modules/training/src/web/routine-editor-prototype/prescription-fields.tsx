@@ -184,7 +184,7 @@ export function CardioFields({
             id={fieldId(owner, "pace")}
             label={visible ? "Pace" : `Pace (${pace.label})`}
             labelHidden={!visible}
-            bare="minutes"
+            bare="pace"
             // In a series, sized for a pace range (5:30–6:00) plus pace's 8px, as drawn.
             chars={inSeries ? 9 : 11}
             extraWidth={inSeries ? 8 : 0}

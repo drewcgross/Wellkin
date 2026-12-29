@@ -35,7 +35,7 @@ export function RoutineHeader({ savedName, isNew }: { savedName: string; isNew: 
         aria-invalid={nameMissing || undefined}
         aria-describedby={nameMissing ? "rf-name-error" : undefined}
         onChange={(e) => set({ name: e.target.value.replace(/\n/g, "") })}
-        className={`${fieldClass("line")} font-heading text-text-strong [field-sizing:content] w-full resize-none px-0! pt-1 pb-2 leading-[1.2] font-bold ${wide ? "text-4xl" : "text-3xl"}`}
+        className={`${fieldClass("line")} font-heading text-text-strong [field-sizing:content] w-full resize-none px-0! pt-1 pb-2 leading-[1.2] font-bold ${wide ? "text-4xl" : width === "tight" ? "text-2xl" : "text-3xl"}`}
       />
       {nameMissing && (
         <FieldMessage id="rf-name-error" tone="error">
@@ -90,7 +90,7 @@ export function RoutineHeader({ savedName, isNew }: { savedName: string; isNew: 
         {adds}
       </div>
       {(r.description !== null || r.note !== null) && (
-        <div className="flex flex-col gap-6">
+        <div className={`flex flex-col ${wide ? "gap-4" : "gap-2"}`}>
           {r.description !== null && (
             <LongText
               id="rf-description"

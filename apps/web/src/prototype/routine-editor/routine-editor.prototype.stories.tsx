@@ -61,7 +61,7 @@ const BOARDS = {
   supersetCircuit: () => ({ routine: F.supersetCircuit(), ui: dirty }),
   mobility: () => ({ routine: F.mobility(), ui: dirty }),
   hike: () => ({ routine: F.hike(), ui: dirty }),
-  targetSwim: () => ({ routine: F.targetSwim(), ui: { ...dirty, open: ["swim"] } }),
+  targetSwim: () => ({ routine: F.targetSwim(), ui: dirty }),
   imperial: () => ({ routine: F.imperial(), ui: dirty, units: "imperial" as const }),
   longNames: () => ({ routine: F.longNames(), ui: { ...dirty, open: ["long-press"] } }),
   empty: () => ({ routine: F.empty(), ui: { ...dirty, library: true, isNew: true } }),
@@ -103,10 +103,16 @@ const BOARDS = {
       libraryUi: { query: "zercher", activity: ["strength"], equipment: ["Barbell"] },
     },
   }),
-  // Boards 21 and 22 add to the end of the routine: no destination, no pill.
+  // Board 21 adds to the end of the routine: no destination, no pill.
   libraryPreview: () => ({
     routine: F.main(),
     ui: { ...dirty, library: true, libraryUi: { preview: "back-extension" } },
+  }),
+  // Board 22 adds to the series: its destination reads "#1 - Superset".
+  libraryPreviewSeries: () => ({
+    routine: F.main(),
+    ui: { ...dirty, library: true, libraryUi: { preview: "back-extension" } },
+    seriesDestination: true,
   }),
   // Board 49 draws the series behind the dialog still marked Adding here.
   discard: () => ({ routine: F.main(), ui: { ...dirty, discard: true }, seriesDestination: true }),
@@ -260,14 +266,12 @@ export const Mobility = meta.story(at("mobility", W1440));
 export const Mobility390 = meta.story(at("mobility", W390));
 export const Hike = meta.story(at("hike", W1440));
 export const Hike390 = meta.story(at("hike", W390));
-export const TargetSwim = meta.story(at("targetSwim", W1440));
-export const TargetSwim390 = meta.story(at("targetSwim", W390));
-// Boards 43 and 44: Rowing's menu open, Go by distance highlighted.
-export const TargetSwimMenu = meta.story({
+// Boards 43 and 44: Rowing's menu open, Go by distance highlighted, the swim table read-only.
+export const TargetSwim = meta.story({
   ...at("targetSwim", W1440),
   play: highlight("Actions for Rowing", "Go by distance"),
 });
-export const TargetSwimMenu390 = meta.story({
+export const TargetSwim390 = meta.story({
   ...at("targetSwim", W390),
   play: highlight("Actions for Rowing", "Go by distance"),
 });
@@ -289,7 +293,7 @@ export const LibraryFilters390 = meta.story(at("libraryFiltersSheet", W390));
 export const LibraryNoMatch = meta.story(at("libraryNoMatch", W1440));
 export const LibraryNoMatch390 = meta.story(at("libraryNoMatch", W390));
 export const LibraryPreview = meta.story(at("libraryPreview", W1440));
-export const LibraryPreview390 = meta.story(at("libraryPreview", W390));
+export const LibraryPreview390 = meta.story(at("libraryPreviewSeries", W390));
 export const DiscardConfirm390 = meta.story(at("discard", W390));
 /**
  * Board 37: the save bar pinned at the foot of a phone screen, the page at its top. The editor

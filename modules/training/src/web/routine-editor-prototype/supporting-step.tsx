@@ -57,8 +57,9 @@ export function SupportingRow({ step }: { step: SupportingStep }) {
   const id = fieldId(step.id, "duration");
   const set = (change: Partial<SupportingStep>) =>
     editor.edit((r) => updateStep<SupportingStep>(r, step.id, (s) => ({ ...s, ...change })));
+  // The note follows the row directly: its own top padding is the gap.
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col">
       <Row
         kind={step.kind}
         htmlFor={id}

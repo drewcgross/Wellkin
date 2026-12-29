@@ -50,3 +50,4 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Warm-up sets**: told apart by a muted label and the divider before the working sets, not a tinted row, which read as a disabled field.
 * **Note fields**: grow with their text and can't be dragged taller, though the canvas lets them.
 * **Exercise preview on a phone, focus**: opening the preview moves focus to its own close button, as UI_COMPOSITION requires for a modal; board 22 draws the ring on the library's close.
+* **Menu focus**: a keyboard-highlighted menu item keeps the app's focus ring over its fill, though boards 26, 27, 30, 31 and 44 draw the fill only. The ring is the app's only focus style, and keyboard focus stays visible everywhere.

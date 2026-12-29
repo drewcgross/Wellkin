@@ -179,7 +179,7 @@ export function SetGrid({
             {...common}
             id={id}
             label={label(name.pace)}
-            bare="minutes"
+            bare="pace"
             value={row.p.pace}
             onChange={(v) => set({ pace: v })}
           />
