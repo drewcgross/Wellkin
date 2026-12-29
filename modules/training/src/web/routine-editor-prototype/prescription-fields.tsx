@@ -120,6 +120,7 @@ export function CardioFields({
   inSeries,
   onChange,
   onGoBy,
+  withEstimate = true,
 }: {
   owner: string;
   exercise: Exercise;
@@ -128,11 +129,12 @@ export function CardioFields({
   inSeries: boolean;
   onChange: (change: Partial<Prescription>) => void;
   onGoBy: (goBy: GoBy) => void;
+  /** False where the estimate sits elsewhere: a wide series member's, under its name. */
+  withEstimate?: boolean;
 }) {
   const { units } = useEditorContext();
   const dist = distanceUnit(exercise, units, inSeries);
   const pace = paceUnit(exercise, units);
-  const est = estimate(exercise, p, goBy, units, inSeries);
   const chosenEmpty = goBy === "distance" ? !p.distance : !p.duration;
   const visible = !inSeries;
   return (
@@ -183,18 +185,38 @@ export function CardioFields({
             label={visible ? "Pace" : `Pace (${pace.label})`}
             labelHidden={!visible}
             bare="minutes"
+            // In a series, sized for a pace range (5:30–6:00) plus pace's 8px, as drawn.
+            chars={inSeries ? 9 : 11}
+            extraWidth={inSeries ? 8 : 0}
             unit={pace.label}
             value={p.pace}
             onChange={(v) => onChange({ pace: v })}
           />
         )}
       </div>
-      {est && (
-        <p className="text-text-muted text-sm">
-          <span aria-hidden>{est.text}</span>
-          <span className="sr-only">{est.spoken}</span>
-        </p>
-      )}
+      {withEstimate && <CardioEstimate exercise={exercise} p={p} goBy={goBy} inSeries={inSeries} />}
     </>
   );
+}
+
+/** How long a cardio prescription takes, shown and read aloud; nothing when it can't be worked out. */
+export function CardioEstimate({
+  exercise,
+  p,
+  goBy,
+  inSeries,
+}: {
+  exercise: Exercise;
+  p: Prescription;
+  goBy: GoBy;
+  inSeries: boolean;
+}) {
+  const { units } = useEditorContext();
+  const est = estimate(exercise, p, goBy, units, inSeries);
+  return est ? (
+    <p className="text-text-muted text-sm">
+      <span aria-hidden>{est.text}</span>
+      <span className="sr-only">{est.spoken}</span>
+    </p>
+  ) : null;
 }

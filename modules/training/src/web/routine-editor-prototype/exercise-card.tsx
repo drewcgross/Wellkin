@@ -38,7 +38,7 @@ export function LibraryNotice({ exercise, onDone }: { exercise: Exercise; onDone
   return (
     <div className="flex flex-wrap items-center gap-x-3">
       <p className="text-text flex items-start gap-2">
-        <Icon aria-hidden className="text-warning mt-0.5 size-5 shrink-0" />
+        <Icon aria-hidden className="text-warning mt-[3px] size-[18px] shrink-0" />
         <span>
           {retired
             ? "Retired from the library. It stays here until you replace it."
@@ -142,9 +142,7 @@ export function ExerciseCard({ step }: { step: ExerciseStep }) {
           <ActionMenu label={t(`Actions for ${step.exercise.name}`)} items={menu} />
         </div>
       </div>
-      <div
-        className={`mt-3 flex flex-col ${sets && open ? "gap-2" : "gap-3"} ${width === "wide" ? "pl-8" : ""}`}
-      >
+      <div className={`mt-3 flex flex-col gap-2 ${width === "wide" ? "pl-8" : ""}`}>
         <LibraryNotice
           exercise={step.exercise}
           onDone={() => change((s) => ({ ...s, exercise: { ...s.exercise, status: undefined } }))}
@@ -265,7 +263,7 @@ function CollapsedSummary({ lines }: { lines: string[] }) {
   const meta = lines.filter(isMeta);
   return (
     <div className="flex flex-col gap-1">
-      <ul className="text-text flex flex-col">
+      <ul className="text-text flex flex-col gap-0.5 tabular-nums">
         {lines
           .filter((l) => !isMeta(l))
           .map((line) => (
@@ -273,10 +271,10 @@ function CollapsedSummary({ lines }: { lines: string[] }) {
           ))}
       </ul>
       {meta.length > 0 && (
-        <p className="text-text-muted flex flex-wrap items-center gap-x-5 text-sm">
+        <p className="text-text-muted flex flex-wrap items-center gap-x-4 text-sm">
           {meta.map((l) =>
             isNote(l) ? (
-              <span key={l} className="inline-flex items-center gap-1.5">
+              <span key={l} className="inline-flex items-center gap-1">
                 <MessageSquare aria-hidden className="size-4" />
                 {l}
               </span>

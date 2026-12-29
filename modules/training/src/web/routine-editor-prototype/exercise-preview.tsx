@@ -108,21 +108,21 @@ export function ExercisePreview({
     <div
       role="dialog"
       aria-labelledby="pv-h"
-      className="bg-surface border-border absolute top-40 right-[calc(100%+1rem)] z-[6] w-[400px] rounded-xl border p-6 shadow-xl"
+      className="bg-surface border-border absolute top-40 right-[calc(100%+1rem)] z-[6] w-[400px] rounded-xl border p-6 shadow-[0_16px_40px_color-mix(in_oklab,var(--color-text)_20%,transparent)]"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <h2 id="pv-h" ref={heading} className="font-heading text-text-strong text-2xl font-bold">
           {exercise.name}
         </h2>
         <Button variant="link" onClick={onClose}>
-          <X aria-hidden className="size-6" />
+          <X aria-hidden className="size-5" />
           <span className="sr-only">Close {exercise.name}</span>
         </Button>
       </div>
       <div className="flex flex-col gap-5">
         <Details exercise={exercise} />
         <Button variant="secondary" onClick={add}>
-          <Plus aria-hidden className="size-5" />
+          <Plus aria-hidden className="size-[18px]" />
           {label}
         </Button>
       </div>

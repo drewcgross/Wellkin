@@ -18,7 +18,7 @@ import {
   updateMember,
   updateStep,
 } from "./operations.ts";
-import { CardioFields, loadUnit, StrengthFields } from "./prescription-fields.tsx";
+import { CardioEstimate, CardioFields, loadUnit, StrengthFields } from "./prescription-fields.tsx";
 import { fieldId } from "./readiness.ts";
 import { SetGrid } from "./set-grid.tsx";
 import { roundsSummary } from "./summary.ts";
@@ -72,7 +72,8 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
   // member's own width decides, not the screen's (an 820 screen leaves a member ~230px).
   const inline = width === "wide" && !m.byRound;
   const fields = (
-    // A cardio member's estimate sits on its own line under its fields.
+    // A cardio member's estimate sits on its own line: under its fields on a phone, and at the
+    // left under its name on a wide screen, where the fields sit to the right.
     <div className={cardio ? "flex flex-col gap-2" : "flex flex-wrap items-center gap-x-3 gap-y-2"}>
       {cardio ? (
         <CardioFields
@@ -81,6 +82,7 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
           p={m.shared}
           goBy={m.goBy}
           inSeries
+          withEstimate={!inline}
           onChange={shared}
           onGoBy={(goBy) => change((x) => ({ ...x, goBy }))}
         />
@@ -113,9 +115,10 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
           {inline && <div className="shrink-0">{fields}</div>}
         </div>
         <div className={`flex shrink-0 items-center ${inline ? "min-h-11" : "-mt-2.5"}`}>
-          {m.byRound && (
-            <Button variant="link" onClick={() => setRoundsOpen((o) => !o)}>
-              {roundsOpen ? "Done" : "Edit rounds"}
+          {/* Open, the rounds' own Done under the table closes them: the heading keeps just the menu. */}
+          {m.byRound && !roundsOpen && (
+            <Button variant="link" onClick={() => setRoundsOpen(true)}>
+              Edit rounds
             </Button>
           )}
           <ActionMenu label={t(`Actions for ${m.exercise.name}`)} items={menu} />
@@ -129,7 +132,7 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
           onDone={() => change((x) => ({ ...x, exercise: { ...x.exercise, status: undefined } }))}
         />
         {m.byRound && !roundsOpen && (
-          <ul>
+          <ul className="flex flex-col gap-0.5 tabular-nums">
             {roundsSummary(series, m, loadUnit(ctx.units)).map((line) => (
               <li key={line}>{line}</li>
             ))}
@@ -143,7 +146,7 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
               rows={m.byRound.map((p, i) => ({
                 id: `${m.id}-r${i}`,
                 label: `Round ${i + 1}`,
-                short: `R${i + 1}`,
+                short: `${i + 1}`,
                 p,
                 menu: [
                   item("Same as round 1", () =>
@@ -162,14 +165,15 @@ function Member({ series, m, letter }: { series: Series; m: SeriesMember; letter
                 }));
               }}
             />
-            {width === "wide" && (
-              <Button variant="link" className="self-start" onClick={() => setRoundsOpen(false)}>
-                Done
-              </Button>
-            )}
+            <Button variant="link" className="self-start" onClick={() => setRoundsOpen(false)}>
+              Done
+            </Button>
           </>
         )}
         {!m.byRound && !inline && fields}
+        {inline && cardio && (
+          <CardioEstimate exercise={m.exercise} p={m.shared} goBy={m.goBy} inSeries />
+        )}
         {m.note !== null && (
           <LongText
             id={fieldId(m.id, "note")}

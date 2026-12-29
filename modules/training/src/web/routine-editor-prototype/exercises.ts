@@ -235,7 +235,17 @@ export interface LibraryGroup {
 }
 
 export const LIBRARY: LibraryGroup[] = [
-  { category: "strength", label: "Strength", exercises: [...SHOWN, ...filler("strength", 58)] },
+  {
+    category: "strength",
+    label: "Strength",
+    // Past the sixteen shown, two more with a barbell make the eight boards 19 and 20 filter to.
+    exercises: [
+      ...SHOWN,
+      x("front-squat", "Barbell front squat"),
+      x("overhead-press", "Barbell overhead press", { family: "Press" }),
+      ...filler("strength", 56, 3),
+    ],
+  },
   {
     category: "cardio",
     label: "Cardio",

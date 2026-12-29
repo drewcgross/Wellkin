@@ -19,13 +19,13 @@ export interface BreadcrumbProps {
 }
 
 /**
- * Ends each page above this one. No space before it, so a line never breaks between a name and
- * its "/" (no break comes before a slash), and a break opportunity after it, so a wrapped line
- * starts with the next name, never with "/".
+ * Ends each page above this one: a space's width, "/", then 8px. The space is a margin, not a
+ * character, so a line never breaks between a name and its "/", and a break opportunity after it,
+ * so a wrapped line starts with the next name, never with "/".
  */
 const separator = (
   <>
-    <span aria-hidden className="text-text-muted mx-2">
+    <span aria-hidden className="text-text-muted mr-2 ml-1">
       /
     </span>
     <wbr />

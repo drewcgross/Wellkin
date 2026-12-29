@@ -84,7 +84,8 @@ function Editor({ routine, ui = {}, units = "metric" }: RoutineEditorPrototypePr
     },
   };
   const wide = width === "wide";
-  const pad = wide ? "p-8" : width === "narrow" ? "px-4 pt-4 pb-8" : "px-3 pt-4 pb-8";
+  // Side padding 8 wide, 6 on a tablet (below 1280), 4 on a phone and at 320.
+  const pad = wide ? (besideFrom1280 ? "p-8" : "px-6 py-8") : "px-4 pt-4 pb-8";
 
   const onAdd = (kind: NewStepKind, label: string) => {
     if (kind === "exercise") return ctx.addFromLibrary({ kind: "end" });
@@ -189,7 +190,7 @@ function Editor({ routine, ui = {}, units = "metric" }: RoutineEditorPrototypePr
               title="Filters"
               onClose={() => setFiltersSheet(false)}
               footer={
-                <Button variant="primary" onClick={() => setFiltersSheet(false)} className="w-full">
+                <Button variant="primary" onClick={() => setFiltersSheet(false)}>
                   {`Show ${count} ${count === 1 ? "exercise" : "exercises"}`}
                 </Button>
               }
@@ -226,8 +227,9 @@ function Editor({ routine, ui = {}, units = "metric" }: RoutineEditorPrototypePr
     <EditorContext.Provider value={ctx}>
       {/* Fills the frame's main edge to edge, as drawn: its own scroll, the library beside it. */}
       <div className="-m-4 flex h-[calc(100dvh-4rem-1px)] min-h-0 sm:-m-8">
+        {/* Menus 220px at least, as drawn: core's ActionMenu is 160px (a change for core). */}
         <form
-          className="flex min-w-0 flex-1 flex-col overflow-y-auto"
+          className="flex min-w-0 flex-1 flex-col overflow-y-auto [&_[role=menu]]:min-w-[220px]"
           onSubmit={(e) => {
             e.preventDefault();
             editor.saveNow();

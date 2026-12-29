@@ -107,6 +107,7 @@ export function SetGrid({
               id={id}
               label={label("Target")}
               look="line"
+              tight={width === "tight"}
               value="failure"
               options={TARGETS}
               onChange={(target) => set({ target })}
@@ -124,6 +125,9 @@ export function SetGrid({
         ) : (
           <TextField
             {...common}
+            // With "reps" beside it, the field sizes to its value so the unit keeps a gap before
+            // the next column; alone it fills its cell.
+            fill={fill && !mixed}
             id={fieldId(row.id, "reps")}
             label={label("Reps")}
             chars={4}
@@ -205,7 +209,7 @@ export function SetGrid({
         onClick={() => onToggleNote?.(row.id)}
         className="text-primary inline-flex size-11 items-center justify-center rounded-md"
       >
-        <MessageSquare aria-hidden className="size-4" />
+        <MessageSquare aria-hidden className="size-[18px]" />
       </button>
     ) : null;
 

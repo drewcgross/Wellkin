@@ -105,22 +105,26 @@ export const saveBar = () =>
   ]);
 
 export const intervals = () =>
-  routine("Run/walk intervals", [
-    supporting("warmUp", "5–10 min", "Easy walk, building to a brisk pace."),
-    exerciseStep(EX.run, { shared: p({ distance: "1", pace: "6:00–6:30" }) }),
-    series(
-      [
-        member(EX.run, { shared: p({ distance: "400", pace: "4:30–5:00" }) }),
-        member(EX.walk, { goBy: "duration", shared: p({ duration: "1:30" }) }),
-      ],
-      { rounds: "6" },
-    ),
-    exerciseStep(EX.run, {
-      goBy: "duration",
-      shared: p({ duration: "12–15 min", pace: "5:30–6:00" }),
-    }),
-    supporting("cooldown", "5 min"),
-  ]);
+  routine(
+    "Run/walk intervals",
+    [
+      supporting("warmUp", "5–10 min", "Easy walk, building to a brisk pace."),
+      exerciseStep(EX.run, { shared: p({ distance: "1", pace: "6:00–6:30" }) }),
+      series(
+        [
+          member(EX.run, { shared: p({ distance: "400", pace: "4:30–5:00" }) }),
+          member(EX.walk, { goBy: "duration", shared: p({ duration: "1:30" }) }),
+        ],
+        { rounds: "6" },
+      ),
+      exerciseStep(EX.run, {
+        goBy: "duration",
+        shared: p({ duration: "12–15 min", pace: "5:30–6:00" }),
+      }),
+      supporting("cooldown", "5 min"),
+    ],
+    { level: "beginner" },
+  );
 
 export const byRound = () =>
   routine("Upper body, heavier each round", [
@@ -300,6 +304,7 @@ export const longNames = () =>
       ),
     ],
     {
+      level: "beginner",
       description:
         "Weeks 5 to 8 of the shoulder plan: rebuild pressing strength and control through the upper back, three times a week.",
       note: "Stop and message your physiotherapist if pain lasts more than a day.",

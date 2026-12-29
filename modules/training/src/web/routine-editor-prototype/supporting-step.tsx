@@ -33,14 +33,15 @@ function Row({
       : width === "narrow"
         ? "gap-2 pr-4 pl-1"
         : "gap-1 pr-3 pl-1";
+  // Top-aligned, so a field message under the value leaves the label beside the value.
   return (
-    <div className={`flex items-center ${gap}`}>
-      <span className="text-text-muted inline-flex w-7 shrink-0 justify-center">
+    <div className={`flex items-start ${gap}`}>
+      <span className="text-text-muted inline-flex w-7 shrink-0 justify-center pt-2.5">
         <Icon aria-hidden className="size-5" />
       </span>
       <label
         htmlFor={htmlFor}
-        className={`${width === "wide" ? "w-24" : "w-20"} shrink-0 font-semibold`}
+        className={`${width === "wide" ? "w-24" : "w-20"} shrink-0 pt-2.5 font-semibold`}
       >
         {LABEL[kind]}
       </label>
@@ -89,7 +90,7 @@ export function SupportingRow({ step }: { step: SupportingStep }) {
           labelHidden
           value={step.note}
           onChange={(note) => set({ note })}
-          className={ctx.width === "wide" ? "pt-1 pb-2 pl-10" : "px-1"}
+          className="pt-1 pb-2 pl-10"
         />
       )}
     </div>

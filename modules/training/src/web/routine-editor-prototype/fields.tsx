@@ -184,6 +184,8 @@ export interface ChoiceProps<T extends string> {
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
   className?: string;
+  /** At 320: smaller text and padding (2px left, 16px right), so the longest option fits. */
+  tight?: boolean;
 }
 
 /** A choice: core's select in the outlined look; underlined with a chevron in the line look. */
@@ -196,6 +198,7 @@ export function Choice<T extends string>({
   options,
   onChange,
   className = "",
+  tight = false,
 }: ChoiceProps<T>) {
   const longest = Math.max(...options.map((o) => o.label.length));
   return (
@@ -208,8 +211,10 @@ export function Choice<T extends string>({
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value as T)}
-          className={`${fieldClass(look)} cursor-pointer ${look === "line" ? "appearance-none pr-6" : "pr-2"}`}
-          style={{ width: `calc(${longest}ch + ${look === "line" ? 34 : 48}px)` }}
+          className={`${fieldClass(look)} cursor-pointer ${look === "line" ? (tight ? "appearance-none pr-4 pl-0.5 text-sm" : "appearance-none pr-6") : "pr-2"}`}
+          style={{
+            width: `calc(${longest}ch + ${look === "line" ? (tight ? 18 : 34) : 48}px)`,
+          }}
         >
           {options.map((o) => (
             <option key={o.value} value={o.value}>
@@ -220,7 +225,7 @@ export function Choice<T extends string>({
         {look === "line" && (
           <span
             aria-hidden
-            className="pointer-events-none absolute top-1/2 right-1.5 -translate-y-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-current"
+            className={`pointer-events-none absolute top-1/2 -translate-y-1/2 ${tight ? "right-0.5" : "right-1.5"} border-x-[5px] border-t-[5px] border-x-transparent border-t-current`}
           />
         )}
       </span>

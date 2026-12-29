@@ -7,6 +7,7 @@ import { ClockProvider } from "@wellkin/core/web";
 import {
   RoutineEditorPrototype,
   type RoutineEditorPrototypeProps,
+  RoutineTimesPrototype,
   routineEditorFixtures as F,
 } from "@wellkin/training/web";
 import { useState } from "react";
@@ -20,7 +21,11 @@ import { frameHandlers, RoutedApp } from "../../frame/app-frame.fixtures.tsx";
 type Board = RoutineEditorPrototypeProps & { seriesDestination?: boolean };
 type Ui = NonNullable<RoutineEditorPrototypeProps["ui"]>;
 
-const moved = "Barbell back squat moved into #1 - Superset. Its 2 warm-up sets were removed.";
+// The Undo board's series has three exercises, so it reads "Series" ("Series label over the Undo
+// board"), and the message names it as it reads.
+const moved = "Barbell back squat moved into #1 - Series. Its 2 warm-up sets were removed.";
+/** Board 35's long message, as drawn: two lines on a phone. */
+const movedLong = "Barbell back squat moved into #1 - Superset. Its 2 warm-up sets were removed.";
 const dirty: Ui = { dirty: true };
 
 /** Board 48: the main routine just after Push-up, and the rest before it, were removed. */
@@ -45,7 +50,12 @@ const BOARDS = {
     routine: withoutPushUp(F.main()),
     ui: { ...dirty, undo: "Push-up removed" },
   }),
+  undoLong: () => ({ routine: withoutPushUp(F.main()), ui: { ...dirty, undo: movedLong } }),
   saveBar: () => ({ routine: F.saveBar(), ui: { ...dirty, save: "saving" as const } }),
+  saveBarClean: () => ({ routine: F.saveBar(), ui: {} }),
+  saveBarSaved: () => ({ routine: F.saveBar(), ui: { save: "saved" as const } }),
+  saveBarFailed: () => ({ routine: F.saveBar(), ui: { ...dirty, save: "failed" as const } }),
+  saveBarConflict: () => ({ routine: F.saveBar(), ui: { ...dirty, save: "conflict" as const } }),
   intervals: () => ({ routine: F.intervals(), ui: dirty }),
   byRound: () => ({ routine: F.byRound(), ui: dirty }),
   supersetCircuit: () => ({ routine: F.supersetCircuit(), ui: dirty }),
@@ -93,12 +103,13 @@ const BOARDS = {
       libraryUi: { query: "zercher", activity: ["strength"], equipment: ["Barbell"] },
     },
   }),
+  // Boards 21 and 22 add to the end of the routine: no destination, no pill.
   libraryPreview: () => ({
     routine: F.main(),
     ui: { ...dirty, library: true, libraryUi: { preview: "back-extension" } },
-    seriesDestination: true,
   }),
-  discard: () => ({ routine: F.main(), ui: { ...dirty, discard: true } }),
+  // Board 49 draws the series behind the dialog still marked Adding here.
+  discard: () => ({ routine: F.main(), ui: { ...dirty, discard: true }, seriesDestination: true }),
 } satisfies Record<string, () => Board>;
 type BoardName = keyof typeof BOARDS;
 
@@ -176,13 +187,20 @@ const ready = (canvas: { findByRole: (...a: never[]) => Promise<HTMLElement> }) 
     { timeout: 10_000 },
   );
 
-/** Opens a menu by its accessible name. */
-const openMenu =
-  (name: string | RegExp) =>
+/**
+ * Opens a menu from the keyboard, as a highlighted item needs, and moves down to `item`.
+ */
+const highlight =
+  (name: string | RegExp, item: string) =>
   async ({ canvas }: { canvas: ReturnType<typeof within> }) => {
     await ready(canvas as never);
-    await userEvent.click(await canvas.findByRole("button", { name }));
-    await expect(await within(document.body).findByRole("menu")).toBeVisible();
+    (await canvas.findByRole("button", { name })).focus();
+    await userEvent.keyboard("{Enter}");
+    const menu = await within(document.body).findByRole("menu");
+    const target = within(menu).getByRole("menuitem", { name: item });
+    for (let i = 0; i < 12 && document.activeElement !== target; i++)
+      await userEvent.keyboard("{ArrowDown}");
+    await expect(target).toHaveFocus();
   };
 
 export const Main = meta.story(at("main", W1440));
@@ -191,22 +209,40 @@ export const Strength390 = meta.story(at("strength", W390));
 export const Strength320 = meta.story(at("strength", W320));
 export const Tablet = meta.story(at("strength", W1024));
 export const TabletLibrary = meta.story(at("library", W1024));
-export const Reorder = meta.story(at("reorder", W1440));
-export const Reorder390 = meta.story(at("reorder", W390));
+// Boards 26 and 27: Push-up's menu open, Move up highlighted.
+export const Reorder = meta.story({
+  ...at("reorder", W1440),
+  play: highlight("Actions for Push-up", "Move up"),
+});
+export const Reorder390 = meta.story({
+  ...at("reorder", W390),
+  play: highlight("Actions for Push-up", "Move up"),
+});
 export const MoveInto = meta.story(at("moveInto", W1440));
 export const MoveInto390 = meta.story(at("moveInto", W390));
 export const MoveOut = meta.story({
   ...at("moveOut", W1440),
-  play: openMenu("Actions for Barbell bent-over row"),
+  play: highlight("Actions for Barbell bent-over row", "Move out of series"),
 });
 export const MoveOut390 = meta.story({
   ...at("moveOut", W390),
-  play: openMenu("Actions for Barbell bent-over row"),
+  play: highlight("Actions for Barbell bent-over row", "Move out of series"),
 });
 export const Undo = meta.story(at("undoMoved", W1440));
 export const Undo390 = meta.story(at("undoRemoved", W390));
+/** Board 35's long Undo message, two lines on a phone with Undo still in view. */
+export const UndoLong390 = meta.story(at("undoLong", W390));
 export const SaveBar = meta.story(at("saveBar", W1440));
 export const SaveBar390 = meta.story(at("saveBar", W390));
+// Boards 34 and 35: the save bar's other states.
+export const SaveBarClean = meta.story(at("saveBarClean", W1440));
+export const SaveBarClean390 = meta.story(at("saveBarClean", W390));
+export const SaveBarSaved = meta.story(at("saveBarSaved", W1440));
+export const SaveBarSaved390 = meta.story(at("saveBarSaved", W390));
+export const SaveBarFailed = meta.story(at("saveBarFailed", W1440));
+export const SaveBarFailed390 = meta.story(at("saveBarFailed", W390));
+export const SaveBarConflict = meta.story(at("saveBarConflict", W1440));
+export const SaveBarConflict390 = meta.story(at("saveBarConflict", W390));
 export const Intervals = meta.story(at("intervals", W1440));
 export const Intervals390 = meta.story(at("intervals", W390));
 const editRounds = async ({ canvas }: { canvas: ReturnType<typeof within> }) => {
@@ -226,6 +262,15 @@ export const Hike = meta.story(at("hike", W1440));
 export const Hike390 = meta.story(at("hike", W390));
 export const TargetSwim = meta.story(at("targetSwim", W1440));
 export const TargetSwim390 = meta.story(at("targetSwim", W390));
+// Boards 43 and 44: Rowing's menu open, Go by distance highlighted.
+export const TargetSwimMenu = meta.story({
+  ...at("targetSwim", W1440),
+  play: highlight("Actions for Rowing", "Go by distance"),
+});
+export const TargetSwimMenu390 = meta.story({
+  ...at("targetSwim", W390),
+  play: highlight("Actions for Rowing", "Go by distance"),
+});
 export const Imperial = meta.story(at("imperial", W1440));
 export const Imperial390 = meta.story(at("imperial", W390));
 export const LongNames = meta.story(at("longNames", W1440));
@@ -246,13 +291,25 @@ export const LibraryNoMatch390 = meta.story(at("libraryNoMatch", W390));
 export const LibraryPreview = meta.story(at("libraryPreview", W1440));
 export const LibraryPreview390 = meta.story(at("libraryPreview", W390));
 export const DiscardConfirm390 = meta.story(at("discard", W390));
-/** The save bar pinned at the foot of a phone screen, part-way down the squat's sets. */
+/**
+ * Board 37: the save bar pinned at the foot of a phone screen, the page at its top. The editor
+ * scrolls inside its own area, so nothing scrolls the document: the top bar stays and nothing
+ * shows under the save bar.
+ */
 export const PhonePinned390 = meta.story({
   ...at("strength", W390),
   play: async ({ canvas }) => {
     await ready(canvas as never);
-    (await canvas.findByRole("heading", { name: "Barbell back squat" })).scrollIntoView({
-      block: "start",
-    });
+    await expect(document.scrollingElement?.scrollTop ?? 0).toBe(0);
   },
+});
+
+/** Board 50: each kind of time in the three field looks, empty and invalid included. */
+export const Times = meta.story({
+  ...W1440,
+  render: () => (
+    <ClockProvider clock={storyClock}>
+      <RoutineTimesPrototype />
+    </ClockProvider>
+  ),
 });

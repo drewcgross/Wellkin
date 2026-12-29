@@ -26,7 +26,7 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 
 * **Collapsed sets summary**: lists at most two runs of identical sets, working sets first, then a warm-up run if there is room.
 * **Go by**: the distance-or-duration switch shows in the step only while the chosen value is empty; afterwards it lives in the step's menu ("Go by duration" or "Go by distance").
-* **Series label over the Undo board**: a series of three exercises is labelled "Series", though board 47 draws "Superset".
+* **Series label over the Undo board**: a series of three exercises is labelled "Series", though board 47 draws "Superset". The Undo message names the series as it reads: "moved into #1 - Series".
 * **Set to failure**: a step whose target is To failure shows To failure in its target choice; board 01's Push-up draws "Reps", a drawing artefact.
 * **RIR in a series**: shows for every exercise that records RIR; the boards show it for some members and not others.
 * **"Adding to" after a step**: "Add exercise after" names its place as "After #2 - Barbell back squat" (or "After #1 - Superset"). No board draws this.

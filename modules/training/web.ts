@@ -129,3 +129,4 @@ export {
   type RoutineEditorPrototypeProps,
 } from "./src/web/routine-editor-prototype/routine-editor-page.tsx";
 export * as routineEditorFixtures from "./src/web/routine-editor-prototype/fixtures.ts";
+export { RoutineTimesPrototype } from "./src/web/routine-editor-prototype/times-board.tsx";

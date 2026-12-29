@@ -13,7 +13,9 @@ export interface TimeRange {
 
 const part = (text: string): number | null => {
   const t = text.trim().toLowerCase();
-  let m = /^(\d+):([0-5]\d)$/.exec(t);
+  let m = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(t);
+  if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  m = /^(\d+):([0-5]\d)(?:\s*(?:min|m|minutes?))?$/.exec(t);
   if (m) return Number(m[1]) * 60 + Number(m[2]);
   m = /^(\d+(?:\.\d+)?)\s*(min|m|minutes?)$/.exec(t);
   if (m) return Math.round(Number(m[1]) * 60);
@@ -31,7 +33,7 @@ const part = (text: string): number | null => {
 export function parseTime(text: string, bare: BareNumber = "split"): TimeRange | null | undefined {
   const t = text.trim();
   if (!t) return undefined;
-  const ends = t.split(/\s*[–-]\s*(?=\d)/);
+  const ends = t.split(/(?:\s*[–-]\s*|\s+to\s+)(?=\d)/i);
   if (ends.length > 2) return null;
   // A unit at the end of a range applies to both ends: "2–3 min".
   const unit = /\s*(min|m|minutes?|s|sec|seconds?)$/i.exec(ends.at(-1)!)?.[0] ?? "";
@@ -57,10 +59,14 @@ export function formatTime({ min, max }: TimeRange): string {
   return `${one(min, true)}–${one(max, true)}`;
 }
 
-/** Tidies a field's text when the user leaves it; text that is not a time stays as typed. */
+/**
+ * Tidies a field's text when the user leaves it; text that is not a time stays as typed, and a
+ * time of zero empties the field.
+ */
 export function tidyTime(text: string, bare: BareNumber = "split"): string {
   const range = parseTime(text, bare);
-  return range ? formatTime(range) : text;
+  if (!range) return text;
+  return range.max === 0 ? "" : formatTime(range);
 }
 
 /** An estimate: colon form under an hour, hours and minutes from an hour up. */
