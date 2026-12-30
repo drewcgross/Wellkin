@@ -34,7 +34,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 * It refers to routines and never copies them. A routine can be in several groups. Deleting a group leaves its routines alone.
 * It holds no days or schedule; those belong to plans.
 * Only Wellkin makes groups in the first version. Record an owner from the start, with the same private and Wellkin permissions as routines, so users can make them later.
-* Groups are made on their own administration page, not in the routine editor (#297).
+* Groups are made on their own administration page, not in the routine editor: see [Routine administration decisions](ROUTINE_ADMINISTRATION_DECISIONS.md).
 * Retired routines in a group: see Retired routines above.
 
 ## Composition (#296 build)
