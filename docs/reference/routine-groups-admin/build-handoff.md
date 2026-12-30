@@ -49,20 +49,19 @@ Board 73 draws the save bar's seven states, each visibility case, and hover, foc
 
 ## Raise before building
 
-Listed, not resolved. 1 to 7 come from the human's notes, the rest from the artboard review.
+Listed, not resolved. 1 to 6 come from the human's notes, the rest from the artboard review.
 
-1. **Discard asks first.** Amend `UI_COMPOSITION_BEHAVIOUR.md` (Unsaved changes) or change the design: `UI_COMPOSITION.md` section 10 doesn't allow a second exception.
-2. **Warning when an edit makes a routine not ready** and hides a visible group: not drawn, wording to settle.
-3. **Retiring a routine**: the confirmation's wording for groups that become hidden isn't drawn.
-4. **A user at the address of a hidden or retired group**: suggested, the catalogue's "not available" page.
-5. **The users' group card** with "+8 more" and missing muscle information isn't drawn.
-6. **Explanation component**: Core `Tooltip` shows a control's short name, is hidden from screen readers and doesn't open on tap. Extend it, or add another.
-7. **"Muscles don't apply"** needs a classification on an exercise that doesn't exist; until then, "Muscles not specified".
-8. **Open ⋯ menus** aren't drawn. The source gives "Move up", "Move down", "Remove from group" and "Retire".
-9. **Description too long** isn't drawn. The source gives "Use 300 characters or fewer."
-10. **Retiring or restoring with unsaved changes** isn't specified: whether the draft stays, and whether its next save then conflicts.
-11. **Coverage with nothing ready** (41) reads "across the 0 ready routines": reword.
-12. **A group with no routines**: board 73 says "Hidden from users", boards 27 and 29 "Hidden after saving". The notes' rule for a new group is the second.
-13. **Group list table**: whether Core `ItemTable` takes a row that opens and holds its own button, or the table stays local.
-14. **`ADMIN_COPY_VOICE.md`**: its tab list and its Retire and Restore entry describe the built app. Update both with the build.
-15. **Not checked**: a real phone, Safari, a screen reader.
+1. **Warning when an edit makes a routine not ready** and hides a visible group: not drawn, wording to settle.
+2. **Retiring a routine**: the confirmation's wording for groups that become hidden isn't drawn.
+3. **A user at the address of a hidden or retired group**: suggested, the catalogue's "not available" page.
+4. **The users' group card** with "+8 more" and missing muscle information isn't drawn.
+5. **Explanation component**: Core `Tooltip` shows a control's short name, is hidden from screen readers and doesn't open on tap. Extend it, or add another.
+6. **"Muscles don't apply"** needs a classification on an exercise that doesn't exist; until then, "Muscles not specified".
+7. **Open ⋯ menus** aren't drawn. The source gives "Move up", "Move down", "Remove from group" and "Retire".
+8. **Description too long** isn't drawn. The source gives "Use 300 characters or fewer."
+9. **Retiring or restoring with unsaved changes** isn't specified: whether the draft stays, and whether its next save then conflicts.
+10. **Coverage with nothing ready** (41) reads "across the 0 ready routines": reword.
+11. **A group with no routines**: board 73 says "Hidden from users", boards 27 and 29 "Hidden after saving". The notes' rule for a new group is the second.
+12. **Group list table**: whether Core `ItemTable` takes a row that opens and holds its own button, or the table stays local.
+13. **`ADMIN_COPY_VOICE.md`**: its tab list and its Retire and Restore entry describe the built app. Update both with the build.
+14. **Not checked**: a real phone, Safari, a screen reader.

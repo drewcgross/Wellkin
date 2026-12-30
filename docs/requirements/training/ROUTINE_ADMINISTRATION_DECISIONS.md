@@ -57,7 +57,7 @@ The list shows each group as Visible, Hidden or Retired, with the reason. The ed
 * Removing or moving a routine offers Undo, by the [routine editor's](ROUTINE_EDITOR_DECISIONS.md) rules.
 * Routines are found in a library beside the editor when the page, navigation rail included, is 1180px or wider, and in a sheet below that. The editor is never squeezed to fit it: check by the content's width. A routine can be previewed before or after it is added, in the routine page's own formatting.
 * **Primary muscle coverage** counts the working sets prescribed across the group's routines that are ready and not retired, each routine once, by the same counting as "Sets by muscle" (R-7). Warm-up sets and secondary muscles aren't counted, and a series counts one set per round. It names what it leaves out. It describes one performance of each routine: never weekly volume, never a recommendation.
-* **Discard asks first**, as in the routine editor; "Discard and reload", after a conflict, doesn't. `UI_COMPOSITION_BEHAVIOUR.md` (Unsaved changes) says an explicit discard needs no confirmation, and `UI_COMPOSITION.md` section 10 doesn't allow a second exception of the same kind, so the guide is amended, or this design changed, before the editor is built.
+* **Discard asks first**, as in the routine editor; "Discard and reload", after a conflict, doesn't. This is the long editor rule in `UI_COMPOSITION_BEHAVIOUR.md` (Unsaved changes), amended with this design.
 
 ## Starter routines and groups
 

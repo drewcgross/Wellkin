@@ -16,7 +16,7 @@ Changed by the design, now in AD and BD:
 - Users see a group only while at least 2 of its routines are left and none is not ready.
 - A group has a level of its own, chosen by an administrator.
 
-Challenge to the guide, still to settle: Discard asks first (UIC 6, Unsaved changes). It is a second exception of the routine editor's kind, which UIC 10 doesn't allow, so the guide is amended or the design changes before the build.
+Challenge to the guide, accepted: Discard asks first. The guide was amended to allow it in a long editor (UIC 6, Unsaved changes), for this editor and the routine editor.
 
 ## References
 
