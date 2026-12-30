@@ -1,6 +1,6 @@
 /* oxlint-disable -- PROTOTYPE (#331): throwaway, never merged. */
 // PROTOTYPE (#331). The sample routines, part 1 of 2.
-import type { Routine } from "./data.ts";
+import type { Routine } from "./data-types.ts";
 
 export const ROUTINES_1 = [
   {

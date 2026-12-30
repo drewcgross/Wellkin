@@ -4,39 +4,10 @@ import { ROUTINES_1 } from "./data-routines-1.ts";
 import { ROUTINES_2 } from "./data-routines-2.ts";
 
 // formatted by the routine detail screen (#296); the preview only lays it out.
-export interface Step {
-  n: string;
-  t: string;
-  v: string[];
-  f: string[];
-  m: Omit<Step, "m">[];
-}
-export interface Routine {
-  id: string;
-  name: string;
-  level: string;
-  time: string;
-  mins: number;
-  /** Working sets by primary muscle. */ p: Record<string, number>;
-  /** Secondary muscles. */ also: string[];
-  mt: string;
-  n: number;
-  desc: string;
-  eq: string;
-  steps: Step[];
-  timed: string[];
-  unk: string[];
-  /** "r" retired, "n" not ready. */ st: "" | "r" | "n";
-  todo: string;
-}
-export interface Group {
-  id: string;
-  name: string;
-  level: string;
-  desc: string;
-  rs: string[];
-  ret?: boolean;
-}
+import type { Group, Routine } from "./data-types.ts";
+
+export type { Group, Routine, Step } from "./data-types.ts";
+
 export const RS: Routine[] = [...ROUTINES_1, ...ROUTINES_2];
 export const G0: Group[] = [
   {
