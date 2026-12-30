@@ -193,7 +193,10 @@ function Sets({ s, phone }: { s: V; phone: boolean }) {
   const cell = phone ? "py-2 pr-1 pl-0 last:pr-0 @max-[260px]:pr-0.5" : "py-2 pr-2 pl-0";
   const tiny = "@max-[327px]:text-xs";
   return (
-    <div className={`pt-1 ${phone ? "overflow-x-auto" : "pl-8"}`}>
+    <div
+      className={`pt-1 ${phone ? "overflow-x-auto" : "pl-8"}`}
+      {...(phone ? { role: "region", "aria-label": "Sets", tabIndex: 0 } : {})}
+    >
       <table
         className={`w-full border-separate border-spacing-0 tabular-nums ${phone ? "text-sm @max-[327px]:table-auto" : "text-base"} table-fixed`}
       >
