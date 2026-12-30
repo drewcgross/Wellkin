@@ -5,75 +5,11 @@
 // claims the board; its play ends by asserting that state. Run `pnpm storybook` and open
 // Prototype/Routines Browse; the toolbar viewport has the boards' widths. Everything is in
 // memory: favourites, copies and retiring last until the story reloads.
-import { ClockProvider, type ModuleTab, ModuleHeader } from "@wellkin/core/web";
-import { createMemoryRouter, Outlet, type RouteObject } from "react-router";
 import { expect, userEvent } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
-import { storyClock } from "../../../../../.storybook/story-clock.ts";
-import { AppFrame } from "../../frame/app-frame.tsx";
-import { frameHandlers, RoutedApp } from "../../frame/app-frame.fixtures.tsx";
-import { routes } from "../../routes.tsx";
-import { R } from "./model.ts";
-import { type Init, RoutinesPage } from "./page.tsx";
-import { PrototypeText, t } from "./text.tsx";
-
-const TABS: readonly ModuleTab[] = [
-  { to: "/training/exercises", label: t("Exercises") },
-  { to: "/training/routines", label: t("Routines") },
-  { to: "/training/equipment", label: t("Your equipment") },
-];
-
-function TrainingRoot() {
-  return (
-    <PrototypeText>
-      <div className="flex flex-col gap-4 sm:gap-6">
-        <ModuleHeader title={t("Training")} tabs={TABS} />
-        <Outlet />
-      </div>
-    </PrototypeText>
-  );
-}
-
-const StandIn = ({ what }: { what: string }) => (
-  <p className="text-text-muted">{what} isn't part of this prototype.</p>
-);
-
-function prototypeRoutes(init: Init): RouteObject[] {
-  const pages = routes.flatMap((frame) => frame.children ?? []);
-  return [
-    {
-      Component: AppFrame,
-      children: [
-        {
-          path: "/training",
-          element: <TrainingRoot />,
-          children: [
-            { path: "routines", element: <RoutinesPage init={init} /> },
-            { path: "exercises/*", element: <StandIn what="The Exercise Library" /> },
-            { path: "equipment", element: <StandIn what="Your equipment" /> },
-          ],
-        },
-        ...pages,
-      ],
-    },
-  ];
-}
-
-function PrototypeApp({ path, init }: { path: string; init: Init }) {
-  return (
-    <ClockProvider clock={storyClock}>
-      <RoutedApp
-        path={path}
-        router={createMemoryRouter(prototypeRoutes(init), { initialEntries: [path] })}
-      />
-    </ClockProvider>
-  );
-}
-
-const size = (width: number, height = 1000) => ({
-  name: `${width}`,
-  styles: { width: `${width}px`, height: `${height}px` },
-});
+import { frameHandlers } from "../../frame/app-frame.fixtures.tsx";
+import type { Init } from "./page.tsx";
+import { type Canvas, nameOf, PrototypeApp, size, VIEW, WAIT } from "./stories-kit.tsx";
 
 const meta = preview.meta({
   title: "Prototype/Routines Browse",
@@ -98,11 +34,7 @@ const meta = preview.meta({
 
 // ---------- what each play asserts
 
-// oxlint-disable-next-line typescript/no-explicit-any -- Storybook's canvas
-type Canvas = any;
 type Check = (canvas: Canvas) => Promise<void>;
-const WAIT = { timeout: 10_000 };
-const nameOf = (id: string) => (R.find((q: { id: string }) => q.id === id)?.name ?? id) as string;
 
 const heading =
   (name: string | RegExp): Check =>
@@ -134,14 +66,6 @@ const both =
   };
 const sets = button(/^Hide sets for/, ["aria-expanded", "true"]);
 const results = count(/^\d+ routines?/);
-
-const VIEW = {
-  320: { globals: { viewport: { value: "w320" } } },
-  390: { globals: { viewport: { value: "w390" } } },
-  820: { globals: { viewport: { value: "w820" } } },
-  1440: { globals: { viewport: { value: "w1440" } } },
-  1920: { globals: { viewport: { value: "w1920" } } },
-} as const;
 
 const board = (claim: { board: string }, init: Init, width: keyof typeof VIEW, check: Check) => ({
   args: { init },

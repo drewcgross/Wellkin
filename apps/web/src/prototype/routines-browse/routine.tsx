@@ -11,6 +11,7 @@ import { t, type Width } from "./text.tsx";
 type V = any;
 
 export interface RoutineActions {
+  onCopy: (go: () => void) => void;
   onRetire: () => void;
   onRestore: () => void;
 }
@@ -200,7 +201,7 @@ function Header({
     setCopying(true);
     setTimeout(() => {
       setCopying(false);
-      D.copyGo();
+      actions.onCopy(D.copyGo);
     }, 700);
   };
   return (

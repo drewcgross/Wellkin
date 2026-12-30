@@ -43,8 +43,19 @@ export function RoutinesPage({ init = {} }: { init?: Init }) {
 
   const v = view(st, setState);
   const id: string = st.open;
+  // Stories set `fail` to show a save that fails (board 67, Error column): the favourite, the
+  // copy or the retire is refused and says so; nothing changes.
+  const fail = (key: string) => () => toast.error(t(key), { render: (d) => d.key });
+  if (st.fail === "fav") {
+    const no = fail("Couldn’t save that. Try again.");
+    for (const g of v.groups) for (const r of g.rows) r.toggle = no;
+    if (v.D) v.D.toggle = no;
+  }
   const actions = {
+    onCopy: (go: () => void) =>
+      st.fail === "copy" ? fail("Couldn’t copy this routine. Try again.")() : go(),
     onRetire: () => {
+      if (st.fail === "retire") return fail("Couldn’t retire this routine. Try again.")();
       retire(id, true);
       bump();
       toast.success(t("Routine retired"), {
