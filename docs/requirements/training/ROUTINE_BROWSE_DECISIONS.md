@@ -36,3 +36,19 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 * Only Wellkin makes groups in the first version. Record an owner from the start, with the same private and Wellkin permissions as routines, so users can make them later.
 * Groups are made on their own administration page, not in the routine editor (#297).
 * Retired routines in a group: see Retired routines above.
+
+## Composition (#296 build)
+
+Decided before the prototype build, from the build handoff's "Raise before building" list.
+
+* **Exception to `UI_COMPOSITION.md` section 5 (List and detail):** a routine opens on its own page at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick. To evaluate after the prototype: whether the guide should gain this as a pattern or variation instead of an exception. "No" is an acceptable answer.
+* **Catalogue rows have no closing chevron, and the favourite star has no divider** (`UI_COMPOSITION.md`, Cards). Built as drawn. To consider for the full implementation, once the prototype is vetted: amend the Cards list row rule in the shipping change to read "In a catalogue, where every row opens its item, a row needs no closing chevron, and its action needs no divider. The row's surface opens the item. Each control on it, such as a favourite or a detail that opens in place, is its own area with its own hover, pressed and focus.", naming the Exercise Library and Routines as examples, and keeping the closing chevron for dashboard rows and for lists that mix rows that open with rows that don't.
+* **Group cards** follow the existing Cards rule: no exception.
+* **Pressed rows:** the boards draw hover and focus but not pressed; rows, cards and the star use the library's pressed style, `active:bg-selected`.
+* **Spacing:** every board value is a spacing step (`--spacing` is 4px) or an SVG attribute; no new tokens.
+* **Hover tints:** the drawn `color-mix(… accent-surface 50% …)` is `bg-accent-surface/50`; series member rules are `.surface-brand-tokens`' `--wk-border`. No theme change.
+* **Pill heights** follow Core's pointer rule (44px, 32px with a fine pointer), not the boards' widths.
+* **"Routine retired" with Undo:** Core's success toast takes an optional action.
+* **Muscle figure, favourites and tags** are local in the prototype. For the full implementation: Training's `MuscleFigure` gains sizes, the Avoid hatch, the context tint and clickable regions; favourites and personal tags take a routine as their subject.
+* **Built locally, as drawn,** where Core has a near component; the full implementation settles each: filters (a 288px side panel wide, Core `Sheet` from 820 down, not `FiltersDisclosure`), the result count (Core `ResultsCount`), no match (Core `NoMatch` uses a secondary button), tags (Core `Tag`), Copied as a banner, back and previous/next.
+* **States with no board** (a retired Wellkin routine, several series, imperial units) are built from the handoff notes' wording.
