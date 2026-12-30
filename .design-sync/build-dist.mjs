@@ -87,4 +87,25 @@ writeFileSync(
     2,
   ),
 );
+// The sync gives every text-size style the first font stack it reads, which would be Tailwind's
+// default serif. This stylesheet loads before the compiled CSS, so the body font comes first. It
+// holds every --wk-* token, because the synced README's token index lists only what is here.
+const theme = readFileSync(join(core, "theme.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const base = theme.match(/:root,\s*\.surface-page\s*\{([^}]*)\}/)?.[1] ?? "";
+const declarations = base.match(/--wk-[\w-]+:[^;]+;/g) ?? [];
+const FONTS = ["--wk-font-body:", "--wk-font-heading:"];
+const fontTokens = FONTS.map((name) => declarations.find((d) => d.startsWith(name)));
+if (fontTokens.includes(undefined)) {
+  throw new Error(
+    "packages/core/theme.css: no body or heading font in the :root, .surface-page rule",
+  );
+}
+const themeTokens = [...fontTokens, ...declarations.filter((d) => !fontTokens.includes(d))];
+const tokens = join(dist, "tokens");
+mkdirSync(tokens);
+writeFileSync(join(tokens, "theme.css"), `:root {\n  ${themeTokens.join("\n  ")}\n}\n`);
+writeFileSync(
+  join(tokens, "package.json"),
+  JSON.stringify({ name: "@wellkin/core-web-tokens", version: "0.0.0" }, null, 2),
+);
 console.log("built packages/core/dist (web.js, web.d.ts)");
