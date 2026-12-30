@@ -75,6 +75,7 @@ Open: each says what the prototype (`prototype/331-routine-groups-admin-build`) 
 * **Coverage with no ready routine** keeps the board's line "Prescribed working sets across the 0 ready routines, counting each routine once." above "No ready routines to count.", which says it twice. With one ready routine the line reads "the 1 ready routine, counting each routine once".
 * **A new group on a phone:** board 28 draws the library open; the build note opens it only when wide. The prototype leaves it shut on a phone.
 * **A refused save** moves focus to the name, so the green focus fill shows with the red error line. The states board draws them apart.
+* **Focusing the name** thickens its line from 1px to 2px, as on the canvas, and moves what is below it down 1px.
 * **Error text:** the name's is plain, as drawn; the description's is Core's, bold with an icon.
 * **The wide list's hover and focus** start at the text's edge, so the focus outline touches the first letters. The canvas has the same rule; only the stacked row was drawn.
 * **Equal muscles in the coverage** change places when routines are reordered, as on the canvas. A fixed order for ties would keep them still.
