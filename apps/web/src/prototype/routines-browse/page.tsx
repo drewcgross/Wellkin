@@ -1,0 +1,70 @@
+/* oxlint-disable -- PROTOTYPE (#296): throwaway, never merged. */
+// PROTOTYPE (#296). The Routines tab: one in-memory store, started from a board's state, rendered
+// through the canvas's view model at the width the screen has. Retire keeps you on the page and
+// offers Undo in the toast (decision 5); Make a copy is busy for a moment, then opens the copy.
+import { PageLoad, toast } from "@wellkin/core/web";
+import { useCallback, useEffect, useReducer, useState } from "react";
+import { Browse, FindSheet } from "./browse.tsx";
+import { initialState, retire, view } from "./model.ts";
+import { Routine } from "./routine.tsx";
+import { t, useWidth, widthNow } from "./text.tsx";
+import { c, Sprite } from "./ui.tsx";
+
+const NARROW = "(max-width: 359px)";
+
+// oxlint-disable-next-line typescript/no-explicit-any -- the canvas's untyped state
+export type Init = Record<string, any>;
+
+export function RoutinesPage({ init = {} }: { init?: Init }) {
+  const width = useWidth();
+  const [st, setSt] = useState(() =>
+    initialState({
+      ...(widthNow() === "wide" ? {} : { phone: true, names: true }),
+      thumbs: !matchMedia(NARROW).matches,
+      ...init,
+    }),
+  );
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  // oxlint-disable-next-line typescript/no-explicit-any -- the canvas's untyped state
+  const setState = useCallback((o: any) => setSt((s: any) => ({ ...s, ...o })), []);
+  useEffect(() => setState({ phone: width !== "wide" }), [width, setState]);
+
+  const v = view(st, setState);
+  const id: string = st.open;
+  const actions = {
+    onRetire: () => {
+      retire(id, true);
+      bump();
+      toast.success(t("Routine retired"), {
+        render: (d) => d.key,
+        onUndo: () => {
+          retire(id, false);
+          bump();
+        },
+      });
+    },
+    onRestore: () => {
+      retire(id, false);
+      bump();
+    },
+  };
+
+  return (
+    <>
+      <Sprite />
+      {v.hasLoad && <PageLoad query={v.loadq}>{() => null}</PageLoad>}
+      {v.missing && (
+        <div className="flex flex-col items-start gap-1">
+          <h2 className="text-2xl">This routine isn’t available</h2>
+          <p className="text-text-muted">It may have been removed.</p>
+          <button type="button" className={c.lk} onClick={v.back}>
+            See all routines
+          </button>
+        </div>
+      )}
+      {v.finding && <Browse v={v} width={width} />}
+      <FindSheet v={v} />
+      {v.reading && <Routine v={v} width={width} actions={actions} />}
+    </>
+  );
+}
