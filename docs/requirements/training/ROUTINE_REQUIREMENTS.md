@@ -155,4 +155,4 @@ Adopting an exercise into a routine preserves its prescription-relevant meaning.
 
 ## R-11. Groups of routines
 
-* A group of routines is a named, ordered list of existing routines. It refers to them and never copies them. Rules: see [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md).
+* A group of routines is a named, ordered list of existing routines. It refers to them and never copies them. It can be retired and restored. Rules: see [browse](ROUTINE_BROWSE_DECISIONS.md) and [administration](ROUTINE_ADMINISTRATION_DECISIONS.md) decisions.

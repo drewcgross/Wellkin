@@ -1,14 +1,28 @@
-# Groups of routines administration: handoff
+# Routine groups administration: handoff
 
-Where an administrator lists, makes, edits, orders and deletes groups of routines: the Groups of routines tab of the Training catalogue, at 1440 and 390, light theme. Ticket [#331](https://github.com/drewcgross/Wellkin/issues/331) on the Training map (#230).
+Where an administrator lists, makes, edits, orders, retires and restores groups of routines: the Routine groups tab of the Training catalogue, light theme. Ticket [#331](https://github.com/drewcgross/Wellkin/issues/331) on the Training map (#230).
 
 Sources: T = the ticket. AD = `docs/requirements/training/ROUTINE_ADMINISTRATION_DECISIONS.md` (Groups of routines, unless another section is named). BD = `ROUTINE_BROWSE_DECISIONS.md`. ED = `ROUTINE_EDITOR_DECISIONS.md`. UIC = `UI_COMPOSITION.md` and `UI_COMPOSITION_BEHAVIOUR.md`, by section. ACV = `ADMIN_COPY_VOICE.md`.
+
+## Approval
+
+Approved by the human on 2026-12-30: the boards titled "Groups:" on the "Groups of routines: administration" page of the "Wellkin Biometrics" canvas, https://claude.ai/artifact/1BNEJ3jkukJPvaExKorers, version `1798658603-71d6`. The 73 boards are rendered in [`approved/`](approved/README.md). [`handoff-notes.md`](handoff-notes.md) is the human's handoff: the rules behind the boards and what they don't draw. [`build-handoff.md`](build-handoff.md) maps the boards to components and lists what to raise before building. The build waits until the module's remaining screens are designed.
+
+The inventory below was updated on approval. The artboard review found every row drawn.
+
+Changed by the design, now in AD and BD:
+
+- Groups are retired and restored, never deleted.
+- Users see a group only while at least 2 of its routines are left and none is not ready.
+- A group has a level of its own, chosen by an administrator.
+
+Challenge to the guide, still to settle: Discard asks first (UIC 6, Unsaved changes). It is a second exception of the routine editor's kind, which UIC 10 doesn't allow, so the guide is amended or the design changes before the build.
 
 ## References
 
 For inspiration and for the patterns to reuse, not drawings to copy:
 
-- `training-catalogue/`: the built Training catalogue (Equipment, a retire confirmation, Exercises). The Routines and Groups of routines tabs aren't built, so they don't show.
+- `training-catalogue/`: the built Training catalogue (Equipment, a retire confirmation, Exercises). The Routines and Routine groups tabs aren't built, so they don't show.
 - `../routine-editor/approved/`: ordering and Remove (`26-reorder`, `27-reorder-390`), Undo (`47-undo`, `48-undo-390`), the exercise library as a way of finding and adding (`01-main`, `25-library-390`, `23-library-no-match`), the save bar's states (`34-save-bar`, `35-save-bar-390`).
 - `../routines-browse/approved/`: group cards and routine rows as users see them (`43-main`, `44-phone`), a group's page (`35-group`, `39-phone-group`), a retired and a not ready routine (`17-retired`, `16-not-ready`).
 
@@ -18,12 +32,12 @@ For inspiration and for the patterns to reuse, not drawings to copy:
 
 | # | Row | Source |
 |-|-|-|
-| 1 | Training catalogue heading and tabs, with Groups of routines current. Order: Exercises, Routines, Groups of routines, Equipment, Activity categories, Exercise families, Built-in definitions | AD Where |
-| 2 | The tab's heading, a short description, and its main action, New group | T; UIC 4 |
+| 1 | Training catalogue heading and tabs, with Routine groups current. Order: Exercises, Routines, Routine groups, Equipment, Activity categories, Exercise families, Built-in definitions | AD Where |
+| 2 | The tab's description, "Manage Wellkin routines designed to be used together.", and its main action, New group | T; UIC 4 |
 | 3 | Every group, in alphabetical order, as users see them | AD |
 | 4 | Each group says its name and what is in it: at least how many routines | T; UIC 5 |
-| 5 | A group hidden from users because none of its routines can be shown, marked in words, with why | T; AD |
-| 6 | A group users see, but with some of its routines retired or not ready | T; AD; BD Retired routines |
+| 5 | A group hidden from users, or retired, marked in words, with why: fewer than 2 routines left, all retired, or one not ready | T; AD Who sees a group |
+| 6 | A group users see with some of its routines retired: how many show and how many are retired | T; AD; BD Retired routines |
 | 7 | A group opens for editing; the open group has an address, and back returns to the list at the same place | UIC 3 |
 | 8 | No groups yet: what a group is, with New group | T; UIC 7 |
 | 9 | Loading, and failed to load with Try again | T; UIC 7 |
@@ -42,46 +56,46 @@ For inspiration and for the patterns to reuse, not drawings to copy:
 | 17 | Retired routines aren't offered | AD |
 | 18 | Move a routine up or down, by pointer, touch and keyboard, announced; a move it can't make isn't offered | T; ED; UIC 9 |
 | 19 | Remove a routine, with Undo | T; ED Undo |
-| 20 | The last routine can't be removed: the reason, and delete the group instead | AD Never empty; UIC 4 Read-only |
+| 20 | The last routine can't be removed: the reason, and add another first, or retire the group | AD Never empty; UIC 4 Read-only |
 | 21 | A new group with no routines yet can't be saved: says it needs at least one | AD Never empty |
-| 22 | A retired routine in the group: marked Retired, keeps its place, hidden from users | T; AD |
-| 23 | A not ready routine in the group: marked Not ready, keeps its place, hidden from users | T; AD System routines |
-| 24 | Every routine in the group retired or not ready: the group is hidden from users until one can be shown | AD |
+| 22 | A retired routine in the group: marked Retired, keeps its place, users don't see it | T; AD |
+| 23 | A not ready routine in the group: marked Not ready, keeps its place, hides the whole group | T; AD Who sees a group |
+| 24 | Fewer than 2 routines left after leaving out retired ones: the group saves but is hidden from users | AD Who sees a group |
 | 25 | Save and Discard: unsaved, saving, saved, failed | UIC 6 Saving |
 | 26 | Save conflict: changed elsewhere, the draft is kept, Discard and reload | T; UIC 7 |
 | 27 | Leaving with unsaved changes asks first | UIC 6 Unsaved changes |
-| 28 | Delete the group, set apart from common actions; the confirmation names the group, says its routines stay, and that it can't be undone | AD; UIC 6 Destructive |
-| 29 | After deleting: back at the list, with the group gone and said so | UIC 7 Success |
+| 28 | Retire the group, in its ⋯ menu; the confirmation names the group, says users no longer see it and its routines stay, and that Restore lists it again | AD; UIC 6 Destructive |
+| 29 | After retiring: still in the editor, which says the group is retired and offers Restore in place of the menu | AD; UIC 7 Success |
 | 30 | An address whose group no longer exists | UIC 3, 7 |
 | 31 | Long group names, long routine names, a one-routine group and one with 12 | UIC 9 |
 
 ### Rules that shape it
 
 - System routines only; nothing about users' own routines, not even a count (AD).
-- No level, time, muscles or schedule to enter: level, time and muscles come from the routines (BD Groups).
-- No retired state for a group, and no order of groups to set (AD).
+- An optional level to choose. No time, muscles or schedule to enter: time and muscles come from the routines (BD Groups).
+- Groups are retired and restored, never deleted, and have no order to set (AD).
 - No favourites, personal tags or equipment fit in administration (AD System routines).
 
 ## Gaps
 
-The design answers each, or lists it as open.
+The design answers each; the answer follows the question.
 
-1. **Where a group is edited:** beside the list, on its own page, or in place. Groups will be few, and a group is short beside a routine.
-2. **What a list row says** beyond the name and count: the routines' names, or the level and time users see on the card.
-3. **Finding routines:** a field in place, a panel beside the group as in the routine editor, or a dialog. The catalogue may hold dozens of system routines.
-4. **Reading before editing:** whether a group opens straight into its editor, or shows as text with Edit first, as an exercise does.
-5. **Adding a not ready routine:** nothing forbids it. If it is offered, it is marked.
-6. **Ordering:** the routine editor has Move up and Move down in the ⋯ menu only. A list whose main job is order may want them in view, or dragging as well.
-7. **As users see it:** whether the editor shows or links to the group as users see it.
-8. **Two groups with the same name:** not decided. Other Training catalogue lists refuse a repeated name.
-9. **Length limits** for the name and the description.
-10. **Discard:** the routine editor asks first, as an exception; the guide says an explicit discard doesn't.
+1. **Where a group is edited:** beside the list, on its own page, or in place. Groups will be few, and a group is short beside a routine. **Answer:** Its own page.
+2. **What a list row says** beyond the name and count: the routines' names, or the level and time users see on the card. **Answer:** Level, number of routines, time, diagrams, routine names and user visibility.
+3. **Finding routines:** a field in place, a panel beside the group as in the routine editor, or a dialog. The catalogue may hold dozens of system routines. **Answer:** A library beside the editor, or a sheet when narrow.
+4. **Reading before editing:** whether a group opens straight into its editor, or shows as text with Edit first, as an exercise does. **Answer:** Straight into the editor.
+5. **Adding a not ready routine:** nothing forbids it. If it is offered, it is marked. **Answer:** Allowed, marked, and it hides the group.
+6. **Ordering:** the routine editor has Move up and Move down in the ⋯ menu only. A list whose main job is order may want them in view, or dragging as well. **Answer:** Dragging, the keyboard, and Move up and Move down in the ⋯ menu.
+7. **As users see it:** whether the editor shows or links to the group as users see it. **Answer:** No separate view. The status says what users see.
+8. **Two groups with the same name:** not decided. Other Training catalogue lists refuse a repeated name. **Answer:** Refused: "Another group has this name."
+9. **Length limits** for the name and the description. **Answer:** Name 80, description 300.
+10. **Discard:** the routine editor asks first, as an exception; the guide says an explicit discard doesn't. **Answer:** Asks first, as in the routine editor; see Approval for the guide.
 
 Not on this screen: "Used in routines", a routine's list of groups, and the confirmation for retiring a routine. They reuse existing screens (T).
 
 ## Brief
 
-Paste into Claude Design on the web:
+As sent to the design session, kept for the record. The inventory and rules above replace it where they differ.
 
 > Using the **Wellkin** design system, design the **Groups of routines** tab of the Training catalogue. An administrator uses it to put Wellkin's own routines together into named groups, such as "Three-day full body", which users then see in their routine catalogue. They do it occasionally, with a handful of groups of about 2 to 12 routines each. Their tasks: see which groups exist and whether users can see them; make a group; find and add routines; put them in order; correct a name or description; delete a group.
 >
