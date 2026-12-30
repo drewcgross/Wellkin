@@ -67,6 +67,20 @@ The list shows each group as Visible, Hidden or Retired, with the reason. The ed
 * **A new group with no routines** says "Hidden after saving", as every new group users wouldn't see does. The states board's "Hidden from users" is not followed.
 * **The group list's table** is local, as drawn. The full build considers Core's `ItemTable` again.
 
+### Raised by the prototype build
+
+Open: each says what the prototype (`prototype/331-routine-groups-admin-build`) does until it is decided.
+
+* **Save or discard first** (Retire or Restore with unsaved changes) isn't drawn. The prototype asks "Save your changes first?", with Save changes, Keep editing, and "Discard changes" as a link above them, because Core's `ConfirmDialog` has two actions.
+* **Coverage with no ready routine** keeps the board's line "Prescribed working sets across the 0 ready routines, counting each routine once." above "No ready routines to count.", which says it twice. With one ready routine the line reads "the 1 ready routine, counting each routine once".
+* **A new group on a phone:** board 28 draws the library open; the build note opens it only when wide. The prototype leaves it shut on a phone.
+* **A refused save** moves focus to the name, so the green focus fill shows with the red error line. The states board draws them apart.
+* **Error text:** the name's is plain, as drawn; the description's is Core's, bold with an icon.
+* **The wide list's hover and focus** start at the text's edge, so the focus outline touches the first letters. The canvas has the same rule; only the stacked row was drawn.
+* **Equal muscles in the coverage** change places when routines are reordered, as on the canvas. A fixed order for ties would keep them still.
+* **Core, every module:** the tab row doesn't scroll to the current tab on a phone (the prototype does it itself), and toasts show in the system font, not the body font.
+* **Core's look, kept over the boards':** the breadcrumb's 48px lines, the rounder focus ring on a sheet's Close, and the focus ring on a dialog's first button.
+
 ## Starter routines and groups
 
 * Starter routines and groups import like the baseline exercises: from code, insert-only on migrate, under permanent keys, so administrators' changes win.
