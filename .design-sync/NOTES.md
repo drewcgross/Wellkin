@@ -47,6 +47,11 @@ screens/patterns and drop out as `[TITLE_UNMAPPED]` (expected).
   "Inter Variable" / "Nunito Sans Variable" (fontsource, copied to fonts/), listed first in
   `--wk-font-body` / `--wk-font-heading`; the plain names are fallbacks. Cambria is Tailwind's
   default serif stack, unused.
+- [GENERAL] The sync gives every `type-text-*` style the first font stack in the CSS, which was
+  Tailwind's `--font-serif`. `build-dist.mjs` writes `dist/tokens/theme.css` (every `--wk-*` token
+  from theme.css, fonts first) and `tokensPkg` loads it first. It holds them all because the README's
+  token index lists only the tokens package. After a build, check `type.groups[0].family` in the
+  layout's `tokens.json` is `body`. `tokensPkg` is relative to packages/core/node_modules.
 
 ## Grading (solo phase: Button, Dialog, TimeSeriesChart, FocusedTask)
 - [GENERAL] Many stories drive state in `play()` (click, type, tab, hover). Previews never run play,
@@ -81,8 +86,8 @@ screens/patterns and drop out as `[TITLE_UNMAPPED]` (expected).
 - ContextualPanel: its position:fixed bottom panel (below lg) anchored to the content-high preview
   cell and covered the page -> owned `previews/ContextualPanel.tsx` wraps each story in
   `minHeight: calc(100vh - 48px)` so it sits at the viewport bottom like storybook. `cardMode: "single"`.
-- Toaster: all 4 stories sb-error (play raises toasts, play's clock dismisses them; capture sees
-  nothing) -> all skipped; ships without a verified preview.
+- Toaster: all 5 stories sb-error (play raises toasts, play's clock dismisses them; capture sees
+  nothing) -> all skipped; ships without a verified preview. Add each new toast story to the skip list.
 - Tall stories clip at the 700px capture height -> `overrides.<Name>.viewport` taller: SaveBar
   900x1500 (Each State), FormField 900x3000 (All Looks, 27 fields). compare.mjs caps capture at
   2000px, so All Looks' Inline rows (19-27) stay unseen; the separate Inline story covers that look.
