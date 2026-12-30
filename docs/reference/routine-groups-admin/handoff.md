@@ -6,7 +6,7 @@ Sources: T = the ticket. AD = `docs/requirements/training/ROUTINE_ADMINISTRATION
 
 ## Approval
 
-Approved by the human on 2026-12-30: the boards titled "Groups:" on the "Groups of routines: administration" page of the "Wellkin Biometrics" canvas, https://claude.ai/artifact/1BNEJ3jkukJPvaExKorers, version `1798658603-71d6`. The 73 boards are rendered in [`approved/`](approved/README.md). [`handoff-notes.md`](handoff-notes.md) is the human's handoff: the rules behind the boards and what they don't draw. [`build-handoff.md`](build-handoff.md) maps the boards to components and lists what to raise before building. The build waits until the module's remaining screens are designed.
+Approved by the human on 2026-12-30: the boards titled "Groups:" on the "Groups of routines: administration" page of the "Wellkin Biometrics" canvas, https://claude.ai/artifact/1BNEJ3jkukJPvaExKorers, version `1798658603-71d6`. The 73 boards are rendered in [`approved/`](approved/README.md). [`handoff-notes.md`](handoff-notes.md) is the human's handoff: the rules behind the boards and what they don't draw. [`build-handoff.md`](build-handoff.md) maps the boards to components and lists what to raise before building. Next is the prototype build and its fidelity review; the full build waits until the module's remaining screens are designed.
 
 The inventory below was updated on approval. The artboard review found every row drawn.
 
