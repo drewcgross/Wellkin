@@ -52,3 +52,10 @@ Decided before the prototype build, from the build handoff's "Raise before build
 * **Muscle figure, favourites and tags** are local in the prototype. For the full implementation: Training's `MuscleFigure` gains sizes, the Avoid hatch, the context tint and clickable regions; favourites and personal tags take a routine as their subject.
 * **Built locally, as drawn,** where Core has a near component; the full implementation settles each: filters (a 288px side panel wide, Core `Sheet` from 820 down, not `FiltersDisclosure`), the result count (Core `ResultsCount`), no match (Core `NoMatch` uses a secondary button), tags (Core `Tag`), Copied as a banner, back and previous/next.
 * **States with no board** (a retired Wellkin routine, several series, imperial units) are built from the handoff notes' wording.
+
+## App frame (#296 fidelity review)
+
+The boards draw the app frame; the build keeps the real one. Differences the review found there are not defects of this screen.
+
+* **Rail on a phone:** the boards at 390 and 320 draw no rail. Today's frame keeps its 96px rail at every width; how it adapts on narrow screens is #310. Until then the phone boards are compared on the content beside the rail.
+* **Tabs' rule at 1920:** the boards run the module tabs' bottom rule to the page's right edge; the frame caps content at 1440px, so the rule stops there. Fixed for every module in Core's `ModuleTabs` by #329; page content keeps its own widths.
