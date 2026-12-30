@@ -59,3 +59,6 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 
 * **Rail on a phone:** the boards at 390 and 320 draw no rail. Today's frame keeps its 96px rail at every width; how it adapts on narrow screens is #310. Until then the phone boards are compared on the content beside the rail.
 * **Tabs' rule at 1920:** the boards run the module tabs' bottom rule to the page's right edge; the frame caps content at 1440px, so the rule stops there. Fixed for every module in Core's `ModuleTabs` by #329; page content keeps its own widths.
+* **Inactive tabs** are Core's muted grey, as in the Exercise Library, not the boards' primary green.
+* **Top padding:** the frame's 32px above the module heading stands, not the boards' 24px.
+* **Rail labels** keep the frame's current colours.
