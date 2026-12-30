@@ -101,7 +101,14 @@ async function hoverMarked(page: Page): Promise<void> {
   if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   else await page.mouse.move(0, 0);
   // A hover colour may transition in: shoot once every running transition has finished.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a instanceof CSSTransition)
+        .map((a) => a.finished),
+    ),
+  );
 }
 
 /** Opens each target at each width, fits the viewport to it and saves it as `<name>-<width>.png`. */
