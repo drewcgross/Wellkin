@@ -73,9 +73,12 @@ export function RoutinesPage({ init = {} }: { init?: Init }) {
       bump();
       toast.success(t("Routine retired"), {
         render: (d) => d.key,
-        onUndo: () => {
-          retire(id, false);
-          bump();
+        action: {
+          kind: "undo",
+          run: () => {
+            retire(id, false);
+            bump();
+          },
         },
       });
     },
