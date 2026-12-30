@@ -22,7 +22,7 @@ Challenges to the guide, accepted with the design:
 | # | Row | Source |
 |-|-|-|
 | 1 | Routines as a Training tab beside Exercises and Your equipment; Training heading and tabs above | R-7; UIC 3 |
-| 2 | List and detail: the catalogue beside the open routine at 1440; at 390 they take turns, the detail with a back link to the list | R-7, EL-2; UIC 5, 9 |
+| 2 | List and detail: the catalogue beside the open routine at 1440; at 390 they take turns, the detail with a back link to the list. **Answered:** a routine opens on its own page at every width, with previous and next (see Approval) | R-7, EL-2; UIC 5, 9 |
 | 3 | The list's main action "New routine" in the catalogue header (opens the editor) | R-1; UIC 4, 5 |
 | 4 | Every view has an address: the open routine; filters survive the trip to a routine and back; search text stays out of the address | UIC 3; #241 |
 
