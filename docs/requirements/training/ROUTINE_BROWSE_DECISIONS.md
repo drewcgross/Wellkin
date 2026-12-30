@@ -61,5 +61,6 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Tabs' rule at 1920:** the boards run the module tabs' bottom rule to the page's right edge; the frame caps content at 1440px, so the rule stops there. Fixed for every module in Core's `ModuleTabs` by #329; page content keeps its own widths.
 * **Inactive tabs** are Core's muted grey, as in the Exercise Library, not the boards' primary green.
 * **Top padding:** the frame's 32px above the module heading stands, not the boards' 24px.
+* **Bottom padding on a phone:** the frame's 16px under the last card stands, not the boards' 40px. It is settled with the phone navigation in #310.
 * **Rail labels** keep the frame's current colours.
 * **Narrow layouts follow the content's width, not the window's.** The 320 board's rules (no small figures in results, the compact set table, the group's muscle box stacked) apply when the content is under 327px wide, the 320 board's 288px plus room. With the rail beside it a 390 phone has about 294px, so it gets the 320 layout, not the 390 board's figures. Below 260px (a 320 phone beside the rail), no board is drawn: what doesn't fit wraps (an exercise's View sets under its name, a supporting step's value under its label, the count above New routine) rather than clipping or scrolling sideways.
