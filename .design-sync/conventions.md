@@ -14,6 +14,8 @@
   "Cannot destructure property 'basename'".
 - For toasts, mount `<Toaster />` once. Then call `toast.success({ key })` or
   `toast.error({ key })`.
+- A toast can offer one action: `toast.success({ key }, { action: { kind: "undo", run } })`. `kind` is
+  `"undo"`, `"retry"` or `"reload"`; it sets the button's label.
 
 ```jsx
 const { TextProvider, createTextRenderer, coreCatalogue, MemoryRouter,

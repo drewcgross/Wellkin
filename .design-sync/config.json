@@ -6,6 +6,7 @@
   "storybookStatic": ".design-sync/sb-reference",
   "buildCmd": "node .design-sync/build-dist.mjs",
   "srcDir": "../src/web",
+  "tokensPkg": "../dist/tokens",
   "titleMap": {
     "Addaction": "AddAction",
     "Groupedlist": "GroupedList",
@@ -59,6 +60,7 @@
     "Toaster": {
       "skip": [
         "core-toast--success",
+        "core-toast--success-with-undo",
         "core-toast--error-toast",
         "core-toast--error-with-retry",
         "core-toast--conflict-with-reload"
