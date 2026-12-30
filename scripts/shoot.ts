@@ -12,7 +12,9 @@
 // starts Storybook's dev server, preview only, on this checkout's own port: no Docker, and only
 // the stories asked for are compiled, where a static build compiles every one first. Vitest's
 // storybook project would run plays in the same browser but reports results, not pages, so
-// screenshotting through it needs a custom test per shot.
+// screenshotting through it needs a custom test per shot. A play that ends in a hover state marks
+// the element with `hoverForShot` (.storybook/shoot-hover.ts): the real mouse moves onto it just
+// before the shot, as a play's synthetic pointer events don't apply CSS `:hover`.
 //
 // Defaults: persona long-history (Lena Long, the fullest data), widths 1440 and 390, anchor now,
 // out test-results/shots.
@@ -83,6 +85,17 @@ async function hiddenHeight(page: Page): Promise<number> {
   });
 }
 
+/**
+ * Moves the real mouse onto the element a story's play marked with `hoverForShot`, so the shot
+ * shows its CSS `:hover`. With none marked the mouse moves to the page's corner, so the previous
+ * shot's hover doesn't carry into this one on the shared page.
+ */
+async function hoverMarked(page: Page): Promise<void> {
+  const marked = page.locator("[data-shoot-hover]");
+  if ((await marked.count()) > 0) await marked.first().hover();
+  else await page.mouse.move(0, 0);
+}
+
 /** Opens each target at each width, fits the viewport to it and saves it as `<name>-<width>.png`. */
 async function shootEach(
   browser: Browser,
@@ -102,6 +115,7 @@ async function shootEach(
       await page.setViewportSize({ width, height: FIRST_VIEWPORT_HEIGHT });
       await open(page, target);
       await fitToContent(page, width);
+      await hoverMarked(page);
       const path = join(args.out, `${name(target)}-${width}.png`);
       await page.screenshot({ path });
       process.stdout.write(`${path}\n`);
