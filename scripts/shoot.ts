@@ -91,15 +91,28 @@ async function hiddenHeight(page: Page): Promise<number> {
  * shot's hover doesn't carry into this one on the shared page.
  */
 async function hoverMarked(page: Page): Promise<void> {
-  // The mouse goes to the box's centre, not through locator.hover(), whose actionability checks
-  // time out on SVG parts such as a figure's `<use>` regions.
-  const box = await page
-    .locator("[data-shoot-hover]")
-    .first()
-    .boundingBox({ timeout: 1000 })
-    .catch(() => null);
-  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  else await page.mouse.move(0, 0);
+  // The mouse goes to a point on the element, not through locator.hover(), whose actionability
+  // checks time out on SVG parts such as a figure's `<use>` regions. The box's centre comes first;
+  // a shape with a hole there (a muscle's two halves) gets the first point of a grid that hits it.
+  const point = await page.evaluate(() => {
+    const el = document.querySelector("[data-shoot-hover]");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const on = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && (hit === el || el.contains(hit));
+    };
+    const centre = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    if (on(centre.x, centre.y)) return centre;
+    for (let i = 1; i < 10; i++)
+      for (let j = 1; j < 10; j++) {
+        const x = r.x + (r.width * i) / 10;
+        const y = r.y + (r.height * j) / 10;
+        if (on(x, y)) return { x, y };
+      }
+    return centre;
+  });
+  await page.mouse.move(point?.x ?? 0, point?.y ?? 0);
   // A hover colour may transition in: shoot once every running transition has finished.
   await page.evaluate(() =>
     Promise.all(
