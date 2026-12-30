@@ -12,6 +12,8 @@ type V = any;
 
 export interface RoutineActions {
   onCopy: (go: () => void) => void;
+  /** Keeps a copy pending, so a story can show "Copying…". */
+  holdCopy?: boolean;
   onRetire: () => void;
   onRestore: () => void;
 }
@@ -199,6 +201,7 @@ function Header({
   const [copying, setCopying] = useState(false);
   const copy = () => {
     setCopying(true);
+    if (actions.holdCopy) return;
     setTimeout(() => {
       setCopying(false);
       actions.onCopy(D.copyGo);
@@ -303,7 +306,7 @@ export function Routine({ v, width, actions }: { v: V; width: Width; actions: Ro
           {v.backT}
         </button>
         {v.hasPos && (
-          <div className="text-text-muted flex items-center gap-1 text-sm">
+          <div className="text-text-muted flex items-center text-sm">
             <button
               type="button"
               className={c.nb}
@@ -336,7 +339,7 @@ export function Routine({ v, width, actions }: { v: V; width: Width; actions: Ro
               className={c.mp}
               aria-current={b.cur}
               onClick={b.go}
-              style={{ background: b.bg, borderColor: b.bd, fontWeight: b.wt }}
+              style={{ background: b.bg, borderColor: b.cur ? b.bd : undefined, fontWeight: b.wt }}
             >
               {b.t}
             </button>

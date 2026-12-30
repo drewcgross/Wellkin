@@ -64,6 +64,7 @@ export function RoutinesPage({ init = {} }: { init?: Init }) {
     if (v.D) v.D.toggle = no;
   }
   const actions = {
+    holdCopy: st.fail === "hold",
     onCopy: (go: () => void) =>
       st.fail === "copy" ? fail("Couldn’t copy this routine. Try again.")() : go(),
     onRetire: () => {

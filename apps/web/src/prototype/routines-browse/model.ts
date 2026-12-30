@@ -150,7 +150,7 @@ export function view(state, setState) {
     if (!q.main.length) return q.n ? "Muscles not specified" : "";
     const a = q.main.map((m, i) => (i ? low(MN[m]) : MN[m]));
     const t = a.length > n ? a.slice(0, n).join(", ") + NB + "+" + (a.length - n) : cap(a);
-    return (q.mob ? "Stretches " + low(t) : t) + (q.unk ? " · some not specified" : "");
+    return (q.mob ? "Stretches " + low(t) : t) + (q.unk ? "\u00a0· some not specified" : "");
   };
   const es = (q) =>
     !st.noeq || !q.n

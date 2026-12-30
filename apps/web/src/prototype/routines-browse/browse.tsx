@@ -4,7 +4,7 @@
 // group page and the empty library. Renders the canvas's view model (model.ts) as drawn.
 import { Button, PillToggle, SearchField, Sheet } from "@wellkin/core/web";
 import type { ReactNode } from "react";
-import { Bodies, c, Card, Icon, Star, Swatch, Thumbs, Turn } from "./ui.tsx";
+import { Bodies, c, Card, Icon, Name, Star, Swatch, Thumbs, Turn } from "./ui.tsx";
 import { t, type Width } from "./text.tsx";
 
 // oxlint-disable-next-line typescript/no-explicit-any -- the canvas's untyped view model
@@ -112,7 +112,7 @@ function ByName({ v }: { v: V }) {
               aria-pressed={m.v}
               aria-label={m.label}
               onClick={m.pick}
-              style={{ background: m.bg, borderColor: m.bd }}
+              style={{ background: m.bg, borderColor: m.isW || m.isA ? m.bd : undefined }}
             >
               {m.isW && <Icon name="check" size={14} />}
               {m.isA && <Icon name="avoid" size={14} />}
@@ -325,7 +325,7 @@ function Row({ r, v, width }: { r: V; v: V; width: Width }) {
           <Thumb r={r} v={v} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-text-strong" style={{ fontWeight: r.weight }}>
-              {r.name}
+              <Name t={r.name} />
             </span>
             <Lines r={r} short />
             <span className="text-text-muted text-sm/[1.5]">{r.shortm}</span>
@@ -523,7 +523,7 @@ function Finder({ v, width }: { v: V; width: Width }) {
   const search = <SearchField label={t("Search routines")} value={v.q} onChange={v.setQ} />;
   const show = <PillToggle label={t("Show")} options={PILLS} value={v.show} onChange={v.setShow} />;
   const openers = (
-    <div className={`flex gap-2 ${width === "mid" ? "w-65" : ""}`}>
+    <div className={`flex gap-2 @max-[260px]:flex-col ${width === "mid" ? "w-65" : ""}`}>
       <button type="button" className={c.sb} onClick={v.openM}>
         Muscles{v.f2}
       </button>
@@ -568,7 +568,7 @@ function Finder({ v, width }: { v: V; width: Width }) {
       {openers}
       <Chips v={v} />
       <div className="-my-2 flex flex-wrap items-center justify-between gap-x-2">
-        <div className="min-w-32 flex-1">
+        <div className="min-w-24 flex-1">
           <Count v={v} />
         </div>
         <div className="shrink-0 whitespace-nowrap">

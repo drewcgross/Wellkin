@@ -194,16 +194,18 @@ export function Body({
   const ids = side === "front" ? FRONT : BACK;
   const p = side === "front" ? "F" : "B";
   return (
-    <svg aria-hidden viewBox="0 0 200 440" width={w} height={h} className="shrink-0">
+    <svg
+      aria-hidden
+      viewBox="0 0 200 440"
+      width={w}
+      height={h}
+      className="h-auto max-w-full min-w-0 shrink"
+    >
       <use href="#rb-bd" />
       {ids.map((m) => (
-        <use
-          key={m}
-          href={`#rb-${p}${m}`}
-          fill={fix(fill[m])}
-          className={pick ? "cursor-pointer hover:brightness-80" : undefined}
-          onClick={pick?.[m]}
-        />
+        <g key={m} className={pick ? "cursor-pointer hover:brightness-80" : undefined}>
+          <use href={`#rb-${p}${m}`} fill={fix(fill[m])} onClick={pick?.[m]} />
+        </g>
       ))}
     </svg>
   );
@@ -277,12 +279,12 @@ const pill =
 export const c = {
   lk: "text-primary hover:text-primary-hover inline-flex min-h-11 items-center gap-1 rounded-md text-left font-semibold",
   bk2: "text-text-muted hover:text-text inline-flex min-h-11 items-center gap-1",
-  nb: "text-text hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg disabled:cursor-default disabled:bg-transparent disabled:opacity-35",
+  nb: "focus-visible:-outline-offset-2 text-text hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg disabled:cursor-default disabled:bg-transparent disabled:opacity-35",
   star: "hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg",
-  gh: "font-heading text-text-strong hover:text-primary inline-flex rounded-md min-h-11 items-center gap-1 text-left font-bold",
+  gh: "font-heading text-text-strong hover:text-primary inline-flex rounded-md focus-visible:-outline-offset-2 min-h-11 items-center gap-1 text-left font-bold",
   gh2: "text-text hover:text-primary inline-flex min-h-11 items-center gap-1 text-left font-semibold",
   mo: "mt-0.5 inline-block min-h-6 rounded-md font-semibold underline underline-offset-3",
-  mp: `${pill} text-text hover:border-primary`,
+  mp: `${pill} border-border-strong text-text hover:border-primary`,
   chip: `${pill} bg-accent-surface hover:border-primary border-transparent font-semibold`,
   cb: "accent-primary size-5 shrink-0",
   nm2: "text-text-strong text-left font-semibold underline underline-offset-3",
@@ -300,4 +302,23 @@ export const c = {
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`card ${className}`}>{children}</div>;
+}
+
+/** A name whose hyphenated words never break at the hyphen: each such word is kept whole. */
+export function Name({ t }: { t: string }) {
+  return (
+    <>
+      {String(t)
+        .split(/(\S*-\S*)/)
+        .map((part, i) =>
+          part.includes("-") ? (
+            <span key={i} className="whitespace-nowrap">
+              {part}
+            </span>
+          ) : (
+            part
+          ),
+        )}
+    </>
+  );
 }

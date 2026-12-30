@@ -143,7 +143,7 @@ export const StatesGroupPillFocus = meta.story(
   focused({ col: "c1", open: "f2" }, role("button", nameOf("f1"))),
 );
 export const StatesCopying = meta.story({
-  args: { init: { open: "u" } },
+  args: { init: { open: "u", fail: "hold" } },
   ...VIEW[1440],
   play: async ({ canvas }: { canvas: Canvas }) => {
     await userEvent.click(await role("button", "Make a copy")(canvas));
@@ -228,7 +228,9 @@ export const StatesGroupHover = meta.story(hovered({}, role("button", "Full body
 export const StatesFigureHover = meta.story(
   hovered({}, async (canvas) => {
     await role("button", "Full body")(canvas);
-    const muscle = document.querySelector<HTMLElement>('use[href$="chest"].cursor-pointer');
+    const muscle = document.querySelector<HTMLElement>(
+      'g.cursor-pointer > use[href$="chest"]',
+    )?.parentElement;
     await expect(muscle).not.toBeNull();
     return muscle!;
   }),
