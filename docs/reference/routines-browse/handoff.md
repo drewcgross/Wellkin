@@ -8,7 +8,12 @@ The editor is designed separately ([`../routine-editor/`](../routine-editor/hand
 
 ## Approval
 
-Not yet approved.
+Approved by the human on 2026-12-29: option E on the "Routines: browse and detail" page of the "Wellkin Biometrics" canvas, https://claude.ai/artifact/1BNEJ3jkukJPvaExKorers, version `1798606311-3f73`. Only boards titled "E:" are approved; the three "without figures (not chosen)" boards are for comparison. The boards are rendered in [`approved/`](approved/README.md). [`handoff-notes.md`](handoff-notes.md) is the human's handoff: the rules behind the boards (headings, Work and Avoid, equipment statuses, time estimate, retired routines), the answers to the gaps below (its section 6), the requirements changes (section 7) and what the boards don't draw (section 9). The build waits until the module's remaining screens are designed.
+
+Challenges to the guide, accepted with the design:
+
+- A routine opens on its own page with previous and next, not beside the list (UIC 5): a prescription is too long to read beside the results.
+- Find routines by muscle (Work and Avoid on the figure) is added; the requirements had no muscle search.
 
 ## Inventory
 
@@ -32,7 +37,7 @@ Not yet approved.
 | 9 | Filter: experience level (Beginner, Intermediate, Advanced; "not specified" routines are never hidden by default) | R-7, A-8 |
 | 10 | Filter: your tags | R-7, A-8 |
 | 11 | Filter: activity, derived from the routine's exercises (a routine can match several) | R-7 |
-| 12 | Filter: made by Wellkin / you | R-1, R-7 |
+| 12 | Filter: made by Wellkin / you (answered by "Yours"; no separate filter) | R-1, R-7 |
 | 13 | Filter: includes retired exercises | R-9, A-9; #294 |
 | 14 | Show retired routines (off by default) | R-1, R-7 |
 | 15 | Row: name, its most useful fact, "Yours" for a personal routine, favourite star as its own area | R-7; UIC 4 |

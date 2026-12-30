@@ -202,6 +202,10 @@ _Avoid_: Tag alone, label, category
 A reusable prescription for one workout: an ordered sequence of steps. Never scheduled, and never a record of what was performed.
 _Avoid_: Template, workout, session, program
 
+**Group of routines**:
+A named, ordered list of existing routines with a description, such as a set of routines offered together. It refers to its routines and never copies them; a routine can be in several groups. It holds no days or schedule, which belong to a plan.
+_Avoid_: Program, collection, folder, plan (for a group of routines)
+
 **Step**:
 One item in a routine's ordered sequence: an exercise step, warm-up, cooldown, rest, instruction or series. Being a step never makes it an activity.
 _Avoid_: Element, item, block, entry
