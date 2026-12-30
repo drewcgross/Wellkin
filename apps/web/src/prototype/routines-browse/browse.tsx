@@ -567,7 +567,9 @@ function Finder({ v, width }: { v: V; width: Width }) {
       {show}
       {openers}
       <Chips v={v} />
-      <div className="-mt-2 -mb-1 flex flex-wrap items-center justify-between gap-x-2">
+      <div
+        className={`-mt-2 ${String(v.count).includes("·") ? "-mb-1" : "-mb-2"} flex flex-wrap items-center justify-between gap-x-2`}
+      >
         <div className="min-w-24 flex-1 basis-auto @min-[327px]:basis-0 [&>p]:mb-0">
           <Count v={v} />
         </div>

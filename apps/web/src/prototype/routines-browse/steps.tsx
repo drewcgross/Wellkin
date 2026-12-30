@@ -49,7 +49,7 @@ function Warn({ s }: { s: V }) {
           <span>
             {s.warn}{" "}
             {s.canRep && (
-              <button type="button" className={c.lk.replace("min-h-11", "min-h-6")}>
+              <button type="button" className={`${c.lk.replace("min-h-11", "min-h-6")} ml-0.5`}>
                 Replace
               </button>
             )}
