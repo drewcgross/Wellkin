@@ -204,7 +204,12 @@ export function Body({
       <use href="#rb-bd" />
       {ids.map((m) => (
         <g key={m} className={pick ? "cursor-pointer hover:brightness-80" : undefined}>
-          <use href={`#rb-${p}${m}`} fill={fix(fill[m])} onClick={pick?.[m]} />
+          <use
+            href={`#rb-${p}${m}`}
+            fill={fix(fill[m])}
+            pointerEvents={pick ? "all" : undefined}
+            onClick={pick?.[m]}
+          />
         </g>
       ))}
     </svg>
@@ -237,7 +242,7 @@ export function Bodies({
       <Body key={side} side={side} fill={fill} w={w} h={h} pick={pick} />
     );
   return (
-    <span aria-hidden className="inline-flex shrink-0" style={{ gap }}>
+    <span aria-hidden className="inline-flex max-w-full min-w-0 shrink" style={{ gap }}>
       {one("front")}
       {one("back")}
     </span>
@@ -279,9 +284,9 @@ const pill =
 export const c = {
   lk: "text-primary hover:text-primary-hover inline-flex min-h-11 items-center gap-1 rounded-md text-left font-semibold",
   bk2: "text-text-muted hover:text-text inline-flex min-h-11 items-center gap-1",
-  nb: "focus-visible:-outline-offset-2 text-text hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg disabled:cursor-default disabled:bg-transparent disabled:opacity-35",
+  nb: "focus-visible:-outline-offset-4 text-text hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg disabled:cursor-default disabled:bg-transparent disabled:opacity-35",
   star: "hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg",
-  gh: "font-heading text-text-strong hover:text-primary inline-flex rounded-md focus-visible:-outline-offset-2 min-h-11 items-center gap-1 text-left font-bold",
+  gh: "font-heading text-text-strong hover:text-primary inline-flex rounded-md pr-1 focus-visible:-outline-offset-2 min-h-11 items-center gap-1 text-left font-bold",
   gh2: "text-text hover:text-primary inline-flex min-h-11 items-center gap-1 text-left font-semibold",
   mo: "mt-0.5 inline-block min-h-6 rounded-md font-semibold underline underline-offset-3",
   mp: `${pill} border-border-strong text-text hover:border-primary`,
@@ -305,14 +310,14 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 }
 
 /** A name whose hyphenated words never break at the hyphen: each such word is kept whole. */
-export function Name({ t }: { t: string }) {
+export function Name({ t, nowrap = "whitespace-nowrap" }: { t: string; nowrap?: string }) {
   return (
     <>
       {String(t)
         .split(/(\S*-\S*)/)
         .map((part, i) =>
           part.includes("-") ? (
-            <span key={i} className="whitespace-nowrap">
+            <span key={i} className={nowrap}>
               {part}
             </span>
           ) : (

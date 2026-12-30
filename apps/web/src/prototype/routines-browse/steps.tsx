@@ -49,7 +49,10 @@ function Warn({ s }: { s: V }) {
           <span>
             {s.warn}{" "}
             {s.canRep && (
-              <button type="button" className={`${c.lk.replace("min-h-11", "min-h-6")} ml-1`}>
+              <button
+                type="button"
+                className={`${c.lk.replace("min-h-11", "min-h-6")} focus-visible:outline-offset-0`}
+              >
                 Replace
               </button>
             )}
@@ -190,7 +193,7 @@ const HEAD_PHONE = ["w-[26%]", "w-[21.5%]", "w-[21.5%]", "w-[10.5%]", "w-[20.5%]
 function Sets({ s, phone }: { s: V; phone: boolean }) {
   const heads = ["Set", "Reps", "Load (kg)", "RIR", phone ? "Recovery" : "Recovery after set"];
   const widths = phone ? HEAD_PHONE : HEAD_WIDE;
-  const cell = phone ? "py-2 pr-1 pl-0" : "py-2 pr-2 pl-0";
+  const cell = phone ? "py-2 pr-1 pl-0 last:pr-0" : "py-2 pr-2 pl-0";
   const tiny = "@max-[327px]:text-xs";
   return (
     <div className={`pt-1 ${phone ? "" : "pl-8"}`}>
@@ -230,7 +233,7 @@ function RowPair({ w, cell }: { w: V; cell: string }) {
           style={{ ...b, color: w.ink }}
           className={`font-body text-left font-semibold ${cell}`}
         >
-          {String(w.a).replace("-", "\u2011")}
+          <Name t={String(w.a)} nowrap="whitespace-nowrap @max-[260px]:whitespace-normal" />
         </th>
         {[w.b, w.c, w.d, w.e].map((x, i) => (
           <td key={i} style={b} className={cell}>

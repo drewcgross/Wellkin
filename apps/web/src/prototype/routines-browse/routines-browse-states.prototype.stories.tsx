@@ -229,7 +229,7 @@ export const StatesFigureHover = meta.story(
   hovered({}, async (canvas) => {
     await role("button", "Full body")(canvas);
     const muscle = document.querySelector<HTMLElement>(
-      'g.cursor-pointer > use[href$="chest"]',
+      'g.cursor-pointer > use[href$="abdominals"]',
     )?.parentElement;
     await expect(muscle).not.toBeNull();
     return muscle!;

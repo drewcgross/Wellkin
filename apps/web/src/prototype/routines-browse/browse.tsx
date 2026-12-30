@@ -568,7 +568,7 @@ function Finder({ v, width }: { v: V; width: Width }) {
       {openers}
       <Chips v={v} />
       <div className="-my-2 flex flex-wrap items-center justify-between gap-x-2">
-        <div className="min-w-24 flex-1">
+        <div className="min-w-24 flex-1 [&>p]:mb-0">
           <Count v={v} />
         </div>
         <div className="shrink-0 whitespace-nowrap">
