@@ -32,6 +32,14 @@ export function Toaster() {
   );
 }
 
+export interface SuccessToastOptions {
+  /** Renders the text in place of the Toaster's renderer, as for `toast.error`. */
+  render?: RenderText;
+  /** Offers an Undo button that dismisses the toast and calls this: for a change made at once,
+   * without confirmation, that can be taken back (retiring a routine). */
+  onUndo?: () => void;
+}
+
 export interface ErrorToastOptions {
   /** Renders the text in place of the Toaster's renderer, as for `toast.success`. */
   render?: RenderText;
@@ -50,10 +58,14 @@ export const toast = {
    * `render` renders `text` in place of the Toaster's renderer, which sits outside any wording
    * replaced for part of the app: the page editor shows a notification in its draft's wording.
    */
-  success(text: TextDescriptor, { render }: { render?: RenderText } = {}): void {
-    sonner.custom((id) => <ToastCard id={id} kind="success" text={text} render={render} />, {
-      duration: SUCCESS_DURATION_MS,
-    });
+  success(text: TextDescriptor, { render, onUndo }: SuccessToastOptions = {}): void {
+    const action: ToastAction | undefined = onUndo
+      ? { label: { key: "core.actions.undo" }, run: onUndo }
+      : undefined;
+    sonner.custom(
+      (id) => <ToastCard id={id} kind="success" text={text} action={action} render={render} />,
+      { duration: SUCCESS_DURATION_MS },
+    );
   },
   error(text: TextDescriptor, options: ErrorToastOptions = {}): void {
     sonner.custom(

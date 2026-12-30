@@ -53,6 +53,32 @@ export const Success = meta.story({
     }),
 });
 
+const undo = fn();
+
+// A change made at once, without confirmation, offers Undo on its success toast.
+export const SuccessWithUndo = meta.story({
+  name: "Success with Undo",
+  beforeEach: () => {
+    undo.mockClear();
+  },
+  render: () => (
+    <>
+      <Toaster />
+      <Button onClick={() => toast.success(demo({ key: "demo.readingSaved" }), { onUndo: undo })}>
+        Save
+      </Button>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const toastRegion = region();
+    const message = await within(toastRegion).findByText("Reading saved");
+    await userEvent.click(within(toastRegion).getByRole("button", { name: "Undo" }));
+    await expect(undo).toHaveBeenCalledOnce();
+    await waitFor(() => expect(message).not.toBeInTheDocument());
+  },
+});
+
 export const ErrorToast = meta.story({
   name: "Error",
   render: () => (
