@@ -120,7 +120,7 @@ export function NewDraftDialog({ owner, ownerName, onClose, onCreated }: NewDraf
     },
     onError: (error, description) =>
       toast.error(errorToastText(failureCode(error)), {
-        onRetry: () => create.mutate(description),
+        action: { kind: "retry", run: () => create.mutate(description) },
       }),
   });
   return (
@@ -161,7 +161,7 @@ export function DescribeDraftDialog({ draft, onClose }: DescribeDraftDialogProps
     },
     onError: (error, description) =>
       toast.error(errorToastText(failureCode(error)), {
-        onRetry: () => describe.mutate(description),
+        action: { kind: "retry", run: () => describe.mutate(description) },
       }),
   });
   return (

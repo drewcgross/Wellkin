@@ -2,7 +2,7 @@
 
 Status: Agreed product baseline for Routines exploration (2026-12-23).
 
-Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md). Decisions from the routine editor design: [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md).
+Parent: [Training module requirements](TRAINING_REQUIREMENTS.md). Inherits [Training module foundation requirements](TRAINING_FOUNDATION_REQUIREMENTS.md) and builds upon the completed [Exercise Library](EXERCISE_LIBRARY_REQUIREMENTS.md). Acceptance scenarios and handoff: [Routines acceptance](ROUTINE_ACCEPTANCE.md). Decisions from the routine editor design: [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md); from the browse and detail design: [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md).
 
 ## 1\. Objective and exploration boundaries
 
@@ -15,7 +15,7 @@ A routine is a reusable prescription for one workout, which may combine activiti
 * A routine has a meaningful name, optional description, and an optional note.
 * Users can browse, create, edit, duplicate and retire their own private routines. They can view and independently copy accessible system routines.
 * Authorized administrators maintain system routines through Training administration, not Content Studio. System routines reference system exercises, not private exercise definitions; personal routines may reference accessible system and personal exercises.
-* Copy the routine's complete prescription into an independent definition while retaining valid references to exercise definitions. Do not duplicate the referenced exercises themselves. Later changes to the source routine do not silently change its copy.
+* Copy the routine's complete prescription into an independent definition while retaining valid references to exercise definitions. Do not duplicate the referenced exercises themselves. Later changes to the source routine do not silently change its copy. A copy starts without tags and in no group of routines (#296).
 * Use stable identities, existing authorization and lifecycle conventions, and preserve historical meaning upon editing or retirement. Retired routines are not offered for new use by default.
 * Routines have no scheduling information, actual performance, session execution state, or progression engine. They will eventually be usable independently of a plan.
 * Personal routines and their metadata remain private. Public sharing, routine marketplace functionality and agent interaction are not part of this capability.
@@ -112,13 +112,16 @@ Illustrative case: a routine prescribes three sets of 8–12 repetitions without
 * Derive activity categories from constituent exercise definitions instead of requiring redundant routine classification. A routine may contain several activity categories. Overall training intent or separate classification is fog.
 * Display useful derived summaries of activities, required equipment and intended muscle groups. Do not require users to manually maintain these summaries.
 * Reuse the existing front/back anatomy visualization and accessible primary/secondary text. For the initial aggregation, a group is primary if designated primary by any included exercise, and secondary if designated secondary by an included exercise but never primary. Missing data remains unknown. Do not promote a secondary group to primary solely because of repeated involvement.
-* Frequency of involvement and cumulative training stimulus are distinct from primary/secondary roles. Further investigation of meaningful involvement counts, weighting, muscle distribution visualization and stimulus analysis is fog. Do not represent the initial visualization as activation, training volume, fatigue, suitability or measured physiological effect. Do not infer aerobic versus anaerobic characteristics merely from activity classification.
+* Counting primary working sets by muscle to describe what a routine contains is allowed: see [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md), with finding by muscle.
+* Separately, using counts to prescribe, recommend or judge volume, stimulus, fatigue or suitability stays deferred. Frequency of involvement and cumulative training stimulus are distinct from primary/secondary roles. Further investigation of weighting, muscle distribution visualization and stimulus analysis is fog. Do not represent the initial visualization as activation, training volume, fatigue, suitability or measured physiological effect. Do not infer aerobic versus anaerobic characteristics merely from activity classification.
 * Use relevant summaries to support understanding and discovery, not to assess the adequacy of a routine.
+* Estimate a routine's total time: see [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md).
 
 ## R-8. Equipment compatibility
 
 * Reuse Exercise Library selection, favourites, search and filtering, including Fits my equipment when applicable.
 * Derive required equipment and compatibility from constituent exercise definitions, respecting conjunctions and alternatives and distinguishing no equipment from unspecified requirements.
+* Give each routine one of five equipment statuses: see [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md).
 * Show useful information about equipment availability or mismatches without implying that a routine is safe or suitable for a particular user.
 * Compatibility is advisory. Users can create, retain and view routines requiring equipment they do not currently have, or with unknown availability.
 * Do not create a manually maintained second equipment inventory on the routine.
@@ -138,6 +141,7 @@ Adopting an exercise into a routine preserves its prescription-relevant meaning.
 * Investigate the established trigger-based history and retrieve-as-of mechanisms. Validate that adopted definition meaning can be recovered accurately, including referenced recording semantics, without unnecessarily duplicating historical data.
 * Evaluate representative historical retrieval costs and avoid repeated per-reference temporal lookups where batch retrieval or existing mechanisms can meet the need. Do not mandate snapshots, new version tables, caching or materialization in advance of evidence.
 * Raise material gaps in existing lifecycle/history support rather than conceal them with speculative parallel infrastructure.
+* Retiring a routine never breaks what someone already has; it only stops new use. Rules: see [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md).
 
 ## R-10. Authoring, validation and interaction
 
@@ -148,3 +152,7 @@ Adopting an exercise into a routine preserves its prescription-relevant meaning.
 * Invalid supplied values or contradictory structure receive actionable validation feedback. Preserve inputs on recoverable errors and follow existing save/discard and conflict behavior.
 * Do not expose a nonfunctional Start workout action. Eligibility may inform routine presentation; actual starting and recording are downstream.
 * Apply existing shared patterns for list/detail, action placement, optional additions, favourites, collapsible collections and responsive controls where appropriate. Avoid speculative component extraction or unrelated redesign.
+
+## R-11. Groups of routines
+
+* A group of routines is a named, ordered list of existing routines. It refers to them and never copies them. Rules: see [Routine browse decisions](ROUTINE_BROWSE_DECISIONS.md).

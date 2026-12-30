@@ -1,0 +1,66 @@
+# Wellkin — Routine browse decisions (#296)
+
+Part of the [Routines requirements](ROUTINE_REQUIREMENTS.md).
+
+Decided with the approved browse and detail design (`docs/reference/routines-browse/`, option E). They refine R-7 to R-9 and detail R-11; the rule for copies is in R-1. The design's handoff notes hold the presentation rules (headings, notes, layout); these are the product rules.
+
+## Finding by muscle (R-7)
+
+* Find routines by muscle. **Work** keeps routines that involve any chosen muscle, split into "Primarily works …" (most primary working sets first) and "Secondarily works …". **Avoid** hides routines where a chosen muscle is primary; where it is only secondary, the routine stays and says so. Mobility routines are left out of Work and never hidden by Avoid. Routines hidden because their muscle or equipment data is missing are counted beside the result count, never dropped silently. Muscle names are the keyboard and screen reader route; the figure takes pointer input only. "Find routines by muscle" on a routine opens the browser unfiltered, with that routine's primary muscles tinted and "Work these" and "Avoid these" offered; it never suggests what to train next.
+
+## Working sets by muscle (R-7)
+
+* Counting a routine's primary working sets by muscle is allowed for filtering, ordering results, grouping the catalogue (Upper body or Lower body when at least two thirds of them are there) and the "Sets by muscle" list. Such counts describe what a routine contains.
+* Separately, using counts to prescribe, recommend or judge volume, stimulus, fatigue or suitability stays deferred (R-7).
+
+## Time estimate (R-7)
+
+* Estimate a routine's total time. A rep counts 5 seconds; a set to failure 60 seconds; a hold or timed exercise its own time; distance with a pace, distance × pace; an "each side" exercise twice; recovery between sets or rounds every one except after the last; warm-up, cooldown and rest their own time; warm-up sets and their recovery count; changing equipment is not counted. For a range, work out the shortest and longest totals. If any part is estimated, show "About" and the midpoint rounded to the nearest 5 minutes, never less than 5, or a range ("About 50–60 min") when the rounded ends are 10 minutes or more apart. If every part is a set time, show it exactly ("34 min", "35–45 min"). If an exercise, warm-up, cooldown or rest has no time to count, show "No time estimate". Check: "Upper body superset" comes to 31–34 minutes and shows "About 35 min".
+
+## Equipment status (R-8)
+
+* Give each routine one equipment status: **No equipment** (no exercise needs any); **Fits your equipment** (every need met, counting alternatives); **Additional equipment needed** (at least one need isn't met); **Equipment not fully specified** (nothing known missing, but an exercise doesn't say what it needs); **Equipment needed** (the user hasn't listed their equipment, so fit can't be claimed). When equipment isn't listed, "List your equipment" replaces Fits my equipment.
+
+## Retired routines (R-9)
+
+* Retiring a routine never breaks what someone already has; it only stops new use. Anyone already using it can still open and read it in full from a favourite or a direct link; favourites and tags stay. Earlier copies are separate routines and don't change. When plans exist, a plan that already uses the routine keeps it and new plans can't add it (intent only; plans don't exist yet).
+* A retired routine leaves the results unless "Show retired routines" is on. A user's own Favourites still show it, marked "Retired". Its groups no longer show it (the group's list, "In this group", previous and next), and the group's count, time and muscles come from the routines still showing. Its page doesn't link to its groups.
+* The group keeps the retired routine's place, so restoring the routine puts it back. Retiring a routine never retires or edits a group; administration lists the groups affected, as it lists the routines affected by a retired exercise. A group with no routines left to show isn't listed for users.
+* A retired Wellkin routine's page says "Retired: Wellkin no longer offers this routine. You can keep using it." It has no Restore; Make a copy stays.
+
+## Groups of routines (R-11)
+
+* A group of routines is a named, ordered list of existing routines with a description. Its level, time and muscles come from its routines.
+* It refers to routines and never copies them. A routine can be in several groups. Deleting a group leaves its routines alone.
+* It holds no days or schedule; those belong to plans.
+* Only Wellkin makes groups in the first version. Record an owner from the start, with the same private and Wellkin permissions as routines, so users can make them later.
+* Groups are made on their own administration page, not in the routine editor (#297).
+* Retired routines in a group: see Retired routines above.
+
+## Composition (#296 build)
+
+Decided before the prototype build, from the build handoff's "Raise before building" list.
+
+* **Exception to `UI_COMPOSITION.md` section 5 (List and detail):** a routine opens on its own page at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick. To evaluate after the prototype: whether the guide should gain this as a pattern or variation instead of an exception. "No" is an acceptable answer.
+* **Catalogue rows have no closing chevron, and the favourite star has no divider** (`UI_COMPOSITION.md`, Cards). Built as drawn. To consider for the full implementation, once the prototype is vetted: amend the Cards list row rule in the shipping change to read "In a catalogue, where every row opens its item, a row needs no closing chevron, and its action needs no divider. The row's surface opens the item. Each control on it, such as a favourite or a detail that opens in place, is its own area with its own hover, pressed and focus.", naming the Exercise Library and Routines as examples, and keeping the closing chevron for dashboard rows and for lists that mix rows that open with rows that don't.
+* **Group cards** follow the existing Cards rule: no exception.
+* **Pressed rows:** the boards draw hover and focus but not pressed; rows, cards and the star use the library's pressed style, `active:bg-selected`.
+* **Spacing:** every board value is a spacing step (`--spacing` is 4px) or an SVG attribute; no new tokens.
+* **Hover tints:** the drawn `color-mix(… accent-surface 50% …)` is `bg-accent-surface/50`; series member rules are `.surface-brand-tokens`' `--wk-border`. No theme change.
+* **Pill heights** follow Core's pointer rule (44px, 32px with a fine pointer), not the boards' widths.
+* **"Routine retired" with Undo:** Core's success toast takes an optional action.
+* **Muscle figure, favourites and tags** are local in the prototype. For the full implementation: Training's `MuscleFigure` gains sizes, the Avoid hatch, the context tint and clickable regions; favourites and personal tags take a routine as their subject.
+* **Built locally, as drawn,** where Core has a near component; the full implementation settles each: filters (a 288px side panel wide, Core `Sheet` from 820 down, not `FiltersDisclosure`), the result count (Core `ResultsCount`), no match (Core `NoMatch` uses a secondary button), tags (Core `Tag`), Copied as a banner, back and previous/next.
+* **States with no board** (a retired Wellkin routine, several series, imperial units) are built from the handoff notes' wording.
+
+## App frame (#296 fidelity review)
+
+The boards draw the app frame; the build keeps the real one. Differences the review found there are not defects of this screen.
+
+* **Rail on a phone:** the boards at 390 and 320 draw no rail. Today's frame keeps its 96px rail at every width; how it adapts on narrow screens is #310. Until then the phone boards are compared on the content beside the rail.
+* **Tabs' rule at 1920:** the boards run the module tabs' bottom rule to the page's right edge; the frame caps content at 1440px, so the rule stops there. Fixed for every module in Core's `ModuleTabs` by #329; page content keeps its own widths.
+* **Inactive tabs** are Core's muted grey, as in the Exercise Library, not the boards' primary green.
+* **Top padding:** the frame's 32px above the module heading stands, not the boards' 24px.
+* **Bottom padding on a phone:** the frame's 16px under the last card stands, not the boards' 40px. It is settled with the phone navigation in #310.
+* **Rail labels** keep the frame's current colours.
+* **Narrow layouts follow the content's width, not the window's.** The 320 board's rules (no small figures in results, the compact set table, the group's muscle box stacked) apply when the content is under 327px wide, the 320 board's 288px plus room. With the rail and the frame's padding beside it a 390 phone has about 262px, so it gets the 320 layout, not the 390 board's figures. Below 260px (a 320 phone beside the rail), no board is drawn: what doesn't fit wraps (an exercise's View sets under its name, the count above New routine, Muscles and Filters stacked) rather than clipping or scrolling sideways. The one exception is the set table: its five columns need about 186px and get 170, so it scrolls sideways in its own box, focusable and labelled "Sets", never the page. That goes with the rail (#310). A long count goes above New routine whenever the content is under 327px; a one-line count stays beside it. A supporting step's value goes under its label from 280px down, before its note squeezes to a word or two a line.

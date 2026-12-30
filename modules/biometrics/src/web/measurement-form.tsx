@@ -159,10 +159,15 @@ export function MeasurementForm({ measurement, back, onSaved }: MeasurementFormP
       const code: ErrorCode = failure?.code ?? ErrorCode.Internal;
       if (code === ErrorCode.Conflict && measurement) {
         toast.error(errorToastText(code), {
-          onReload: () => void queryClient.invalidateQueries({ queryKey: MEASUREMENTS_KEY }),
+          action: {
+            kind: "reload",
+            run: () => void queryClient.invalidateQueries({ queryKey: MEASUREMENTS_KEY }),
+          },
         });
       } else {
-        toast.error(errorToastText(code), { onRetry: () => save.mutate(variables) });
+        toast.error(errorToastText(code), {
+          action: { kind: "retry", run: () => save.mutate(variables) },
+        });
       }
     },
   });

@@ -132,7 +132,9 @@ function ChangesDialog({ version, onClose, onDone, capability, text: keys }: Cha
       onDone();
     },
     onError: (error) =>
-      toast.error(errorToastText(failureCode(error)), { onRetry: () => confirm.mutate() }),
+      toast.error(errorToastText(failureCode(error)), {
+        action: { kind: "retry", run: () => confirm.mutate() },
+      }),
   });
 
   return (

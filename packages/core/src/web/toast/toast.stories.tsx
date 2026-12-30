@@ -53,6 +53,36 @@ export const Success = meta.story({
     }),
 });
 
+const undo = fn();
+
+// A change made at once, without confirmation, offers Undo on its success toast.
+export const SuccessWithUndo = meta.story({
+  name: "Success with Undo",
+  beforeEach: () => {
+    undo.mockClear();
+  },
+  render: () => (
+    <>
+      <Toaster />
+      <Button
+        onClick={() =>
+          toast.success(demo({ key: "demo.readingSaved" }), { action: { kind: "undo", run: undo } })
+        }
+      >
+        Save
+      </Button>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const toastRegion = region();
+    const message = await within(toastRegion).findByText("Reading saved");
+    await userEvent.click(within(toastRegion).getByRole("button", { name: "Undo" }));
+    await expect(undo).toHaveBeenCalledOnce();
+    await waitFor(() => expect(message).not.toBeInTheDocument());
+  },
+});
+
 export const ErrorToast = meta.story({
   name: "Error",
   render: () => (
@@ -89,7 +119,11 @@ export const ErrorWithRetry = meta.story({
   render: () => (
     <>
       <Toaster />
-      <Button onClick={() => toast.error(errorToastText("unavailable"), { onRetry: retry })}>
+      <Button
+        onClick={() =>
+          toast.error(errorToastText("unavailable"), { action: { kind: "retry", run: retry } })
+        }
+      >
         Save
       </Button>
     </>
@@ -118,7 +152,11 @@ export const ConflictWithReload = meta.story({
   render: () => (
     <>
       <Toaster />
-      <Button onClick={() => toast.error(errorToastText("conflict"), { onReload: reload })}>
+      <Button
+        onClick={() =>
+          toast.error(errorToastText("conflict"), { action: { kind: "reload", run: reload } })
+        }
+      >
         Save
       </Button>
     </>

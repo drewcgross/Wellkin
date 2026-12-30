@@ -121,13 +121,18 @@ export function RecordingEditor({
       const code: ErrorCode = failure?.code ?? ErrorCode.Internal;
       if (code === ErrorCode.Conflict) {
         toast.error(errorToastText(code), {
-          onReload: () => {
-            onClose();
-            void invalidateReadings(queryClient);
+          action: {
+            kind: "reload",
+            run: () => {
+              onClose();
+              void invalidateReadings(queryClient);
+            },
           },
         });
       } else {
-        toast.error(errorToastText(code), { onRetry: () => save.mutate(changes) });
+        toast.error(errorToastText(code), {
+          action: { kind: "retry", run: () => save.mutate(changes) },
+        });
       }
     },
   });

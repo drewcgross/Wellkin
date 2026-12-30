@@ -76,7 +76,9 @@ function NewExerciseForm({ choices }: { choices: Choices }) {
         return;
       }
       const code: ErrorCode = failure?.code ?? ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => create.mutate(input) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => create.mutate(input) },
+      });
     },
   });
 

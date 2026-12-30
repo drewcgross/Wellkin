@@ -32,13 +32,25 @@ export function Toaster() {
   );
 }
 
-export interface ErrorToastOptions {
-  /** Renders the text in place of the Toaster's renderer, as for `toast.success`. */
+/**
+ * The one button a toast can offer beside Dismiss. It dismisses the toast and calls `run`; its
+ * label comes from `kind`, so the same action reads the same on every toast:
+ * - `retry`: a change failed and can be sent again.
+ * - `reload`: a `conflict`: someone else changed it first, so the page reloads their version.
+ * - `undo`: a change made at once, without confirmation, that can be taken back (retiring a routine).
+ */
+export interface ToastAction {
+  kind: "retry" | "reload" | "undo";
+  run: () => void;
+}
+
+export interface ToastOptions {
+  /**
+   * Renders the text in place of the Toaster's renderer, which sits outside any wording replaced
+   * for part of the app: the page editor shows a notification in its draft's wording.
+   */
   render?: RenderText;
-  /** Offers a Retry button that dismisses the toast and calls this. */
-  onRetry?: () => void;
-  /** Offers a Reload button instead, for a `conflict`: dismisses the toast and calls this. */
-  onReload?: () => void;
+  action?: ToastAction;
 }
 
 /**
@@ -46,46 +58,26 @@ export interface ErrorToastOptions {
  * `DescriptorOf<typeof catalogue>` where it is created.
  */
 export const toast = {
-  /**
-   * `render` renders `text` in place of the Toaster's renderer, which sits outside any wording
-   * replaced for part of the app: the page editor shows a notification in its draft's wording.
-   */
-  success(text: TextDescriptor, { render }: { render?: RenderText } = {}): void {
-    sonner.custom((id) => <ToastCard id={id} kind="success" text={text} render={render} />, {
+  success(text: TextDescriptor, options: ToastOptions = {}): void {
+    sonner.custom((id) => <ToastCard id={id} kind="success" text={text} {...options} />, {
       duration: SUCCESS_DURATION_MS,
     });
   },
-  error(text: TextDescriptor, options: ErrorToastOptions = {}): void {
-    sonner.custom(
-      (id) => (
-        <ToastCard
-          id={id}
-          kind="error"
-          text={text}
-          action={actionFrom(options)}
-          render={options.render}
-        />
-      ),
-      {
-        duration: Number.POSITIVE_INFINITY,
-      },
-    );
+  error(text: TextDescriptor, options: ToastOptions = {}): void {
+    sonner.custom((id) => <ToastCard id={id} kind="error" text={text} {...options} />, {
+      duration: Number.POSITIVE_INFINITY,
+    });
   },
   dismissAll(): void {
     sonner.dismiss();
   },
 };
 
-interface ToastAction {
-  label: CoreText;
-  run: () => void;
-}
-
-function actionFrom({ onRetry, onReload }: ErrorToastOptions): ToastAction | undefined {
-  if (onReload) return { label: { key: "core.actions.reload" }, run: onReload };
-  if (onRetry) return { label: { key: "core.actions.retry" }, run: onRetry };
-  return undefined;
-}
+const ACTION_LABEL = {
+  retry: { key: "core.actions.retry" },
+  reload: { key: "core.actions.reload" },
+  undo: { key: "core.actions.undo" },
+} as const satisfies Record<ToastAction["kind"], CoreText>;
 
 interface ToastCardProps {
   id: string | number;
@@ -127,7 +119,7 @@ function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProp
             action.run();
           }}
         >
-          {say(action.label)}
+          {say(ACTION_LABEL[action.kind])}
         </button>
       )}
       <button

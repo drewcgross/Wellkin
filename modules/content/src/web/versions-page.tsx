@@ -216,7 +216,9 @@ function VersionsTable({
       await invalidateContent(queryClient);
     },
     onError: (error, draft) =>
-      toast.error(errorToastText(failureCode(error)), { onRetry: () => discard.mutate(draft) }),
+      toast.error(errorToastText(failureCode(error)), {
+        action: { kind: "retry", run: () => discard.mutate(draft) },
+      }),
   });
   // What each state allows beyond Preview: a draft can change, a past version can go live again.
   const actionsFor: Record<VersionState, (version: Version) => ActionMenuItem[]> = {

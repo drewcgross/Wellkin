@@ -105,7 +105,7 @@ function EditExercise(latest: EditExerciseData) {
       setShown({ exercise, choices: shown.choices });
     } catch (error) {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => void reload() });
+      toast.error(errorToastText(code), { action: { kind: "retry", run: () => void reload() } });
     }
   };
   return (
@@ -159,7 +159,9 @@ function EditExerciseForm({ exercise, choices, back, onReload }: EditExerciseFor
     onError: (error, input) => {
       const failure = error instanceof FailedResult ? error.failure : null;
       if (failure?.code === ErrorCode.Conflict) {
-        toast.error(errorToastText(ErrorCode.Conflict), { onReload });
+        toast.error(errorToastText(ErrorCode.Conflict), {
+          action: { kind: "reload", run: onReload },
+        });
         return;
       }
       const fieldErrors = failure ? failureErrors(failure) : {};
@@ -168,7 +170,9 @@ function EditExerciseForm({ exercise, choices, back, onReload }: EditExerciseFor
         return;
       }
       const code: ErrorCode = failure?.code ?? ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => save.mutate(input) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => save.mutate(input) },
+      });
     },
   });
 

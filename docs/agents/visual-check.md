@@ -41,7 +41,7 @@ Read each PNG directly; don't crop or process it, and confirm it shows the state
 
 ## State checklist
 
-The states a canvas draws or rules out, and a review shoots, for every control and row they apply to: **hover**, **focus**, **selected** or open, **disabled**, **error**, **empty**, **busy** (loading, saving), and the widths **320**, **390**, **820** and **1440**. Hover and focus are shot from a story whose play hovers or focuses the element.
+The states a canvas draws or rules out, and a review shoots, for every control and row they apply to: **hover**, **focus**, **selected** or open, **disabled**, **error**, **empty**, **busy** (loading, saving), and the widths **320**, **390**, **820** and **1440**. Hover and focus are shot from a story whose play hovers or focuses the element. A play hovers with `hoverForShot(element)` from `.storybook/shoot-hover.ts`: `userEvent.hover` alone runs the handlers but shows no `:hover` style in a shot.
 
 ## Fidelity review
 

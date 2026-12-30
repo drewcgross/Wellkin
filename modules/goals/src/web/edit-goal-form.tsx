@@ -74,7 +74,9 @@ export function EditGoalForm({ goal, metric, display, prefs, back, onReload }: E
     },
     onError: (error, input) => {
       if (isStaleGoal(error)) {
-        toast.error(errorToastText(ErrorCode.Conflict), { onReload });
+        toast.error(errorToastText(ErrorCode.Conflict), {
+          action: { kind: "reload", run: onReload },
+        });
         return;
       }
       const fieldErrors =
@@ -85,7 +87,9 @@ export function EditGoalForm({ goal, metric, display, prefs, back, onReload }: E
         setErrors(fieldErrors);
         return;
       }
-      toast.error(errorToastText(failureCode(error)), { onRetry: () => save.mutate(input) });
+      toast.error(errorToastText(failureCode(error)), {
+        action: { kind: "retry", run: () => save.mutate(input) },
+      });
     },
   });
 

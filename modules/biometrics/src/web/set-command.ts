@@ -58,8 +58,8 @@ export function useSetCommand<C extends keyof Capabilities>(
       toast.error(
         errorToastText(code),
         code === ErrorCode.Conflict
-          ? { onReload: () => void refresh() }
-          : { onRetry: () => mutation.mutate(input) },
+          ? { action: { kind: "reload", run: () => void refresh() } }
+          : { action: { kind: "retry", run: () => mutation.mutate(input) } },
       );
     },
   });
