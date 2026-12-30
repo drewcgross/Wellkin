@@ -286,7 +286,7 @@ export const c = {
   bk2: "text-text-muted hover:text-text inline-flex min-h-11 items-center gap-1",
   nb: "focus-visible:-outline-offset-4 text-text hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg disabled:cursor-default disabled:bg-transparent disabled:opacity-35",
   star: "hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg",
-  gh: "font-heading text-text-strong hover:text-primary inline-flex rounded-md pr-1 focus-visible:-outline-offset-2 min-h-11 items-center gap-1 text-left font-bold",
+  gh: "font-heading text-text-strong hover:text-primary -ml-1.5 inline-flex rounded-md px-1.5 focus-visible:-outline-offset-2 min-h-11 items-center gap-1 text-left font-bold",
   gh2: "text-text hover:text-primary inline-flex min-h-11 items-center gap-1 text-left font-semibold",
   mo: "mt-0.5 inline-block min-h-6 rounded-md font-semibold underline underline-offset-3",
   mp: `${pill} border-border-strong text-text hover:border-primary`,

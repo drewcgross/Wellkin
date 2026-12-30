@@ -49,10 +49,7 @@ function Warn({ s }: { s: V }) {
           <span>
             {s.warn}{" "}
             {s.canRep && (
-              <button
-                type="button"
-                className={`${c.lk.replace("min-h-11", "min-h-6")} focus-visible:outline-offset-0`}
-              >
+              <button type="button" className={c.lk.replace("min-h-11", "min-h-6")}>
                 Replace
               </button>
             )}
@@ -193,10 +190,10 @@ const HEAD_PHONE = ["w-[26%]", "w-[21.5%]", "w-[21.5%]", "w-[10.5%]", "w-[20.5%]
 function Sets({ s, phone }: { s: V; phone: boolean }) {
   const heads = ["Set", "Reps", "Load (kg)", "RIR", phone ? "Recovery" : "Recovery after set"];
   const widths = phone ? HEAD_PHONE : HEAD_WIDE;
-  const cell = phone ? "py-2 pr-1 pl-0 last:pr-0" : "py-2 pr-2 pl-0";
+  const cell = phone ? "py-2 pr-1 pl-0 last:pr-0 @max-[260px]:pr-0.5" : "py-2 pr-2 pl-0";
   const tiny = "@max-[327px]:text-xs";
   return (
-    <div className={`pt-1 ${phone ? "" : "pl-8"}`}>
+    <div className={`pt-1 ${phone ? "overflow-x-auto" : "pl-8"}`}>
       <table
         className={`w-full border-separate border-spacing-0 tabular-nums ${phone ? "text-sm @max-[327px]:table-auto" : "text-base"} table-fixed`}
       >
@@ -206,7 +203,7 @@ function Sets({ s, phone }: { s: V; phone: boolean }) {
               <th
                 key={h}
                 scope="col"
-                className={`${widths[i]} text-text-muted font-body text-left text-sm font-medium ${cell} ${tiny}`}
+                className={`${widths[i]} text-text-muted font-body text-left text-sm font-medium @max-[260px]:w-auto ${cell} ${tiny}`}
               >
                 {h}
               </th>
