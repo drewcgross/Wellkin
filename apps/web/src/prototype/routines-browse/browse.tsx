@@ -30,7 +30,7 @@ function NewRoutine() {
 }
 
 const Count = ({ v }: { v: V }) => (
-  <p role="status" className="text-text-muted text-sm">
+  <p role="status" className="text-text-muted mb-1 text-sm">
     {v.count}
   </p>
 );
@@ -289,16 +289,16 @@ function Eq({ r }: { r: V }) {
 function Lines({ r, short }: { r: V; short: boolean }) {
   return (
     <>
-      {r.hasActs && <span className="text-text-muted text-sm">{r.acts}</span>}
-      <span className="text-sm">{short ? r.musS : r.mus}</span>
-      {r.hasHit && <span className="text-primary text-sm font-semibold">{r.hit}</span>}
-      {r.hasUses && <span className="text-sm font-semibold">{r.uses}</span>}
+      {r.hasActs && <span className="text-text-muted text-sm/[1.5]">{r.acts}</span>}
+      <span className="text-sm/[1.5]">{short ? r.musS : r.mus}</span>
+      {r.hasHit && <span className="text-primary text-sm/[1.5] font-semibold">{r.hit}</span>}
+      {r.hasUses && <span className="text-sm/[1.5] font-semibold">{r.uses}</span>}
     </>
   );
 }
 
 const Mark = ({ r }: { r: V }) =>
-  r.hasMark ? <span className="text-text-muted text-sm font-semibold">{r.mark}</span> : null;
+  r.hasMark ? <span className="text-text-muted text-sm/[1.5] font-semibold">{r.mark}</span> : null;
 
 function Thumb({ r, v }: { r: V; v: V }) {
   if (!v.thumbs) return null;
@@ -328,8 +328,8 @@ function Row({ r, v, width }: { r: V; v: V; width: Width }) {
               {r.name}
             </span>
             <Lines r={r} short />
-            <span className="text-text-muted text-sm">{r.shortm}</span>
-            <span className="text-text-muted text-sm">{r.eqs}</span>
+            <span className="text-text-muted text-sm/[1.5]">{r.shortm}</span>
+            <span className="text-text-muted text-sm/[1.5]">{r.eqs}</span>
             <Mark r={r} />
           </span>
         </button>
@@ -358,14 +358,14 @@ function Row({ r, v, width }: { r: V; v: V; width: Width }) {
         <>
           <div className="flex min-w-0 flex-col">
             <span>{r.time}</span>
-            <span className="text-text-muted text-sm">{r.lev}</span>
+            <span className="text-text-muted text-sm/[1.5]">{r.lev}</span>
           </div>
-          <div className="flex min-w-0 flex-col text-sm">
+          <div className="flex min-w-0 flex-col text-sm/[1.5]">
             <Eq r={r} />
           </div>
         </>
       ) : (
-        <div className="flex min-w-0 flex-col text-sm">
+        <div className="flex min-w-0 flex-col text-sm/[1.5]">
           <span className="text-base">{r.time}</span>
           <span className="text-text-muted">{r.lev}</span>
           <Eq r={r} />
@@ -379,6 +379,7 @@ function Row({ r, v, width }: { r: V; v: V; width: Width }) {
 }
 
 function Groups({ v, width }: { v: V; width: Width }) {
+  if (!v.groups.length) return null;
   return (
     <div className={`flex flex-col ${width === "wide" ? "gap-4" : "gap-3"}`}>
       {v.groups.map((g: V) => (
@@ -444,7 +445,7 @@ function Together({ v, width }: { v: V; width: Width }) {
       </section>
     );
   return (
-    <section aria-label="Made to go together" className="mb-6">
+    <section aria-label="Made to go together" className="mb-3">
       <h3 className="text-lg">Made to go together</h3>
       <p className="text-text-muted mb-3 text-sm">Wellkin routines planned as a group.</p>
       <ul className="grid grid-cols-3 gap-3">
@@ -595,7 +596,6 @@ export function Browse({ v, width }: { v: V; width: Width }) {
       <div className="flex flex-col gap-3">
         {v.notCol && <Finder v={v} width={width} />}
         {v.inCol && <About v={v} width={width} />}
-        {wide && v.inCol && <div className="h-4" />}
         <None v={v} />
         <Together v={v} width={width} />
         <Groups v={v} width={width} />

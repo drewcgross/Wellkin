@@ -5,7 +5,7 @@
 import { PageLoad, toast } from "@wellkin/core/web";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { Browse, FindSheet } from "./browse.tsx";
-import { initialState, retire, view } from "./model.ts";
+import { initialState, R, retire, view } from "./model.ts";
 import { Routine } from "./routine.tsx";
 import { t, useWidth, widthNow } from "./text.tsx";
 import { c, Sprite } from "./ui.tsx";
@@ -15,15 +15,27 @@ const NARROW = "(max-width: 359px)";
 // oxlint-disable-next-line typescript/no-explicit-any -- the canvas's untyped state
 export type Init = Record<string, any>;
 
+// The canvas keeps routines in a module-level list that copies and retiring change. Each page
+// starts from the list as loaded, so one story's copy or retire doesn't carry into the next.
+const LOADED = R.map((q: { retired?: number; flag?: string }) => ({
+  retired: q.retired,
+  flag: q.flag,
+}));
+function resetRoutines() {
+  R.length = LOADED.length;
+  R.forEach((q: object, i: number) => Object.assign(q, LOADED[i]));
+}
+
 export function RoutinesPage({ init = {} }: { init?: Init }) {
   const width = useWidth();
-  const [st, setSt] = useState(() =>
-    initialState({
+  const [st, setSt] = useState(() => {
+    resetRoutines();
+    return initialState({
       ...(widthNow() === "wide" ? {} : { phone: true, names: true }),
       thumbs: !matchMedia(NARROW).matches,
       ...init,
-    }),
-  );
+    });
+  });
   const [, bump] = useReducer((n: number) => n + 1, 0);
   // oxlint-disable-next-line typescript/no-explicit-any -- the canvas's untyped state
   const setState = useCallback((o: any) => setSt((s: any) => ({ ...s, ...o })), []);

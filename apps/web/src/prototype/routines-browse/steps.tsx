@@ -45,7 +45,7 @@ function Warn({ s }: { s: V }) {
           <span>
             {s.warn}{" "}
             {s.canRep && (
-              <button type="button" className={`${c.lk} min-h-6`}>
+              <button type="button" className={c.lk.replace("min-h-11", "min-h-6")}>
                 Replace
               </button>
             )}
@@ -276,7 +276,7 @@ function Exercise({ s, phone }: { s: V; phone: boolean }) {
           {s.custom && (
             <button
               type="button"
-              className={`${c.lk} -my-1 min-h-8 shrink-0 self-start`}
+              className={`${c.lk.replace("min-h-11", "min-h-8")} -my-1 shrink-0 self-start`}
               aria-label={s.actLabel}
               aria-expanded={s.exp === "true"}
               onClick={s.toggle}

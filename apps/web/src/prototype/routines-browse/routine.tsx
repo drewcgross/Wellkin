@@ -184,7 +184,17 @@ function Fact({
   );
 }
 
-function Header({ D, width, actions }: { D: V; width: Width; actions: RoutineActions }) {
+function Header({
+  D,
+  width,
+  actions,
+  link,
+}: {
+  D: V;
+  width: Width;
+  actions: RoutineActions;
+  link: boolean;
+}) {
   const [copying, setCopying] = useState(false);
   const copy = () => {
     setCopying(true);
@@ -266,6 +276,13 @@ function Header({ D, width, actions }: { D: V; width: Width; actions: RoutineAct
           )}
         </ul>
       )}
+      {link && (
+        <div>
+          <button type="button" className={c.lk} onClick={D.toAside}>
+            Muscles and equipment
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -336,14 +353,7 @@ export function Routine({ v, width, actions }: { v: V; width: Width; actions: Ro
         </div>
       )}
       <div className={`flex flex-col ${width === "phone" ? "gap-3" : "gap-4"}`}>
-        <Header D={D} width={width} actions={actions} />
-        {!wide && D.any && (
-          <div className="-mt-2">
-            <button type="button" className={c.lk} onClick={D.toAside}>
-              Muscles and equipment
-            </button>
-          </div>
-        )}
+        <Header D={D} width={width} actions={actions} link={!wide && D.any} />
         {wide ? (
           <div className="flex items-start gap-6">
             <Steps D={D} width={width} />
