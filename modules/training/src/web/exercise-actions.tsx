@@ -122,11 +122,13 @@ function useRetirement(exercise: Exercise, action: keyof typeof DONE) {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
       if (code === ErrorCode.Conflict) {
         toast.error(errorToastText(code), {
-          onReload: () => void invalidateExercises(queryClient),
+          action: { kind: "reload", run: () => void invalidateExercises(queryClient) },
         });
         return;
       }
-      toast.error(errorToastText(code), { onRetry: () => mutation.mutate() });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => mutation.mutate() },
+      });
     },
   });
   return mutation;

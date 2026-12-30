@@ -136,7 +136,9 @@ function NewGoalForm({ metrics, prefs }: { metrics: GoalMetric[]; prefs: Prefs }
         return;
       }
       const code: ErrorCode = failure?.code ?? ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => create.mutate(input) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => create.mutate(input) },
+      });
     },
   });
   const saving = create.isPending;

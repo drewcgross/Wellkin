@@ -201,7 +201,7 @@ export function AddImage({ exercise }: { exercise: Exercise }) {
         return;
       }
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => add.mutate(sent) });
+      toast.error(errorToastText(code), { action: { kind: "retry", run: () => add.mutate(sent) } });
     },
   });
   const busy = preparing || add.isPending;
@@ -303,7 +303,7 @@ function RemoveImage({
     },
     onError: (error) => {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => remove.mutate() });
+      toast.error(errorToastText(code), { action: { kind: "retry", run: () => remove.mutate() } });
     },
   });
   const values = { number: String(number) };

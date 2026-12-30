@@ -222,8 +222,8 @@ function useRetirement(vocabulary: Vocabulary) {
       toast.error(
         errorToastText(code),
         code === ErrorCode.Conflict
-          ? { onReload: () => void invalidateVocabularies(queryClient) }
-          : { onRetry: () => retirement.mutate(sent) },
+          ? { action: { kind: "reload", run: () => void invalidateVocabularies(queryClient) } }
+          : { action: { kind: "retry", run: () => retirement.mutate(sent) } },
       );
     },
   });
@@ -240,7 +240,9 @@ function toastUnlessAboutName(error: Error, retry: () => void, reload: () => voi
   const { code } = failureOf(error);
   toast.error(
     errorToastText(code),
-    code === ErrorCode.Conflict ? { onReload: reload } : { onRetry: retry },
+    code === ErrorCode.Conflict
+      ? { action: { kind: "reload", run: reload } }
+      : { action: { kind: "retry", run: retry } },
   );
 }
 

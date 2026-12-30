@@ -177,7 +177,7 @@ export type {
 } from "./src/web/user-menu/user-menu.tsx";
 export { errorToastText } from "./src/web/toast/error-toast-text.ts";
 export { Toaster, toast } from "./src/web/toast/toast.tsx";
-export type { ErrorToastOptions } from "./src/web/toast/toast.tsx";
+export type { ToastAction, ToastOptions } from "./src/web/toast/toast.tsx";
 export type {
   AccountTab,
   AdministrationItem,

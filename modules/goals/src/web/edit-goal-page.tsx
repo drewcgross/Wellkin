@@ -93,7 +93,7 @@ function EditGoal(latest: EditGoalData) {
       setShown({ goal, metric: metricOf(goal, metrics.items), prefs: latest.prefs });
     } catch (error) {
       const code = error instanceof Error ? failureCode(error) : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => void reload() });
+      toast.error(errorToastText(code), { action: { kind: "retry", run: () => void reload() } });
     }
   };
 

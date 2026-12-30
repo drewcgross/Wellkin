@@ -92,14 +92,18 @@ export function EntryEditor({
           : { key: "system.content.editor.removed" },
       ),
     onError: (error, next) =>
-      toast.error(errorToastText(failureCode(error)), { onRetry: () => save.mutate(next) }),
+      toast.error(errorToastText(failureCode(error)), {
+        action: { kind: "retry", run: () => save.mutate(next) },
+      }),
   });
   const reset = useMutation({
     mutationFn: () =>
       valueOf(client.invoke("system.content.resetEntry", { version: draft.id, key: entry.key })),
     onSuccess: () => finish({ key: "system.content.editor.removed" }),
     onError: (error) =>
-      toast.error(errorToastText(failureCode(error)), { onRetry: () => reset.mutate() }),
+      toast.error(errorToastText(failureCode(error)), {
+        action: { kind: "retry", run: () => reset.mutate() },
+      }),
   });
   const pending = save.isPending || reset.isPending;
   const problem = problemOf(check);
