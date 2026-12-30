@@ -59,6 +59,14 @@ The list shows each group as Visible, Hidden or Retired, with the reason. The ed
 * **Primary muscle coverage** counts the working sets prescribed across the group's routines that are ready and not retired, each routine once, by the same counting as "Sets by muscle" (R-7). Warm-up sets and secondary muscles aren't counted, and a series counts one set per round. It names what it leaves out. It describes one performance of each routine: never weekly volume, never a recommendation.
 * **Discard asks first**, as in the routine editor; "Discard and reload", after a conflict, doesn't. This is the long editor rule in `UI_COMPOSITION_BEHAVIOUR.md` (Unsaved changes), amended with this design.
 
+### Decided before the prototype build
+
+* **Muscle explanation:** its own component, local to the prototype, not an extension of Core's `Tooltip`. `Tooltip` shows a control's name, hidden from screen readers; the explanation is information found nowhere else on the list, so it is read out, opens on tap as well as hover and focus, and wraps. The full build shares one component with the users' group cards, in Core if another module needs it.
+* **Retire or Restore with unsaved changes** asks to save or discard them first. The group isn't retired or restored until then.
+* **Coverage with no ready routine** says "No ready routines to count."
+* **A new group with no routines** says "Hidden after saving", as every new group users wouldn't see does. The states board's "Hidden from users" is not followed.
+* **The group list's table** is local, as drawn. The full build considers Core's `ItemTable` again.
+
 ## Starter routines and groups
 
 * Starter routines and groups import like the baseline exercises: from code, insert-only on migrate, under permanent keys, so administrators' changes win.

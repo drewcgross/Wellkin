@@ -15,10 +15,10 @@ For the build session that implements the approved boards. Inventory and approva
 | Catalogue heading and tabs | Core `ModuleHeader` via `administration-layout.tsx`, `administration-tabs.tsx` | Add Routines and Routine groups after Exercises; paths in `paths.ts`. |
 | Loading, failed (07–10) | Core `PageLoad` | Core's own states. |
 | New group | Core `Button variant="primary"` | Beside the intro; opens an empty editor, with the library open when wide. |
-| Group list, wide (01) | Local table `.gt` | Core `ItemTable` is the nearest; see Raise. In a `card`, max width 1080px. First column 30%, visibility 25%. The whole row opens the group: name button with a stretched `::after`. |
+| Group list, wide (01) | Local table `.gt` | Not Core `ItemTable`, for now. In a `card`, max width 1080px. First column 30%, visibility 25%. The whole row opens the group: name button with a stretched `::after`. |
 | Group list, phone (02) | Local rows `.gr` | Same content, stacked, padding 14px 8px. |
 | Diagrams | Local, shared with the users' group card | 30×72 per figure, `viewBox="8 0 184 440"`, front and back, 4px apart. Rules in `ROUTINE_BROWSE_DECISIONS.md`. |
-| Muscle explanation (03, 04) | New | `.tipb` button and `.tipt` text. See Raise. |
+| Muscle explanation (03, 04) | New | Local, not Core `Tooltip`: `.tipb` button and `.tipt` text. |
 | No groups yet (05, 06) | Local card | Padding 32px 24px, text up to 60ch, New group. |
 | Breadcrumb | Core `Breadcrumb` | "Routine groups", then "Edit group" or "New group". |
 | Group actions | Core `ActionMenu` | "Actions for this group": Retire. When retired, Core `Button variant="secondary"` "Restore" instead. |
@@ -49,19 +49,14 @@ Board 73 draws the save bar's seven states, each visibility case, and hover, foc
 
 ## Raise before building
 
-Listed, not resolved. 1 to 6 come from the human's notes, the rest from the artboard review.
+Listed, not resolved. 1 to 5 come from the human's notes, the rest from the artboard review. 1 to 4 are on other screens and wait for the full build. Already settled: "Decided before the prototype build" in `ROUTINE_ADMINISTRATION_DECISIONS.md`.
 
 1. **Warning when an edit makes a routine not ready** and hides a visible group: not drawn, wording to settle.
 2. **Retiring a routine**: the confirmation's wording for groups that become hidden isn't drawn.
 3. **A user at the address of a hidden or retired group**: suggested, the catalogue's "not available" page.
 4. **The users' group card** with "+8 more" and missing muscle information isn't drawn.
-5. **Explanation component**: Core `Tooltip` shows a control's short name, is hidden from screen readers and doesn't open on tap. Extend it, or add another.
-6. **"Muscles don't apply"** needs a classification on an exercise that doesn't exist; until then, "Muscles not specified".
-7. **Open ⋯ menus** aren't drawn. The source gives "Move up", "Move down", "Remove from group" and "Retire".
-8. **Description too long** isn't drawn. The source gives "Use 300 characters or fewer."
-9. **Retiring or restoring with unsaved changes** isn't specified: whether the draft stays, and whether its next save then conflicts.
-10. **Coverage with nothing ready** (41) reads "across the 0 ready routines": reword.
-11. **A group with no routines**: board 73 says "Hidden from users", boards 27 and 29 "Hidden after saving". The notes' rule for a new group is the second.
-12. **Group list table**: whether Core `ItemTable` takes a row that opens and holds its own button, or the table stays local.
-13. **`ADMIN_COPY_VOICE.md`**: its tab list and its Retire and Restore entry describe the built app. Update both with the build.
-14. **Not checked**: a real phone, Safari, a screen reader.
+5. **"Muscles don't apply"** needs a classification on an exercise that doesn't exist; until then, "Muscles not specified".
+6. **Open ⋯ menus** aren't drawn. The source gives "Move up", "Move down", "Remove from group" and "Retire".
+7. **Description too long** isn't drawn. The source gives "Use 300 characters or fewer."
+8. **`ADMIN_COPY_VOICE.md`**: its tab list and its Retire and Restore entry describe the built app. Update both with the build.
+9. **Not checked**: a real phone, Safari, a screen reader.
