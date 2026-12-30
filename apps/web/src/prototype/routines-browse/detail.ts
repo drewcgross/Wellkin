@@ -168,7 +168,7 @@ export function detailOf(L) {
               z[2] +
               NB +
               "kg" +
-              (z[3] > 0 ? " · " + z[3] + " RIR" : ""),
+              (z[3] > 0 ? " · " + z[3] + NB + "RIR" : ""),
             a = runs[runs.length - 1];
           if (a && a.t === t) a.n++;
           else runs.push({ t, n: 1 });

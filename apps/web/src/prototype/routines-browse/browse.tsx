@@ -63,7 +63,7 @@ function Context({ v }: { v: V }) {
     <div
       role="group"
       aria-label={v.ctxName}
-      className="border-border bg-bg rounded-xl border p-3 text-sm"
+      className="border-border bg-bg rounded-xl border p-3 text-sm/[1.5]"
     >
       <div className="flex items-start gap-2">
         <Swatch kind="secondary" />
@@ -145,7 +145,7 @@ function Muscles({ v, inSheet }: { v: V; inSheet: boolean }) {
           {toggle}
         </div>
       )}
-      <p className="text-text-muted text-sm">{v.mhint}</p>
+      <p className="text-text-muted text-sm/[1.5]">{v.mhint}</p>
       <Context v={v} />
       <div className="flex justify-center">
         <Bodies
@@ -195,7 +195,7 @@ function Filters({ v }: { v: V }) {
           <button type="button" className={c.lk}>
             List your equipment
           </button>
-          <p className="text-text-muted text-sm">Then you can find routines that fit it.</p>
+          <p className="text-text-muted text-sm/[1.5]">Then you can find routines that fit it.</p>
         </div>
       )}
       {v.facets.map((f: V) => (
@@ -207,7 +207,7 @@ function Filters({ v }: { v: V }) {
             </button>
           </legend>
           {f.open && (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-0.5">
+            <div className="grid grid-cols-2 gap-x-0.5">
               {f.items.map((i: V) => (
                 <Box key={i.label} {...i} gap="gap-1.5" />
               ))}
@@ -413,9 +413,11 @@ function None({ v }: { v: V }) {
   return (
     <div className="flex flex-col items-start gap-1">
       <p>{v.noneT}</p>
-      <Button variant="link" onClick={v.clear}>
-        Clear search and filters
-      </Button>
+      {v.canClear && (
+        <Button variant="link" onClick={v.clear}>
+          Clear search and filters
+        </Button>
+      )}
     </div>
   );
 }
@@ -480,7 +482,7 @@ function About({ v, width }: { v: V; width: Width }) {
   const phone = width === "phone";
   const colv = v.colv;
   return (
-    <section aria-label="About this group" className="flex flex-col gap-3 pb-4">
+    <section aria-label="About this group" className="flex flex-col gap-3 pb-5">
       <div>
         <button type="button" className={c.bk2} onClick={v.closeCol}>
           <Icon name="chevronLeft" size={16} />
@@ -494,7 +496,9 @@ function About({ v, width }: { v: V; width: Width }) {
         </p>
       </div>
       <p className="max-w-[65ch] text-lg">{colv.desc}</p>
-      <div className={`bg-bg flex items-center rounded-2xl p-4 ${phone ? "gap-4" : "gap-8"}`}>
+      <div
+        className={`bg-bg flex items-center rounded-2xl p-4 @max-[327px]:flex-col @max-[327px]:items-stretch ${phone ? "gap-4" : "gap-8"}`}
+      >
         <Bodies fill={colv.f} w={phone ? 59 : 80} h={phone ? 130 : 176} gap={phone ? 4 : 10} />
         <div className="min-w-0 flex-1">
           <h3 className="text-text-muted mb-1 text-sm font-medium">
@@ -563,8 +567,10 @@ function Finder({ v, width }: { v: V; width: Width }) {
       {show}
       {openers}
       <Chips v={v} />
-      <div className="-my-2 flex items-center justify-between gap-2">
-        <Count v={v} />
+      <div className="-my-2 flex flex-wrap items-center justify-between gap-x-2">
+        <div className="min-w-32 flex-1">
+          <Count v={v} />
+        </div>
         <div className="shrink-0 whitespace-nowrap">
           <NewRoutine />
         </div>

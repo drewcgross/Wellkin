@@ -221,7 +221,7 @@ function Header({
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 max-[359px]:gap-1 max-[359px]:[&_button:not([aria-haspopup])_svg]:hidden">
+        <div className="flex flex-wrap items-center gap-2 @max-[327px]:gap-1 @max-[327px]:[&_button:not([aria-haspopup])_svg]:hidden">
           {D.canCopy && (
             <Button variant="secondary" disabled={copying} onClick={copy}>
               <Icon name="copy" size={20} />
@@ -279,7 +279,11 @@ function Header({
       )}
       {link && (
         <div>
-          <button type="button" className={c.lk} onClick={D.toAside}>
+          <button
+            type="button"
+            className={`${c.lk.replace("min-h-11", "min-h-6")} mb-2`}
+            onClick={D.toAside}
+          >
             Muscles and equipment
           </button>
         </div>
@@ -293,13 +297,13 @@ export function Routine({ v, width, actions }: { v: V; width: Width; actions: Ro
   const wide = width === "wide";
   return (
     <div className={wide ? "max-w-280" : width === "phone" ? "flex flex-col gap-3" : ""}>
-      <div className="flex items-center justify-between">
-        <button type="button" className={c.bk2} onClick={v.back}>
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <button type="button" className={`${c.bk2} whitespace-nowrap`} onClick={v.back}>
           <Icon name="chevronLeft" size={16} />
           {v.backT}
         </button>
         {v.hasPos && (
-          <div className="text-text-muted flex items-center text-sm">
+          <div className="text-text-muted flex items-center gap-1 text-sm">
             <button
               type="button"
               className={c.nb}
@@ -309,7 +313,7 @@ export function Routine({ v, width, actions }: { v: V; width: Width; actions: Ro
             >
               <Icon name="chevronLeft" size={20} />
             </button>
-            {v.pos}
+            <span className="whitespace-nowrap">{v.pos}</span>
             <button
               type="button"
               className={c.nb}

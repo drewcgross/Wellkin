@@ -3,14 +3,16 @@
 // through the canvas's view model at the width the screen has. Retire keeps you on the page and
 // offers Undo in the toast (decision 5); Make a copy is busy for a moment, then opens the copy.
 import { PageLoad, toast } from "@wellkin/core/web";
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { Browse, FindSheet } from "./browse.tsx";
 import { initialState, R, retire, view } from "./model.ts";
 import { Routine } from "./routine.tsx";
 import { t, useWidth, widthNow } from "./text.tsx";
 import { c, Sprite } from "./ui.tsx";
 
-const NARROW = "(max-width: 359px)";
+// The 320 board's content is 288px wide; narrow rules follow the content's own width (decision:
+// with the rail beside it a 390 phone has less room than the 320 board).
+const NARROW_PX = 327;
 
 // oxlint-disable-next-line typescript/no-explicit-any -- the canvas's untyped state
 export type Init = Record<string, any>;
@@ -32,7 +34,6 @@ export function RoutinesPage({ init = {} }: { init?: Init }) {
     resetRoutines();
     return initialState({
       ...(widthNow() === "wide" ? {} : { phone: true, names: true }),
-      thumbs: !matchMedia(NARROW).matches,
       ...init,
     });
   });
@@ -40,6 +41,17 @@ export function RoutinesPage({ init = {} }: { init?: Init }) {
   // oxlint-disable-next-line typescript/no-explicit-any -- the canvas's untyped state
   const setState = useCallback((o: any) => setSt((s: any) => ({ ...s, ...o })), []);
   useEffect(() => setState({ phone: width !== "wide" }), [width, setState]);
+  const box = useRef<HTMLDivElement>(null);
+  const forced = "thumbs" in init;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || forced) return;
+    const fit = () => setState({ thumbs: el.clientWidth >= NARROW_PX });
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [forced, setState]);
 
   const v = view(st, setState);
   const id: string = st.open;
@@ -73,7 +85,7 @@ export function RoutinesPage({ init = {} }: { init?: Init }) {
   };
 
   return (
-    <>
+    <div ref={box} className="@container">
       <Sprite />
       {v.hasLoad && <PageLoad query={v.loadq}>{() => null}</PageLoad>}
       {v.missing && (
@@ -88,6 +100,6 @@ export function RoutinesPage({ init = {} }: { init?: Init }) {
       {v.finding && <Browse v={v} width={width} />}
       <FindSheet v={v} />
       {v.reading && <Routine v={v} width={width} actions={actions} />}
-    </>
+    </div>
   );
 }

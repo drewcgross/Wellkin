@@ -469,6 +469,7 @@ export function view(state, setState) {
       (mUnk ? " · " + mUnk + " hidden because their muscles aren’t all specified" : "") +
       (eUnk ? " · " + eUnk + " hidden because some equipment isn’t specified" : ""),
     none: !shown,
+    canClear: !!(st.q || mus || Object.keys(on).some((z) => on[z])),
     clear: go({ q: "", on: {}, show: "all", work: [], avoid: [], col: null }),
     groups: gs,
   });

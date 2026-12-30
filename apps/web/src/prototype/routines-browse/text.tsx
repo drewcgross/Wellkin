@@ -23,6 +23,8 @@ export function PrototypeText({ children }: { children: ReactNode }) {
 }
 
 export type Width = "wide" | "mid" | "phone";
+// Narrow rules follow the content width (container queries on the page): below 327px the 320
+// board's rules apply; below 260px (the rail beside a 320 phone, #310) what still doesn't fit wraps.
 
 const WIDE = "(min-width: 1280px)";
 const MID = "(min-width: 640px)";

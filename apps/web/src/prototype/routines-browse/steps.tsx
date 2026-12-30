@@ -68,12 +68,14 @@ function Side({ brand }: { brand?: boolean }) {
 
 function Supporting({ s, phone }: { s: V; phone: boolean }) {
   return (
-    <li className={`flex min-h-6 py-1.5 ${phone ? "gap-2 px-1" : "gap-3 px-3"}`}>
+    <li
+      className={`flex min-h-6 py-1.5 @max-[260px]:flex-wrap ${phone ? "gap-2 px-1" : "gap-3 px-3"}`}
+    >
       <span className="text-text-muted inline-flex w-7 shrink-0 justify-center pt-0.5">
         <StepIcon kind={s.icon} />
       </span>
       <span className={`${phone ? "w-22" : "w-24"} shrink-0 font-semibold`}>{s.label}</span>
-      <span className="min-w-0 tabular-nums">
+      <span className="min-w-0 tabular-nums @max-[260px]:basis-full @max-[260px]:pl-9">
         <span style={{ color: s.vink }}>{s.v}</span>
         <Tip s={s} ink="text-text-muted" />
       </span>
@@ -184,12 +186,12 @@ const HEAD_PHONE = ["w-[26%]", "w-[21.5%]", "w-[21.5%]", "w-[10.5%]", "w-[20.5%]
 function Sets({ s, phone }: { s: V; phone: boolean }) {
   const heads = ["Set", "Reps", "Load (kg)", "RIR", phone ? "Recovery" : "Recovery after set"];
   const widths = phone ? HEAD_PHONE : HEAD_WIDE;
-  const cell = phone ? "py-2 pr-1 pl-0" : "py-2 pr-2 pl-0";
-  const tiny = "max-[359px]:text-xs";
+  const cell = phone ? "py-2 pr-1 pl-0 @max-[260px]:pr-0" : "py-2 pr-2 pl-0";
+  const tiny = "@max-[327px]:text-xs";
   return (
     <div className={`pt-1 ${phone ? "" : "pl-8"}`}>
       <table
-        className={`w-full border-separate border-spacing-0 tabular-nums ${phone ? "text-sm max-[359px]:table-auto" : "text-base"} table-fixed`}
+        className={`w-full border-separate border-spacing-0 tabular-nums ${phone ? "text-sm @max-[327px]:table-auto" : "text-base"} table-fixed`}
       >
         <thead>
           <tr>
@@ -254,10 +256,13 @@ function RowPair({ w, cell }: { w: V; cell: string }) {
 function Exercise({ s, phone }: { s: V; phone: boolean }) {
   return (
     <li>
-      <section aria-label={s.label} className={`card ${phone ? "p-4" : "px-5 py-4"}`}>
-        <div className="flex gap-2">
+      <section
+        aria-label={s.label}
+        className={`card ${phone ? "p-4 @max-[260px]:px-2.5" : "px-5 py-4"}`}
+      >
+        <div className="flex flex-wrap gap-x-2">
           <span className="text-text-muted w-6 shrink-0 pt-0.5 font-semibold">{s.num}</span>
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 basis-32 flex-col">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h4 className="text-lg leading-[1.35] text-inherit">
                 {s.link ? (
@@ -276,7 +281,7 @@ function Exercise({ s, phone }: { s: V; phone: boolean }) {
           {s.custom && (
             <button
               type="button"
-              className={`${c.lk.replace("min-h-11", "min-h-8")} -my-1 shrink-0 self-start`}
+              className={`${c.lk.replace("min-h-11", "min-h-8")} -my-1 shrink-0 self-start @max-[260px]:my-0 @max-[260px]:ml-8`}
               aria-label={s.actLabel}
               aria-expanded={s.exp === "true"}
               onClick={s.toggle}

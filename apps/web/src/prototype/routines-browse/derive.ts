@@ -23,7 +23,7 @@ export const estOf = (y) =>
               p = two2(y.pace),
               a = (d[0] / p[1]).toFixed(1),
               b = (d[1] / p[0]).toFixed(1);
-            return (a === b ? a : a + "–" + b) + NB + "km";
+            return (a === b ? a : a + "\u2060–\u2060" + b) + NB + "km";
           })()
         : "";
 export const mid = (v) => (Array.isArray(v) ? (v[0] + v[1]) / 2 : v || 0);

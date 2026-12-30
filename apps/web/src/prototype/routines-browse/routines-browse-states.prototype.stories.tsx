@@ -3,6 +3,7 @@
 // `States` story in routines-browse.prototype.stories.tsx claims the board.
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
 import { frameHandlers } from "../../frame/app-frame.fixtures.tsx";
 import type { Init } from "./page.tsx";
 import { type Canvas, nameOf, PrototypeApp, size, VIEW, WAIT } from "./stories-kit.tsx";
@@ -29,7 +30,7 @@ const meta = preview.meta({
 });
 
 // ---------- 67: the states board's other cells, one story per state that a play can reach.
-// Hover isn't here: a play's pointer events don't apply CSS :hover, so a shot can't show it.
+// Hover stories mark the element with hoverForShot: `pnpm shoot` moves the real mouse onto it.
 
 /** Keyboard focus, so the focus ring shows: focus it, step back, then Tab onto it again. */
 const keyFocus = async (el: HTMLElement) => {
@@ -196,3 +197,61 @@ export const FavouritesEmpty = meta.story({
     ).toBeVisible();
   },
 });
+
+// ---------- Hover: the hover style shows only in a `pnpm shoot` shot (hoverForShot).
+const hovered = (init: Init, find: Find, width: keyof typeof VIEW = 1440) => ({
+  args: { init },
+  ...VIEW[width],
+  play: async ({ canvas }: { canvas: Canvas }) => {
+    const el = await find(canvas);
+    await hoverForShot(el);
+    await expect(el).toHaveAttribute("data-shoot-hover");
+  },
+});
+const STAR = role("button", new RegExp(`favourite.*${DEADLIFT}|${DEADLIFT}.*favourite`, "i"));
+
+export const StatesRowHover = meta.story(
+  hovered(
+    {},
+    async (canvas) => (await canvas.findAllByText(DEADLIFT, {}, WAIT))[0].closest("button")!,
+  ),
+);
+export const StatesStarHover = meta.story(hovered({}, STAR));
+export const StatesEquipmentHover = meta.story(
+  hovered(
+    {},
+    async (canvas) =>
+      (await canvas.findAllByRole("button", { name: /^Fits your equipment/ }, WAIT))[0],
+  ),
+);
+export const StatesGroupHover = meta.story(hovered({}, role("button", "Full body")));
+export const StatesFigureHover = meta.story(
+  hovered({}, async (canvas) => {
+    await role("button", "Full body")(canvas);
+    const muscle = document.querySelector<HTMLElement>('use[href$="chest"].cursor-pointer');
+    await expect(muscle).not.toBeNull();
+    return muscle!;
+  }),
+);
+export const StatesPillHover = meta.story(hovered({ names: true }, role("button", /^Chest$/)));
+export const StatesChipHover = meta.story(
+  hovered({ work: ["chest"] }, role("button", "Remove work chest")),
+);
+export const StatesPrevNextHover = meta.story(
+  hovered({ open: "u" }, role("button", "Next routine")),
+);
+export const StatesViewSetsHover = meta.story(
+  hovered({ open: "u" }, role("button", /^View sets for/)),
+);
+export const StatesExerciseHover = meta.story(
+  hovered({ open: "u" }, role("link", "Barbell back squat")),
+);
+export const StatesReplaceHover = meta.story(
+  hovered(
+    { open: "fb" },
+    async (canvas) => (await canvas.findAllByRole("button", { name: /^Replace/ }, WAIT))[0],
+  ),
+);
+export const StatesGroupPillHover = meta.story(
+  hovered({ col: "c1", open: "f2" }, role("button", nameOf("f1"))),
+);

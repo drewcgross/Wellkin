@@ -275,26 +275,26 @@ const pill =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm pointer-fine:min-h-8 focus-visible:rounded-full";
 
 export const c = {
-  lk: "text-primary hover:text-primary-hover inline-flex min-h-11 items-center gap-1 text-left font-semibold",
+  lk: "text-primary hover:text-primary-hover inline-flex min-h-11 items-center gap-1 rounded-md text-left font-semibold",
   bk2: "text-text-muted hover:text-text inline-flex min-h-11 items-center gap-1",
   nb: "text-text hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg disabled:cursor-default disabled:bg-transparent disabled:opacity-35",
   star: "hover:bg-accent-surface active:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg",
-  gh: "font-heading text-text-strong hover:text-primary inline-flex min-h-11 items-center gap-1 text-left font-bold",
+  gh: "font-heading text-text-strong hover:text-primary inline-flex rounded-md min-h-11 items-center gap-1 text-left font-bold",
   gh2: "text-text hover:text-primary inline-flex min-h-11 items-center gap-1 text-left font-semibold",
-  mo: "min-h-6 font-semibold underline underline-offset-3",
+  mo: "mt-0.5 inline-block min-h-6 rounded-md font-semibold underline underline-offset-3",
   mp: `${pill} text-text hover:border-primary`,
   chip: `${pill} bg-accent-surface hover:border-primary border-transparent font-semibold`,
   cb: "accent-primary size-5 shrink-0",
   nm2: "text-text-strong text-left font-semibold underline underline-offset-3",
   // A row's open area: the name button stretched over the whole row.
   nmb: "text-text-strong text-left font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus",
-  eqb: "text-text hover:text-primary relative z-1 inline-flex min-h-8 items-center gap-1 text-left hover:underline hover:underline-offset-3",
+  eqb: "text-text hover:text-primary relative z-1 inline-flex rounded-md min-h-8 items-center gap-1 text-left hover:underline hover:underline-offset-3",
   wr: "border-border hover:bg-accent-surface/50 active:bg-selected relative border-t",
   cc: "border-border hover:border-accent-border hover:bg-accent-surface/50 active:bg-selected relative flex flex-col rounded-xl border p-4",
   nr: "text-text hover:bg-accent-surface/50 active:bg-selected flex w-full min-w-0 flex-1 items-center gap-3 rounded-xl p-2 text-left leading-[1.45] aria-[current=true]:hover:bg-accent-surface",
   nx: "text-text-strong border-border bg-surface hover:bg-accent-surface/50 active:bg-selected flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-2 text-left font-semibold",
   sb: "text-text-strong border-border-strong bg-surface hover:bg-accent-surface active:bg-selected inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border font-semibold",
-  ex: "hover:underline hover:underline-offset-3",
+  ex: "rounded-md hover:underline hover:underline-offset-3",
   muted: "text-text-muted",
 };
 
