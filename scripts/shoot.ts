@@ -91,8 +91,14 @@ async function hiddenHeight(page: Page): Promise<number> {
  * shot's hover doesn't carry into this one on the shared page.
  */
 async function hoverMarked(page: Page): Promise<void> {
-  const marked = page.locator("[data-shoot-hover]");
-  if ((await marked.count()) > 0) await marked.first().hover();
+  // The mouse goes to the box's centre, not through locator.hover(), whose actionability checks
+  // time out on SVG parts such as a figure's `<use>` regions.
+  const box = await page
+    .locator("[data-shoot-hover]")
+    .first()
+    .boundingBox({ timeout: 1000 })
+    .catch(() => null);
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   else await page.mouse.move(0, 0);
 }
 
