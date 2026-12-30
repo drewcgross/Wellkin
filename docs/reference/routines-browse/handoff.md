@@ -101,6 +101,27 @@ Challenges to the guide, accepted with the design:
 - Editing: the approved routine editor.
 - Starting a workout: Workout Logging.
 
+## Decisions
+
+Settled by the human on 2026-12-29 with option E; written back to `ROUTINE_REQUIREMENTS.md` and `ROUTINE_BROWSE_DECISIONS.md`. The rules behind them are in [`handoff-notes.md`](handoff-notes.md).
+
+| Gap | Outcome |
+|-|-|
+| 1 Tab order | Exercises, Routines, Your equipment |
+| 2 Grouping | By body area and activity (headings in the notes, section 3); by "Primarily works" and "Secondarily works" once a muscle is chosen |
+| 3 Row fact | Primary muscles, then time, level and equipment status |
+| 4 Detail order | Steps first; "Muscles and equipment" beside them wide, after them on phone |
+| 5 Beside the list | Own page at every width, with previous and next (inventory row 2) |
+| 6 Exercise links | The name opens the exercise; back returns to the routine at the same place (not drawn) |
+| 7 Copying your own | "Make a copy" for both |
+| 8 Total duration | Shown, by the time-estimate rules |
+| 9 Not-ready routines | Marked, under their own heading |
+| 10 Tags; unknown equipment | Tags filter hidden until there is a tag. Fits my equipment hides unknown equipment and counts it |
+| 11 Retire confirmation | None: acts at once, with Undo |
+| 12 Changed exercises, Wellkin routines | Not shown to users; the administrator's view is #297 |
+| Row 12 "Made by" filter | None; "Yours" answers it |
+| Additions | Find routines by muscle (Work, Avoid), groups of routines, the five equipment statuses, retired routines in groups |
+
 ## Brief
 
 Paste into Claude Design on the web:
