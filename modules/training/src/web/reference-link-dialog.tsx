@@ -94,7 +94,9 @@ export function ReferenceLinkDialog({ exercise, link, onClose }: ReferenceLinkDi
     },
     onError: (error, sent) => {
       if (!(error instanceof FailedResult)) {
-        toast.error(errorToastText(ErrorCode.Internal), { onRetry: () => save.mutate(sent) });
+        toast.error(errorToastText(ErrorCode.Internal), {
+          action: { kind: "retry", run: () => save.mutate(sent) },
+        });
         return;
       }
       const fields = fieldErrorsFromFailure(error.failure, linkErrorMessages);
@@ -102,10 +104,12 @@ export function ReferenceLinkDialog({ exercise, link, onClose }: ReferenceLinkDi
         setErrors(fields);
       } else if (error.failure.code === ErrorCode.Conflict) {
         toast.error(errorToastText(ErrorCode.Conflict), {
-          onReload: () => void invalidateReferenceLinks(queryClient),
+          action: { kind: "reload", run: () => void invalidateReferenceLinks(queryClient) },
         });
       } else {
-        toast.error(errorToastText(error.failure.code), { onRetry: () => save.mutate(sent) });
+        toast.error(errorToastText(error.failure.code), {
+          action: { kind: "retry", run: () => save.mutate(sent) },
+        });
       }
     },
   });

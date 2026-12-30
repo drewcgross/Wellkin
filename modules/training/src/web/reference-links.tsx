@@ -279,7 +279,9 @@ function useRemoveLink(onRemoved: () => void) {
     },
     onError: (error, id) => {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => remove.mutate(id) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => remove.mutate(id) },
+      });
     },
   });
   return remove;

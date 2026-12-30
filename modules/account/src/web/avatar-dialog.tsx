@@ -158,7 +158,9 @@ function AvatarForm({ saved, draft, setDraft, onClose }: AvatarFormProps) {
         return;
       }
       const code = failure instanceof FailedResult ? failure.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => save.mutate(sent) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => save.mutate(sent) },
+      });
     },
   });
 

@@ -64,7 +64,11 @@ export const SuccessWithUndo = meta.story({
   render: () => (
     <>
       <Toaster />
-      <Button onClick={() => toast.success(demo({ key: "demo.readingSaved" }), { onUndo: undo })}>
+      <Button
+        onClick={() =>
+          toast.success(demo({ key: "demo.readingSaved" }), { action: { kind: "undo", run: undo } })
+        }
+      >
         Save
       </Button>
     </>
@@ -115,7 +119,11 @@ export const ErrorWithRetry = meta.story({
   render: () => (
     <>
       <Toaster />
-      <Button onClick={() => toast.error(errorToastText("unavailable"), { onRetry: retry })}>
+      <Button
+        onClick={() =>
+          toast.error(errorToastText("unavailable"), { action: { kind: "retry", run: retry } })
+        }
+      >
         Save
       </Button>
     </>
@@ -144,7 +152,11 @@ export const ConflictWithReload = meta.story({
   render: () => (
     <>
       <Toaster />
-      <Button onClick={() => toast.error(errorToastText("conflict"), { onReload: reload })}>
+      <Button
+        onClick={() =>
+          toast.error(errorToastText("conflict"), { action: { kind: "reload", run: reload } })
+        }
+      >
         Save
       </Button>
     </>

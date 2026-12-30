@@ -60,7 +60,7 @@ function failed(error: Error, retry: () => void) {
     toast.error({ key: "modules.training.tags.tooMany" } satisfies TrainingText);
     return;
   }
-  toast.error(errorToastText(code), { onRetry: retry });
+  toast.error(errorToastText(code), { action: { kind: "retry", run: retry } });
 }
 
 /** What a tag change did, to announce once Wellkin has kept it. */

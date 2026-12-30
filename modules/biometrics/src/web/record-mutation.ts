@@ -69,7 +69,9 @@ export function useRecordReadings({ measurements, prefs, onRecorded }: RecordOpt
         return;
       }
       const code: ErrorCode = failure?.code ?? ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => record.mutate(input) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => record.mutate(input) },
+      });
     },
   });
 

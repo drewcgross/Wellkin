@@ -31,7 +31,9 @@ export function CopyExerciseButton({ exercise }: { exercise: Exercise }) {
     },
     onError: (error, input) => {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => copy.mutate(input) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => copy.mutate(input) },
+      });
     },
   });
   return (

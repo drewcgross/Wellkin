@@ -44,11 +44,13 @@ export function CloseGoalDialog({ goal, open, onOpenChange, returnFocusTo }: Clo
     onError: (error, input) => {
       if (isStaleGoal(error)) {
         toast.error(errorToastText(ErrorCode.Conflict), {
-          onReload: () => void invalidateGoals(queryClient),
+          action: { kind: "reload", run: () => void invalidateGoals(queryClient) },
         });
         return;
       }
-      toast.error(errorToastText(failureCode(error)), { onRetry: () => close.mutate(input) });
+      toast.error(errorToastText(failureCode(error)), {
+        action: { kind: "retry", run: () => close.mutate(input) },
+      });
     },
   });
 

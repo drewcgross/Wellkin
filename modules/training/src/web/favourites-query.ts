@@ -66,7 +66,9 @@ export function useFavourite(exercise: FavouriteSubject) {
       }),
     onError: (error, favourite) => {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => mutation.mutate(favourite) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => mutation.mutate(favourite) },
+      });
     },
   });
   const on = favourites.data?.exercises.includes(exercise.id) ?? false;

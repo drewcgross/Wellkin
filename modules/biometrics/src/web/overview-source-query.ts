@@ -37,7 +37,9 @@ export function useSetOverviewSource() {
     onSuccess: (kept) => queryClient.setQueryData(OVERVIEW_SOURCE_KEY, kept),
     onError: (error, source) => {
       const code = error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
-      toast.error(errorToastText(code), { onRetry: () => mutation.mutate(source) });
+      toast.error(errorToastText(code), {
+        action: { kind: "retry", run: () => mutation.mutate(source) },
+      });
     },
   });
   return mutation;

@@ -98,10 +98,12 @@ export function useRemoveReading(onRemoved: (result: { recordingDeleted: boolean
         error instanceof FailedResult ? error.failure.code : ErrorCode.Internal;
       if (code === ErrorCode.Conflict) {
         toast.error(errorToastText(code), {
-          onReload: () => void invalidateReadings(queryClient),
+          action: { kind: "reload", run: () => void invalidateReadings(queryClient) },
         });
       } else {
-        toast.error(errorToastText(code), { onRetry: () => remove.mutate(reading) });
+        toast.error(errorToastText(code), {
+          action: { kind: "retry", run: () => remove.mutate(reading) },
+        });
       }
     },
   });
