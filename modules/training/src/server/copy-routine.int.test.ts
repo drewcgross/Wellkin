@@ -161,6 +161,17 @@ describe("a copy", () => {
   });
 });
 
+test("a retired routine can be copied, and its copy isn't retired", async () => {
+  const id = await seeded("Put away", me.id);
+  valueOf(await invoke("modules.training.retireRoutine", { id, expectedVersion: 1 }));
+  const source = await open(id);
+  expect(source.retiredAt).not.toBeNull();
+  const made = await copied(id);
+  expect(made).toMatchObject({ origin: "private", retiredAt: null });
+  expect(prescriptionOf(made)).toEqual(prescriptionOf(source));
+  expect(await open(id)).toEqual(source);
+});
+
 test("a copy given no name takes its source's", async () => {
   const source = await seeded("Same name", null);
   const input = { id: ctx.ids.next(), source };
@@ -214,6 +225,14 @@ describe("what may be copied", () => {
   });
 });
 
+/** The ids of the user's routines called `name`. */
+const listedAs = async (name: string) =>
+  z
+    .object({ items: z.array(z.object({ id: z.string(), name: z.string() })) })
+    .parse(valueOf(await invoke("modules.training.listRoutines", {})))
+    .items.filter((item) => item.name === name)
+    .map(({ id }) => id);
+
 describe("copying again under the same id", () => {
   test("gives the copy already made", async () => {
     const source = await seeded("Once", null);
@@ -223,6 +242,33 @@ describe("copying again under the same id", () => {
       meta: { outcome: "replayed" },
       value: { id },
     });
+  });
+
+  // A client that never had the reply sends the same again.
+  test("leaves one copy, however often it is asked", async () => {
+    const source = await seeded("Lost reply", null);
+    const id = ctx.ids.next();
+    for (let tries = 0; tries < 3; tries += 1) await copied(source, { id, name: "Just one" });
+    expect(await listedAs("Just one")).toEqual([id]);
+  });
+
+  test("once its source changed, copies it as it is now if none was made", async () => {
+    const source = await seeded("Edited between", me.id);
+    const id = ctx.ids.next();
+    expect(await copy(ctx.ids.next(), { id })).toMatchObject({ ok: false });
+    await editSteps(source, 1, []);
+    expect(await copied(source, { id, name: "Now" })).toMatchObject({ id, steps: [] });
+  });
+
+  test("once its source changed, is refused if one was, which stays the only one", async () => {
+    const source = await seeded("Edited after", me.id);
+    const made = await copied(source, { name: "As it was" });
+    await editSteps(source, 1, []);
+    expect(await copy(source, { id: made.id, name: "As it was" })).toMatchObject({
+      error: { code: "conflict" },
+    });
+    expect(await open(made.id)).toEqual(made);
+    expect(await listedAs("As it was")).toEqual([made.id]);
   });
 
   test("is refused once either changed, for another name or source, and for its source", async () => {
