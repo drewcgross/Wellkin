@@ -16,6 +16,7 @@ type SeriesInput = Extract<StepInput, { kind: typeof StepKind.Series }>;
 type MemberInput = SeriesInput["steps"][number];
 type ExerciseInput = Extract<StepInput, { kind: typeof StepKind.Exercise }>;
 type SetInput = ExerciseInput["sets"][number];
+type SupportingKind = typeof StepKind.WarmUp | typeof StepKind.Cooldown | typeof StepKind.Rest;
 type TargetsInput = SetInput["targets"];
 
 /** `low` alone is a fixed value; with `high`, a range. */
@@ -54,7 +55,7 @@ interface SetOptions {
 /** Builders of steps whose ids come from `nextId`, so a seed's are the same on every run. */
 export const stepBuilder = (nextId: () => string) => {
   const timed =
-    <const Kind extends "warm_up" | "cooldown" | "rest">(kind: Kind) =>
+    <const Kind extends SupportingKind>(kind: Kind) =>
     (time?: Time, note?: string) => ({ id: nextId(), kind, time: time ?? null, note });
 
   /** One set of an exercise step. */

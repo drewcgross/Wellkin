@@ -1,5 +1,6 @@
 import { CANONICAL_PACE_UNIT, userText } from "@wellkin/core";
 import { z } from "zod";
+import { DISTANCE_FIELD } from "../vocabulary/performance-fields.ts";
 
 // What a routine states as a target (glossary): the aim of one set, of one round of a series, or
 // of a break. Values are in each performance field's canonical unit, whatever the author typed.
@@ -92,3 +93,19 @@ export const TARGET_FIELDS = storedTargets.keyof().options;
 
 /** Target of time per distance, beside the performance fields an exercise records. */
 export const PACE_TARGET = "pace" satisfies TargetField;
+
+/** Whether an exercise that records `performanceFields` records what a target of `field` aims at. */
+export const isRecorded = (field: string, performanceFields: readonly string[]): boolean =>
+  performanceFields.includes(field === PACE_TARGET ? DISTANCE_FIELD : field);
+
+/** A target that states an amount: a fixed one, or a range. */
+export type Amount = Extract<
+  Target,
+  { kind: typeof TargetKind.Fixed } | { kind: typeof TargetKind.Range }
+>;
+
+/** An amount's lowest and highest values: the same when it is fixed. */
+export const endsOf = (target: Amount): { low: number; high: number } =>
+  target.kind === TargetKind.Fixed
+    ? { low: target.value.value, high: target.value.value }
+    : { low: target.low.value, high: target.high.value };

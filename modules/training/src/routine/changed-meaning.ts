@@ -1,5 +1,6 @@
+import { DISTANCE_FIELD } from "../vocabulary/performance-fields.ts";
 import type { AdoptedMeaning } from "./routine-document.ts";
-import { PACE_TARGET, type TargetField } from "./targets.ts";
+import { isRecorded, type TargetField } from "./targets.ts";
 
 // An exercise's meaning can change after a step adopted it (ADR 0015). The step keeps what it
 // adopted until its author says otherwise, so both are compared here, for the server and the web.
@@ -38,10 +39,6 @@ export function meaningChanges(
     : null;
 }
 
-/** Whether `meaning` records what a target of `field` aims at; a pace is recorded as distance. */
-export const records = (meaning: AdoptedMeaning, field: TargetField): boolean =>
-  meaning.performanceFields.includes(field === PACE_TARGET ? "distance" : field);
-
 /** The attribute that says what a target of each field counts, where one does. */
 const COUNTED_BY: Partial<Record<TargetField, "laterality" | "loadBasis">> = {
   repetitions: "laterality",
@@ -53,8 +50,8 @@ const COUNTED_BY: Partial<Record<TargetField, "laterality" | "loadBasis">> = {
 
 /** Whether a target of `field` written in `from` aims at the same thing in `to`. */
 export function keepsMeaning(field: TargetField, from: AdoptedMeaning, to: AdoptedMeaning) {
-  if (!records(to, field)) return false;
-  if (field === "distance" && from.distanceScale !== to.distanceScale) return false;
+  if (!isRecorded(field, to.performanceFields)) return false;
+  if (field === DISTANCE_FIELD && from.distanceScale !== to.distanceScale) return false;
   const attribute = COUNTED_BY[field];
   return attribute === undefined || from[attribute] === to[attribute];
 }

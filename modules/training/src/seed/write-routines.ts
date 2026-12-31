@@ -2,10 +2,10 @@ import type { Transaction } from "@wellkin/core/server";
 import { eq, inArray } from "drizzle-orm";
 import {
   exercisesIn,
+  mapExercises,
   type RoutineLevel,
   routineStepsInput,
   type SentRoutineStep,
-  StepKind,
 } from "../routine/routine-document.ts";
 import { routineToStore } from "../server/routine-writes.ts";
 import { exercise, routine } from "../server/schema.ts";
@@ -52,19 +52,14 @@ export async function writeSeedRoutines(
           .where(inArray(exercise.id, ids))
     ).map(({ id, version }) => [id, version]),
   );
-  const current = <Step extends { exerciseId: string }>(step: Step) => ({
-    ...step,
-    exerciseVersion: versions.get(step.exerciseId),
-  });
   const adopting = (steps: readonly SentRoutineStep[]): SentRoutineStep[] =>
-    steps.map((step) => {
-      if (step.kind === StepKind.Exercise) return current(step);
-      if (step.kind !== StepKind.Series) return step;
-      const members = step.steps.map((member) =>
-        member.kind === StepKind.Exercise ? current(member) : member,
-      );
-      return { ...step, steps: members };
-    });
+    mapExercises<SentRoutineStep, "exerciseVersion", { exerciseVersion: number | undefined }>(
+      steps,
+      ({ exerciseVersion: _sent, ...step }) => ({
+        ...step,
+        exerciseVersion: versions.get(step.exerciseId),
+      }),
+    );
   const rows = [];
   // One after another, as the reads share the seed's transaction: a handful of routines.
   for (const { id, ownerId, steps, ...rest } of parsed) {

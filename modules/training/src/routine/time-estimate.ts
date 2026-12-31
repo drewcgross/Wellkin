@@ -1,4 +1,5 @@
 import type { Quantity } from "@wellkin/core";
+import { Laterality } from "../vocabulary/exercise-terms.ts";
 import { estimateOf } from "./estimates.ts";
 import {
   type ExerciseStep,
@@ -10,7 +11,7 @@ import {
   TargetsPer,
 } from "./routine-document.ts";
 import { recoveryAfter } from "./set-summary.ts";
-import { TargetKind, type Targets, type TimeTarget } from "./targets.ts";
+import { type Amount, endsOf, TargetKind, type Targets, type TimeTarget } from "./targets.ts";
 
 // How long a routine takes, worked out from its steps and never stored or entered
 // (ROUTINE_BROWSE_DECISIONS.md, Time estimate).
@@ -57,12 +58,10 @@ function sum(parts: readonly (Part | null)[]): Part | null {
 const times = (part: Part | null, count: number): Part | null =>
   part && { ...part, low: part.low * count, high: part.high * count };
 
-type Amount = Exclude<NonNullable<Targets["repetitions"]>, { kind: "to_failure" }> | TimeTarget;
-
-const partOf = (amount: Amount, each: number, estimated: boolean): Part =>
-  amount.kind === TargetKind.Fixed
-    ? { low: amount.value.value * each, high: amount.value.value * each, estimated }
-    : { low: amount.low.value * each, high: amount.high.value * each, estimated };
+const partOf = (amount: Amount, each: number, estimated: boolean): Part => {
+  const { low, high } = endsOf(amount);
+  return { low: low * each, high: high * each, estimated };
+};
 
 const setTime = (time: TimeTarget | null | undefined): Part | null =>
   time ? partOf(time, 1, false) : null;
@@ -87,7 +86,7 @@ function effortTime(targets: Targets): Part | null {
 
 /** How many times an exercise's targets are done: once for each side when they are per side. */
 const sidesOf = ({ meaning }: Pick<ExerciseStep, "meaning">) =>
-  meaning.laterality === "unilateral" ? 2 : 1;
+  meaning.laterality === Laterality.Unilateral ? 2 : 1;
 
 const exerciseTime = (step: ExerciseStep): Part | null =>
   sum(

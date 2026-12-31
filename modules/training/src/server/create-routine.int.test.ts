@@ -1,6 +1,7 @@
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { trainingServer } from "../../server.ts";
+import { mapExercises } from "../routine/routine-document.ts";
 import {
   inReserve,
   kilograms,
@@ -61,17 +62,9 @@ const build = stepBuilder(() => ctx.ids.next());
 
 /** `steps` with every exercise at version 1, as an editor that just read them sends them. */
 const adopting = (steps: readonly StepInput[]): StepInput[] =>
-  steps.map((step) =>
-    step.kind === "series"
-      ? {
-          ...step,
-          steps: step.steps.map((member) =>
-            member.kind === "exercise" ? { ...member, exerciseVersion: 1 } : member,
-          ),
-        }
-      : step.kind === "exercise"
-        ? { ...step, exerciseVersion: 1 }
-        : step,
+  mapExercises<StepInput, "exerciseVersion", { exerciseVersion: number }>(
+    steps,
+    ({ exerciseVersion: _none, ...step }) => ({ ...step, exerciseVersion: 1 }),
   );
 const create = (steps: readonly StepInput[], more: object = {}) =>
   invoke("modules.training.createRoutine", {
