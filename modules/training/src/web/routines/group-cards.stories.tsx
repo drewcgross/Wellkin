@@ -60,9 +60,11 @@ export const Cards = meta.story({
     const many = await itemOf(canvas, MANY.name);
     await expect(figuresIn(many)).toHaveLength(4);
     // After the figures, and after the names of the same routines.
-    await expect(many.getAllByText("+4 more")).toHaveLength(2);
+    await expect(many.getByText("+4 more")).toBeVisible();
     await expect(
-      many.getByText(/^First runs, Boxing and core, Hip and shoulder mobility, Easy run/),
+      many.getByText(
+        /^First runs, Boxing and core, Hip and shoulder mobility, Easy run, \+4 more$/,
+      ),
     ).toBeVisible();
     await expect(many.getByText(/^About 15.+50.+min each$/)).toBeVisible();
 
@@ -78,7 +80,8 @@ export const Rows = meta.story({
   play: async ({ canvas }) => {
     const many = await itemOf(canvas, MANY.name);
     await expect(figuresIn(many)).toHaveLength(2);
-    await expect(many.getAllByText("+6 more")).toHaveLength(2);
+    await expect(many.getByText("+6 more")).toBeVisible();
+    await expect(many.getByText(/^First runs, .+, \+6 more$/)).toBeVisible();
     // The third shows rather than "+1 more".
     await expect(figuresIn(await itemOf(canvas, FULL_BODY.name))).toHaveLength(3);
   },
@@ -126,6 +129,14 @@ export const ExplainedAfterLongNames = meta.story({
     const said = item.getByRole("tooltip").getBoundingClientRect();
     await expect(said.left).toBeLessThanOrEqual(button.left);
     await expect(said.right).toBeGreaterThanOrEqual(button.right - 1);
+    // The button is level with the names' first line; below it, down to what it says, stays open.
+    const between = document.elementFromPoint(
+      button.left + button.width / 2,
+      (button.bottom + said.top) / 2,
+    );
+    await expect(item.getByRole("tooltip")).toContainElement(
+      between instanceof HTMLElement ? between : null,
+    );
   },
 });
 export const CardHovered = meta.story({

@@ -6,8 +6,8 @@ import { type TrainingText, useTrainingText } from "./training-text.ts";
  * An info button, `label`, that explains what stands before it: over the pointer, on focus or on a
  * tap, and read out as the button's description. Unlike a control's name in Core's `Tooltip`, what
  * it says shows nowhere else, so it wraps, a tap opens it, and the pointer can move onto it.
- * Escape, or a press anywhere else, closes it. It opens under the nearest positioned ancestor, no
- * wider than that: put it in a `relative` element that holds the text it explains.
+ * Escape, or a press anywhere else, closes it. It opens under the nearest positioned ancestor, from
+ * its start and no wider than it: put it in a `relative` element that holds the text it explains.
  */
 export function Explanation({
   label,
@@ -26,13 +26,16 @@ export function Explanation({
   const button = useRef<HTMLButtonElement>(null);
   // How the press now ending began. Focus comes between, and would have opened it.
   const press = useRef<{ isMouse: boolean; wasOpen: boolean }>(undefined);
-  // Under the start of the text, or as far along as reaches the button.
+  // Wide enough to reach the button, and joined to it past any lines of text between them, so the
+  // pointer can move onto it.
   const said = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const [tip, from] = [said.current, button.current];
     if (!open || tip === null || from === null) return;
     const end = from.offsetLeft + from.offsetWidth;
-    tip.style.left = `${Math.max(0, end - tip.offsetWidth)}px`;
+    tip.style.minWidth = `${end}px`;
+    const below = from.offsetTop + from.offsetHeight;
+    tip.style.setProperty("--between", `${Math.max(0, tip.offsetTop - below)}px`);
   }, [open]);
   useEffect(() => {
     if (!open) return undefined;
@@ -52,6 +55,8 @@ export function Explanation({
   return (
     <span
       ref={wrap}
+      // For what it is on to tell being pointed at from this being.
+      data-explanation
       className="inline-flex align-middle"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setOpen(true);
@@ -85,13 +90,13 @@ export function Explanation({
         <Info aria-hidden className="size-4.5" />
       </button>
       {/* Clear of the button, which reaches below its line. The strip above it keeps it open while
-          the pointer crosses the gap. */}
+          the pointer crosses what is between them. */}
       <span
         ref={said}
         id={id}
         role="tooltip"
         hidden={!open}
-        className="bg-text text-surface absolute top-full left-0 z-10 mt-3.5 w-max max-w-[min(--spacing(70),100%)] rounded-lg px-3 py-2 text-sm font-normal break-words whitespace-normal before:absolute before:inset-x-0 before:bottom-full before:h-0.5 pointer-fine:mt-2"
+        className="bg-text text-surface absolute top-full left-0 z-10 mt-3.5 w-max max-w-[min(--spacing(70),100%)] rounded-lg px-3 py-2 text-sm font-normal break-words whitespace-normal before:absolute before:inset-x-0 before:bottom-full before:h-(--between) pointer-fine:mt-2"
       >
         {children}
       </span>

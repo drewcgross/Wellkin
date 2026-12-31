@@ -1,4 +1,5 @@
 import { ActionMenu, type ActionMenuItem, useText } from "@wellkin/core/web";
+import { CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { Link } from "react-router";
 import { MuscleInformation, musclesKnown } from "../../../routine/group-facts.ts";
@@ -43,9 +44,9 @@ export function useRoutineFacts() {
 
 /** The group's routines in order, each to move, take out or open. */
 export function GroupRoutines({
-  editor: { routines, group, move, remove },
+  editor: { routines, group, saving, move, remove },
 }: {
-  editor: Pick<GroupEditorState, "routines" | "group" | "move" | "remove">;
+  editor: Pick<GroupEditorState, "routines" | "group" | "saving" | "move" | "remove">;
 }) {
   const say = useTrainingText();
   const id = useId();
@@ -93,7 +94,13 @@ export function GroupRoutines({
                 ]),
           ];
           return (
-            <RoutineRow key={routine.id} routine={routine} position={index + 1} items={items} />
+            <RoutineRow
+              key={routine.id}
+              routine={routine}
+              isRefused={routine.id === saving.refused}
+              position={index + 1}
+              items={items}
+            />
           );
         })}
       </ol>
@@ -108,10 +115,13 @@ export function GroupRoutines({
 
 function RoutineRow({
   routine,
+  isRefused,
   position,
   items,
 }: {
   routine: GroupRoutine;
+  /** The group couldn't be saved with it. */
+  isRefused: boolean;
   position: number;
   items: readonly ActionMenuItem[];
 }) {
@@ -136,28 +146,35 @@ function RoutineRow({
         <Link
           to={`${ADMINISTRATION_ROUTINES_PATH}/${id}`}
           {...{ [ROUTINE_IN_GROUP]: id }}
-          className="text-text-strong min-h-6 max-w-full self-start font-semibold no-underline underline-offset-3 hover:underline"
+          className="text-text-strong -mx-1 min-h-6 max-w-full self-start rounded-sm px-1 font-semibold no-underline underline-offset-3 hover:underline focus-visible:outline-offset-0"
         >
           {/* oxlint-disable-next-line wellkin/fixed-control-label -- the link's text is the name of the routine it opens */}
           {name}
         </Link>
         <p className="text-text-muted text-sm">{factsOf(routine, isNarrow)}</p>
-        {(retiredAt !== null || !ready) && (
-          <p className="text-sm">
-            <strong className="font-semibold whitespace-nowrap">
+        {isRefused ? (
+          <p className="text-error flex items-start gap-1 text-sm font-semibold">
+            <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {say({ key: "modules.training.administration.groups.routine.gone" })}
+          </p>
+        ) : (
+          (retiredAt !== null || !ready) && (
+            <p className="text-sm">
+              <strong className="font-semibold whitespace-nowrap">
+                {say(
+                  retiredAt !== null
+                    ? { key: "modules.training.administration.groups.retired" }
+                    : { key: "modules.training.administration.routines.notReady" },
+                )}
+              </strong>
+              {" · "}
               {say(
                 retiredAt !== null
-                  ? { key: "modules.training.administration.groups.retired" }
-                  : { key: "modules.training.administration.routines.notReady" },
+                  ? { key: "modules.training.administration.groups.routine.retired" }
+                  : { key: "modules.training.administration.groups.routine.notReady" },
               )}
-            </strong>
-            {" · "}
-            {say(
-              retiredAt !== null
-                ? { key: "modules.training.administration.groups.routine.retired" }
-                : { key: "modules.training.administration.groups.routine.notReady" },
-            )}
-          </p>
+            </p>
+          )
         )}
       </div>
       {items.length > 0 && (

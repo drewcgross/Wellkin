@@ -18,6 +18,7 @@ import {
   editorOf,
   GET_GROUP,
   groupsApi,
+  menuOf,
   nameField,
   NEW_GROUP,
   routinesShown,
@@ -217,6 +218,20 @@ export const RoutineGone = meta.story({
       await canvas.findByText(/^Bodyweight circuit is no longer in the catalogue/),
     ).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
+    // Its row is marked, until it is taken out.
+    const marked = () => canvas.queryByText("No longer in the catalogue. Remove it to save.");
+    await expect(marked()?.closest("li")).toHaveTextContent(/Bodyweight circuit/);
+  },
+});
+export const PhoneRoutineGone = meta.story({ ...RoutineGone.input, globals: PHONE });
+export const RoutineGoneThenRemoved = meta.story({
+  ...RoutineGone.input,
+  play: async (context) => {
+    const { canvas } = context;
+    await RoutineGone.input.play?.(context);
+    const menu = await menuOf(canvas, "Bodyweight circuit");
+    await userEvent.click(menu.getByRole("menuitem", { name: "Remove from group" }));
+    await expect(canvas.queryByText(/o longer in the catalogue/)).toBeNull();
   },
 });
 export const TooMany = meta.story({

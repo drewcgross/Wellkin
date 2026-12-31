@@ -71,11 +71,14 @@ export function useGroupEditor({
   opened,
   form,
   onCreated,
+  onRetryRetirement,
 }: {
   /** The group to edit; null for a new one. */
   opened: AdministeredGroup | null;
   form: RefObject<HTMLFormElement | null>;
   onCreated: (id: string) => void;
+  /** Retiring or restoring it failed, and is about to be tried again. */
+  onRetryRetirement: () => void;
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
@@ -109,7 +112,12 @@ export function useGroupEditor({
       );
       if (group === null) onCreated(id);
     });
-  const retirement = useGroupRetirement({ group, onChanged: setGroup, onReload: reload });
+  const retirement = useGroupRetirement({
+    group,
+    onChanged: setGroup,
+    onReload: reload,
+    onRetry: onRetryRetirement,
+  });
   const saving = useSaveGroup({
     group,
     nameOfRoutine: (id) => known.get(id)?.name ?? "",

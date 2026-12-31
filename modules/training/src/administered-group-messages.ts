@@ -49,6 +49,8 @@ export const administeredGroupMessages = {
   "modules.training.administration.groups.routine.remove": "Remove from group",
   "modules.training.administration.groups.routine.retired": "Users don't see it",
   "modules.training.administration.groups.routine.notReady": "Hides this group",
+  "modules.training.administration.groups.routine.gone":
+    "No longer in the catalogue. Remove it to save.",
   "modules.training.administration.groups.routine.someMuscles": "Some muscles not specified",
   "modules.training.administration.groups.moved": "{name} moved to position {position}",
   "modules.training.administration.groups.removed": "{name} removed",

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { ButtonLink, PageLoad, useText } from "@wellkin/core/web";
 import { ChevronRight, EyeOff, Plus } from "lucide-react";
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import { Link } from "react-router";
 import { FEWEST_SEEN } from "../../../routine/group-visibility.ts";
 import { GroupFigures } from "../../routines/group-figures.tsx";
@@ -29,27 +29,29 @@ export function GroupList() {
   const say = useTrainingText();
   const groups = useQuery(administeredGroupsQuery(useClient()));
   return (
-    <PageLoad query={groups}>
-      {({ items }) => (
-        <div className="flex max-w-270 flex-col gap-5">
-          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-            <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1">
-              <h2 className="text-2xl leading-[1.3]">
-                {say({ key: "modules.training.administration.groups" })}
-              </h2>
-              <p className="text-text-muted">
-                {say({ key: "modules.training.administration.groups.about" })}
-              </p>
+    <div className="max-w-270">
+      <PageLoad query={groups}>
+        {({ items }) => (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1">
+                <h2 className="text-2xl leading-[1.3]">
+                  {say({ key: "modules.training.administration.groups" })}
+                </h2>
+                <p className="text-text-muted">
+                  {say({ key: "modules.training.administration.groups.about" })}
+                </p>
+              </div>
+              <ButtonLink to={`${ADMINISTRATION_ROUTINE_GROUPS_PATH}/new`}>
+                <Plus aria-hidden className="size-5" />
+                {say({ key: "modules.training.administration.groups.new" })}
+              </ButtonLink>
             </div>
-            <ButtonLink to={`${ADMINISTRATION_ROUTINE_GROUPS_PATH}/new`}>
-              <Plus aria-hidden className="size-5" />
-              {say({ key: "modules.training.administration.groups.new" })}
-            </ButtonLink>
+            {items.length === 0 ? <NoGroups /> : <Groups groups={items} />}
           </div>
-          {items.length === 0 ? <NoGroups /> : <Groups groups={items} />}
-        </div>
-      )}
-    </PageLoad>
+        )}
+      </PageLoad>
+    </div>
   );
 }
 
@@ -57,7 +59,7 @@ function NoGroups() {
   const say = useTrainingText();
   return (
     <div className="border-border bg-surface flex flex-col gap-2 rounded-2xl border px-6 py-8">
-      <h3 className="text-base font-semibold">
+      <h3 className="font-body text-base font-semibold">
         {say({ key: "modules.training.administration.groups.empty" })}
       </h3>
       <p className="text-text-muted max-w-[60ch]">
@@ -73,8 +75,9 @@ function NoGroups() {
 // Hover, press and focus reach 8px past the row's text on each side, so they never touch it.
 const NAME_LINK =
   "text-text-strong font-semibold break-words no-underline outline-none after:absolute after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus";
+// The explanation of a row's muscles isn't the row's link: over it, the row stays as it is.
 const ROW =
-  "group/row relative hover:bg-accent-surface/50 active:bg-selected [&:active_.text-text-muted]:text-text";
+  "relative [&:hover:not(:has([data-explanation]:hover))]:bg-accent-surface/50 [&:active:not(:has([data-explanation]:active))]:bg-selected [&:active:not(:has([data-explanation]:active))_.text-text-muted]:text-text";
 const CELL = "border-border border-t py-3.5 pr-4 text-left align-top font-normal";
 const COLUMNS = [
   { label: { key: "modules.training.administration.groups.column.name" }, width: "w-[30%]" },
@@ -140,7 +143,7 @@ function TableRow({ group, standing, onOpen }: RowProps) {
   const id = useId();
   return (
     <tr
-      className={`${ROW} [--reach:color-mix(in_oklab,var(--color-accent-surface)_50%,transparent)] hover:shadow-[-8px_0_0_var(--reach),8px_0_0_var(--reach)] active:[--reach:var(--color-selected)]`}
+      className={`${ROW} [--reach:color-mix(in_oklab,var(--color-accent-surface)_50%,transparent)] active:[--reach:var(--color-selected)] [&:hover:not(:has([data-explanation]:hover))]:shadow-[-8px_0_0_var(--reach),8px_0_0_var(--reach)]`}
     >
       <th scope="row" className={CELL}>
         <GroupLink id={id} group={group} onOpen={onOpen} reach="after:-inset-x-2 after:inset-y-0" />
@@ -215,13 +218,24 @@ function Facts({ group, standing: { usable } }: Pick<RowProps, "group" | "standi
     only === undefined
       ? []
       : [
-          (usable.length === 1
+          usable.length === 1
             ? timeText(only.time, { text })
-            : groupTimeText(usable, { say, text })
-          ).replaceAll(" ", "\u00a0"),
+            : groupTimeText(usable, { say, text }),
         ];
+  const facts = [...groupFacts(group, say), ...time];
   return (
-    <p className="text-text-muted text-sm">{[...groupFacts(group, say), ...time].join(" · ")}</p>
+    <p className="text-text-muted text-sm">
+      {facts.map((fact, index) => (
+        <Fragment key={fact}>
+          {index > 0 && " "}
+          {/* A fact starts a line of its own before it is broken over two. */}
+          <span className="inline-block">
+            {fact}
+            {index < facts.length - 1 && "\u00a0·"}
+          </span>
+        </Fragment>
+      ))}
+    </p>
   );
 }
 
@@ -229,11 +243,13 @@ function Facts({ group, standing: { usable } }: Pick<RowProps, "group" | "standi
 function SeenRoutines({ standing: { usable }, nameId }: { standing: Standing; nameId: string }) {
   const say = useTrainingText();
   return usable.length === 0 ? (
-    <p className="text-text-muted text-sm">
+    <p className="text-text-muted pt-1.5 text-sm">
       {say({ key: "modules.training.administration.groups.noneSeen" })}
     </p>
   ) : (
-    <GroupFigures routines={usable} nameId={nameId} />
+    <div className="@container">
+      <GroupFigures routines={usable} nameId={nameId} room="own" />
+    </div>
   );
 }
 
@@ -255,7 +271,7 @@ function Visibility({ group, standing }: Pick<RowProps, "group" | "standing">) {
                 : "modules.training.administration.groups.visible",
         })}
       </p>
-      {reason !== null && <p className="text-text-muted text-sm">{reason}</p>}
+      {reason !== null && <p className="text-text-muted mt-0.5 text-sm">{reason}</p>}
     </div>
   );
 }

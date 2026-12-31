@@ -40,6 +40,11 @@ export function useSaveGroup({
   const queryClient = useQueryClient();
   const clock = useClock();
   const [failure, setFailure] = useState<SaveFailure | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const clearFailure = () => {
+    setFailure(null);
+    setRefused(null);
+  };
   const read = (id: string) =>
     valueOf(client.invoke("modules.training.getSystemRoutineGroup", { id }));
   const { store, settled, idSent } = useStoring<ReturnType<typeof groupInputOf>, AdministeredGroup>(
@@ -88,13 +93,14 @@ export function useSaveGroup({
       if (isTaken) onNameTaken(draft.name);
       const gone = violations.find(({ field }) => field.startsWith(ROUTINE));
       if (gone !== undefined) {
-        const name = nameOfRoutine(gone.field.slice(ROUTINE.length));
+        const id = gone.field.slice(ROUTINE.length);
+        setRefused(id);
         // Retired or gone since the editor read them.
         void invalidateRoutineLists(queryClient);
         setFailure({
           message: {
             key: "modules.training.administration.groups.failure.routineGone",
-            values: { name },
+            values: { name: nameOfRoutine(id) },
           } satisfies TrainingText,
           isFinal: true,
         });
@@ -128,10 +134,12 @@ export function useSaveGroup({
     isSaving: save.isPending,
     isSaved: save.isSuccess,
     failure,
-    clearFailure: () => setFailure(null),
+    /** The routine it couldn't be saved with. */
+    refused,
+    clearFailure,
     /** Stores `draft`, and once it is stored does `next`. */
     save: (draft: GroupDraft, next?: Next) => {
-      setFailure(null);
+      clearFailure();
       save.mutate({ draft, next });
     },
   };

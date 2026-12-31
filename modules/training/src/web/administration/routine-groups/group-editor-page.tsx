@@ -67,7 +67,8 @@ export function GroupEditorPage() {
 function NothingToEdit() {
   const say = useTrainingText();
   return (
-    <div className="flex flex-col items-start gap-3">
+    // On the editor's margins, where the group would have been.
+    <div className="flex flex-col items-start gap-3 max-sm:px-1 max-sm:pt-1 sm:-mt-2">
       <h1 className="text-3xl leading-[1.3]">
         {say({ key: "modules.training.administration.groups.missing" })}
       </h1>

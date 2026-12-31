@@ -1,6 +1,6 @@
-import { TextLink } from "@wellkin/core/web";
 import { CircleCheck, Info } from "lucide-react";
 import { SavingEffect, savingEffect } from "../../../routine/group-status.ts";
+import { LineLink } from "../../line-link.tsx";
 import { useTrainingText } from "../../training-text.ts";
 import { ADMINISTRATION_ROUTINES_PATH } from "../paths.ts";
 import type { Standing } from "./groups-query.ts";
@@ -39,18 +39,17 @@ export function GroupStatus({
           {statusDetail(effect, draft, count, say)}
         </p>
         {first !== undefined && (
-          <div className="flex flex-wrap gap-x-5 @max-[600px]:mt-1.5">
-            {/* Taken back by the margin, the links' height doesn't space the line out. */}
+          <div className="flex flex-wrap gap-x-5 gap-y-5 @max-[600px]:mt-1.5">
             {others.length === 0 ? (
-              <TextLink to={`${ADMINISTRATION_ROUTINES_PATH}/${first.id}`} className="-my-2.5">
+              <LineLink to={`${ADMINISTRATION_ROUTINES_PATH}/${first.id}`}>
                 {say({ key: "modules.training.administration.groups.status.review" })}
-              </TextLink>
+              </LineLink>
             ) : (
               draft.notReady.map(({ id, name }) => (
-                <TextLink key={id} to={`${ADMINISTRATION_ROUTINES_PATH}/${id}`}>
+                <LineLink key={id} to={`${ADMINISTRATION_ROUTINES_PATH}/${id}`}>
                   {/* oxlint-disable-next-line wellkin/fixed-control-label -- the link's text is the name of the routine it opens */}
                   {name}
-                </TextLink>
+                </LineLink>
               ))
             )}
           </div>

@@ -17,7 +17,7 @@ import {
   NEW_GROUP,
   routinesShown,
 } from "./routine-groups.fixtures.tsx";
-import { GROUP } from "./story-groups.fixtures.ts";
+import { GROUP, ROUTINE } from "./story-groups.fixtures.ts";
 
 // A group on its own page: what it holds, and what it says of whether users see it.
 
@@ -29,6 +29,12 @@ const meta = preview.meta({
   args: { at: editorOf(GROUP.threeDayFullBody), isUnderHeader: true },
   beforeEach: ({ msw }) => msw.use(...groupsApi()),
 });
+
+const SOME_NOT_READY = [
+  ROUTINE.upperBodyStrength,
+  { ...ROUTINE.trunkStability, ready: false },
+  ROUTINE.lowerBodyTwo,
+];
 
 const TABLET = { viewport: { value: "w820" } } as const;
 const WIDE = { viewport: { value: "w1920" } } as const;
@@ -304,6 +310,37 @@ export const RoutineMenu = meta.story({
     ]);
   },
 });
+export const FirstRoutineMenu = meta.story({
+  play: async ({ canvas }) => {
+    const first = await menuOf(canvas, "Full body one");
+    await expect(first.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Move down",
+      "Remove from group",
+    ]);
+  },
+});
+// Each routine to put right is a link of its own, as none stands for the rest.
+export const SeveralNotReady = meta.story({
+  args: { at: editorOf(GROUP.upperAndLowerRotation) },
+  beforeEach: ({ msw }) =>
+    msw.use(
+      ...groupsApi({
+        groups: [{ ...GROUP.upperAndLowerRotation, routines: SOME_NOT_READY }],
+        routines: SOME_NOT_READY,
+      }),
+    ),
+  play: async ({ canvas }) => {
+    const status = within(
+      (await canvas.findByText("Hidden from users")).closest("[role=status]") ?? document.body,
+    );
+    await expect(status.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Trunk stability with loaded carries and anti-rotation holds",
+      "Lower body two",
+    ]);
+    await expect(status.queryByRole("link", { name: "Review routine" })).toBeNull();
+  },
+});
+export const PhoneSeveralNotReady = meta.story({ ...SeveralNotReady.input, globals: PHONE });
 export const EndsOfTheList = meta.story({
   play: async ({ canvas }) => {
     const first = await menuOf(canvas, "Full body one");

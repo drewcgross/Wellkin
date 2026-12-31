@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
+import { Button, DelayedSpinner, useText } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { ADMINISTRATION_ROUTINE_GROUPS_PATH } from "./administration/paths.ts";
 import { groupsUsingQuery } from "./administration/routine-groups/groups-query.ts";
+import { LineLink } from "./line-link.tsx";
 import { useTrainingText } from "./training-text.ts";
 
 // The groups a system routine is in, for administrators: what changing the routine does to them.
@@ -20,7 +21,7 @@ export function InRoutineGroups({ routineId }: { routineId: string }) {
   const id = useId();
   const query = useGroupsUsing(routineId, true);
   return (
-    <section aria-labelledby={id} className="flex max-w-prose flex-col gap-2">
+    <section aria-labelledby={id} className="mt-4 flex max-w-prose flex-col gap-2">
       <h3 id={id} className="text-xl">
         {say({ key: "modules.training.administration.inGroups" })}
       </h3>
@@ -109,10 +110,10 @@ function GroupLinks({
 }) {
   const say = useTrainingText();
   return (
-    <ul aria-labelledby={labelledBy} className="flex flex-col">
+    <ul aria-labelledby={labelledBy} className="flex flex-col gap-5 py-2.5">
       {groups.map(({ id, name, hiddenIfRetired }) => (
         <li key={id}>
-          <TextLink to={`${ADMINISTRATION_ROUTINE_GROUPS_PATH}/${id}`}>{name}</TextLink>
+          <LineLink to={`${ADMINISTRATION_ROUTINE_GROUPS_PATH}/${id}`}>{name}</LineLink>
           {isRetiring && hiddenIfRetired && (
             <p className="text-text-muted text-sm">
               {say({ key: "modules.training.administration.inGroups.willHide" })}

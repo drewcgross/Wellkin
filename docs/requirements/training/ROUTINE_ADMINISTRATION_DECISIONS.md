@@ -100,6 +100,10 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **Retiring a group** shows a toast without Undo: Restore is on the same page.
 * **Muscles and times** in the list and the editor follow the users' group cards: the same order, the same rounding and "+1" past three muscles. The boards, which name a fourth and round otherwise, are not followed.
 * **The list of routines to add** is a plain dialog that adds one at a time, until the library (#353) replaces it.
+* **The list's diagrams** are left out only where two pairs don't fit side by side, as beside the rail on a 320px phone. The users' cards leave them out sooner.
+* **A routine's page** lists its groups after the steps, not in the side panel.
+* **A routine that keeps a group from saving** because it left the catalogue is marked on its own row too: "No longer in the catalogue. Remove it to save."
+* **Core's focus rings, accepted for now:** the green ring a refused name shows beside its red line, and the ring round the save bar's message when focus moves to it.
 
 ## Starter routines and groups
 

@@ -155,14 +155,25 @@ export const SavedThenRestored = meta.story({
   },
 });
 
-export const RestoreFailedThenRetried = meta.story({
+export const RestoreFailed = meta.story({
   args: { at: editorOf(GROUP.shortOnTime) },
   play: async ({ canvas, msw }) => {
     msw.use(failingOnce(RESTORE_GROUP, "internal").handler);
     await press(canvas, "Restore");
-    await expect(await body().findByText("Couldn't restore this group. Try again.")).toBeVisible();
+    const failed = await body().findByText("Couldn't restore this group. Try again.");
+    await waitFor(() => expect(failed).toBeVisible());
+  },
+});
+export const PhoneRestoreFailed = meta.story({ ...RestoreFailed.input, globals: PHONE });
+// Focus was on the failure's Retry, which goes with it: the group's menu has it instead.
+export const RestoreFailedThenRetried = meta.story({
+  ...RestoreFailed.input,
+  play: async (context) => {
+    await RestoreFailed.input.play?.(context);
     await press(body(), "Retry");
     await expect(await body().findByText("Routine group restored")).toBeVisible();
+    await waitFor(() => expect(body().queryByText(/^Couldn't restore/)).toBeNull());
+    await expect(await menu(context.canvas)).toHaveFocus();
   },
 });
 export const RetireConflict = meta.story({
@@ -170,6 +181,16 @@ export const RetireConflict = meta.story({
     msw.use(http.post(RETIRE_GROUP, () => failure("conflict", 409)));
     await askToRetire(canvas);
     await press(await question("Retire Three-day full body?"), "Retire");
+    await waitFor(async () =>
+      expect(await body().findByRole("button", { name: "Reload" })).toBeVisible(),
+    );
+  },
+});
+export const PhoneRetireConflict = meta.story({ ...RetireConflict.input, globals: PHONE });
+export const RetireConflictReloaded = meta.story({
+  play: async (context) => {
+    const { canvas, msw } = context;
+    await RetireConflict.input.play?.(context);
     msw.use(
       ...groupsApi({ groups: [{ ...GROUP.threeDayFullBody, name: "Changed since", version: 2 }] }),
     );

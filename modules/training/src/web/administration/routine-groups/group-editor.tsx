@@ -9,7 +9,7 @@ import {
   useDeclareFocusedTask,
 } from "@wellkin/core/web";
 import { CircleAlert, Plus } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { focusIsLost } from "../../routines/list-place.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { ADMINISTRATION_ROUTINE_GROUPS_PATH } from "../paths.ts";
@@ -40,12 +40,19 @@ export function GroupEditor({
 }) {
   const say = useTrainingText();
   const form = useRef<HTMLFormElement>(null);
+  const retireOrRestoreControl = useRef<HTMLButtonElement>(null);
   /** What gets focus back when a question closes. */
   const askedFrom = useRef<HTMLElement | null>(null);
   const [asking, setAsking] = useState<Asking>(null);
   useDeclareFocusedTask();
   useBlurAfterClick(form);
-  const editor = useGroupEditor({ opened, form, onCreated });
+  const editor = useGroupEditor({
+    opened,
+    form,
+    onCreated,
+    // The failure's Retry goes once pressed, and focus would go with it.
+    onRetryRetirement: () => retireOrRestoreControl.current?.focus(),
+  });
   const { group, isDirty, saving, retirement } = editor;
   const title = say({
     key:
@@ -111,6 +118,7 @@ export function GroupEditor({
               />
               {group !== null && (
                 <RetireOrRestore
+                  control={retireOrRestoreControl}
                   isRetired={group.retiredAt !== null}
                   isPending={retirement.isPending || saving.isSaving}
                   onChoose={(action) => {
@@ -182,26 +190,28 @@ export function GroupEditor({
 
 /** One gives way to the other, and keeps the focus it had. */
 function RetireOrRestore({
+  control,
   isRetired,
   isPending,
   onChoose,
 }: {
+  control: RefObject<HTMLButtonElement | null>;
   isRetired: boolean;
   isPending: boolean;
   onChoose: (action: Retirement) => void;
 }) {
   const say = useTrainingText();
-  const control = useRef<HTMLButtonElement>(null);
   const shown = useRef(isRetired);
   useEffect(() => {
     if (shown.current === isRetired) return;
     shown.current = isRetired;
     if (focusIsLost()) control.current?.focus();
-  }, [isRetired]);
+  }, [isRetired, control]);
   return isRetired ? (
     <Button
       ref={control}
       variant="secondary"
+      className="shrink-0"
       aria-disabled={isPending}
       onClick={() => {
         if (!isPending) onChoose("restore");
@@ -236,7 +246,7 @@ function RoutinesSection({ editor }: { editor: GroupEditorState }) {
   const { routines, errors, standing } = editor;
   const inGroup = new Set(editor.draft.routines);
   return (
-    <section aria-labelledby={`${id}-routines`} className="mt-2 flex flex-col gap-3">
+    <section aria-labelledby={`${id}-routines`} className="mt-2 mb-6 flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id={`${id}-routines`} className="text-2xl leading-[1.3]">
           {say({ key: "modules.training.administration.groups.routines" })}

@@ -27,12 +27,15 @@ export function useGroupRetirement({
   group,
   onChanged,
   onReload,
+  onRetry,
 }: {
   /** The group as last saved; null for a new one, which can't be retired. */
   group: Pick<AdministeredGroup, "id" | "version"> | null;
   onChanged: (saved: AdministeredGroup) => void;
   /** It changed elsewhere, and the user chose to see that. */
   onReload: (id: string) => void;
+  /** It failed, and is about to be tried again. */
+  onRetry: () => void;
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
@@ -58,7 +61,13 @@ export function useGroupRetirement({
       }
       toast.error(FAILED[asked.action], {
         about,
-        action: { kind: "retry", run: () => start(asked) },
+        action: {
+          kind: "retry",
+          run: () => {
+            onRetry();
+            start(asked);
+          },
+        },
       });
     },
   });

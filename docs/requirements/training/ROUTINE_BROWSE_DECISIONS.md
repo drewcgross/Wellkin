@@ -42,9 +42,9 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 
 Decided after the browse boards were approved, so those boards don't show these rules. The difference is not a fault in either. The administration list and the users' group cards share one component.
 
-* One front and back pair per routine users see, up to 4 routines when the page is 1180px or wider and 2 below that. If only one more would be left out, it shows instead. Otherwise the diagrams end with "+8 more", and the names under them cover the same routines and end the same way.
+* One front and back pair per routine users see, up to 4 routines when the page is 1180px or wider and 2 below that. If only one more would be left out, it shows instead. Otherwise the diagrams end with "+8 more", and the names under them cover the same routines and end the same way, after a comma.
 * Muscle information is **specified** (shaded), **partly specified** (known muscles shaded, "Some muscles not specified"), **not specified** (neutral, "Muscles not specified") or **not applicable** (an activity icon, "Muscles don't apply").
-* A group explains missing information behind one info button after the routine names, naming the routines; it opens on hover, focus and tap. A routine's own row shows the words as text.
+* A group explains missing information behind one info button to the right of the routine names, level with their first line, naming the routines; it opens on hover, focus and tap. A routine's own row shows the words as text.
 * Not applicable needs its own classification on an exercise and is never inferred from empty data. Until that exists, "not specified" is used. It is not part of Routines: it has its own issue (#298).
 * The users' group card with these rules isn't drawn. It is built from them and signed off on screenshots (#298).
 
@@ -134,8 +134,8 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 * **A routine not in the group its address names** (retired, or taken out) opens as from the list, without a word about the group.
 * **A group's time** spans its routines' times as their own rows show them: "About 30 min each", "About 15–50 min each". When any has none, the group reads "No time estimate".
 * **A group's muscles** add up the working sets for each primary muscle, most first and then by name; the boards draw ties in another order. A mobility routine does no working sets, so it adds nothing unless every routine is one: then the box reads "Muscles stretched", without counts.
-* **Rows on a narrow page** show the diagrams and names too, up to 2 routines, as "Diagrams on a group" says; board 44 draws them without. (Board 43 draws the diagrams on its cards, but no names; board 62 draws no groups.) A page too narrow for a routine's diagram leaves out a group's.
+* **Rows on a narrow page** show the diagrams and names too, up to 2 routines, as "Diagrams on a group" says; board 44 draws them without. (Board 43 draws the diagrams on its cards, but no names; board 62 draws no groups.) A page too narrow for a routine's diagram leaves out a group's; the administration list has its own rule.
 * **Only secondary muscles known:** a group's diagram shades them in the lighter tint, so the figure isn't taken for "not specified".
-* **The explanation** covers every routine users see in the group, also those behind "+8 more". It says "Unshaded muscles may still be worked." only where the diagrams show. It opens under the names, no wider than they are. The pointer can move onto it; Escape, a press elsewhere, or a second tap closes it.
+* **The explanation** covers every routine users see in the group, also those behind "+8 more". It says "Unshaded muscles may still be worked." only where the diagrams show. It opens under the names, from their left edge to the button's right. The pointer can move onto it; Escape, a press elsewhere, or a second tap closes it.
 * **If the groups fail to load,** the list and a group's page offer Try again; a routine's page opens without its groups.
 * **Reading:** one capability returns every group the user may see, with its routines' summaries. There can be 200 groups; administration enforces that.

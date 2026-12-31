@@ -1,10 +1,12 @@
 import { delay, http } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
+import { hoverForShot } from "../../../../../../.storybook/shoot-hover.ts";
 import { failure } from "../../exercises-page.fixtures.tsx";
 import {
   type Canvas,
   DESKTOP,
+  focusByKeyboard,
   FRAME,
   PHONE,
   SMALL_PHONE,
@@ -40,6 +42,10 @@ const rowOf = async (canvas: Canvas, name: string) => {
   return within(row);
 };
 
+/** Finds the paragraph that says all of `text`, in however many parts. */
+const hasText = (text: string) => (_: string, element: Element | null) =>
+  element?.tagName === "P" && element.textContent.replaceAll("\u00a0", " ") === text;
+
 // Every group by name, the retired too: its level, all its routines, how long the ones users see
 // take and what they work, and whether users see it, with why not or how much.
 export const Main = meta.story({
@@ -63,7 +69,9 @@ export const Main = meta.story({
     ]);
     const says = async (name: string, ...texts: string[]) => {
       const row = await rowOf(canvas, name);
-      for (const text of texts) await expect(row.getByText(text)).toBeVisible();
+      for (const text of texts) {
+        await expect(row.getByText(hasText(text))).toBeVisible();
+      }
     };
     await says("Three-day full body", "Beginner · 3 routines · About 30 min each", "Visible");
     await says("Barbell basics", "No visible routines", "Hidden", "All routines are retired");
@@ -115,6 +123,48 @@ export const PhoneMuscleInformation = meta.story({
   parameters: { board: "04-phone-tip" },
   globals: PHONE,
 });
+
+// Beside the frame's navigation on the narrowest phone, two diagrams don't fit side by side, so
+// there are none, and nothing is said of shading. A fact is kept whole on its line.
+export const BesideTheRail = meta.story({
+  globals: SMALL_PHONE,
+  decorators: [
+    (Story) => (
+      <div className="pl-24">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const row = await rowOf(canvas, "Running routines");
+    await expect(row.getAllByTestId("muscle-thumbnail")[0]).not.toBeVisible();
+    const info = row.getByRole("button", { name: "Muscle information" });
+    await expect(info).not.toHaveAccessibleDescription(/Unshaded/);
+    await expect(document.documentElement.scrollWidth).toBe(window.innerWidth);
+  },
+});
+
+const opensRow = (canvas: Canvas) => canvas.findByRole("link", { name: "Mobility" });
+const explains = async (canvas: Canvas) =>
+  (await rowOf(canvas, "Running routines")).getByRole("button", { name: "Muscle information" });
+export const RowHovered = meta.story({
+  play: async ({ canvas }) => {
+    const link = await opensRow(canvas);
+    await hoverForShot(link);
+    await expect(link).toBeVisible();
+  },
+});
+export const RowFocused = meta.story({
+  play: async ({ canvas }) => focusByKeyboard(await opensRow(canvas)),
+});
+// Only the button is pointed at: its row, which it doesn't open, isn't.
+export const InformationHovered = meta.story({
+  play: async ({ canvas }) => {
+    await hoverForShot(await explains(canvas));
+    await expect(await canvas.findByRole("tooltip")).toBeVisible();
+  },
+});
+export const PhoneInformationHovered = meta.story({ ...InformationHovered.input, globals: PHONE });
 
 export const None = meta.story({
   parameters: { board: "05-none" },
