@@ -141,7 +141,7 @@ export const noteSet = (step: DraftExercise, id: string, note: string): DraftExe
   eachSet(step, id, (set) => ({ ...set, note: note === "" ? null : note }));
 
 /** A recovery of `time` with the note `before` had, so changing the time keeps it. */
-const timed = (before: Recovery | null, time: TimeTarget | null): Recovery | null => {
+export const timed = (before: Recovery | null, time: TimeTarget | null): Recovery | null => {
   const note = before?.note ?? null;
   return time === null && note === null ? null : { time, note };
 };

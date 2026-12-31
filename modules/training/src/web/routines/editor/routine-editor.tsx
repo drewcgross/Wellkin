@@ -72,6 +72,7 @@ export function RoutineEditor({
     available,
     form,
     onCreated,
+    isLibraryOpen,
     onAddTo: openLibrary,
   });
   const { draft, width, marked } = editor;

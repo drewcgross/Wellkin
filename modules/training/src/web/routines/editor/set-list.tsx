@@ -7,7 +7,7 @@ import type { TargetField } from "../../../routine/targets.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { loadDisplay, targetCell } from "../target-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
-import { useEditor } from "./editor-context.ts";
+import { contextOf, useEditor } from "./editor-context.ts";
 import { SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
 import { fieldIn, isTime, type SetColumn, type SetRows, useColumnHeading } from "./set-rows.ts";
 import { actionsForText, setName } from "./set-text.ts";
@@ -104,13 +104,14 @@ function useTimesOverrun() {
  */
 export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) {
   const say = useTrainingText();
-  const { width, view } = useEditor();
+  const editor = useEditor();
+  const { width, view } = editor;
   const headingOf = useColumnHeading(step);
   const { rows, columns } = sets;
   const { ref, overruns } = useTimesOverrun();
   const isTight = width === "tight";
   const first = isTight ? "28px" : "32px";
-  const context = view.contextOf(step, false);
+  const context = contextOf(editor, step);
   const hasColumn = (field: TargetField) =>
     columns.some((column) => column.kind === "field" && column.field === field);
   const shape = { isTight, isHeldRep: hasColumn("hold"), hasPace: hasColumn("pace") };

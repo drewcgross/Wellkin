@@ -10,7 +10,9 @@ import { type RoutineRule, stepViolations } from "../../../routine/routine-rules
 import { ROUTINE_NAME } from "./field-anchor.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import { instructionField, noteField, partsOf } from "./unusable-text.ts";
-import type { DraftStep } from "./draft-steps.ts";
+import type { DraftAny } from "./draft-steps.ts";
+import { roundId } from "./series-rounds.ts";
+import { everyStep } from "./step-places.ts";
 
 // What is still to fix in a draft: what every routine needs to be ready, and the values that
 // can't be saved. A target or a time not stated is never listed.
@@ -19,42 +21,49 @@ import type { DraftStep } from "./draft-steps.ts";
 export interface ToFix {
   kind: "value";
   field: string;
-  /** The step it is in, or null for one of the routine's own texts. */
-  step: DraftStep | null;
-  /** Which value: a target field, `time`, `recovery`, `sets`, `text`, `note`, or the text's own name. */
+  /** The step it is in, in a series or not, or null for one of the routine's own texts. */
+  step: DraftAny | null;
+  /** Which value: a target field, `time`, `recovery`, `sets`, `rounds`, `text`, `note`, or the text's own name. */
   part: string;
 }
 
 export type LeftToDo = ToFinish | ToFix;
 
-const holds = (step: DraftStep, id: string): boolean =>
-  step.id === id ||
-  (step.kind === StepKind.Exercise && step.sets.some((set) => set.id === id)) ||
-  (step.kind === StepKind.Series && step.steps.some((member) => member.id === id));
+const holds = (step: DraftAny, id: string): boolean =>
+  step.id === id || ("sets" in step && step.sets.some((set) => set.id === id));
 
 /** The rules the values break, by field; typed text that can't be used is not among them. */
-export const brokenRules = ({ steps }: Pick<RoutineDraft, "steps">): Map<string, RoutineRule> =>
-  new Map(stepViolations(steps).map(({ field, rule }) => [field, rule]));
+export function brokenRules({ steps }: Pick<RoutineDraft, "steps">): Map<string, RoutineRule> {
+  const inSeries = new Set(
+    steps.flatMap((step) => (step.kind === StepKind.Series ? step.steps.map(({ id }) => id) : [])),
+  );
+  return new Map(
+    stepViolations(steps).map(({ field, rule }) => [asRoundField(field, inSeries), rule]),
+  );
+}
+
+/** A series exercise's target as its field is named: one for every round is in the first's. */
+function asRoundField(field: string, inSeries: ReadonlySet<string>): string {
+  const { id, part } = partsOf(field);
+  if (!inSeries.has(id)) return field;
+  const [, index, target] = /^(?:rounds\.(\d+)|targets)\.(.+)$/u.exec(part) ?? [];
+  return target === undefined ? field : `${roundId(id, Number(index ?? 0))}.targets.${target}`;
+}
 
 /** Whether `text` has more than `max` characters, as a save counts them. */
 export const isTooLong = (text: string, max: number): boolean =>
   Array.from(text.normalize("NFC").trim()).length > max;
 
-/** The texts written in a step, each with its field and how long it may be. */
-function textsOf(step: DraftStep): { field: string; text: string | null; max: number }[] {
+/** The texts written in a step, not those in a series' steps, with how long each may be. */
+function textsOf(step: DraftAny): { field: string; text: string | null; max: number }[] {
   if (step.kind === StepKind.Instruction) {
     return [{ field: instructionField(step.id), text: step.text, max: LONG_NOTE_MAX }];
   }
-  const noted =
-    step.kind === StepKind.Exercise
-      ? [step, ...step.sets]
-      : step.kind === StepKind.Series
-        ? step.steps.flatMap((member) => (member.kind === StepKind.Exercise ? [member] : []))
-        : [step];
+  const noted = "sets" in step ? [step, ...step.sets] : [step];
   return noted.map(({ id, note }) => ({ field: noteField(id), text: note, max: NOTE_MAX }));
 }
 
-const tooLongTexts = (step: DraftStep): string[] =>
+const tooLongTexts = (step: DraftAny): string[] =>
   textsOf(step)
     .filter(({ text, max }) => text !== null && isTooLong(text, max))
     .map(({ field }) => field);
@@ -72,12 +81,12 @@ export function toFix(draft: RoutineDraft): ToFix[] {
   const texts = TEXT_LIMITS.filter(([text, max]) => isTooLong(draft[text], max)).map(
     ([text]): ToFix => ({ kind: "value", field: text, step: null, part: text }),
   );
-  const inSteps = draft.steps.flatMap((step) => {
+  const inSteps = everyStep(draft.steps).flatMap((step) => {
     // The same value typed for every set is one thing to fix, at the first of them.
     const found = new Map<string, ToFix>();
     for (const field of [...fields, ...tooLongTexts(step)]) {
       const { id, part: named } = partsOf(field);
-      const part = named.replace("targets.", "");
+      const part = named.replace(/^(?:rounds\.\d+\.)?targets\./u, "");
       if (holds(step, id) && !found.has(part))
         found.set(part, { kind: "value", field, step, part });
     }

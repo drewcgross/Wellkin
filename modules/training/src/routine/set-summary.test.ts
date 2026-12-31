@@ -23,6 +23,16 @@ describe("sets summed up", () => {
     expect(hasOwnSets(step)).toBe(false);
   });
 
+  test("targets stated in another order are the same", () => {
+    const step = stored(
+      build.exerciseBySet(EXERCISE, [
+        build.set(FIVE),
+        build.set({ load: kilograms(80), repetitions: reps(5) }),
+      ]),
+    );
+    expect(hasOwnSets(step)).toBe(false);
+  });
+
   test("runs keep the sets' order and leave warm-up sets out", () => {
     const step = stored(
       build.exerciseBySet(EXERCISE, [

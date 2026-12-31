@@ -17,7 +17,7 @@ import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { type TargetContext, targetCell } from "../target-text.ts";
 import { DraftField } from "./draft-field.tsx";
 import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
-import { type Editor, useEditor } from "./editor-context.ts";
+import { contextOf, type Editor, isInSeries, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { Aim, aimOf, aimsFor, fieldsFor, withAim } from "./set-aim.ts";
 import { changeTargets, withTarget } from "./set-operations.ts";
@@ -57,8 +57,9 @@ export const TARGET_LABEL = {
   "reps-in-reserve": { key: "modules.training.routines.column.reps-in-reserve" },
 } as const satisfies Record<TargetField, TrainingText>;
 
-/** What a bare number means in each: seconds for a hold, minutes for cardio outside a series. */
-const TIME_KIND = { hold: TimeKind.Seconds, duration: TimeKind.Minutes } as const;
+/** What a bare number means: seconds for a hold; cardio is short in a series, minutes outside one. */
+const timeKindOf = (field: TimedField, inSeries: boolean): TimeKind =>
+  field === "hold" ? TimeKind.Seconds : inSeries ? TimeKind.Recovery : TimeKind.Minutes;
 
 /** What `set` aims at, by its targets or else by what the user last chose. */
 export const setAim = (editor: Editor, step: DraftExercise, set: DraftSet): Aim | null =>
@@ -116,7 +117,7 @@ export function TargetFieldControl({
 }: TargetFieldProps) {
   const editor = useEditor();
   const control = { step, set, every };
-  const context = editor.view.contextOf(step, false);
+  const context = contextOf(editor, step);
   const name = targetFieldName(set.id, field);
   const invalidText = editor.draft.unusable[name];
   const isBroken = editor.broken.has(name);
@@ -152,7 +153,7 @@ export function TargetFieldControl({
       <TimeField
         {...timed}
         key={`${editor.generation}`}
-        kind={TIME_KIND[field]}
+        kind={timeKindOf(field, isInSeries(editor.draft, step))}
         value={timeValueOf(set.targets[field])}
         onChange={(time) =>
           applyTo(editor, control, field, (targets) =>

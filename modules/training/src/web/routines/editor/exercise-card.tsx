@@ -7,7 +7,7 @@ import { EachSide, StepNote } from "../step-parts.tsx";
 import { targetCell } from "../target-text.ts";
 import { ClosedSets } from "./closed-sets.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
-import { useEditor } from "./editor-context.ts";
+import { contextOf, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { NoteField } from "./note-field.tsx";
 import { OwnSets } from "./own-sets.tsx";
@@ -140,7 +140,7 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
 /** How many sets there are, and how far each of several goes where that is the same for all. */
 function SetsLine({ step }: { step: DraftExercise }) {
   const say = useTrainingText();
-  const { view } = useEditor();
+  const editor = useEditor();
   const [warmUp, working] = [SetKind.WarmUp, SetKind.Working].map(
     (kind) => setsOf(step, kind).length,
   );
@@ -150,7 +150,7 @@ function SetsLine({ step }: { step: DraftExercise }) {
       ...(working ? [say({ key: COUNT[SetKind.Working], values: { count: working } })] : []),
     ].join(" · ");
   }
-  const context = view.contextOf(step, false);
+  const context = contextOf(editor, step);
   const distances = new Set(
     step.sets.map(({ targets }) => targetCell(targets, "distance", context)),
   );

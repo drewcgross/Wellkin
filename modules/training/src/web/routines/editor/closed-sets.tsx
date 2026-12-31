@@ -6,7 +6,7 @@ import { useBreakText } from "../break-text.ts";
 import { useRunText } from "../run-text.ts";
 import { toFix } from "./draft-readiness.ts";
 import type { DraftExercise } from "./draft-steps.ts";
-import { useEditor } from "./editor-context.ts";
+import { contextOf, useEditor } from "./editor-context.ts";
 
 /** The lines a closed step has room for; past them its last says how many more there are. */
 const LINES = 6;
@@ -15,8 +15,9 @@ const LINES = 6;
 export function ClosedSets({ step }: { step: DraftExercise }) {
   const say = useTrainingText();
   const breakText = useBreakText();
-  const { draft, view } = useEditor();
-  const runText = useRunText(step, view.contextOf(step, false));
+  const editor = useEditor();
+  const { draft } = editor;
+  const runText = useRunText(step, contextOf(editor, step));
   const runs = [SetKind.WarmUp, SetKind.Working].flatMap((kind) =>
     runsOf(step, kind).map((run) => ({ ...run, isWarmUp: kind === SetKind.WarmUp })),
   );

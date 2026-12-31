@@ -6,7 +6,7 @@ import type { TargetField } from "../../../routine/targets.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { NotStated } from "../step-parts.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
-import { useEditor } from "./editor-context.ts";
+import { contextOf, useEditor } from "./editor-context.ts";
 import { NoteField } from "./note-field.tsx";
 import { RecoveryField } from "./recovery-field.tsx";
 import { Aim } from "./set-aim.ts";
@@ -53,7 +53,7 @@ export function SetCell({
   const say = useTrainingText();
   const editor = useEditor();
   const headingOf = useColumnHeading(step);
-  const context = editor.view.contextOf(step, false);
+  const context = contextOf(editor, step);
   const { set } = row;
   const labelled = (field: string) => ({
     key: "modules.training.routines.editor.ofSet" as const,

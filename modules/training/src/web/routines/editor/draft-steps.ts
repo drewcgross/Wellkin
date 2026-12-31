@@ -9,5 +9,10 @@ export type DraftExercise = OfKind<DraftStep, typeof StepKind.Exercise>;
 export type DraftSeries = OfKind<DraftStep, typeof StepKind.Series>;
 export type DraftSupporting = Exclude<DraftStep, DraftExercise | DraftSeries>;
 export type DraftMember = DraftSeries["steps"][number];
+export type DraftSeriesExercise = OfKind<DraftMember, typeof StepKind.Exercise>;
+/** A rest or an instruction, which may stand between a series' exercises too. */
+export type DraftBetween = Exclude<DraftMember, DraftSeriesExercise>;
+/** A step, or one inside a series: each has an id of its own. */
+export type DraftAny = DraftStep | DraftMember;
 export type DraftSet = DraftExercise["sets"][number];
 export type DraftTargets = DraftSet["targets"];

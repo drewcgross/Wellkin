@@ -7,7 +7,7 @@ import { EstimateLine } from "../step-parts.tsx";
 import { loadDisplay } from "../target-text.ts";
 import { DraftField } from "./draft-field.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
-import { useEditor } from "./editor-context.ts";
+import { contextOf, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { GoBy } from "./go-by.tsx";
 import { RecoveryField } from "./recovery-field.tsx";
@@ -33,7 +33,7 @@ export function SharedSets({ step }: { step: DraftExercise }) {
   const name = setsField(step);
   const count = step.sets.length;
   const isEffort = isOneEffort(step);
-  const context = editor.view.contextOf(step, false);
+  const context = contextOf(editor, step);
   const unit = loadDisplay(context.unitSystem).symbol;
   const units: Partial<Record<TargetField, string>> = {
     repetitions: say({ key: "modules.training.routines.editor.repsUnit" }),

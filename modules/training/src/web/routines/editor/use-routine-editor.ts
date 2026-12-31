@@ -11,7 +11,7 @@ import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { type Routine, routineQuery } from "../routines-query.ts";
 import { useStepView } from "../step-view.ts";
 import { useEditorWidth } from "../use-narrow-page.ts";
-import type { DraftStep, DraftSupporting } from "./draft-steps.ts";
+import type { DraftAny, DraftSupporting } from "./draft-steps.ts";
 import { blockedBy, brokenRules } from "./draft-readiness.ts";
 import type { Editor } from "./editor-context.ts";
 import { ADD_EXERCISE } from "./field-anchor.ts";
@@ -20,6 +20,7 @@ import {
   edit,
   type EditorState,
   editUndoably,
+  exerciseAt,
   isDirty,
   opened,
   stepToUndo,
@@ -34,7 +35,10 @@ import {
   duplicateStep,
   END,
   exercisesOfStep,
+  seriesAt,
 } from "./step-operations.ts";
+import { addSeries, hasRoom } from "./series-operations.ts";
+import { everyStep, findStep } from "./step-places.ts";
 import {
   areSetsOwn,
   instructionField,
@@ -66,18 +70,20 @@ function latestPlace(place: Destination): Destination {
   return next === undefined ? place : latestPlace(next);
 }
 
+/** `place` while `draft` has it: a step gone, or a series with no room, leaves the end. */
+function placeIn(draft: RoutineDraft, place: Destination): Destination {
+  const series = seriesAt(draft, place);
+  if (series !== undefined) return hasRoom(series) ? place : END;
+  return place.kind === "after" && findStep(draft, place.stepId) !== undefined ? place : END;
+}
+
 /** The draft after `sent` was stored as `routine`, with anything changed while it was saving. */
 function draftAfterSave(draft: RoutineDraft, sent: RoutineDraft, routine: Routine): RoutineDraft {
   if (draft === sent) return { ...draftOf(routine), aims: draft.aims };
-  const saved = new Set(routine.steps.flatMap(idsWithin));
+  const saved = new Set(everyStep(routine.steps).map(({ id }) => id));
   const versions = Object.entries(draft.versions).filter(([id]) => !saved.has(id));
   return { ...draft, versions: Object.fromEntries(versions) };
 }
-
-const idsWithin = (step: DraftStep): string[] => [
-  step.id,
-  ...(step.kind === StepKind.Series ? step.steps.map(({ id }) => id) : []),
-];
 
 /** The routine being edited, what can be done to it, and saving it. */
 export function useRoutineEditor({
@@ -86,6 +92,7 @@ export function useRoutineEditor({
   available,
   form,
   onCreated,
+  isLibraryOpen,
   onAddTo,
 }: {
   /** The routine to edit; null for a new one. */
@@ -94,6 +101,7 @@ export function useRoutineEditor({
   available: Available | undefined;
   form: RefObject<HTMLFormElement | null>;
   onCreated: (id: string) => void;
+  isLibraryOpen: boolean;
   /** Where to add was chosen from a step, so the library is wanted. */
   onAddTo: () => void;
 }) {
@@ -114,15 +122,14 @@ export function useRoutineEditor({
   const { exercises, current } = useKnownExercises((routine ?? NOT_SAVED).exercises);
   const view = useStepView({ exercises }, unitSystem, available);
   const { draft } = state;
-  const isThere = (id: string) => draft.steps.some((step) => step.id === id);
-  const destination = chosen.kind === "after" && !isThere(chosen.stepId) ? END : chosen;
+  const destination = placeIn(draft, chosen);
 
   /** Resolves once every exercise added before has landed, so they keep their order. */
   const adding = useRef(Promise.resolve());
 
   const nameOfExercise = (id: string) =>
     view.exerciseOf(id)?.name ?? say({ key: "modules.training.routines.exercise.removed" });
-  const nameOf = (step: DraftStep): string => {
+  const nameOf = (step: DraftAny): string => {
     if (step.kind === StepKind.Exercise) return nameOfExercise(step.exerciseId);
     if (step.kind !== StepKind.Series) {
       return say({ key: `modules.training.routines.step.${step.kind}` });
@@ -131,20 +138,18 @@ export function useRoutineEditor({
     return say({ key: `modules.training.routines.series.${shape}` });
   };
 
-  const open = (step: DraftStep, isOpen: boolean) =>
+  const setOpen = (stepId: string, isOpen: boolean) =>
     setOpenSteps(
-      (was) => new Set([...was].filter((id) => id !== step.id).concat(isOpen ? step.id : [])),
+      (was) => new Set([...was].filter((id) => id !== stepId).concat(isOpen ? stepId : [])),
     );
 
   /** Shows `field`, opening the step it is closed in, and moves focus to it. */
   const reveal = (field: string) => {
     const { id, part } = partsOf(field);
-    const step = draft.steps.find(
-      (each) =>
-        each.id === id || (each.kind === StepKind.Exercise && each.sets.some((s) => s.id === id)),
-    );
-    if (step?.kind === StepKind.Exercise && areSetsOwn(step, draft.unusable)) open(step, true);
-    const firstSet = step?.kind === StepKind.Exercise ? step.sets[0] : undefined;
+    const holder = draft.steps.find((each) => "sets" in each && each.sets.some((s) => s.id === id));
+    const step = exerciseAt(draft, holder?.id ?? id);
+    if (step !== undefined && areSetsOwn(step, draft.unusable)) setOpen(step.id, true);
+    const firstSet = step?.sets[0];
     // The recovery all its sets share is the step's own, edited in the field of the first set's.
     const isShared = id === step?.id && part === "recovery" && firstSet !== undefined;
     focusNext(isShared ? recoveryField(firstSet.id) : field);
@@ -190,6 +195,11 @@ export function useRoutineEditor({
     setState(change);
   };
 
+  const addTo = (place: Destination) => {
+    setDestination(place);
+    onAddTo();
+  };
+
   const editor: Editor = {
     draft,
     broken: brokenRules(draft),
@@ -201,10 +211,7 @@ export function useRoutineEditor({
     change: (change) => changeState((was) => edit(was, change)),
     changeUndoably: (change, done) => changeState((was) => editUndoably(was, change, done)),
     openSteps,
-    setOpen: (stepId, isOpen) => {
-      const step = draft.steps.find(({ id }) => id === stepId);
-      if (step) open(step, isOpen);
-    },
+    setOpen,
     nameOf,
     duplicate: (step) =>
       void orRetry(async () => {
@@ -226,10 +233,10 @@ export function useRoutineEditor({
           ),
         );
       }),
-    addAfter: (stepId) => {
-      setDestination({ kind: "after", stepId });
-      onAddTo();
-    },
+    addAfter: (stepId) => addTo({ kind: "after", stepId }),
+    addToSeries: (seriesId) => addTo({ kind: "series", seriesId }),
+    addingTo: seriesAt(draft, destination)?.id ?? null,
+    isLibraryOpen,
     focusNext,
   };
 
@@ -281,15 +288,28 @@ export function useRoutineEditor({
       // What it needs next is typed, so focus goes there.
       focusNext(kind === StepKind.Instruction ? instructionField(stepId) : timeField(stepId));
     },
+    /** Adds an empty series, and points the library at it. */
+    addSeries: () => {
+      const id = nextId();
+      const name = say({ key: "modules.training.routines.series.series" });
+      changeState((was) =>
+        editUndoably(was, (before) => addSeries(before, id), {
+          done: { key: "modules.training.routines.editor.done.added", values: { name } },
+          stepId: id,
+        }),
+      );
+      addTo({ kind: "series", seriesId: id });
+    },
     undo: state.undo && {
       message: state.undo.done,
       onUndo: () => {
         focusNext(stepToUndo(state) ?? ADD_EXERCISE);
         setState(undoLast);
         // An exercise taken back is no longer a place: the one it was added at is again.
-        const wasThere = state.undo?.before.steps.some(
-          ({ id }) => chosen.kind === "after" && id === chosen.stepId,
-        );
+        const wasThere =
+          chosen.kind === "after" &&
+          state.undo !== null &&
+          findStep(state.undo.before, chosen.stepId) !== undefined;
         const before = PLACE_BEFORE.get(chosen);
         if (wasThere || before === undefined) return;
         NEXT_PLACE.delete(before);

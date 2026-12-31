@@ -1,7 +1,17 @@
 import { StepKind } from "../../../routine/routine-document.ts";
 import { type RoutineDraft, sameDraft } from "./routine-draft.ts";
 import { withoutLostFields } from "./unusable-text.ts";
-import type { DraftExercise, DraftStep, DraftSupporting } from "./draft-steps.ts";
+import type { DraftAny, DraftExercise, DraftSeries, DraftSupporting } from "./draft-steps.ts";
+import { roundsAsSets, setsAsRounds } from "./series-rounds.ts";
+import {
+  besideStep,
+  changeBeside,
+  everyStep,
+  findStep,
+  replaceStep,
+  seriesHolding,
+  seriesIn,
+} from "./step-places.ts";
 
 // What the editor remembers of a routine while it is edited: what is saved, the draft, and the
 // one change Undo takes back. Each function gives back a new state.
@@ -64,14 +74,18 @@ export const undoLast = <Done>(state: EditorState<Done>): EditorState<Done> =>
 /** The step the last change was made to, for Undo to go to: the one before it if Undo removes it. */
 export function stepToUndo<Done>({ draft, undo }: EditorState<Done>): string | null {
   if (undo === null) return null;
-  const was = new Map(undo.before.steps.map((step) => [step.id, step]));
-  const removed = undo.before.steps.find(({ id }) => !draft.steps.some((step) => step.id === id));
+  const [before, now] = [everyStep(undo.before.steps), everyStep(draft.steps)];
+  const was = new Map(before.map((step) => [step.id, step]));
+  const removed = before.find(({ id }) => !now.some((step) => step.id === id));
   if (removed) return removed.id;
   if (undo.stepId !== null && was.has(undo.stepId)) return undo.stepId;
-  const changed = draft.steps.findIndex((step) => was.get(step.id) !== step);
-  const step = draft.steps[changed];
+  // A change in a series changes the series too: the step in it is the one meant.
+  const changed = now.filter((step) => was.get(step.id) !== step);
+  const step = changed.find(({ id }) => !was.has(id)) ?? changed.at(-1);
   if (step === undefined || was.has(step.id)) return step?.id ?? null;
-  return (draft.steps[changed - 1] ?? draft.steps[changed + 1])?.id ?? null;
+  const beside = besideStep(draft, step.id);
+  const at = beside.indexOf(step);
+  return (beside[at - 1] ?? beside[at + 1] ?? seriesHolding(draft, step.id))?.id ?? null;
 }
 
 /** Drops every change since the last save. */
@@ -82,24 +96,58 @@ export const discarded = <Done>(state: EditorState<Done>): EditorState<Done> => 
   generation: state.generation + 1,
 });
 
-const isExercise = (step: DraftStep): step is DraftExercise => step.kind === StepKind.Exercise;
-const isSupporting = (step: DraftStep): step is DraftSupporting =>
-  step.kind !== StepKind.Exercise && step.kind !== StepKind.Series;
+const replacing =
+  <Step extends DraftAny>(step: Step, next: Step) =>
+  <Each extends DraftAny>(steps: readonly Each[]): Each[] =>
+    steps.map((each) => (each.id === step.id ? { ...each, ...next } : each));
 
-const inStepOf =
-  <Step extends DraftStep>(isOne: (step: DraftStep) => step is Step) =>
-  (id: string, change: (step: Step) => Step): Change =>
+/**
+ * A change to the exercise `id`; nothing when there is none. One in a series is changed as a
+ * step whose sets are its rounds.
+ */
+export const inStep =
+  (id: string, change: (step: DraftExercise) => DraftExercise): Change =>
   (draft) => {
-    const step = draft.steps.find((each) => each.id === id);
-    if (step === undefined || !isOne(step)) return draft;
+    const step = exerciseAt(draft, id);
+    if (step === undefined) return draft;
     const next = change(step);
-    return next === step
-      ? draft
-      : { ...draft, steps: draft.steps.map((each) => (each === step ? next : each)) };
+    if (next === step) return draft;
+    const series = seriesHolding(draft, id);
+    if (series === undefined) return replaceStep(draft, id, next);
+    const steps = series.steps.map((each) => (each.id === id ? setsAsRounds(next) : each));
+    return replaceStep(draft, id, { ...series, steps });
   };
 
-/** A change to the exercise step `id`; nothing when there is none. */
-export const inStep = inStepOf(isExercise);
+/** The exercise `id` as a step, whose sets are its rounds where it is in a series. */
+export function exerciseAt(
+  draft: Pick<RoutineDraft, "steps">,
+  id: string,
+): DraftExercise | undefined {
+  const step = findStep(draft, id);
+  if (step?.kind !== StepKind.Exercise) return undefined;
+  if ("sets" in step) return step;
+  return roundsAsSets(step, seriesHolding(draft, id)?.rounds ?? 1);
+}
 
-/** A change to the warm-up, cooldown, rest or instruction `id`; nothing when there is none. */
-export const inSupportingStep = inStepOf(isSupporting);
+/** A change to the warm-up, cooldown, rest or instruction `id`, in a series or not. */
+export const inSupportingStep =
+  (id: string, change: (step: DraftSupporting) => DraftSupporting): Change =>
+  (draft) => {
+    const step = findStep(draft, id);
+    if (step === undefined || !isSupporting(step)) return draft;
+    const next = change(step);
+    return next === step ? draft : changeBeside(draft, id, replacing(step, next));
+  };
+
+const isSupporting = (step: DraftAny): step is DraftSupporting =>
+  step.kind !== StepKind.Exercise && step.kind !== StepKind.Series;
+
+/** A change to the series `id`; nothing when there is none. */
+export const inSeries =
+  (id: string, change: (series: DraftSeries) => DraftSeries): Change =>
+  (draft) => {
+    const series = seriesIn(draft).find((each) => each.id === id);
+    if (series === undefined) return draft;
+    const next = change(series);
+    return next === series ? draft : replaceStep(draft, id, next);
+  };

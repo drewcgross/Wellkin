@@ -1,0 +1,140 @@
+import {
+  RecoveryPer,
+  SERIES_STEPS_MAX,
+  SETS_MAX,
+  SetKind,
+  StepKind,
+} from "../../../routine/routine-document.ts";
+import { setsOf } from "../../../routine/set-summary.ts";
+import type { TimeTarget } from "../../../routine/targets.ts";
+import type { DraftAny, DraftExercise, DraftMember, DraftSeries } from "./draft-steps.ts";
+import type { RoutineDraft } from "./routine-draft.ts";
+import { fitRounds, roundId, roundsAsSets, setsAsRounds } from "./series-rounds.ts";
+import { timed } from "./set-operations.ts";
+import { findStep, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
+
+// What the editor does to a series, and to a step that moves into one or out again. Undo, not
+// moving it back, is what restores a step exactly.
+
+const NEW_ROUNDS = 3;
+
+const newSeries = (id: string, rounds: number, steps: DraftMember[]): DraftSeries => ({
+  id,
+  kind: StepKind.Series,
+  rounds,
+  steps,
+  recovery: null,
+  note: null,
+});
+
+/** Adds a series with nothing in it at the end. */
+export const addSeries = (draft: RoutineDraft, id: string): RoutineDraft => ({
+  ...draft,
+  steps: [...draft.steps, newSeries(id, NEW_ROUNDS, [])],
+});
+
+export const hasRoom = ({ steps }: DraftSeries): boolean => steps.length < SERIES_STEPS_MAX;
+
+/** Which series a step moves into: one that is there, by its id, or a new one in its place. */
+export type SeriesChoice = { kind: "existing" | "new"; id: string };
+
+/** The series the step `id` can move into; none for one that is in a series or never goes in one. */
+export function choicesFor(draft: RoutineDraft, id: string): DraftSeries[] {
+  const step = findStep(draft, id);
+  const fits =
+    step?.kind === StepKind.Exercise ||
+    step?.kind === StepKind.Rest ||
+    step?.kind === StepKind.Instruction;
+  return fits && seriesHolding(draft, id) === undefined ? seriesIn(draft).filter(hasRoom) : [];
+}
+
+/** Whether `step` can start a series: a rest or an instruction alone would leave it empty. */
+export const startsSeries = (step: DraftAny): step is DraftExercise =>
+  step.kind === StepKind.Exercise && "sets" in step;
+
+/** The sets of `step` a series' rounds take: the working sets, or every one if all are warm-ups. */
+function setsKept(step: DraftExercise) {
+  const working = setsOf(step, SetKind.Working);
+  return working.length > 0 ? working : step.sets;
+}
+
+/** What `step` can't take into a series: its warm-up sets and the notes on its other sets. */
+export function lostInSeries(step: DraftAny): { warmUps: number; notes: number } {
+  if (!startsSeries(step)) return { warmUps: 0, notes: 0 };
+  const kept = setsKept(step);
+  return {
+    warmUps: step.sets.length - kept.length,
+    notes: kept.filter(({ note }) => note !== null).length,
+  };
+}
+
+/**
+ * Moves the step `id` into a series: to its end, or into a new one with a round for each of its
+ * working sets. Each round takes the targets of the set done then; the series' own recovery
+ * stands in for the one between sets.
+ */
+export function moveIntoSeries(draft: RoutineDraft, id: string, to: SeriesChoice): RoutineDraft {
+  const step = draft.steps.find((each) => each.id === id);
+  if (step === undefined) return draft;
+  if (to.kind === "new") {
+    if (!startsSeries(step)) return draft;
+    const kept = setsKept(step);
+    const member = setsAsRounds({ ...step, sets: kept });
+    return renamed(replaceStep(draft, id, newSeries(to.id, kept.length, [member])), roundsOf(step));
+  }
+  const series = choicesFor(draft, id).find((each) => each.id === to.id);
+  if (series === undefined || step.kind === StepKind.Series) return draft;
+  if (step.kind === StepKind.WarmUp || step.kind === StepKind.Cooldown) return draft;
+  const member: DraftMember = startsSeries(step)
+    ? fitRounds(setsAsRounds({ ...step, sets: setsKept(step) }), series.rounds)
+    : step;
+  const without = { ...draft, steps: draft.steps.filter((each) => each !== step) };
+  const joined = replaceStep(without, series.id, { ...series, steps: [...series.steps, member] });
+  return startsSeries(step) ? renamed(joined, roundsOf(step)) : joined;
+}
+
+/** What each set kept is called as a round. */
+const roundsOf = (step: DraftExercise) =>
+  setsKept(step).map((set, index): [string, string] => [set.id, roundId(step.id, index)]);
+
+/**
+ * Moves the step `id` out of its series, to follow it. An exercise has a set for each round, with
+ * that round's targets, as far as a step has room for sets.
+ */
+export function moveOutOfSeries(
+  draft: RoutineDraft,
+  id: string,
+  nextId: () => string,
+): RoutineDraft {
+  const series = seriesHolding(draft, id);
+  const member = series?.steps.find((each) => each.id === id);
+  if (series === undefined || member === undefined) return draft;
+  const left = { ...series, steps: series.steps.filter((each) => each !== member) };
+  if (member.kind !== StepKind.Exercise) return replaceStep(draft, series.id, left, member);
+  const step = roundsAsSets(member, series.rounds);
+  const names = new Map(step.sets.slice(0, SETS_MAX).map((set) => [set.id, nextId()]));
+  const sets = step.sets.flatMap((set) => {
+    const setId = names.get(set.id);
+    return setId === undefined ? [] : [{ ...set, id: setId }];
+  });
+  const out: DraftExercise = { ...step, sets, recoveryPer: RecoveryPer.Step, recovery: null };
+  return renamed(replaceStep(draft, series.id, left, out), [...names]);
+}
+
+/** `draft` with what was typed and chosen for each set kept under its new name. */
+function renamed(draft: RoutineDraft, names: readonly [string, string][]): RoutineDraft {
+  const rename = <Value>(kept: Readonly<Record<string, Value>>) =>
+    Object.fromEntries(
+      Object.entries(kept).map(([name, value]) => {
+        const found = names.find(([was]) => name === was || name.startsWith(`${was}.`));
+        return [found ? found[1] + name.slice(found[0].length) : name, value];
+      }),
+    );
+  return { ...draft, unusable: rename(draft.unusable), aims: rename(draft.aims) };
+}
+
+/** The recovery between rounds, or with `null` none; a note on it stays. */
+export const setRoundRecovery = (series: DraftSeries, time: TimeTarget | null): DraftSeries => ({
+  ...series,
+  recovery: timed(series.recovery, time),
+});

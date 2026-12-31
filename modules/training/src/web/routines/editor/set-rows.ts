@@ -7,7 +7,7 @@ import type { TargetField } from "../../../routine/targets.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { loadDisplay } from "../target-text.ts";
 import type { DraftExercise, DraftSet } from "./draft-steps.ts";
-import { type Editor, useEditor } from "./editor-context.ts";
+import { contextOf, type Editor, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { offered } from "./offered.ts";
 import { Aim, aimsFor, FIELD_OF } from "./set-aim.ts";
@@ -219,8 +219,7 @@ const COLUMN = {
 
 /** The heading of a target's column, whose unit is said once, there. */
 export function useColumnHeading(step: DraftExercise): (field: TargetField) => TrainingText {
-  const { view } = useEditor();
-  const context = view.contextOf(step, false);
+  const context = contextOf(useEditor(), step);
   return (field) => {
     if (field === "load" || field === "assistance") {
       const unit = loadDisplay(context.unitSystem).symbol;
