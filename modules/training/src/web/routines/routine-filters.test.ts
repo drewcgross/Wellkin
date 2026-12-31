@@ -165,10 +165,11 @@ describe("the routine filters", () => {
       activity: ["strength", "cardio"],
       tag: ["gym", "home"],
       retired: true,
+      showRetired: true,
     } satisfies RoutineFilters;
     const address = addressWithFilters("?show=yours&level=advanced", filters);
     expect(address).toBe(
-      "?show=yours&work=lats&work=calves&avoid=chest&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio&tag=gym&tag=home&includes=retired",
+      "?show=yours&work=lats&work=calves&avoid=chest&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio&tag=gym&tag=home&includes=retired&retired=1",
     );
     expect(filtersOfAddress(address)).toEqual(filters);
     expect(addressWithFilters(address, NO_FILTERS)).toBe("?show=yours");
@@ -187,6 +188,7 @@ describe("the routine filters", () => {
       activity: ["gone", "cardio"],
       tag: ["gone", "gym"],
       retired: false,
+      showRetired: false,
     });
     expect(withOffered(read, { activities: [CARDIO], tags: [] }, BENCH).activity).toEqual([
       "cardio",
@@ -211,6 +213,7 @@ describe("the routine filters", () => {
       level: ["beginner", "advanced"] as const,
     };
     expect(filtersOn(filters)).toBe(3);
+    expect(filtersOn({ ...filters, showRetired: true })).toBe(4);
     // The muscles are chosen in a place of their own, and counted there.
     const muscles = { ...filters, work: ["lats", "calves"], avoid: ["chest"] };
     expect(filtersOn(muscles)).toBe(3);

@@ -111,7 +111,8 @@ export const routineSummaryOutput = z.object({
     description: "The catalogue heading it is listed under, worked out from its exercises.",
   }),
   retiredAt: retiredAt.meta({
-    description: "When it was retired. A retired one is listed only as the user's favourite.",
+    description:
+      "When it was retired. A retired one is listed only as the user's favourite, or as their own when asked for.",
   }),
 });
 export type RoutineSummary = z.infer<typeof routineSummaryOutput>;

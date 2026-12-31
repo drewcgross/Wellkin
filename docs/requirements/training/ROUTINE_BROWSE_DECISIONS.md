@@ -27,6 +27,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 * A retired routine leaves the results unless "Show retired routines" is on. A user's own Favourites still show it, marked "Retired". Its groups no longer show it (the group's list, "In this group", previous and next), and the group's count, time and muscles come from the routines still showing. Its page doesn't link to its groups.
 * The group keeps the retired routine's place, so restoring the routine puts it back. Retiring a routine never retires or edits a group; administration lists the groups affected, as it lists the routines affected by a retired exercise. Users see a group only while at least 2 of its routines are left and none is not ready: see [Who sees a group](ROUTINE_ADMINISTRATION_DECISIONS.md#who-sees-a-group).
 * A retired Wellkin routine's page says "Retired: Wellkin no longer offers this routine. You can keep using it." It has no Restore; Make a copy stays.
+* As built: [Copying, retiring and restoring](ROUTINE_COPY_RETIRE_DECISIONS.md).
 
 ## Groups of routines (R-11)
 
@@ -139,7 +140,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 ## Retired and changed exercises (#348)
 
 * **On the owner's page** a step says its exercise is retired, updated (naming what changed) or removed, more than one where they apply. Replace opens the editor at that step; changes are reviewed in the editor.
-* **On Wellkin's routine** only "Retired from the library." shows, as the reader can't edit it.
+* **On Wellkin's routine** only "Retired from the library. Make a copy to replace it." shows, as the reader can't edit it.
 * **A change of name or text** raises no notice: only what a target means does (ADR 0015).
 * **A removed exercise** makes a routine not ready, so it lists under "Not ready to use" and its page says "Replace or remove exercise 3", which boards 21 and 24 don't draw. Its targets stay readable.
 * **"Includes a retired exercise"** marks a row, a routine's facts and the filter alike. A removed exercise isn't counted.

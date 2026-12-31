@@ -239,6 +239,9 @@ export const EXERCISE = {
     activity: "mobility",
     unilateral: true,
   }),
+  overheadDumbbellTricepsExtension: exercise("Overhead dumbbell triceps extension", ["triceps"], {
+    equipment: [["dumbbells"]],
+  }),
   plank: exercise("Plank", ["abdominals"], { secondary: ["shoulders", "obliques"] }),
   pushUp: exercise("Push-up", ["chest"], { secondary: ["shoulders", "triceps", "abdominals"] }),
   reverseLunge: exercise("Reverse lunge", ["glutes", "quadriceps"], {

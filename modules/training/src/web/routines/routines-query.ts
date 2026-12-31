@@ -14,12 +14,15 @@ export type RoutineExercise = Routine["exercises"][number];
 
 export const ROUTINES_KEY = ["modules.training.listRoutines"];
 
-/** The system's routines and the user's own, and any favourite that is no longer listed. */
+/**
+ * The system's routines and the user's own, retired ones included, and any favourite that is no
+ * longer listed. The list leaves out the retired until asked.
+ */
 export const routinesQuery = (client: WellkinClient) =>
   queryOptions({
     queryKey: ROUTINES_KEY,
     queryFn: ({ signal }) =>
-      valueOf(client.invoke("modules.training.listRoutines", {}, { signal })),
+      valueOf(client.invoke("modules.training.listRoutines", { includeRetired: true }, { signal })),
   });
 
 export const routineQuery = (client: WellkinClient, id: string) =>

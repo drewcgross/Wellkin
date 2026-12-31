@@ -128,6 +128,8 @@ test.describe("favourites and personal tags", () => {
     const star = list.getByRole("button", { name: "Favourite Bodyweight circuit" });
     await star.click();
     await expect(star).toHaveAttribute("aria-pressed", "true");
+    // Shown as pressed at once; until it is kept, another press does nothing.
+    await expect(star).toHaveAttribute("aria-disabled", "false");
     await list
       .getByRole("group", { name: "Show" })
       .getByRole("button", { name: "Favourites" })

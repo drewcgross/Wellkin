@@ -65,6 +65,36 @@ export interface ToastOptions {
    */
   render?: RenderText;
   action?: ToastAction;
+  /**
+   * Names what the toast is about. A later toast about the same thing takes its place, so an old
+   * failure never stands beside the success that followed it.
+   */
+  about?: string;
+}
+
+/** The last toast about each thing named. */
+const latest = new Map<string, string | number>();
+
+function dismissAbout(about: string): void {
+  const last = latest.get(about);
+  latest.delete(about);
+  if (last !== undefined) sonner.dismiss(last);
+}
+
+function show(
+  kind: "success" | "error",
+  text: TextDescriptor,
+  { about, ...options }: ToastOptions,
+  duration: number,
+): void {
+  if (about !== undefined) dismissAbout(about);
+  const shown = sonner.custom(
+    (id) => <ToastCard id={id} kind={kind} text={text} about={about} {...options} />,
+    {
+      duration,
+    },
+  );
+  if (about !== undefined) latest.set(about, shown);
 }
 
 /**
@@ -73,16 +103,17 @@ export interface ToastOptions {
  */
 export const toast = {
   success(text: TextDescriptor, options: ToastOptions = {}): void {
-    sonner.custom((id) => <ToastCard id={id} kind="success" text={text} {...options} />, {
-      duration: SUCCESS_DURATION_MS,
-    });
+    show("success", text, options, SUCCESS_DURATION_MS);
   },
   error(text: TextDescriptor, options: ToastOptions = {}): void {
-    sonner.custom((id) => <ToastCard id={id} kind="error" text={text} {...options} />, {
-      duration: Number.POSITIVE_INFINITY,
-    });
+    show("error", text, options, Number.POSITIVE_INFINITY);
+  },
+  /** Takes away the last toast about `about`, as when what it reports is tried again. */
+  dismiss(about: string): void {
+    dismissAbout(about);
   },
   dismissAll(): void {
+    latest.clear();
     sonner.dismiss();
   },
 };
@@ -98,6 +129,7 @@ interface ToastCardProps {
   kind: "success" | "error";
   text: TextDescriptor;
   action?: ToastAction | undefined;
+  about?: string | undefined;
   render?: RenderText | undefined;
 }
 
@@ -111,10 +143,12 @@ const KIND = {
   error: { Icon: CircleAlert, className: "border-error bg-error-subtle", icon: "text-error" },
 } as const;
 
-function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProps) {
+function ToastCard({ id, kind, text, action, about, render: renderText }: ToastCardProps) {
   const render = useText();
   const say = (coreText: CoreText) => render(coreText);
   const { Icon, className, icon } = KIND[kind];
+  // It can still be pressed as it fades, once it was acted on or a later one took its place.
+  const isOver = () => about !== undefined && latest.get(about) !== id;
   return (
     <div
       className={cn(
@@ -129,9 +163,13 @@ function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProp
         <button
           type="button"
           className="text-text min-h-11 min-w-11 rounded-lg px-2 font-semibold underline"
+          onMouseDown={(event) => {
+            // Focus would go with it.
+            if (isOver()) event.preventDefault();
+          }}
           onClick={() => {
             sonner.dismiss(id);
-            action.run();
+            if (!isOver()) action.run();
           }}
         >
           {say(ACTION_LABEL[action.kind])}

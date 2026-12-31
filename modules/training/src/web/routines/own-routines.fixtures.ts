@@ -11,6 +11,32 @@ import {
 import { EXERCISE } from "./story-exercises.fixtures.ts";
 import { build, define, type StoryRoutine } from "./story-routine.fixtures.ts";
 
+/** Lena's retired routine, listed only when asked for. */
+export const RETIRED_ROUTINE: StoryRoutine = define({
+  name: "Old push day",
+  retiredAt: "2026-12-20T08:00:00.000Z",
+  steps: [
+    build.exercise(
+      EXERCISE.dumbbellBenchPress.id,
+      3,
+      { repetitions: reps(10) },
+      { recovery: seconds(90) },
+    ),
+    build.exercise(
+      EXERCISE.dumbbellShoulderPress.id,
+      3,
+      { repetitions: reps(10) },
+      { recovery: seconds(90) },
+    ),
+    build.exercise(
+      EXERCISE.overheadDumbbellTricepsExtension.id,
+      3,
+      { repetitions: reps(12) },
+      { recovery: minutes(1) },
+    ),
+  ],
+});
+
 /** Lena's routines, as the approved boards draw them. */
 export const OWN_ROUTINES: readonly StoryRoutine[] = [
   define({

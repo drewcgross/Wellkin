@@ -193,6 +193,8 @@ test.describe("exercise library", () => {
       const star = library.getByRole("button", { name: "Favourite Plank" });
       await star.click();
       await expect(star).toHaveAttribute("aria-pressed", "true");
+      // Shown as pressed at once; until it is kept, another press does nothing.
+      await expect(star).toHaveAttribute("aria-disabled", "false");
       // The star marks it without opening it.
       await expect(page).toHaveURL(/\/training\/exercises$/);
 
