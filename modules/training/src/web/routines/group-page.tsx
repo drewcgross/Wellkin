@@ -80,7 +80,7 @@ function Opened({
       aria-labelledby="group-name"
       className="card @container max-w-224 p-3 outline-none sm:p-5"
     >
-      <div className="flex flex-col gap-3 pb-4 sm:pb-8">
+      <div className="flex flex-col gap-3 pb-8">
         <BackLink back={backToList(view)} />
         <header className="flex flex-col gap-3">
           <div>
