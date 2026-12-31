@@ -1,0 +1,257 @@
+import { newEntityId, type UnitSystem } from "@wellkin/core";
+import { useClock } from "@wellkin/core/web";
+import { useQueryClient } from "@tanstack/react-query";
+import { useClient } from "@wellkin/client";
+import { type RefObject, useState } from "react";
+import { StepKind } from "../../../routine/routine-document.ts";
+import { seriesShapeOf } from "../../../routine/series-shape.ts";
+import type { Available } from "../../equipment-query.ts";
+import type { ExerciseSummary } from "../../exercises-query.ts";
+import { type TrainingText, useTrainingText } from "../../training-text.ts";
+import { type Routine, routineQuery } from "../routines-query.ts";
+import { useStepView } from "../step-view.ts";
+import { useEditorWidth } from "../use-narrow-page.ts";
+import type { DraftStep } from "./draft-steps.ts";
+import { blockedBy, brokenRules } from "./draft-readiness.ts";
+import type { Editor } from "./editor-context.ts";
+import {
+  discarded,
+  edit,
+  type EditorState,
+  editUndoably,
+  isDirty,
+  opened,
+  undoLast,
+} from "./editor-state.ts";
+import { draftOf, EMPTY_DRAFT, exerciseIdsIn, type RoutineDraft } from "./routine-draft.ts";
+import {
+  addExercise,
+  adoptCurrent,
+  type Destination,
+  duplicateStep,
+  END,
+  exercisesOfStep,
+} from "./step-operations.ts";
+import { areSetsOwn, partsOf, recoveryField } from "./unusable-text.ts";
+import { useFocusNext } from "./use-focus-next.ts";
+import { orRetry, useKnownExercises } from "./use-known-exercises.ts";
+import { useSaveRoutine } from "./use-save-routine.ts";
+
+const NOT_SAVED = { exercises: [] } as const;
+
+/** Gives `id` first and then `nextId`'s, so a new step's id is known before it is made. */
+const startingWith = (id: string, nextId: () => string) => {
+  const first = [id];
+  return () => first.pop() ?? nextId();
+};
+
+/** The draft after `sent` was stored as `routine`, with anything changed while it was saving. */
+function draftAfterSave(draft: RoutineDraft, sent: RoutineDraft, routine: Routine): RoutineDraft {
+  if (draft === sent) return { ...draftOf(routine), aims: draft.aims };
+  const saved = new Set(routine.steps.flatMap(idsWithin));
+  const versions = Object.entries(draft.versions).filter(([id]) => !saved.has(id));
+  return { ...draft, versions: Object.fromEntries(versions) };
+}
+
+const idsWithin = (step: DraftStep): string[] => [
+  step.id,
+  ...(step.kind === StepKind.Series ? step.steps.map(({ id }) => id) : []),
+];
+
+/** The routine being edited, what can be done to it, and saving it. */
+export function useRoutineEditor({
+  opened: first,
+  unitSystem,
+  available,
+  form,
+  onCreated,
+  onAddTo,
+}: {
+  /** The routine to edit; null for a new one. */
+  opened: Routine | null;
+  unitSystem: UnitSystem;
+  available: Available | undefined;
+  form: RefObject<HTMLFormElement | null>;
+  onCreated: (id: string) => void;
+  /** Where to add was chosen from a step, so the library is wanted. */
+  onAddTo: () => void;
+}) {
+  const say = useTrainingText();
+  const clock = useClock();
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const width = useEditorWidth();
+  const nextId = () => newEntityId(clock);
+  const focusNext = useFocusNext(form);
+  const [routine, setRoutine] = useState(first);
+  const [state, setState] = useState<EditorState<TrainingText>>(() =>
+    opened(first === null ? EMPTY_DRAFT : draftOf(first)),
+  );
+  const [openSteps, setOpenSteps] = useState<ReadonlySet<string>>(new Set());
+  const [chosen, setDestination] = useState<Destination>(END);
+  const [isNameAsked, setNameAsked] = useState(false);
+  const { exercises, current } = useKnownExercises((routine ?? NOT_SAVED).exercises);
+  const view = useStepView({ exercises }, unitSystem, available);
+  const { draft } = state;
+  const isThere = (id: string) => draft.steps.some((step) => step.id === id);
+  const destination = chosen.kind === "after" && !isThere(chosen.stepId) ? END : chosen;
+
+  const nameOfExercise = (id: string) =>
+    view.exerciseOf(id)?.name ?? say({ key: "modules.training.routines.exercise.removed" });
+  const nameOf = (step: DraftStep): string => {
+    if (step.kind === StepKind.Exercise) return nameOfExercise(step.exerciseId);
+    if (step.kind !== StepKind.Series) {
+      return say({ key: `modules.training.routines.step.${step.kind}` });
+    }
+    const shape = seriesShapeOf(step.steps, (id) => view.exerciseOf(id)?.activityKind ?? null);
+    return say({ key: `modules.training.routines.series.${shape}` });
+  };
+
+  const open = (step: DraftStep, isOpen: boolean) =>
+    setOpenSteps(
+      (was) => new Set([...was].filter((id) => id !== step.id).concat(isOpen ? step.id : [])),
+    );
+
+  /** Shows `field`, opening the step it is closed in, and moves focus to it. */
+  const reveal = (field: string) => {
+    const { id, part } = partsOf(field);
+    const step = draft.steps.find(
+      (each) =>
+        each.id === id || (each.kind === StepKind.Exercise && each.sets.some((s) => s.id === id)),
+    );
+    if (step?.kind === StepKind.Exercise && areSetsOwn(step, draft.unusable)) open(step, true);
+    const firstSet = step?.kind === StepKind.Exercise ? step.sets[0] : undefined;
+    // The recovery all its sets share is the step's own, edited in the field of the first set's.
+    const isShared = id === step?.id && part === "recovery" && firstSet !== undefined;
+    focusNext(isShared ? recoveryField(firstSet.id) : field);
+  };
+
+  const saving = useSaveRoutine({
+    routine,
+    nextId,
+    nameOfExercise,
+    onSaved: (saved, sent) => {
+      setRoutine(saved);
+      setNameAsked(false);
+      setState((was) => ({
+        ...was,
+        saved: draftOf(saved),
+        draft: draftAfterSave(was.draft, sent, saved),
+        undo: null,
+      }));
+      if (routine === null) onCreated(saved.id);
+    },
+    onExerciseChanged: (id) =>
+      orRetry(async () => {
+        const [exercise] = await current([id]);
+        if (exercise) setState((was) => edit(was, (now) => adoptCurrent(now, exercise)));
+      }),
+    onReload: () => void reload(),
+  });
+  const reload = () =>
+    orRetry(async () => {
+      if (routine === null) return;
+      const latest = await queryClient.fetchQuery({
+        ...routineQuery(client, routine.id),
+        staleTime: 0,
+      });
+      setRoutine(latest);
+      setState((was) => ({ ...opened(draftOf(latest)), generation: was.generation + 1 }));
+      saving.clearFailure();
+    });
+
+  const editor: Editor = {
+    draft,
+    broken: brokenRules(draft),
+    generation: state.generation,
+    marked: state.undo?.stepId ?? null,
+    width,
+    view,
+    nextId,
+    change: (change) => setState((was) => edit(was, change)),
+    changeUndoably: (change, done) => setState((was) => editUndoably(was, change, done)),
+    openSteps,
+    setOpen: (stepId, isOpen) => {
+      const step = draft.steps.find(({ id }) => id === stepId);
+      if (step) open(step, isOpen);
+    },
+    nameOf,
+    duplicate: (step) =>
+      void orRetry(async () => {
+        const now = await current(exercisesOfStep(draft, step.id));
+        const byId = new Map(now.map((exercise) => [exercise.id, exercise]));
+        const stepId = nextId();
+        setState((was) =>
+          editUndoably(
+            was,
+            (before) =>
+              duplicateStep(before, step.id, byId, startingWith(stepId, nextId))?.draft ?? before,
+            {
+              done: {
+                key: "modules.training.routines.editor.done.duplicated",
+                values: { name: nameOf(step) },
+              },
+              stepId,
+            },
+          ),
+        );
+      }),
+    addAfter: (stepId) => {
+      setDestination({ kind: "after", stepId });
+      onAddTo();
+    },
+    focusNext,
+  };
+
+  return {
+    editor,
+    routine,
+    isNew: routine === null,
+    isDirty: isDirty(state),
+    // A new routine isn't told off for having no name before it is saved.
+    isNameAsked: isNameAsked || routine !== null,
+    reveal,
+    destination,
+    used: exerciseIdsIn(draft.steps),
+    addToEnd: () => setDestination(END),
+    add: ({ id, name }: ExerciseSummary) =>
+      orRetry(async () => {
+        const [exercise] = await current([id]);
+        if (exercise === undefined) return;
+        const stepId = nextId();
+        setState((was) =>
+          editUndoably(
+            was,
+            (before) =>
+              addExercise(before, exercise, destination, startingWith(stepId, nextId)).draft,
+            {
+              done: { key: "modules.training.routines.editor.done.added", values: { name } },
+              stepId,
+            },
+          ),
+        );
+        // The next one goes after this one, so several added in turn keep their order.
+        if (destination.kind === "after") setDestination({ kind: "after", stepId });
+      }),
+    undo: state.undo && {
+      message: state.undo.done,
+      onUndo: () => setState(undoLast),
+    },
+    discard: () => {
+      setState(discarded);
+      setNameAsked(false);
+      saving.clearFailure();
+    },
+    save: () => {
+      if (saving.isSaving) return;
+      const blocked = blockedBy(draft);
+      if (blocked === null) {
+        saving.save(draft);
+        return;
+      }
+      setNameAsked(true);
+      reveal(blocked);
+    },
+    saving,
+  };
+}
