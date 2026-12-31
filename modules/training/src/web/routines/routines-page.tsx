@@ -144,14 +144,8 @@ export function RoutinesPage() {
         {(loaded) => (
           <RoutineList
             {...loaded}
-            view={view}
-            groups={groups}
-            facets={facets}
-            choosing={choosing}
-            source={source}
-            place={place}
-            count={count}
             equipment={equipment}
+            look={{ view, groups, facets, choosing, source, place, count }}
           />
         )}
       </PageLoad>

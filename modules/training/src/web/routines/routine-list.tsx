@@ -1,21 +1,23 @@
 import {
-  Button,
-  ButtonLink,
   DelayedSpinner,
   type GroupDisclosure,
   GroupedList,
-  NoMatch,
   PillToggle,
   ResultsCount,
   SearchField,
   useText,
 } from "@wellkin/core/web";
-import { CircleAlert, Plus } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { SavedEquipment } from "../equipment-query.ts";
-import { NEW_ROUTINE_PATH } from "../paths.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, type ListPlace } from "./list-place.ts";
+import {
+  EQUIPMENT_FAILED,
+  EquipmentFailed,
+  NewRoutine,
+  NoneLeft,
+  NoRoutines,
+} from "./nothing-listed.tsx";
 import { ChosenFilters } from "./routine-chosen-filters.tsx";
 import {
   type FacetDisclosure,
@@ -53,6 +55,19 @@ const SHOW = [
   },
 ] as const satisfies readonly { value: RoutineShow; label: TrainingText }[];
 
+/** How the routines are being looked through, kept by the page while one of them is open. */
+export interface RoutineLook {
+  view: RoutinesView;
+  groups: GroupDisclosure;
+  facets: FacetDisclosure;
+  choosing: MuscleChoosingState;
+  /** The routine whose muscles are tinted, when the user came from one to find others. */
+  source: MuscleSource | undefined;
+  place: ListPlace;
+  /** How many are listed, which takes focus when what had it goes. */
+  count: RefObject<HTMLDivElement | null>;
+}
+
 /**
  * The routines to look through: search by name, all of them, the user's own or their
  * favourites, the muscles to work and to
@@ -68,14 +83,8 @@ export function RoutineList({
   routines,
   offered,
   favourites,
-  view,
-  groups: disclosure,
-  facets,
-  choosing,
-  source,
-  place,
-  count,
   equipment,
+  look: { view, groups: disclosure, facets, choosing, source, place, count },
 }: {
   /** Every routine that could be listed, the retired ones included. */
   routines: readonly TaggedRoutine[];
@@ -83,21 +92,13 @@ export function RoutineList({
   offered: Offered;
   /** The ids of the user's favourites. */
   favourites: readonly string[];
-  view: RoutinesView;
-  groups: GroupDisclosure;
-  facets: FacetDisclosure;
-  choosing: MuscleChoosingState;
-  /** The routine whose muscles are tinted, when the user came from one to find others. */
-  source: MuscleSource | undefined;
-  place: ListPlace;
-  /** How many are listed, which takes focus when what had it goes. */
-  count: RefObject<HTMLDivElement | null>;
   /** The user's equipment, its data undefined while it loads or when it couldn't be loaded. */
   equipment: {
     data: SavedEquipment | undefined;
     isError: boolean;
     refetch: () => unknown;
   };
+  look: RoutineLook;
 }) {
   const say = useTrainingText();
   const text = useText();
@@ -316,75 +317,20 @@ export function RoutineList({
                 )),
               }))}
             />
-          ) : isOnlyRetired ? (
-            <div className="flex flex-col items-start gap-3 px-1">
-              <p>{say({ key: "modules.training.routines.allRetired" })}</p>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  view.changeFilters((was) => ({ ...was, showRetired: true }));
-                  keepPlace();
-                }}
-              >
-                {say({ key: "modules.training.routines.showRetired" })}
-              </Button>
-            </div>
-          ) : show !== "all" && !isNarrow ? (
-            <p className="text-text-muted px-1">
-              {say({
-                key:
-                  show === "yours"
-                    ? "modules.training.routines.noneYours"
-                    : "modules.training.routines.noFavourites",
-              })}
-            </p>
           ) : (
-            <NoMatch message={say({ key: "modules.training.routines.noMatch" })} onClear={clear} />
+            <NoneLeft
+              show={show}
+              isNarrow={isNarrow}
+              isOnlyRetired={isOnlyRetired}
+              onShowRetired={() => {
+                view.changeFilters((was) => ({ ...was, showRetired: true }));
+                keepPlace();
+              }}
+              onClear={clear}
+            />
           )}
         </section>
       </div>
-    </div>
-  );
-}
-
-const EQUIPMENT_FAILED = {
-  key: "modules.training.routines.filters.equipment.loadFailed",
-} as const satisfies TrainingText;
-
-/** In the results' place: what fits can't be told without the user's equipment. */
-function EquipmentFailed({ onTryAgain }: { onTryAgain: () => void }) {
-  const say = useTrainingText();
-  const text = useText();
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 px-1">
-      <CircleAlert aria-hidden className="text-error size-5" />
-      <span>{say(EQUIPMENT_FAILED)}</span>
-      <Button variant="secondary" onClick={onTryAgain}>
-        {text({ key: "core.actions.tryAgain" })}
-      </Button>
-    </div>
-  );
-}
-
-/** Starts a routine of the user's own. */
-function NewRoutine({ className }: { className?: string }) {
-  const say = useTrainingText();
-  return (
-    <ButtonLink variant="link" to={NEW_ROUTINE_PATH} className={className}>
-      <Plus aria-hidden className="size-4" />
-      {say({ key: "modules.training.routines.new" })}
-    </ButtonLink>
-  );
-}
-
-/** Before there is any routine: what one is, and the way to the first. */
-function NoRoutines() {
-  const say = useTrainingText();
-  return (
-    <div className="card max-w-140 p-6">
-      <h2 className="text-xl">{say({ key: "modules.training.routines.empty" })}</h2>
-      <p className="mt-1">{say({ key: "modules.training.routines.empty.about" })}</p>
-      <NewRoutine className="mt-2" />
     </div>
   );
 }
