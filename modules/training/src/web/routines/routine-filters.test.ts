@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import type { AvailableEquipment } from "../../equipment-fit.ts";
 import type { RoutineTime } from "../../routine/time-estimate.ts";
 import {
-  activitiesOf,
   addressWithFilters,
   type FilterableRoutine,
   filterRoutines,
@@ -10,6 +9,7 @@ import {
   filtersOn,
   musclesOn,
   NO_FILTERS,
+  offeredBy,
   type RoutineFilters,
   withOffered,
 } from "./routine-filters.ts";
@@ -31,6 +31,7 @@ const routine = (name: string, over: Partial<Named> = {}): Named => ({
   level: null,
   time: null,
   activityCategories: [STRENGTH],
+  personalTags: [],
   equipment: { needs: [], unspecified: [] },
   muscles: {
     stretches: false,
@@ -152,10 +153,11 @@ describe("the routine filters", () => {
       time: ["short", "none"],
       level: ["beginner"],
       activity: ["strength", "cardio"],
+      tag: ["gym", "home"],
     } satisfies RoutineFilters;
     const address = addressWithFilters("?show=yours&level=advanced", filters);
     expect(address).toBe(
-      "?show=yours&work=lats&work=calves&avoid=chest&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio",
+      "?show=yours&work=lats&work=calves&avoid=chest&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio&tag=gym&tag=home",
     );
     expect(filtersOfAddress(address)).toEqual(filters);
     expect(addressWithFilters(address, NO_FILTERS)).toBe("?show=yours");
@@ -163,7 +165,7 @@ describe("the routine filters", () => {
 
   test("drop what isn't offered, so nothing out of sight narrows the list", () => {
     const read = filtersOfAddress(
-      "?work=calves&work=tail&work=lats&avoid=calves&fits=yes&time=forever&time=long&time=long&level=expert&activity=gone&activity=cardio",
+      "?work=calves&work=tail&work=lats&avoid=calves&fits=yes&time=forever&time=long&time=long&level=expert&activity=gone&activity=cardio&tag=gone&tag=gym",
     );
     expect(read).toEqual({
       work: ["lats", "calves"],
@@ -172,17 +174,20 @@ describe("the routine filters", () => {
       time: ["long"],
       level: [],
       activity: ["gone", "cardio"],
+      tag: ["gone", "gym"],
     });
-    expect(withOffered(read, { activities: [CARDIO], available: BENCH }).activity).toEqual([
+    expect(withOffered(read, { activities: [CARDIO], tags: [] }, BENCH).activity).toEqual([
       "cardio",
     ]);
+    const gym = { id: "gym", name: "Gym" };
+    expect(withOffered(read, { activities: [], tags: [gym] }, BENCH).tag).toEqual(["gym"]);
     const fits = { ...NO_FILTERS, fits: true };
-    expect(withOffered(fits, { activities: [], available: { kind: "notSetUp" } }).fits).toBe(false);
+    expect(withOffered(fits, { activities: [], tags: [] }, { kind: "notSetUp" }).fits).toBe(false);
   });
 
   test("keep what may be offered until that is known", () => {
-    const chosen = { ...NO_FILTERS, fits: true, activity: ["strength"] };
-    expect(withOffered(chosen, { activities: undefined, available: undefined })).toEqual(chosen);
+    const chosen = { ...NO_FILTERS, fits: true, activity: ["strength"], tag: ["gym"] };
+    expect(withOffered(chosen, undefined, undefined)).toEqual(chosen);
   });
 
   test("count each filter once, however many of its values are chosen", () => {
@@ -195,13 +200,15 @@ describe("the routine filters", () => {
     expect(musclesOn(muscles)).toBe(3);
   });
 
-  test("offer the activities the routines use, each once, by name", () => {
+  test("offer the activities and tags the routines have, each once, by name", () => {
+    const gym = { id: "gym", name: "Gym" };
+    const home = { id: "home", name: "At home" };
     expect(
-      activitiesOf([
-        routine("a"),
-        routine("b", { activityCategories: [STRENGTH, CARDIO] }),
+      offeredBy([
+        routine("a", { personalTags: [gym, home] }),
+        routine("b", { activityCategories: [STRENGTH, CARDIO], personalTags: [gym] }),
         routine("c", { activityCategories: [] }),
       ]),
-    ).toEqual([CARDIO, STRENGTH]);
+    ).toEqual({ activities: [CARDIO, STRENGTH], tags: [home, gym] });
   });
 });

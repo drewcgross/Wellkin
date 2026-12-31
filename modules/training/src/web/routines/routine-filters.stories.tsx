@@ -131,7 +131,7 @@ export const KeptThroughARoutine = meta.story({
     const found = rows(list);
     await userEvent.click(list.getByRole("link", { name: "Deadlift day" }));
     await opened(canvas, "Deadlift day");
-    await expect(canvas.getByRole("status")).toHaveTextContent(`1 of ${found.length}`);
+    await expect(canvas.getByText(`1 of ${found.length}`)).toBeVisible();
     await userEvent.click(canvas.getByRole("link", { name: "Back to results" }));
     const back = await listOf(canvas);
     await expect(rows(back)).toEqual(found);

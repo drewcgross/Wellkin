@@ -5,7 +5,13 @@ import type { Available } from "../equipment-query.ts";
 import { EQUIPMENT_PATH } from "../paths.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { FACET_LEGENDS, type FacetChoice, facetChoices } from "./filter-choices.ts";
-import { FACETS, type RoutineFacet, type RoutineFilters, withToggled } from "./routine-filters.ts";
+import {
+  FACETS,
+  type Offered,
+  type RoutineFacet,
+  type RoutineFilters,
+  withToggled,
+} from "./routine-filters.ts";
 
 /** Which facets are open, kept while a routine is and shared by the panel and the sheet. */
 export interface FacetDisclosure {
@@ -141,18 +147,18 @@ function CountOn({ id, count, spoken }: { id: string; count: number; spoken: str
 export function RoutineFilterControls({
   filters,
   onChange,
-  activities,
+  offered,
   available,
   facets,
 }: {
   filters: RoutineFilters;
   onChange: (next: (was: RoutineFilters) => RoutineFilters) => void;
-  activities: readonly { id: string; name: string }[];
+  offered: Offered;
   available: Available | undefined;
   facets: FacetDisclosure;
 }) {
   const say = useTrainingText();
-  const choices = facetChoices(activities, say);
+  const choices = facetChoices(offered, say);
   return (
     <div className="flex flex-col gap-2">
       {available?.kind === "notSetUp" ? (

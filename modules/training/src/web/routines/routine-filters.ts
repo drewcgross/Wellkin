@@ -35,6 +35,8 @@ export interface FilterableRoutine {
     unspecified: readonly string[];
   };
   muscles: RoutineMuscles;
+  /** The user's own tags on it. */
+  personalTags: readonly Item[];
 }
 
 /** Up to 30 minutes, 30 to 60, over 60, and no estimate. */
@@ -51,6 +53,8 @@ export interface RoutineFilters extends ChosenMuscles {
   level: readonly LevelChoice[];
   /** Activity category ids. */
   activity: readonly string[];
+  /** The user's personal tag ids. */
+  tag: readonly string[];
 }
 /** A filter that offers several values. */
 export type RoutineFacet = Exclude<keyof RoutineFilters, "fits" | keyof ChosenMuscles>;
@@ -61,10 +65,16 @@ export const NO_FILTERS: RoutineFilters = {
   time: [],
   level: [],
   activity: [],
+  tag: [],
 };
 
 /** Every facet, in the order the filters, the chips and the address list them. */
-export const FACETS = ["time", "level", "activity"] as const satisfies readonly RoutineFacet[];
+export const FACETS = [
+  "time",
+  "level",
+  "activity",
+  "tag",
+] as const satisfies readonly RoutineFacet[];
 
 function timesOf({ time }: FilterableRoutine): TimeChoice[] {
   if (time === null) return ["none"];
@@ -82,6 +92,7 @@ const VALUES: Record<RoutineFacet, (routine: FilterableRoutine) => readonly stri
   time: timesOf,
   level: ({ level }) => [level ?? "unspecified"],
   activity: ({ activityCategories }) => activityCategories.map(({ id }) => id),
+  tag: ({ personalTags }) => personalTags.map(({ id }) => id),
 };
 
 /**
@@ -154,33 +165,43 @@ export function withToggled(
 
 const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
 
-/** The activities `routines` use, each once, by name: what the Activity filter offers. */
-export function activitiesOf(routines: readonly FilterableRoutine[]): Item[] {
-  const used = new Map(
-    routines.flatMap(({ activityCategories }) =>
-      activityCategories.map(({ id, name }) => [id, { id, name }] as const),
-    ),
-  );
+/** What the filters offer that depends on the routines. */
+export interface Offered {
+  activities: readonly Item[];
+  tags: readonly Item[];
+}
+
+/** Each once, by name. */
+function distinct(items: readonly Item[]): Item[] {
+  const used = new Map(items.map(({ id, name }) => [id, { id, name }] as const));
   return [...used.values()].toSorted((a, b) => collator.compare(a.name, b.name));
 }
+
+/** The activities `routines` use and the user's tags on them. */
+export const offeredBy = (routines: readonly FilterableRoutine[]): Offered => ({
+  activities: distinct(routines.flatMap(({ activityCategories }) => activityCategories)),
+  tags: distinct(routines.flatMap(({ personalTags }) => personalTags)),
+});
+
+const among = (chosen: readonly string[], items: readonly Item[] | undefined) =>
+  items === undefined ? chosen : chosen.filter((id) => items.some((item) => item.id === id));
 
 /**
  * `filters` without what isn't offered, so that nothing out of sight narrows the list. What the
  * list offers may not be known yet, or not load: undefined takes nothing off.
  */
-export const withOffered = (
+export function withOffered(
   filters: RoutineFilters,
-  {
-    activities,
-    available,
-  }: { activities: readonly Item[] | undefined; available: AvailableEquipment | undefined },
-): RoutineFilters => ({
-  ...filters,
-  fits: filters.fits && available?.kind !== "notSetUp",
-  activity: filters.activity.filter(
-    (id) => activities === undefined || activities.some((activity) => activity.id === id),
-  ),
-});
+  offered: Offered | undefined,
+  available: AvailableEquipment | undefined,
+): RoutineFilters {
+  return {
+    ...filters,
+    fits: filters.fits && available?.kind !== "notSetUp",
+    activity: among(filters.activity, offered?.activities),
+    tag: among(filters.tag, offered?.tags),
+  };
+}
 
 // In the address, so back, reload and a shared link restore them: each chosen value is its own
 // parameter under its facet's name (`?level=beginner&level=advanced`), as in the Exercise Library.
@@ -196,8 +217,9 @@ export function filtersOfAddress(address: string): RoutineFilters {
     fits: params.get(FITS) === FITTING,
     time: TIMES.filter((time) => params.getAll("time").includes(time)),
     level: LEVELS.filter((level) => params.getAll("level").includes(level)),
-    // Which activities are offered is known only once the routines are: see `withOffered`.
+    // Which of these are offered is known only once the routines are: see `withOffered`.
     activity: [...new Set(params.getAll("activity"))],
+    tag: [...new Set(params.getAll("tag"))],
   };
 }
 

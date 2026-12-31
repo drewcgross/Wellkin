@@ -10,10 +10,10 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SavedEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
-import type { ListPlace } from "./list-place.ts";
+import { focusIsLost, type ListPlace } from "./list-place.ts";
 import { ChosenFilters } from "./routine-chosen-filters.tsx";
 import {
   type FacetDisclosure,
@@ -22,12 +22,12 @@ import {
   RoutineFilterControls,
 } from "./routine-filter-panel.tsx";
 import {
-  activitiesOf,
   filterRoutines,
   filtersOn,
   isNarrowed,
   musclesOn,
   NO_FILTERS,
+  offeredBy,
 } from "./routine-filters.ts";
 import { byGroup, findRoutines } from "./routine-listing.ts";
 import {
@@ -37,7 +37,7 @@ import {
 } from "./routine-muscle-choosing.tsx";
 import { byInvolvement, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineRow } from "./routine-row.tsx";
-import type { RoutineSummary } from "./routines-query.ts";
+import type { TaggedRoutine } from "./routines-query.ts";
 import type { RoutineShow, RoutinesView } from "./routines-view.ts";
 import { chosenPhrase } from "./summary-text.ts";
 import { useOneColumn } from "./use-narrow-page.ts";
@@ -45,10 +45,15 @@ import { useOneColumn } from "./use-narrow-page.ts";
 const SHOW = [
   { value: "all", label: { key: "modules.training.routines.show.all" } satisfies TrainingText },
   { value: "yours", label: { key: "modules.training.routines.show.yours" } satisfies TrainingText },
+  {
+    value: "favourites",
+    label: { key: "modules.training.catalogue.favourites" } satisfies TrainingText,
+  },
 ] as const satisfies readonly { value: RoutineShow; label: TrainingText }[];
 
 /**
- * The routines to look through: search by name, All or the user's own, the muscles to work and to
+ * The routines to look through: search by name, all of them, the user's own or their
+ * favourites, the muscles to work and to
  * avoid, and the filters, then the routines under their headings, the user's unfinished ones last.
  * Muscles to work replace those headings with how the routines work them. The muscles and the
  * filters stand beside the list where there is room, and open over it where there isn't; above it
@@ -59,6 +64,7 @@ const SHOW = [
  */
 export function RoutineList({
   routines,
+  favourites,
   view,
   groups: disclosure,
   facets,
@@ -67,7 +73,9 @@ export function RoutineList({
   place,
   equipment,
 }: {
-  routines: readonly RoutineSummary[];
+  routines: readonly TaggedRoutine[];
+  /** The ids of the user's favourites. */
+  favourites: readonly string[];
   view: RoutinesView;
   groups: GroupDisclosure;
   facets: FacetDisclosure;
@@ -87,16 +95,22 @@ export function RoutineList({
   const oneColumn = useOneColumn();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const count = useRef<HTMLDivElement>(null);
+  // One unmarked among the favourites leaves the list, and the star that had focus with it.
+  const before = useRef(favourites);
+  useEffect(() => {
+    if (before.current !== favourites && focusIsLost()) count.current?.focus();
+    before.current = favourites;
+  }, [favourites]);
   if (routines.length === 0) return <NoRoutines />;
   const { search, show, filters, changeSearch, changeShow, clear, linkTo } = view;
-  const activities = activitiesOf(routines);
+  const offered = offeredBy(routines);
   const available = equipment.data?.available;
   // Nothing is listed as fitting before it is known to.
   const unknown = filters.fits && available === undefined;
   const failed = unknown && equipment.isError;
   const on = filtersOn(filters);
   const { shown, hidden } = filterRoutines(
-    findRoutines(routines, { search, show }),
+    findRoutines(routines, { search, show, favourites }),
     filters,
     available,
   );
@@ -159,7 +173,7 @@ export function RoutineList({
     <RoutineFilterControls
       filters={filters}
       onChange={view.changeFilters}
-      activities={activities}
+      offered={offered}
       available={available}
       facets={facets}
     />
@@ -232,7 +246,7 @@ export function RoutineList({
           <ChosenFilters
             filters={filters}
             onChange={view.changeFilters}
-            activities={activities}
+            offered={offered}
             onNoneLeft={keepPlace}
           />
           {/* Stays for the focus it takes, whatever there is to count. */}
@@ -275,16 +289,21 @@ export function RoutineList({
                     key={routine.id}
                     routine={routine}
                     link={linkTo(routine.id, results)}
-                    markYours={show === "all"}
+                    markYours={show !== "yours"}
                     available={available}
                     chosen={filters}
                   />
                 )),
               }))}
             />
-          ) : show === "yours" && search.trim() === "" && !isNarrowed(filters) ? (
+          ) : show !== "all" && search.trim() === "" && !isNarrowed(filters) ? (
             <p className="text-text-muted px-1">
-              {say({ key: "modules.training.routines.noneYours" })}
+              {say({
+                key:
+                  show === "yours"
+                    ? "modules.training.routines.noneYours"
+                    : "modules.training.routines.noFavourites",
+              })}
             </p>
           ) : (
             <NoMatch message={say({ key: "modules.training.routines.noMatch" })} onClear={clear} />

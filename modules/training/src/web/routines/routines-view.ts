@@ -9,10 +9,11 @@ import {
   type RoutineFilters,
 } from "./routine-filters.ts";
 
-/** All the routines, or only the user's own: not a filter. */
-export type RoutineShow = "all" | "yours";
+/** All the routines, only the user's own, or only their favourites: not a filter. */
+export const SHOWS = ["all", "yours", "favourites"] as const;
+export type RoutineShow = (typeof SHOWS)[number];
 
-/** The address parameter that keeps All or Yours; absent is All. */
+/** The address parameter that keeps which of them; absent is All. */
 const SHOW = "show";
 
 /**
@@ -35,8 +36,10 @@ const keptIn = (state: unknown): Kept => {
   return read.success ? read.data : { routineSearch: "", routineResults: [] };
 };
 
-const showOf = (address: string): RoutineShow =>
-  new URLSearchParams(address).get(SHOW) === "yours" ? "yours" : "all";
+const showOf = (address: string): RoutineShow => {
+  const written = new URLSearchParams(address).get(SHOW);
+  return SHOWS.find((show) => show === written) ?? "all";
+};
 
 const addressOf = (address: string, { show, musclesOf }: Omit<View, "search">): string => {
   const params = new URLSearchParams(address);
@@ -81,7 +84,7 @@ export interface ViewLink {
 }
 
 /**
- * The Routines tab's view, kept across the list and a routine's page: All or Yours, the filters
+ * The Routines tab's view, kept across the list and a routine's page: All, Yours or Favourites, the filters
  * and the routine whose muscles are tinted in the address; the search, and the results a routine was opened from, in history state. So
  * back, the way back, reload and previous and next all find the list as the user left it, and a
  * routine opened by a link of its own has no results to follow. A change replaces the current

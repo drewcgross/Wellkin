@@ -79,7 +79,7 @@ export function ExercisesPage() {
               selected === undefined ? undefined : <ExerciseDetail key={selected} id={selected} />
             }
           />
-          <FavouriteAnnouncer />
+          <FavouriteAnnouncer kind="exercise" />
         </>
       )}
     </PageLoad>

@@ -4,24 +4,43 @@ import type { RoutineShow } from "./routines-view.ts";
 
 /** What finding and grouping read of a routine. */
 export interface ListedRoutine {
+  id: string;
   name: string;
   origin: "system" | "private";
   ready: boolean;
   group: RoutineGroup;
+  retiredAt: string | null;
 }
 
-/** The routines the list can show: not a Wellkin one that isn't ready, which nobody can finish. */
-export const listed = <T extends ListedRoutine>(routines: readonly T[]): T[] =>
-  routines.filter(({ origin, ready }) => origin === "private" || ready);
+/** Not a retired routine, nor a Wellkin one that isn't ready, which nobody can finish. */
+const isCurrent = ({ origin, ready, retiredAt }: ListedRoutine) =>
+  retiredAt === null && (origin === "private" || ready);
 
-/** The routines `search` and All or Yours keep, by name. */
+/** The routines the list can show: the current ones, and any the user marked a favourite. */
+export const listed = <T extends ListedRoutine>(
+  routines: readonly T[],
+  favourites: readonly string[],
+): T[] => routines.filter((routine) => isCurrent(routine) || favourites.includes(routine.id));
+
+/**
+ * The routines `search` and All, Yours or Favourites keep, by name. A favourite that is no longer
+ * current shows only among the favourites.
+ */
 export function findRoutines<T extends ListedRoutine>(
   routines: readonly T[],
-  { search, show }: { search: string; show: RoutineShow },
+  {
+    search,
+    show,
+    favourites,
+  }: { search: string; show: RoutineShow; favourites: readonly string[] },
 ): T[] {
   const matches = nameMatcher(search);
   return routines.filter(
-    ({ name, origin }) => (show === "all" || origin === "private") && matches([name]),
+    (routine) =>
+      (show === "favourites"
+        ? favourites.includes(routine.id)
+        : isCurrent(routine) && (show === "all" || routine.origin === "private")) &&
+      matches([routine.name]),
   );
 }
 
