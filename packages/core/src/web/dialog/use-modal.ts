@@ -21,9 +21,10 @@ export function useModal(onClose: () => void) {
   return {
     ref,
     // Esc is handled here as well as by the browser's cancel (a phone's Back), so it works the
-    // same whatever sends it. Either way the owner decides: it stops rendering the dialog.
+    // same whatever sends it. Either way the owner decides: it stops rendering the dialog. One
+    // already used inside, by a dialog opened from this one or a search it cleared, isn't for this.
     onKeyDown: (event: KeyboardEvent<HTMLDialogElement>) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       onClose();
     },
