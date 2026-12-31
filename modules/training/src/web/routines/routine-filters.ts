@@ -20,7 +20,6 @@ interface Item {
 export interface FilterableRoutine {
   level: "beginner" | "intermediate" | "advanced" | null;
   time: RoutineTime | null;
-  exerciseCount: number;
   activityCategories: readonly Item[];
   equipment: {
     needs: readonly Pick<RoutineNeed, "alternatives">[];
@@ -89,9 +88,8 @@ export function filterRoutines<T extends FilterableRoutine>(
   if (!filters.fits || available === undefined || available.kind === "notSetUp") {
     return { shown: found, hidden: { equipment: 0 } };
   }
-  const statusOf = ({ exerciseCount, equipment }: T) =>
-    // Without exercises there is nothing to fit.
-    exerciseCount === 0 ? null : equipmentStatusOf(equipment, available);
+  // A routine without exercises needs nothing, so it is kept, though its row claims no status.
+  const statusOf = ({ equipment }: T) => equipmentStatusOf(equipment, available);
   return {
     shown: found.filter((routine) => {
       const status = statusOf(routine);
@@ -133,17 +131,22 @@ export function activitiesOf(routines: readonly FilterableRoutine[]): Item[] {
   return [...used.values()].toSorted((a, b) => collator.compare(a.name, b.name));
 }
 
-/** `filters` without what isn't offered, so that nothing out of sight narrows the list. */
+/**
+ * `filters` without what isn't offered, so that nothing out of sight narrows the list. What the
+ * list offers may not be known yet, or not load: undefined takes nothing off.
+ */
 export const withOffered = (
   filters: RoutineFilters,
   {
     activities,
     available,
-  }: { activities: readonly Item[]; available: AvailableEquipment | undefined },
+  }: { activities: readonly Item[] | undefined; available: AvailableEquipment | undefined },
 ): RoutineFilters => ({
   ...filters,
-  fits: filters.fits && available !== undefined && available.kind !== "notSetUp",
-  activity: filters.activity.filter((id) => activities.some((activity) => activity.id === id)),
+  fits: filters.fits && available?.kind !== "notSetUp",
+  activity: filters.activity.filter(
+    (id) => activities === undefined || activities.some((activity) => activity.id === id),
+  ),
 });
 
 // In the address, so back, reload and a shared link restore them: each chosen value is its own

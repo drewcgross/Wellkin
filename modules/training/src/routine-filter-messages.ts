@@ -11,9 +11,11 @@ export const routineFilterMessages = {
   "modules.training.routines.filters.level": "Level",
   "modules.training.routines.filters.level.unspecified": "Not specified",
   "modules.training.routines.filters.chosen": "Chosen filters",
+  "modules.training.routines.filters.chosen.count": "{count} chosen",
   "modules.training.routines.filters.chosen.levelUnspecified": "Level not specified",
   "modules.training.routines.filters.chosen.remove": "Remove {filter}",
   "modules.training.routines.filters.hidden.equipment":
     "{count} hidden because some equipment isn't specified",
+  "modules.training.routines.filters.equipment.loadFailed": "Your equipment couldn't be loaded.",
   "modules.training.routines.equipment.findFitting": "Find routines that fit",
 } as const;

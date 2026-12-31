@@ -48,7 +48,7 @@ export function FiltersSheet({
   children,
 }: {
   on: number;
-  /** How many routines the filters leave, already rendered. */
+  /** How many routines the filters leave, or why that isn't known, already rendered. */
   results: string;
   onClear: () => void;
   children: ReactNode;
@@ -68,7 +68,11 @@ export function FiltersSheet({
         className="text-text-strong border-border-strong bg-surface hover:bg-accent-surface active:bg-selected inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border font-semibold"
       >
         {text({ key: "core.filters.title" })}
-        <CountOn id={`${id}-on`} count={on} />
+        <CountOn
+          id={`${id}-on`}
+          count={on}
+          spoken={text({ key: "core.filters.on", values: { count: on } })}
+        />
       </button>
       {open && (
         <Sheet
@@ -103,8 +107,8 @@ export function FiltersSheet({
   );
 }
 
-/** A button's own count of what is on, as Filters (2), and what it says to a screen reader. */
-function CountOn({ id, count }: { id: string; count: number }) {
+/** A button's own count, as Filters (2), and `spoken`, which says to a screen reader of what. */
+function CountOn({ id, count, spoken }: { id: string; count: number; spoken: string }) {
   const text = useText();
   if (count === 0) return null;
   return (
@@ -113,7 +117,7 @@ function CountOn({ id, count }: { id: string; count: number }) {
         {text({ key: "core.filters.count", values: { count } })}
       </span>
       <span id={id} hidden>
-        {text({ key: "core.filters.on", values: { count } })}
+        {spoken}
       </span>
     </>
   );
@@ -150,17 +154,16 @@ export function RoutineFilterControls({
           </p>
         </div>
       ) : (
-        // Until the user's equipment is known, or if it can't be, it can't be filtered by.
-        available !== undefined && (
-          <div className="font-semibold">
-            <Tick
-              label={say({ key: "modules.training.catalogue.fits" })}
-              ticked={filters.fits}
-              onChange={() => onChange((was) => ({ ...was, fits: !was.fits }))}
-              className="gap-2"
-            />
-          </div>
-        )
+        // Offered even if the user's equipment can't load, so it can always be turned off: the
+        // results say what is wrong.
+        <div className="font-semibold">
+          <Tick
+            label={say({ key: "modules.training.catalogue.fits" })}
+            ticked={filters.fits}
+            onChange={() => onChange((was) => ({ ...was, fits: !was.fits }))}
+            className="gap-2"
+          />
+        </div>
       )}
       {FACETS.filter((facet) => choices[facet].length > 0).map((facet) => (
         <Facet
@@ -211,7 +214,14 @@ function Facet({
             className={`size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
           />
           {say(legend)}
-          <CountOn id={`${id}-on`} count={chosen.length} />
+          <CountOn
+            id={`${id}-on`}
+            count={chosen.length}
+            spoken={say({
+              key: "modules.training.routines.filters.chosen.count",
+              values: { count: String(chosen.length) },
+            })}
+          />
         </button>
       </legend>
       <div id={`${id}-choices`} hidden={!open} className={open ? "grid grid-cols-2 gap-x-0.5" : ""}>

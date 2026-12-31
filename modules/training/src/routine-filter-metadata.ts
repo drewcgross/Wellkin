@@ -12,6 +12,12 @@ export const routineFilterMetadata: {
   "modules.training.routines.filters.time.short": time,
   "modules.training.routines.filters.time.medium": time,
   "modules.training.routines.filters.time.long": time,
+  "modules.training.routines.filters.chosen.count": {
+    runtime: { description: "Said by a screen reader after one filter's name, such as Time." },
+    parameters: {
+      count: { description: "How many of that filter's choices are ticked", sample: "2" },
+    },
+  },
   "modules.training.routines.filters.chosen.remove": {
     parameters: {
       filter: { description: "The chosen filter's words", sample: "Up to 30 min" },

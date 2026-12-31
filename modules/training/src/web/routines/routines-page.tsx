@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { PageLoad, type PageQuery, useGroupDisclosure } from "@wellkin/core/web";
+import { PageLoad, useGroupDisclosure } from "@wellkin/core/web";
 import { useParams } from "react-router";
 import { availableEquipmentQuery } from "../equipment-query.ts";
 import { useListPlace } from "./list-place.ts";
 import { useFacetDisclosure } from "./routine-filter-panel.tsx";
+import { activitiesOf, withOffered } from "./routine-filters.ts";
 import { listed } from "./routine-listing.ts";
 import { RoutineList } from "./routine-list.tsx";
 import { RoutinePage } from "./routine-page.tsx";
-import { type RoutineSummary, routinesQuery } from "./routines-query.ts";
+import { routinesQuery } from "./routines-query.ts";
 import { useRoutinesView } from "./routines-view.ts";
 
 /**
@@ -19,13 +20,17 @@ import { useRoutinesView } from "./routines-view.ts";
  */
 export function RoutinesPage() {
   const selected = useParams().routine;
-  const view = useRoutinesView();
-  const groups = useGroupDisclosure(view.search);
+  const asked = useRoutinesView();
+  const groups = useGroupDisclosure(asked.search);
   const facets = useFacetDisclosure();
   const client = useClient();
   const query = useQuery(routinesQuery(client));
   const equipment = useQuery(availableEquipmentQuery(client));
+  const available = equipment.data?.available;
   const place = useListPlace(selected);
+  // Only the filters on offer, wherever the view is read: one that isn't narrows nothing.
+  const activities = query.data && activitiesOf(listed(query.data.items));
+  const view = { ...asked, filters: withOffered(asked.filters, { activities, available }) };
   if (selected !== undefined) {
     return (
       <RoutinePage
@@ -37,17 +42,8 @@ export function RoutinesPage() {
       />
     );
   }
-  // The list waits for the user's equipment only to filter by it, so it never shows what doesn't fit.
-  const waitsFor = view.filters.fits && !equipment.isSuccess ? equipment : undefined;
-  const page: PageQuery<{ items: RoutineSummary[] }> =
-    query.isSuccess && waitsFor === undefined
-      ? query
-      : {
-          status: query.isError || waitsFor?.isError ? "error" : "pending",
-          refetch: () => Promise.all([query.refetch(), equipment.refetch()]),
-        };
   return (
-    <PageLoad query={page}>
+    <PageLoad query={query}>
       {({ items }) => (
         <RoutineList
           routines={listed(items)}
@@ -55,7 +51,7 @@ export function RoutinesPage() {
           groups={groups}
           facets={facets}
           place={place}
-          available={equipment.data?.available}
+          equipment={equipment}
         />
       )}
     </PageLoad>

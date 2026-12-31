@@ -1,13 +1,17 @@
 import {
+  Button,
+  DelayedSpinner,
   type GroupDisclosure,
   GroupedList,
   NoMatch,
   PillToggle,
   ResultsCount,
   SearchField,
+  useText,
 } from "@wellkin/core/web";
+import { CircleAlert } from "lucide-react";
 import { useRef } from "react";
-import type { Available } from "../equipment-query.ts";
+import type { SavedEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import type { ListPlace } from "./list-place.ts";
 import { ChosenFilters } from "./routine-chosen-filters.tsx";
@@ -17,7 +21,7 @@ import {
   FiltersSheet,
   RoutineFilterControls,
 } from "./routine-filter-panel.tsx";
-import { activitiesOf, filterRoutines, filtersOn, withOffered } from "./routine-filters.ts";
+import { activitiesOf, filterRoutines, filtersOn } from "./routine-filters.ts";
 import { byGroup, findRoutines } from "./routine-listing.ts";
 import { RoutineRow } from "./routine-row.tsx";
 import type { RoutineSummary } from "./routines-query.ts";
@@ -34,6 +38,7 @@ const SHOW = [
  * routines under their headings, the user's unfinished ones last. The filters stand beside the
  * list where there is room, and open over it where there isn't; above it either way is what is
  * chosen, how many routines that leaves, and how many it hides because they don't say enough.
+ * While the filters need the user's equipment and it isn't known, only the results wait for it.
  * Every routine is listed alike: nothing suggests one is recommended.
  */
 export function RoutineList({
@@ -42,23 +47,30 @@ export function RoutineList({
   groups: disclosure,
   facets,
   place,
-  available,
+  equipment,
 }: {
   routines: readonly RoutineSummary[];
   view: RoutinesView;
   groups: GroupDisclosure;
   facets: FacetDisclosure;
   place: ListPlace;
-  /** The user's equipment; undefined while it loads or when it couldn't be loaded. */
-  available: Available | undefined;
+  /** The user's equipment, its data undefined while it loads or when it couldn't be loaded. */
+  equipment: {
+    data: SavedEquipment | undefined;
+    isError: boolean;
+    refetch: () => unknown;
+  };
 }) {
   const say = useTrainingText();
   const oneColumn = useOneColumn();
   const count = useRef<HTMLDivElement>(null);
   if (routines.length === 0) return <NoRoutines />;
-  const { search, show, changeSearch, changeShow, clear, linkTo } = view;
+  const { search, show, filters, changeSearch, changeShow, clear, linkTo } = view;
   const activities = activitiesOf(routines);
-  const filters = withOffered(view.filters, { activities, available });
+  const available = equipment.data?.available;
+  // Nothing is listed as fitting before it is known to.
+  const unknown = filters.fits && available === undefined;
+  const failed = unknown && equipment.isError;
   const on = filtersOn(filters);
   const { shown, hidden } = filterRoutines(
     findRoutines(routines, { search, show }),
@@ -70,17 +82,19 @@ export function RoutineList({
   const results = groups.flatMap(({ items }) => items.map(({ id }) => id));
   const countOf = (many: number) =>
     say({ key: "modules.training.routines.count", values: { count: many } });
-  const counted = [
-    countOf(results.length),
-    ...(hidden.equipment > 0
-      ? [
-          say({
-            key: "modules.training.routines.filters.hidden.equipment",
-            values: { count: String(hidden.equipment) },
-          }),
-        ]
-      : []),
-  ].join(" · ");
+  const counted = unknown
+    ? ""
+    : [
+        countOf(results.length),
+        ...(hidden.equipment > 0
+          ? [
+              say({
+                key: "modules.training.routines.filters.hidden.equipment",
+                values: { count: String(hidden.equipment) },
+              }),
+            ]
+          : []),
+      ].join(" · ");
   // What clears a filter goes with it, so the count keeps the user's place.
   const keepPlace = () => count.current?.focus();
   const controls = (
@@ -119,7 +133,11 @@ export function RoutineList({
               />
               {oneColumn && (
                 <div className="flex gap-2 sm:w-65">
-                  <FiltersSheet on={on} results={counted} onClear={view.clearFilters}>
+                  <FiltersSheet
+                    on={on}
+                    results={failed ? say(EQUIPMENT_FAILED) : counted}
+                    onClear={view.clearFilters}
+                  >
                     {controls}
                   </FiltersSheet>
                 </div>
@@ -132,6 +150,7 @@ export function RoutineList({
             activities={activities}
             onNoneLeft={keepPlace}
           />
+          {/* Stays for the focus it takes, whatever there is to count. */}
           <div ref={count} tabIndex={-1} className="outline-none">
             <ResultsCount
               onClearFilters={
@@ -146,7 +165,18 @@ export function RoutineList({
               {counted}
             </ResultsCount>
           </div>
-          {results.length > 0 ? (
+          {unknown ? (
+            failed ? (
+              <EquipmentFailed
+                onTryAgain={() => {
+                  keepPlace();
+                  void equipment.refetch();
+                }}
+              />
+            ) : (
+              <DelayedSpinner className="min-h-80" />
+            )
+          ) : results.length > 0 ? (
             <GroupedList
               disclosure={disclosure}
               ruled
@@ -175,6 +205,25 @@ export function RoutineList({
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+const EQUIPMENT_FAILED = {
+  key: "modules.training.routines.filters.equipment.loadFailed",
+} as const satisfies TrainingText;
+
+/** In the results' place: what fits can't be told without the user's equipment. */
+function EquipmentFailed({ onTryAgain }: { onTryAgain: () => void }) {
+  const say = useTrainingText();
+  const text = useText();
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 px-1">
+      <CircleAlert aria-hidden className="text-error size-5" />
+      <span>{say(EQUIPMENT_FAILED)}</span>
+      <Button variant="secondary" onClick={onTryAgain}>
+        {text({ key: "core.actions.tryAgain" })}
+      </Button>
     </div>
   );
 }

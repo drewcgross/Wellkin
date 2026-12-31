@@ -1,9 +1,7 @@
-import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
-import { failure, GET_EQUIPMENT } from "../exercises-page.fixtures.tsx";
-import { ROUTINES_PATH } from "../paths.ts";
+import { at, type Canvas, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   focusByKeyboard,
@@ -28,25 +26,8 @@ const meta = preview.meta({
   },
 });
 
-type Canvas = Parameters<typeof opened>[0];
-
 const TABLET = { viewport: { value: "w820" } } as const;
 const SMALL_PHONE = { viewport: { value: "w320" } } as const;
-const at = (search: string) => ({ entries: [`${ROUTINES_PATH}${search}`] });
-
-const listOf = async (canvas: Canvas) =>
-  within(await canvas.findByRole("region", { name: "Routines" }));
-const panelOf = async (canvas: Canvas) =>
-  within(await canvas.findByRole("region", { name: "Filters" }));
-const rows = (list: Canvas) =>
-  list.queryAllByRole("link").map((link: HTMLElement) => link.textContent);
-
-async function openSheet(canvas: Canvas) {
-  const list = await listOf(canvas);
-  await userEvent.click(list.getByRole("button", { name: "Filters" }));
-  return within(await canvas.findByRole("dialog", { name: "Filters" }));
-}
-
 /** The user hasn't listed their equipment. */
 const notListed = {
   beforeEach: ({
@@ -78,7 +59,7 @@ export const Combined = meta.story({
       ]),
     );
     await expect(panel.getByRole("button", { name: "Time" })).toHaveAccessibleDescription(
-      "2 filters on",
+      "2 chosen",
     );
     await expect(
       within(list.getByRole("list", { name: "Chosen filters" }))
@@ -101,22 +82,6 @@ export const ByActivity = meta.story({
     await userEvent.click(panel.getByRole("checkbox", { name: "Martial arts" }));
     const list = await listOf(canvas);
     await waitFor(() => expect(rows(list)).toEqual(["Boxing and core"]));
-  },
-});
-
-// What doesn't say what it needs isn't claimed to fit, nor dropped unsaid.
-export const FitsMyEquipment = meta.story({
-  play: async ({ canvas }) => {
-    const panel = await panelOf(canvas);
-    const list = await listOf(canvas);
-    await userEvent.click(await panel.findByRole("checkbox", { name: "Fits my equipment" }));
-    await waitFor(() =>
-      expect(list.getByRole("status")).toHaveTextContent(
-        "21 routines · 2 hidden because some equipment isn't specified",
-      ),
-    );
-    await expect(rows(list)).not.toContain("Machines and curls");
-    await expect(rows(list)).not.toContain("Boxing and core");
   },
 });
 
@@ -189,55 +154,13 @@ export const UnknownValue = meta.story({
   },
 });
 
-// Nothing is listed as fitting before the user's equipment is known.
-export const FitsWhileEquipmentLoads = meta.story({
-  args: at("?fits=equipment"),
-  beforeEach: ({ msw }) => {
-    msw.use(http.post(GET_EQUIPMENT, () => delay("infinite")));
-  },
+// A filter the list doesn't offer narrowed nothing, so there are no results to go back to.
+export const BackFromUnofferedFilters = meta.story({
+  ...notListed,
+  args: { entries: [`${pageOf("Deadlift day")}?fits=equipment&activity=gone`] },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("status")).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "Routines" })).toBeNull();
-  },
-});
-export const FitsWithoutEquipmentLoaded = meta.story({
-  args: at("?fits=equipment"),
-  beforeEach: ({ msw }) => {
-    msw.use(http.post(GET_EQUIPMENT, () => failure("internal", 500)));
-  },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("button", { name: "Try again" })).toBeVisible();
-  },
-});
-// The filter itself is left out when it can't work; the rest are not.
-export const EquipmentUnavailable = meta.story({
-  beforeEach: FitsWithoutEquipmentLoaded.input.beforeEach,
-  play: async ({ canvas }) => {
-    const panel = await panelOf(canvas);
-    await expect(panel.getByRole("checkbox", { name: "Beginner" })).toBeVisible();
-    await expect(panel.queryByRole("checkbox", { name: "Fits my equipment" })).toBeNull();
-  },
-});
-
-// From a routine that needs more than the user has: the list from its start, by that alone.
-export const FindRoutinesThatFit = meta.story({
-  args: {
-    entries: [
-      {
-        pathname: pageOf("Machines and curls"),
-        search: "?level=beginner&show=yours",
-        state: { routineSearch: "machines", routineResults: [] },
-      },
-    ],
-  },
-  play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("link", { name: "Find routines that fit" }));
-    const list = await listOf(canvas);
-    await expect(list.getByRole("status")).toHaveTextContent("21 routines");
-    await expect(list.getByRole("searchbox")).toHaveValue("");
-    await expect(list.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
-    await expect(list.getByRole("button", { name: "Remove Fits my equipment" })).toBeVisible();
-    await expect(canvas.getByRole("region", { name: "Routines" })).toHaveFocus();
+    await opened(canvas, "Deadlift day");
+    await expect(await canvas.findByRole("link", { name: "All routines" })).toBeVisible();
   },
 });
 
@@ -258,7 +181,7 @@ export const EquipmentNotListed = meta.story({
   parameters: { board: "50-no-equipment" },
   play: async ({ canvas }) => {
     const panel = await panelOf(canvas);
-    await expect(panel.getByRole("link", { name: "List your equipment" })).toHaveAttribute(
+    await expect(await panel.findByRole("link", { name: "List your equipment" })).toHaveAttribute(
       "href",
       "/training/equipment",
     );

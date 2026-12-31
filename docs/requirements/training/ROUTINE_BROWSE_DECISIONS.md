@@ -84,7 +84,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 
 * **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
 * **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
-* **The way back** reads "All routines", or "Back to results" after a search or Yours, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
+* **The way back** reads "All routines", or "Back to results" after a search, Yours or a filter the list offers, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
 * **Catalogue groups,** first rule that applies: Not ready to use; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds of the working sets in one region, Upper body or Lower body; two thirds core, or no upper body at all, Core and hips; else Full body. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
 * **Activities** are listed in the order the steps first use them ("Cardio and strength").
 * **A value not stated** is a muted `–`, as `COPY_VOICE.md` sets, where the boards draw it in text color.
@@ -104,11 +104,12 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 ## Filters (#341)
 
 * **Combining:** any of one filter's choices, and every filter that is on, with the search and Yours. All are kept in the address except the search. A value the list doesn't offer is ignored.
-* **Fits my equipment** keeps "Fits your equipment" and "No equipment". It is off until chosen. While it is on, the list waits for the user's equipment, and says so if it can't load; without listed equipment it narrows nothing. A routine with no exercises never fits.
+* **Fits my equipment** keeps "Fits your equipment" and "No equipment", and a routine with no exercises, which needs nothing: it stays under "Not ready to use", its row claiming no equipment status. The filter is off until chosen, and narrows nothing without listed equipment.
+* **Equipment that isn't loaded:** with Fits my equipment on, only the results wait for the user's equipment. If it can't load, "Your equipment couldn't be loaded." and Try again take the results' place, and the search, filters and chips stay usable, so the filter can be turned off. It is offered even then.
 * **Hidden for missing data:** "2 hidden because some equipment isn't specified" counts only routines the search and the other filters would show, with nothing known to be missing.
 * **Time** follows the time shown: up to 30 minutes, 30 to 60, over 60. Exactly 30 is "Up to 30 min" and exactly 60 is "30 to 60 min". A range is found under every choice it reaches. "No time estimate" and level "Not specified" are choices of their own.
 * **Activity** offers only the activities the routines use, by name. A routine with several is found by each.
-* **Filters (2)** counts filters, not choices, as in the Exercise Library.
+* **Filters (2)** counts filters, not choices, as in the Exercise Library. "Time (2)" counts its choices, and a screen reader says "2 chosen".
 * **Chips** show every choice, at every width, and take it off. "Clear filters" sits beside the count and in the sheet; it leaves the search and Yours. "Clear search and filters", when nothing matches, resets all three.
 * **The sheet's button** reads "Show results" under the count, not "Show 13 routines" as drawn: `docs/coding-standards/frontend.md` keeps computed values out of button labels.
 * **"Find routines that fit"** shows on a routine that needs equipment the user doesn't have. It opens the list from its start with only Fits my equipment on.

@@ -29,7 +29,6 @@ const routine = (name: string, over: Partial<Named> = {}): Named => ({
   name,
   level: null,
   time: null,
-  exerciseCount: 1,
   activityCategories: [STRENGTH],
   equipment: { needs: [], unspecified: [] },
   ...over,
@@ -88,7 +87,6 @@ describe("the routine filters", () => {
     routine("Has it", { equipment: { needs: [need("bench", "step")], unspecified: [] } }),
     routine("Lacks it", { equipment: { needs: [need("rower")], unspecified: ["x"] } }),
     routine("Unsure", { level: "beginner", equipment: { needs: [], unspecified: ["x"] } }),
-    routine("Empty", { exerciseCount: 0 }),
   ];
   test("Fits my equipment keeps what fits and counts what might", () => {
     expect(found(KIT, { fits: true })).toEqual({
@@ -106,7 +104,7 @@ describe("the routine filters", () => {
 
   test("Fits my equipment does nothing until the user's equipment is listed", () => {
     expect(found(KIT, { fits: true }, { kind: "notSetUp" })).toEqual({
-      shown: ["Bodyweight", "Has it", "Lacks it", "Unsure", "Empty"],
+      shown: ["Bodyweight", "Has it", "Lacks it", "Unsure"],
       hidden: { equipment: 0 },
     });
   });
@@ -136,6 +134,11 @@ describe("the routine filters", () => {
     ]);
     const fits = { ...NO_FILTERS, fits: true };
     expect(withOffered(fits, { activities: [], available: { kind: "notSetUp" } }).fits).toBe(false);
+  });
+
+  test("keep what may be offered until that is known", () => {
+    const chosen = { ...NO_FILTERS, fits: true, activity: ["strength"] };
+    expect(withOffered(chosen, { activities: undefined, available: undefined })).toEqual(chosen);
   });
 
   test("count each filter once, however many of its values are chosen", () => {

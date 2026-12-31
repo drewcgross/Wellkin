@@ -211,7 +211,14 @@ function Equipment({
             })}
           </TextLink>
           {missing && (
-            <TextLink {...listWith({ fits: true })} onClick={onFindRoutines}>
+            <TextLink
+              {...listWith({ fits: true })}
+              onClick={(event) => {
+                // Opened in another tab, it leaves this one's place in the list alone.
+                const elsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+                if (!elsewhere) onFindRoutines();
+              }}
+            >
               {say({ key: "modules.training.routines.equipment.findFitting" })}
             </TextLink>
           )}
