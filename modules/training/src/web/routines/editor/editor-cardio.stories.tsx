@@ -64,6 +64,8 @@ export const GoesByEither = meta.story({
     const run = await cardOf(canvas, "1 Easy run");
     await userEvent.click(run.getByRole("button", { name: "Duration" }));
     await expect(run.getByRole("button", { name: "Duration", pressed: true })).toHaveFocus();
+    // Nothing was typed yet, so there is nothing to undo.
+    await expect(canvas.queryByRole("button", { name: "Undo" })).toBeNull();
     await expect(run.queryByRole("textbox", { name: /^Distance/ })).toBeNull();
     // The pace stays: it goes with either.
     await expect(run.getByRole("textbox", { name: "Pace (min/km)" })).toHaveValue("6:00");
@@ -76,6 +78,12 @@ export const GoesByEither = meta.story({
     await focusIsOn(canvas, "1 Easy run", "Distance (km)");
     await expect(run.queryByRole("textbox", { name: "Duration" })).toBeNull();
     await expect(run.queryByText(/^Estimated/)).toBeNull();
+    // The duration went with the change, so Undo brings it back.
+    await expect(canvas.getByText("Target is now distance")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await expect(run.getByRole("textbox", { name: "Duration" })).toHaveValue("30 min");
+    await chooseIn(run.getByRole("button", { name: "Actions for Easy run" }), "Go by distance");
+    await focusIsOn(canvas, "1 Easy run", "Distance (km)");
     await retype(run.getByRole("textbox", { name: "Distance (km)" }), "5");
     await expect(run.getByText("Estimated duration: 30 min")).toBeVisible();
     await save(canvas);

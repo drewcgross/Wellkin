@@ -5,6 +5,7 @@ import { withMeanings } from "../routine/adopted-meaning.ts";
 import {
   type AdoptedMeaning,
   exercisesIn,
+  MAX_PRIVATE_ROUTINES,
   type RoutineStep,
   type SentRoutineStep,
 } from "../routine/routine-document.ts";
@@ -21,9 +22,6 @@ type User = CapabilityContext<"user">;
 type EitherScope = CapabilityContext;
 
 type Reads = Pick<EitherScope, "db">;
-
-/** How many private routines one user may have, retired ones included. */
-export const MAX_PRIVATE_ROUTINES = 1000;
 
 /** How many Wellkin routines there may be, retired ones included, so the catalogue stays unpaged. */
 export const MAX_SYSTEM_ROUTINES = 2000;

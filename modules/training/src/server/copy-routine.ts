@@ -2,14 +2,13 @@ import { isDeepStrictEqual } from "node:util";
 import { CreateOutcome, defineCapability, outcome } from "@wellkin/core/server";
 import { z } from "zod";
 import { routineFields } from "../routine/routine-input.ts";
-import { ROUTINE_NAME_MAX } from "../routine/routine-document.ts";
+import { MAX_PRIVATE_ROUTINES, ROUTINE_NAME_MAX } from "../routine/routine-document.ts";
 import { routineOutput } from "./routine-output.ts";
 import { describeRoutine, findVisibleRoutine } from "./routine-reads.ts";
 import {
   assertRoomForRoutine,
   definitionOfRoutine,
   insertRoutine,
-  MAX_PRIVATE_ROUTINES,
   routineOfEarlierTry,
 } from "./routine-writes.ts";
 

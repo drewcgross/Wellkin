@@ -101,7 +101,8 @@ const refused = (field: string, rule: string) =>
     { status: 422 },
   );
 
-// Only the server knows how many the user has. None is ever deleted, so trying again can't help.
+// Someone who opens the editor directly learns it from the save. None is ever deleted,
+// so trying again can't help.
 export const TooManyRoutines = meta.story({
   args: { at: NEW_ROUTINE_PATH },
   beforeEach: ({ msw }) => {

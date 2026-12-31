@@ -18,7 +18,8 @@ Part of the [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md): what the fi
 ## Limits
 
 * **Too many steps or sets in a routine** is listed with what is still to fix, as "Remove steps to get down to 100" or "Remove sets to get down to 500". The link goes to the last step, and Save goes there too, sending nothing. With too many of both, both are listed.
-* **Too many routines** is known only to the server, so the save says it: "You have as many routines as Wellkin can keep, so this one wasn't saved."
+* **Too many routines** (retired ones count): the save says it: "You have as many routines as Wellkin can keep, so this one wasn't saved."
+* **At that limit, New routine can't be used** (sign-off on #336): on the Routines tab it is disabled, and says why in words beside it, never on hover alone, which touch and the keyboard don't have. The save still says it, for someone who opens the editor directly.
 * **No Try again when it can't work:** at that limit, and when an exercise is gone from the library or has changes to review, only Discard is offered. Save returns with the next change to the routine.
 
 ## A save whose reply was lost

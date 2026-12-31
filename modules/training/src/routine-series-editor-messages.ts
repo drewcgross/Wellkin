@@ -40,5 +40,7 @@ export const routineSeriesEditorMessages = {
     "{count, plural, one {Its last round is left out, as an exercise has at most {most} sets.} other {Its last # rounds are left out, as an exercise has at most {most} sets.}}",
   "modules.training.routines.editor.done.movedInto": "{name} moved into {place}",
   "modules.training.routines.editor.done.movedOut": "{name} moved out of {place}",
+  "modules.training.routines.editor.done.fewerRounds":
+    "{name} cut to {count, plural, one {# round} other {# rounds}}",
   "modules.training.routines.editor.fix.rounds": "Fix the number of rounds on {name}",
 } as const;

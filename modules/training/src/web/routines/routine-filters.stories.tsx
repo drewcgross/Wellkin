@@ -68,7 +68,7 @@ export const Combined = meta.story({
       within(list.getByRole("list", { name: "Chosen filters" }))
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Up to 30 min", "30 to 60 min", "Intermediate"]);
+    ).toEqual(["Up to 30 min", "30 to 60 min", "Level: Intermediate"]);
     await userEvent.type(list.getByRole("searchbox"), "upper");
     await userEvent.click(list.getByRole("button", { name: "Yours" }));
     await waitFor(() => expect(rows(list)).toEqual(["Upper body superset"]));
@@ -138,9 +138,9 @@ export const TakenOff = meta.story({
     await waitFor(() =>
       expect(list.queryByRole("button", { name: "Remove Fits my equipment" })).toBeNull(),
     );
-    await expect(list.getByRole("button", { name: "Remove Beginner" })).toHaveFocus();
-    await userEvent.click(list.getByRole("button", { name: "Remove Beginner" }));
-    const last = list.getByRole("button", { name: "Remove Level not specified" });
+    await expect(list.getByRole("button", { name: "Remove Level: Beginner" })).toHaveFocus();
+    await userEvent.click(list.getByRole("button", { name: "Remove Level: Beginner" }));
+    const last = list.getByRole("button", { name: "Remove Level: Not specified" });
     await waitFor(() => expect(last).toHaveFocus());
     await userEvent.click(last);
     await waitFor(() => expect(list.queryByRole("list", { name: "Chosen filters" })).toBeNull());
@@ -300,7 +300,7 @@ export const PhoneResults = meta.story({
     await expect(list.getByRole("button", { name: "Filters" })).toHaveAccessibleDescription(
       "2 filters on",
     );
-    await expect(list.getByRole("button", { name: "Remove Level not specified" })).toBeVisible();
+    await expect(list.getByRole("button", { name: "Remove Level: Not specified" })).toBeVisible();
     await waitFor(() => expect(list.getByRole("status")).toHaveTextContent("hidden because"));
   },
 });
@@ -321,7 +321,7 @@ export const SmallPhoneFilters = meta.story({
 });
 
 const chip = async (canvas: Canvas) =>
-  (await listOf(canvas)).getByRole("button", { name: "Remove Beginner" });
+  (await listOf(canvas)).getByRole("button", { name: "Remove Level: Beginner" });
 export const ChosenHovered = meta.story({
   args: at("?fits=equipment&level=beginner"),
   play: async ({ canvas }) => hoverForShot(await chip(canvas)),

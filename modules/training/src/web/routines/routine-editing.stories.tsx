@@ -1,12 +1,15 @@
 import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { MAX_PRIVATE_ROUTINES } from "../../routine/routine-document.ts";
 import { ROUTINES_PATH } from "../paths.ts";
+import { RETIRED_ROUTINE } from "./own-routines.fixtures.ts";
 import {
   DESKTOP,
   FRAME,
   opened,
   pageOf,
   PHONE,
+  ROUTINES,
   RoutedRoutines,
   routinesApi,
   type Canvas,
@@ -44,6 +47,46 @@ export const FirstRoutine = meta.story({
     msw.use(...routinesApi([]));
   },
   play: async ({ canvas }) => startsNew(canvas),
+});
+
+// As many as the user can have, most of them retired: New routine says why it can't be used.
+const FULL = [
+  ...ROUTINES,
+  ...Array.from({ length: MAX_PRIVATE_ROUTINES }, (_, index) => {
+    const id = `01963d40-0000-7000-8000-${String(900_000 + index).padStart(12, "0")}`;
+    return {
+      full: { ...RETIRED_ROUTINE.full, id },
+      summary: { ...RETIRED_ROUTINE.summary, id },
+    };
+  }),
+];
+const cantStart = async (canvas: Canvas) => {
+  const start = await canvas.findByRole("button", { name: "New routine" });
+  await expect(start).toBeDisabled();
+  await expect(start).toHaveAccessibleDescription(
+    "You have as many routines as Wellkin can keep, retired ones included, so you can't add another.",
+  );
+  await expect(canvas.queryByRole("link", { name: "New routine" })).toBeNull();
+};
+export const Full = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...routinesApi(FULL));
+  },
+  play: async ({ canvas }) => cantStart(canvas),
+});
+export const PhoneFull = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...routinesApi(FULL));
+  },
+  globals: PHONE,
+  play: async ({ canvas }) => cantStart(canvas),
+});
+export const TabletFull = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...routinesApi(FULL));
+  },
+  globals: { viewport: { value: "w820" } },
+  play: async ({ canvas }) => cantStart(canvas),
 });
 
 export const EditOwn = meta.story({

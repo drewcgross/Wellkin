@@ -1,4 +1,5 @@
 import { type FormFieldProps, UnitPosition } from "@wellkin/core/web";
+import type { TrainingText } from "../../training-text.ts";
 import { DraftField } from "./draft-field.tsx";
 import { useEditor } from "./editor-context.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
@@ -11,6 +12,7 @@ export function DraftCountField({
   count,
   read,
   change,
+  undoneAs,
   ...field
 }: {
   /** The field's place in the draft, which keeps what can't be used of it. */
@@ -18,6 +20,11 @@ export function DraftCountField({
   count: number;
   read: (typed: string) => Entry<number>;
   change: (count: number) => (draft: RoutineDraft) => RoutineDraft;
+  /** What a change that drops something says beside its Undo; null for one that drops nothing. */
+  undoneAs?: (
+    count: number,
+    change: (draft: RoutineDraft) => RoutineDraft,
+  ) => { done: TrainingText; stepId: string } | null;
 } & Pick<FormFieldProps, "label" | "look" | "className" | "unit">) {
   const editor = useEditor();
   return (
@@ -32,7 +39,12 @@ export function DraftCountField({
       shown={String(count)}
       invalidText={editor.draft.unusable[name]}
       read={read}
-      onValue={(value) => editor.change((draft) => keepText(change(value)(draft), name, null))}
+      onValue={(value) => {
+        const next = (draft: RoutineDraft) => change(value)(keepText(draft, name, null));
+        const undoable = undoneAs?.(value, next) ?? null;
+        if (undoable === null) editor.change(next);
+        else editor.changeUndoably(next, undoable);
+      }}
       onUnusable={(typed) => editor.change((draft) => keepText(draft, name, typed))}
     />
   );

@@ -1,8 +1,9 @@
 import { defineCapability } from "@wellkin/core/server";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { MAX_PRIVATE_ROUTINES } from "../routine/routine-document.ts";
 import { MAX_PRIVATE_EXERCISES, MAX_SYSTEM_EXERCISES } from "./exercise-writes.ts";
-import { MAX_PRIVATE_ROUTINES, MAX_SYSTEM_ROUTINES } from "./routine-writes.ts";
+import { MAX_SYSTEM_ROUTINES } from "./routine-writes.ts";
 import { exercise, favourite, routine, routineFavourite } from "./schema.ts";
 
 export const listFavourites = defineCapability({

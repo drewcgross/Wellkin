@@ -5,7 +5,7 @@ import {
   StepKind,
   TargetsPer,
 } from "../../../routine/routine-document.ts";
-import { hasOwnSets } from "../../../routine/set-summary.ts";
+import { hasOwnSets, same } from "../../../routine/set-summary.ts";
 import type {
   DraftExercise,
   DraftMember,
@@ -89,3 +89,8 @@ export function resizeRounds(series: DraftSeries, count: number): DraftSeries {
     steps: series.steps.map((member) => fitRounds(member, rounds)),
   };
 }
+
+/** Whether `count` rounds leave out targets that as many rounds as before wouldn't bring back. */
+export const losesRounds = (series: DraftSeries, count: number): boolean =>
+  count < series.rounds &&
+  !same(resizeRounds(resizeRounds(series, count), series.rounds).steps, series.steps);

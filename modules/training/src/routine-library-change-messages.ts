@@ -25,7 +25,7 @@ export const routineLibraryChangeMessages = {
   "modules.training.routines.libraryChange.review": "Review changes",
   "modules.training.routines.libraryChange.review.title": "Review changes to {name}",
   "modules.training.routines.libraryChange.review.about":
-    "It changed in the library after you added it here. This routine keeps it as it was until you use what's current.",
+    "The exercise has changed in the library since it was added. The routine keeps the original version until you accept the new one.",
   "modules.training.routines.libraryChange.review.before": "Before",
   "modules.training.routines.libraryChange.review.now": "Now",
   "modules.training.routines.libraryChange.review.removed": "Targets that will be removed",

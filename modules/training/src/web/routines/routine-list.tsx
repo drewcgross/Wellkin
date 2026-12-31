@@ -7,7 +7,8 @@ import {
   SearchField,
   useText,
 } from "@wellkin/core/web";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { MAX_PRIVATE_ROUTINES } from "../../routine/routine-document.ts";
 import type { SavedEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, type ListPlace } from "./list-place.ts";
@@ -17,6 +18,7 @@ import {
   NewRoutine,
   NoneLeft,
   NoRoutines,
+  RoutinesFull,
 } from "./nothing-listed.tsx";
 import { ChosenFilters } from "./routine-chosen-filters.tsx";
 import {
@@ -107,6 +109,7 @@ export function RoutineList({
   const [filtersOpen, setFiltersOpen] = useState(false);
   // One unmarked among the favourites leaves the list, and the star that had focus with it.
   const before = useRef(favourites);
+  const fullId = useId();
   useEffect(() => {
     if (before.current !== favourites && focusIsLost()) count.current?.focus();
     before.current = favourites;
@@ -114,6 +117,9 @@ export function RoutineList({
   if (routines.length === 0) return <NoRoutines />;
   const { search, show, filters, changeSearch, changeShow, clear, linkTo } = view;
   const available = equipment.data?.available;
+  const isFull =
+    routines.filter(({ origin }) => origin === "private").length >= MAX_PRIVATE_ROUTINES;
+  const newRoutine = isFull ? { fullNote: fullId } : {};
   // Nothing is listed as fitting before it is known to.
   const unknown = filters.fits && available === undefined;
   const failed = unknown && equipment.isError;
@@ -216,7 +222,7 @@ export function RoutineList({
                   onChange={changeSearch}
                 />
               </div>
-              {oneColumn && !phone && <NewRoutine />}
+              {oneColumn && !phone && <NewRoutine {...newRoutine} />}
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <PillToggle
@@ -259,8 +265,9 @@ export function RoutineList({
                 </div>
               )}
             </div>
-            {!oneColumn && <NewRoutine className="ml-auto" />}
+            {!oneColumn && <NewRoutine {...newRoutine} className="ml-auto" />}
           </div>
+          {isFull && !phone && <RoutinesFull id={fullId} />}
           <ChosenFilters
             filters={filters}
             onChange={view.changeFilters}
@@ -283,8 +290,9 @@ export function RoutineList({
                 {counted}
               </ResultsCount>
             </div>
-            {phone && <NewRoutine className="shrink-0" />}
+            {phone && <NewRoutine {...newRoutine} className="shrink-0" />}
           </div>
+          {isFull && phone && <RoutinesFull id={fullId} />}
           {unknown ? (
             failed ? (
               <EquipmentFailed

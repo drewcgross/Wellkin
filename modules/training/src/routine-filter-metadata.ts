@@ -18,6 +18,15 @@ export const routineFilterMetadata: {
       count: { description: "How many of that filter's choices are ticked", sample: "2" },
     },
   },
+  "modules.training.routines.filters.chosen.level": {
+    parameters: { level: { description: "The level chosen", sample: "Beginner" } },
+  },
+  "modules.training.routines.filters.chosen.activity": {
+    parameters: { activity: { description: "The activity chosen", sample: "Strength" } },
+  },
+  "modules.training.routines.filters.chosen.tag": {
+    parameters: { tag: { description: "The user's own tag chosen", sample: "Gym" } },
+  },
   "modules.training.routines.filters.chosen.remove": {
     parameters: {
       filter: { description: "The chosen filter's words", sample: "Up to 30 min" },

@@ -70,7 +70,7 @@ export function RoutineRow({
   const avoided = avoidedLine(routine.muscles, chosen.avoid, say);
   const status = hasExercises ? shownStatus(routine.equipment, available) : null;
   return (
-    <li className="hover:bg-accent-surface/50 active:bg-selected border-border relative flex items-center gap-x-3 rounded-xl py-2 pl-2 sm:grid sm:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(52)_--spacing(11)] sm:gap-x-4 sm:rounded-none sm:border-t sm:py-2.5 xl:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(31)_--spacing(53.5)_--spacing(11)]">
+    <li className="hover:bg-accent-surface/50 active:bg-selected border-border relative flex items-center gap-x-3 rounded-xl py-2 pl-2 sm:grid sm:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(52)_--spacing(11)] sm:gap-x-4 sm:rounded-none sm:border-t sm:py-2.5">
       {/* The column stays without a figure, so the names line up. */}
       <span className="inline-flex w-18.5 shrink-0 @max-[327px]:hidden">
         {primary.length + sought.length > 0 && (
@@ -111,11 +111,9 @@ export function RoutineRow({
         )}
       </div>
       {!narrow && (
-        <div className="flex min-w-0 flex-col text-sm/[1.5] xl:contents">
-          <div className="flex min-w-0 flex-col">
-            {time !== null && <span className="text-base">{time}</span>}
-            {level !== null && <span className="text-text-muted">{level}</span>}
-          </div>
+        <div className="text-text-muted flex min-w-0 flex-col text-sm/[1.5]">
+          {time !== null && <span>{time}</span>}
+          {level !== null && <span>{level}</span>}
           {status !== null && available !== undefined && status !== EquipmentStatus.NoEquipment ? (
             <EquipmentDisclosure
               status={status}
@@ -155,7 +153,7 @@ function EquipmentDisclosure({
         aria-expanded={open}
         aria-describedby={nameId}
         // Above the name's link, which covers the row.
-        className="text-text hover:text-primary relative z-1 inline-flex min-h-8 items-center gap-1 rounded-md text-left hover:underline hover:underline-offset-3"
+        className="hover:text-primary relative z-1 -my-1.25 inline-flex min-h-8 items-center gap-1 rounded-md text-left hover:underline hover:underline-offset-3"
         onClick={() => setOpen(!open)}
       >
         {say(STATUS_TEXT[status])}
@@ -163,8 +161,8 @@ function EquipmentDisclosure({
       </button>
       {open && (
         <div className="pt-1">
-          {missing !== null && <p className="font-semibold">{missing}</p>}
-          {rest !== "" && <p className="text-text-muted">{rest}</p>}
+          {missing !== null && <p className="text-text font-semibold">{missing}</p>}
+          {rest !== "" && <p>{rest}</p>}
         </div>
       )}
     </div>

@@ -1,6 +1,8 @@
 /** The routine editor. Spread into `trainingMessages`. */
 export const routineEditorMessages = {
   "modules.training.routines.new": "New routine",
+  "modules.training.routines.full":
+    "You have as many routines as Wellkin can keep, retired ones included, so you can't add another.",
   "modules.training.routines.edit": "Edit",
   "modules.training.routines.editor": "Edit routine",
   "modules.training.routines.editor.breadcrumb": "Breadcrumb",
@@ -30,11 +32,11 @@ export const routineEditorMessages = {
   "modules.training.routines.editor.stepNote.warm_up": "Warm-up note",
   "modules.training.routines.editor.stepNote.cooldown": "Cooldown note",
   "modules.training.routines.editor.stepNote.rest": "Rest note",
-  "modules.training.routines.editor.writeInstruction": "Write the instruction",
+  "modules.training.routines.editor.writeInstruction": "Add instruction here…",
   "modules.training.routines.editor.instruction.missing":
     "Write the instruction, or remove this step.",
   "modules.training.routines.editor.exerciseNote": "Exercise note",
-  "modules.training.routines.editor.writeNote": "Write the note",
+  "modules.training.routines.editor.writeNote": "Add note here…",
   "modules.training.routines.editor.editSets": "Edit sets",
   "modules.training.routines.editor.finished": "Done",
   "modules.training.routines.editor.customize": "Customize individual sets",
@@ -99,6 +101,11 @@ export const routineEditorMessages = {
   "modules.training.routines.editor.done.movedDown": "{name} moved down",
   "modules.training.routines.editor.done.warmUp": "{name} is now a warm-up set",
   "modules.training.routines.editor.done.removed": "{name} removed",
+  "modules.training.routines.editor.done.aimAt.reps": "Target is now reps",
+  "modules.training.routines.editor.done.aimAt.time": "Target is now time",
+  "modules.training.routines.editor.done.aimAt.distance": "Target is now distance",
+  "modules.training.routines.editor.done.aimAt.duration": "Target is now duration",
+  "modules.training.routines.editor.done.aimAt.to_failure": "Target is now to failure",
   "modules.training.routines.editor.library": "Exercise library",
   "modules.training.routines.editor.library.close": "Close the exercise library",
   "modules.training.routines.editor.library.addingTo": "Adding to",

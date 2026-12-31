@@ -62,6 +62,10 @@ export const routineSeriesEditorMetadata: {
   }),
   "modules.training.routines.editor.done.movedInto": moved,
   "modules.training.routines.editor.done.movedOut": moved,
+  "modules.training.routines.editor.done.fewerRounds": values({
+    name: { description: "The series, by its shape", sample: "Superset" },
+    count: { description: "How many rounds it has now", sample: 2 },
+  }),
   "modules.training.routines.editor.fix.rounds": values({
     name: { description: "The series, by its shape", sample: "Superset" },
   }),

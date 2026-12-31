@@ -15,7 +15,7 @@ Settled against the editor's reference boards (`docs/reference/routine-editor/`)
 * **Name**: required to save, so a routine never appears unnamed in a list.
 * **Series label**: Superset, Intervals or Series, chosen from the series' shape; its hint explains that shape. Nothing extra is stored.
 * **Retired or updated exercise**: the editor marks it, with Review changes or Replace: see Settled when slicing, below. Replace is in this routine only, not the deferred exercise substitution.
-* **Undo**: covers the last step or exercise added, removed or moved in the current draft. It ends at the next change, or on save, discard or leaving. There is no Undo after Discard.
+* **Undo**: covers the last step or exercise added, removed or moved in the current draft, and the last choice of target or number of rounds that dropped something typed. It ends at the next change, or on save, discard or leaving. There is no Undo after Discard.
 * **Estimates**: when pace and either distance or duration are set, the missing value shows as text, never as a field. For ranges, it shows the smallest and largest possible result. Estimated distances round to one decimal place.
 * **Typing a time**: one field takes a value or a range, and is tidied when the user leaves it. A bare number means minutes for warm-up, cooldown and cardio outside a series, and seconds for a timed hold. For rest, recovery and cardio inside a series, 15 or more means seconds and less than 15 means minutes. For a range, the larger number decides. Text that is not a time stays as typed, with an error.
 * **Plus and minus**: only recovery between rounds has them. Each press moves the time by 15 seconds, a range as a whole; reaching zero empties the field.
@@ -85,7 +85,7 @@ The prototype is left as it is. The full implementation follows these instead of
 * **An invalid value** keeps what was typed, says how to fix it, and stops the save until it is fixed or cleared. While its sets are closed, their summary says how many values to fix. A comma between thousands is read ("1,000" is 1000). Enter in a field tidies its value; it doesn't save.
 * **After creating**, the user stays in the editor, now at the routine's own address, with "Routine saved". Changes made while a save is under way are kept as unsaved.
 * **Library**: open from the start only beside a routine without steps. An added exercise goes to the place named at the top of the library, and the next one follows it.
-* **After removing a step**, focus moves to the next one. Undo offers back only the last addition, copy, move or removal; focus then goes to the step it concerned. After a save, focus stays in the editor.
+* **After removing a step**, focus moves to the next one. Undo offers back only the last addition, copy, move, removal, or choice of target or rounds that dropped something typed; focus then goes to the step it concerned. After a save, focus stays in the editor.
 * **A change after a failed save** clears the failure, and Undo is offered again.
 * **Trying a failed create again** never makes a second routine: if the first try was stored, the changes made since are saved to it.
 * **Duplicating a set** keeps its note, as duplicating a step does.
@@ -111,7 +111,7 @@ The prototype is left as it is. The full implementation follows these instead of
 ## Supporting steps, cardio targets and pace (#346)
 
 * **One effort**: a cardio step with one set, such as a run, shows its targets under their labels, without "1 set" or "Customize individual sets", as boards 09, 41 and 43 draw it. Its menu offers "Customize individual sets", so intervals can still be written; no board draws that.
-* **Go by** (Distance or Duration) shows in the step while the chosen value is empty, and stays while focus is in it. Afterwards the other choice is the first item in the step's menu. Changing it empties the value left behind, never the pace.
+* **Go by** (Distance or Duration) shows in the step while the chosen value is empty, and stays while focus is in it. Afterwards the other choice is the first item in the step's menu. Changing it empties the value left behind, never the pace. When it, or any other choice of target, drops something typed, Undo brings it back.
 * **The estimate** under a step's targets is the one its own page shows, from the same calculation; a range gives the smallest and largest result. It is hidden while a value it needs is invalid.
 * **Sets alike**: an open step whose sets all go by the same distance or time says so under its name ("4 sets · 100 m each"). A single set says only "1 set".
 * **Supporting steps** are written where they stand: a time that may be left empty, or the instruction's words. A note is added from the step's menu. An empty time is never flagged; an empty instruction is, in the step and above the steps.
@@ -124,6 +124,7 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Moving in** goes to a series already there or a new one. Rounds have no warm-ups, set notes or recovery of their own, so those go; the dialog says so first for warm-ups and notes, and for differing sets past the series' rounds. Equal sets become one target for every round; different sets become its targets by round. A new series has a round per working set. Rest and instructions go only into a series already there.
 * **Moving out** gives a set per round, at most 50, with the same targets; differing rounds past that are named first, and the user confirms. The place is just after the series.
 * **By round**: rounds left all alike become one target again. "Same as round 1" is in a round's menu, and Undo takes it back. Undo of a move restores exactly what was there.
+* **Fewer rounds** that drop targets or text offer Undo, as "Superset cut to 2 rounds". Rounds that more rounds would bring back as they were don't.
 * **Text that can't be used** goes with its field (a move, another target, fewer rounds or sets, a removal), so it never stops a save unseen. Undo brings back both.
 * **Errors on a line of fields** go under the whole line, as in a phone's list of sets; in a table they wrap in their column. No field moves or widens.
 * **No exercise** in a series, a rest or an instruction aside, marks it as empty.

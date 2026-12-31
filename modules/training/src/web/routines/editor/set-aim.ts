@@ -97,6 +97,15 @@ export function withAim(targets: DraftTargets, aim: Aim, fields: readonly string
     : { ...kept, [field]: value };
 }
 
+/** Whether aiming `targets` at `aim` drops a value: To failure, a choice, isn't one. */
+export function losesValue(targets: DraftTargets, aim: Aim, fields: readonly string[]): boolean {
+  const next = withAim(targets, aim, fields);
+  const kept = new Set<unknown>(Object.values(next));
+  return Object.values(targets).some(
+    (value) => value.kind !== TargetKind.ToFailure && !kept.has(value),
+  );
+}
+
 /** The targets a set's fields edit, in the order they stand after its aim. */
 const BESIDE_AIM = ["load", "assistance", "setting", "reps-in-reserve"] as const;
 

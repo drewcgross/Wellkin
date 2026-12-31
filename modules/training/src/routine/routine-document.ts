@@ -9,6 +9,9 @@ import { storedTargets, targetsInput, timeTarget } from "./targets.ts";
 // (ADR 0015). A change to the stored shape is additive, with a default here for what older
 // documents and history snapshots lack, or migrates both.
 
+/** How many private routines one user may have, retired ones included. */
+export const MAX_PRIVATE_ROUTINES = 1000;
+
 export const ROUTINE_NAME_MAX = 100;
 export const ROUTINE_DESCRIPTION_MAX = 2000;
 /** The routine's own note, and an instruction step's text. */

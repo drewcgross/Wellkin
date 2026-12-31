@@ -15,7 +15,7 @@ export interface FacetChoice {
   value: string;
   /** In the facet, under its legend. */
   label: string;
-  /** On its own, among everything chosen, where the legend isn't there to say more. */
+  /** On its own, among everything chosen: with what it is, unless its words say that already. */
   alone: string;
 }
 
@@ -52,16 +52,30 @@ export function facetChoices(
 ): Record<RoutineFacet, FacetChoice[]> {
   return {
     time: TIMES.map((time) => choice(time, say(TIME_LABELS[time]))),
-    level: LEVELS.map((level) =>
-      choice(
+    level: LEVELS.map((value) => {
+      const level = say(LEVEL_LABELS[value]);
+      return choice(
+        value,
         level,
-        say(LEVEL_LABELS[level]),
-        level === "unspecified"
-          ? say({ key: "modules.training.routines.filters.chosen.levelUnspecified" })
-          : undefined,
+        say({ key: "modules.training.routines.filters.chosen.level", values: { level } }),
+      );
+    }),
+    activity: offered.activities.map(({ id, name }) =>
+      choice(
+        id,
+        name,
+        say({
+          key: "modules.training.routines.filters.chosen.activity",
+          values: { activity: name },
+        }),
       ),
     ),
-    activity: offered.activities.map(({ id, name }) => choice(id, name)),
-    tag: offered.tags.map(({ id, name }) => choice(id, name)),
+    tag: offered.tags.map(({ id, name }) =>
+      choice(
+        id,
+        name,
+        say({ key: "modules.training.routines.filters.chosen.tag", values: { tag: name } }),
+      ),
+    ),
   };
 }

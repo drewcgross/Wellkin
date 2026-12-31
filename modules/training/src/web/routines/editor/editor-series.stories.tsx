@@ -253,8 +253,17 @@ export const RoundsWhileVaried = meta.story({
     const bench = await memberOf(canvas, "1a Barbell bench press");
     await retype(field(card, "Rounds"), "4");
     await expect(await bench.findByText(/^Rounds 3–4 · 8.reps · 65.kg$/)).toBeVisible();
+    // A round like the one before it comes back with one more, so there is nothing to undo.
+    await retype(field(card, "Rounds"), "3");
+    await expect(canvas.queryByRole("button", { name: "Undo" })).toBeNull();
     await retype(field(card, "Rounds"), "2");
     await expect(await bench.findByRole("textbox", { name: "Load (kg)" })).toHaveValue("60");
+    await expect(canvas.getByText("Superset cut to 2 rounds")).toBeVisible();
+    await press(canvas, "Undo");
+    await expect(field(card, "Rounds")).toHaveValue("3");
+    await expect(await bench.findByText(/^Round 3 · 8.reps · 65.kg$/)).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("region", { name: "1 Superset" })).toHaveFocus());
+    await retype(field(card, "Rounds"), "2");
     await save(canvas);
     await expect(savedSeries().rounds).toBe(2);
     await expect(savedMember(0).prescription.per).toBe("every_round");

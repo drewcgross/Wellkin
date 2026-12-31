@@ -6,7 +6,7 @@ import { kilograms, reps, seconds, stepBuilder, type StepInput } from "../seed/r
 import { deleteSeedExercise, writeSeedExercises } from "../seed/write-exercises.ts";
 import { deleteSeedRoutine, writeSeedRoutines } from "../seed/write-routines.ts";
 import { type Routine, routineOutput } from "./routine-output.ts";
-import { MAX_PRIVATE_ROUTINES } from "./routine-writes.ts";
+import { MAX_PRIVATE_ROUTINES } from "../routine/routine-document.ts";
 import { routine } from "./schema.ts";
 
 const ctx = await createTestContext({ modules: [trainingServer] });

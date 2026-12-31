@@ -13,13 +13,15 @@ import { inSeries } from "./editor-state.ts";
 import { StepNoteField } from "./note-field.tsx";
 import { SeriesExerciseRow } from "./series-exercise-row.tsx";
 import { changeRoundRecovery, hasRoom } from "./series-operations.ts";
-import { resizeRounds } from "./series-rounds.ts";
+import { losesRounds, resizeRounds } from "./series-rounds.ts";
 import { addNote, isNoteShown } from "./step-notes.ts";
 import { StepMenu } from "./step-menu.tsx";
 import { SupportingRow } from "./supporting-row.tsx";
 import { roundsEntry } from "./target-entry.ts";
 import {
   addToSeriesField,
+  keepText,
+  losesText,
   noteField,
   recoveryField,
   recoveryNoteField,
@@ -162,6 +164,17 @@ function Rounds({ step }: { step: DraftSeries }) {
         count={step.rounds}
         read={roundsEntry.read}
         change={(rounds) => inSeries(step.id, (series) => resizeRounds(series, rounds))}
+        undoneAs={(rounds, change) =>
+          losesRounds(step, rounds) || losesText(keepText(editor.draft, name, null), change)
+            ? {
+                done: {
+                  key: "modules.training.routines.editor.done.fewerRounds",
+                  values: { name: editor.nameOf(step), count: rounds },
+                },
+                stepId: step.id,
+              }
+            : null
+        }
       />
       <p className="text-text-muted">
         {say({ key: `modules.training.routines.series.${shape}.hint` })}

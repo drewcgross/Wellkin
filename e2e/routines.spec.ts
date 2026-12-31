@@ -75,7 +75,7 @@ test("filter routines, open one and come back to the filters", async ({ page }) 
 
   // The address holds the filters, so a reload keeps them.
   await page.reload();
-  await expect(list.getByRole("button", { name: "Remove Beginner" })).toBeVisible();
+  await expect(list.getByRole("button", { name: "Remove Level: Beginner" })).toBeVisible();
   await list.getByRole("button", { name: "Clear filters" }).click();
   await expect(list.getByRole("link", { name: "Tuesday routine" })).toBeVisible();
   await expect(page).toHaveURL(/\/training\/routines$/);
@@ -158,6 +158,6 @@ test.describe("favourites and personal tags", () => {
     await expect(page).toHaveURL(/\?tag=[0-9a-f-]{36}$/);
     await expect(routineLinks(list)).toHaveText(["Bodyweight circuit"]);
     await page.reload();
-    await expect(list.getByRole("button", { name: "Remove Hotel" })).toBeVisible();
+    await expect(list.getByRole("button", { name: "Remove Tag: Hotel" })).toBeVisible();
   });
 });

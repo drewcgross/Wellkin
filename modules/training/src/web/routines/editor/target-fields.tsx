@@ -20,10 +20,11 @@ import { DraftTimeField } from "./draft-time-field.tsx";
 import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
 import { contextOf, type Editor, isInSeries, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
-import { Aim, aimOf, aimsFor, fieldsFor, withAim } from "./set-aim.ts";
+import { Aim, aimOf, aimsFor, fieldsFor, losesValue, withAim } from "./set-aim.ts";
+import type { RoutineDraft } from "./routine-draft.ts";
 import { changeTargets, withTarget } from "./set-operations.ts";
 import { paceTargetOf, paceValueOf, targetEntry, type TypedField } from "./target-entry.ts";
-import { aimField, chosenAim, keepText, targetFieldName } from "./unusable-text.ts";
+import { aimField, chosenAim, keepText, losesText, targetFieldName } from "./unusable-text.ts";
 
 // The controls for what a set aims at: one target's field, and the choice of aim. Each edits one
 // set, or with `every` all of its step's sets together, standing for the first.
@@ -206,7 +207,7 @@ const LONGEST = 10;
 
 const isAim = (value: string): value is Aim => Object.values<string>(Aim).includes(value);
 
-/** Aims a set, or all of them, at `aim`. */
+/** Aims a set, or all of them, at `aim`, with Undo when that drops something typed. */
 export function aimAt(editor: Editor, { step, set, every }: SetControl, aim: Aim) {
   const { performanceFields } = step.meaning;
   const change = inStep(step.id, (current) =>
@@ -215,10 +216,19 @@ export function aimAt(editor: Editor, { step, set, every }: SetControl, aim: Aim
     ),
   );
   const chosen = every ? [step.id, ...step.sets.map(({ id }) => id)] : [set.id];
-  editor.change((draft) => ({
+  const aimed = (draft: RoutineDraft): RoutineDraft => ({
     ...change(draft),
     aims: { ...draft.aims, ...Object.fromEntries(chosen.map((id) => [id, aim])) },
-  }));
+  });
+  const sets = every ? step.sets : [set];
+  if (
+    sets.some(({ targets }) => losesValue(targets, aim, performanceFields)) ||
+    losesText(editor.draft, aimed)
+  ) {
+    editor.changeUndoably(aimed, {
+      done: { key: `modules.training.routines.editor.done.aimAt.${aim}` },
+    });
+  } else editor.change(aimed);
 }
 
 /** The choice of what a set aims at, among what its exercise records. */

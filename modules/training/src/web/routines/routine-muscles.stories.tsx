@@ -387,7 +387,7 @@ export const PhoneMusclesCleared = meta.story({
     await userEvent.click(sheet.getByRole("button", { name: "Show results" }));
     const list = await listOf(canvas);
     await waitFor(() => expect(list.getByRole("button", { name: "Muscles" })).toHaveFocus());
-    await expect(list.getByRole("button", { name: "Remove Beginner" })).toBeVisible();
+    await expect(list.getByRole("button", { name: "Remove Level: Beginner" })).toBeVisible();
   },
 });
 export const ClearedWithFilters = meta.story({

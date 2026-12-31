@@ -123,7 +123,7 @@ export const FilteredByTag = meta.story({
         "Saturday long hike",
       ]),
     );
-    await userEvent.click(list.getByRole("button", { name: "Remove Weekend" }));
+    await userEvent.click(list.getByRole("button", { name: "Remove Tag: Weekend" }));
     await expect(await list.findByRole("link", { name: "Easy run" })).toBeVisible();
   },
 });

@@ -69,14 +69,36 @@ export function NoneLeft({
   );
 }
 
-/** Starts a routine of the user's own. */
-export function NewRoutine({ className }: { className?: string }) {
+/**
+ * Starts a routine of the user's own. When they have as many as they can, it can't be used, and
+ * `fullNote` is the id of the `RoutinesFull` that says why.
+ */
+export function NewRoutine({ className, fullNote }: { className?: string; fullNote?: string }) {
   const say = useTrainingText();
-  return (
-    <ButtonLink variant="link" to={NEW_ROUTINE_PATH} className={className}>
+  const content = (
+    <>
       <Plus aria-hidden className="size-4" />
       {say({ key: "modules.training.routines.new" })}
+    </>
+  );
+  return fullNote === undefined ? (
+    <ButtonLink variant="link" to={NEW_ROUTINE_PATH} className={className}>
+      {content}
     </ButtonLink>
+  ) : (
+    <Button variant="link" disabled aria-describedby={fullNote} className={className}>
+      {content}
+    </Button>
+  );
+}
+
+/** Why New routine can't be used, in words beside it: a disabled button can't be hovered by touch. */
+export function RoutinesFull({ id }: { id: string }) {
+  const say = useTrainingText();
+  return (
+    <p id={id} className="text-text-muted px-1 text-sm sm:px-0 sm:text-right">
+      {say({ key: "modules.training.routines.full" })}
+    </p>
   );
 }
 

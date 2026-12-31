@@ -1,10 +1,11 @@
 import { defineCapability } from "@wellkin/core/server";
 import { eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod";
+import { MAX_PRIVATE_ROUTINES } from "../routine/routine-document.ts";
 import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
 import { routineSummaryOutput } from "./routine-output.ts";
 import { summariesOf, visibleRoutines } from "./routine-reads.ts";
-import { MAX_PRIVATE_ROUTINES, MAX_SYSTEM_ROUTINES } from "./routine-writes.ts";
+import { MAX_SYSTEM_ROUTINES } from "./routine-writes.ts";
 import { routine, routineFavourite } from "./schema.ts";
 
 export const listRoutines = defineCapability({

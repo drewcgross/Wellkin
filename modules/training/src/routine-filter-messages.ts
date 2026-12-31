@@ -12,7 +12,9 @@ export const routineFilterMessages = {
   "modules.training.routines.filters.level.unspecified": "Not specified",
   "modules.training.routines.filters.chosen": "Chosen filters",
   "modules.training.routines.filters.chosen.count": "{count} chosen",
-  "modules.training.routines.filters.chosen.levelUnspecified": "Level not specified",
+  "modules.training.routines.filters.chosen.level": "Level: {level}",
+  "modules.training.routines.filters.chosen.activity": "Activity: {activity}",
+  "modules.training.routines.filters.chosen.tag": "Tag: {tag}",
   "modules.training.routines.filters.chosen.remove": "Remove {filter}",
   "modules.training.routines.filters.hidden.equipment":
     "{count} hidden because some equipment isn't specified",

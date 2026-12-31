@@ -37,6 +37,15 @@ export function keepText(draft: RoutineDraft, field: string, text: string | null
   return { ...draft, unusable: text === null ? rest : { ...rest, [field]: text } };
 }
 
+/** Whether `change` takes away a field with text in it. */
+export function losesText(
+  draft: RoutineDraft,
+  change: (draft: RoutineDraft) => RoutineDraft,
+): boolean {
+  const { unusable } = withoutLostFields(change(draft));
+  return Object.keys(draft.unusable).some((field) => !(field in unusable));
+}
+
 /** Whether a kept name is of the step, set or round `id`, or a field of it. */
 export const isOf = (name: string, id: string) => name === id || name.startsWith(`${id}.`);
 
