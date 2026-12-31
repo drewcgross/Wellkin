@@ -1,0 +1,35 @@
+import { http } from "msw";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { failure } from "../exercises-page.fixtures.tsx";
+import type { Canvas } from "./routine-filters.fixtures.tsx";
+import { opened } from "./routines-page.fixtures.tsx";
+
+// What a story does with a routine's own actions: copying, retiring and restoring it.
+
+export const SMALL_PHONE = { viewport: { value: "w320" } } as const;
+
+export const button = (canvas: Canvas, name: string) => canvas.getByRole("button", { name });
+/** Toasts show over the page, outside the story's own element. */
+export const body = () => within(document.body);
+export const expectFocusOn = (canvas: Canvas, name: string) =>
+  waitFor(() => expect(canvas.getByRole("heading", { level: 2, name })).toHaveFocus());
+
+export const copyFrom = async (canvas: Canvas, name: string) => {
+  await opened(canvas, name);
+  await userEvent.click(button(canvas, "Make a copy"));
+};
+export const retireFrom = async (canvas: Canvas, name: string) => {
+  await opened(canvas, name);
+  await userEvent.click(button(canvas, "More actions"));
+  await userEvent.click(await canvas.findByRole("menuitem", { name: "Retire" }));
+};
+
+/** Makes what `path` does fail the first time, as `code`, and notes what each try sent. */
+export const failingOnce = (path: string, code: "internal" | "conflict" | "rule_violation") => {
+  const sent: unknown[] = [];
+  const handler = http.post(path, async ({ request }) => {
+    sent.push(await request.clone().json());
+    return sent.length === 1 ? failure(code, 500) : undefined;
+  });
+  return { sent, handler };
+};

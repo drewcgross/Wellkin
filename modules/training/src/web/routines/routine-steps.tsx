@@ -30,7 +30,9 @@ export function RoutineSteps({
   available: Available | undefined;
 }) {
   const say = useTrainingText();
-  const editPath = routine.origin === "private" ? editRoutinePath(routine.id) : null;
+  // A retired one is restored before it is edited.
+  const isEditable = routine.origin === "private" && routine.retiredAt === null;
+  const editPath = isEditable ? editRoutinePath(routine.id) : null;
   const view = useStepView(routine, unitSystem, available, editPath);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const own = routine.steps.flatMap((step) =>

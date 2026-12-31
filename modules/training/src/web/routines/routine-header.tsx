@@ -1,31 +1,35 @@
-import { ButtonLink, useText } from "@wellkin/core/web";
-import { Activity, Check, CircleAlert, Clock, Info, type LucideIcon, Pencil } from "lucide-react";
-import type { Ref, RefObject } from "react";
+import { useText } from "@wellkin/core/web";
+import { Activity, Check, CircleAlert, Clock, Info, type LucideIcon } from "lucide-react";
+import type { RefObject } from "react";
 import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
 import { FavouriteStar } from "../favourite-toggle.tsx";
-import { editRoutinePath } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "./activities-text.ts";
 import { BarbellIcon } from "./barbell-icon.ts";
+import { RoutineActions } from "./routine-actions.tsx";
 import type { Routine } from "./routines-query.ts";
 import { shownStatus, STATUS_TEXT } from "./summary-text.ts";
 import { timeText } from "./time-text.ts";
 
 /**
  * What a routine is: its name with its favourite star, whose it is and its level, what it's for, and what it
- * holds and needs. Its owner can edit it. Where its muscles and equipment come after the steps, it leads to them. */
+ * holds and needs, with what can be done with it. A retired one says so. Where its muscles and
+ * equipment come after the steps, it leads to them.
+ */
 export function RoutineHeader({
   routine,
   headingRef,
   available,
   support,
+  onCopied,
 }: {
   routine: Routine;
-  headingRef: Ref<HTMLHeadingElement>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
   available: Available | undefined;
   /** The routine's muscles and equipment. */
   support: RefObject<HTMLElement | null>;
+  onCopied: (copy: Routine) => void;
 }) {
   const say = useTrainingText();
   const text = useText();
@@ -59,19 +63,25 @@ export function RoutineHeader({
           </div>
           <p className="text-text-muted">{byline.join(" · ")}</p>
         </div>
-        {origin === "private" && (
-          <ButtonLink
-            variant="secondary"
-            to={editRoutinePath(routine.id)}
-            className="shrink-0 self-start"
-          >
-            <Pencil aria-hidden className="size-5" />
-            {say({ key: "modules.training.routines.edit" })}
-          </ButtonLink>
-        )}
+        <RoutineActions
+          routine={routine}
+          onCopied={onCopied}
+          onFocusLeft={() => headingRef.current?.focus({ preventScroll: true })}
+        />
       </div>
       {description !== null && (
         <p className="max-w-[65ch] text-lg break-words whitespace-pre-line">{description}</p>
+      )}
+      {routine.retiredAt !== null && (
+        <p className="flex gap-2">
+          <Info aria-hidden className="mt-0.5 size-5 shrink-0" />
+          {say({
+            key:
+              origin === "private"
+                ? "modules.training.routines.retiredNote"
+                : "modules.training.routines.retiredNote.system",
+          })}
+        </p>
       )}
       {exerciseCount > 0 && (
         <ul className="text-text-muted flex flex-wrap gap-x-5 gap-y-1">

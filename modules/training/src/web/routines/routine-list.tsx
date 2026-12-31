@@ -29,7 +29,7 @@ import {
   isNarrowed,
   musclesOn,
   NO_FILTERS,
-  offeredBy,
+  type Offered,
 } from "./routine-filters.ts";
 import { byGroup, findRoutines } from "./routine-listing.ts";
 import {
@@ -66,6 +66,7 @@ const SHOW = [
  */
 export function RoutineList({
   routines,
+  offered,
   favourites,
   view,
   groups: disclosure,
@@ -75,7 +76,10 @@ export function RoutineList({
   place,
   equipment,
 }: {
+  /** Every routine that could be listed, the retired ones included. */
   routines: readonly TaggedRoutine[];
+  /** What the filters offer of them. */
+  offered: Offered;
   /** The ids of the user's favourites. */
   favourites: readonly string[];
   view: RoutinesView;
@@ -106,14 +110,13 @@ export function RoutineList({
   }, [favourites]);
   if (routines.length === 0) return <NoRoutines />;
   const { search, show, filters, changeSearch, changeShow, clear, linkTo } = view;
-  const offered = offeredBy(routines);
   const available = equipment.data?.available;
   // Nothing is listed as fitting before it is known to.
   const unknown = filters.fits && available === undefined;
   const failed = unknown && equipment.isError;
   const on = filtersOn(filters);
   const { shown, hidden } = filterRoutines(
-    findRoutines(routines, { search, show, favourites }),
+    findRoutines(routines, { search, show, favourites, showRetired: filters.showRetired }),
     filters,
     available,
   );

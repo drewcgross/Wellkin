@@ -24,7 +24,7 @@ import {
 import { editRoutinePath, NEW_ROUTINE_PATH, ROUTINES_PATH, routinePath } from "../paths.ts";
 import { TrainingLayout } from "../training-layout.tsx";
 import { RoutineEditorPage } from "./editor/routine-editor-page.tsx";
-import { OWN_ROUTINES } from "./own-routines.fixtures.ts";
+import { OWN_ROUTINES, RETIRED_ROUTINE } from "./own-routines.fixtures.ts";
 import { byGroup } from "./routine-listing.ts";
 import { RoutinesPage } from "./routines-page.tsx";
 import { LISTED } from "./story-exercises.fixtures.ts";
@@ -34,18 +34,23 @@ import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
 const API = "/api/capabilities";
 export const LIST = `${API}/modules/training/listRoutines`;
 export const GET = `${API}/modules/training/getRoutine`;
+export const COPY = `${API}/modules/training/copyRoutine`;
+export const RETIRE = `${API}/modules/training/retireRoutine`;
+export const RESTORE = `${API}/modules/training/restoreRoutine`;
 const PREFS = `${API}/core/prefs/get`;
 
 const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
 /** By name, as the server lists the ones under a heading. */
-export const ROUTINES: readonly StoryRoutine[] = [...OWN_ROUTINES, ...WELLKIN_ROUTINES].toSorted(
-  (a, b) => a.full.name.localeCompare(b.full.name, "en-US"),
-);
+const byName = (routines: readonly StoryRoutine[]) =>
+  routines.toSorted((a, b) => a.full.name.localeCompare(b.full.name, "en-US"));
+export const ROUTINES = byName([...OWN_ROUTINES, ...WELLKIN_ROUTINES]);
+/** The same, with a retired one of the user's own. */
+export const WITH_RETIRED = byName([...ROUTINES, RETIRED_ROUTINE]);
 
 /** The story routine called `name`. */
 export function routineNamed(name: string): StoryRoutine {
-  const found = ROUTINES.find(({ full }) => full.name === name);
+  const found = WITH_RETIRED.find(({ full }) => full.name === name);
   if (!found) throw new Error(`No story routine is called ${name}`);
   return found;
 }
@@ -82,11 +87,16 @@ const FAVOURITED = idsOf("Upper body superset", "First runs", "Full body one");
 /** The page of the routine called `name`, opened directly. */
 export const pageOf = (name: string): string => routinePath(routineNamed(name).full.id);
 
-/** The page of the routine called `name`, opened from the whole list. */
-export const fromList = (name: string): InitialEntry => ({
+/** The page of the routine called `name`, opened from the whole list of `routines`. */
+export const fromList = (
+  name: string,
+  routines: readonly StoryRoutine[] = ROUTINES,
+  search = "",
+): InitialEntry => ({
   pathname: pageOf(name),
+  search,
   state: {
-    routineResults: byGroup(ROUTINES.map(({ summary }) => summary)).flatMap(({ items }) =>
+    routineResults: byGroup(routines.map(({ summary }) => summary)).flatMap(({ items }) =>
       items.map(({ id }) => id),
     ),
   },
@@ -153,39 +163,73 @@ export function RoutedRoutines({
 }
 
 const getBody = z.object({ id: z.string() });
+const missing = () => failure("not_found", 404);
+const retireBody = z.object({ id: z.string(), expectedVersion: z.number() });
+const copyBody = z.object({ id: z.string(), source: z.string(), name: z.string() });
+
+/** `routine` with the facts the list and its page share changed. */
+export const changed = (
+  { full, summary }: StoryRoutine,
+  facts: Partial<Pick<StoryRoutine["full"], "id" | "name" | "origin" | "retiredAt" | "version">>,
+): StoryRoutine => {
+  const { version = full.version, ...shared } = facts;
+  return { full: { ...full, ...shared, version }, summary: { ...summary, ...shared } };
+};
 
 /**
- * The Training API, faked: `routines` listed and opened by id, for a user of `unitSystem` whose
+ * The Training API, faked: `stored` listed and opened by id, for a user of `unitSystem` whose
  * equipment is `available` and who has marked `favourites` and put `tags` on some: the boards' by
- * default.
+ * default. Copying, retiring and restoring change them for as long as the story lasts.
  */
 export const routinesApi = (
-  routines: readonly StoryRoutine[] = ROUTINES,
+  stored: readonly StoryRoutine[] = ROUTINES,
   unitSystem: UnitSystem = "metric",
   available: Available = having(...LISTED),
   {
     favourites = FAVOURITED,
     tags = TAGS,
   }: { favourites?: string[]; tags?: readonly StoryTag[] } = {},
-) => [
-  ...favouritesApi([], favourites),
-  ...personalTagsApi(tags),
-  ...equipmentApi(available),
-  http.post(LIST, () => ok({ items: routines.map(({ summary }) => summary) })),
-  http.post(GET, async ({ request }) => {
-    const { id } = getBody.parse(await request.json());
+) => {
+  let routines = [...stored];
+  const setRetired = async (request: Request, retiredAt: string | null) => {
+    const { id, expectedVersion } = retireBody.parse(await request.json());
     const found = routines.find(({ full }) => full.id === id);
-    return found ? ok(found.full) : failure("not_found", 404);
-  }),
-  http.post(PREFS, () =>
-    ok({
-      unitSystem,
-      timeZone: "UTC",
-      ...StoryFormats.Default,
-      version: 1,
+    if (!found) return missing();
+    if (found.full.version !== expectedVersion) return failure("conflict", 409);
+    const now = changed(found, { retiredAt, version: found.full.version + 1 });
+    routines = routines.map((routine) => (routine === found ? now : routine));
+    return ok(now.full);
+  };
+  return [
+    ...favouritesApi([], favourites),
+    ...personalTagsApi(tags),
+    ...equipmentApi(available),
+    http.post(LIST, () => ok({ items: routines.map(({ summary }) => summary) })),
+    http.post(GET, async ({ request }) => {
+      const { id } = getBody.parse(await request.json());
+      const found = routines.find(({ full }) => full.id === id);
+      return found ? ok(found.full) : missing();
     }),
-  ),
-];
+    http.post(COPY, async ({ request }) => {
+      const { id, source, name } = copyBody.parse(await request.json());
+      const found = routines.find(({ full }) => full.id === source);
+      if (!found) return missing();
+      const copy = changed(found, { id, name, origin: "private", retiredAt: null, version: 1 });
+      routines = byName([...routines.filter(({ full }) => full.id !== id), copy]);
+      return ok(copy.full);
+    }),
+    http.post(RETIRE, ({ request }) => setRetired(request, "2026-12-31T08:00:00.000Z")),
+    http.post(RESTORE, ({ request }) => setRetired(request, null)),
+    http.post(PREFS, () =>
+      ok({
+        unitSystem,
+        timeZone: "UTC",
+        ...StoryFormats.Default,
+        version: 1,
+      }),
+    ),
+  ];
+};
 
 const size = (width: number, height: number) => ({
   name: String(width),

@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, type UnitSystem } from "@wellkin/core";
-import { BackLink, PageLoad, type PageQuery, TextLink } from "@wellkin/core/web";
-import { useEffect, useRef } from "react";
+import { BackLink, PageLoad, type PageQuery, TextLink, useText } from "@wellkin/core/web";
+import { Check, X } from "lucide-react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useAvailableEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
@@ -25,6 +26,9 @@ export function RoutinePage({
   view,
   routines,
   arrived,
+  isNewCopy,
+  onCopied,
+  onCopySeen,
   onFindRoutines,
   onFindByMuscle,
 }: {
@@ -33,6 +37,11 @@ export function RoutinePage({
   /** Every routine the user can list; empty until they have loaded. */
   routines: readonly RoutineSummary[];
   arrived: boolean;
+  /** The user has just made it as a copy of another. */
+  isNewCopy: boolean;
+  onCopied: (copy: Routine) => void;
+  /** The user has read that it is a copy. */
+  onCopySeen: () => void;
   /** A way from the routine to other routines was chosen: the list opens afresh. */
   onFindRoutines: () => void;
   /** The same, to the routines by muscle. */
@@ -41,6 +50,7 @@ export function RoutinePage({
   const client = useClient();
   const routine = useQuery(routineQuery(client, id));
   const prefs = useQuery(prefsQuery(client));
+  const heading = useRef<HTMLHeadingElement>(null);
   const place = usePlaceInResults(id, view, routines);
   if (routine.error instanceof FailedResult && routine.error.failure.code === ErrorCode.NotFound) {
     return <NotAvailable view={view} />;
@@ -71,11 +81,24 @@ export function RoutinePage({
         />
         <RoutinePaging place={place} />
       </div>
+      {/* Always here, so that what it comes to say is announced. */}
+      <div role="status">
+        {isNewCopy && (
+          <CopiedNotice
+            onDismiss={() => {
+              heading.current?.focus({ preventScroll: true });
+              onCopySeen();
+            }}
+          />
+        )}
+      </div>
       <PageLoad query={page}>
         {(loaded) => (
           <Opened
             key={id}
+            heading={heading}
             arrived={arrived}
+            onCopied={onCopied}
             onFindRoutines={onFindRoutines}
             onFindByMuscle={onFindByMuscle}
             {...loaded}
@@ -88,22 +111,45 @@ export function RoutinePage({
   );
 }
 
+/** Over a copy just made: that it is one, and that its original is safe. */
+function CopiedNotice({ onDismiss }: { onDismiss: () => void }) {
+  const say = useTrainingText();
+  const text = useText();
+  return (
+    <div className="bg-accent-surface mb-3 flex items-center gap-2 rounded-xl py-2 ps-4 pe-2">
+      <Check aria-hidden className="size-5 shrink-0" />
+      <p className="flex-1">{say({ key: "modules.training.routines.copied" })}</p>
+      <button
+        type="button"
+        aria-label={text({ key: "core.actions.dismiss" })}
+        className="text-text-muted hover:text-text inline-flex size-11 shrink-0 items-center justify-center rounded-lg"
+        onClick={onDismiss}
+      >
+        <X aria-hidden className="size-5" />
+      </button>
+    </div>
+  );
+}
+
 function Opened({
   routine,
   unitSystem,
+  heading,
   arrived,
+  onCopied,
   onFindRoutines,
   onFindByMuscle,
   children,
 }: {
   routine: Routine;
   unitSystem: UnitSystem;
+  heading: RefObject<HTMLHeadingElement | null>;
   arrived: boolean;
+  onCopied: (copy: Routine) => void;
   onFindRoutines: () => void;
   onFindByMuscle: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
   const support = useRef<HTMLElement>(null);
   const available = useAvailableEquipment();
   // Nothing in the app moves to a new page's start, so a routine opened from the list does.
@@ -112,7 +158,16 @@ function Opened({
     const scroller = scrollerOf(heading.current);
     if (scroller) scroller.scrollTop = 0;
     if (focusIsLost()) heading.current.focus({ preventScroll: true });
-  }, [arrived]);
+  }, [arrived, heading]);
+  // Retiring and restoring swap the actions, and the one that had focus goes.
+  const { retiredAt } = routine;
+  const before = useRef(retiredAt);
+  useEffect(() => {
+    if (before.current !== retiredAt && focusIsLost()) {
+      heading.current?.focus({ preventScroll: true });
+    }
+    before.current = retiredAt;
+  }, [retiredAt, heading]);
   return (
     <article aria-labelledby="routine-name" className="flex flex-col gap-3 sm:gap-4">
       <RoutineHeader
@@ -120,6 +175,7 @@ function Opened({
         headingRef={heading}
         available={available}
         support={support}
+        onCopied={onCopied}
       />
       <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-start xl:gap-6">
         <RoutineSteps routine={routine} unitSystem={unitSystem} available={available} />

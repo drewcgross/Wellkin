@@ -11,6 +11,7 @@ import { routineMessages } from "./src/routine-messages.ts";
 import { routineFilterMessages } from "./src/routine-filter-messages.ts";
 import { routineLibraryChangeMessages } from "./src/routine-library-change-messages.ts";
 import { routineMuscleMessages } from "./src/routine-muscle-messages.ts";
+import { routineLifecycleMessages } from "./src/routine-lifecycle-messages.ts";
 import { routinePersonalMessages } from "./src/routine-personal-messages.ts";
 import { routineSeriesEditorMessages } from "./src/routine-series-editor-messages.ts";
 import { routineSummaryMessages } from "./src/routine-summary-messages.ts";
@@ -97,6 +98,7 @@ export const trainingMessages = {
   ...routineMuscleMessages,
   ...routineLibraryChangeMessages,
   ...routinePersonalMessages,
+  ...routineLifecycleMessages,
 } as const;
 
 export type TrainingMessages = typeof trainingMessages;

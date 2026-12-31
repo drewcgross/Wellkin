@@ -2,20 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { PageLoad, type PageQuery, useGroupDisclosure } from "@wellkin/core/web";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { availableEquipmentQuery } from "../equipment-query.ts";
 import { FavouriteAnnouncer } from "../favourite-toggle.tsx";
 import { favouritesQuery } from "../favourites-query.ts";
 import { personalTagsQuery, withPersonalTags } from "../personal-tags-query.ts";
 import { useListPlace } from "./list-place.ts";
 import { useFacetDisclosure } from "./routine-filter-panel.tsx";
-import { offeredBy, withOffered } from "./routine-filters.ts";
-import { listed } from "./routine-listing.ts";
+import { type Offered, offeredBy, withOffered } from "./routine-filters.ts";
+import { listed, withCopy } from "./routine-listing.ts";
 import { type MuscleSource, useMuscleChoosing } from "./routine-muscle-choosing.tsx";
 import { inBodyOrder, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineList } from "./routine-list.tsx";
 import { RoutinePage } from "./routine-page.tsx";
-import { routinesQuery, type TaggedRoutine } from "./routines-query.ts";
+import { type Routine, routinesQuery, type TaggedRoutine } from "./routines-query.ts";
 import { useRoutinesView } from "./routines-view.ts";
 import { useOneColumn } from "./use-narrow-page.ts";
 
@@ -36,12 +36,16 @@ export function RoutinesPage() {
     chosen: asked.filters,
     opened: oneColumn && selected === undefined && asked.musclesOf !== null,
   });
+  // The copy the user has just made, until they leave it or dismiss what its page says of it.
+  const [copied, setCopied] = useState<string>();
   // The sheet belongs to one visit to the list: any way to a routine, the browser's too, ends it.
   const [shown, setShown] = useState(selected);
   if (shown !== selected) {
     setShown(selected);
     if (selected !== undefined) choosing.setSheetOpen(false);
+    if (selected !== copied) setCopied(undefined);
   }
+  const navigate = useNavigate();
   const client = useClient();
   const query = useQuery(routinesQuery(client));
   const marked = useQuery(favouritesQuery(client));
@@ -50,17 +54,21 @@ export function RoutinesPage() {
   const available = equipment.data?.available;
   const place = useListPlace(selected);
   // Only the filters on offer, wherever the view is read: one that isn't narrows nothing.
-  const data = query.data &&
-    marked.data &&
-    tagged.data && {
-      favourites: marked.data.routines,
-      routines: withPersonalTags(
-        listed(query.data.items, marked.data.routines),
-        tagged.data.tags,
-        "routines",
-      ),
-    };
-  const offered = data && offeredBy(data.routines);
+  const favourites = marked.data?.routines;
+  const listable = (showRetired: boolean) =>
+    query.data &&
+    favourites &&
+    tagged.data &&
+    withPersonalTags(
+      listed(query.data.items, { favourites, showRetired }),
+      tagged.data.tags,
+      "routines",
+    );
+  const routines = listable(true);
+  // Nothing is offered for the sake of a retired routine that isn't shown.
+  const current = listable(asked.filters.showRetired);
+  const offered = current && offeredBy(current);
+  const data = routines && favourites && offered && { routines, favourites, offered };
   const view = { ...asked, filters: withOffered(asked.filters, offered, available) };
   const from = query.data?.items.find(({ id }) => id === view.musclesOf);
   const primary = from?.muscles.primary.map(({ id }) => id) ?? [];
@@ -76,13 +84,23 @@ export function RoutinesPage() {
           onStop: () => view.leaveMusclesOf(),
         };
   const loads = [query, marked, tagged];
-  const page: PageQuery<{ routines: TaggedRoutine[]; favourites: string[] }> = {
+  const page: PageQuery<{ routines: TaggedRoutine[]; favourites: string[]; offered: Offered }> = {
     ...(data
       ? { status: "success", data }
       : { status: loads.some(({ isError }) => isError) ? "error" : "pending" }),
     refetch: () => Promise.all(loads.map((load) => load.refetch())),
   };
   if (selected !== undefined) {
+    const openCopy = (copy: Routine) => {
+      // A copy is no favourite and has no tags, so results chosen by either don't hold it.
+      const isAmong = view.show !== "favourites" && view.filters.tag.length === 0;
+      const results = isAmong
+        ? withCopy(view.results, { source: selected, copy }, query.data?.items ?? [])
+        : view.results;
+      setCopied(copy.id);
+      const link = view.linkTo(copy.id, results);
+      void navigate(link.to, { state: link.state });
+    };
     return (
       <>
         <RoutinePage
@@ -90,6 +108,9 @@ export function RoutinesPage() {
           view={view}
           routines={query.data?.items ?? []}
           arrived={place.arrived}
+          isNewCopy={selected === copied}
+          onCopied={openCopy}
+          onCopySeen={() => setCopied(undefined)}
           onFindRoutines={place.startOver}
           onFindByMuscle={() => {
             place.startOver();
@@ -104,10 +125,9 @@ export function RoutinesPage() {
   return (
     <>
       <PageLoad query={page}>
-        {({ routines, favourites }) => (
+        {(loaded) => (
           <RoutineList
-            routines={routines}
-            favourites={favourites}
+            {...loaded}
             view={view}
             groups={groups}
             facets={facets}

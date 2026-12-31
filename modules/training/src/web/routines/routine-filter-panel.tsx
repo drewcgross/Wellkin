@@ -184,6 +184,13 @@ export function RoutineFilterControls({
           onChange={() => onChange((was) => ({ ...was, retired: !was.retired }))}
           className="gap-2"
         />
+        {/* Last, as it changes what the list holds. */}
+        <Tick
+          label={say({ key: "modules.training.routines.showRetired" })}
+          ticked={filters.showRetired}
+          onChange={() => onChange((was) => ({ ...was, showRetired: !was.showRetired }))}
+          className="gap-2"
+        />
       </div>
     </div>
   );

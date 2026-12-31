@@ -5,7 +5,8 @@
 export const routineLibraryChangeMessages = {
   "modules.training.routines.libraryChange.retired":
     "Retired from the library. It stays here until you replace it.",
-  "modules.training.routines.libraryChange.retired.system": "Retired from the library.",
+  "modules.training.routines.libraryChange.retired.system":
+    "Retired from the library. Make a copy to replace it.",
   "modules.training.routines.libraryChange.removed":
     "This exercise was removed. Its targets are kept.",
   "modules.training.routines.libraryChange.replace": "Replace",

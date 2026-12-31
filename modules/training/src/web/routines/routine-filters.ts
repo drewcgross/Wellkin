@@ -18,7 +18,8 @@ import {
 // What narrows the routine list besides its search: the muscles, matched in
 // `routine-muscle-filter.ts`, and the filters. A new filter is a field of `RoutineFilters`: a facet
 // joins `FACETS` and `VALUES`; one of another kind is read, written, matched and counted beside
-// `fits` and `retired`. What it hides only because a routine doesn't say enough joins `Hidden`.
+// `fits` and `retired`. `showRetired` alone adds routines rather than hiding any: which are listed is
+// decided in `routine-listing.ts`. What it hides only because a routine doesn't say enough joins `Hidden`.
 
 interface Item {
   id: string;
@@ -58,9 +59,14 @@ export interface RoutineFilters extends ChosenMuscles {
   tag: readonly string[];
   /** Includes a retired exercise. */
   retired: boolean;
+  /** Show retired routines: they are listed too. */
+  showRetired: boolean;
 }
 /** A filter that offers several values. */
-export type RoutineFacet = Exclude<keyof RoutineFilters, "fits" | "retired" | keyof ChosenMuscles>;
+export type RoutineFacet = Exclude<
+  keyof RoutineFilters,
+  "fits" | "retired" | "showRetired" | keyof ChosenMuscles
+>;
 
 export const NO_FILTERS: RoutineFilters = {
   ...NO_MUSCLES,
@@ -70,6 +76,7 @@ export const NO_FILTERS: RoutineFilters = {
   activity: [],
   tag: [],
   retired: false,
+  showRetired: false,
 };
 
 /** Every facet, in the order the filters, the chips and the address list them. */
@@ -154,9 +161,10 @@ export const musclesOn = ({ work, avoid }: ChosenMuscles): number => work.length
 export const filtersOn = (filters: RoutineFilters): number =>
   (filters.fits ? 1 : 0) +
   (filters.retired ? 1 : 0) +
+  (filters.showRetired ? 1 : 0) +
   FACETS.filter((facet) => filters[facet].length > 0).length;
 
-/** Whether anything chosen narrows the list. */
+/** Whether anything chosen changes what is listed. */
 export const isNarrowed = (filters: RoutineFilters): boolean =>
   filtersOn(filters) + musclesOn(filters) > 0;
 
@@ -219,6 +227,8 @@ const FITS = "fits";
 const FITTING = "equipment";
 const INCLUDES = "includes";
 const RETIRED = "retired";
+const SHOW_RETIRED = "retired";
+const SHOWN = "1";
 
 export function filtersOfAddress(address: string): RoutineFilters {
   const params = new URLSearchParams(address);
@@ -233,6 +243,7 @@ export function filtersOfAddress(address: string): RoutineFilters {
     activity: [...new Set(params.getAll("activity"))],
     tag: [...new Set(params.getAll("tag"))],
     retired: params.get(INCLUDES) === RETIRED,
+    showRetired: params.get(SHOW_RETIRED) === SHOWN,
   };
 }
 
@@ -251,6 +262,8 @@ export function addressWithFilters(address: string, filters: RoutineFilters): st
   }
   params.delete(INCLUDES);
   if (filters.retired) params.set(INCLUDES, RETIRED);
+  params.delete(SHOW_RETIRED);
+  if (filters.showRetired) params.set(SHOW_RETIRED, SHOWN);
   const written = params.toString();
   return written === "" ? "" : `?${written}`;
 }

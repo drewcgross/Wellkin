@@ -83,7 +83,9 @@ export const OfWellkin = meta.story({
   play: async ({ canvas }) => {
     await opened(canvas, OF_WELLKIN.full.name);
     const row = await stepNamed(canvas, "Dumbbell upright row");
-    await expect(row.getByText("Retired from the library.")).toBeVisible();
+    await expect(
+      row.getByText("Retired from the library. Make a copy to replace it."),
+    ).toBeVisible();
     await expect(canvas.queryByRole("link", { name: /^Replace/ })).toBeNull();
     await expect(canvas.queryByText(/^Updated in the library/)).toBeNull();
   },
