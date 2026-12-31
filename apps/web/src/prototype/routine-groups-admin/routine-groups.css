@@ -411,8 +411,13 @@
     line-height: 1.2;
     font-weight: 700;
     color: var(--wk-text-strong);
-    padding: 4px 0 8px;
+    /* 1px is held for the thicker line on focus or error, so nothing below moves. */
+    padding: 4px 0 9px;
     overflow-wrap: break-word;
+  }
+  .nmt:focus,
+  .nmt[aria-invalid="true"] {
+    padding-bottom: 8px;
   }
   .lbl {
     font-weight: 600;
