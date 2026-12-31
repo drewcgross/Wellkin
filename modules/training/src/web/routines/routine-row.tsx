@@ -8,28 +8,39 @@ import { MuscleThumbnail } from "../muscle-figure.tsx";
 import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "./activities-text.ts";
 import { ROUTINE_LINK } from "./list-place.ts";
+import { type ChosenMuscles, involvementIn } from "./routine-muscle-filter.ts";
 import type { RoutineSummary } from "./routines-query.ts";
 import type { ViewLink } from "./routines-view.ts";
 import { WholeWords } from "./step-parts.tsx";
-import { equipmentDetail, musclesLine, shownStatus, STATUS_TEXT } from "./summary-text.ts";
+import {
+  avoidedLine,
+  equipmentDetail,
+  musclesLine,
+  shownStatus,
+  STATUS_TEXT,
+  workedLine,
+} from "./summary-text.ts";
 import { timeText } from "./time-text.ts";
 import { useNarrowPage } from "./use-narrow-page.ts";
 
 /**
  * A routine in the list: its name, which opens it from anywhere on the row; its activities when it
- * has several; its muscles, time, level and equipment; and what marks it, Yours unless the whole
- * list is the user's. A routine without exercises has only its name and marks.
+ * has several; its muscles, and what it does with those the user chose; its time, level and
+ * equipment; and what marks it, Yours unless the whole list is the user's. A routine without exercises has only its name and marks.
  */
 export function RoutineRow({
   routine,
   link,
   markYours,
   available,
+  chosen,
 }: {
   routine: RoutineSummary;
   link: ViewLink;
   markYours: boolean;
   available: Available | undefined;
+  /** The muscles the user chose to work and to avoid. */
+  chosen: ChosenMuscles;
 }) {
   const say = useTrainingText();
   const text = useText();
@@ -48,12 +59,17 @@ export function RoutineRow({
     ...(routine.ready ? [] : [say({ key: "modules.training.routines.notReady" })]),
   ];
   const primary = routine.muscles.primary.map(({ id }) => id);
+  const sought = involvementIn(routine.muscles, chosen.work).secondary;
+  const worked = workedLine(routine.muscles, chosen.work, say);
+  const avoided = avoidedLine(routine.muscles, chosen.avoid, say);
   const status = hasExercises ? shownStatus(routine.equipment, available) : null;
   return (
     <li className="hover:bg-accent-surface/50 active:bg-selected border-border relative flex items-center gap-x-3 rounded-xl p-2 sm:grid sm:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(52)] sm:gap-x-4 sm:rounded-none sm:border-t sm:py-2.5 sm:pr-0 xl:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(31)_--spacing(53.5)]">
       {/* The column stays without a figure, so the names line up. */}
       <span className="inline-flex w-18.5 shrink-0 @max-[327px]:hidden">
-        {primary.length > 0 && <MuscleThumbnail primary={primary} />}
+        {primary.length + sought.length > 0 && (
+          <MuscleThumbnail primary={primary} sought={sought} />
+        )}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
@@ -72,6 +88,10 @@ export function RoutineRow({
         {hasExercises && (
           <span className="text-sm/[1.5]">{musclesLine(routine.muscles, narrow ? 3 : 4, say)}</span>
         )}
+        {worked !== null && (
+          <span className="text-primary text-sm/[1.5] font-semibold">{worked}</span>
+        )}
+        {avoided !== null && <span className="text-sm/[1.5] font-semibold">{avoided}</span>}
         {narrow && (time !== null || level !== null) && (
           <span className="text-text-muted text-sm/[1.5]">
             {[time, level].filter((part) => part !== null).join(" · ")}

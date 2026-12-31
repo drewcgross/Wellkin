@@ -27,35 +27,50 @@ export function useFacetDisclosure(): FacetDisclosure {
   };
 }
 
-/** The filters beside the list, always on show. */
+/** The muscles and the filters beside the list, always on show. */
 export function FiltersPanel({ children }: { children: ReactNode }) {
   const text = useText();
   return (
-    <section aria-label={text({ key: "core.filters.title" })} className="card w-72 shrink-0 p-4">
+    <section
+      aria-label={text({ key: "core.filters.title" })}
+      className="card flex w-72 shrink-0 flex-col gap-3 p-4"
+    >
       {children}
     </section>
   );
 }
 
 /**
- * A Filters button saying how many are on, and the filters in a sheet over the list, which says
- * what they leave. They apply as they change; Show results closes the sheet.
+ * A button saying how many of what it opens are on, Filters (2), and those choices in a sheet over
+ * the list, which says what they leave. They apply as they change; Show results closes the sheet.
  */
-export function FiltersSheet({
+export function ChoicesSheet({
+  title,
   on,
+  spoken,
+  open,
+  onOpen: setOpen,
   results,
+  clear,
   onClear,
   children,
 }: {
+  /** What the button and the sheet are called, already rendered, as is the rest. */
+  title: string;
   on: number;
+  /** What `on` counts, for a screen reader. */
+  spoken: string;
+  open: boolean;
+  onOpen: (open: boolean) => void;
   /** How many routines the filters leave, or why that isn't known, already rendered. */
   results: string;
+  /** The action that takes them all off. */
+  clear: string;
   onClear: () => void;
   children: ReactNode;
 }) {
   const text = useText();
   const id = useId();
-  const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
     <>
@@ -67,26 +82,22 @@ export function FiltersSheet({
         onClick={() => setOpen(true)}
         className="text-text-strong border-border-strong bg-surface hover:bg-accent-surface active:bg-selected inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border font-semibold"
       >
-        {text({ key: "core.filters.title" })}
-        <CountOn
-          id={`${id}-on`}
-          count={on}
-          spoken={text({ key: "core.filters.on", values: { count: on } })}
-        />
+        {title}
+        <CountOn id={`${id}-on`} count={on} spoken={spoken} />
       </button>
       {open && (
         <Sheet
-          title={text({ key: "core.filters.title" })}
+          title={title}
           onClose={close}
           fullScreenBelow={1280}
           action={
-            // Kept in place while no filter is on, so nothing moves.
+            // Kept in place while none is on, so nothing moves.
             <Button
               variant="link"
               onClick={onClear}
               className={`shrink-0 text-sm ${on > 0 ? "" : "invisible"}`}
             >
-              {text({ key: "core.filters.clear" })}
+              {clear}
             </Button>
           }
           footer={

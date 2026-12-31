@@ -9,6 +9,7 @@ import type { RoutineMuscles } from "../../routine/routine-muscles.ts";
 import { MUSCLE_GROUPS } from "../../vocabulary/muscle-groups.ts";
 import type { TrainingText } from "../training-text.ts";
 import { exercisesText, listOf, lowerFirst, phraseOf } from "./activities-text.ts";
+import { involvementIn, setsFor } from "./routine-muscle-filter.ts";
 import type { RoutineSummary } from "./routines-query.ts";
 
 // What a routine says about its muscles and equipment, in words.
@@ -53,6 +54,41 @@ export function musclesLine(
   return unspecified.length > 0
     ? say({ key: "modules.training.routines.muscles.partial", values: { muscles } })
     : muscles;
+}
+
+/** The muscles chosen, inside a sentence: the one by name, several as "these muscles". */
+export const chosenPhrase = (ids: readonly string[], say: Say): string =>
+  ids.length === 1
+    ? phraseOf(ids.map(muscleName))
+    : say({ key: "modules.training.routines.byMuscle.these" });
+
+/** The sets a routine works the muscles `work` with, as primary; null without any. */
+export function workedLine(
+  muscles: RoutineMuscles,
+  work: readonly string[],
+  say: Say,
+): string | null {
+  const sets = setsFor(muscles, work);
+  if (sets === 0) return null;
+  return say({
+    key: "modules.training.routines.byMuscle.sets",
+    values: { count: sets, muscles: chosenPhrase(work, say) },
+  });
+}
+
+/** Which of the muscles in `avoid` a routine still works, only as secondary; null for none. */
+export function avoidedLine(
+  muscles: RoutineMuscles,
+  avoid: readonly string[],
+  say: Say,
+): string | null {
+  const { secondary } = involvementIn(muscles, avoid);
+  // A stretch doesn't work them.
+  if (secondary.length === 0 || muscles.stretches) return null;
+  return say({
+    key: "modules.training.routines.byMuscle.secondarily",
+    values: { muscles: phraseOf(secondary.map(muscleName)) },
+  });
 }
 
 /** How `equipment` compares with the user's; null while theirs isn't known and it matters. */

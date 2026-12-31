@@ -1,8 +1,11 @@
 import { X } from "lucide-react";
 import { useRef } from "react";
 import { useTrainingText } from "../training-text.ts";
+import { lowerFirst } from "./activities-text.ts";
 import { facetChoices } from "./filter-choices.ts";
+import { withPicked } from "./routine-muscle-filter.ts";
 import { FACETS, type RoutineFilters, withToggled } from "./routine-filters.ts";
+import { muscleName } from "./summary-text.ts";
 
 interface Chosen {
   key: string;
@@ -12,7 +15,7 @@ interface Chosen {
 }
 
 /**
- * Each filter chosen, as a pill that takes it off, so what narrows the list is in sight while the
+ * Each muscle and filter chosen, as a pill that takes it off, so what narrows the list is in sight while the
  * filters are closed or out of view. Taking one off moves focus to the next, or the one before.
  */
 export function ChosenFilters({
@@ -31,6 +34,17 @@ export function ChosenFilters({
   const list = useRef<HTMLUListElement>(null);
   const choices = facetChoices(activities, say);
   const chosen: Chosen[] = [
+    ...(["work", "avoid"] as const).flatMap((mode) =>
+      filters[mode].map((id) => ({
+        key: `${mode}:${id}`,
+        label: say({
+          key: `modules.training.routines.byMuscle.chosen.${mode}`,
+          values: { muscle: lowerFirst(muscleName(id)) },
+        }),
+        without: (was: RoutineFilters) =>
+          was[mode].includes(id) ? { ...was, ...withPicked(was, mode, id) } : was,
+      })),
+    ),
     ...(filters.fits
       ? [
           {

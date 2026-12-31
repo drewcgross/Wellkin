@@ -1,4 +1,5 @@
 import { LOCALE } from "@wellkin/core";
+import { useId } from "react";
 import { type BodySide, MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
 import { BODY, HEAD, regionsOf } from "./anatomy-regions.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
@@ -10,6 +11,9 @@ export interface MusclesWorked {
 }
 
 type Involvement = "primary" | "secondary" | "neutral";
+
+/** What a figure does with the muscle a pointer picks on it. */
+type OnPick = (id: string) => void;
 
 const REGION_FILL: Record<Involvement, string> = {
   primary: "fill-figure-primary",
@@ -23,6 +27,10 @@ const SIZE = {
   exercise: "aspect-[200/440] h-48 w-auto @2xl:h-56",
   /** Beside a routine's steps. */
   routine: "h-50 w-22.75",
+  /** Choosing muscles beside a list. */
+  panel: "h-56 w-25.5",
+  /** Choosing muscles in a sheet over it; smaller where two don't fit. */
+  sheet: "aspect-[136/300] h-auto w-34 max-w-full",
 } as const;
 
 const SIDE_LABEL: Record<BodySide, TrainingText> = {
@@ -54,18 +62,37 @@ function Mirrored({ children }: { children: React.ReactNode }) {
  * One view of the body, each muscle group's regions coloured by how `worked` classifies it;
  * neutral means only "not classified", never "not worked". Hidden from assistive technology: the
  * text lists beside it carry the classification. Each region's title names its group on hover.
+ * Groups `avoided` are hatched. With `onPick`, clicking a region picks its group: for a pointer
+ * only, so what shows it offers the same groups by name.
  */
 export function MuscleFigure({
   side,
   worked,
+  avoided = [],
   size = "exercise",
+  onPick,
 }: {
   side: BodySide;
   worked: MusclesWorked;
+  avoided?: readonly string[];
   size?: keyof typeof SIZE;
+  onPick?: OnPick | undefined;
 }) {
+  const hatch = `${useId()}-hatch`;
   return (
     <svg data-testid="muscle-figure" viewBox="0 0 200 440" aria-hidden className={SIZE[size]}>
+      {avoided.length > 0 && (
+        <pattern
+          id={hatch}
+          width={9}
+          height={9}
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect width={9} height={9} className="fill-surface" />
+          <rect width={4} height={9} className="fill-text-strong" />
+        </pattern>
+      )}
       {/* A faint outline, stroked first and half covered by the fill, so only its outer edge
           shows. The half body is open on the midline, so no seam shows there. */}
       <g className="stroke-figure-outline" fill="none" strokeWidth={2.4} strokeLinejoin="round">
@@ -84,7 +111,10 @@ export function MuscleFigure({
             <path
               key={d}
               d={d}
-              className={`stroke-surface ${REGION_FILL[involvementOf(worked, group.id)]}`}
+              data-muscle={group.id}
+              fill={avoided.includes(group.id) ? `url(#${hatch})` : undefined}
+              className={`stroke-surface ${avoided.includes(group.id) ? "" : REGION_FILL[involvementOf(worked, group.id)]} ${onPick ? "cursor-pointer hover:brightness-80" : ""}`}
+              onClick={onPick && (() => onPick(group.id))}
               strokeWidth={1.8}
               strokeLinejoin="round"
             >
@@ -97,12 +127,48 @@ export function MuscleFigure({
   );
 }
 
+/** The front and back figures side by side, each named under it. */
+export function FigurePair({
+  size,
+  ...figure
+}: {
+  size: "exercise" | "panel" | "sheet";
+  worked: MusclesWorked;
+  avoided?: readonly string[];
+  onPick?: OnPick;
+}) {
+  const say = useTrainingText();
+  return (
+    <div className={`flex ${PAIR[size]}`} aria-hidden>
+      {(["front", "back"] as const).map((side) => (
+        <div key={side} className="flex min-w-0 flex-col items-center gap-1">
+          <MuscleFigure side={side} size={size} {...figure} />
+          <span className="text-text-muted text-xs">{say(SIDE_LABEL[side])}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const PAIR = { exercise: "gap-3", panel: "justify-center gap-3", sheet: "justify-center gap-5" };
+
 /**
  * The front and back of the body at a list row's size, only the `primary` groups drawn on it: at
- * this size a second tint and the lines between groups can't be told apart. Hidden from assistive
- * technology, as `MuscleFigure` is.
+ * this size a second tint and the lines between groups can't be told apart. `sought` are groups
+ * the user looks for that aren't primary: the one other tint. Hidden from assistive technology, as
+ * `MuscleFigure` is.
  */
-export function MuscleThumbnail({ primary }: { primary: readonly string[] }) {
+export function MuscleThumbnail({
+  primary,
+  sought = [],
+}: {
+  primary: readonly string[];
+  sought?: readonly string[];
+}) {
+  const drawn = [
+    ...sought.map((id) => ({ id, look: "fill-figure-secondary stroke-figure-secondary" })),
+    ...primary.map((id) => ({ id, look: "fill-figure-primary stroke-figure-primary" })),
+  ];
   return (
     <span data-testid="muscle-thumbnail" aria-hidden className="inline-flex shrink-0 gap-1">
       {(["front", "back"] as const).map((side) => (
@@ -118,15 +184,9 @@ export function MuscleThumbnail({ primary }: { primary: readonly string[] }) {
             </Mirrored>
           </g>
           <Mirrored>
-            {primary.flatMap((id) =>
+            {drawn.flatMap(({ id, look }) =>
               regionsOf(side, id).map((d) => (
-                <path
-                  key={d}
-                  d={d}
-                  className="fill-figure-primary stroke-figure-primary"
-                  strokeWidth={3}
-                  strokeLinejoin="round"
-                />
+                <path key={d} d={d} className={look} strokeWidth={3} strokeLinejoin="round" />
               )),
             )}
           </Mirrored>
@@ -164,14 +224,7 @@ export function MusclesPanel({ worked }: { worked: MusclesWorked }) {
       aria-label={say({ key: "modules.training.muscles.title" })}
       className="flex flex-col items-start gap-5 @2xl:flex-row @2xl:items-center"
     >
-      <div className="flex gap-3" aria-hidden>
-        {(["front", "back"] as const).map((side) => (
-          <div key={side} className="flex flex-col items-center gap-1">
-            <MuscleFigure side={side} worked={worked} />
-            <span className="text-text-muted text-xs">{say(SIDE_LABEL[side])}</span>
-          </div>
-        ))}
-      </div>
+      <FigurePair size="exercise" worked={worked} />
       <dl className="flex max-w-60 flex-col gap-3 text-sm">
         {legend.map((kind) => (
           <div key={kind}>

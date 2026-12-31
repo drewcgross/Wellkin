@@ -1,5 +1,5 @@
 import { Button, TextLink } from "@wellkin/core/web";
-import { type Ref, useState } from "react";
+import { type MouseEvent, type Ref, useState } from "react";
 import { isMissing } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
 import { MuscleFigure, Swatch } from "../muscle-figure.tsx";
@@ -7,7 +7,7 @@ import { EQUIPMENT_PATH } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
 import { exercisesText, listOf } from "./activities-text.ts";
 import type { Routine } from "./routines-query.ts";
-import { listWith } from "./routines-view.ts";
+import { listFromMusclesOf, listWith } from "./routines-view.ts";
 import { muscleName, needNote, needText } from "./summary-text.ts";
 
 /**
@@ -18,11 +18,13 @@ export function RoutineSupport({
   routine,
   available,
   onFindRoutines,
+  onFindByMuscle,
   ref,
 }: {
   routine: Routine;
   available: Available | undefined;
   onFindRoutines: () => void;
+  onFindByMuscle: () => void;
   ref: Ref<HTMLElement>;
 }) {
   const say = useTrainingText();
@@ -41,7 +43,7 @@ export function RoutineSupport({
         {say({ key: "modules.training.routines.support" })}
       </h3>
       <div className="flex flex-col gap-3 sm:max-xl:grid sm:max-xl:grid-cols-2 sm:max-xl:gap-8">
-        <Muscles routine={routine} nameOf={nameOf} />
+        <Muscles routine={routine} nameOf={nameOf} onFindByMuscle={onFindByMuscle} />
         <Equipment
           equipment={routine.equipment}
           available={available}
@@ -55,14 +57,22 @@ export function RoutineSupport({
 
 type NameOf = (exerciseId: string) => string;
 
+/** `leave`, unless the link opens in another tab: that leaves this one's place in the list alone. */
+const leaving = (leave: () => void) => (event: MouseEvent) => {
+  if (!(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) leave();
+};
+
 function Muscles({
-  routine: { muscles, exerciseCount },
+  routine,
   nameOf,
+  onFindByMuscle,
 }: {
   routine: Routine;
   nameOf: NameOf;
+  onFindByMuscle: () => void;
 }) {
   const say = useTrainingText();
+  const { muscles, exerciseCount } = routine;
   const { stretches, secondary, unspecified } = muscles;
   const primary = muscles.primary.map(({ id }) => id);
   if (primary.length + secondary.length === 0) {
@@ -105,7 +115,14 @@ function Muscles({
         </p>
       )}
       {/* A stretch isn't counted in sets worked. */}
-      {!stretches && primary.length > 0 && <SetsByMuscle primary={muscles.primary} />}
+      {primary.length > 0 && (
+        <div className="flex flex-col items-start">
+          {!stretches && <SetsByMuscle primary={muscles.primary} />}
+          <TextLink {...listFromMusclesOf(routine.id)} onClick={leaving(onFindByMuscle)}>
+            {say({ key: "modules.training.routines.byMuscle.find" })}
+          </TextLink>
+        </div>
+      )}
     </div>
   );
 }
@@ -140,7 +157,7 @@ function SetsByMuscle({ primary }: { primary: Routine["muscles"]["primary"] }) {
   const counted = primary.filter(({ sets }) => sets > 0);
   if (counted.length === 0) return null;
   return (
-    <div className="flex flex-col items-start">
+    <>
       <Button variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>
         {say({
           key: open
@@ -160,7 +177,7 @@ function SetsByMuscle({ primary }: { primary: Routine["muscles"]["primary"] }) {
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
 }
 
@@ -211,14 +228,7 @@ function Equipment({
             })}
           </TextLink>
           {missing && (
-            <TextLink
-              {...listWith({ fits: true })}
-              onClick={(event) => {
-                // Opened in another tab, it leaves this one's place in the list alone.
-                const elsewhere = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-                if (!elsewhere) onFindRoutines();
-              }}
-            >
+            <TextLink {...listWith({ fits: true })} onClick={leaving(onFindRoutines)}>
               {say({ key: "modules.training.routines.equipment.findFitting" })}
             </TextLink>
           )}

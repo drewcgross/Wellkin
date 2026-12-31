@@ -135,6 +135,10 @@ export const musclesOn = ({ work, avoid }: ChosenMuscles): number => work.length
 export const filtersOn = (filters: RoutineFilters): number =>
   (filters.fits ? 1 : 0) + FACETS.filter((facet) => filters[facet].length > 0).length;
 
+/** Whether anything chosen narrows the list. */
+export const isNarrowed = (filters: RoutineFilters): boolean =>
+  filtersOn(filters) + musclesOn(filters) > 0;
+
 /** `filters` with `value` of `facet` chosen, or no longer. */
 export function withToggled(
   filters: RoutineFilters,
