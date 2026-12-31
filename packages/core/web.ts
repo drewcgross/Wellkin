@@ -59,6 +59,7 @@ export {
 export type { FocusedTaskBack, FocusedTaskProps } from "./src/web/focused-task/focused-task.tsx";
 export {
   FocusedTaskProvider,
+  useDeclareFocusedTask,
   useFocusedTaskOpen,
 } from "./src/web/focused-task/focused-task-context.tsx";
 export { Identifier } from "./src/web/identifier/identifier.tsx";
@@ -72,12 +73,17 @@ export type {
 export { ListDetailLayout } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { ListDetailLayoutProps } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
+export { useBlurAfterClick } from "./src/web/blur-after-click/use-blur-after-click.ts";
 export { FieldFlag, FieldLook } from "./src/web/form-field/field-look.ts";
 export type { FieldMessages } from "./src/web/form-field/field-message.tsx";
 export { FormField, UnitPosition } from "./src/web/form-field/form-field.tsx";
+export { FieldLine, MessagesUnder } from "./src/web/form-field/field-line.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
 export { TextAreaField } from "./src/web/form-field/text-area-field.tsx";
 export type { TextAreaFieldProps } from "./src/web/form-field/text-area-field.tsx";
+export { formatPace, spokenPace } from "./src/web/time-field/pace.ts";
+export { PaceField } from "./src/web/time-field/pace-field.tsx";
+export type { PaceFieldProps } from "./src/web/time-field/pace-field.tsx";
 export { spokenTime } from "./src/web/time-field/spoken-time.ts";
 export {
   formatTime,
@@ -112,6 +118,7 @@ export type { PageHeaderProps } from "./src/web/page-header/page-header.tsx";
 export { SaveBar, saveFailure } from "./src/web/save-bar/save-bar.tsx";
 export type { SaveBarProps, SaveBarUndo, SaveFailure } from "./src/web/save-bar/save-bar.tsx";
 export { Select } from "./src/web/select/select.tsx";
+export type { SelectProps } from "./src/web/select/select.tsx";
 export { ControlWidth } from "./src/web/form-field/control-width.ts";
 export { Field, FieldGrid, FieldRow } from "./src/web/settings/field-layout.tsx";
 export type { FieldControl, FieldProps } from "./src/web/settings/field-layout.tsx";

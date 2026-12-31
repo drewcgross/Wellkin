@@ -20,7 +20,7 @@ export const renamePersonalTag = defineCapability({
   id: "modules.training.renamePersonalTag",
   kind: "command",
   description:
-    "Rename one of the user's personal tags. Its exercises refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case.",
+    "Rename one of the user's personal tags. Its exercises and routines refer to it, so the new name applies everywhere it is on. Fails with not_found if the user has no such tag, with conflict if expectedVersion is not its current version, and with rule_violation on `name`: `required` when blank, `name_taken` when another of the user's tags has the name, ignoring case.",
   input: z.strictObject({
     tag: z.uuid().meta({ description: "The personal tag's id." }),
     name: personalTagName,

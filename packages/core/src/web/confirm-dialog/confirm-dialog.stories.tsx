@@ -3,6 +3,9 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { Button } from "../button/button.tsx";
+import { FormField } from "../form-field/form-field.tsx";
+import { Sheet } from "../sheet/sheet.tsx";
+import { Toaster, toast } from "../toast/toast.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 const meta = preview.meta({
@@ -151,5 +154,141 @@ export const Controlled = meta.story({
     await expect(args.onConfirm).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await expect(canvas.getByRole("button", { name: "Reading actions" })).toHaveFocus();
+  },
+});
+
+/** A sheet, and a confirm that something else opens while it is up, as a phone's Back does. */
+function OverASheet({ onConfirm }: { onConfirm: () => void }) {
+  const [isAsking, setAsking] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Sheet title="New recording" onClose={() => {}}>
+        <FormField
+          ref={field}
+          label={demo({ key: "demo.weight" })}
+          onKeyDown={(event) => {
+            if (event.key === "F2") setAsking(true);
+          }}
+        />
+      </Sheet>
+      <ConfirmDialog
+        open={isAsking}
+        onOpenChange={setAsking}
+        returnFocusTo={field}
+        title={demo({ key: "demo.deleteReading.title" })}
+        description={demo({ key: "demo.deleteReading.body", values: { day: "12 Mar" } })}
+        confirmLabel={demo({ key: "demo.deleteReading.confirm" })}
+        onConfirm={onConfirm}
+      />
+    </>
+  );
+}
+
+// Over an open sheet it is still on top, and works; cancelling gives the sheet back as it was.
+export const AboveASheet = meta.story({
+  render: (args) => <OverASheet onConfirm={args.onConfirm} />,
+  play: async ({ args }) => {
+    const weight = await screen.findByRole("textbox", { name: "Weight" });
+    const ask = async () => {
+      await userEvent.type(weight, "8{F2}");
+      const cancel = await screen.findByRole("button", { name: "Cancel" });
+      await waitFor(() => expect(cancel).toHaveFocus());
+      const { left, top, width, height } = cancel.getBoundingClientRect();
+      const onTop = document.elementFromPoint(left + width / 2, top + height / 2);
+      await expect(onTop).toBe(cancel);
+      return cancel;
+    };
+    const isBack = async (typed: string) => {
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      await waitFor(() => expect(weight).toHaveFocus());
+      await expect(weight).toHaveValue(typed);
+      await expect(screen.getByRole("dialog", { name: "New recording" })).toBeVisible();
+    };
+    await userEvent.click(await ask());
+    await isBack("8");
+    await ask();
+    await userEvent.keyboard("{Escape}");
+    await isBack("88");
+    await ask();
+    await userEvent.click(screen.getByRole("button", { name: "Delete reading" }));
+    await expect(args.onConfirm).toHaveBeenCalledOnce();
+    await isBack("888");
+  },
+});
+
+const retry = fn();
+
+/** The button by that name, once nothing covers it. */
+function isOnTop(name: string) {
+  return waitFor(async () => {
+    const button = screen.getByRole("button", { name });
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    await expect(button.contains(hit)).toBe(true);
+    return button;
+  });
+}
+
+// A toast stays bright and usable over the question, whether it came before it or while it shows,
+// and is still there once the question closes.
+export const ToastsAbove = meta.story({
+  beforeEach: () => {
+    retry.mockClear();
+    return () => toast.dismissAll();
+  },
+  render: (args) => (
+    <>
+      <Toaster />
+      <OverASheet onConfirm={args.onConfirm} />
+    </>
+  ),
+  play: async () => {
+    toast.error(demo({ key: "demo.readingSaved" }), { action: { kind: "retry", run: retry } });
+    // Over the sheet, then over the question.
+    await isOnTop("Retry");
+    await userEvent.type(await screen.findByRole("textbox", { name: "Weight" }), "{F2}");
+    await screen.findByRole("alertdialog");
+    await userEvent.click(await isOnTop("Retry"));
+    await expect(retry).toHaveBeenCalledOnce();
+    await expect(screen.getByRole("alertdialog")).toBeVisible();
+
+    toast.error(demo({ key: "demo.readingSaved" }));
+    await isOnTop("Dismiss");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await userEvent.click(await isOnTop("Dismiss"));
+    await waitFor(() => expect(screen.queryByText("Reading saved")).toBeNull());
+  },
+});
+
+/** Turns the wheel over the page; returns whether it may scroll. */
+const wheel = () =>
+  document.documentElement.dispatchEvent(
+    new WheelEvent("wheel", { deltaY: 300, bubbles: true, cancelable: true }),
+  );
+
+// The page behind the question stays where it is, and scrolls again once it closes.
+export const PageHeldStill = meta.story({
+  render: (args) => (
+    <div className="h-[200vh]">
+      <ConfirmDialog
+        trigger={<Button>Delete</Button>}
+        title={demo({ key: "demo.deleteReading.title" })}
+        description={demo({ key: "demo.deleteReading.body", values: { day: "12 Mar" } })}
+        confirmLabel={demo({ key: "demo.deleteReading.confirm" })}
+        onConfirm={args.onConfirm}
+      />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
+    await screen.findByRole("alertdialog");
+    await waitFor(() => expect(wheel()).toBe(false));
+    await expect(getComputedStyle(document.body).overflowY).toBe("hidden");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await waitFor(() => expect(getComputedStyle(document.body).overflowY).toBe("visible"));
+    await expect(wheel()).toBe(true);
   },
 });

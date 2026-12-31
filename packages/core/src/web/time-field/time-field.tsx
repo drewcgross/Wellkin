@@ -41,7 +41,6 @@ export type TimeFieldProps = Omit<
   | "onChange"
   | "chars"
   | "width"
-  | "unitPosition"
   | "labelInside"
   | "placeholder"
   | "action"
@@ -52,13 +51,24 @@ export type TimeFieldProps = Omit<
   value: TimeValue | null;
   /** Called with each tidied time: when the user leaves the field, presses Enter, or steps. */
   onChange: (value: TimeValue | null) => void;
-  /** Called when the text left in the field becomes, or stops being, something that isn't a time. */
-  onInvalidChange?: ((invalid: boolean) => void) | undefined;
+  /** Called with the text left in the field when it isn't a time, and with `null` once it is. */
+  onInvalidChange?: ((invalidText: string | null) => void) | undefined;
+  /**
+   * Text that isn't a time, kept by the form: the field starts with it, and its error, and takes
+   * it again whenever the form changes it.
+   */
+  defaultInvalidText?: string | undefined;
   /** Shows minus and plus, `TIME_STEP` a press; `true` uses the plain labels. */
   steps?: TimeSteps | true | undefined;
-  /** Only pace has a unit (`min/km`), shown outside the box. */
+  /** Only pace has a unit (`min/km`), shown outside the box unless `unitPosition` hides it. */
   unit?: string | undefined;
+  /** The time in words, for screen readers; `spokenTime` unless the time is per something. */
+  inWords?: ((value: TimeValue | null) => string) | undefined;
 };
+
+/** The draft of text kept over `value` though it isn't a time, if there is any. */
+const draftOf = (value: TimeValue | null, invalidText: string | undefined): Draft | null =>
+  invalidText === undefined ? null : { over: value, text: invalidText, invalidText };
 
 /**
  * One text field for a length of time or a range of them. It leaves the text alone while the
@@ -70,8 +80,11 @@ export function TimeField({
   value,
   onChange,
   onInvalidChange,
+  defaultInvalidText,
   steps,
   unit,
+  unitPosition = UnitPosition.Outside,
+  inWords,
   error,
   className,
   onBlur,
@@ -79,39 +92,64 @@ export function TimeField({
   ...field
 }: TimeFieldProps) {
   const text = useText();
+  const words = (time: TimeValue | null) => inWords?.(time) ?? spokenTime(time, text);
   // Text typed over the value, until it is tidied. A value changed from outside, such as by
-  // Undo, replaces it: the text shows only while the value it was typed over is the value.
-  const [draft, setDraft] = useState<Draft | null>(null);
+  // Undo, drops it, so it can't come back when the value it was typed over does.
+  const [draft, setDraft] = useState<Draft | null>(draftOf(value, defaultInvalidText));
   const pending = draft !== null && sameTime(draft.over, value) ? draft : null;
+  if (draft !== pending) setDraft(null);
+  const [kept, setKept] = useState(defaultInvalidText);
+  if (kept !== defaultInvalidText) {
+    setKept(defaultInvalidText);
+    // Changed by the form, not in answer to this field's own report.
+    if ((defaultInvalidText ?? null) !== (pending?.invalidText ?? null)) {
+      setDraft(draftOf(value, defaultInvalidText));
+    }
+  }
   const typed = pending?.text ?? formatTime(value, kind, text);
-  const invalid = pending?.invalid ?? false;
+  const invalidText = pending?.invalidText ?? null;
   const [announced, setAnnounced] = useState("");
 
-  // Reports every change to `invalid`, including one a value from outside makes.
-  const reportedInvalid = useRef(false);
+  // Text that isn't a time is reported in the event that finds it, together with whatever else
+  // leaving the field changes: an effect would leave a moment when the form counts as saved.
+  const reported = useRef(invalidText);
+  function report(next: string | null) {
+    if (reported.current === next) return;
+    reported.current = next;
+    onInvalidChange?.(next);
+  }
+  // What the form keeps is what it knows, whether or not it was reported here.
   useEffect(() => {
-    if (reportedInvalid.current === invalid) return;
-    reportedInvalid.current = invalid;
-    onInvalidChange?.(invalid);
-  }, [invalid, onInvalidChange]);
+    reported.current = defaultInvalidText ?? null;
+  }, [defaultInvalidText]);
+  // A value from outside drops the text with no event here.
+  useEffect(() => {
+    if (invalidText === null) report(null);
+  });
 
   function commit(next: TimeValue | null) {
     setDraft(null);
     if (!sameTime(next, value)) onChange(next);
+    report(null);
+  }
+
+  function reject() {
+    setDraft({ over: value, text: typed, invalidText: typed });
+    report(typed);
   }
 
   function tidy() {
     const entry = parseTime(typed, kind);
-    if (entry.kind === "not-a-time") setDraft({ over: value, text: typed, invalid: true });
+    if (entry.kind === "not-a-time") reject();
     else commit(entry.kind === "time" ? entry.time : null);
   }
 
   function step(direction: 1 | -1) {
     const entry = parseTime(typed, kind);
-    if (entry.kind === "not-a-time") return setDraft({ over: value, text: typed, invalid: true });
+    if (entry.kind === "not-a-time") return reject();
     const next = stepTime(entry.kind === "time" ? entry.time : null, direction);
     commit(next);
-    setAnnounced(spokenTime(next, text));
+    setAnnounced(words(next));
   }
 
   const labels = steps === true ? { less: LESS, more: MORE } : steps;
@@ -122,7 +160,7 @@ export function TimeField({
     <FormField
       {...field}
       value={typed}
-      onChange={(event) => setDraft({ over: value, text: event.target.value, invalid })}
+      onChange={(event) => setDraft({ over: value, text: event.target.value, invalidText })}
       onBlur={(event) => {
         tidy();
         onBlur?.(event);
@@ -131,14 +169,14 @@ export function TimeField({
         if (event.key === "Enter") tidy();
         onKeyDown?.(event);
       }}
-      error={invalid ? INVALID : error}
+      error={invalidText === null ? error : INVALID}
       placeholder={text(EMPTY)}
       // Only a tidied time is read in words; text being typed is read as typed.
-      valueInWords={pending === null ? spokenTime(value, text) : undefined}
+      valueInWords={pending === null ? words(value) : undefined}
       chars={TIME_CHARS}
       extraWidth={EXTRA_WIDTH}
       unit={kind === TimeKind.Pace ? unit : undefined}
-      unitPosition={UnitPosition.Outside}
+      unitPosition={unitPosition}
       autoComplete="off"
       // Digits keep one width, so the box fits `10:00–12:30` in every look.
       className={cn(
@@ -165,11 +203,11 @@ export function TimeField({
   );
 }
 
-/** Text typed over `over`, the value then, and whether it was found not to be a time. */
+/** Text typed over `over`, the value then, and the text last found not to be a time. */
 interface Draft {
   over: TimeValue | null;
   text: string;
-  invalid: boolean;
+  invalidText: string | null;
 }
 
 const EMPTY = { key: "core.time.empty" } as const;

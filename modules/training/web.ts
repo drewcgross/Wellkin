@@ -16,12 +16,18 @@ import { ReportsTrainingAvailability } from "./src/web/administration/reports-tr
 import {
   EQUIPMENT_PATH,
   editExercisePath,
+  editRoutinePath,
   exercisePath,
   NEW_EXERCISE_PATH,
+  NEW_ROUTINE_PATH,
+  routinePath,
   TRAINING_PATH,
 } from "./src/web/paths.ts";
 
 const tabs = () => import("./src/web/administration/administration-tabs.tsx");
+const routineEditor = async () => ({
+  Component: (await import("./src/web/routines/editor/routine-editor-page.tsx")).RoutineEditorPage,
+});
 const exercisePages = () => import("./src/web/administration/system-exercise-pages.tsx");
 
 export const trainingWeb: WebModule = {
@@ -62,6 +68,12 @@ export const trainingWeb: WebModule = {
           }),
         },
         {
+          path: routinePath(":routine?"),
+          lazy: async () => ({
+            Component: (await import("./src/web/routines/routines-page.tsx")).RoutinesPage,
+          }),
+        },
+        {
           path: EQUIPMENT_PATH,
           lazy: async () => ({
             Component: (await import("./src/web/equipment-page.tsx")).EquipmentPage,
@@ -69,6 +81,10 @@ export const trainingWeb: WebModule = {
         },
       ],
     },
+    // The routine editor takes the whole page, so it stands outside Training's name and tabs. One
+    // page for both addresses: a new routine, once saved, goes on being edited at its own.
+    { path: NEW_ROUTINE_PATH, lazy: routineEditor },
+    { path: editRoutinePath(":routine"), lazy: routineEditor },
     {
       // The Training catalogue, where administrators maintain Training's system data (ADR 0012):
       // under its own name and tabs, not Training's.

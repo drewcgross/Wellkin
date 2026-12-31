@@ -10,7 +10,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 
 ## Working sets by muscle (R-7)
 
-* Counting a routine's primary working sets by muscle is allowed for filtering, ordering results, grouping the catalogue (Upper body or Lower body when at least two thirds of them are there) and the "Sets by muscle" list. Such counts describe what a routine contains.
+* Counting a routine's primary working sets by muscle is allowed for filtering, ordering results, grouping the catalogue and the "Sets by muscle" list. Such counts describe what a routine contains.
 * Separately, using counts to prescribe, recommend or judge volume, stimulus, fatigue or suitability stays deferred (R-7).
 
 ## Time estimate (R-7)
@@ -27,6 +27,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 * A retired routine leaves the results unless "Show retired routines" is on. A user's own Favourites still show it, marked "Retired". Its groups no longer show it (the group's list, "In this group", previous and next), and the group's count, time and muscles come from the routines still showing. Its page doesn't link to its groups.
 * The group keeps the retired routine's place, so restoring the routine puts it back. Retiring a routine never retires or edits a group; administration lists the groups affected, as it lists the routines affected by a retired exercise. Users see a group only while at least 2 of its routines are left and none is not ready: see [Who sees a group](ROUTINE_ADMINISTRATION_DECISIONS.md#who-sees-a-group).
 * A retired Wellkin routine's page says "Retired: Wellkin no longer offers this routine. You can keep using it." It has no Restore; Make a copy stays.
+* As built: [Copying, retiring and restoring](ROUTINE_COPY_RETIRE_DECISIONS.md).
 
 ## Groups of routines (R-11)
 
@@ -51,8 +52,9 @@ Decided after the browse boards were approved, so those boards don't show these 
 
 Decided before the prototype build, from the build handoff's "Raise before building" list.
 
-* **Exception to `UI_COMPOSITION.md` section 5 (List and detail):** a routine opens on its own page at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick. To evaluate after the prototype: whether the guide should gain this as a pattern or variation instead of an exception. "No" is an acceptable answer.
-* **Catalogue rows have no closing chevron, and the favourite star has no divider** (`UI_COMPOSITION.md`, Cards). Built as drawn. To consider for the full implementation, once the prototype is vetted: amend the Cards list row rule in the shipping change to read "In a catalogue, where every row opens its item, a row needs no closing chevron, and its action needs no divider. The row's surface opens the item. Each control on it, such as a favourite or a detail that opens in place, is its own area with its own hover, pressed and focus.", naming the Exercise Library and Routines as examples, and keeping the closing chevron for dashboard rows and for lists that mix rows that open with rows that don't.
+* **A routine opens on its own page** at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick: a variation of List and detail in `UI_COMPOSITION.md` since #341.
+* **Catalogue rows have no closing chevron, and the favourite star has no divider:** the catalogue row rule in `UI_COMPOSITION.md`, Cards, since #341.
+* **A row's time, level and equipment** stand together in one column, in that order and one style, at every width beside the name (sign-off on #336). The 1440 board draws equipment in a column of its own, where it read as adrift.
 * **Group cards** follow the existing Cards rule: no exception.
 * **Pressed rows:** the boards draw hover and focus but not pressed; rows, cards and the star use the library's pressed style, `active:bg-selected`.
 * **Spacing:** every board value is a spacing step (`--spacing` is 4px) or an SVG attribute; no new tokens.
@@ -78,5 +80,49 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 ## Settled when slicing (#298)
 
 * **Personal tags** are one set shared by exercises and routines. Each screen's filter lists only the tags used there. They can be separated later if that proves wrong.
-* **Own page:** `UI_COMPOSITION.md` gains "an item opens on its own page" as a variation of List and detail, so a routine's page stops being an exception. It gains the catalogue row rule under Composition above too. Both change with the build that ships them.
 * **Core components** replace the prototype's local result count, tag and no match, and Core's look wins over the boards. The filter side panel stays local to Training.
+
+## Browse and view (#339)
+
+* **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
+* **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
+* **The way back** reads "All routines", or "Back to results" after a search, Yours or a filter the list offers, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
+* **Catalogue groups,** first rule that applies: Required details missing; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds upper body and two thirds lower body, Full body; two thirds upper, Upper body; lower, Lower body; core, or no upper body at all, Core and hips; else Full body. A region's share is the working sets with a primary muscle there, over those naming any primary muscle, so a deadlift counts for lower body and core alike. Each muscle group names its own region. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
+* **Activities** are listed in the order the steps first use them ("Cardio and strength").
+* **A value not stated** is a muted `–`, as `COPY_VOICE.md` sets, where the boards draw it in text color.
+* **Under the tabs on a phone** the content starts 24px below the rule, as on every Training page; boards 58–61 draw 16px.
+
+## Summaries (#340)
+
+* **Set times** read as `COPY_VOICE.md`, Lengths of time, has them: "0:45", "34:30", "75 min". Only an estimate is rounded.
+* **An estimate of an hour or over** reads in hours ("About 1 h 10 min"), except a range that starts under an hour and ends at one, which stays in minutes ("About 50–60 min", as drawn).
+* **Equipment status waits for the user's equipment.** Until it loads, or if it can't, no fit is claimed: a status that depends on it is left blank.
+* **Only secondary muscles known:** the row reads "Secondary: …" and has no figure, as the row's figure shows primary muscles only.
+* **Sets by muscle** leaves out a muscle with no working sets.
+* **Alternatives** read "Bench or adjustable bench", and "A, B or C" for three or more, as drawn.
+* **Exercise names** keep their capitals inside a sentence ("Needed for Indoor rowing"), where the boards draw lower case: a name may hold a proper name, or be the user's own. Muscles, equipment and activities start in lower case there, as drawn, unless they start with an acronym.
+* **"Needed for"** names only the exercises that can't be done without the item. When only the stricter of two needs is listed, an exercise that also takes something else isn't named under it.
+
+## Filters and finding by muscle (#341, #342)
+
+See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
+
+## Favourites and tags (#343)
+
+* **Any routine the user can open** can be a favourite and take tags: Wellkin's or their own, ready or not, retired or not. Both are private: no capability gives them to anyone else, administrators included.
+* **Favourites** shows every one, including a retired routine, marked "Retired", and a Wellkin routine that isn't ready, under "Required details missing". All, Yours, their counts and previous and next from them leave those out.
+* **The star** changes at once. If saving fails it goes back, with Core's message and Retry in place of the drawn "Couldn't save that. Try again.".
+* **Unmarking under Favourites** takes the row away at once, and focus moves to the count.
+* **No favourites:** "No favourites yet. Choose the star on a routine to add it."
+* **One set of tags:** typing a tag the user already has, in any case, uses theirs, whether it came from an exercise or a routine. Renaming applies to both. Taking a tag off one exercise or routine leaves it on the rest; no capability removes a tag everywhere yet.
+* **Activity and Your tags** offer only what the routines of All, Yours or Favourites, whichever shows, have. One chosen elsewhere narrows nothing here and applies again there. Your tags is absent without any. A routine with any chosen tag is found, and the tags' ids are kept in the address.
+* **Adding a tag:** beside existing tags the control is an icon with its name as a tooltip, as on an exercise; with no tags it reads "Add a tag". A tag that fails to save keeps what was typed.
+* **Storage:** a routine's favourites and tags are tables of their own, so an exercise's, and their history, are unchanged.
+
+## Retired and changed exercises (#348)
+
+* **On the owner's page** a step says its exercise is retired, updated (naming what changed) or removed, more than one where they apply. Replace opens the editor at that step; changes are reviewed in the editor.
+* **On Wellkin's routine** only "Retired from the library. Make a copy to replace it." shows, as the reader can't edit it.
+* **A change of name or text** raises no notice: only what a target means does (ADR 0015).
+* **A removed exercise** makes a routine not ready, so it lists under "Required details missing" and its page says the same, which boards 21 and 24 don't draw. Its targets stay readable.
+* **"Includes a retired exercise"** marks a row, a routine's facts and the filter alike. A removed exercise isn't counted.

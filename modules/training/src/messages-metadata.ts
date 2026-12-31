@@ -4,6 +4,15 @@ import { exerciseEditorMetadata } from "./exercise-editor-messages.ts";
 import { administrationMetadata } from "./administration-metadata.ts";
 import { referenceLinkMetadata } from "./reference-link-messages.ts";
 import { referenceImageMetadata } from "./reference-image-messages.ts";
+import { routineEditorMetadata } from "./routine-editor-metadata.ts";
+import { routineMetadata } from "./routine-metadata.ts";
+import { routineFilterMetadata } from "./routine-filter-metadata.ts";
+import { routineLibraryChangeMetadata } from "./routine-library-change-metadata.ts";
+import { routineMuscleMetadata } from "./routine-muscle-metadata.ts";
+import { routineLifecycleMetadata } from "./routine-lifecycle-metadata.ts";
+import { routinePersonalMetadata } from "./routine-personal-metadata.ts";
+import { routineSeriesEditorMetadata } from "./routine-series-editor-metadata.ts";
+import { routineSummaryMetadata } from "./routine-summary-metadata.ts";
 
 // Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page
 // text with no parameters.
@@ -54,13 +63,13 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
       },
     },
     "modules.training.favourite.named": {
-      parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
+      parameters: { name: { description: "The exercise's or routine's name", sample: "Push-up" } },
     },
     "modules.training.favourite.added": {
-      parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
+      parameters: { name: { description: "The exercise's or routine's name", sample: "Push-up" } },
     },
     "modules.training.favourite.removed": {
-      parameters: { name: { description: "The exercise's name", sample: "Push-up" } },
+      parameters: { name: { description: "The exercise's or routine's name", sample: "Push-up" } },
     },
     "modules.training.tags.remove": {
       parameters: {
@@ -87,5 +96,14 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...referenceLinkMetadata,
     ...administrationMetadata,
     ...referenceImageMetadata,
+    ...routineMetadata,
+    ...routineEditorMetadata,
+    ...routineSeriesEditorMetadata,
+    ...routineSummaryMetadata,
+    ...routinePersonalMetadata,
+    ...routineLifecycleMetadata,
+    ...routineFilterMetadata,
+    ...routineMuscleMetadata,
+    ...routineLibraryChangeMetadata,
   },
 };

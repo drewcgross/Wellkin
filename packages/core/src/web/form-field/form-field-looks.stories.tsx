@@ -1,6 +1,7 @@
 import { expect, userEvent, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
+import { FieldLine } from "./field-line.tsx";
 import { FieldFlag, FieldLook } from "./field-look.ts";
 import { FormField, UnitPosition } from "./form-field.tsx";
 
@@ -244,11 +245,69 @@ export const ErrorOverMissing = meta.story({
 });
 
 const underlinedLooks = [FieldLook.Table, FieldLook.Inline] as const;
+// In a line, and in a table's cells, an error leaves its field as wide as it was and the others
+// where they were.
+export const ErrorBesideOthers = meta.story({
+  render: (args) => (
+    <div className="grid gap-6">
+      {[undefined, loadError].map((error) => (
+        <div key={String(!!error)} data-error={!!error} className="w-fit max-w-full">
+          <FieldLine>
+            {["first", "second", "third"].map((name) => (
+              <FormField
+                {...args}
+                key={name}
+                name={name}
+                error={name === "second" ? error : undefined}
+              />
+            ))}
+          </FieldLine>
+          <table>
+            <tbody>
+              <tr>
+                {["fourth", "fifth"].map((name) => (
+                  <td key={name} className="align-top">
+                    <FormField
+                      {...args}
+                      name={name}
+                      chars={12}
+                      look={FieldLook.Table}
+                      labelHidden
+                      error={name === "fourth" ? error : undefined}
+                    />
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const [plain, withError] = [...canvasElement.querySelectorAll<HTMLElement>("[data-error]")].map(
+      (group) =>
+        within(group)
+          .getAllByRole("textbox")
+          .map((input) => {
+            const { left, width } = input.getBoundingClientRect();
+            return [left, width].map(Math.round);
+          }),
+    );
+    await expect(withError).toEqual(plain);
+    const [message] = canvas.getAllByText(errorText);
+    await expect(message).toBeVisible();
+    await expect(
+      canvasElement.querySelector("[name=second][aria-invalid]"),
+    ).toHaveAccessibleDescription(errorText);
+  },
+});
+
 const flagged = Object.values(FieldFlag);
 
 // A flagged underlined field keeps its flag's underline while focused, so focus draws the page's
-// focus ring around it: plain to see on the page and in a dark brand card alike. The brand card
-// holds only missing fields: it remaps the warning colour, not the error colour.
+// focus ring around it: plain to see on the page and in a dark brand card alike, whose
+// error and missing colours are its own: axe checks both messages on it.
 export const FlaggedFocus = meta.story({
   render: (args) => (
     <div className="grid gap-6">
@@ -259,11 +318,11 @@ export const FlaggedFocus = meta.story({
           className={onBrand ? "surface-brand surface-brand-tokens grid gap-6 p-4" : "grid gap-6"}
         >
           {underlinedLooks.flatMap((look) =>
-            (onBrand ? [FieldFlag.Missing] : flagged).map((flag) => (
+            flagged.map((flag) => (
               <div key={`${look}-${flag}`} data-combo={`${look}-${flag}`}>
                 <FormField
                   {...args}
-                  name={`${look}-${flag}`}
+                  name={`${onBrand ? "brand" : "page"}-${look}-${flag}`}
                   look={look}
                   defaultValue={flag === FieldFlag.Missing ? "" : args.defaultValue}
                   error={flag === FieldFlag.Invalid ? loadError : undefined}
@@ -288,6 +347,9 @@ export const FlaggedFocus = meta.story({
         await expect(style.outlineColor).toBe(colourOf(surface, focusColour));
         input.blur();
       }
+      const message = within(surface).getAllByText(errorText)[0] ?? surface;
+      const invalid = getComputedStyle(surface).getPropertyValue("--wk-error").trim();
+      await expect(getComputedStyle(message).color).toBe(colourOf(surface, invalid));
     }
   },
 });

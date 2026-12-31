@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { FailedResult, useClient } from "@wellkin/client";
+import { useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
+import { isFailure } from "../is-failure.ts";
 import { type ModuleTab, ModuleHeader, PageLoad, TextLink } from "@wellkin/core/web";
 import { Navigate, Outlet } from "react-router";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
@@ -46,10 +47,7 @@ const TABS: readonly ModuleTab[] = [
  */
 export function AdministrationLayout() {
   const vocabularies = useQuery(vocabulariesQuery(useClient()));
-  if (
-    vocabularies.error instanceof FailedResult &&
-    vocabularies.error.failure.code === ErrorCode.Forbidden
-  ) {
+  if (isFailure(vocabularies.error, ErrorCode.Forbidden)) {
     return <PageNotFound />;
   }
   return (

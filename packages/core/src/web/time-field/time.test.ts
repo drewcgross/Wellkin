@@ -33,8 +33,12 @@ describe("typed text becomes the tidy form, in every field kind", () => {
     ["5:00", "5 min"],
     ["90s", "1:30"],
     ["90 sec", "1:30"],
+    ["45 sec", "0:45"],
     ["1:30", "1:30"],
     ["1.5 min", "1:30"],
+    ["1,5 min", "1:30"],
+    ["1,200 s", "20 min"],
+    ["1,2000 s", "not a time: 1,2000 s"],
     ["1:30 min", "1:30"],
     ["2-3 min", "2–3 min"],
     ["2 to 3 min", "2–3 min"],
@@ -74,6 +78,9 @@ describe("text that isn't a time stays as typed", () => {
 
 describe("a bare number is read by the field's kind", () => {
   test.each([
+    [TimeKind.Minutes, "5", "5 min"],
+    [TimeKind.Minutes, "90", "90 min"],
+    [TimeKind.Minutes, "75", "75 min"],
     [TimeKind.Minutes, "45", "45 min"],
     [TimeKind.Minutes, "2", "2 min"],
     [TimeKind.Minutes, "1.5", "1:30"],
@@ -105,6 +112,8 @@ describe("in a range, the larger number decides, and a colon makes bare numbers 
     [TimeKind.Recovery, "1:30-2", "1:30–2:00"],
     [TimeKind.Seconds, "1-1:30", "1:00–1:30"],
     [TimeKind.Seconds, "30-45", "0:30–0:45"],
+    [TimeKind.Recovery, "30-45", "0:30–0:45"],
+    [TimeKind.Minutes, "5-10", "5–10 min"],
     [TimeKind.Minutes, "2-3", "2–3 min"],
     [TimeKind.Minutes, "1:30-2", "1:30–2:00"],
   ])("%s field: %s → %s", (kind, typed, shown) => {

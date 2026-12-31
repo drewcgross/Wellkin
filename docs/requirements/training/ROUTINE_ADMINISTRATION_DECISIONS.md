@@ -79,7 +79,7 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **A refused save** moves focus to the name, so the green focus fill shows with the red error line.
 * **Focusing the name** never moves what is below it: the field holds 1px for its thicker line, on focus and on error.
 * **Error text** looks the same on every field: the name's follows Core's, bold with an icon. The boards' plain text, which the prototype still shows, is not followed.
-* **Core, every module, fixed with the full build:** the tab row scrolls to the current tab on a phone (the prototype does it itself), and toasts show in the body font, not the system font.
+* **Core, every module, fixed with the full build:** the tab row scrolls to the current tab on a phone (the prototype does it itself), and toasts show in the body font, not the system font. Built (#337): 60px of the tab before stays in view, less when the current tab is too wide to show whole beside it. The rule under the tabs runs to the right edge once the content reaches its width cap (#329).
 * **The wide list's hover and focus outline** reach 8px past the row's text on each side, as on the stacked rows, so they never touch it. The canvas, where they do, is not followed.
 * **Muscles with equal sets** in the coverage are listed by name, so reordering routines never moves them. The canvas, where they follow the routines' order, is not followed.
 * **Core's look is kept** where the boards differ slightly: the breadcrumb's 48px lines, the rounder focus ring on a sheet's Close, and the focus ring on a dialog's first button.

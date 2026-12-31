@@ -167,6 +167,8 @@ describe("getting an exercise", () => {
         description: "A pull-up with a band taking part of your weight.",
         instructions: ["Loop the band over the bar.", "Pull up."],
         activityCategory: { id: expect.any(String), name: "Strength", retired: false },
+        activityKind: "strength",
+        paceBasis: "kilometer-or-mile",
         family: { id: SQUATS, name: "Pull-up", retired: false },
         muscleGroups: { primary: ["lats"], secondary: ["biceps"] },
         equipmentRequirement: {

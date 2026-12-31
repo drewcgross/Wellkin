@@ -1,0 +1,221 @@
+import { useQuery } from "@tanstack/react-query";
+import { useClient } from "@wellkin/client";
+import { ErrorCode, type UnitSystem } from "@wellkin/core";
+import { isFailure } from "../is-failure.ts";
+import { BackLink, PageLoad, type PageQuery, TextLink, useText } from "@wellkin/core/web";
+import { Check, X } from "lucide-react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { useAvailableEquipment } from "../equipment-query.ts";
+import { type TrainingText, useTrainingText } from "../training-text.ts";
+import { focusIsLost, scrollerOf } from "./list-place.ts";
+import { copiedText, type Made } from "./make-copy.tsx";
+import { isNarrowed } from "./routine-filters.ts";
+import { RoutineHeader } from "./routine-header.tsx";
+import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
+import { RoutineSteps } from "./routine-steps.tsx";
+import { RoutineSupport, RoutineTags } from "./routine-support.tsx";
+import { prefsQuery, type Routine, routineQuery, type RoutineSummary } from "./routines-query.ts";
+import type { RoutinesView } from "./routines-view.ts";
+
+/**
+ * A routine on its own page: the way back to the list as it was left, previous and next through
+ * the results it was opened from, its header and its steps in order. One the user can't see, or
+ * that is gone, reads as not available. The way back and the paging stay while the next routine
+ * loads, so moving through the results never loses the user's place.
+ */
+export function RoutinePage({
+  id,
+  view,
+  routines,
+  arrived,
+  newCopy,
+  onCopied,
+  onCopySeen,
+  heading,
+  onFocusLeft,
+  onFindRoutines,
+  onFindByMuscle,
+}: {
+  id: string;
+  view: RoutinesView;
+  /** Every routine the user can list; empty until they have loaded. */
+  routines: readonly RoutineSummary[];
+  arrived: boolean;
+  /** The user has just made it as a copy of another: whether by an earlier try, else null. */
+  newCopy: Pick<Made, "isEarlier"> | null;
+  onCopied: (made: Made) => void;
+  /** The user has read that it is a copy. */
+  onCopySeen: () => void;
+  /** The routine's name, which takes focus when what had it goes. */
+  heading: RefObject<HTMLHeadingElement | null>;
+  /** Moves focus to whatever stands for the page the user is on by then. */
+  onFocusLeft: () => void;
+  /** A way from the routine to other routines was chosen: the list opens afresh. */
+  onFindRoutines: () => void;
+  /** The same, to the routines by muscle. */
+  onFindByMuscle: () => void;
+}) {
+  const client = useClient();
+  const routine = useQuery(routineQuery(client, id));
+  const prefs = useQuery(prefsQuery(client));
+  const place = usePlaceInResults(id, view, routines);
+  if (isFailure(routine.error, ErrorCode.NotFound)) {
+    return <NotAvailable view={view} />;
+  }
+  const page: PageQuery<{ routine: Routine; unitSystem: UnitSystem }> = {
+    ...(routine.isSuccess && prefs.isSuccess
+      ? {
+          status: "success",
+          data: { routine: routine.data, unitSystem: prefs.data.unitSystem },
+        }
+      : { status: routine.isError || prefs.isError ? "error" : "pending" }),
+    refetch: () => Promise.all([routine.refetch(), prefs.refetch()]),
+  };
+  const narrowed = view.search.trim() !== "" || view.show !== "all" || isNarrowed(view.filters);
+  return (
+    <div className="@container max-w-280">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 max-sm:mb-3">
+        <BackLink
+          back={{
+            ...view.list,
+            label: {
+              key: narrowed
+                ? "modules.training.routines.backToResults"
+                : "modules.training.routines.backToList",
+            } satisfies TrainingText,
+          }}
+          className="whitespace-nowrap"
+        />
+        <RoutinePaging place={place} />
+      </div>
+      {/* Always here, so that what it comes to say is announced. */}
+      <div role="status">
+        {newCopy !== null && (
+          <CopiedNotice
+            text={copiedText(newCopy.isEarlier)}
+            onDismiss={() => {
+              heading.current?.focus({ preventScroll: true });
+              onCopySeen();
+            }}
+          />
+        )}
+      </div>
+      <PageLoad query={page}>
+        {(loaded) => (
+          <Opened
+            key={id}
+            heading={heading}
+            onFocusLeft={onFocusLeft}
+            arrived={arrived}
+            onCopied={onCopied}
+            onFindRoutines={onFindRoutines}
+            onFindByMuscle={onFindByMuscle}
+            {...loaded}
+          >
+            <NextRoutine place={place} />
+          </Opened>
+        )}
+      </PageLoad>
+    </div>
+  );
+}
+
+/** Over a copy just made: that it is one, and how it stands to its original. */
+function CopiedNotice({ text: said, onDismiss }: { text: TrainingText; onDismiss: () => void }) {
+  const say = useTrainingText();
+  const text = useText();
+  return (
+    <div className="bg-accent-surface mb-3 flex items-center gap-2 rounded-xl py-2 ps-4 pe-2 max-sm:mb-6">
+      <Check aria-hidden className="size-5 shrink-0" />
+      <p className="flex-1">{say(said)}</p>
+      <button
+        type="button"
+        aria-label={text({ key: "core.actions.dismiss" })}
+        className="hover:bg-selected inline-flex size-11 shrink-0 items-center justify-center rounded-lg"
+        onClick={onDismiss}
+      >
+        <X aria-hidden className="size-4" />
+      </button>
+    </div>
+  );
+}
+
+function Opened({
+  routine,
+  unitSystem,
+  heading,
+  onFocusLeft,
+  arrived,
+  onCopied,
+  onFindRoutines,
+  onFindByMuscle,
+  children,
+}: {
+  routine: Routine;
+  unitSystem: UnitSystem;
+  heading: RefObject<HTMLHeadingElement | null>;
+  onFocusLeft: () => void;
+  arrived: boolean;
+  onCopied: (made: Made) => void;
+  onFindRoutines: () => void;
+  onFindByMuscle: () => void;
+  children: ReactNode;
+}) {
+  const support = useRef<HTMLElement>(null);
+  const available = useAvailableEquipment();
+  // Nothing in the app moves to a new page's start, so a routine opened from the list does.
+  useEffect(() => {
+    if (!arrived || heading.current === null) return;
+    const scroller = scrollerOf(heading.current);
+    if (scroller) scroller.scrollTop = 0;
+    if (focusIsLost()) heading.current.focus({ preventScroll: true });
+  }, [arrived, heading]);
+  // Retiring and restoring swap the actions, and the one that had focus goes.
+  const { retiredAt } = routine;
+  const before = useRef(retiredAt);
+  useEffect(() => {
+    if (before.current !== retiredAt && focusIsLost()) {
+      heading.current?.focus({ preventScroll: true });
+    }
+    before.current = retiredAt;
+  }, [retiredAt, heading]);
+  return (
+    <article aria-labelledby="routine-name" className="flex flex-col gap-3 sm:gap-4">
+      <RoutineHeader
+        routine={routine}
+        headingRef={heading}
+        available={available}
+        support={support}
+        onCopied={onCopied}
+        onFocusLeft={onFocusLeft}
+      />
+      <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-start xl:gap-6">
+        <RoutineSteps routine={routine} unitSystem={unitSystem} available={available} />
+        {routine.exerciseCount > 0 ? (
+          <RoutineSupport
+            ref={support}
+            routine={routine}
+            available={available}
+            onFindRoutines={onFindRoutines}
+            onFindByMuscle={onFindByMuscle}
+          />
+        ) : (
+          <RoutineTags id={routine.id} />
+        )}
+      </div>
+      {children}
+    </article>
+  );
+}
+
+/** In place of a routine that isn't the user's to see, or no longer exists: which isn't said. */
+function NotAvailable({ view }: { view: RoutinesView }) {
+  const say = useTrainingText();
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <h2 className="text-2xl">{say({ key: "modules.training.routines.missing" })}</h2>
+      <p className="text-text-muted">{say({ key: "modules.training.routines.missing.about" })}</p>
+      <TextLink {...view.list}>{say({ key: "modules.training.routines.missing.seeAll" })}</TextLink>
+    </div>
+  );
+}

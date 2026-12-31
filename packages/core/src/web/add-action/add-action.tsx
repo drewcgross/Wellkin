@@ -14,6 +14,8 @@ export interface AddActionProps
   label: TextDescriptor;
   /** Only the plus shows, beside the items it adds to; the label names it and is its tooltip. */
   iconOnly?: boolean;
+  /** What the tooltip says instead of the label, in a row that already names the rest of it. */
+  tooltip?: TextDescriptor;
 }
 
 /**
@@ -23,7 +25,13 @@ export interface AddActionProps
  * tooltip on hover and on keyboard focus until Escape. Every add action draws its plus here, so
  * they all match.
  */
-export function AddAction({ label, iconOnly = false, className, ...props }: AddActionProps) {
+export function AddAction({
+  label,
+  iconOnly = false,
+  tooltip = label,
+  className,
+  ...props
+}: AddActionProps) {
   const text = useText();
   const name = text(label);
   const button = (
@@ -38,7 +46,7 @@ export function AddAction({ label, iconOnly = false, className, ...props }: AddA
     </Button>
   );
   // Wrapped either way, so the button keeps its place, and focus, as it turns icon-only or back.
-  return <Tooltip text={iconOnly ? name : null}>{button}</Tooltip>;
+  return <Tooltip text={iconOnly ? text(tooltip) : null}>{button}</Tooltip>;
 }
 
 const ADD_ACTION = "gap-1 text-sm";

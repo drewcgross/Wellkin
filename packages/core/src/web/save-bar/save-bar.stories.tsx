@@ -8,11 +8,13 @@ interface FormProps {
   saving?: boolean;
   /** Every save is refused because the value changed elsewhere. */
   conflicts?: boolean;
+  /** Every save is refused until the value changes. */
+  refuses?: boolean;
   onSave: (value: string) => void;
 }
 
 /** A one-field form over a saved value, as a My account tab holds it. */
-function Form({ saving = false, conflicts = false, onSave }: FormProps) {
+function Form({ saving = false, conflicts = false, refuses = false, onSave }: FormProps) {
   const [saved, setSaved] = useState("Ada");
   const [confirmed, setConfirmed] = useState(false);
   const [refused, setRefused] = useState(false);
@@ -23,7 +25,7 @@ function Form({ saving = false, conflicts = false, onSave }: FormProps) {
       className="border-border rounded-lg border"
       onSubmit={(event) => {
         event.preventDefault();
-        if (conflicts) {
+        if (conflicts || refuses) {
           setRefused(true);
           return;
         }
@@ -38,7 +40,10 @@ function Form({ saving = false, conflicts = false, onSave }: FormProps) {
         <input
           className="border-border-strong rounded-lg border px-3"
           value={shown}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setRefused(false);
+          }}
         />
       </label>
       <SaveBar
@@ -46,12 +51,14 @@ function Form({ saving = false, conflicts = false, onSave }: FormProps) {
         saving={saving}
         saved={confirmed ? { key: "core.preferences.saved" } : null}
         failure={
-          refused
-            ? saveFailure("conflict", () => {
-                setRefused(false);
-                setDraft(null);
-              })
-            : null
+          refused && refuses
+            ? { message: { key: "core.toast.failed" }, isFinal: true }
+            : refused
+              ? saveFailure("conflict", () => {
+                  setRefused(false);
+                  setDraft(null);
+                })
+              : null
         }
         onDiscard={() => setDraft(null)}
       />
@@ -112,6 +119,30 @@ export const Saving = meta.story({
     await expect(canvas.getByRole("status")).toHaveTextContent("Saving changes…");
     await expect(canvas.getByRole("button", { name: "Saving…" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "Discard" })).toBeDisabled();
+  },
+});
+
+// Save and Discard have nothing left to do once used, so focus moves on: to what the bar says, or
+// to the first field when it says nothing.
+export const FocusMovesOnFromASpentButton = meta.story({
+  play: async ({ canvas, args }) => {
+    const name = canvas.getByRole("textbox", { name: "Name" });
+    await userEvent.type(name, "!");
+    canvas.getByRole("button", { name: "Save" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Preferences saved");
+    await expect(canvas.getByRole("status")).toHaveFocus();
+
+    await userEvent.type(name, "!");
+    canvas.getByRole("button", { name: "Discard" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("status")).toBeEmptyDOMElement();
+    await expect(name).toHaveFocus();
+
+    // Saving from a field keeps focus there.
+    await userEvent.type(name, "?{Enter}");
+    await expect(args.onSave).toHaveBeenLastCalledWith("Ada!?");
+    await expect(name).toHaveFocus();
   },
 });
 
@@ -224,5 +255,21 @@ export const WithASecondaryAction = meta.story({
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Discard" }));
     await expect(canvas.getByText("Listed")).toBeVisible();
+  },
+});
+
+// A save that can't work as the form stands offers no Try again; Save returns with the next change.
+export const RefusedAsItStands = meta.story({
+  args: { refuses: true },
+  play: async ({ canvas }) => {
+    const name = canvas.getByRole("textbox", { name: "Name" });
+    await userEvent.type(name, "!");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await expect(canvas.getByRole("status")).toHaveFocus();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Save" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: "Discard" })).toBeEnabled();
+    await userEvent.type(name, "?");
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
   },
 });

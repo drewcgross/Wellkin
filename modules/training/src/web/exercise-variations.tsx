@@ -96,7 +96,7 @@ function VariationRow({ variation, of }: { variation: Variation; of: Exercise })
         </span>
         <ChevronRight aria-hidden className="text-primary size-5 shrink-0" />
       </Link>
-      <FavouriteStar exercise={variation} apart />
+      <FavouriteStar kind="exercise" item={variation} apart />
     </li>
   );
 }

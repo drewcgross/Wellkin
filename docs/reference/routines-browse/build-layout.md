@@ -20,7 +20,7 @@ Layout glue per width, from the board source. Spacing is `calc(var(--spacing) * 
 - **Groups**: column gap 4. Group heading as in build-handoff.
 - **Row** `li.wr`: border-top 1px border; grid `74px minmax(0, 1fr) 124px 214px 44px`, column-gap 4, padding `2.5 0 2.5 2`.
   - Col 1: thumbnail pair 35×84, gap 4px.
-  - Col 2: name; activities text-sm muted (only when more than one); muscles text-sm (4 then "+2"; "· some not specified"; mobility "Stretches …"); with Work chosen 600 primary "12 sets for lower back" or 600 "Secondarily works lower back"; mark 600 muted "Yours · Not ready to use" / "Retired" / "Includes a retired exercise".
+  - Col 2: name; activities text-sm muted (only when more than one); muscles text-sm (4 then "+2"; "· some not specified"; mobility "Stretches …"); with Work chosen 600 primary "12 sets for lower back" or 600 "Secondarily works lower back"; mark 600 muted "Yours · Required details missing" / "Retired" / "Includes a retired exercise".
   - Col 3: time, level, text-sm muted. Col 4: equipment status text-sm, disclosure body padding-top 1. Col 5: star.
 - **No routines yet** (52): card padding 6, max-width 560px; h2 text-xl; p margin `1 0 2` "A routine is a list of exercises in order, with sets, times and rest, that you can use again."; New routine link button.
 
@@ -45,7 +45,7 @@ Layout glue per width, from the board source. Spacing is `calc(var(--spacing) * 
 - Body: flex gap 6; steps flex 1; support 344px.
 - Note: accent-surface, radius-xl, padding `3 4`, margin-bottom 3, gap 2; icon padding-top 2px; h3 inherit size 600 "Note"; p 65ch.
 - Steps header: min-h 44, margin-bottom 1; h3 text-xl "Steps"; "View all sets" / "Hide all sets" when more than one exercise has its own sets.
-- Not ready (16): padding-bottom 2, icon gap 2, "**Not ready to use yet** · 2 things to finish"; links row gap `0 5`, padding-left 7: one link per thing, in step order: "Add an exercise to series 1", "Write the instruction".
+- Not ready (16): padding-bottom 2, icon gap 2, one line: "**Required details missing**" (since #336, in place of the drawn count and links).
 - Steps list: column gap 2.
 
 ## Steps, every width

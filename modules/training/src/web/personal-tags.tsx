@@ -3,23 +3,42 @@ import { useClient } from "@wellkin/client";
 import { AddAction, Button, FormField, Tag, useText } from "@wellkin/core/web";
 import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from "react";
 import { PERSONAL_TAG_NAME_MAX_LENGTH } from "../personal-tag-name.ts";
+import type { ItemKind } from "./item-kind.ts";
 import {
   type KeptTagChange,
   personalTagsQuery,
   type TagItem,
-  tagsByExercise,
+  tagsById,
   usePersonalTagChanges,
 } from "./personal-tags-query.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
+/** How the label and row sit, and what a kept change says. */
+const KINDS = {
+  exercise: {
+    label: "text-text-muted leading-6",
+    // The 44px target reaches past the row, so the row stays a line of text high.
+    action: "-my-2.5",
+    added: "modules.training.tags.added",
+    removed: "modules.training.tags.removed",
+  },
+  routine: {
+    label: "text-text-muted pb-1 text-sm",
+    action: "",
+    added: "modules.training.routines.tags.added",
+    removed: "modules.training.routines.tags.removed",
+  },
+} as const satisfies Record<ItemKind, unknown>;
+
 /**
- * Your tags, a row of an exercise's quieter metadata: the user's own tags on it, each with a way
+ * Your tags, a row of an exercise's quieter metadata, or of a routine's with its label above: the
+ * user's own tags on it, each with a way
  * to take it off, and an action to put one on. The action opens a field in place, which suggests
  * the user's other tags and makes a new one from a new name; Escape or Cancel puts it away.
- * Tags are only ever the user's: the exercise itself never changes. Each change saves at once,
+ * Tags are only ever the user's: the exercise or routine itself never changes. Each change saves at once,
  * and is announced once kept; a kept tag puts the field away and focus back on the action.
  */
-export function PersonalTags({ exercise }: { exercise: string }) {
+export function PersonalTags({ kind, id: item }: { kind: ItemKind; id: string }) {
   const say = useTrainingText();
   const text = useText();
   const id = useId();
@@ -36,13 +55,13 @@ export function PersonalTags({ exercise }: { exercise: string }) {
     // The action outlives the field, and after a removal it is the nearest place left.
     opener.current?.focus();
   };
-  const { add, remove, pending } = usePersonalTagChanges(exercise, (change) => {
+  const { add, remove, pending } = usePersonalTagChanges(kind, item, (change) => {
     setKept(change);
     // Also after a Retry from the toast, whose save didn't start here.
     if (change.change === "added") close();
   });
   if (!tags.isSuccess) return null;
-  const on = tagsByExercise(tags.data.tags).get(exercise) ?? [];
+  const on = tagsById(tags.data.tags, kind).get(item) ?? [];
   const others = tags.data.tags.filter((tag) => !on.some(({ id: onId }) => onId === tag.id));
 
   const submit = (event: FormEvent) => {
@@ -65,7 +84,7 @@ export function PersonalTags({ exercise }: { exercise: string }) {
 
   return (
     <div className="contents">
-      <dt className="text-text-muted leading-6">{say({ key: "modules.training.tags" })}</dt>
+      <dt className={KINDS[kind].label}>{say({ key: "modules.training.tags" })}</dt>
       <dd className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {on.length > 0 && (
@@ -88,7 +107,6 @@ export function PersonalTags({ exercise }: { exercise: string }) {
               ))}
             </ul>
           )}
-          {/* The 44px target reaches past the row, so the row stays a line of text high. */}
           <AddAction
             ref={opener}
             label={{ key: "modules.training.tags.open" } satisfies TrainingText}
@@ -96,7 +114,7 @@ export function PersonalTags({ exercise }: { exercise: string }) {
             aria-expanded={adding}
             aria-controls={adding ? `${id}-add` : undefined}
             onClick={() => (adding ? close() : setAdding(true))}
-            className="-my-2.5"
+            className={KINDS[kind].action}
           />
         </div>
         {adding && (
@@ -143,10 +161,7 @@ export function PersonalTags({ exercise }: { exercise: string }) {
         <p role="status" className="sr-only">
           {kept &&
             say({
-              key:
-                kept.change === "added"
-                  ? "modules.training.tags.added"
-                  : "modules.training.tags.removed",
+              key: KINDS[kind][kept.change],
               values: { name: kept.name },
             })}
         </p>

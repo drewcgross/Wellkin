@@ -7,6 +7,8 @@ import {
   type FacetChoices,
   type FacetOptions,
 } from "./exercise-filter.ts";
+import { Tick } from "./facet-parts.tsx";
+import { toggled } from "./toggled.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 export interface ExerciseFiltersProps {
@@ -30,7 +32,8 @@ export interface ExerciseFiltersProps {
   state: FiltersOpen;
 }
 
-const LEGENDS: Record<Facet, TrainingText> = {
+/** What each of the library's facets is called. */
+export const EXERCISE_LEGENDS: Record<Facet, TrainingText> = {
   activity: { key: "modules.training.filters.activity" },
   family: { key: "modules.training.filters.family" },
   muscle: { key: "modules.training.filters.muscle" },
@@ -93,41 +96,29 @@ export function ExerciseFilters({
         .filter(({ choices }) => choices.length > 0)
         .map(({ facet, choices }) => {
           const chosen: readonly string[] = facets[facet];
-          const toggle = (value: string, ticked: boolean) => {
-            const values = ticked ? [...chosen, value] : chosen.filter((v) => v !== value);
-            onChange({ [facet]: values });
-          };
           return (
             <fieldset key={facet} className="flex flex-col">
-              <legend className="mb-1 font-semibold">{say(LEGENDS[facet])}</legend>
+              <legend className="mb-1 font-semibold">{say(EXERCISE_LEGENDS[facet])}</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3">
                 {choices.map(({ value, label }) => (
-                  <label
+                  <Tick
                     key={value}
-                    className="flex min-h-11 items-center gap-2 pointer-fine:min-h-8"
-                  >
-                    <input
-                      type="checkbox"
-                      className="accent-primary size-5 shrink-0"
-                      checked={chosen.includes(value)}
-                      onChange={(event) => toggle(value, event.target.checked)}
-                    />
-                    {label}
-                  </label>
+                    label={label}
+                    ticked={chosen.includes(value)}
+                    onChange={() => onChange({ [facet]: toggled(chosen, value) })}
+                    className="gap-2"
+                  />
                 ))}
               </div>
             </fieldset>
           );
         })}
-      <label className="flex min-h-11 items-center gap-2 pointer-fine:min-h-8">
-        <input
-          type="checkbox"
-          className="accent-primary size-5 shrink-0"
-          checked={retired}
-          onChange={(event) => onRetiredChange(event.target.checked)}
-        />
-        {say({ key: "modules.training.catalogue.showRetired" })}
-      </label>
+      <Tick
+        label={say({ key: "modules.training.catalogue.showRetired" })}
+        ticked={retired}
+        onChange={() => onRetiredChange(!retired)}
+        className="gap-2"
+      />
     </FiltersDisclosure>
   );
 }

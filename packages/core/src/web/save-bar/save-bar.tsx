@@ -1,5 +1,12 @@
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { ErrorCode } from "../../capability/result.ts";
 import type { TextDescriptor } from "../../text/translator.ts";
@@ -19,6 +26,11 @@ export interface SaveFailure {
    * drops the draft and shows the newer version; until it's chosen the form keeps the draft.
    */
   onReload?: (() => void) | undefined;
+  /**
+   * The save can't work as the form stands: only Discard is offered, until the owner clears the
+   * failure because something changed.
+   */
+  isFinal?: true | undefined;
 }
 
 /**
@@ -69,13 +81,15 @@ export interface SaveBarProps {
  * The foot of a form that edits what is saved, such as a My account tab. Its left says where the
  * form stands: nothing while unchanged, then "Unsaved changes", "Saving changes…", the save's
  * confirmation, or why it failed. Discard and Save sit on its right, enabled only when there is
- * something to discard or save; after a failure Save reads Try again. When the item changed
+ * something to discard or save; after a failure Save reads Try again, or goes when the same save
+ * can't work. When the item changed
  * elsewhere both give way to Discard and reload: Discard alone would drop the draft too, but leave
  * the stale version to save over; once chosen, focus moves to the form's first field, to carry on
  * editing the version now shown. Save submits the form it sits in. A `secondary` action sits at
  * the left, before the status, and gives way while a save has failed. An `undo` offers back the
  * last change in place of "Unsaved changes". On a phone the bar keeps one row; a failure, or an
- * Undo message longer than two lines, takes its own row above the buttons.
+ * Undo message longer than two lines, takes its own row above the buttons. When the button in use
+ * goes or has nothing left to do, focus moves to what the bar says, or to the form's first field.
  */
 export function SaveBar({
   dirty,
@@ -105,6 +119,7 @@ export function SaveBar({
   const undoing = !saving && !failed && undo ? undo : null;
   const statusText = status && text(status);
   const { ref, stacked: longUndo } = useStackedOnPhone(undoing ? statusText : null);
+  const { message, holding } = useFocusMovesOn();
   // On a phone the status shares one row with the buttons, unless it is a failure or an Undo
   // message too long for two lines there: then it takes its own row, with the buttons below.
   const stacked = !!failed || longUndo;
@@ -112,6 +127,7 @@ export function SaveBar({
   return (
     <div
       ref={ref}
+      {...holding}
       className={cn(
         "flex items-center justify-end gap-3 rounded-b-lg px-4 py-3 sm:flex-wrap sm:p-4",
         stacked && "flex-wrap",
@@ -127,8 +143,13 @@ export function SaveBar({
         {/* Gives way to a failure, whose message and recovery hold the bar. */}
         {!failed && secondary}
         <p
+          ref={message}
           role="status"
-          className={cn("flex min-w-0 items-start gap-2 font-semibold", failed && "text-error")}
+          tabIndex={-1}
+          className={cn(
+            "flex min-w-0 items-start gap-2 rounded-md font-semibold",
+            failed && "text-error",
+          )}
         >
           {failed && <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />}
           {confirmed && <CircleCheck aria-hidden className="text-success mt-0.5 size-5 shrink-0" />}
@@ -172,16 +193,18 @@ export function SaveBar({
             <Button variant="secondary" disabled={!dirty || saving} onClick={onDiscard}>
               {text({ key: "core.actions.discard" })}
             </Button>
-            <Button type="submit" disabled={!dirty || saving}>
-              {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
-              {text({
-                key: saving
-                  ? "core.actions.saving"
-                  : failed
-                    ? "core.actions.tryAgain"
-                    : "core.actions.save",
-              })}
-            </Button>
+            {!failed?.isFinal && (
+              <Button type="submit" disabled={!dirty || saving}>
+                {saving && <LoaderCircle aria-hidden className="size-5 animate-spin" />}
+                {text({
+                  key: saving
+                    ? "core.actions.saving"
+                    : failed
+                      ? "core.actions.tryAgain"
+                      : "core.actions.save",
+                })}
+              </Button>
+            )}
           </>
         )}
       </div>
@@ -211,6 +234,37 @@ function useStackedOnPhone(message: string | null) {
     return () => window.removeEventListener("resize", remeasure);
   }, []);
   return { ref, stacked: message !== null && stackedFor === message };
+}
+
+/**
+ * Keeps focus from falling to the page when the button that holds it is disabled or taken away:
+ * it moves to the bar's `message`, or to the form's first field when the bar says nothing.
+ */
+function useFocusMovesOn() {
+  const message = useRef<HTMLParagraphElement>(null);
+  const held = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    const button = held.current;
+    if (button === null || (button.isConnected && !button.disabled)) return;
+    held.current = null;
+    const { activeElement } = document;
+    if (activeElement !== button && activeElement !== document.body) return;
+    const form = message.current?.closest("form");
+    const next = message.current?.textContent ? message.current : form && firstField(form);
+    next?.focus();
+  });
+  return {
+    message,
+    holding: {
+      onFocus: ({ target }: FocusEvent) => {
+        held.current = target instanceof HTMLButtonElement ? target : null;
+      },
+      // Not heard when rendering takes the button away, which leaves it for the effect.
+      onBlur: () => {
+        held.current = null;
+      },
+    },
+  };
 }
 
 /** The form's first field a user can edit; in a group of options, the one chosen. */

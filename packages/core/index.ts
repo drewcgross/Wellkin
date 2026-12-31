@@ -71,6 +71,7 @@ export {
   isUnit,
 } from "./src/units/convert.ts";
 export { isScaleUnit, scaleBoundsOf, scaleUnit } from "./src/units/scale.ts";
+export { readNumber } from "./src/units/typed-number.ts";
 export { isWholeUnit, ValueRule, valueViolation } from "./src/units/value-check.ts";
 export type { ScaleBounds, ScaleUnit, ValueUnit } from "./src/units/scale.ts";
 export {
@@ -82,6 +83,14 @@ export {
 } from "./src/units/format.ts";
 export { quantityDisplay } from "./src/units/display.ts";
 export { formatClockDuration, parseClockDuration } from "./src/units/clock.ts";
+export { CANONICAL_PACE_UNIT, PaceBasis, paceDisplay } from "./src/units/pace.ts";
+export type {
+  Pace,
+  PaceDisplay,
+  PaceDistance,
+  PaceRange,
+  PaceValue,
+} from "./src/units/pace.ts";
 export { NOTE_MAX_LENGTH, normalizeNote, noteFits } from "./src/note/note.ts";
 export { userText } from "./src/user-text/user-text.ts";
 export type { UserTextOptions } from "./src/user-text/user-text.ts";

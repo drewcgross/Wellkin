@@ -5,11 +5,12 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
-import { within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 import { trainingMessages } from "../../messages.ts";
 import { exerciseOf, STORY_EQUIPMENT, STORY_LIBRARY, summaryOf } from "../../seed.ts";
+import { byName } from "../by-name.ts";
 import { EditExercisePage } from "./edit-exercise-page.tsx";
 import { EquipmentPage } from "./equipment-page.tsx";
 import type { Available } from "./equipment-query.ts";
@@ -20,11 +21,14 @@ const API = "/api/capabilities";
 export const LIST = `${API}/modules/training/listExercises`;
 export const GET = `${API}/modules/training/getExercise`;
 const VARIATIONS = `${API}/modules/training/listVariations`;
-const FAVOURITES = `${API}/modules/training/listFavourites`;
+export const FAVOURITES = `${API}/modules/training/listFavourites`;
 export const SET_FAVOURITE = `${API}/modules/training/setFavourite`;
+export const SET_ROUTINE_FAVOURITE = `${API}/modules/training/setRoutineFavourite`;
 const TAGS = `${API}/modules/training/listPersonalTags`;
 export const ADD_TAG = `${API}/modules/training/addPersonalTag`;
 const REMOVE_TAG = `${API}/modules/training/removePersonalTag`;
+export const ADD_ROUTINE_TAG = `${API}/modules/training/addRoutinePersonalTag`;
+const REMOVE_ROUTINE_TAG = `${API}/modules/training/removeRoutinePersonalTag`;
 export const GET_EQUIPMENT = `${API}/modules/training/getAvailableEquipment`;
 export const SET_EQUIPMENT = `${API}/modules/training/setAvailableEquipment`;
 const EQUIPMENT_CHOICES = `${API}/modules/training/listEquipment`;
@@ -86,29 +90,47 @@ export const failure = (code: string, status: number) =>
   HttpResponse.json({ ok: false, error: { code, message: "Failed" } }, { status });
 const getBody = z.object({ id: z.string() });
 const setFavouriteBody = z.object({ exercise: z.string(), favourite: z.boolean() });
+const setRoutineFavouriteBody = z.object({ routine: z.string(), favourite: z.boolean() });
 
-/** The user's favourites, faked: they start as `favourites`, and marking or unmarking keeps. */
-export const favouritesApi = (favourites: readonly string[] = []) => {
+/** The user's favourite exercises and routines, faked: they start as given, and marking or unmarking keeps. */
+export const favouritesApi = (
+  favourites: readonly string[] = [],
+  routines: readonly string[] = [],
+) => {
   let kept = [...favourites];
+  let keptRoutines = [...routines];
   return [
-    http.post(FAVOURITES, () => ok({ exercises: kept })),
+    http.post(FAVOURITES, () => ok({ exercises: kept, routines: keptRoutines })),
     http.post(SET_FAVOURITE, async ({ request }) => {
       const { exercise, favourite } = setFavouriteBody.parse(await request.json());
       kept = kept.filter((id) => id !== exercise);
       if (favourite) kept.push(exercise);
       return ok({ exercise, favourite });
     }),
+    http.post(SET_ROUTINE_FAVOURITE, async ({ request }) => {
+      const { routine, favourite } = setRoutineFavouriteBody.parse(await request.json());
+      keptRoutines = keptRoutines.filter((id) => id !== routine);
+      if (favourite) keptRoutines.push(routine);
+      return ok({ routine, favourite });
+    }),
   ];
 };
 
+/** Waits until `star`'s last change is kept: until then it already shows it, and a press does nothing. */
+export const starKept = (star: HTMLElement) =>
+  waitFor(() => expect(star).toHaveAttribute("aria-disabled", "false"));
+
 const addTagBody = z.object({ exercise: z.string(), name: z.string() });
 const removeTagBody = z.object({ exercise: z.string(), tag: z.string() });
+const addRoutineTagBody = z.object({ routine: z.string(), name: z.string() });
+const removeRoutineTagBody = z.object({ routine: z.string(), tag: z.string() });
 
 /** A personal tag as the fake keeps it. */
 export interface StoryTag {
   id: string;
   name: string;
-  exercises: string[];
+  exercises?: string[];
+  routines?: string[];
 }
 
 /**
@@ -116,32 +138,51 @@ export interface StoryTag {
  * name, ignoring case, or makes one, and taking one off keeps.
  */
 export const personalTagsApi = (tags: readonly StoryTag[] = []) => {
-  const kept = tags.map((tag) => ({ ...tag, version: 1, exercises: [...tag.exercises] }));
+  const kept = tags.map(({ exercises = [], routines = [], ...tag }) => ({
+    ...tag,
+    version: 1,
+    exercises: [...exercises],
+    routines: [...routines],
+  }));
   let made = 0;
+  const putOn = (on: "exercises" | "routines", id: string, name: string) => {
+    let tag = kept.find((other) => other.name.toLowerCase() === name.trim().toLowerCase());
+    if (!tag) {
+      tag = {
+        id: `01963d40-0000-7000-8000-0000000004${String(++made).padStart(2, "0")}`,
+        name: name.trim(),
+        version: 1,
+        exercises: [],
+        routines: [],
+      };
+      kept.push(tag);
+    }
+    if (!tag[on].includes(id)) tag[on].push(id);
+    return { id: tag.id, name: tag.name, version: tag.version };
+  };
+  const takeOff = (on: "exercises" | "routines", id: string, tag: string) => {
+    const found = kept.find((one) => one.id === tag);
+    if (found) found[on] = found[on].filter((one) => one !== id);
+  };
   return [
-    http.post(TAGS, () =>
-      ok({ tags: kept.toSorted((a, b) => a.name.localeCompare(b.name, "en-US")) }),
-    ),
+    http.post(TAGS, () => ok({ tags: kept.toSorted(byName) })),
     http.post(ADD_TAG, async ({ request }) => {
       const { exercise, name } = addTagBody.parse(await request.json());
-      let tag = kept.find((other) => other.name.toLowerCase() === name.trim().toLowerCase());
-      if (!tag) {
-        tag = {
-          id: `01963d40-0000-7000-8000-0000000004${String(++made).padStart(2, "0")}`,
-          name: name.trim(),
-          version: 1,
-          exercises: [],
-        };
-        kept.push(tag);
-      }
-      if (!tag.exercises.includes(exercise)) tag.exercises.push(exercise);
-      return ok({ exercise, tag: { id: tag.id, name: tag.name, version: tag.version } });
+      return ok({ exercise, tag: putOn("exercises", exercise, name) });
     }),
     http.post(REMOVE_TAG, async ({ request }) => {
       const { exercise, tag } = removeTagBody.parse(await request.json());
-      const found = kept.find(({ id }) => id === tag);
-      if (found) found.exercises = found.exercises.filter((id) => id !== exercise);
+      takeOff("exercises", exercise, tag);
       return ok({ exercise, tag });
+    }),
+    http.post(ADD_ROUTINE_TAG, async ({ request }) => {
+      const { routine, name } = addRoutineTagBody.parse(await request.json());
+      return ok({ routine, tag: putOn("routines", routine, name) });
+    }),
+    http.post(REMOVE_ROUTINE_TAG, async ({ request }) => {
+      const { routine, tag } = removeRoutineTagBody.parse(await request.json());
+      takeOff("routines", routine, tag);
+      return ok({ routine, tag });
     }),
   ];
 };

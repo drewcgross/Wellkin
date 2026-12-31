@@ -20,7 +20,7 @@ Each element on the boards, and what renders it. "Local" means markup on Wellkin
 | Routine name | Local `textarea` (inline look) | Heading font, `--text-4xl` wide, `--text-3xl` phone, `--text-2xl` at 320. Wraps; placeholder "Name this routine". Error under it. |
 | Level | Choice, inline look, label left | Not specified, Beginner, Intermediate, Advanced. |
 | Description, routine note | Local `textarea` (outlined look), label above | Behind "Add a description" and "Add a note" (`AddAction`). The note's hint: "Separate from the description: shown to you as you start the routine." |
-| "Steps" and its status | Local | `h2` `--text-2xl`; "Ready to use" with a success icon, or "Not ready to use yet · n things to finish" with a link to each field (`role="status"`). |
+| "Steps" and its status | Local | `h2` `--text-2xl`; "Ready to use" with a success icon, or, since #336, one line saying what stops it, with no list or links (`role="status"`): see [Errors and missing details](../../requirements/training/ROUTINE_EDITOR_SAVING_DECISIONS.md#errors-and-missing-details). |
 | Warm-up, Rest, Cooldown | Local row: icon, label, time field (inline look), `ActionMenu` | Optional note below in an outlined textarea. |
 | Instruction | Local row: icon, label, `textarea` (inline look) | Missing state when empty. |
 | Exercise card | Local card | `--radius-xl`, 1px `--wk-border`; 2px `--wk-warning` when marked, 2px `--wk-primary` when highlighted (just added or moved). |

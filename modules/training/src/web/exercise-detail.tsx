@@ -84,7 +84,7 @@ export function ExerciseView({ exercise }: { exercise: Exercise }) {
               </h2>
               {!scope.system && (
                 <span className="-my-1 ms-1 inline-block align-middle">
-                  <FavouriteStar exercise={exercise} />
+                  <FavouriteStar kind="exercise" item={exercise} />
                 </span>
               )}
             </div>
@@ -248,7 +248,7 @@ function Metadata({ exercise }: { exercise: Exercise }) {
           <dd>{say({ key: `modules.training.loadBasis.${exercise.loadBasis}` })}</dd>
         </div>
       )}
-      {personal && <PersonalTags exercise={exercise.id} />}
+      {personal && <PersonalTags kind="exercise" id={exercise.id} />}
     </dl>
   );
 }

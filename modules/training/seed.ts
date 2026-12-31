@@ -2,7 +2,11 @@
 // fixtures match what the module really returns. Browser-safe: what writes to the database is in
 // @wellkin/training/seed/server.
 import type { Capabilities } from "@wellkin/client";
+import { PaceBasis } from "@wellkin/core";
+import { ActivityKind } from "./src/routine/activity-kind.ts";
 import { LOAD_FIELD } from "./src/vocabulary/performance-fields.ts";
+
+export * from "./src/seed/routine-steps.ts";
 
 type Exercise = Capabilities["modules.training.getExercise"]["output"];
 type ExerciseSummary = Capabilities["modules.training.listExercises"]["output"]["items"][number];
@@ -23,6 +27,15 @@ export const ACTIVITIES = {
   martialArts: item("01963d40-0000-7000-8000-000000000006", "Martial arts"),
 } as const;
 
+const KINDS = new Map<string | undefined, ActivityKind>([
+  [ACTIVITIES.strength.id, ActivityKind.Strength],
+  [ACTIVITIES.cardio.id, ActivityKind.Cardio],
+  [ACTIVITIES.mobility.id, ActivityKind.Mobility],
+]);
+
+const kindOf = (activity: Exercise["activityCategory"]) =>
+  activity && (KINDS.get(activity.id) ?? ActivityKind.Other);
+
 /**
  * An exercise as `getExercise` returns it: a system strength exercise needing no equipment, then
  * `overrides`. Its load counts as a total when it records load.
@@ -33,6 +46,10 @@ export const exerciseOf = (
   alternateNames: [],
   origin: "system",
   activityCategory: ACTIVITIES.strength,
+  activityKind: kindOf(
+    overrides.activityCategory === undefined ? ACTIVITIES.strength : overrides.activityCategory,
+  ),
+  paceBasis: PaceBasis.KilometerOrMile,
   equipmentRequirement: { kind: "none" },
   description: null,
   instructions: [],

@@ -1,8 +1,11 @@
 import { CircleAlert, CircleCheck, X } from "lucide-react";
+import { useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Toaster as SonnerToaster, toast as sonner } from "sonner";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, RenderText, TextDescriptor } from "../../text/translator.ts";
 import { cn } from "../cn.ts";
+import { keepOnTop } from "../dialog/open-modals.ts";
 import { useText } from "../text/text.tsx";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
@@ -18,17 +21,28 @@ const OFFSET = { top: 80, right: 16 };
  * Mount once in the app shell, inside the app's `TextProvider` and any wording it replaces for
  * part of the app (content preview, the page editor): toasts render here, in that wording, so a
  * module's /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
- * motion under `prefers-reduced-motion`.
+ * motion under `prefers-reduced-motion`. They show over an open sheet or dialog, and work there:
+ * its box moves into it, toasts and all.
  */
 export function Toaster() {
   const text = useText();
-  return (
+  const [box] = useState(() => {
+    const element = document.createElement("div");
+    // Over the page and the sheet or dialog it is in, and placed on the screen, not in them: a
+    // sheet that slides in would otherwise take it along.
+    element.popover = "manual";
+    element.className = "fixed m-0 size-0 overflow-visible border-0 bg-transparent p-0";
+    return element;
+  });
+  useLayoutEffect(() => keepOnTop(box), [box]);
+  return createPortal(
     <SonnerToaster
       position="top-right"
       offset={OFFSET}
       mobileOffset={OFFSET}
       customAriaLabel={text({ key: "core.toast.region" } satisfies CoreText)}
-    />
+    />,
+    box,
   );
 }
 
@@ -51,6 +65,37 @@ export interface ToastOptions {
    */
   render?: RenderText;
   action?: ToastAction;
+  /**
+   * Names what the toast is about. A later toast about the same thing takes its place, so an old
+   * failure never stands beside the success that followed it.
+   */
+  about?: string;
+}
+
+/** The toast shown about each thing named. */
+const latest = new Map<string, string | number>();
+
+function dismissAbout(about: string): void {
+  const last = latest.get(about);
+  latest.delete(about);
+  if (last !== undefined) sonner.dismiss(last);
+}
+
+function show(
+  kind: "success" | "error",
+  text: TextDescriptor,
+  { about, ...options }: ToastOptions,
+  duration: number,
+): void {
+  if (about !== undefined) dismissAbout(about);
+  const forget = ({ id }: { id: string | number }) => {
+    if (about !== undefined && latest.get(about) === id) latest.delete(about);
+  };
+  const shown = sonner.custom(
+    (id) => <ToastCard id={id} kind={kind} text={text} about={about} {...options} />,
+    { duration, onDismiss: forget, onAutoClose: forget },
+  );
+  if (about !== undefined) latest.set(about, shown);
 }
 
 /**
@@ -59,16 +104,17 @@ export interface ToastOptions {
  */
 export const toast = {
   success(text: TextDescriptor, options: ToastOptions = {}): void {
-    sonner.custom((id) => <ToastCard id={id} kind="success" text={text} {...options} />, {
-      duration: SUCCESS_DURATION_MS,
-    });
+    show("success", text, options, SUCCESS_DURATION_MS);
   },
   error(text: TextDescriptor, options: ToastOptions = {}): void {
-    sonner.custom((id) => <ToastCard id={id} kind="error" text={text} {...options} />, {
-      duration: Number.POSITIVE_INFINITY,
-    });
+    show("error", text, options, Number.POSITIVE_INFINITY);
+  },
+  /** Takes away the last toast about `about`, as when what it reports is tried again. */
+  dismiss(about: string): void {
+    dismissAbout(about);
   },
   dismissAll(): void {
+    latest.clear();
     sonner.dismiss();
   },
 };
@@ -84,6 +130,7 @@ interface ToastCardProps {
   kind: "success" | "error";
   text: TextDescriptor;
   action?: ToastAction | undefined;
+  about?: string | undefined;
   render?: RenderText | undefined;
 }
 
@@ -97,14 +144,17 @@ const KIND = {
   error: { Icon: CircleAlert, className: "border-error bg-error-subtle", icon: "text-error" },
 } as const;
 
-function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProps) {
+function ToastCard({ id, kind, text, action, about, render: renderText }: ToastCardProps) {
   const render = useText();
   const say = (coreText: CoreText) => render(coreText);
   const { Icon, className, icon } = KIND[kind];
+  // It can still be pressed as it fades, once it was acted on or a later one took its place.
+  const isOver = () => about !== undefined && latest.get(about) !== id;
   return (
     <div
       className={cn(
-        "text-text flex w-(--width) items-start gap-3 rounded-lg border p-3 shadow-md",
+        // Sonner sets its own system font on the list around the card, and narrows the list on phones.
+        "font-body text-text flex w-full max-w-(--width) items-start gap-3 rounded-lg border p-3 shadow-md",
         className,
       )}
     >
@@ -114,9 +164,14 @@ function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProp
         <button
           type="button"
           className="text-text min-h-11 min-w-11 rounded-lg px-2 font-semibold underline"
+          onMouseDown={(event) => {
+            // Focus would go with it.
+            if (isOver()) event.preventDefault();
+          }}
           onClick={() => {
+            const isWorthNothing = isOver();
             sonner.dismiss(id);
-            action.run();
+            if (!isWorthNothing) action.run();
           }}
         >
           {say(ACTION_LABEL[action.kind])}

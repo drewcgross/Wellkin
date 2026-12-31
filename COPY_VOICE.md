@@ -57,13 +57,20 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Performance field**: "Records", the label for the fields an exercise can record.
 - **Muscle group**: "Muscle groups" names the figure and its legend; "Primary" and "Secondary" label the lists of groups an exercise works, head to foot. Never "not worked" for a group left neutral: it is only not classified.
 - **Filters**: "Activity", "Family", "Muscle group", "Uses" (equipment an exercise needs, as a need or an alternative) and "Made by", whose choices read "Wellkin" and "You"; and "Your tags".
-- **Favourite**: "Favourite", the toggle on an exercise and the star beside it in the list; "Favourites" beside "All" to show only them.
-- **Personal tag**: "Your tags", the label for them on an exercise's page and their filter; "tag" alone only in a control beside that label ("Add a tag").
+- **Favourite**: "Favourite", the toggle on an exercise or a routine and the star beside it in the list; "Favourites" beside "All" to show only them.
+- **Personal tag**: "Your tags", the label for them on an exercise's or a routine's page and their filter; "tag" alone only in a control beside that label ("Add a tag").
 - **Reference link**: "References", the heading on an exercise's page; "link" alone only in a control beside it ("Add a video link", as a new link must be one YouTube or Vimeo video, never a channel or playlist; one stored before stays). "Play here" shows a video on the page; nothing says a link was checked or endorsed.
 - **Available equipment**: "Your equipment", the tab and the way to it from the list; "Equipment you can use", its checklist; "Fits my equipment", the list's toggle, and "Fits your equipment" on an exercise. It helps find exercises: never say an exercise suits, is safe for, or is recommended to the user.
 - **Reference image**: under "References", after the links; "image" in its controls ("Add an image", "Remove image 2"). Never "photo", "media" or "attachment".
 
-Tabs read: Exercises / Your equipment.
+- **Routine**: "Wellkin routine" or "Your routine" under its name; "Yours" marks the user's own in the list. "Required details missing" is the state, never "draft" or "incomplete".
+- **Routine equipment**: "Fits your equipment", "Additional equipment needed", "Equipment not fully specified", "No equipment", and "Equipment needed" while the user has listed none. What is missing reads "Not in your equipment" on the routine and "You haven't listed: rowing machine" on a step: a fact about the user's list, never that they can't do it.
+- **Routine filters**: "Fits my equipment", "Time", "Level", "Activity". What they leave out for want of data is counted: "2 hidden because some equipment isn't specified".
+- **Finding by muscle**: "Muscles", with "Work" or "Avoid" ("Work: lower back" on its chip); results read "Primarily works lower back" and "Secondarily works lower back", or "these muscles" for several. They say what a routine contains, never what to train next.
+- **Time estimate**: "About 35 min", or "No time estimate"; a routine timed throughout reads as Lengths of time has it, without "About".
+- **Sets by muscle**: the control and its list. Muscles nobody recorded are "not specified", never "none"; a mobility routine "Stretches" its muscles.
+
+Tabs read: Exercises / Routines / Your equipment.
 
 ## Dates
 

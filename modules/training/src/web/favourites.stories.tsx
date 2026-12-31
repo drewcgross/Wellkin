@@ -9,6 +9,7 @@ import {
   RETIRED,
   RoutedPage,
   SET_FAVOURITE,
+  starKept,
 } from "./exercises-page.fixtures.tsx";
 
 const [, squat, lunge, pushUp] = STORY_LIBRARY;
@@ -39,6 +40,7 @@ export const FavouriteFromTheList = meta.story({
     await expect(canvas.getByText("Choose an exercise to see how it's done.")).toBeVisible();
     await expect(list.getByRole("link", { name: /^Push-up/ })).not.toHaveAttribute("aria-current");
 
+    await starKept(star);
     await userEvent.click(star);
     await waitFor(() => expect(star).toHaveAttribute("aria-pressed", "false"));
     await expectAnnounced(canvas, "Push-up removed from favourites.");
@@ -174,6 +176,7 @@ export const FavouriteOnItsPage = meta.story({
       getComputedStyle(starOf(row)).color,
     );
     // And back from the list: the page's star follows it.
+    await starKept(row);
     await userEvent.click(row);
     await waitFor(() => expect(favourite).toHaveAttribute("aria-pressed", "false"));
   },

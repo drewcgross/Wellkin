@@ -1,10 +1,17 @@
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { expect, within } from "storybook/test";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { trainingMessages } from "../../messages.ts";
 import { MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
-import { MuscleFigure, MusclesPanel, type MusclesWorked } from "./muscle-figure.tsx";
+import {
+  FigurePair,
+  MuscleFigure,
+  MusclesPanel,
+  type MusclesWorked,
+  MuscleThumbnail,
+} from "./muscle-figure.tsx";
 
 // The validation set from #242: the illustration is checked on these, on the page and on a card,
 // at desktop and phone widths, so a change to the artwork is checked on the same ones.
@@ -109,6 +116,45 @@ function AllGroups() {
   );
 }
 
+function ForRoutines() {
+  return (
+    <Texted>
+      <ul className="flex flex-wrap gap-8">
+        {VALIDATION.map(({ name, worked }) => (
+          <li key={name} className="flex flex-col items-center gap-2">
+            <div aria-hidden className="flex items-end gap-6">
+              <MuscleFigure side="front" worked={worked} size="routine" />
+              <MuscleFigure side="back" worked={worked} size="routine" />
+              <MuscleThumbnail primary={worked.primary} />
+            </div>
+            <span className="text-sm">{name}</span>
+          </li>
+        ))}
+      </ul>
+    </Texted>
+  );
+}
+
+function Choosing() {
+  const [avoided, setAvoided] = useState<readonly string[]>(["lower-back"]);
+  return (
+    <Texted>
+      {(["panel", "sheet"] as const).map((size) => (
+        <FigurePair
+          key={size}
+          size={size}
+          worked={{ primary: ["chest"], secondary: ["glutes", "quadriceps"] }}
+          avoided={avoided}
+          onPick={(id) => setAvoided((was) => [...was, id])}
+        />
+      ))}
+      <div className="flex justify-center">
+        <MuscleThumbnail primary={["chest"]} sought={["lower-back"]} />
+      </div>
+    </Texted>
+  );
+}
+
 const meta = preview.meta({
   title: "Training/Muscle figure",
   parameters: { layout: "fullscreen" },
@@ -119,7 +165,7 @@ export const ValidationExercises = meta.story({
   play: async ({ canvas }) => {
     const groups = canvas.getAllByRole("group", { name: "Muscle groups" });
     await expect(groups).toHaveLength(VALIDATION.length * 2);
-    await expect(within(groups[0]!).getByText("Chest and Triceps")).toBeVisible();
+    await expect(within(groups[0]!).getByText("Chest and triceps")).toBeVisible();
   },
 });
 
@@ -139,5 +185,29 @@ export const AllMuscleGroups = meta.story({
   play: async ({ canvas }) => {
     const [allPrimary] = canvas.getAllByRole("group", { name: "Muscle groups" });
     await expect(within(allPrimary!).queryByText("Secondary")).toBeNull();
+  },
+});
+
+// The sizes a routine's page and its row in the list use; the row shows primary groups only.
+export const RoutineSizes = meta.story({
+  render: () => <ForRoutines />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(VALIDATION.length);
+  },
+});
+
+// Choosing muscles beside the routine list: chosen to work, tinted for context, and hatched to
+// avoid. A click on a region picks its group on both sizes.
+export const ChoosingMuscles = meta.story({
+  render: () => <Choosing />,
+  play: async ({ canvasElement }) => {
+    const hatched = (id: string) =>
+      [...canvasElement.querySelectorAll(`[data-muscle="${id}"]`)].every((region) =>
+        region.getAttribute("fill")?.startsWith("url(#"),
+      );
+    await expect(hatched("lower-back")).toBe(true);
+    await expect(hatched("calves")).toBe(false);
+    await userEvent.click(canvasElement.querySelector('[data-muscle="calves"]')!);
+    await expect(hatched("calves")).toBe(true);
   },
 });

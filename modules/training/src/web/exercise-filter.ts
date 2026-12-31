@@ -1,4 +1,4 @@
-import { LOCALE } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
 import { MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
 
@@ -95,9 +95,7 @@ export interface FacetOptions {
   tag: readonly Item[];
 }
 
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-const byName = (items: Iterable<Item>) =>
-  [...items].toSorted((a, b) => collator.compare(a.name, b.name));
+const sortedByName = (items: Iterable<Item>) => [...items].toSorted(byName);
 const plain = ({ id, name }: Item): Item => ({ id, name });
 
 /**
@@ -126,10 +124,10 @@ export function facetOptions(exercises: readonly Filterable[]): FacetOptions {
   }
   return {
     activity: [...activity.values()],
-    family: byName(family.values()),
+    family: sortedByName(family.values()),
     muscle: MUSCLE_GROUPS.filter(({ id }) => muscle.has(id)).map(plain),
-    uses: byName(uses.values()),
+    uses: sortedByName(uses.values()),
     origin: [ExerciseOrigin.System, ExerciseOrigin.Private].filter((value) => origin.has(value)),
-    tag: byName(tag.values()),
+    tag: sortedByName(tag.values()),
   };
 }

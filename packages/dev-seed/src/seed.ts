@@ -3,7 +3,7 @@ import { seedMetrics } from "@wellkin/biometrics/seed";
 import { writeSeedReadings } from "@wellkin/biometrics/seed/server";
 import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
-import { writeSeedExercises } from "@wellkin/training/seed/server";
+import { writeSeedExercises, writeSeedRoutines } from "@wellkin/training/seed/server";
 import {
   type Database,
   fixedClock,
@@ -19,6 +19,7 @@ import {
 } from "@wellkin/core/seed";
 import { BIOMETRICS_OWNER, biometricsVersions } from "./content-versions.ts";
 import { PersonaKey, personas, personaUserId } from "./personas.ts";
+import { ownRoutines, wellkinRoutines } from "./routines.ts";
 
 export interface SeedOptions {
   /** Every seeded instant is relative to it, so one anchor always yields the same rows. */
@@ -74,6 +75,12 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
       await writeSeedExercises(
         tx,
         [deficitPushUp(personaUserId(PersonaKey.LongHistory))],
+        options.anchor,
+      );
+      // Two are Wellkin's: written by whichever run comes first, and left alone by the others.
+      await writeSeedRoutines(
+        tx,
+        [...ownRoutines(personaUserId(PersonaKey.LongHistory)), ...wellkinRoutines()],
         options.anchor,
       );
     }

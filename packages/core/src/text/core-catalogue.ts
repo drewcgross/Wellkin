@@ -94,6 +94,13 @@ export const coreCatalogue = {
     "{minutes, plural, one {# minute} other {# minutes}} {seconds, plural, one {# second} other {# seconds}}",
   "core.time.spoken.minutesRange": "{low} to {high, plural, one {# minute} other {# minutes}}",
   "core.time.spoken.range": "{low} to {high}",
+  // A pace in text; the colon form and the unit are written in code.
+  "core.pace.withUnit": "{pace} {unit}",
+  "core.pace.spoken.kilometers":
+    "{time} per {distance, plural, =1 {kilometer} other {# kilometers}}",
+  "core.pace.spoken.miles": "{time} per {distance, plural, =1 {mile} other {# miles}}",
+  "core.pace.spoken.meters": "{time} per {distance, plural, =1 {meter} other {# meters}}",
+  "core.pace.spoken.yards": "{time} per {distance, plural, =1 {yard} other {# yards}}",
   "core.search.clear": "Clear search",
   "core.filters.title": "Filters",
   // After Filters, inside it, while any are on: how many, as "Filters (2)".
