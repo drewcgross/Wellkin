@@ -1,10 +1,11 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useClient, valueOf, type WellkinClient } from "@wellkin/client";
-import { Button, DelayedSpinner, TextLink, useText } from "@wellkin/core/web";
+import { Button, DelayedSpinner, useText } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
 import { useId } from "react";
 import { ADMINISTRATION_ROUTINES_PATH } from "./administration/paths.ts";
 import { ROUTINES_USING_KEY } from "./routine-keys.ts";
+import { LineLink } from "./line-link.tsx";
 import { useTrainingText } from "./training-text.ts";
 
 // The system routines that use a system exercise, for administrators. Private ones are never
@@ -80,10 +81,10 @@ function RoutineLinks({ query, labelledBy }: { query: RoutinesUsing; labelledBy:
   }
   if (!query.isSuccess) return <DelayedSpinner className="min-h-12" />;
   return (
-    <ul aria-labelledby={labelledBy} className="flex flex-col">
+    <ul aria-labelledby={labelledBy} className="flex flex-col gap-5 py-2.5">
       {query.data.items.map(({ id, name, hasOlderMeaning }) => (
         <li key={id}>
-          <TextLink to={`${ADMINISTRATION_ROUTINES_PATH}/${id}`}>{name}</TextLink>
+          <LineLink to={`${ADMINISTRATION_ROUTINES_PATH}/${id}`}>{name}</LineLink>
           {hasOlderMeaning && (
             <p className="text-text-muted text-sm">
               {say({ key: "modules.training.administration.usedIn.olderMeaning" })}

@@ -154,7 +154,7 @@ export function FigurePair({
 
 const PAIR = { exercise: "gap-3", panel: "justify-center gap-3", sheet: "justify-center gap-5" };
 
-const THUMBNAIL = { row: "h-21 w-8.75", group: "h-18 w-7.5" };
+const THUMBNAIL = { row: "h-21 w-8.75", group: "h-18 w-7.5", member: "h-12 w-5" };
 
 /**
  * The front and back of the body at a list row's size, only the `primary` groups drawn on it: at
@@ -169,7 +169,10 @@ export function MuscleThumbnail({
 }: {
   primary: readonly string[];
   sought?: readonly string[];
-  /** Beside a routine in a list, or smaller, one of several on a group of routines. */
+  /**
+   * Beside a routine in a list, or smaller: one of several on a group of routines (`group`), or
+   * beside each where the group is edited (`member`).
+   */
   size?: keyof typeof THUMBNAIL;
 }) {
   const drawn = [

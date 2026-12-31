@@ -16,11 +16,17 @@ import { useMostFigures } from "./use-narrow-page.ts";
 export function GroupFigures({
   routines,
   nameId,
+  room = "page",
 }: {
   /** Those users see, in the group's order. */
   routines: readonly Pick<RoutineSummary, "id" | "name" | "muscles">[];
   /** The id of the group's name, which tells one group's button from another's. */
   nameId: string;
+  /**
+   * What must have room for the figures, the container round this: the `page`, for a routine's own,
+   * as too narrow for one is too narrow for several; or their `own` column, for two side by side.
+   */
+  room?: keyof typeof TOO_NARROW;
 }) {
   const say = useTrainingText();
   const { shown, more } = shownFew(routines, useMostFigures());
@@ -31,15 +37,17 @@ export function GroupFigures({
     more > 0
       ? say({ key: "modules.training.routineGroups.more", values: { count: String(more) } })
       : null;
-  const names = shown.map(({ name }) => name).join(", ") + (others === null ? "" : ` ${others}`);
-  const lastWord = names.length - (others ?? names.split(" ").at(-1) ?? "").length;
+  const names = [
+    ...shown.map(({ name }) => name),
+    // Kept on one line.
+    ...(others === null ? [] : [others.replaceAll(" ", "\u00a0")]),
+  ].join(", ");
   return (
     <div className="text-text-muted flex flex-col gap-2 text-sm">
-      {/* Too narrow for a routine's own figures is too narrow for several. */}
       <div
         ref={figures}
         aria-hidden
-        className="flex flex-wrap items-center gap-3 @max-[327px]:hidden"
+        className={`flex flex-wrap items-center gap-3 ${TOO_NARROW[room]}`}
       >
         {shown.map(({ id, muscles }) => (
           <MuscleThumbnail
@@ -52,24 +60,25 @@ export function GroupFigures({
         ))}
         {others !== null && <span className="whitespace-nowrap">{others}</span>}
       </div>
-      <div className="relative break-words">
-        {names.slice(0, lastWord)}
-        {/* The button never starts a line by itself. */}
-        <span className="whitespace-nowrap">
-          {names.slice(lastWord)}
-          {missing !== null && (
+      <div className="relative flex items-start pointer-fine:gap-2">
+        <p className="min-w-0 break-words">{names}</p>
+        {missing !== null && (
+          // Level with the first line of the names.
+          <span className="flex h-lh shrink-0 items-center">
             <Explanation
               label={{ key: "modules.training.routineGroups.muscleInformation" }}
               describedBy={nameId}
             >
               {missing}
             </Explanation>
-          )}
-        </span>
+          </span>
+        )}
       </div>
     </div>
   );
 }
+
+const TOO_NARROW = { page: "@max-[327px]:hidden", own: "@max-[140px]:hidden" };
 
 /** Whether `element` has a box on the page: a container query can take it away at any width. */
 function useIsDisplayed(element: RefObject<HTMLElement | null>): boolean {

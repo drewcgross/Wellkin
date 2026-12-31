@@ -1,6 +1,8 @@
+import { delay, http } from "msw";
 import { toast } from "@wellkin/core/web";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { failure } from "../exercises-page.fixtures.tsx";
 import {
   type Canvas,
   DESKTOP,
@@ -13,6 +15,9 @@ import {
 import { button, body, expectFocusOn } from "../routines/routine-actions.fixtures.ts";
 import {
   CatalogueAt,
+  GROUPS_USING,
+  groupsUsingApi,
+  IN_GROUPS,
   NOT_READY,
   RETIRED,
   SYSTEM_ROUTINES,
@@ -31,7 +36,11 @@ const meta = preview.meta({
   parameters: FRAME,
   globals: DESKTOP,
   beforeEach: ({ msw }) => {
-    msw.use(vocabulariesApi, ...routinesApi(SYSTEM_ROUTINES, "metric", undefined, administered));
+    msw.use(
+      vocabulariesApi,
+      groupsUsingApi(),
+      ...routinesApi(SYSTEM_ROUTINES, "metric", undefined, administered),
+    );
     return () => toast.dismissAll();
   },
 });
@@ -156,6 +165,114 @@ export const RetireDialog = meta.story({
   },
 });
 export const PhoneRetireDialog = meta.story({ ...RetireDialog.input, globals: PHONE });
+
+// Its page lists the groups it is in, each leading to its editor; one in none says so.
+export const PageInGroups = meta.story({
+  args: { at: pageOf(CORE) },
+  beforeEach: ({ msw }) => msw.use(groupsUsingApi(IN_GROUPS)),
+  play: async ({ canvas }) => {
+    await opened(canvas, "Core basics");
+    const groups = within(await canvas.findByRole("list", { name: "Routine groups" }));
+    await expect(groups.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Full-body basics",
+      "Upper and lower split",
+      "Winter training",
+    ]);
+    await expect(groups.getByRole("link", { name: "Winter training" })).toHaveAttribute(
+      "href",
+      `/training/administration/routine-groups/${IN_GROUPS[2]?.id}`,
+    );
+  },
+});
+export const PhonePageInGroups = meta.story({ ...PageInGroups.input, globals: PHONE });
+export const PageInNoGroup = meta.story({
+  args: { at: pageOf(CORE) },
+  play: async ({ canvas }) => {
+    await opened(canvas, "Core basics");
+    await expect(await canvas.findByText("This routine isn't in a group.")).toBeVisible();
+  },
+});
+
+const NEVER_READ = http.post(GROUPS_USING, async () => {
+  await delay("infinite");
+});
+const NOT_READ = http.post(GROUPS_USING, () => failure("internal", 500));
+// Until its groups are read, and if they can't be, the rest of the page is as ever.
+export const PageGroupsLoading = meta.story({
+  args: { at: pageOf(CORE) },
+  beforeEach: ({ msw }) => msw.use(NEVER_READ),
+  play: async ({ canvas }) => {
+    await opened(canvas, "Core basics");
+    const groups = within(canvas.getByRole("region", { name: "Routine groups" }));
+    await expect(await groups.findByRole("status", { name: "Loading" })).toBeVisible();
+  },
+});
+export const PageGroupsNotLoaded = meta.story({
+  args: { at: pageOf(CORE) },
+  beforeEach: ({ msw }) => msw.use(NOT_READ),
+  play: async ({ canvas }) => {
+    await opened(canvas, "Core basics");
+    await expect(
+      await canvas.findByText("The groups this routine is in couldn't be loaded."),
+    ).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
+  },
+});
+
+const askToRetire = async (canvas: Canvas) => {
+  await opened(canvas, "Core basics");
+  await userEvent.click(button(canvas, "More actions"));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Retire" }));
+  return within(await screen.findByRole("alertdialog", { name: "Retire Core basics?" }));
+};
+// Retiring it names its groups, and which of them users lose with it.
+export const RetireInGroups = meta.story({
+  ...PageInGroups.input,
+  play: async ({ canvas }) => {
+    const asked = await askToRetire(canvas);
+    const groups = within(await asked.findByRole("list", { name: "Routine groups" }));
+    await expect(groups.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Full-body basics",
+      "Upper and lower splitWill be hidden from users",
+      "Winter training",
+    ]);
+    await expect(groups.getAllByRole("link")).toHaveLength(3);
+    await expect(asked.getByRole("button", { name: "Retire" })).toBeEnabled();
+  },
+});
+export const PhoneRetireInGroups = meta.story({ ...RetireInGroups.input, globals: PHONE });
+// Which groups it is in comes before the answer: until they are read, Retire waits.
+export const RetireGroupsLoading = meta.story({
+  args: { at: pageOf(CORE) },
+  beforeEach: ({ msw }) => msw.use(NEVER_READ),
+  play: async ({ canvas }) => {
+    const asked = await askToRetire(canvas);
+    await expect(await asked.findByRole("status", { name: "Loading" })).toBeVisible();
+    await expect(asked.getByRole("button", { name: "Retire" })).toBeDisabled();
+  },
+});
+// Not knowing its groups says so, and never stops the routine from being retired.
+export const RetireGroupsNotLoaded = meta.story({
+  args: { at: pageOf(CORE) },
+  beforeEach: ({ msw }) => msw.use(NOT_READ),
+  play: async ({ canvas }) => {
+    const asked = await askToRetire(canvas);
+    await expect(
+      await asked.findByText("The groups this routine is in couldn't be loaded."),
+    ).toBeVisible();
+    await expect(asked.getByRole("button", { name: "Retire" })).toBeEnabled();
+  },
+});
+export const RetireGroupsLoadedAgain = meta.story({
+  ...RetireGroupsNotLoaded.input,
+  play: async (context) => {
+    await RetireGroupsNotLoaded.input.play?.(context);
+    context.msw.use(groupsUsingApi(IN_GROUPS));
+    const asked = within(screen.getByRole("alertdialog"));
+    await userEvent.click(asked.getByRole("button", { name: "Try again" }));
+    await expect(await asked.findByRole("link", { name: "Winter training" })).toBeVisible();
+  },
+});
 
 export const RetiredPage = meta.story({
   args: { at: pageOf(RETIRED) },

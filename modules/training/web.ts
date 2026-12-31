@@ -8,6 +8,7 @@ import {
   ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
   ADMINISTRATION_EXERCISES_PATH,
   ADMINISTRATION_PATH,
+  ADMINISTRATION_ROUTINE_GROUPS_PATH,
   ADMINISTRATION_ROUTINES_PATH,
   BUILT_IN_ADMINISTRATION_PATH,
   EQUIPMENT_ADMINISTRATION_PATH,
@@ -32,6 +33,10 @@ const routineEditor = async () => ({
 const routinePages = () => import("./src/web/administration/system-routine-pages.tsx");
 const systemRoutineEditor = async () => ({
   Component: (await routinePages()).SystemRoutineEditorPage,
+});
+const routineGroups = () => import("./src/web/administration/routine-groups/group-pages.tsx");
+const routineGroupEditor = async () => ({
+  Component: (await routineGroups()).RoutineGroupEditorPage,
 });
 const exercisePages = () => import("./src/web/administration/system-exercise-pages.tsx");
 
@@ -93,6 +98,9 @@ export const trainingWeb: WebModule = {
     // The same over system routines, for administrators.
     { path: `${ADMINISTRATION_ROUTINES_PATH}/new`, lazy: systemRoutineEditor },
     { path: `${ADMINISTRATION_ROUTINES_PATH}/:routine/edit`, lazy: systemRoutineEditor },
+    // A group of routines opens straight into its editor.
+    { path: `${ADMINISTRATION_ROUTINE_GROUPS_PATH}/new`, lazy: routineGroupEditor },
+    { path: `${ADMINISTRATION_ROUTINE_GROUPS_PATH}/:group`, lazy: routineGroupEditor },
     {
       // The Training catalogue, where administrators maintain Training's system data (ADR 0012):
       // under its own name and tabs, not Training's.
@@ -125,6 +133,10 @@ export const trainingWeb: WebModule = {
         {
           path: `${ADMINISTRATION_ROUTINES_PATH}/:routine?`,
           lazy: async () => ({ Component: (await routinePages()).SystemRoutinesTab }),
+        },
+        {
+          path: ADMINISTRATION_ROUTINE_GROUPS_PATH,
+          lazy: async () => ({ Component: (await routineGroups()).RoutineGroupsTab }),
         },
         {
           path: EQUIPMENT_ADMINISTRATION_PATH,

@@ -175,6 +175,7 @@ export const Equipment = meta.story({
     ).toEqual([
       "Exercises",
       "Routines",
+      "Routine groups",
       "Equipment",
       "Activity categories",
       "Exercise families",

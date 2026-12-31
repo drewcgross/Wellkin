@@ -2,8 +2,8 @@
 // now, wherever a group is read, and never stored: retiring, restoring or changing a routine
 // updates every group by itself (ROUTINE_ADMINISTRATION_DECISIONS.md, Who sees a group).
 
-/** A group of fewer isn't one to go through together. */
-const FEWEST_SEEN = 2;
+/** The fewest routines users see in a group: fewer isn't one to go through together. */
+export const FEWEST_SEEN = 2;
 
 /** What decides whether a routine shows in its groups. */
 interface RoutineInGroup {

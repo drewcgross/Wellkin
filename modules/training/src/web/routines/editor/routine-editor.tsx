@@ -11,6 +11,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { StepKind } from "../../../routine/routine-document.ts";
 import type { Available } from "../../equipment-query.ts";
+import { GroupsHiddenToo, useGroupsUsing } from "../../groups-using-routine.tsx";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import type { Routine } from "../routines-query.ts";
 import { useOneColumn } from "../use-narrow-page.ts";
@@ -82,6 +83,7 @@ export function RoutineEditor({
     onAddTo: openLibrary,
     onReplacementChosen: () => setLibraryOpen(false),
   });
+  const inGroups = useGroupsUsing(routine.routine?.id ?? "", routine.isHiding);
   const { draft, width, marked } = editor;
   const isEmpty = draft.steps.length === 0;
   // A series with no room for sets would stay empty, so it goes with the exercises.
@@ -257,8 +259,11 @@ export function RoutineEditor({
         }
         confirmLabel={{ key: "core.actions.save" }}
         cancelLabel={{ key: "core.unsavedChanges.keepEditing" }}
+        confirmDisabled={inGroups.isPending}
         onConfirm={() => saving.save(draft)}
-      />
+      >
+        <GroupsHiddenToo query={inGroups} />
+      </ConfirmDialog>
       <UnsavedChangesGuard dirty={isUnsaved} page={page} />
       <ConfirmDialog
         open={isDiscarding}

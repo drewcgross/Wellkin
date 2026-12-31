@@ -89,6 +89,22 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **Muscles with equal sets** in the coverage are listed by name, so reordering routines never moves them. The canvas, where they follow the routines' order, is not followed.
 * **Core's look is kept** where the boards differ slightly: the breadcrumb's 48px lines, the rounder focus ring on a sheet's Close, and the focus ring on a dialog's first button.
 
+### Decided while building (#352)
+
+* **The group list's table** stays local, as drawn. Core's `ItemTable` was considered again: this list stacks its columns on a phone and puts diagrams in one of them, which no other list does.
+* **At most 200 groups**, retired ones included. Past that a new one isn't saved, and the editor says why.
+* **A new group may lose its only routine**, as nothing is stored yet; a saved one may not. A saved group's only routine has no menu, as it can't be moved or removed.
+* **Which groups a routine is in** leaves out retired groups, on its page and in both confirmations: users don't see them, so nothing changes for them. With none, the page says "This routine isn't in a group." and the confirmations add nothing.
+* **While those groups load**, Retire and Save wait. If they can't be loaded, the confirmation says so with Try again, and both become possible, as for "Used in routines".
+* **Several routines not ready:** the status links each by its name, in place of "Review routine".
+* **Retiring a group** shows a toast without Undo: Restore is on the same page.
+* **Muscles and times** in the list and the editor follow the users' group cards: the same order, the same rounding and "+1" past three muscles. The boards, which name a fourth and round otherwise, are not followed.
+* **The list of routines to add** is a plain dialog that adds one at a time, until the library (#353) replaces it.
+* **The list's diagrams** are left out only where two pairs don't fit side by side, as beside the rail on a 320px phone. The users' cards leave them out sooner.
+* **A routine's page** lists its groups after the steps, not in the side panel.
+* **A routine that keeps a group from saving** because it left the catalogue is marked on its own row too: "No longer in the catalogue. Remove it to save."
+* **Core's focus rings, accepted for now:** the green ring a refused name shows beside its red line, and the ring round the save bar's message when focus moves to it.
+
 ## Starter routines and groups
 
 * Starter routines and groups import like the baseline exercises: from code, insert-only on migrate, under permanent keys, so administrators' changes win.

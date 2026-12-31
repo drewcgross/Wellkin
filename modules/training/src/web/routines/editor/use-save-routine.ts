@@ -1,14 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FailedResult, useClient, valueOf } from "@wellkin/client";
+import { useClient, valueOf } from "@wellkin/client";
 import { type CapabilityFailure, ErrorCode } from "@wellkin/core";
 import { type SaveFailure, saveFailure } from "@wellkin/core/web";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
 import { exercisesIn } from "../../../routine/routine-document.ts";
-import { holdsRoutine, routineInput, type RoutineInput } from "../../../routine/routine-input.ts";
+import { holdsRoutine, routineInput } from "../../../routine/routine-input.ts";
 import { RoutineRule } from "../../../routine/routine-rules.ts";
 import type { TrainingText } from "../../training-text.ts";
 import { invalidateRoutineLists } from "../../routine-keys.ts";
+import { failureIn, useStoring } from "../../use-storing.ts";
 import { useRoutineScope } from "../routine-scope.tsx";
 import { type Routine, routineQuery } from "../routines-query.ts";
 import { inputOf, type RoutineDraft } from "./routine-draft.ts";
@@ -33,32 +34,9 @@ const isGone = ({ field, rule }: { field: string; rule: string }) =>
 const isTooMany = ({ field, rule }: { field: string; rule: string }) =>
   field === "id" && rule === RoutineRule.TooMany;
 
-/** A save sent, and the version it was sent over: 0 for a new routine. */
-interface Try {
-  input: RoutineInput;
-  over: number;
-}
-
-/** What the server said went wrong, or null when nothing came back from it. */
-const failureIn = (error: unknown): CapabilityFailure | null =>
-  error instanceof FailedResult ? error.failure : null;
-
-/** Whether a save that ended as `failed` may be stored all the same: its reply may be lost. */
-const mayBeStored = (failed: CapabilityFailure | null) =>
-  failed === null || failed.code === ErrorCode.Internal || failed.code === ErrorCode.Unavailable;
-
-/**
- * Whether `stored` is what `tried` left: the very next version, holding what it sent. With any
- * other step between them someone else's change went over it, even one that put it back.
- */
-const isLeftBy = (stored: Routine, { input, over }: Try) =>
-  stored.version === over + 1 && holdsRoutine(stored, input);
-
 /**
  * Saves a draft, as a new routine or over the version the editor opened, and says why when it
- * can't be. A create sent again keeps its id, so it is stored once, with what changed since. A
- * save stored though its reply was lost is known by its version and what it holds, so the next
- * goes over it, but never over someone else's.
+ * can't be.
  */
 export function useSaveRoutine({
   routine,
@@ -86,46 +64,22 @@ export function useSaveRoutine({
   const queryClient = useQueryClient();
   const scope = useRoutineScope();
   const [failure, setFailure] = useState<SaveFailure | null>(null);
-  const newId = useRef<string | null>(null);
-  /** The tries that may be stored though nothing said so, since the last save that was. */
-  const unanswered = useRef<Try[]>([]);
-
-  /** Sends `draft` over the version `over`, remembering it while it may be stored unsaid. */
-  const send = async (id: string, over: number, draft: RoutineDraft) => {
-    const input = inputOf(draft);
-    try {
-      return await (over === 0
-        ? scope.create(client, { id, ...input })
-        : scope.edit(client, { id, expectedVersion: over, ...input }));
-    } catch (error) {
+  const { store, settled, idSent } = useStoring<ReturnType<typeof inputOf>, Routine>({
+    nextId,
+    create: (id, input) => scope.create(client, { id, ...input }),
+    edit: (id, expectedVersion, input) => scope.edit(client, { id, expectedVersion, ...input }),
+    read: (id) => valueOf(client.invoke("modules.training.getRoutine", { id })),
+    holds: (stored, input) => {
       const sent = routineInput.safeParse(input);
-      if (sent.success && mayBeStored(failureIn(error))) {
-        // Earlier ones stay: this one may not be stored, and then one of them is what is there.
-        unanswered.current = [...unanswered.current, { input: sent.data, over }];
-      }
-      throw error;
-    }
-  };
-
-  const store = async (draft: RoutineDraft) => {
-    const id = routine?.id ?? (newId.current ??= nextId());
-    try {
-      return await send(id, routine?.version ?? 0, draft);
-    } catch (error) {
-      const failed = failureIn(error);
-      // Deleted since an earlier try stored it: the next one starts anew.
-      if (failed?.code === ErrorCode.NotFound) newId.current = null;
-      if (failed?.code !== ErrorCode.Conflict || changedExerciseIn(failed) !== null) throw error;
-      const stored = await valueOf(client.invoke("modules.training.getRoutine", { id }));
-      if (!unanswered.current.some((tried) => isLeftBy(stored, tried))) throw error;
-      return send(id, stored.version, draft);
-    }
-  };
+      return sent.success && holdsRoutine(stored, sent.data);
+    },
+    isAboutAnother: (failed) => changedExerciseIn(failed) !== null,
+  });
 
   const save = useMutation({
-    mutationFn: store,
+    mutationFn: (draft: RoutineDraft) => store(routine, inputOf(draft)),
     onSuccess: (saved, draft) => {
-      unanswered.current = [];
+      settled();
       queryClient.setQueryData(routineQuery(client, saved.id).queryKey, saved);
       void invalidateRoutineLists(queryClient);
       onSaved(saved, draft);
@@ -166,8 +120,8 @@ export function useSaveRoutine({
       setFailure(
         exerciseId === undefined
           ? saveFailure(failed?.code ?? ErrorCode.Internal, () => {
-              const id = routine?.id ?? newId.current;
-              unanswered.current = [];
+              const id = routine?.id ?? idSent();
+              settled();
               if (id !== null) onReload(id);
             })
           : {

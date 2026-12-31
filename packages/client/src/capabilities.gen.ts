@@ -3377,6 +3377,76 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Create a group of system routines to be used together, in order. Users see it once it has at least two routines that aren't retired, all ready to use; one with fewer is saved, hidden. Idempotent on its id: a retry with the same input returns the stored group (outcome `replayed`), and different input under the same id fails with conflict. Fails with rule_violation `required` on `name` without one, `name_taken` on `name` when another group has it, ignoring case, retired groups included, and on `routines.<id>` `unknown` for a routine that isn't a system routine or `retired` for a retired one the group didn't already hold. One that isn't ready to use may be in it, and hides the group from users. Also `too_many` on `id` when there are already 200 groups, retired ones included. Administrators only. */
+  "modules.training.createRoutineGroup": {
+    input: {
+      id: string;
+      name: string;
+      description?: string | null;
+      level?: "beginner" | "intermediate" | "advanced" | null;
+      routines: string[];
+    };
+    output: {
+      id: string;
+      name: string;
+      level: "beginner" | "intermediate" | "advanced" | null;
+      description: string | null;
+      routines: {
+        id: string;
+        name: string;
+        origin: "system" | "private";
+        level: "beginner" | "intermediate" | "advanced" | null;
+        ready: boolean;
+        hasRetiredExercise: boolean;
+        activityCategories: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+        exerciseCount: number;
+        time: {
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+          estimated: boolean;
+        } | null;
+        muscles: {
+          stretches: boolean;
+          primary: {
+            id: string;
+            sets: number;
+          }[];
+          primarySets: {
+            ids: string[];
+            sets: number;
+          }[];
+          secondary: string[];
+          unspecified: string[];
+        };
+        equipment: {
+          needs: {
+            alternatives: {
+              id: string;
+              name: string;
+              retired: boolean;
+            }[];
+            neededFor: string[];
+          }[];
+          unspecified: string[];
+        };
+        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+        retiredAt: string | null;
+      }[];
+      visible: boolean;
+      retiredAt: string | null;
+      version: number;
+    };
+  };
   /** Create a system exercise, which every user's library shows as a Wellkin exercise. Its input is a whole definition, as createExercise's; its catalogue key is null, so the baseline import never matches it. Idempotent on its id: a retry with the same input returns the stored exercise (outcome `replayed`); different input under the same id fails with conflict, and an id a private exercise has fails with not_found. Fails with rule_violation as createExercise does. A system exercise also needs an activity category (rule_violation `required` on `activityCategoryId`) and an equipment requirement of none or needs, not unknown (`required` on `equipmentRequirement`). Fails with rule_violation on `id` (`too_many`) when there are already 2000 system exercises, retired ones included. Administrators only. */
   "modules.training.createSystemExercise": {
     input: {
@@ -6243,6 +6313,77 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+    };
+  };
+  /** Replace a group of routines, retired or not: every field and its whole list of routines are sent as they should be. Users see the change at once, and the routines themselves don't change. Fails with rule_violation `required` on `name` without one, `name_taken` on `name` when another group has it, ignoring case, retired groups included, and on `routines.<id>` `unknown` for a routine that isn't a system routine or `retired` for a retired one the group didn't already hold. One that isn't ready to use may be in it, and hides the group from users. Fails with conflict if expectedVersion is not the group's current version, and with not_found if there is no such group. Administrators only. */
+  "modules.training.editRoutineGroup": {
+    input: {
+      id: string;
+      expectedVersion: number;
+      name: string;
+      description?: string | null;
+      level?: "beginner" | "intermediate" | "advanced" | null;
+      routines: string[];
+    };
+    output: {
+      id: string;
+      name: string;
+      level: "beginner" | "intermediate" | "advanced" | null;
+      description: string | null;
+      routines: {
+        id: string;
+        name: string;
+        origin: "system" | "private";
+        level: "beginner" | "intermediate" | "advanced" | null;
+        ready: boolean;
+        hasRetiredExercise: boolean;
+        activityCategories: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+        exerciseCount: number;
+        time: {
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+          estimated: boolean;
+        } | null;
+        muscles: {
+          stretches: boolean;
+          primary: {
+            id: string;
+            sets: number;
+          }[];
+          primarySets: {
+            ids: string[];
+            sets: number;
+          }[];
+          secondary: string[];
+          unspecified: string[];
+        };
+        equipment: {
+          needs: {
+            alternatives: {
+              id: string;
+              name: string;
+              retired: boolean;
+            }[];
+            neededFor: string[];
+          }[];
+          unspecified: string[];
+        };
+        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+        retiredAt: string | null;
+      }[];
+      visible: boolean;
+      retiredAt: string | null;
+      version: number;
     };
   };
   /** Replace the definition of a system exercise, retired or not, as editExercise does for a private one: every field is sent as it should be. Every user sees the change at once; users' copies of it never change. An imported exercise keeps the change: the baseline import never overwrites it. Fails with conflict if expectedVersion is not the exercise's current version, with not_found if there is no such system exercise (a private exercise can't be edited here), and with rule_violation as editExercise does. A system exercise also needs an activity category (rule_violation `required` on `activityCategoryId`) and an equipment requirement of none or needs, not unknown (`required` on `equipmentRequirement`). Administrators only. */
@@ -9276,6 +9417,72 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Read one of Wellkin's groups of routines as listSystemRoutineGroups lists it, retired or not. Fails with not_found if there is no such group. Administrators only. */
+  "modules.training.getSystemRoutineGroup": {
+    input: {
+      id: string;
+    };
+    output: {
+      id: string;
+      name: string;
+      level: "beginner" | "intermediate" | "advanced" | null;
+      description: string | null;
+      routines: {
+        id: string;
+        name: string;
+        origin: "system" | "private";
+        level: "beginner" | "intermediate" | "advanced" | null;
+        ready: boolean;
+        hasRetiredExercise: boolean;
+        activityCategories: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+        exerciseCount: number;
+        time: {
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+          estimated: boolean;
+        } | null;
+        muscles: {
+          stretches: boolean;
+          primary: {
+            id: string;
+            sets: number;
+          }[];
+          primarySets: {
+            ids: string[];
+            sets: number;
+          }[];
+          secondary: string[];
+          unspecified: string[];
+        };
+        equipment: {
+          needs: {
+            alternatives: {
+              id: string;
+              name: string;
+              retired: boolean;
+            }[];
+            neededFor: string[];
+          }[];
+          unspecified: string[];
+        };
+        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+        retiredAt: string | null;
+      }[];
+      visible: boolean;
+      retiredAt: string | null;
+      version: number;
+    };
+  };
   /** List the equipment a user can choose from, by name: every item not retired. Retired items stay where they are already used, marked retired, but are not offered. */
   "modules.training.listEquipment": {
     input: Record<string, never>;
@@ -9334,6 +9541,20 @@ export interface Capabilities {
     output: {
       exercises: string[];
       routines: string[];
+    };
+  };
+  /** List the groups a system routine is in, by name, to review them before it is retired or stops being ready to use. Retired groups are left out. Making it not ready would hide every visible one. Unpaged: there are at most 200 groups. Fails with not_found if there is no such system routine. Administrators only. */
+  "modules.training.listGroupsUsingRoutine": {
+    input: {
+      id: string;
+    };
+    output: {
+      items: {
+        id: string;
+        name: string;
+        visible: boolean;
+        hiddenIfRetired: boolean;
+      }[];
     };
   };
   /** List the user's personal tags by name, each with the ids of the exercises and of the routines it is on, in the order it was put on them. A user has one set of tags, for both. A tag on nothing is listed too, to put on again. A tag stays on an exercise or routine through its retirement, so retired ones may be among them (getExercise and getRoutine mark them retired). Only the user's own tags, never another user's. Unpaged: a user has at most 100 tags. */
@@ -9537,6 +9758,72 @@ export interface Capabilities {
         };
         retiredAt: string | null;
         catalogueKey: string | null;
+      }[];
+    };
+  };
+  /** List all of Wellkin's groups of routines by name, retired ones and those users don't see included, each with all its routines. Unpaged: there are at most 200. Administrators only. */
+  "modules.training.listSystemRoutineGroups": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        level: "beginner" | "intermediate" | "advanced" | null;
+        description: string | null;
+        routines: {
+          id: string;
+          name: string;
+          origin: "system" | "private";
+          level: "beginner" | "intermediate" | "advanced" | null;
+          ready: boolean;
+          hasRetiredExercise: boolean;
+          activityCategories: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          exerciseCount: number;
+          time: {
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+            estimated: boolean;
+          } | null;
+          muscles: {
+            stretches: boolean;
+            primary: {
+              id: string;
+              sets: number;
+            }[];
+            primarySets: {
+              ids: string[];
+              sets: number;
+            }[];
+            secondary: string[];
+            unspecified: string[];
+          };
+          equipment: {
+            needs: {
+              alternatives: {
+                id: string;
+                name: string;
+                retired: boolean;
+              }[];
+              neededFor: string[];
+            }[];
+            unspecified: string[];
+          };
+          group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+          retiredAt: string | null;
+        }[];
+        visible: boolean;
+        retiredAt: string | null;
+        version: number;
       }[];
     };
   };
@@ -10524,6 +10811,73 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+    };
+  };
+  /** Restore a retired group of routines, as it was: users see it again if its routines allow it. Restoring one that isn't retired changes nothing. Fails with conflict if expectedVersion is not the group's current version, and with not_found if there is no such group. Administrators only. */
+  "modules.training.restoreRoutineGroup": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      level: "beginner" | "intermediate" | "advanced" | null;
+      description: string | null;
+      routines: {
+        id: string;
+        name: string;
+        origin: "system" | "private";
+        level: "beginner" | "intermediate" | "advanced" | null;
+        ready: boolean;
+        hasRetiredExercise: boolean;
+        activityCategories: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+        exerciseCount: number;
+        time: {
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+          estimated: boolean;
+        } | null;
+        muscles: {
+          stretches: boolean;
+          primary: {
+            id: string;
+            sets: number;
+          }[];
+          primarySets: {
+            ids: string[];
+            sets: number;
+          }[];
+          secondary: string[];
+          unspecified: string[];
+        };
+        equipment: {
+          needs: {
+            alternatives: {
+              id: string;
+              name: string;
+              retired: boolean;
+            }[];
+            neededFor: string[];
+          }[];
+          unspecified: string[];
+        };
+        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+        retiredAt: string | null;
+      }[];
+      visible: boolean;
+      retiredAt: string | null;
+      version: number;
     };
   };
   /** Restore a retired system exercise to every user's library. Restoring one that isn't retired changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if there is no such system exercise. Administrators only. */
@@ -12085,6 +12439,73 @@ export interface Capabilities {
       updatedAt: string;
     };
   };
+  /** Retire a group of routines: users no longer see it, its routines are left alone, and it keeps its name and content to be restored with restoreRoutineGroup. Groups are never deleted. Retiring a retired group changes nothing. Fails with conflict if expectedVersion is not the group's current version, and with not_found if there is no such group. Administrators only. */
+  "modules.training.retireRoutineGroup": {
+    input: {
+      id: string;
+      expectedVersion: number;
+    };
+    output: {
+      id: string;
+      name: string;
+      level: "beginner" | "intermediate" | "advanced" | null;
+      description: string | null;
+      routines: {
+        id: string;
+        name: string;
+        origin: "system" | "private";
+        level: "beginner" | "intermediate" | "advanced" | null;
+        ready: boolean;
+        hasRetiredExercise: boolean;
+        activityCategories: {
+          id: string;
+          name: string;
+          retired: boolean;
+        }[];
+        exerciseCount: number;
+        time: {
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+          estimated: boolean;
+        } | null;
+        muscles: {
+          stretches: boolean;
+          primary: {
+            id: string;
+            sets: number;
+          }[];
+          primarySets: {
+            ids: string[];
+            sets: number;
+          }[];
+          secondary: string[];
+          unspecified: string[];
+        };
+        equipment: {
+          needs: {
+            alternatives: {
+              id: string;
+              name: string;
+              retired: boolean;
+            }[];
+            neededFor: string[];
+          }[];
+          unspecified: string[];
+        };
+        group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+        retiredAt: string | null;
+      }[];
+      visible: boolean;
+      retiredAt: string | null;
+      version: number;
+    };
+  };
   /** Retire a system exercise: it leaves every user's library, but stays readable by id, marked retired, so what was trained keeps its meaning. listSystemExercises with includeRetired lists it; restore it with restoreSystemExercise. Exercises are never deleted, and the baseline import never brings a retired one back. Retiring a retired exercise changes nothing. Fails with conflict if expectedVersion is not the exercise's current version, and with not_found if there is no such system exercise. Administrators only. */
   "modules.training.retireSystemExercise": {
     input: {
@@ -13470,6 +13891,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/createRoutine",
     kind: "command",
   },
+  "modules.training.createRoutineGroup": {
+    path: "/api/capabilities/modules/training/createRoutineGroup",
+    kind: "command",
+  },
   "modules.training.createSystemExercise": {
     path: "/api/capabilities/modules/training/createSystemExercise",
     kind: "command",
@@ -13492,6 +13917,10 @@ export const capabilityRoutes = {
   },
   "modules.training.editRoutine": {
     path: "/api/capabilities/modules/training/editRoutine",
+    kind: "command",
+  },
+  "modules.training.editRoutineGroup": {
+    path: "/api/capabilities/modules/training/editRoutineGroup",
     kind: "command",
   },
   "modules.training.editSystemExercise": {
@@ -13534,6 +13963,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/getRoutineAsOf",
     kind: "query",
   },
+  "modules.training.getSystemRoutineGroup": {
+    path: "/api/capabilities/modules/training/getSystemRoutineGroup",
+    kind: "query",
+  },
   "modules.training.listEquipment": {
     path: "/api/capabilities/modules/training/listEquipment",
     kind: "query",
@@ -13544,6 +13977,10 @@ export const capabilityRoutes = {
   },
   "modules.training.listFavourites": {
     path: "/api/capabilities/modules/training/listFavourites",
+    kind: "query",
+  },
+  "modules.training.listGroupsUsingRoutine": {
+    path: "/api/capabilities/modules/training/listGroupsUsingRoutine",
     kind: "query",
   },
   "modules.training.listPersonalTags": {
@@ -13568,6 +14005,10 @@ export const capabilityRoutes = {
   },
   "modules.training.listSystemExercises": {
     path: "/api/capabilities/modules/training/listSystemExercises",
+    kind: "query",
+  },
+  "modules.training.listSystemRoutineGroups": {
+    path: "/api/capabilities/modules/training/listSystemRoutineGroups",
     kind: "query",
   },
   "modules.training.listSystemRoutines": {
@@ -13622,6 +14063,10 @@ export const capabilityRoutes = {
     path: "/api/capabilities/modules/training/restoreRoutine",
     kind: "command",
   },
+  "modules.training.restoreRoutineGroup": {
+    path: "/api/capabilities/modules/training/restoreRoutineGroup",
+    kind: "command",
+  },
   "modules.training.restoreSystemExercise": {
     path: "/api/capabilities/modules/training/restoreSystemExercise",
     kind: "command",
@@ -13640,6 +14085,10 @@ export const capabilityRoutes = {
   },
   "modules.training.retireRoutine": {
     path: "/api/capabilities/modules/training/retireRoutine",
+    kind: "command",
+  },
+  "modules.training.retireRoutineGroup": {
+    path: "/api/capabilities/modules/training/retireRoutineGroup",
     kind: "command",
   },
   "modules.training.retireSystemExercise": {

@@ -2,6 +2,7 @@
 // web manifests. English is the source of truth and, through `as const`, the key type. Names of
 // exercises and their vocabularies are domain knowledge, kept with their records, never here.
 import { exerciseEditorMessages } from "./src/exercise-editor-messages.ts";
+import { administeredGroupMessages } from "./src/administered-group-messages.ts";
 import { administrationMessages } from "./src/administration-messages.ts";
 import { equipmentMessages } from "./src/equipment-messages.ts";
 import { referenceLinkMessages } from "./src/reference-link-messages.ts";
@@ -88,6 +89,7 @@ export const trainingMessages = {
   "modules.training.loadBasis.per_implement": "Per implement",
   ...exerciseEditorMessages,
   ...administrationMessages,
+  ...administeredGroupMessages,
   ...equipmentMessages,
   ...referenceLinkMessages,
   ...referenceImageMessages,

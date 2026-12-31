@@ -18,7 +18,13 @@ import {
   PHONE,
   type StoryRouter,
 } from "../routines/routines-page.fixtures.tsx";
-import { CatalogueAt, VOCABULARIES, vocabulariesApi } from "./system-routines.fixtures.tsx";
+import {
+  CatalogueAt,
+  groupsUsingApi,
+  IN_GROUPS,
+  VOCABULARIES,
+  vocabulariesApi,
+} from "./system-routines.fixtures.tsx";
 
 // The users' editor over Wellkin's routines, in the Training catalogue.
 
@@ -44,6 +50,7 @@ const meta = preview.meta({
     saves.all.length = 0;
     msw.use(
       vocabulariesApi,
+      groupsUsingApi(),
       ...editorApi([UPPER, UNFINISHED, MINE], { saves, isAdministered: true }),
     );
   },
@@ -116,6 +123,35 @@ export const HidingDialog = meta.story({
     await removeExercise(canvas);
     await press(canvas, "Save");
     await expect((await asked()).getByRole("button", { name: "Keep editing" })).toHaveFocus();
+  },
+});
+// It names the groups users would lose with it: every one they see now, and no other.
+export const HidingGroups = meta.story({
+  beforeEach: ({ msw }) => msw.use(groupsUsingApi(IN_GROUPS)),
+  play: async ({ canvas }) => {
+    await removeExercise(canvas);
+    await press(canvas, "Save");
+    const question = await asked();
+    const hidden = within(
+      await question.findByRole("list", { name: "These groups will be hidden too:" }),
+    );
+    await expect(hidden.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Full-body basics",
+      "Upper and lower split",
+    ]);
+    await expect(question.getByRole("button", { name: "Save" })).toBeEnabled();
+  },
+});
+export const PhoneHidingGroups = meta.story({ ...HidingGroups.input, globals: PHONE });
+// Only groups users don't see: nothing to say of them.
+export const HidingNoGroupUsersSee = meta.story({
+  beforeEach: ({ msw }) => msw.use(groupsUsingApi(IN_GROUPS.slice(2))),
+  play: async ({ canvas }) => {
+    await removeExercise(canvas);
+    await press(canvas, "Save");
+    const question = await asked();
+    await waitFor(() => expect(question.getByRole("button", { name: "Save" })).toBeEnabled());
+    await expect(question.queryByText(/hidden too/)).toBeNull();
   },
 });
 export const PhoneHidingDialog = meta.story({ ...HidingDialog.input, globals: PHONE });
