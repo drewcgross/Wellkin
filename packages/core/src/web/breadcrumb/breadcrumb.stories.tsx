@@ -88,6 +88,12 @@ export const Narrow = meta.story({
 /** The middle of a box, or -1 without one. */
 const middle = (box: DOMRect | undefined) => (box ? (box.top + box.bottom) / 2 : -1);
 
+/** What a tap at a point lands on. */
+const at = (x: number, y: number) => {
+  const hit = document.elementFromPoint(x, y);
+  return hit instanceof HTMLElement ? hit : null;
+};
+
 const LONG_TRAIL = [
   { to: "/sleep", name: "Training" },
   {
@@ -122,16 +128,21 @@ export const LongNamesOnPhone = meta.story({
     }
     await expect(canvas.getByText("Edit routine").getClientRects()).toHaveLength(1);
 
-    // Each line of a link is a 44px touch area, and lines' touch areas never overlap.
-    const areas = links.flatMap((link) => [...link.getClientRects()]);
-    for (const area of areas) await expect(area.height).toBeGreaterThanOrEqual(44);
-    for (const [index, area] of areas.entries()) {
-      for (const other of areas.slice(index + 1)) {
-        if (Math.abs(area.top - other.top) < 1) continue;
-        const overlap = Math.min(area.bottom, other.bottom) - Math.max(area.top, other.top);
-        await expect(overlap).toBeLessThanOrEqual(0.5);
+    // Its lines sit as close as running text's, and where areas meet, each line is its own link's.
+    const [training, long] = links;
+    const lines = [...(long?.getClientRects() ?? [])];
+    for (const [index, line] of lines.slice(1).entries()) {
+      await expect(Math.round(middle(line) - middle(lines[index]))).toBe(24);
+    }
+    for (const link of links) {
+      for (const line of link.getClientRects()) {
+        await expect(line.height).toBeGreaterThanOrEqual(44);
+        for (const y of [middle(line) - 11, middle(line) + 11]) {
+          await expect(link).toContainElement(at(line.left + 4, y));
+        }
       }
     }
+    await expect(training?.getClientRects()).toHaveLength(1);
   },
 });
 

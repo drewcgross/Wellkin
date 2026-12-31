@@ -68,6 +68,23 @@ export const IconOnly = meta.story({
   },
 });
 
+// At the window's edge the tooltip shows whole, moved along rather than cut off.
+export const AtTheEdge = meta.story({
+  render: (args) => (
+    <div className="flex justify-end">
+      <AddAction {...args} />
+    </div>
+  ),
+  args: { iconOnly: true },
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole("button", { name: "Add a tag" }));
+    const tooltip = canvas.getByRole("tooltip", { hidden: true });
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+  },
+});
+
 // Both forms draw the same plus, the same size and weight, in the same action colour.
 export const SamePlus = meta.story({
   render: (args) => (

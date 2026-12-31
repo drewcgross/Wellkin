@@ -43,13 +43,14 @@ export function Breadcrumb({ label, trail, current }: BreadcrumbProps) {
   const text = useText();
   return (
     <nav aria-label={text(label)}>
-      {/* Inline, in 48px lines: each link's padding makes every line of it a 44px touch area,
-          and a wrapped line's areas stay clear of the line above. */}
-      <ol className="leading-12 font-semibold">
+      {/* Inline, so it wraps as running text does. Each link's padding makes every line of it a
+          44px touch area; where lines meet, its name is above the padding of the lines beside it,
+          so a tap on a name always goes to that name's page. */}
+      <ol className="isolate py-3 leading-6 font-semibold">
         {trail.map((crumb, index) => (
           <li key={index} className="inline">
             <Link to={crumb.to} className="text-primary py-3 hover:underline">
-              {crumb.name}
+              <span className="relative z-1 py-0.5">{crumb.name}</span>
             </Link>
             {separator}
           </li>
@@ -57,8 +58,11 @@ export function Breadcrumb({ label, trail, current }: BreadcrumbProps) {
         {/* A box the line never breaks inside, its name in a block: a list item, not running text
             the links sit in, so the links pass axe's link-in-text-block however short their
             names. Too long for a line, it takes its own and wraps within it. */}
-        <li aria-current="page" className="text-text-muted inline-block max-w-full align-top">
-          <span className="block py-3 leading-6">{current}</span>
+        <li
+          aria-current="page"
+          className="text-text-muted relative z-1 inline-block max-w-full align-top"
+        >
+          <span className="block">{current}</span>
         </li>
       </ol>
     </nav>
