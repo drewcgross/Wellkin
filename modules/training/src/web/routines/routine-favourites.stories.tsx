@@ -2,7 +2,7 @@ import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
-import { failure, SET_ROUTINE_FAVOURITE } from "../exercises-page.fixtures.tsx";
+import { failure, SET_ROUTINE_FAVOURITE, starKept } from "../exercises-page.fixtures.tsx";
 import { at, type Canvas, listOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
@@ -65,6 +65,7 @@ export const FromTheList = meta.story({
     await userEvent.click(starOf(list, "Tuesday routine"));
     await expectAnnounced(canvas, "Tuesday routine added to favourites.");
     await expect(canvas.queryByRole("heading", { level: 2, name: "Easy run" })).toBeNull();
+    await starKept(star);
     await userEvent.click(star);
     await expectAnnounced(canvas, "Easy run removed from favourites.");
     await pressed(star, false);

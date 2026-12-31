@@ -5,7 +5,7 @@ import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider, Toaster } from "@wellkin/core/web";
 import { HttpResponse, http } from "msw";
 import { createMemoryRouter, RouterProvider, useNavigate } from "react-router";
-import { within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 import { trainingMessages } from "../../messages.ts";
@@ -114,6 +114,10 @@ export const favouritesApi = (
     }),
   ];
 };
+
+/** Waits until `star`'s last change is kept: until then it already shows it, and a press does nothing. */
+export const starKept = (star: HTMLElement) =>
+  waitFor(() => expect(star).toHaveAttribute("aria-disabled", "false"));
 
 const addTagBody = z.object({ exercise: z.string(), name: z.string() });
 const removeTagBody = z.object({ exercise: z.string(), tag: z.string() });
