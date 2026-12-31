@@ -1,0 +1,90 @@
+import { X } from "lucide-react";
+import { useRef } from "react";
+import { useTrainingText } from "../training-text.ts";
+import { facetChoices } from "./filter-choices.ts";
+import { FACETS, type RoutineFilters, withToggled } from "./routine-filters.ts";
+
+interface Chosen {
+  key: string;
+  label: string;
+  /** The filters without it. */
+  without: (filters: RoutineFilters) => RoutineFilters;
+}
+
+/**
+ * Each filter chosen, as a pill that takes it off, so what narrows the list is in sight while the
+ * filters are closed or out of view. Taking one off moves focus to the next, or the one before.
+ */
+export function ChosenFilters({
+  filters,
+  onChange,
+  activities,
+  onNoneLeft,
+}: {
+  filters: RoutineFilters;
+  onChange: (next: (was: RoutineFilters) => RoutineFilters) => void;
+  activities: readonly { id: string; name: string }[];
+  /** The last one was taken off: focus needs somewhere else to go. */
+  onNoneLeft: () => void;
+}) {
+  const say = useTrainingText();
+  const list = useRef<HTMLUListElement>(null);
+  const choices = facetChoices(activities, say);
+  const chosen: Chosen[] = [
+    ...(filters.fits
+      ? [
+          {
+            key: "fits",
+            label: say({ key: "modules.training.catalogue.fits" }),
+            without: (was: RoutineFilters) => ({ ...was, fits: false }),
+          },
+        ]
+      : []),
+    ...FACETS.flatMap((facet) => {
+      const values: readonly string[] = filters[facet];
+      return choices[facet]
+        .filter(({ value }) => values.includes(value))
+        .map(({ value, alone }) => ({
+          key: `${facet}:${value}`,
+          label: alone,
+          without: (was: RoutineFilters) => {
+            const still: readonly string[] = was[facet];
+            return still.includes(value) ? withToggled(was, facet, value) : was;
+          },
+        }));
+    }),
+  ];
+  if (chosen.length === 0) return null;
+  const takeOff = ({ without }: Chosen, index: number) => {
+    const pills = list.current?.querySelectorAll("button");
+    const next = pills?.[index + 1] ?? pills?.[index - 1];
+    if (next) next.focus();
+    else onNoneLeft();
+    onChange(without);
+  };
+  return (
+    <ul
+      ref={list}
+      aria-label={say({ key: "modules.training.routines.filters.chosen" })}
+      className="flex flex-wrap gap-2"
+    >
+      {chosen.map((filter, index) => (
+        <li key={filter.key} className="flex min-w-0">
+          <button
+            type="button"
+            aria-label={say({
+              key: "modules.training.routines.filters.chosen.remove",
+              values: { filter: filter.label },
+            })}
+            onClick={() => takeOff(filter, index)}
+            className="bg-accent-surface text-text hover:border-primary active:bg-selected inline-flex min-h-11 items-center gap-1.5 rounded-full border border-transparent px-3 text-left text-sm font-semibold pointer-fine:min-h-8"
+          >
+            {/* The chosen filter's own name, not a label. */}
+            {filter.label}
+            <X aria-hidden className="size-3.5 shrink-0" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}

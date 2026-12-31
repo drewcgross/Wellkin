@@ -1,0 +1,19 @@
+/**
+ * The Routines list's filters, what is chosen in them and the way to them from a routine. Spread
+ * into `trainingMessages`. A filter's own values reuse the words the list shows for them.
+ */
+export const routineFilterMessages = {
+  "modules.training.routines.filters.equipment.about": "Then you can find routines that fit it.",
+  "modules.training.routines.filters.time": "Time",
+  "modules.training.routines.filters.time.short": "Up to 30 min",
+  "modules.training.routines.filters.time.medium": "30 to 60 min",
+  "modules.training.routines.filters.time.long": "Over 60 min",
+  "modules.training.routines.filters.level": "Level",
+  "modules.training.routines.filters.level.unspecified": "Not specified",
+  "modules.training.routines.filters.chosen": "Chosen filters",
+  "modules.training.routines.filters.chosen.levelUnspecified": "Level not specified",
+  "modules.training.routines.filters.chosen.remove": "Remove {filter}",
+  "modules.training.routines.filters.hidden.equipment":
+    "{count} hidden because some equipment isn't specified",
+  "modules.training.routines.equipment.findFitting": "Find routines that fit",
+} as const;

@@ -7,6 +7,7 @@ import { equipmentMessages } from "./src/equipment-messages.ts";
 import { referenceLinkMessages } from "./src/reference-link-messages.ts";
 import { referenceImageMessages } from "./src/reference-image-messages.ts";
 import { routineMessages } from "./src/routine-messages.ts";
+import { routineFilterMessages } from "./src/routine-filter-messages.ts";
 import { routineSummaryMessages } from "./src/routine-summary-messages.ts";
 
 export const trainingMessages = {
@@ -85,6 +86,7 @@ export const trainingMessages = {
   ...referenceImageMessages,
   ...routineMessages,
   ...routineSummaryMessages,
+  ...routineFilterMessages,
 } as const;
 
 export type TrainingMessages = typeof trainingMessages;

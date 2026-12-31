@@ -136,6 +136,7 @@ export const FRAME = {
       w390: size(390, 844),
       w820: size(820, 1180),
       w1440: size(1440, 900),
+      w1920: size(1920, 1080),
     },
   },
 } as const;

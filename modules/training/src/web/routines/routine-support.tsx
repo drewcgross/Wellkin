@@ -7,6 +7,7 @@ import { EQUIPMENT_PATH } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
 import { exercisesText, listOf } from "./activities-text.ts";
 import type { Routine } from "./routines-query.ts";
+import { listWith } from "./routines-view.ts";
 import { muscleName, needNote, needText } from "./summary-text.ts";
 
 /**
@@ -16,10 +17,12 @@ import { muscleName, needNote, needText } from "./summary-text.ts";
 export function RoutineSupport({
   routine,
   available,
+  onFindRoutines,
   ref,
 }: {
   routine: Routine;
   available: Available | undefined;
+  onFindRoutines: () => void;
   ref: Ref<HTMLElement>;
 }) {
   const say = useTrainingText();
@@ -39,7 +42,12 @@ export function RoutineSupport({
       </h3>
       <div className="flex flex-col gap-3 sm:max-xl:grid sm:max-xl:grid-cols-2 sm:max-xl:gap-8">
         <Muscles routine={routine} nameOf={nameOf} />
-        <Equipment equipment={routine.equipment} available={available} nameOf={nameOf} />
+        <Equipment
+          equipment={routine.equipment}
+          available={available}
+          nameOf={nameOf}
+          onFindRoutines={onFindRoutines}
+        />
       </div>
     </section>
   );
@@ -161,10 +169,12 @@ function Equipment({
   equipment: { needs, unspecified },
   available,
   nameOf,
+  onFindRoutines,
 }: {
   equipment: Routine["equipment"];
   available: Available | undefined;
   nameOf: NameOf;
+  onFindRoutines: () => void;
 }) {
   const say = useTrainingText();
   const notSetUp = available?.kind === "notSetUp" && needs.length > 0;
@@ -192,7 +202,7 @@ function Equipment({
         </dd>
       )}
       {(missing || notSetUp) && (
-        <dd>
+        <dd className="flex flex-col items-start">
           <TextLink to={EQUIPMENT_PATH}>
             {say({
               key: missing
@@ -200,6 +210,11 @@ function Equipment({
                 : "modules.training.catalogue.listEquipment",
             })}
           </TextLink>
+          {missing && (
+            <TextLink {...listWith({ fits: true })} onClick={onFindRoutines}>
+              {say({ key: "modules.training.routines.equipment.findFitting" })}
+            </TextLink>
+          )}
         </dd>
       )}
     </dl>
