@@ -4,7 +4,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, type UnitSystem } from "@wellkin/core";
 import { TextProvider, Toaster } from "@wellkin/core/web";
 import { http } from "msw";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createMemoryRouter, type InitialEntry, RouterProvider } from "react-router";
 import { expect, userEvent, type within } from "storybook/test";
 import { z } from "zod";
@@ -138,10 +138,19 @@ export function RoutedRoutines({
     { initialEntries: entries },
   );
   useEffect(() => onRouter?.(router));
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  );
+  // A write a story never answers fails some seconds later. Its story gone by then, it says
+  // nothing, or its toast would show in whichever story the page has moved on to.
+  useEffect(
+    () => () => {
+      for (const write of queryClient.getMutationCache().getAll()) write.setOptions({});
+    },
+    [queryClient],
+  );
   return (
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={queryClient}>
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
           {isUnderHeader && (
