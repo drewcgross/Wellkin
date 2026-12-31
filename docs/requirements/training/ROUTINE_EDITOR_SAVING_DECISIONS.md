@@ -20,8 +20,8 @@ Part of the [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md): what the fi
 
 ## A save whose reply was lost
 
-* **What was typed since is kept.** When the next save finds a newer version, the editor reads it. If it holds what an earlier try sent, that try was stored, and the changes made since are saved over it.
-* **Any other newer version** was made elsewhere, and is never saved over: the user is offered Discard and reload. That holds for a new routine too, which then opens at its own address.
+* **What was typed since is kept.** When the next save finds a newer version, the editor reads it. If it is the very next version after the one an earlier try was sent over, and holds what that try sent, that try was stored, and the changes made since are saved over it.
+* **Any other newer version** was made elsewhere, and is never saved over, even when it puts back what an earlier try held: the user is offered Discard and reload. That holds for a new routine too, which then opens at its own address. Once the newer version is opened, earlier tries are forgotten.
 * An exercise's own version isn't compared: it may have moved on in the library meanwhile.
 
 ## Duplicating what can't be used

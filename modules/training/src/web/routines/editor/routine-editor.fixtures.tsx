@@ -85,15 +85,15 @@ export function editorApi(
     unitSystem = "metric",
     saves = newSaves(),
     library = LIBRARY,
-    losesFirstReply = false,
+    losesReplies = 0,
     onStore,
     available = having(...LISTED),
   }: {
     unitSystem?: UnitSystem;
     saves?: Saves;
     library?: readonly Exercise[];
-    /** The first save is stored, but its reply is an error. */
-    losesFirstReply?: boolean;
+    /** How many saves, from the first, are stored though their reply is an error. */
+    losesReplies?: number;
     /** Given what renames a stored routine, as a save from another device would. */
     onStore?: (rename: (id: string, name: string) => void) => void;
     /** The equipment the user has listed. */
@@ -105,6 +105,7 @@ export function editorApi(
     const was = stored.get(id);
     if (was) stored.set(id, { ...was, name, version: was.version + 1 });
   });
+  let lost = 0;
   const store = async (request: Request) => {
     const { expectedVersion, ...sent } = sentRoutine.parse(await request.json());
     saves.all.push({ ...sent, expectedVersion });
@@ -146,7 +147,9 @@ export function editorApi(
       version: (was?.version ?? 0) + 1,
     };
     stored.set(saved.id, saved);
-    return losesFirstReply && saves.all.length === 1 ? failure("internal", 500) : ok(saved);
+    if (lost === losesReplies) return ok(saved);
+    lost += 1;
+    return failure("internal", 500);
   };
   return [
     http.post(LIST_FAVOURITES, () => ok({ exercises: FAVOURITES, routines: [] })),

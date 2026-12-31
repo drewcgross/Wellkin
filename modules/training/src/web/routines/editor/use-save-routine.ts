@@ -32,11 +32,32 @@ const isGone = ({ field, rule }: { field: string; rule: string }) =>
 const isTooMany = ({ field, rule }: { field: string; rule: string }) =>
   field === "id" && rule === RoutineRule.TooMany;
 
+/** A save sent, and the version it was sent over: 0 for a new routine. */
+interface Try {
+  input: RoutineInput;
+  over: number;
+}
+
+/** What the server said went wrong, or null when nothing came back from it. */
+const failureIn = (error: unknown): CapabilityFailure | null =>
+  error instanceof FailedResult ? error.failure : null;
+
+/** Whether a save that ended as `failed` may be stored all the same: its reply may be lost. */
+const mayBeStored = (failed: CapabilityFailure | null) =>
+  failed === null || failed.code === ErrorCode.Internal || failed.code === ErrorCode.Unavailable;
+
+/**
+ * Whether `stored` is what `tried` left: the very next version, holding what it sent. With any
+ * other step between them someone else's change went over it, even one that put it back.
+ */
+const isLeftBy = (stored: Routine, { input, over }: Try) =>
+  stored.version === over + 1 && holdsRoutine(stored, input);
+
 /**
  * Saves a draft, as a new routine or over the version the editor opened, and says why when it
  * can't be. A create sent again keeps its id, so it is stored once, with what changed since. A
- * save stored though its reply was lost is known by what it holds, so the next goes over it, but
- * never over someone else's.
+ * save stored though its reply was lost is known by its version and what it holds, so the next
+ * goes over it, but never over someone else's.
  */
 export function useSaveRoutine({
   routine,
@@ -64,36 +85,41 @@ export function useSaveRoutine({
   const queryClient = useQueryClient();
   const [failure, setFailure] = useState<SaveFailure | null>(null);
   const newId = useRef<string | null>(null);
-  /** What was sent since the last save known to be stored: a reply may have been lost. */
-  const unanswered = useRef<RoutineInput[]>([]);
+  /** The tries that may be stored though nothing said so, since the last save that was. */
+  const unanswered = useRef<Try[]>([]);
 
-  const edit = ({ id, version }: Pick<Routine, "id" | "version">, draft: RoutineDraft) =>
-    valueOf(
-      client.invoke("modules.training.editRoutine", {
-        id,
-        expectedVersion: version,
-        ...inputOf(draft),
-      }),
-    );
-
-  const create = (id: string, draft: RoutineDraft) =>
-    valueOf(client.invoke("modules.training.createRoutine", { id, ...inputOf(draft) }));
+  /** Sends `draft` over the version `over`, remembering it while it may be stored unsaid. */
+  const send = async (id: string, over: number, draft: RoutineDraft) => {
+    const input = inputOf(draft);
+    try {
+      return await valueOf(
+        over === 0
+          ? client.invoke("modules.training.createRoutine", { id, ...input })
+          : client.invoke("modules.training.editRoutine", { id, expectedVersion: over, ...input }),
+      );
+    } catch (error) {
+      const sent = routineInput.safeParse(input);
+      if (sent.success && mayBeStored(failureIn(error))) {
+        // Sent over a later version than another, it took that one's place.
+        const others = unanswered.current.filter((tried) => tried.over >= over);
+        unanswered.current = [...others, { input: sent.data, over }];
+      }
+      throw error;
+    }
+  };
 
   const store = async (draft: RoutineDraft) => {
     const id = routine?.id ?? (newId.current ??= nextId());
-    const sentBefore = unanswered.current;
-    const sending = routineInput.safeParse(inputOf(draft));
-    unanswered.current = [...sentBefore, ...(sending.success ? [sending.data] : [])];
     try {
-      return await (routine === null ? create(id, draft) : edit(routine, draft));
+      return await send(id, routine?.version ?? 0, draft);
     } catch (error) {
-      const failed = error instanceof FailedResult ? error.failure : null;
+      const failed = failureIn(error);
       // Deleted since an earlier try stored it: the next one starts anew.
       if (failed?.code === ErrorCode.NotFound) newId.current = null;
       if (failed?.code !== ErrorCode.Conflict || changedExerciseIn(failed) !== null) throw error;
       const stored = await valueOf(client.invoke("modules.training.getRoutine", { id }));
-      if (!sentBefore.some((sent) => holdsRoutine(stored, sent))) throw error;
-      return edit(stored, draft);
+      if (!unanswered.current.some((tried) => isLeftBy(stored, tried))) throw error;
+      return send(id, stored.version, draft);
     }
   };
 
@@ -106,7 +132,7 @@ export function useSaveRoutine({
       onSaved(saved, draft);
     },
     onError: async (error, draft) => {
-      const failed = error instanceof FailedResult ? error.failure : null;
+      const failed = failureIn(error);
       const changedId = failed && changedExerciseIn(failed);
       if (changedId !== null) {
         const { isToReview } = await onExerciseChanged(changedId);
@@ -140,6 +166,7 @@ export function useSaveRoutine({
         exerciseId === undefined
           ? saveFailure(failed?.code ?? ErrorCode.Internal, () => {
               const id = routine?.id ?? newId.current;
+              unanswered.current = [];
               if (id !== null) onReload(id);
             })
           : {

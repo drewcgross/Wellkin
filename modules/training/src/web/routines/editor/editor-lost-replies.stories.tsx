@@ -18,6 +18,14 @@ import {
 // the next save goes over it, unless the routine has changed elsewhere since.
 
 const saves = newSaves();
+const losing = (losesReplies: number) =>
+  editorApi([PUSH_UPS], {
+    saves,
+    losesReplies,
+    onStore: (change) => {
+      changeElsewhere = change;
+    },
+  });
 let router: StoryRouter | undefined;
 const address = () => router?.state.location.pathname;
 /** Changes what is stored, as another device would. */
@@ -36,15 +44,7 @@ const meta = preview.meta({
   },
   beforeEach: ({ msw }) => {
     saves.all.length = 0;
-    msw.use(
-      ...editorApi([PUSH_UPS], {
-        saves,
-        losesFirstReply: true,
-        onStore: (change) => {
-          changeElsewhere = change;
-        },
-      }),
-    );
+    msw.use(...losing(1));
   },
 });
 
@@ -125,5 +125,62 @@ export const EditChangedElsewhere = meta.story({
     await expect(await nameField(canvas)).toHaveValue("Press-ups");
     await press(canvas, "Discard and reload");
     await waitFor(async () => expect(await nameField(canvas)).toHaveValue("Theirs"));
+  },
+});
+
+// Once the newer version is taken, an earlier try is no longer the user's, whoever puts it back.
+export const EditPutBackElsewhereAfterReload = meta.story({
+  play: async ({ canvas }) => {
+    await retype(await nameField(canvas), "Press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    changeElsewhere(PUSH_UPS.full.id, "Theirs");
+    await press(canvas, "Try again");
+    await press(canvas, "Discard and reload");
+    await waitFor(async () => expect(await nameField(canvas)).toHaveValue("Theirs"));
+    changeElsewhere(PUSH_UPS.full.id, "Press-ups");
+    await retype(await nameField(canvas), "Mine");
+    await press(canvas, "Save");
+    await expect(await canvas.findByRole("button", { name: "Discard and reload" })).toBeVisible();
+    await expect(saves.last()).toMatchObject({ name: "Mine", expectedVersion: 3 });
+  },
+});
+
+// Two tries stored, one over the other: what the first held is someone else's when it is back.
+export const EditPutBackElsewhereAfterTwoTries = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...losing(2));
+  },
+  play: async ({ canvas }) => {
+    await retype(await nameField(canvas), "Press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await retype(await nameField(canvas), "Floor press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await expect(saves.last()).toMatchObject({ name: "Floor press-ups", expectedVersion: 2 });
+    changeElsewhere(PUSH_UPS.full.id, "Press-ups");
+    await retype(await nameField(canvas), "Mine");
+    await press(canvas, "Save");
+    await expect(await canvas.findByRole("button", { name: "Discard and reload" })).toBeVisible();
+    await expect(saves.last()).toMatchObject({ name: "Mine", expectedVersion: 1 });
+  },
+});
+
+// With nobody else there, the second of them is still known as the user's.
+export const EditAfterTwoTries = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...losing(2));
+  },
+  play: async ({ canvas }) => {
+    await retype(await nameField(canvas), "Press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await retype(await nameField(canvas), "Floor press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await retype(await nameField(canvas), "Mine");
+    await save(canvas);
+    await expect(saves.last()).toMatchObject({ name: "Mine", expectedVersion: 3 });
   },
 });
