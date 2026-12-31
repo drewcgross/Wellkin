@@ -3,8 +3,10 @@ import type { RoutineRule } from "../../../routine/routine-rules.ts";
 import type { TrainingText } from "../../training-text.ts";
 import type { StepView } from "../step-view.ts";
 import type { useEditorWidth } from "../use-narrow-page.ts";
-import type { DraftStep } from "./draft-steps.ts";
+import type { TargetContext } from "../target-text.ts";
+import type { DraftAny, DraftExercise } from "./draft-steps.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
+import { seriesHolding } from "./step-places.ts";
 
 type Change = (draft: RoutineDraft) => RoutineDraft;
 
@@ -28,11 +30,16 @@ export interface Editor {
   openSteps: ReadonlySet<string>;
   setOpen: (stepId: string, open: boolean) => void;
   /** What to call a step: its exercise's name, or its kind's. */
-  nameOf: (step: DraftStep) => string;
+  nameOf: (step: DraftAny) => string;
   /** Copies a step, with its exercises as they are now. */
-  duplicate: (step: DraftStep) => void;
+  duplicate: (step: DraftAny) => void;
   /** Opens the library to add after a step. */
   addAfter: (stepId: string) => void;
+  /** Opens the library to add at the end of a series. */
+  addToSeries: (seriesId: string) => void;
+  /** The series exercises are added to now, whether or not the library is open. */
+  addingTo: string | null;
+  isLibraryOpen: boolean;
   /** Moves focus to a field, by name, or to a step once what was just changed shows. */
   focusNext: (target: string) => void;
 }
@@ -44,3 +51,10 @@ export function useEditor(): Editor {
   if (editor === null) throw new Error("Used outside the routine editor");
   return editor;
 }
+
+/** What an exercise's targets are read and shown with, where it stands. */
+export const contextOf = ({ view, draft }: Editor, step: DraftExercise): TargetContext =>
+  view.contextOf(step, isInSeries(draft, step));
+
+export const isInSeries = (draft: RoutineDraft, { id }: Pick<DraftExercise, "id">): boolean =>
+  seriesHolding(draft, id) !== undefined;

@@ -38,7 +38,7 @@ const beside = async (canvas: Canvas) => {
 /** Opens the library over the routine, to add after its superset as the boards nearly draw. */
 const over = async (canvas: Canvas) => {
   await chooseIn(
-    await canvas.findByRole("button", { name: "Actions for Superset" }),
+    await canvas.findByRole("button", { name: "Actions for series 1" }),
     "Add exercise after",
   );
   const library = within(await page().findByRole("dialog", { name: "Exercise library" }));

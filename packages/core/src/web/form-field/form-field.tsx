@@ -4,6 +4,7 @@ import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
 import type { ControlWidth } from "./control-width.ts";
 import { contentWidth, FieldLook, fieldBoxClassName } from "./field-look.ts";
+import { UnderLine, useIsInLine } from "./field-line.tsx";
 import { FieldMessageList, type FieldMessages, useFieldMessages } from "./field-message.tsx";
 
 /** Where a field's unit is shown. */
@@ -61,7 +62,8 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
 
 /**
  * A labelled text input with an optional unit, hint and inline error or missing message. The
- * hint and message are the input's accessible description; an error marks it invalid.
+ * hint and message are the input's accessible description; an error marks it invalid. In a
+ * `FieldLine` they go under the line; in a table they wrap in the column, never widening it.
  */
 export function FormField({
   label,
@@ -85,6 +87,7 @@ export function FormField({
   ...input
 }: FormFieldProps) {
   const text = useText();
+  const isInLine = useIsInLine();
   const hasWords = !!valueInWords;
   const { ids, flag, controlProps } = useFieldMessages(
     { hint, error, missing },
@@ -96,7 +99,10 @@ export function FormField({
   // Without `chars` the box fills its column; with it, the box is as wide as its longest value.
   const fillsColumn = chars === undefined;
 
-  return (
+  const hasMessages = !!(hint ?? error ?? missing);
+  const messages = <FieldMessageList hint={hint} error={error} missing={missing} ids={ids} />;
+
+  const field = (
     <div className={cn("flex flex-col gap-1", className)}>
       {/* A label not shown above the box leaves the row empty, unless there is context. */}
       <div
@@ -170,7 +176,20 @@ export function FormField({
           {valueInWords}
         </span>
       )}
-      <FieldMessageList hint={hint} error={error} missing={missing} ids={ids} />
+      {!isInLine &&
+        (look === FieldLook.Table && hasMessages ? (
+          <div className="flex w-0 min-w-full flex-col gap-1">{messages}</div>
+        ) : (
+          messages
+        ))}
     </div>
+  );
+  return isInLine && hasMessages ? (
+    <>
+      {field}
+      <UnderLine>{messages}</UnderLine>
+    </>
+  ) : (
+    field
   );
 }

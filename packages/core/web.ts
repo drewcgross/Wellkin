@@ -77,6 +77,7 @@ export { useBlurAfterClick } from "./src/web/blur-after-click/use-blur-after-cli
 export { FieldFlag, FieldLook } from "./src/web/form-field/field-look.ts";
 export type { FieldMessages } from "./src/web/form-field/field-message.tsx";
 export { FormField, UnitPosition } from "./src/web/form-field/form-field.tsx";
+export { FieldLine } from "./src/web/form-field/field-line.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
 export { TextAreaField } from "./src/web/form-field/text-area-field.tsx";
 export type { TextAreaFieldProps } from "./src/web/form-field/text-area-field.tsx";

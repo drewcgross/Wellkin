@@ -7,7 +7,7 @@ import type { TargetField } from "../../../routine/targets.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { loadDisplay, targetCell } from "../target-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
-import { useEditor } from "./editor-context.ts";
+import { contextOf, isInSeries, useEditor } from "./editor-context.ts";
 import { SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
 import { fieldIn, isTime, type SetColumn, type SetRows, useColumnHeading } from "./set-rows.ts";
 import { actionsForText, setName } from "./set-text.ts";
@@ -24,18 +24,31 @@ function widthOf(text: string): string {
 /** The width of each column, in a phone's few pixels: what its values need, the aim the rest. */
 function trackOf(
   column: SetColumn,
-  { isTight, isHeldRep, hasPace }: { isTight: boolean; isHeldRep: boolean; hasPace: boolean },
+  {
+    isTight,
+    isRounds,
+    isHeldRep,
+    hasPace,
+  }: { isTight: boolean; isRounds: boolean; isHeldRep: boolean; hasPace: boolean },
   shown: readonly string[],
 ): string {
   // Beside repetitions a time takes a line of its own where it must, so both can be narrow.
   if (isHeldRep && (column.kind === "aim" || column.field === "hold")) return "minmax(40px, 1fr)";
-  if (column.kind === "aim")
-    return hasPace ? "minmax(0, 1fr)" : `minmax(${isTight ? 72 : 96}px, 1fr)`;
-  if (column.field === "pace") return "minmax(0, 1.4fr)";
   const needed = shown.map(widthOf).join(", ");
+  if (column.kind === "aim") {
+    if (hasPace) return "minmax(0, 1fr)";
+    // What short repetitions leave goes to a range beside them.
+    const usual = `${isTight ? 72 : 96}px`;
+    return needed === ""
+      ? `minmax(${usual}, 1fr)`
+      : `minmax(min(${usual}, max(40px, ${needed})), 1fr)`;
+  }
+  if (column.field === "pace") return "minmax(0, 1.4fr)";
   if (column.field === "reps-in-reserve") return `minmax(32px, max(36px, ${needed}))`;
+  // Rounds leave room to keep the heading clear of the next.
+  const least = isTight ? 44 : isRounds ? 72 : 64;
   return column.field === "load" || column.field === "assistance"
-    ? `minmax(44px, max(${isTight ? 44 : 64}px, ${needed}))`
+    ? `minmax(44px, max(${least}px, ${needed}))`
     : "minmax(68px, 1fr)";
 }
 
@@ -104,29 +117,34 @@ function useTimesOverrun() {
  */
 export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) {
   const say = useTrainingText();
-  const { width, view } = useEditor();
+  const editor = useEditor();
+  const { width, view } = editor;
   const headingOf = useColumnHeading(step);
   const { rows, columns } = sets;
   const { ref, overruns } = useTimesOverrun();
   const isTight = width === "tight";
-  const first = isTight ? "28px" : "32px";
-  const context = view.contextOf(step, false);
+  const isRounds = isInSeries(editor.draft, step);
+  const first = isRounds ? (isTight ? "44px" : "52px") : isTight ? "28px" : "32px";
+  const context = contextOf(editor, step);
   const hasColumn = (field: TargetField) =>
     columns.some((column) => column.kind === "field" && column.field === field);
-  const shape = { isTight, isHeldRep: hasColumn("hold"), hasPace: hasColumn("pace") };
-  const tracks = columns.map((column) =>
-    trackOf(
-      column,
-      shape,
-      rows.map(({ set }) =>
-        column.kind === "aim" ? "" : (targetCell(set.targets, column.field, context) ?? ""),
-      ),
-    ),
-  );
+  const shape = { isTight, isRounds, isHeldRep: hasColumn("hold"), hasPace: hasColumn("pace") };
+  /** What the column's cells hold; nothing for one of sets that aim at different things. */
+  const shownIn = (column: SetColumn): string[] => {
+    const field = column.kind === "aim" ? sets.aimField : column.field;
+    if (field === null) return [];
+    return rows.map(({ set }) =>
+      (targetCell(set.targets, field, context) ?? "").replaceAll("\u2060", ""),
+    );
+  };
+  const tracks = columns.map((column) => trackOf(column, shape, shownIn(column)));
   // Under a set's first field, past its number and the gap after it.
   const underFields = { paddingInlineStart: `calc(${first} + 4px)` };
-  // A range of times is long: smaller text keeps it whole on the narrowest phone.
-  const textSize = isTight && sets.hasTimes ? "text-sm" : "";
+  // A range is long, one of times most: smaller text keeps it whole on the narrowest phone. A
+  // series leaves less room still, so its list also goes into the card's padding.
+  const hasRanges = columns.some((column) => shownIn(column).some((text) => text.includes("–")));
+  const isCrowded = isTight && isRounds && hasRanges;
+  const textSize = isCrowded || (isTight && sets.hasTimes) ? "text-sm" : "";
   const gridTemplateColumns = [first, ...tracks, "44px"].join(" ");
   /** The unit a column's heading ends in. */
   const unitOf = (field: TargetField | null) => {
@@ -148,13 +166,13 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
     return say(column.kind === "aim" ? sets.aimHeading : headingOf(column.field));
   };
   return (
-    <div ref={ref}>
+    <div ref={ref} className={isCrowded ? "-mx-2.5" : ""}>
       <div
         aria-hidden
         className={`text-text-muted grid items-end gap-x-1 px-1 pb-1 leading-tight font-semibold whitespace-nowrap *:text-sm/tight ${textSize}`}
         style={{ gridTemplateColumns }}
       >
-        <span>{say({ key: "modules.training.routines.set" })}</span>
+        <span>{say(sets.nameHeading)}</span>
         {columns.map((column) => (
           <span key={keyOf(column)} className="ps-1.5">
             {headingIn(column)}
@@ -201,7 +219,9 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
                   </div>
                 ))}
                 <div style={isSplit ? { gridArea: "1 / -2" } : undefined}>
-                  <ActionMenu label={actionsForText(row)} items={row.menu} />
+                  {row.menu.length > 0 && (
+                    <ActionMenu label={actionsForText(row)} items={row.menu} />
+                  )}
                 </div>
               </div>
               {row.isNoteOpen && (
@@ -209,7 +229,7 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
                   <SetNote row={row} sets={sets} />
                 </div>
               )}
-              {!row.isLast && (
+              {sets.hasRecovery && !row.isLast && (
                 <div
                   className="text-text-muted flex flex-wrap items-start gap-x-2 text-sm"
                   style={underFields}

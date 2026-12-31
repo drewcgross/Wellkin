@@ -53,7 +53,10 @@ export type TimeFieldProps = Omit<
   onChange: (value: TimeValue | null) => void;
   /** Called with the text left in the field when it isn't a time, and with `null` once it is. */
   onInvalidChange?: ((invalidText: string | null) => void) | undefined;
-  /** Text that isn't a time, kept by the form from before: the field starts with it, and its error. */
+  /**
+   * Text that isn't a time, kept by the form: the field starts with it, and its error, and takes
+   * it again whenever the form changes it.
+   */
   defaultInvalidText?: string | undefined;
   /** Shows minus and plus, `TIME_STEP` a press; `true` uses the plain labels. */
   steps?: TimeSteps | true | undefined;
@@ -95,6 +98,18 @@ export function TimeField({
   );
   const pending = draft !== null && sameTime(draft.over, value) ? draft : null;
   if (draft !== pending) setDraft(null);
+  const [kept, setKept] = useState(defaultInvalidText);
+  if (kept !== defaultInvalidText) {
+    setKept(defaultInvalidText);
+    // Changed by the form, not in answer to this field's own report.
+    if ((defaultInvalidText ?? null) !== (pending?.invalidText ?? null)) {
+      setDraft(
+        defaultInvalidText === undefined
+          ? null
+          : { over: value, text: defaultInvalidText, invalidText: defaultInvalidText },
+      );
+    }
+  }
   const typed = pending?.text ?? formatTime(value, kind, text);
   const invalidText = pending?.invalidText ?? null;
   const [announced, setAnnounced] = useState("");
@@ -107,6 +122,10 @@ export function TimeField({
     reported.current = next;
     onInvalidChange?.(next);
   }
+  // What the form keeps is what it knows, whether or not it was reported here.
+  useEffect(() => {
+    reported.current = defaultInvalidText ?? null;
+  }, [defaultInvalidText]);
   // A value from outside drops the text with no event here.
   useEffect(() => {
     if (invalidText === null) report(null);

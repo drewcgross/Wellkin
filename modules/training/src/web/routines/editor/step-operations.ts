@@ -10,10 +10,21 @@ import type { RoutineDraft } from "./routine-draft.ts";
 import type {
   DraftExercise,
   DraftMember,
+  DraftSeries,
+  DraftSeriesExercise,
   DraftStep,
   DraftSupporting,
   DraftTargets,
 } from "./draft-steps.ts";
+import { setsAsRounds } from "./series-rounds.ts";
+import {
+  besideStep,
+  changeBeside,
+  findStep,
+  replaceStep,
+  seriesHolding,
+  seriesIn,
+} from "./step-places.ts";
 
 // What the editor does to a routine's steps, of whatever kind. Each takes a draft and gives back
 // a new one; an id that isn't there changes nothing.
@@ -24,10 +35,11 @@ export interface AdoptedExercise extends AdoptedMeaning {
   version: number;
 }
 
-/** Where an exercise is added: at the end, or straight after a step. */
-export type Destination = { kind: "end" } | { kind: "after"; stepId: string };
-
-type SeriesExercise = Extract<DraftMember, { kind: typeof StepKind.Exercise }>;
+/** Where an exercise is added: at the end, straight after a step, or at the end of a series. */
+export type Destination =
+  | { kind: "end" }
+  | { kind: "after"; stepId: string }
+  | { kind: "series"; seriesId: string };
 
 export const END: Destination = { kind: "end" };
 
@@ -72,16 +84,38 @@ export function addExercise(
     recovery: null,
     note: null,
   };
-  const at = to.kind === "after" ? draft.steps.findIndex(({ id }) => id === to.stepId) : -1;
   return {
     id: step.id,
     draft: {
-      ...draft,
-      steps: at < 0 ? [...draft.steps, step] : draft.steps.toSpliced(at + 1, 0, step),
+      ...insertExercise(draft, step, to),
       versions: { ...draft.versions, [step.id]: exercise.version },
     },
   };
 }
+
+function insertExercise(draft: RoutineDraft, step: DraftExercise, to: Destination): RoutineDraft {
+  const series = seriesAt(draft, to);
+  if (series !== undefined) {
+    const after = to.kind === "after" ? series.steps.findIndex(({ id }) => id === to.stepId) : -1;
+    const at = after < 0 ? series.steps.length : after + 1;
+    // A new exercise has nothing filled in, so every round is the same.
+    const steps = series.steps.toSpliced(at, 0, setsAsRounds(step));
+    return replaceStep(draft, series.id, { ...series, steps });
+  }
+  const at = to.kind === "after" ? draft.steps.findIndex(({ id }) => id === to.stepId) : -1;
+  return {
+    ...draft,
+    steps: at < 0 ? [...draft.steps, step] : draft.steps.toSpliced(at + 1, 0, step),
+  };
+}
+
+/** The series an exercise added at `to` goes into, if any. */
+export const seriesAt = (draft: RoutineDraft, to: Destination): DraftSeries | undefined =>
+  to.kind === "series"
+    ? seriesIn(draft).find(({ id }) => id === to.seriesId)
+    : to.kind === "after"
+      ? seriesHolding(draft, to.stepId)
+      : undefined;
 
 /** Adds an empty warm-up, cooldown, rest or instruction at the end. */
 export function addSupporting(
@@ -95,24 +129,24 @@ export function addSupporting(
   return { id, draft: { ...draft, steps: [...draft.steps, step] } };
 }
 
-/** Whether the step `id` can move `by` one place. */
-export function canMoveStep({ steps }: RoutineDraft, id: string, by: -1 | 1): boolean {
+/** Whether the step `id` can move `by` one place, within its series if it is in one. */
+export function canMoveStep(draft: RoutineDraft, id: string, by: -1 | 1): boolean {
+  const steps = besideStep(draft, id);
   const at = steps.findIndex((step) => step.id === id);
   return at >= 0 && steps[at + by] !== undefined;
 }
 
-/** Moves the step `id` up (-1) or down (1) one place. */
+/** Moves the step `id` up (-1) or down (1) one place, never out of its series. */
 export function moveStep(draft: RoutineDraft, id: string, by: -1 | 1): RoutineDraft {
-  const at = draft.steps.findIndex((each) => each.id === id);
-  const step = draft.steps[at];
-  if (step === undefined || !canMoveStep(draft, id, by)) return draft;
-  return { ...draft, steps: draft.steps.toSpliced(at, 1).toSpliced(at + by, 0, step) };
+  if (!canMoveStep(draft, id, by)) return draft;
+  return changeBeside(draft, id, (steps) => {
+    const at = steps.findIndex((step) => step.id === id);
+    return steps.toSpliced(at, 1).toSpliced(at + by, 0, ...steps.slice(at, at + 1));
+  });
 }
 
-export const removeStep = (draft: RoutineDraft, id: string): RoutineDraft => ({
-  ...draft,
-  steps: draft.steps.filter((step) => step.id !== id),
-});
+export const removeStep = (draft: RoutineDraft, id: string): RoutineDraft =>
+  changeBeside(draft, id, (steps) => steps.filter((step) => step.id !== id));
 
 /** `targets` on fields in `recorded` only; a pace is recorded with a distance. */
 const targetsWithin = (targets: DraftTargets, recorded: readonly string[]): DraftTargets =>
@@ -123,7 +157,7 @@ const targetsWithin = (targets: DraftTargets, recorded: readonly string[]): Draf
   );
 
 /** `member` with what its exercise means now; a target that no longer records is left out. */
-function memberWith(member: SeriesExercise, meaning: AdoptedMeaning): SeriesExercise {
+function memberWith(member: DraftSeriesExercise, meaning: AdoptedMeaning): DraftSeriesExercise {
   const within = (targets: DraftTargets) => targetsWithin(targets, meaning.performanceFields);
   const { prescription } = member;
   return {
@@ -178,9 +212,6 @@ export function duplicateStep(
   current: ReadonlyMap<string, AdoptedExercise>,
   nextId: () => string,
 ): { draft: RoutineDraft; id: string } | null {
-  const at = draft.steps.findIndex((step) => step.id === id);
-  const step = draft.steps[at];
-  if (step === undefined) return null;
   const versions: Record<string, number> = {};
   const adopt = (exerciseId: string, stepId: string) => {
     const exercise = current.get(exerciseId);
@@ -193,7 +224,7 @@ export function duplicateStep(
     if (member.kind !== StepKind.Exercise) return { ...member, id: copyId };
     return memberWith({ ...member, id: copyId }, adopt(member.exerciseId, copyId));
   };
-  const copyStep = (): DraftStep => {
+  const copyStep = (step: DraftStep): DraftStep => {
     const copyId = nextId();
     if (step.kind === StepKind.Series) {
       return { ...step, id: copyId, steps: step.steps.map(copyMember) };
@@ -206,20 +237,50 @@ export function duplicateStep(
     };
     return stepWith(copied, adopt(step.exerciseId, copyId));
   };
-  const copy = copyStep();
+  const inserted = copyAfter(draft, id, { copyStep, copyMember });
+  if (inserted === null) return null;
   const aim = draft.aims[id];
   return {
-    id: copy.id,
+    id: inserted.id,
     draft: {
-      ...draft,
-      steps: draft.steps.toSpliced(at + 1, 0, copy),
+      ...inserted.draft,
       versions: { ...draft.versions, ...versions },
-      aims: aim === undefined ? draft.aims : { ...draft.aims, [copy.id]: aim },
+      aims: aim === undefined ? draft.aims : { ...draft.aims, [inserted.id]: aim },
     },
   };
 }
 
+/** Puts a copy of the step `id` after it, made as a step or as one in a series. */
+function copyAfter(
+  draft: RoutineDraft,
+  id: string,
+  {
+    copyStep,
+    copyMember,
+  }: { copyStep: (step: DraftStep) => DraftStep; copyMember: (step: DraftMember) => DraftMember },
+): { draft: RoutineDraft; id: string } | null {
+  const series = seriesHolding(draft, id);
+  if (series !== undefined) {
+    const at = series.steps.findIndex((member) => member.id === id);
+    const copies = series.steps.slice(at, at + 1).map(copyMember);
+    const steps = series.steps.toSpliced(at + 1, 0, ...copies);
+    return { id: copies[0]?.id ?? id, draft: replaceStep(draft, series.id, { ...series, steps }) };
+  }
+  const step = draft.steps.find((each) => each.id === id);
+  if (step === undefined) return null;
+  const copy = copyStep(step);
+  return { id: copy.id, draft: replaceStep(draft, id, step, copy) };
+}
+
 /** The exercises the step `id` uses, each once: what copying it needs. */
-export const exercisesOfStep = ({ steps }: RoutineDraft, id: string): string[] => [
-  ...new Set(exercisesIn(steps.filter((step) => step.id === id)).map((step) => step.exerciseId)),
-];
+export function exercisesOfStep(draft: RoutineDraft, id: string): string[] {
+  const step = findStep(draft, id);
+  if (step === undefined) return [];
+  const used =
+    step.kind === StepKind.Series
+      ? exercisesIn([step])
+      : step.kind === StepKind.Exercise
+        ? [step]
+        : [];
+  return [...new Set(used.map(({ exerciseId }) => exerciseId))];
+}

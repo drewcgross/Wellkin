@@ -1,5 +1,6 @@
 import type { Capabilities } from "@wellkin/client";
 import { exercisesIn, type RoutineLevel, StepKind } from "../../../routine/routine-document.ts";
+import { same } from "../../../routine/set-summary.ts";
 import type { Routine } from "../routines-query.ts";
 import type { Aim } from "./set-aim.ts";
 import type { DraftStep } from "./draft-steps.ts";
@@ -75,7 +76,7 @@ export function inputOf({ name, level, description, note, steps, versions }: Rou
 
 /** Whether two drafts would save the same and show the same: opening a step changes neither. */
 export const sameDraft = (a: RoutineDraft, b: RoutineDraft): boolean =>
-  a === b || JSON.stringify([inputOf(a), a.unusable]) === JSON.stringify([inputOf(b), b.unusable]);
+  a === b || same([inputOf(a), a.unusable], [inputOf(b), b.unusable]);
 
 /** Every exercise the draft's steps use, each once. */
 export const exerciseIdsIn = (steps: readonly DraftStep[]): ReadonlySet<string> =>

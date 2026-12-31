@@ -13,14 +13,14 @@ const HEADING = "text-text-muted pb-1 text-left text-sm font-semibold whitespace
 export function SetTable({ step, sets }: { step: DraftExercise; sets: SetRows }) {
   const say = useTrainingText();
   const headingOf = useColumnHeading(step);
-  const { rows, columns } = sets;
-  const hasRecovery = rows.length > 1;
+  const { rows, columns, hasRecovery } = sets;
+
   const width = columns.length + (hasRecovery ? 3 : 2);
   return (
     <table className="w-full border-separate border-spacing-0">
       <thead>
         <tr>
-          <Heading className="ps-3 pe-3">{say({ key: "modules.training.routines.set" })}</Heading>
+          <Heading className="ps-3 pe-3">{say(sets.nameHeading)}</Heading>
           {columns.map((column) => (
             <Heading key={column.kind === "aim" ? "aim" : column.field} className="pe-4">
               {say(column.kind === "aim" ? sets.aimHeading : headingOf(column.field))}
@@ -70,7 +70,7 @@ export function SetTable({ step, sets }: { step: DraftExercise; sets: SetRows })
                 </td>
               )}
               <td className="p-0 text-right align-top">
-                <ActionMenu label={actionsForText(row)} items={row.menu} />
+                {row.menu.length > 0 && <ActionMenu label={actionsForText(row)} items={row.menu} />}
               </td>
             </tr>
             {row.isNoteOpen && (

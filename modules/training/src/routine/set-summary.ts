@@ -9,7 +9,14 @@ import type { Targets } from "./targets.ts";
 
 // How an exercise's sets are summed up while they are closed.
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const byName = (_: string, value: unknown): unknown =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+    : value;
+
+/** Whether two plain values say the same, in whatever order they were filled in. */
+export const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a, byName) === JSON.stringify(b, byName);
 
 const allSame = (values: readonly unknown[]) => values.every((value) => same(value, values[0]));
 
@@ -34,8 +41,10 @@ export const hasOwnSets = (step: ExerciseStep): boolean =>
   recoveryBetweenSets(step) === "varies";
 
 /** The step's sets of `kind`. */
-export const setsOf = ({ sets }: ExerciseStep, kind: SetKind): ExerciseSet[] =>
-  sets.filter((set) => set.kind === kind);
+export const setsOf = <Set extends Pick<ExerciseSet, "kind">>(
+  { sets }: { sets: readonly Set[] },
+  kind: SetKind,
+): Set[] => sets.filter((set) => set.kind === kind);
 
 /** Sets of one kind in a row with the same targets. */
 export interface SetRun {

@@ -95,23 +95,27 @@ export const KeepsNotesWithoutAField = meta.story({
   play: async ({ canvas }) => keepsSteps(canvas, ANNOTATED),
 });
 
-// A series can't be changed yet, but it can be read, and moved or removed like any other step.
-export const ReadsASeries = meta.story({
+// A series is one step: it moves and is removed with everything in it.
+export const MoveAndRemoveSeries = meta.story({
   args: { at: IMPERIAL },
   play: async ({ canvas }) => {
     await canvas.findByRole("textbox", { name: "Routine name" });
     await expect(stepNames(canvas)).toEqual([
       "Warm-up",
-      "Superset",
+      "series 1",
+      "Barbell bench press",
+      "Barbell bent-over row",
       "Goblet squat",
       "Run",
-      "Intervals",
+      "series 4",
+      "Track run",
+      "Walk",
       "Cooldown",
     ]);
     await expect(canvas.getByRole("heading", { name: "Barbell bent-over row" })).toBeVisible();
     await expect(canvas.getByRole("heading", { name: "Track run" })).toBeVisible();
-    await chooseIn(canvas.getByRole("button", { name: "Actions for Intervals" }), "Move up");
-    await chooseIn(canvas.getByRole("button", { name: "Actions for Superset" }), "Remove");
+    await chooseIn(canvas.getByRole("button", { name: "Actions for series 4" }), "Move up");
+    await chooseIn(canvas.getByRole("button", { name: "Actions for series 1" }), "Remove series");
     await save(canvas);
     const [warmUp, , squat, run, intervals, cooldown] = stepsOf(IMPERIAL);
     await expect(saves.last().steps).toEqual([warmUp, squat, intervals, run, cooldown]);
@@ -157,7 +161,7 @@ export const AddFromLibrary = meta.story({
     await canvas.findByText("Plank added");
     await userEvent.click(library.getByRole("button", { name: "Add Dead hang" }));
     await canvas.findByText("Dead hang added");
-    await expect(stepNames(canvas).slice(5, 8)).toEqual(["Push-up", "Plank", "Dead hang"]);
+    await expect(stepNames(canvas).slice(7, 10)).toEqual(["Push-up", "Plank", "Dead hang"]);
     await userEvent.click(library.getByRole("button", { name: "Add to end" }));
     await expect(library.getByText("End of routine")).toBeVisible();
 
@@ -192,12 +196,12 @@ export const AddTwoAtOnce = meta.story({
     add("Plank");
     add("Dead hang");
     await waitFor(() =>
-      expect(stepNames(canvas).slice(5, 8)).toEqual(["Push-up", "Plank", "Dead hang"]),
+      expect(stepNames(canvas).slice(7, 10)).toEqual(["Push-up", "Plank", "Dead hang"]),
     );
     await userEvent.click(library.getByRole("button", { name: "Add to end" }));
     add("Goblet squat");
     add("Plank");
-    await waitFor(() => expect(stepNames(canvas)).toHaveLength(12));
+    await waitFor(() => expect(stepNames(canvas)).toHaveLength(14));
     await expect(stepNames(canvas).slice(-2)).toEqual(["Goblet squat", "Plank"]);
   },
 });
@@ -253,7 +257,9 @@ export const DuplicateAndUndo = meta.story({
   play: async ({ canvas }) => {
     const before = [
       "Warm-up",
-      "Superset",
+      "series 1",
+      "Barbell bench press",
+      "Barbell bent-over row",
       "Rest",
       "Barbell back squat",
       "Rest",
@@ -266,7 +272,7 @@ export const DuplicateAndUndo = meta.story({
       "Duplicate",
     );
     await canvas.findByText("Barbell back squat duplicated");
-    await expect(stepNames(canvas)).toEqual(before.toSpliced(3, 0, "Barbell back squat"));
+    await expect(stepNames(canvas)).toEqual(before.toSpliced(5, 0, "Barbell back squat"));
     await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
     await expect(stepNames(canvas)).toEqual(before);
     await expect(canvas.queryByRole("button", { name: "Undo" })).toBeNull();

@@ -2,14 +2,15 @@ import { paceDisplay } from "@wellkin/core";
 import type { ActionMenuItem } from "@wellkin/core/web";
 import { distanceDisplay } from "../../../routine/distance-display.ts";
 import { NOTE_MAX, SETS_MAX, SetKind } from "../../../routine/routine-document.ts";
-import { numberedSets } from "../../../routine/set-summary.ts";
+import { numberedSets, same } from "../../../routine/set-summary.ts";
 import type { TargetField } from "../../../routine/targets.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { loadDisplay } from "../target-text.ts";
 import type { DraftExercise, DraftSet } from "./draft-steps.ts";
-import { type Editor, useEditor } from "./editor-context.ts";
+import { contextOf, type Editor, isInSeries, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { offered } from "./offered.ts";
+import { sameAsFirst } from "./series-operations.ts";
 import { Aim, aimsFor, FIELD_OF } from "./set-aim.ts";
 import {
   canMoveSet,
@@ -50,6 +51,10 @@ export interface SetRows {
   aimField: TargetField | null;
   isMixed: boolean;
   hasTimes: boolean;
+  /** Whether each but the last is followed by a recovery of its own: a series' rounds are not. */
+  hasRecovery: boolean;
+  /** What heads the sets' names: Set or Round. */
+  nameHeading: TrainingText;
   noteMax: number;
   toggleNote: (setId: string) => void;
   changeNote: (setId: string, note: string) => void;
@@ -94,9 +99,10 @@ export function useSetRows(
   const say = useTrainingText();
   const editor = useEditor();
   const headingOf = useColumnHeading(step);
+  const isRound = isInSeries(editor.draft, step);
   const lastWarmUp = step.sets.findLastIndex(({ kind }) => kind === SetKind.WarmUp);
   const rows = numberedSets(step).map(({ set, number }, index): SetRow => {
-    const named = { kind: set.kind, number };
+    const named = { kind: set.kind, number, isRound };
     return {
       ...named,
       set,
@@ -105,7 +111,7 @@ export function useSetRows(
       isLast: index === step.sets.length - 1,
       isAfterWarmUps: lastWarmUp >= 0 && index === lastWarmUp + 1,
       isNoteOpen: openNotes.has(set.id),
-      menu: menuOf(editor, step, set, {
+      menu: (isRound ? roundMenuOf : menuOf)(editor, step, set, {
         name: say(setName(named)),
         isNoteOpen: openNotes.has(set.id),
         onAddNote: () => {
@@ -130,6 +136,10 @@ export function useSetRows(
     aimField: isMixed ? null : fieldOfAim(only ?? null),
     isMixed,
     hasTimes: rows.some(({ fields }) => fields.some(isTime)),
+    hasRecovery: !isRound && rows.length > 1,
+    nameHeading: {
+      key: isRound ? "modules.training.routines.editor.round" : "modules.training.routines.set",
+    },
     noteMax: NOTE_MAX,
     toggleNote: (setId) => onNoteOpen(setId, !openNotes.has(setId)),
     changeNote: (setId, note) => {
@@ -140,15 +150,61 @@ export function useSetRows(
   };
 }
 
+/**
+ * The other things a set, or with `every` all of its step's, can aim at. One to failure has the
+ * choice beside it instead.
+ */
+export function aimItems(
+  editor: Editor,
+  { step, set, every }: { step: DraftExercise; set: DraftSet; every?: boolean },
+): ActionMenuItem[] {
+  const aim = setAim(editor, step, set);
+  if (aim === null || aim === Aim.ToFailure) return [];
+  return aimsFor(step.meaning.performanceFields)
+    .filter((other) => other !== aim)
+    .flatMap((other) =>
+      offered(true, { key: `modules.training.routines.editor.aimAt.${other}` }, () =>
+        aimAt(editor, { step, set, every }, other),
+      ),
+    );
+}
+
+interface MenuContext {
+  /** The set or round, as the message after a change names it. */
+  name: string;
+  isNoteOpen: boolean;
+  onAddNote: () => void;
+}
+
+/** What can be done to one round of an exercise in a series. */
+function roundMenuOf(
+  editor: Editor,
+  step: DraftExercise,
+  set: DraftSet,
+  { name }: Pick<MenuContext, "name">,
+): ActionMenuItem[] {
+  const [first] = step.sets;
+  const text = editor.draft.unusable;
+  const isTyped = Object.keys(text).some((field) => field.startsWith(`${set.id}.`));
+  const isOffered =
+    first !== undefined && set.id !== first.id && (isTyped || !same(set.targets, first.targets));
+  return [
+    ...aimItems(editor, { step, set }),
+    ...offered(isOffered, { key: "modules.training.routines.editor.sameAsFirst" }, () =>
+      editor.changeUndoably(sameAsFirst(step.id, set.id), {
+        done: { key: "modules.training.routines.editor.done.sameAsFirst", values: { name } },
+      }),
+    ),
+  ];
+}
+
 /** What can be done to one set. */
 function menuOf(
   editor: Editor,
   step: DraftExercise,
   set: DraftSet,
-  { name, isNoteOpen, onAddNote }: { name: string; isNoteOpen: boolean; onAddNote: () => void },
+  { name, isNoteOpen, onAddNote }: MenuContext,
 ): ActionMenuItem[] {
-  const { performanceFields } = step.meaning;
-  const aim = setAim(editor, step, set);
   const undoably = (
     change: (current: DraftExercise) => DraftExercise,
     done: "added" | "duplicated" | "movedUp" | "movedDown" | "warmUp" | "removed",
@@ -163,16 +219,7 @@ function menuOf(
       onAddNote,
       { movesFocus: true },
     ),
-    // A set to failure has the choice in its row instead.
-    ...(aim === null || aim === Aim.ToFailure
-      ? []
-      : aimsFor(performanceFields)
-          .filter((other) => other !== aim)
-          .flatMap((other) =>
-            offered(true, { key: `modules.training.routines.editor.aimAt.${other}` }, () =>
-              aimAt(editor, { step, set }, other),
-            ),
-          )),
+    ...aimItems(editor, { step, set }),
     ...offered(
       set.kind === SetKind.Working,
       { key: "modules.training.routines.editor.makeWarmUp" },
@@ -219,8 +266,7 @@ const COLUMN = {
 
 /** The heading of a target's column, whose unit is said once, there. */
 export function useColumnHeading(step: DraftExercise): (field: TargetField) => TrainingText {
-  const { view } = useEditor();
-  const context = view.contextOf(step, false);
+  const context = contextOf(useEditor(), step);
   return (field) => {
     if (field === "load" || field === "assistance") {
       const unit = loadDisplay(context.unitSystem).symbol;

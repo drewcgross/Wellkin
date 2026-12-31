@@ -1,11 +1,14 @@
 import { CircleCheck, Info } from "lucide-react";
+import { StepKind } from "../../../routine/routine-document.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { toFinishText } from "../to-finish-text.ts";
 import { type LeftToDo, leftToDo, type ToFix } from "./draft-readiness.ts";
 import { useEditor } from "./editor-context.ts";
 import { anchorOf } from "./field-anchor.ts";
+import { useStepName } from "./use-place-text.ts";
 
 const FIXES = [
+  "rounds",
   "sets",
   "repetitions",
   "hold",
@@ -43,6 +46,10 @@ const fieldOf = (item: LeftToDo) => (item.kind === "value" ? item.field : anchor
 export function Readiness({ onOpen }: { onOpen: (field: string) => void }) {
   const say = useTrainingText();
   const { draft, nameOf } = useEditor();
+  const stepName = useStepName();
+  // Two series often have one name, so a series is told apart by its number.
+  const fixNameOf: typeof nameOf = (step) =>
+    step.kind === StepKind.Series ? stepName(draft, step) : nameOf(step);
   const left = leftToDo(draft);
   if (left.length === 0) {
     return (
@@ -77,7 +84,7 @@ export function Readiness({ onOpen }: { onOpen: (field: string) => void }) {
                   onOpen(field);
                 }}
               >
-                {say(item.kind === "value" ? fixText(item, nameOf) : toFinishText(item))}
+                {say(item.kind === "value" ? fixText(item, fixNameOf) : toFinishText(item))}
               </a>
             </li>
           );
