@@ -55,6 +55,16 @@ export async function findOwnRoutine(ctx: User, id: string): Promise<RoutineRow>
   return row;
 }
 
+/** Wellkin's routine `id`, retired or not, or `not_found`: a private one is hidden alike. */
+export async function findSystemRoutine(ctx: EitherScope, id: string): Promise<RoutineRow> {
+  const [row] = await ctx.db
+    .select()
+    .from(routine)
+    .where(and(eq(routine.id, id), isNull(routine.ownerId), isNull(routine.deletedAt)));
+  if (!row) throw new CapabilityError(ErrorCode.NotFound, "No such system routine", { id });
+  return row;
+}
+
 /** Fails with rule_violation `too_many` when `owner` (null: Wellkin) may have no more routines. */
 export async function assertRoomForRoutine(ctx: EitherScope, owner: string | null): Promise<void> {
   const [owned] = await ctx.db

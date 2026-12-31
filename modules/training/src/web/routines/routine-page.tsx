@@ -5,17 +5,18 @@ import { isFailure } from "../is-failure.ts";
 import { BackLink, PageLoad, type PageQuery, TextLink, useText } from "@wellkin/core/web";
 import { Check, X } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
-import { useAvailableEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
 import { copiedText, type Made } from "./make-copy.tsx";
 import { isNarrowed } from "./routine-filters.ts";
 import { RoutineHeader } from "./routine-header.tsx";
 import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
+import { useRoutineScope } from "./routine-scope.tsx";
 import { RoutineSteps } from "./routine-steps.tsx";
 import { RoutineSupport, RoutineTags } from "./routine-support.tsx";
 import { prefsQuery, type Routine, routineQuery, type RoutineSummary } from "./routines-query.ts";
 import type { RoutinesView } from "./routines-view.ts";
+import { useEquipmentBeside } from "./use-own-marks.ts";
 
 /**
  * A routine on its own page: the way back to the list as it was left, previous and next through
@@ -55,11 +56,14 @@ export function RoutinePage({
   /** The same, to the routines by muscle. */
   onFindByMuscle: () => void;
 }) {
+  const { system, changes } = useRoutineScope();
   const client = useClient();
   const routine = useQuery(routineQuery(client, id));
   const prefs = useQuery(prefsQuery(client));
   const place = usePlaceInResults(id, view, routines);
-  if (isFailure(routine.error, ErrorCode.NotFound)) {
+  // The Training catalogue never opens a private routine, not even the administrator's own.
+  const isElsewhere = system && routine.data !== undefined && !changes(routine.data);
+  if (isElsewhere || isFailure(routine.error, ErrorCode.NotFound)) {
     return <NotAvailable view={view} />;
   }
   const page: PageQuery<{ routine: Routine; unitSystem: UnitSystem }> = {
@@ -162,7 +166,8 @@ function Opened({
   children: ReactNode;
 }) {
   const support = useRef<HTMLElement>(null);
-  const available = useAvailableEquipment();
+  const { system } = useRoutineScope();
+  const available = useEquipmentBeside();
   // Nothing in the app moves to a new page's start, so a routine opened from the list does.
   useEffect(() => {
     if (!arrived || heading.current === null) return;
@@ -200,7 +205,7 @@ function Opened({
             onFindByMuscle={onFindByMuscle}
           />
         ) : (
-          <RoutineTags id={routine.id} />
+          !system && <RoutineTags id={routine.id} />
         )}
       </div>
       {children}

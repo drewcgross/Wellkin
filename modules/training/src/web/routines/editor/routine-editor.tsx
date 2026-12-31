@@ -56,6 +56,7 @@ export function RoutineEditor({
   const form = useRef<HTMLFormElement>(null);
   const libraryHeading = useRef<HTMLHeadingElement>(null);
   const discardFrom = useRef<HTMLElement | null>(null);
+  const saveFrom = useRef<HTMLElement | null>(null);
   const hash = useLocation().hash.slice(1);
   const isBeside = !useOneColumn();
   // Beside a routine with nothing in it yet, the library is the way to start.
@@ -159,6 +160,7 @@ export function RoutineEditor({
           }}
           onSubmit={(event) => {
             event.preventDefault();
+            saveFrom.current = event.nativeEvent.submitter;
             routine.save();
           }}
         >
@@ -242,6 +244,21 @@ export function RoutineEditor({
       {/* Outside the steps, or a series would lend them its colours. */}
       {routine.reviewing && <ReviewChangesDialog {...routine.reviewing} />}
       {routine.replacing && <ReplaceDialog {...routine.replacing} />}
+      <ConfirmDialog
+        open={routine.isHiding}
+        onOpenChange={routine.setHiding}
+        returnFocusTo={saveFrom}
+        title={{ key: "modules.training.administration.routines.hideTitle" } satisfies TrainingText}
+        description={
+          {
+            key: "modules.training.administration.routines.hideDescription",
+            values: { name: draft.name },
+          } satisfies TrainingText
+        }
+        confirmLabel={{ key: "core.actions.save" }}
+        cancelLabel={{ key: "core.unsavedChanges.keepEditing" }}
+        onConfirm={() => saving.save(draft)}
+      />
       <UnsavedChangesGuard dirty={isUnsaved} page={page} />
       <ConfirmDialog
         open={isDiscarding}

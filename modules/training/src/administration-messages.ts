@@ -3,6 +3,7 @@
 export const administrationMessages = {
   "modules.training.administration.title": "Training catalogue",
   "modules.training.administration.tabs.exercises": "Exercises",
+  "modules.training.administration.tabs.routines": "Routines",
   "modules.training.administration.tabs.equipment": "Equipment",
   "modules.training.administration.tabs.activityCategories": "Activity categories",
   "modules.training.administration.tabs.families": "Exercise families",
@@ -17,6 +18,23 @@ export const administrationMessages = {
     "It leaves every user's library at once. Restore it to list it again.",
   "modules.training.administration.exercises.retiredNote":
     "Retired: not listed in any user's library. Restore it to list it again.",
+  "modules.training.administration.usedIn": "Used in routines",
+  "modules.training.administration.usedIn.none": "No system routine uses this exercise.",
+  "modules.training.administration.usedIn.olderMeaning": "Uses an older version of this exercise",
+  "modules.training.administration.usedIn.loadFailed":
+    "The routines that use this exercise couldn't be loaded.",
+  "modules.training.administration.routines.notReady": "Not ready",
+  "modules.training.administration.routines.allRetired": "All routines are retired.",
+  "modules.training.administration.routines.retireTitle": "Retire {name}?",
+  "modules.training.administration.routines.retireDescription":
+    "Users can't find it any more. Anyone already using it can keep using it.",
+  "modules.training.administration.routines.hideTitle": "Save and hide from users?",
+  "modules.training.administration.routines.hideDescription":
+    "{name} won't be ready to use, so users won't find it in their routines.",
+  "modules.training.administration.routines.tooMany":
+    "There are as many system routines as Wellkin can keep, so this one wasn't saved.",
+  "modules.training.administration.routines.retiredNote":
+    "Retired: users can't find it. Restore it to list it again.",
   "modules.training.administration.images.licence":
     "Image licensing is the administrator's responsibility: add only images Wellkin has the right to use.",
   "modules.training.administration.equipment.description":

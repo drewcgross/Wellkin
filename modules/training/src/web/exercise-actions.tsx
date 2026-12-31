@@ -17,13 +17,14 @@ import { useRef, useState } from "react";
 import { useExerciseScope } from "./exercise-scope.tsx";
 import { type Exercise, invalidateExercises } from "./exercises-query.ts";
 import type { TrainingText } from "./training-text.ts";
+import { UsedInConfirmation, useRoutinesUsing } from "./used-in-routines.tsx";
 
 /**
  * What the user can do with their own exercise: Edit beside its name, the page's own action, and
  * Retire behind the exercise's ⋯ menu, with less emphasis. A retired exercise offers Restore in
  * its place. For the user's own neither asks first: each undoes the other. In the Training
  * catalogue, Retire first says that a system exercise leaves every user's library, as that reaches
- * past the administrator. Edit returns here.
+ * past the administrator, and lists the system routines that use it, which keep it. Edit returns here.
  */
 export function ExerciseActions({ exercise }: { exercise: Exercise }) {
   const text = useText();
@@ -34,6 +35,7 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
   const { editPath, system } = useExerciseScope();
   const menu = useRef<HTMLButtonElement | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const usedIn = useRoutinesUsing(exercise.id, system);
   return (
     <div className="flex items-center gap-2">
       <ButtonLink to={editPath(exercise.id)} state={startHere} variant="secondary">
@@ -78,8 +80,11 @@ export function ExerciseActions({ exercise }: { exercise: Exercise }) {
             } satisfies TrainingText
           }
           confirmLabel={{ key: "modules.training.retire" } satisfies TrainingText}
+          confirmDisabled={usedIn.isPending}
           onConfirm={() => retire.mutate()}
-        />
+        >
+          <UsedInConfirmation query={usedIn} />
+        </ConfirmDialog>
       )}
     </div>
   );

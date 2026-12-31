@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
 import type { TagItem } from "../personal-tags-query.ts";
-import { ROUTINE_KEY, ROUTINES_KEY } from "../routine-keys.ts";
+import { ROUTINE_KEY, ROUTINES_KEY, SYSTEM_ROUTINES_KEY } from "../routine-keys.ts";
 
 /** A routine as the list shows it. */
 export type RoutineSummary =
@@ -22,6 +22,16 @@ export const routinesQuery = (client: WellkinClient) =>
     queryKey: ROUTINES_KEY,
     queryFn: ({ signal }) =>
       valueOf(client.invoke("modules.training.listRoutines", { includeRetired: true }, { signal })),
+  });
+
+/** Every system routine, for administrators: those not ready to use and the retired ones too. */
+export const systemRoutinesQuery = (client: WellkinClient) =>
+  queryOptions({
+    queryKey: SYSTEM_ROUTINES_KEY,
+    queryFn: ({ signal }) =>
+      valueOf(
+        client.invoke("modules.training.listSystemRoutines", { includeRetired: true }, { signal }),
+      ),
   });
 
 export const routineQuery = (client: WellkinClient, id: string) =>

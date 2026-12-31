@@ -12,8 +12,9 @@ import { describeRoutine } from "./routine-reads.ts";
 import { findOwnRoutine } from "./routine-writes.ts";
 import { type RoutineRow, routine } from "./schema.ts";
 
-// Retiring is how a private routine leaves the list: there is no delete, as what was trained must
-// keep its meaning. Nothing else about it changes, so restoring puts it back as it was.
+// Retiring is how a routine leaves the list: there is no delete, as what was trained must
+// keep its meaning. Nothing else about it changes, so restoring puts it back as it was. These are
+// the user's own; administrators retire Wellkin's in `system-routines.ts`.
 
 const input = z.strictObject({
   id: z.uuid().meta({ description: "The private routine's id." }),
@@ -21,7 +22,7 @@ const input = z.strictObject({
 });
 
 /** Sets or clears `stored`'s retirement, if it is at `expectedVersion`; one already so is left. */
-async function setRetired(
+export async function setRetired(
   ctx: CapabilityContext,
   stored: RoutineRow,
   expectedVersion: number,

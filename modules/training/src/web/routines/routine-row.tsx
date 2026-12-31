@@ -10,6 +10,7 @@ import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "../names-text.ts";
 import { ROUTINE_LINK } from "./list-place.ts";
 import { type ChosenMuscles, involvementIn } from "./routine-muscle-filter.ts";
+import { NOT_READY, useRoutineScope } from "./routine-scope.tsx";
 import type { RoutineSummary } from "./routines-query.ts";
 import type { ViewLink } from "./routines-view.ts";
 import { WholeWords } from "./step-parts.tsx";
@@ -27,8 +28,9 @@ import { useNarrowPage } from "./use-narrow-page.ts";
 /**
  * A routine in the list: its name, which opens it from anywhere on the row; its activities when it
  * has several; its muscles, and what it does with those the user chose; its time, level and
- * equipment; what marks it, Yours unless the whole list is the user's; and its favourite star. A
- * routine without exercises has only its name, marks and star.
+ * equipment; what marks it, Yours unless the whole list is the user's; and its favourite star,
+ * but for an administrator over Wellkin's. A routine without exercises has only its name, marks
+ * and star.
  */
 export function RoutineRow({
   routine,
@@ -46,6 +48,7 @@ export function RoutineRow({
 }) {
   const say = useTrainingText();
   const text = useText();
+  const { system } = useRoutineScope();
   const narrow = useNarrowPage();
   const nameId = useId();
   const hasExercises = routine.exerciseCount > 0;
@@ -62,7 +65,9 @@ export function RoutineRow({
       ? [say({ key: "modules.training.routines.includesRetired" })]
       : []),
     ...(routine.retiredAt === null ? [] : [say({ key: "modules.training.detail.retired" })]),
-    ...(routine.ready ? [] : [say({ key: "modules.training.routines.detailsMissing" })]),
+    ...(routine.ready
+      ? []
+      : [say(system ? NOT_READY : { key: "modules.training.routines.detailsMissing" })]),
   ];
   const primary = routine.muscles.primary.map(({ id }) => id);
   const sought = involvementIn(routine.muscles, chosen.work).secondary;
@@ -127,7 +132,7 @@ export function RoutineRow({
       )}
       {/* In the last column, whatever the row leaves out. Above the name's link, which covers it. */}
       <span className="relative z-1 -col-end-1 inline-flex">
-        <FavouriteStar kind="routine" item={routine} />
+        {!system && <FavouriteStar kind="routine" item={routine} />}
       </span>
     </li>
   );

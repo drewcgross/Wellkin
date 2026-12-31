@@ -6,5 +6,5 @@ export async function saveRoutine(page: Page) {
   await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
   await expect(page.getByText("Routine saved")).toBeVisible();
   // A new routine's address changes just after the message, and journeys come back to it.
-  await expect(page).toHaveURL(/\/training\/routines\/[0-9a-f-]{36}\/edit(?:#.*)?$/u);
+  await expect(page).toHaveURL(/\/routines\/[0-9a-f-]{36}\/edit(?:#.*)?$/u);
 }

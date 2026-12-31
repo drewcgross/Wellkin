@@ -143,6 +143,8 @@ export function restoreAccountAfterEach(persona: PersonaKey): void {
 interface TrainingState {
   /** Live system exercises' ids. */
   systemExercises: Set<string>;
+  /** Live system routines' ids. */
+  systemRoutines: Set<string>;
   /** Live equipment's versions, by id. */
   equipment: Map<string, number>;
   /** The persona's live exercises' ids. */
@@ -152,8 +154,9 @@ interface TrainingState {
 }
 
 async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState> {
-  const [system, { equipment }, library, routines] = await Promise.all([
+  const [system, systemRoutines, { equipment }, library, routines] = await Promise.all([
     admin("modules.training.listSystemExercises", {}),
+    admin("modules.training.listSystemRoutines", {}),
     admin("modules.training.listVocabularies", {}),
     user("modules.training.listExercises", {}),
     user("modules.training.listRoutines", {}),
@@ -161,6 +164,7 @@ async function trainingState(admin: Invoke, user: Invoke): Promise<TrainingState
   const own = library.items.filter(({ origin }) => origin === "private");
   return {
     systemExercises: new Set(system.items.map(({ id }) => id)),
+    systemRoutines: new Set(systemRoutines.items.map(({ id }) => id)),
     equipment: new Map(
       equipment.filter(({ retired }) => !retired).map(({ id, version }) => [id, version]),
     ),
@@ -183,6 +187,10 @@ async function restoreTraining(admin: Invoke, user: Invoke, before: TrainingStat
     const { version } = await admin("modules.training.getExercise", { id });
     await admin("modules.training.retireSystemExercise", { id, expectedVersion: version });
   }
+  for (const id of added(before.systemRoutines, now.systemRoutines)) {
+    const { version } = await admin("modules.training.getRoutine", { id });
+    await admin("modules.training.retireSystemRoutine", { id, expectedVersion: version });
+  }
   for (const [id, version] of now.equipment) {
     if (before.equipment.has(id)) continue;
     await admin("modules.training.retireVocabularyItem", {
@@ -202,7 +210,7 @@ async function restoreTraining(admin: Invoke, user: Invoke, before: TrainingStat
 }
 
 /**
- * Retires, after each test in the file, the system exercises and equipment it added and the
+ * Retires, after each test in the file, the system exercises, routines and equipment it added and the
  * exercises and routines `persona` made or copied.
  */
 export function restoreTrainingAfterEach(persona: PersonaKey): void {
