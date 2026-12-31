@@ -169,6 +169,56 @@ export const ErrorWithRetry = meta.story({
   },
 });
 
+// What failed and was then done another way doesn't stay: only the last word on a thing shows.
+export const ReplacedByTheNext = meta.story({
+  beforeEach: () => {
+    retry.mockClear();
+  },
+  render: () => (
+    <>
+      <Toaster />
+      <Button
+        onClick={() =>
+          toast.error(errorToastText("internal"), {
+            about: "a reading",
+            action: { kind: "retry", run: retry },
+          })
+        }
+      >
+        Fail
+      </Button>
+      <Button
+        onClick={() => toast.success(demo({ key: "demo.readingSaved" }), { about: "a reading" })}
+      >
+        Save
+      </Button>
+      <Button onClick={() => toast.dismiss("a reading")}>Try</Button>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const press = (name: string) => userEvent.click(canvas.getByRole("button", { name }));
+    const failure = "Something went wrong. Nothing was saved.";
+    // One about something else stays throughout.
+    toast.error(errorToastText("forbidden"));
+    await press("Fail");
+    await within(region()).findByText(failure);
+    await press("Save");
+    await within(region()).findByText("Reading saved");
+    await waitFor(() => expect(within(region()).queryByText(failure)).toBeNull());
+    // Pressed as it fades, an old Retry does nothing.
+    await press("Fail");
+    const old = await within(region()).findByRole("button", { name: "Retry" });
+    await press("Save");
+    old.click();
+    await expect(retry).not.toHaveBeenCalled();
+    await waitFor(() => expect(within(region()).queryByText(failure)).toBeNull());
+    const saved = within(region()).getByText("Reading saved");
+    await press("Try");
+    await waitFor(() => expect(saved).not.toBeInTheDocument());
+    await expect(within(region()).getByText("Your change couldn't be saved.")).toBeVisible();
+  },
+});
+
 const reload = fn();
 
 // A conflict cannot be retried as-is: the toast offers Reload to fetch the latest version.
