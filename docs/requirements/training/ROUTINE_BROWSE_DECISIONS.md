@@ -90,3 +90,12 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Activities** are listed in the order the steps first use them ("Cardio and strength").
 * **A value not stated** is a muted `–`, as `COPY_VOICE.md` sets, where the boards draw it in text color.
 * **Under the tabs on a phone** the content starts 24px below the rule, as on every Training page; boards 58–61 draw 16px.
+
+## Summaries (#340)
+
+* **One hour and over** reads in hours ("About 1 h 10 min"), except a range that starts under an hour and ends at one, which stays in minutes ("About 50–60 min", as drawn).
+* **Equipment status waits for the user's equipment.** Until it loads, or if it can't, no fit is claimed: a status that depends on it is left blank.
+* **Only secondary muscles known:** the row reads "Secondary: …" and has no figure, as the row's figure shows primary muscles only.
+* **Sets by muscle** leaves out a muscle with no working sets.
+* **Alternatives** read "Bench or adjustable bench", and "A, B or C" for three or more, as drawn.
+* **Names inside a sentence** start in lower case, as drawn ("Needed for indoor rowing"), unless they start with an acronym.
