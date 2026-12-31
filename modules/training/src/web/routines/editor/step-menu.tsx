@@ -1,8 +1,9 @@
 import { ActionMenu, type ActionMenuItem } from "@wellkin/core/web";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StepKind } from "../../../routine/routine-document.ts";
 import { ExerciseState } from "../../../routine/exercise-state.ts";
 import { isNumbered } from "../../../routine/routine-readiness.ts";
+import type { TrainingText } from "../../training-text.ts";
 import { customizeSets } from "./customize-sets.ts";
 import type { DraftExercise, DraftSeries, DraftStep, DraftSupporting } from "./draft-steps.ts";
 import { type Editor, isInSeries, useEditor } from "./editor-context.ts";
@@ -35,6 +36,7 @@ export function StepMenu({
 }) {
   const editor = useEditor();
   const stepName = useStepName();
+  const button = useRef<HTMLButtonElement>(null);
   const [isMoving, setMoving] = useState(false);
   const { draft, view } = editor;
   const name = editor.nameOf(step);
@@ -77,6 +79,7 @@ export function StepMenu({
   return (
     <>
       <ActionMenu
+        ref={button}
         label={
           step.kind === StepKind.Series
             ? {
@@ -109,9 +112,21 @@ export function StepMenu({
             moveOut,
             { movesFocus: true },
           ),
-          ...offered(canMoveIn, { key: "modules.training.routines.editor.moveInto" }, () =>
-            setMoving(true),
-          ),
+          ...(canMoveIn
+            ? [
+                {
+                  label: {
+                    key: "modules.training.routines.editor.moveInto",
+                  } satisfies TrainingText,
+                  onSelect: () => {
+                    // The dialog gives focus back to what has it as it opens.
+                    button.current?.focus();
+                    setMoving(true);
+                  },
+                  movesFocus: true,
+                },
+              ]
+            : []),
           ...offered(
             isRoom,
             { key: "modules.training.routines.editor.addAfter" },

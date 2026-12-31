@@ -9,7 +9,7 @@ import { useEditor } from "./editor-context.ts";
 import { exerciseAt, inStep } from "./editor-state.ts";
 import { GoBy } from "./go-by.tsx";
 import { NoteField } from "./note-field.tsx";
-import { editRounds, editRoundsField, Rounds, useRoomForTable } from "./rounds.tsx";
+import { editRounds, editRoundsField, Rounds, useRoomInSeries } from "./rounds.tsx";
 import { Aim } from "./set-aim.ts";
 import { SharedEstimate, SharedTargets } from "./shared-targets.tsx";
 import { StepMenu } from "./step-menu.tsx";
@@ -25,16 +25,29 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
   const nameId = useId();
   const editor = useEditor();
   const [isNoteOpen, setNoteOpen] = useState(false);
-  const { ref, hasRoom } = useRoomForTable<HTMLLIElement>();
+  const { ref, hasRoom } = useRoomInSeries<HTMLLIElement>();
   const step = exerciseAt(editor.draft, id);
   if (step === undefined) return null;
   // One round has nothing to vary, so it is never open.
   const isOpen = editor.openSteps.has(id) && step.sets.length > 1;
   const isByRound = isOpen || areSetsOwn(step, editor.draft.unusable);
   const isWide = editor.width === "wide";
-  const isInline = isWide && !isByRound;
+  const isInline = isWide && hasRoom && !isByRound;
   const isMarked = editor.marked === id;
   const hasNote = step.note !== null || isNoteOpen;
+  // On the narrowest phones it goes under the rounds, or it would break the name.
+  const isTight = editor.width === "tight";
+  const editButton = isByRound && !isOpen && (
+    <Button
+      variant="link"
+      name={editRoundsField(id)}
+      className="self-start"
+      aria-describedby={`${nameId}-name`}
+      onClick={() => editRounds(editor, step)}
+    >
+      {say({ key: "modules.training.routines.editor.editRounds" })}
+    </Button>
+  );
   return (
     <li ref={ref} className="border-border border-t">
       <div
@@ -68,16 +81,7 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
             {isInline && <SharedRounds step={step} />}
           </div>
           <div className={`flex shrink-0 items-center ${isInline ? "" : "-mt-2.5"}`}>
-            {isByRound && !isOpen && (
-              <Button
-                variant="link"
-                name={editRoundsField(id)}
-                aria-describedby={`${nameId}-name`}
-                onClick={() => editRounds(editor, step)}
-              >
-                {say({ key: "modules.training.routines.editor.editRounds" })}
-              </Button>
-            )}
+            {!isTight && editButton}
             <StepMenu
               step={step}
               onAddNote={
@@ -92,12 +96,15 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
           </div>
         </div>
         <div
-          className={`flex flex-col gap-2 empty:hidden ${isInline ? "" : "mt-2"} ${isWide && !isOpen ? "pl-9" : ""}`}
+          className={`flex flex-col gap-2 empty:hidden ${isInline ? "" : "mt-2"} ${isWide && (hasRoom || !isOpen) ? "pl-9" : ""}`}
         >
           {isOpen ? (
             <Rounds step={step} hasRoom={hasRoom} />
           ) : isByRound ? (
-            <ClosedRounds step={step} />
+            <>
+              <ClosedRounds step={step} />
+              {isTight && editButton}
+            </>
           ) : (
             !isInline && <SharedRounds step={step} />
           )}
@@ -140,7 +147,7 @@ function SharedRounds({ step }: { step: DraftExercise }) {
               step={step}
               set={first}
               every
-              label={{ key: "modules.training.routines.editor.aim" }}
+              label={{ key: "modules.training.routines.editor.roundAim" }}
             />
           )}
           <SharedTargets step={step} set={first} />

@@ -20,20 +20,21 @@ export function editRounds(editor: Editor, step: DraftExercise) {
   editor.focusNext(first && field ? targetFieldName(first.id, field) : step.id);
 }
 
-/** The least width, in pixels, a table of rounds with the most columns takes. */
-const TABLE_WIDTH = 520;
+/** The least width, in pixels, a table of rounds with the most columns takes, or a line of fields. */
+const ROOM = 520;
 
 /**
- * Whether the element `ref` holds has room for a table: beside its rounds and recovery, a series is
+ * Whether the element `ref` holds, a step of a series, has room for a table of its rounds or for
+ * its fields beside its name: beside its rounds and recovery, a series is
  * narrow. Asked before the rounds open, so focus moves to a field that stays.
  */
-export function useRoomForTable<Shown extends HTMLElement>() {
+export function useRoomInSeries<Shown extends HTMLElement>() {
   const ref = useRef<Shown>(null);
   const [hasRoom, setRoom] = useState(false);
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null) return undefined;
-    const measure = () => setRoom(element.getBoundingClientRect().width >= TABLE_WIDTH);
+    const measure = () => setRoom(element.getBoundingClientRect().width >= ROOM);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);

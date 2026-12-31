@@ -15,6 +15,7 @@ export const routineSeriesEditorMessages = {
   "modules.training.routines.editor.round": "Round",
   "modules.training.routines.editor.oneRoundRun": "Round {number} · {targets}",
   "modules.training.routines.editor.roundsRun": "Rounds {first}–{last} · {targets}",
+  "modules.training.routines.editor.roundAim": "What each round targets",
   "modules.training.routines.editor.sameAsFirst": "Same as round 1",
   "modules.training.routines.editor.done.sameAsFirst": "{name} is the same as round 1 now",
   "modules.training.routines.editor.actionsFor.round": "Actions for round {number}",

@@ -26,7 +26,7 @@ const meta = preview.meta({
 const makeUnsaved = async (canvas: Canvas) => {
   const name = await canvas.findByRole("textbox", { name: "Routine name" });
   await userEvent.type(name, ".");
-  await userEvent.tab();
+  await userEvent.click(canvas.getByRole("heading", { name: "Steps" }));
   await expect(canvas.getByText("Unsaved changes")).toBeVisible();
   await expect(canvas.getByText("Ready to use")).toBeVisible();
 };

@@ -234,7 +234,8 @@ function RoundRecovery({ step }: { step: DraftSeries }) {
         name={name}
         label={{ key: "modules.training.routines.series.recovery" } satisfies TrainingText}
         look={FieldLook.Inline}
-        className="[&_input]:font-heading [&_label]:text-text-muted gap-0 [&_input]:text-2xl [&_input]:font-bold [&_label]:font-normal"
+        // Beside the steps, the field gives way to the buttons.
+        className={`[&_input]:font-heading [&_label]:text-text-muted gap-0 [&_input]:text-2xl [&_input]:font-bold [&_label]:font-normal ${editor.width === "wide" ? "[&_input]:max-w-38" : ""}`}
         kind={TimeKind.Recovery}
         steps={STEPS}
         value={timeValueOf(step.recovery?.time)}
