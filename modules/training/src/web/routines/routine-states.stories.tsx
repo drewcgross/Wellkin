@@ -1,5 +1,5 @@
 import { delay, http } from "msw";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
 import { failure } from "../exercises-page.fixtures.tsx";
@@ -87,13 +87,14 @@ export const ViewSetsFocused = meta.story({
   play: async ({ canvas }) => focusByKeyboard(await viewSets(canvas)),
 });
 
-/** The card after the steps on a phone, which opens the next routine. */
+/**
+ * The card after the steps on a phone, which opens the next routine. Its name comes with the list,
+ * which can load after the routine.
+ */
 async function nextCard(canvas: Canvas) {
-  await opened(canvas, "Pull day with notes");
-  const link = canvas.getAllByRole("link").at(-1);
-  await expect(link?.closest("div")).toHaveTextContent(/^Next/);
-  if (link === undefined) throw new Error("The page has no links");
-  return link;
+  const card = (await canvas.findByText("Next")).closest("div");
+  if (card === null) throw new Error("The next routine has no card");
+  return within(card).getByRole("link");
 }
 export const NextCardHovered = meta.story({
   globals: PHONE,

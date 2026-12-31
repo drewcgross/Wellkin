@@ -195,7 +195,7 @@ export const PhoneEquipmentNotListed = meta.story({
   parameters: { board: "56-phone-no-equipment" },
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas);
-    await expect(sheet.getByRole("link", { name: "List your equipment" })).toBeVisible();
+    await expect(await sheet.findByRole("link", { name: "List your equipment" })).toBeVisible();
   },
 });
 
@@ -266,7 +266,7 @@ export const PhoneResults = meta.story({
       "2 filters on",
     );
     await expect(list.getByRole("button", { name: "Remove Level not specified" })).toBeVisible();
-    await expect(list.getByRole("status")).toHaveTextContent("hidden because");
+    await waitFor(() => expect(list.getByRole("status")).toHaveTextContent("hidden because"));
   },
 });
 export const Tablet = meta.story({
