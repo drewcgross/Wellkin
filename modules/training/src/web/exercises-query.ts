@@ -1,5 +1,6 @@
 import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
+import { ROUTINE_KEY, ROUTINES_KEY } from "./routines/routines-query.ts";
 
 /** An exercise as the library lists it. */
 export type ExerciseSummary =
@@ -55,7 +56,7 @@ export const exerciseChoicesQuery = (client: WellkinClient) =>
 
 /**
  * Refetches every read an exercise's change shows in: the library, the Training catalogue's list,
- * exercises and variations.
+ * exercises and variations, and the routines that use it.
  */
 export const invalidateExercises = (queryClient: QueryClient) =>
   Promise.all([
@@ -63,6 +64,8 @@ export const invalidateExercises = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: ["modules.training.listSystemExercises"] }),
     queryClient.invalidateQueries({ queryKey: ["modules.training.getExercise"] }),
     queryClient.invalidateQueries({ queryKey: ["modules.training.listVariations"] }),
+    queryClient.invalidateQueries({ queryKey: ROUTINES_KEY }),
+    queryClient.invalidateQueries({ queryKey: ROUTINE_KEY }),
   ]);
 /** An exercise's variation, as its page lists it. */
 export type Variation = Capabilities["modules.training.listVariations"]["output"]["items"][number];

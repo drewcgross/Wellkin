@@ -13,6 +13,8 @@ export type Routine = Capabilities["modules.training.getRoutine"]["output"];
 export type RoutineExercise = Routine["exercises"][number];
 
 export const ROUTINES_KEY = ["modules.training.listRoutines"];
+/** Every routine read in full. */
+export const ROUTINE_KEY = ["modules.training.getRoutine"];
 
 /**
  * The system's routines and the user's own, retired ones included, and any favourite that is no
@@ -27,7 +29,7 @@ export const routinesQuery = (client: WellkinClient) =>
 
 export const routineQuery = (client: WellkinClient, id: string) =>
   queryOptions({
-    queryKey: ["modules.training.getRoutine", id],
+    queryKey: [...ROUTINE_KEY, id],
     queryFn: ({ signal }) =>
       valueOf(client.invoke("modules.training.getRoutine", { id }, { signal })),
   });

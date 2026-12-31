@@ -133,7 +133,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Unmarking under Favourites** takes the row away at once, and focus moves to the count.
 * **No favourites:** "No favourites yet. Choose the star on a routine to add it."
 * **One set of tags:** typing a tag the user already has, in any case, uses theirs, whether it came from an exercise or a routine. Renaming applies to both. Taking a tag off one exercise or routine leaves it on the rest; no capability removes a tag everywhere yet.
-* **Your tags** as a filter lists only tags on the listed routines and is absent without any. A routine with any chosen tag is found, and the tags' ids are kept in the address.
+* **Activity and Your tags** offer only what the routines of All, Yours or Favourites, whichever shows, have. One chosen elsewhere narrows nothing here and applies again there. Your tags is absent without any. A routine with any chosen tag is found, and the tags' ids are kept in the address.
 * **Adding a tag:** beside existing tags the control is an icon with its name as a tooltip, as on an exercise; with no tags it reads "Add a tag". A tag that fails to save keeps what was typed.
 * **Storage:** a routine's favourites and tags are tables of their own, so an exercise's, and their history, are unchanged.
 

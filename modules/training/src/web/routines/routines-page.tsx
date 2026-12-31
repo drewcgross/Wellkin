@@ -10,7 +10,7 @@ import { personalTagsQuery, withPersonalTags } from "../personal-tags-query.ts";
 import { useListPlace } from "./list-place.ts";
 import { useFacetDisclosure } from "./routine-filter-panel.tsx";
 import { type Offered, offeredBy, withOffered } from "./routine-filters.ts";
-import { listed, withCopy } from "./routine-listing.ts";
+import { findRoutines, listed, withCopy } from "./routine-listing.ts";
 import { type MuscleSource, useMuscleChoosing } from "./routine-muscle-choosing.tsx";
 import { inBodyOrder, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineList } from "./routine-list.tsx";
@@ -72,9 +72,14 @@ export function RoutinesPage() {
       "routines",
     );
   const routines = listable(true);
-  // Nothing is offered for the sake of a retired routine that isn't shown.
-  const current = listable(asked.filters.showRetired);
-  const offered = current && offeredBy(current);
+  // Nothing is offered for the sake of a routine All, Yours or Favourites doesn't show here.
+  const { show } = asked;
+  const { showRetired } = asked.filters;
+  const current = listable(showRetired);
+  const offered =
+    current &&
+    favourites &&
+    offeredBy(findRoutines(current, { search: "", show, favourites, showRetired }));
   const data = routines && favourites && offered && { routines, favourites, offered };
   const view = { ...asked, filters: withOffered(asked.filters, offered, available) };
   const from = query.data?.items.find(({ id }) => id === view.musclesOf);
