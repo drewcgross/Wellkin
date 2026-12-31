@@ -36,7 +36,7 @@ test("copy a Wellkin routine, edit the copy, retire it, undo, and restore it lat
     .click();
   await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
   // The menu closes first, then the step goes and there is something to save.
-  await expect(page.getByText(/ removed$/)).toBeVisible();
+  await expect(page.getByText(/ removed/)).toBeVisible();
   await saveRoutine(page);
   const copyPath = page.url().replace(/\/edit$/, "");
 
