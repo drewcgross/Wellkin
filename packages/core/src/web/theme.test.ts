@@ -50,6 +50,7 @@ test.each([
   ["--wk-on-primary", "#ffffff"],
   ["--wk-brand-surface", "#163b38"],
   ["--wk-on-brand-surface", "#ffffff"],
+  ["--wk-error-on-brand-surface", "#ffb4a2"],
   ["--wk-border", "#dde5df"],
   ["--wk-border-strong", "#7e8f8a"],
   ["--wk-focus", "#247a65"],
@@ -89,7 +90,13 @@ test(".surface-brand-tokens remaps the controls' tokens onto the brand surface",
   expect(block).toContain("--wk-surface: var(--wk-brand-surface);");
   expect(block).toContain("--wk-text: var(--wk-on-brand-surface);");
   expect(block).toContain("--wk-primary: var(--wk-selected);");
+  expect(block).toContain("--wk-error: var(--wk-error-on-brand-surface);");
   expect(block).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+});
+
+// An invalid field in the card: its message is text, on the card's Evergreen.
+test("error text on the brand surface passes contrast", () => {
+  expect(contrast("#ffb4a2", "#163b38")).toBeGreaterThanOrEqual(4.5);
 });
 
 // What opens in place inside such a card, such as a menu, keeps the page's own colours.

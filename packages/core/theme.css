@@ -31,6 +31,8 @@
   /* Evergreen as a surface (brand panels, heroes). Pair with .surface-brand for its focus ring. */
   --wk-brand-surface: #163b38;
   --wk-on-brand-surface: #ffffff;
+  /* What --wk-error reads as there: brick itself is too dark on Evergreen. */
+  --wk-error-on-brand-surface: #ffb4a2;
 
   /* Soft Mint as a wash (invitations, callouts): a quiet panel with Evergreen text on it. */
   --wk-accent-surface: #e4f2ea;
@@ -95,6 +97,12 @@
   --wk-on-primary: var(--wk-brand-surface);
   --wk-bg: color-mix(in oklab, var(--wk-on-brand-surface) 10%, var(--wk-brand-surface));
   --wk-warning: var(--wk-selected);
+  --wk-error: var(--wk-error-on-brand-surface);
+  --wk-error-subtle: color-mix(
+    in oklab,
+    var(--wk-error-on-brand-surface) 15%,
+    var(--wk-brand-surface)
+  );
 }
 
 /* `inline` makes utilities reference var(--wk-*) directly, so a scoped override (e.g.

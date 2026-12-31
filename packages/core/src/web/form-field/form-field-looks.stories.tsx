@@ -247,8 +247,8 @@ const underlinedLooks = [FieldLook.Table, FieldLook.Inline] as const;
 const flagged = Object.values(FieldFlag);
 
 // A flagged underlined field keeps its flag's underline while focused, so focus draws the page's
-// focus ring around it: plain to see on the page and in a dark brand card alike. The brand card
-// holds only missing fields: it remaps the warning colour, not the error colour.
+// focus ring around it: plain to see on the page and in a dark brand card alike, whose
+// error and missing colours are its own: axe checks both messages on it.
 export const FlaggedFocus = meta.story({
   render: (args) => (
     <div className="grid gap-6">
@@ -259,11 +259,11 @@ export const FlaggedFocus = meta.story({
           className={onBrand ? "surface-brand surface-brand-tokens grid gap-6 p-4" : "grid gap-6"}
         >
           {underlinedLooks.flatMap((look) =>
-            (onBrand ? [FieldFlag.Missing] : flagged).map((flag) => (
+            flagged.map((flag) => (
               <div key={`${look}-${flag}`} data-combo={`${look}-${flag}`}>
                 <FormField
                   {...args}
-                  name={`${look}-${flag}`}
+                  name={`${onBrand ? "brand" : "page"}-${look}-${flag}`}
                   look={look}
                   defaultValue={flag === FieldFlag.Missing ? "" : args.defaultValue}
                   error={flag === FieldFlag.Invalid ? loadError : undefined}
@@ -288,6 +288,9 @@ export const FlaggedFocus = meta.story({
         await expect(style.outlineColor).toBe(colourOf(surface, focusColour));
         input.blur();
       }
+      const message = within(surface).getAllByText(errorText)[0] ?? surface;
+      const invalid = getComputedStyle(surface).getPropertyValue("--wk-error").trim();
+      await expect(getComputedStyle(message).color).toBe(colourOf(surface, invalid));
     }
   },
 });
