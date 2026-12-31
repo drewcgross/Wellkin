@@ -1948,6 +1948,10 @@ export interface Capabilities {
           id: string;
           sets: number;
         }[];
+        primarySets: {
+          ids: string[];
+          sets: number;
+        }[];
         secondary: string[];
         unspecified: string[];
       };
@@ -3454,6 +3458,10 @@ export interface Capabilities {
           id: string;
           sets: number;
         }[];
+        primarySets: {
+          ids: string[];
+          sets: number;
+        }[];
         secondary: string[];
         unspecified: string[];
       };
@@ -4399,6 +4407,10 @@ export interface Capabilities {
           id: string;
           sets: number;
         }[];
+        primarySets: {
+          ids: string[];
+          sets: number;
+        }[];
         secondary: string[];
         unspecified: string[];
       };
@@ -5108,6 +5120,10 @@ export interface Capabilities {
         stretches: boolean;
         primary: {
           id: string;
+          sets: number;
+        }[];
+        primarySets: {
+          ids: string[];
           sets: number;
         }[];
         secondary: string[];
@@ -5902,6 +5918,10 @@ export interface Capabilities {
           stretches: boolean;
           primary: {
             id: string;
+            sets: number;
+          }[];
+          primarySets: {
+            ids: string[];
             sets: number;
           }[];
           secondary: string[];

@@ -8,6 +8,7 @@ import {
   filterRoutines,
   filtersOfAddress,
   filtersOn,
+  musclesOn,
   NO_FILTERS,
   type RoutineFilters,
   withOffered,
@@ -31,7 +32,17 @@ const routine = (name: string, over: Partial<Named> = {}): Named => ({
   time: null,
   activityCategories: [STRENGTH],
   equipment: { needs: [], unspecified: [] },
+  muscles: {
+    stretches: false,
+    primary: [],
+    primarySets: [],
+    secondary: ["calves"],
+    unspecified: [],
+  },
   ...over,
+});
+const works = (secondary: string[], unspecified: string[] = []) => ({
+  muscles: { stretches: false, primary: [], primarySets: [], secondary, unspecified },
 });
 const BENCH: AvailableEquipment = { kind: "items", items: [{ id: "bench" }] };
 const found = (
@@ -91,26 +102,52 @@ describe("the routine filters", () => {
   test("Fits my equipment keeps what fits and counts what might", () => {
     expect(found(KIT, { fits: true })).toEqual({
       shown: ["Bodyweight", "Has it"],
-      hidden: { equipment: 1 },
+      hidden: { muscles: 0, equipment: 1 },
+    });
+  });
+
+  test("counts routines hidden because they don't say their muscles, once each", () => {
+    const unsure = { needs: [], unspecified: ["x"] };
+    const routines = [
+      routine("Lats", works(["lats"])),
+      routine("Calves", works(["calves"])),
+      routine("Muscles unsaid", works([], ["x"])),
+      routine("Both unsaid", { ...works([], ["x"]), equipment: unsure }),
+      routine("Lats, equipment unsaid", { ...works(["lats"]), equipment: unsure }),
+      routine("Muscles unsaid, lacks it", {
+        ...works([], ["x"]),
+        equipment: { needs: [need("rower")], unspecified: [] },
+      }),
+      routine("Muscles unsaid, advanced", { ...works([], ["x"]), level: "advanced" }),
+    ];
+    expect(found(routines, { work: ["lats"], level: ["unspecified"] })).toEqual({
+      shown: ["Lats", "Lats, equipment unsaid"],
+      hidden: { muscles: 3, equipment: 0 },
+    });
+    expect(found(routines, { work: ["lats"], level: ["unspecified"], fits: true })).toEqual({
+      shown: ["Lats"],
+      hidden: { muscles: 2, equipment: 1 },
     });
   });
 
   test("counts only what the other filters would have shown", () => {
     expect(found(KIT, { fits: true, level: ["advanced"] })).toEqual({
       shown: [],
-      hidden: { equipment: 0 },
+      hidden: { muscles: 0, equipment: 0 },
     });
   });
 
   test("Fits my equipment does nothing until the user's equipment is listed", () => {
     expect(found(KIT, { fits: true }, { kind: "notSetUp" })).toEqual({
       shown: ["Bodyweight", "Has it", "Lacks it", "Unsure"],
-      hidden: { equipment: 0 },
+      hidden: { muscles: 0, equipment: 0 },
     });
   });
 
   test("come back from the address, the rest of it kept", () => {
     const filters = {
+      work: ["lats", "calves"],
+      avoid: ["chest"],
       fits: true,
       time: ["short", "none"],
       level: ["beginner"],
@@ -118,7 +155,7 @@ describe("the routine filters", () => {
     } satisfies RoutineFilters;
     const address = addressWithFilters("?show=yours&level=advanced", filters);
     expect(address).toBe(
-      "?show=yours&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio",
+      "?show=yours&work=lats&work=calves&avoid=chest&fits=equipment&time=short&time=none&level=beginner&activity=strength&activity=cardio",
     );
     expect(filtersOfAddress(address)).toEqual(filters);
     expect(addressWithFilters(address, NO_FILTERS)).toBe("?show=yours");
@@ -126,9 +163,16 @@ describe("the routine filters", () => {
 
   test("drop what isn't offered, so nothing out of sight narrows the list", () => {
     const read = filtersOfAddress(
-      "?fits=yes&time=forever&time=long&time=long&level=expert&activity=gone&activity=cardio",
+      "?work=calves&work=tail&work=lats&avoid=calves&fits=yes&time=forever&time=long&time=long&level=expert&activity=gone&activity=cardio",
     );
-    expect(read).toEqual({ fits: false, time: ["long"], level: [], activity: ["gone", "cardio"] });
+    expect(read).toEqual({
+      work: ["lats", "calves"],
+      avoid: [],
+      fits: false,
+      time: ["long"],
+      level: [],
+      activity: ["gone", "cardio"],
+    });
     expect(withOffered(read, { activities: [CARDIO], available: BENCH }).activity).toEqual([
       "cardio",
     ]);
@@ -143,7 +187,12 @@ describe("the routine filters", () => {
 
   test("count each filter once, however many of its values are chosen", () => {
     expect(filtersOn(NO_FILTERS)).toBe(0);
-    expect(filtersOn({ ...NO_FILTERS, fits: true, level: ["beginner", "advanced"] })).toBe(2);
+    const filters = { ...NO_FILTERS, fits: true, level: ["beginner", "advanced"] as const };
+    expect(filtersOn(filters)).toBe(2);
+    // The muscles are chosen in a place of their own, and counted there.
+    const muscles = { ...filters, work: ["lats", "calves"], avoid: ["chest"] };
+    expect(filtersOn(muscles)).toBe(2);
+    expect(musclesOn(muscles)).toBe(3);
   });
 
   test("offer the activities the routines use, each once, by name", () => {

@@ -80,6 +80,20 @@ describe("the muscles a routine works", () => {
     ]);
   });
 
+  test("sets are counted once by the primary muscles they work together", () => {
+    const muscles = of(
+      build.exercise(BENCH, 2, targets),
+      build.exercise(CURL, 3, targets),
+      build.exercise(CALVES, 4, targets),
+      build.series(2, [build.member(BENCH, targets)]),
+      build.exerciseBySet(ROW, [build.set(targets, { warmUp: true })]),
+    );
+    expect(muscles.primarySets).toEqual([
+      { ids: ["chest", "triceps"], sets: 4 },
+      { ids: ["biceps"], sets: 3 },
+    ]);
+  });
+
   test("a muscle is secondary only when no exercise has it as primary, head to foot", () => {
     const muscles = of(build.exercise(ROW, 1, targets), build.exercise(CURL, 1, targets));
     expect(muscles.primary.map(({ id }) => id)).toContain("biceps");
@@ -96,6 +110,7 @@ describe("the muscles a routine works", () => {
     expect(muscles).toEqual({
       stretches: false,
       primary: [],
+      primarySets: [],
       secondary: ["calves"],
       unspecified: [BOXING, GONE],
     });
