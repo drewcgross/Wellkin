@@ -267,7 +267,8 @@ export const PHONE = { viewport: { value: "w390" } } as const;
 export const SMALL_PHONE = { viewport: { value: "w320" } } as const;
 export const DESKTOP = { viewport: { value: "w1440" } } as const;
 
-type Canvas = ReturnType<typeof within>;
+/** Where a story looks: its own element, or any part of the page. */
+export type Canvas = ReturnType<typeof within>;
 
 /** Waits for the routine called `name` to have opened. */
 export const opened = (canvas: Canvas, name: string) =>

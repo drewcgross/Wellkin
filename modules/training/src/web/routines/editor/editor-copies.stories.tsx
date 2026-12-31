@@ -1,10 +1,9 @@
 import { delay, http } from "msw";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { DESKTOP, FRAME } from "../routines-page.fixtures.tsx";
 import { REWORKED, SPRING } from "./changed-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   EDIT,
@@ -13,6 +12,11 @@ import {
   newSaves,
   save,
   type Saves,
+  press,
+  memberOf,
+  page,
+  dialog,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { LIBRARY, SERIES_EX } from "./story-library.fixtures.ts";
 
@@ -32,15 +36,6 @@ const meta = preview.meta({
   },
 });
 
-const page = () => within(document.body);
-const press = async (canvas: Canvas, name: string) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
-const memberOf = async (canvas: Canvas, name: string) =>
-  within(await canvas.findByRole("group", { name }));
-const dialog = async (name: string) => within(await page().findByRole("dialog", { name }));
-const status = async (canvas: Canvas, text: string) =>
-  expect(await canvas.findByText(text)).toBeVisible();
-
 // A copy waits for review as its original does, whatever becomes of that one before the save.
 export const DuplicateChanged = meta.story({
   args: { at: REWORKED },
@@ -55,7 +50,7 @@ export const DuplicateChanged = meta.story({
     const original = await cardOf(canvas, "1 Barbell curl");
     await press(original, "Review changes");
     await userEvent.click(page().getByRole("button", { name: "Use current" }));
-    await status(canvas, "Barbell curl updated");
+    await sees(canvas, "Barbell curl updated");
     await save(canvas);
     await expect(original.queryByRole("button", { name: "Review changes" })).toBeNull();
     await expect(copy.getByRole("textbox", { name: "Setting" })).toHaveValue("Blue band");
@@ -128,7 +123,7 @@ export const DuplicateWhileSaving = meta.story({
     await press(canvas, "Save");
     await expect(await canvas.findByText("Saving changes…")).toBeVisible();
     await choose(0, "Duplicate");
-    await status(canvas, "Unsaved changes");
+    await sees(canvas, "Unsaved changes");
     await save(canvas);
     const [copy, copyOfIt] = saves.last().steps;
     await expect(copy).not.toHaveProperty("copiedFrom");

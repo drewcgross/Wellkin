@@ -2,7 +2,7 @@ import { delay, http, type HttpHandler } from "msw";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { failure, GET_EQUIPMENT } from "../exercises-page.fixtures.tsx";
-import { at, type Canvas, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
+import { at, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   FRAME,
@@ -11,6 +11,7 @@ import {
   PHONE,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
 
 // Fits my equipment: what it keeps, what it does without the user's equipment, and the way to it

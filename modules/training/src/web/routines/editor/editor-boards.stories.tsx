@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { NEW_ROUTINE_PATH } from "../../paths.ts";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas, SMALL_PHONE } from "../routines-page.fixtures.tsx";
 import { SPRING } from "./changed-routines.fixtures.ts";
 import {
   EMPTY,
@@ -14,12 +14,12 @@ import {
   SUPERSET,
 } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,
   EditorAt,
   retype,
+  press,
 } from "./routine-editor.fixtures.tsx";
 
 // The routine editor as the approved boards draw it, each in the state its board shows.
@@ -45,9 +45,6 @@ const meta = preview.meta({
     );
   },
 });
-
-const press = async (canvas: Canvas, name: string) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
 
 /** Changes something small, so the save bar says so, without moving what the board draws. */
 const makeUnsaved = async (canvas: Canvas) => {
@@ -85,7 +82,7 @@ export const Strength390 = meta.story({
 export const Strength320 = meta.story({
   args: { at: SUPERSET },
   parameters: { board: "40-strength-320" },
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => openSets(canvas),
 });
 

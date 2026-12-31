@@ -1,16 +1,16 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { minutes, seconds } from "../../../seed/routine-steps.ts";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas, SMALL_PHONE } from "../routines-page.fixtures.tsx";
 import { PUSH_UPS, SUPPORTING } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   chooseIn,
   editorApi,
   EditorAt,
   newSaves,
   retype,
   save,
+  press,
 } from "./routine-editor.fixtures.tsx";
 
 // Warm-ups, cooldowns, rests and instructions in the routine editor.
@@ -28,9 +28,6 @@ const meta = preview.meta({
     msw.use(...editorApi([PUSH_UPS, SUPPORTING], { saves }));
   },
 });
-
-const press = async (canvas: Canvas, name: string) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
 
 /** The last row called `name`. */
 const rowOf = async (canvas: Canvas, name: string) => {
@@ -164,6 +161,6 @@ export const OnPhone = meta.story({
 
 export const OnNarrowestPhone = meta.story({
   args: { at: SUPPORTING },
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => fits(canvas),
 });

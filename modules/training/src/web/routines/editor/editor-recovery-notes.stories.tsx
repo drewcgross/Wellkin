@@ -2,11 +2,10 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { NOTE_MAX } from "../../../routine/routine-document.ts";
 import { minutes, reps, seconds } from "../../../seed/routine-steps.ts";
-import { DESKTOP, FRAME, PHONE, SMALL_PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, SMALL_PHONE, type Canvas } from "../routines-page.fixtures.tsx";
 import { build, routineOf } from "../story-routine.fixtures.ts";
 import { SUPERSET } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,

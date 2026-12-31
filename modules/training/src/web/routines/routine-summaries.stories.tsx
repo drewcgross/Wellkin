@@ -13,7 +13,9 @@ import {
   ROUTINES,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
+import { plain } from "./target-text.ts";
 
 // What a routine says about its muscles, equipment and time, on its row and on its page.
 
@@ -27,8 +29,6 @@ const meta = preview.meta({
   },
 });
 
-type Canvas = Parameters<typeof opened>[0];
-
 /** The list item of the routine called `name`. */
 async function rowOf(canvas: Canvas, name: string) {
   const row = (await canvas.findByRole("link", { name })).closest("li");
@@ -40,8 +40,7 @@ const support = async (canvas: Canvas) =>
   within(await canvas.findByRole("region", { name: "Muscles and equipment" }));
 
 /** The text with the marks that hold a value on one line taken out. */
-const plain = (element: HTMLElement) =>
-  element.textContent.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
+const textOf = (element: HTMLElement) => plain(element.textContent);
 
 const NOT_LISTED = routinesApi(ROUTINES, "metric", { kind: "notSetUp" });
 
@@ -83,7 +82,7 @@ export const RowUnknowns = meta.story({
     );
     await expect(boxing).toHaveTextContent("Some exercises don't say what they need.");
     // Its name, its marks and its star's tooltip, and nothing else.
-    await expect(plain(await rowOf(canvas, "Tuesday routine"))).toBe(
+    await expect(textOf(await rowOf(canvas, "Tuesday routine"))).toBe(
       "Tuesday routineYours · Not ready to useFavourite",
     );
   },
@@ -176,7 +175,7 @@ export const PageFacts = meta.story({
   args: { entries: [pageOf("Upper body superset")] },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Fits your equipment")).toBeVisible();
-    await expect(plain(await canvas.findByText(/^About/))).toBe("About 35 min");
+    await expect(textOf(await canvas.findByText(/^About/))).toBe("About 35 min");
     const card = await support(canvas);
     await expect(card.getByText("Bench or adjustable bench").closest("dd")).toHaveTextContent(
       "In your equipment: bench.",

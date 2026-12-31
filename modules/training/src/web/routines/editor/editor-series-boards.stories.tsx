@@ -1,7 +1,7 @@
 import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
-import { type Canvas, chooseIn, editorApi, EditorAt } from "./routine-editor.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas } from "../routines-page.fixtures.tsx";
+import { chooseIn, editorApi, EditorAt } from "./routine-editor.fixtures.tsx";
 import {
   BY_ROUND,
   INTERVALS,

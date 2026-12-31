@@ -14,6 +14,7 @@ import {
   PHONE,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
 
 // One routine on its way or failing, and each control hovered and focused.
@@ -28,8 +29,6 @@ const meta = preview.meta({
     msw.use(...routinesApi());
   },
 });
-
-type Canvas = Parameters<typeof opened>[0];
 
 export const RoutineLoading = meta.story({
   beforeEach: ({ msw }) => {

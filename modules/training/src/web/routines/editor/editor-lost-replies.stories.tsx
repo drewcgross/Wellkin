@@ -1,10 +1,9 @@
 import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { editRoutinePath, NEW_ROUTINE_PATH } from "../../paths.ts";
-import { DESKTOP, FRAME, type StoryRouter } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, type StoryRouter, type Canvas } from "../routines-page.fixtures.tsx";
 import { PUSH_UPS } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,
@@ -12,6 +11,7 @@ import {
   newSaves,
   retype,
   save,
+  press,
 } from "./routine-editor.fixtures.tsx";
 
 // A save that was stored though its reply never came. What is typed after it is the user's own, so
@@ -49,8 +49,6 @@ const meta = preview.meta({
 });
 
 const nameField = (canvas: Canvas) => canvas.findByRole("textbox", { name: "Routine name" });
-const press = async (canvas: Canvas, name: string) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
 
 // Changed before it is sent again, a new one is still one routine, with the change.
 export const NewRoutine = meta.story({

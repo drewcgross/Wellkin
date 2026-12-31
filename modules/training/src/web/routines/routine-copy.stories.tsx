@@ -5,7 +5,7 @@ import preview from "../../../../../.storybook/preview.tsx";
 import { ROUTINE_NAME_MAX } from "../../routine/routine-document.ts";
 import { failure } from "../exercises-page.fixtures.tsx";
 import { routinePath, ROUTINES_PATH } from "../paths.ts";
-import { type Canvas, listOf, rows } from "./routine-filters.fixtures.tsx";
+import { listOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   changed,
   COPY,
@@ -21,6 +21,8 @@ import {
   routinesApi,
   type StoryRouter,
   WITH_RETIRED,
+  type Canvas,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 import {
   body,
@@ -30,7 +32,6 @@ import {
   failingOnce,
   losingFirstReply,
   retireFrom,
-  SMALL_PHONE,
 } from "./routine-actions.fixtures.ts";
 
 // Making a copy of a routine.

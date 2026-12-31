@@ -14,7 +14,7 @@ import { PACE_LIMITS } from "../../../routine/routine-rules.ts";
 import type { TargetField } from "../../../routine/targets.ts";
 import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
-import { type TargetContext, targetCell } from "../target-text.ts";
+import { type TargetContext, targetCell, plain } from "../target-text.ts";
 import { DraftField } from "./draft-field.tsx";
 import { DraftTimeField } from "./draft-time-field.tsx";
 import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
@@ -135,7 +135,7 @@ export function TargetFieldControl({
     );
   }
   const entry = targetEntry(field, context);
-  const shown = plain(targetCell(set.targets, field, context));
+  const shown = plain(targetCell(set.targets, field, context) ?? "");
   return (
     <DraftField
       {...shared}
@@ -177,10 +177,6 @@ const INPUT_MODE = {
   setting: "text",
   "reps-in-reserve": "text",
 } as const satisfies Record<TypedField, FormFieldProps["inputMode"]>;
-
-/** Text to type over, without the marks that keep it on one line. */
-const plain = (text: string | null) =>
-  (text ?? "").replaceAll("\u2060", "").replaceAll("\u00a0", " ");
 
 const withoutUnit = (text: string, unit: string) =>
   text.endsWith(unit) ? text.slice(0, text.length - unit.length).trim() : text;

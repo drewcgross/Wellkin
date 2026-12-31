@@ -21,6 +21,7 @@ import {
   routineNamed,
   routinesApi,
   WITH_RETIRED,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 import {
   body,
@@ -28,7 +29,6 @@ import {
   expectFocusOn,
   failingOnce,
   retireFrom,
-  SMALL_PHONE,
 } from "./routine-actions.fixtures.ts";
 
 // Retiring and restoring the user's own routine, and what a retired one still shows.

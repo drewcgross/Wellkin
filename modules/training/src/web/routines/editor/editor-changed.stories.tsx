@@ -3,10 +3,9 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { failure, GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas } from "../routines-page.fixtures.tsx";
 import { REWORKED, SPRING } from "./changed-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   editorApi,
   EditorAt,
@@ -15,6 +14,11 @@ import {
   save,
   type Saves,
   stepsOf,
+  press,
+  memberOf,
+  page,
+  dialog,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { EX, LIBRARY, SERIES_EX } from "./story-library.fixtures.ts";
 
@@ -34,15 +38,7 @@ const meta = preview.meta({
   },
 });
 
-const page = () => within(document.body);
-const press = async (canvas: Canvas, name: string | RegExp) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
-const memberOf = async (canvas: Canvas, name: string) =>
-  within(await canvas.findByRole("group", { name }));
-const dialog = async (name: string) => within(await page().findByRole("dialog", { name }));
 const library = async () => page().findByRole("heading", { name: "Exercise library" });
-const status = async (canvas: Canvas, text: string) =>
-  expect(await canvas.findByText(text)).toBeVisible();
 
 /** The library, opened to replace the exercise of `card`, whose place it reads. */
 const replaceIn = async (card: Canvas, place: string) => {
@@ -90,7 +86,7 @@ export const ReviewInSeries = meta.story({
 
     await userEvent.click(again);
     await userEvent.click(page().getByRole("button", { name: "Use current" }));
-    await status(canvas, "Goblet squat updated");
+    await sees(canvas, "Goblet squat updated");
     await expect(squat.queryByText(/^Updated in the library/)).toBeNull();
     await expect(squat.getByRole("textbox", { name: /^Load/ })).toHaveValue("16");
     await waitFor(() =>
@@ -117,7 +113,7 @@ export const ReviewByRound = meta.story({
       "Repetitions: 8, 6",
     );
     await userEvent.click(review.getByRole("button", { name: "Use current" }));
-    await status(canvas, "Pull-up updated");
+    await sees(canvas, "Pull-up updated");
     await press(canvas, "Undo");
     await expect(pullUp.getByRole("button", { name: "Review changes" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -211,7 +207,7 @@ export const Replace = meta.story({
     await replaceIn(row, "#1 - Barbell upright row");
     await press(page(), "Replace with Barbell curl");
     const curl = await cardOf(canvas, "1 Barbell curl");
-    await status(canvas, "Barbell upright row replaced with Barbell curl");
+    await sees(canvas, "Barbell upright row replaced with Barbell curl");
     await waitFor(() =>
       expect(canvas.getByRole("region", { name: "1 Barbell curl" })).toHaveFocus(),
     );
@@ -302,7 +298,7 @@ export const ReplaceClickedTwice = meta.story({
     const choose = await page().findByRole("button", { name: "Replace with Barbell curl" });
     choose.click();
     choose.click();
-    await status(canvas, "Barbell upright row replaced with Barbell curl");
+    await sees(canvas, "Barbell upright row replaced with Barbell curl");
     // Exercises land in the order they were clicked: once this one fails to, the second click has
     // done all it does.
     await press(canvas, "Exercise");

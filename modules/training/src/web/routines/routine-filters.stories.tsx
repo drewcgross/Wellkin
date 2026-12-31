@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
-import { at, type Canvas, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
+import { at, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   focusByKeyboard,
@@ -14,6 +14,8 @@ import {
   RoutedRoutines,
   routinesApi,
   WITH_RETIRED,
+  type Canvas,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 
 // The routine list's filters: beside the list on a wide screen, in a sheet over it on a narrower.
@@ -29,7 +31,6 @@ const meta = preview.meta({
 });
 
 const TABLET = { viewport: { value: "w820" } } as const;
-const SMALL_PHONE = { viewport: { value: "w320" } } as const;
 /** The user hasn't listed their equipment. */
 const notListed = {
   beforeEach: ({

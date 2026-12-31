@@ -1,8 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas, SMALL_PHONE } from "../routines-page.fixtures.tsx";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,
@@ -10,6 +9,7 @@ import {
   newSaves,
   retype,
   save,
+  memberOf,
 } from "./routine-editor.fixtures.tsx";
 import { TO_BREAK } from "./series-routines.fixtures.ts";
 
@@ -33,8 +33,6 @@ const meta = preview.meta({
 const field = (within_: Canvas, name: string) => within_.getByRole("textbox", { name });
 const undo = async (canvas: Canvas) =>
   userEvent.click(await canvas.findByRole("button", { name: "Undo" }));
-const memberOf = async (canvas: Canvas, name: string) =>
-  within(await canvas.findByRole("group", { name }));
 const actionsOf = (canvas: Canvas, name: string) =>
   canvas.getByRole("button", { name: `Actions for ${name}` });
 /** Moves the squat into the series that is there or, with `isNew`, one of its own. */
@@ -221,7 +219,7 @@ export const ErrorsKeepPlacesPhone = meta.story({
 });
 
 export const ErrorsKeepPlacesSmall = meta.story({
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => errorsKeepPlaces(canvas),
 });
 
@@ -237,7 +235,7 @@ const errorsInSets = async (canvas: Canvas) => {
 export const ErrorsInSets = meta.story({ play: async ({ canvas }) => errorsInSets(canvas) });
 
 export const ErrorsInSetsSmall = meta.story({
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => errorsInSets(canvas),
 });
 
@@ -279,6 +277,6 @@ export const ErrorsSideBySide = meta.story({
 });
 
 export const ErrorsSideBySideSmall = meta.story({
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => errorsSideBySide(canvas),
 });

@@ -3,11 +3,10 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { failure, GET as GET_EXERCISE, ok } from "../../exercises-page.fixtures.tsx";
 import { editRoutinePath, NEW_ROUTINE_PATH, ROUTINES_PATH, routinePath } from "../../paths.ts";
-import { DESKTOP, FRAME, GET, type StoryRouter } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, GET, type StoryRouter, type Canvas } from "../routines-page.fixtures.tsx";
 import { routineOf } from "../story-routine.fixtures.ts";
 import { PUSH_UPS } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   CREATE,
@@ -17,6 +16,7 @@ import {
   newSaves,
   retype,
   save,
+  press,
 } from "./routine-editor.fixtures.tsx";
 import { EX, usedExercise } from "./story-library.fixtures.ts";
 
@@ -43,8 +43,6 @@ const meta = preview.meta({
 });
 
 const nameField = (canvas: Canvas) => canvas.findByRole("textbox", { name: "Routine name" });
-const press = async (canvas: Canvas, name: string) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
 
 // A name is all a routine needs to be saved; it isn't ready until it has an exercise.
 export const CreateWithOnlyAName = meta.story({

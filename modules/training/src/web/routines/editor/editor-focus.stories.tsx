@@ -1,15 +1,8 @@
 import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
-import { DESKTOP, FRAME } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, type Canvas } from "../routines-page.fixtures.tsx";
 import { EMPTY, SUPERSET } from "./editor-routines.fixtures.ts";
-import {
-  type Canvas,
-  cardOf,
-  chooseIn,
-  editorApi,
-  EditorAt,
-  retype,
-} from "./routine-editor.fixtures.tsx";
+import { cardOf, chooseIn, editorApi, EditorAt, retype } from "./routine-editor.fixtures.tsx";
 
 // Where focus goes in the routine editor when the button that had it is gone, by keyboard.
 

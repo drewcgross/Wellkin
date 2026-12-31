@@ -2,7 +2,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { minutes, reps } from "../../seed/routine-steps.ts";
 import { routinePath } from "../paths.ts";
-import { at, type Canvas, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
+import { at, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   FRAME,
@@ -13,6 +13,7 @@ import {
   ROUTINES,
   routinesApi,
   routineNamed,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
 import { EXERCISE } from "./story-exercises.fixtures.ts";
 import { build, define } from "./story-routine.fixtures.ts";

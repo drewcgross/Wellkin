@@ -1,11 +1,10 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { kilograms, meters, minutes, secondsPerKilometer } from "../../../seed/routine-steps.ts";
-import { DESKTOP, FRAME } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, type Canvas, SMALL_PHONE } from "../routines-page.fixtures.tsx";
 import { build, routineOf } from "../story-routine.fixtures.ts";
 import { HIKE, RUN_ROW_SWIM } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,
@@ -261,7 +260,7 @@ const fits = async (canvas: Canvas, names: readonly string[]) => {
 
 // The longest pace and time show whole at the narrowest width, one by one too.
 export const FitsNarrowestPhone = meta.story({
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => {
     const run = await cardOf(canvas, "1 Easy run");
     await retype(run.getByRole("textbox", { name: "Distance (km)" }), "42.195");

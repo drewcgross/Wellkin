@@ -49,6 +49,9 @@ const SEPARATOR = " · ";
 export const unbroken = (value: string) =>
   value.replaceAll(" ", "\u00a0").replaceAll("–", "\u2060–\u2060");
 
+/** `text` without what `unbroken` puts in it. */
+export const plain = (text: string) => text.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
+
 /** The unit loads are shown in, and how. */
 export function loadDisplay(unitSystem: UnitSystem): QuantityDisplay {
   const load = performanceFieldOf("load");

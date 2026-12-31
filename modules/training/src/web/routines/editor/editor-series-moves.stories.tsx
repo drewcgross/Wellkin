@@ -1,9 +1,8 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
-import { DESKTOP, FRAME } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, type Canvas } from "../routines-page.fixtures.tsx";
 import { SUPERSET } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,

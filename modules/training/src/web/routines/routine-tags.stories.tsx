@@ -2,7 +2,7 @@ import { http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { ADD_ROUTINE_TAG, failure } from "../exercises-page.fixtures.tsx";
-import { at, type Canvas, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
+import { at, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   FRAME,
@@ -14,6 +14,7 @@ import {
   RoutedRoutines,
   routinesApi,
   TAGS,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
 
 // The user's own tags on a routine, and finding routines by them.

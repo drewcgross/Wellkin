@@ -19,7 +19,13 @@ import {
 import type { Exercise } from "../../exercises-query.ts";
 import type { Available } from "../../equipment-query.ts";
 import { editRoutinePath } from "../../paths.ts";
-import { GET, RoutedRoutines, routinesApi, type StoryRouter } from "../routines-page.fixtures.tsx";
+import {
+  GET,
+  RoutedRoutines,
+  routinesApi,
+  type StoryRouter,
+  type Canvas,
+} from "../routines-page.fixtures.tsx";
 import { LISTED } from "../story-exercises.fixtures.ts";
 import { asRead, type StoryRoutine } from "../story-routine.fixtures.ts";
 import { FAVOURITES, LIBRARY, LIBRARY_TAGS, usedExercise } from "./story-library.fixtures.ts";
@@ -180,9 +186,18 @@ export function EditorAt({
   );
 }
 
-export type Canvas = ReturnType<typeof within>;
-
 /** The card of the exercise step called `name`, in the order of the routine. */
+export const press = async (canvas: Canvas, name: string | RegExp) =>
+  userEvent.click(await canvas.findByRole("button", { name }));
+/** The exercise of a series called `name`, with its letter. */
+export const memberOf = async (canvas: Canvas, name: string) =>
+  within(await canvas.findByRole("group", { name }));
+/** The whole page: a menu, dialog or sheet shows over the story's own element. */
+export const page = () => within(document.body);
+export const dialog = async (name: string) => within(await page().findByRole("dialog", { name }));
+export const sees = async (canvas: Canvas, text: string) =>
+  expect(await canvas.findByText(text)).toBeVisible();
+
 export const cardOf = async (canvas: Canvas, name: string | RegExp) =>
   within(await canvas.findByRole("region", { name }));
 
