@@ -1,6 +1,6 @@
-import { ActionMenu } from "@wellkin/core/web";
+import { ActionMenu, MessagesUnder } from "@wellkin/core/web";
 import { CornerDownRight } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { distanceDisplay } from "../../../routine/distance-display.ts";
 import { SetKind } from "../../../routine/routine-document.ts";
 import type { TargetField } from "../../../routine/targets.ts";
@@ -191,39 +191,45 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
               key={row.set.id}
               className={`px-1 ${row.isAfterWarmUps ? "border-border mt-2 border-t pt-2" : ""}`}
             >
-              <div
-                className={`grid items-start gap-x-1 ${textSize}`}
-                style={{ gridTemplateColumns }}
-              >
-                <span
-                  className={`inline-flex min-h-11 items-center ${isWarmUp ? "text-text-muted font-semibold" : "text-text-strong font-bold"}`}
-                >
-                  <span aria-hidden>
-                    {isWarmUp
-                      ? say({
-                          key: "modules.training.routines.editor.shortWarmUp",
-                          values: { number: String(row.number) },
-                        })
-                      : row.number}
-                  </span>
-                  <span className="sr-only">{say(setName(row))}</span>
-                </span>
-                {columns.map((column, index) => (
+              <LineOfFields indent={underFields}>
+                {(under) => (
                   <div
-                    key={keyOf(column)}
-                    data-time={times[index] ? index : undefined}
-                    className="flex min-h-11 min-w-0 flex-col justify-center"
-                    style={places[index]}
+                    className={`grid items-start gap-x-1 ${textSize}`}
+                    style={{ gridTemplateColumns }}
                   >
-                    <SetCell step={step} row={row} column={column} sets={sets} fills />
+                    <span
+                      className={`inline-flex min-h-11 items-center ${isWarmUp ? "text-text-muted font-semibold" : "text-text-strong font-bold"}`}
+                    >
+                      <span aria-hidden>
+                        {isWarmUp
+                          ? say({
+                              key: "modules.training.routines.editor.shortWarmUp",
+                              values: { number: String(row.number) },
+                            })
+                          : row.number}
+                      </span>
+                      <span className="sr-only">{say(setName(row))}</span>
+                    </span>
+                    {columns.map((column, index) => (
+                      <div
+                        key={keyOf(column)}
+                        data-time={times[index] ? index : undefined}
+                        className="flex min-h-11 min-w-0 flex-col justify-center"
+                        style={places[index]}
+                      >
+                        <MessagesUnder place={under} order={index}>
+                          <SetCell step={step} row={row} column={column} sets={sets} fills />
+                        </MessagesUnder>
+                      </div>
+                    ))}
+                    <div style={isSplit ? { gridArea: "1 / -2" } : undefined}>
+                      {row.menu.length > 0 && (
+                        <ActionMenu label={actionsForText(row)} items={row.menu} />
+                      )}
+                    </div>
                   </div>
-                ))}
-                <div style={isSplit ? { gridArea: "1 / -2" } : undefined}>
-                  {row.menu.length > 0 && (
-                    <ActionMenu label={actionsForText(row)} items={row.menu} />
-                  )}
-                </div>
-              </div>
+                )}
+              </LineOfFields>
               {row.isNoteOpen && (
                 <div className="pb-2" style={underFields}>
                   <SetNote row={row} sets={sets} />
@@ -248,5 +254,25 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * A set's fields, and under them their messages, which take the line's width: a column is too
+ * narrow for one, and two side by side would print over each other.
+ */
+function LineOfFields({
+  indent,
+  children,
+}: {
+  indent: CSSProperties;
+  children: (under: HTMLElement | null) => ReactNode;
+}) {
+  const [under, setUnder] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      {children(under)}
+      <div ref={setUnder} className="flex flex-col gap-1 pt-1 empty:hidden" style={indent} />
+    </>
   );
 }

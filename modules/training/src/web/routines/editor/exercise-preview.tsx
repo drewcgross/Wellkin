@@ -95,7 +95,7 @@ export function ExercisePreviewPopover({
   );
 }
 
-/** Adds the exercise, saying where: after a step, that is a line of its own over the action. */
+/** Adds the exercise, or replaces one with it, saying where: but for the end, that is a line of its own over the action. */
 function AddFromPreview({
   destination,
   variant,
@@ -107,7 +107,7 @@ function AddFromPreview({
 }) {
   const say = useTrainingText();
   const id = useId();
-  const { isEnd } = usePlaceText(destination);
+  const { isEnd, beside } = usePlaceText(destination);
   return (
     <div className="flex w-full flex-col gap-2">
       {!isEnd && (
@@ -116,10 +116,14 @@ function AddFromPreview({
         </p>
       )}
       <Button variant={variant} aria-describedby={isEnd ? undefined : id} onClick={onAdd}>
-        <Plus aria-hidden className="size-4.5 shrink-0" />
-        {isEnd
-          ? say({ key: "modules.training.routines.editor.library.preview.addToEnd" })
-          : say({ key: "modules.training.routines.editor.library.preview.add" })}
+        {beside !== "instead" && <Plus aria-hidden className="size-4.5 shrink-0" />}
+        {say({
+          key: isEnd
+            ? "modules.training.routines.editor.library.preview.addToEnd"
+            : beside === "instead"
+              ? "modules.training.routines.libraryChange.replaceWith.this"
+              : "modules.training.routines.editor.library.preview.add",
+        })}
       </Button>
     </div>
   );

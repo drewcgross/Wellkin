@@ -16,7 +16,7 @@ const NO_MEANING: AdoptedMeaning = {
 
 /**
  * `sent` as it is stored: each exercise step with the meaning it adopts, by `meaningOf` its step
- * id and exercise, in place of the exercise version. A step `meaningOf` has none for records
+ * id and exercise, in place of what the save says of it. A step `meaningOf` has none for records
  * nothing.
  */
 export function withMeanings(
@@ -24,9 +24,15 @@ export function withMeanings(
   meaningOf: (step: { id: string; exerciseId: string }) => AdoptedMeaning | undefined,
 ): RoutineStep[] {
   const adopt = <
-    Step extends { id: string; exerciseId: string; exerciseVersion?: number | undefined },
+    Step extends {
+      id: string;
+      exerciseId: string;
+      exerciseVersion?: number | undefined;
+      copiedFrom?: string | undefined;
+    },
   >({
     exerciseVersion: _adopted,
+    copiedFrom: _source,
     ...step
   }: Step) => ({ ...step, meaning: meaningOf(step) ?? NO_MEANING });
   return routineSteps.parse(

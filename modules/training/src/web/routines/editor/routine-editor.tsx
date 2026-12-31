@@ -16,9 +16,11 @@ import type { Routine } from "../routines-query.ts";
 import { useOneColumn } from "../use-narrow-page.ts";
 import { EditorContext } from "./editor-context.ts";
 import { EditorLibrary } from "./editor-library.tsx";
-import { ADD_EXERCISE, ROUTINE_NAME } from "./field-anchor.ts";
+import { ADD_EXERCISE, exerciseField, ROUTINE_NAME } from "./field-anchor.ts";
 import { Readiness } from "./readiness.tsx";
 import { RoutineFields } from "./routine-fields.tsx";
+import { ReplaceDialog } from "./replace-dialog.tsx";
+import { ReviewChangesDialog } from "./review-changes-dialog.tsx";
 import { StepList } from "./step-list.tsx";
 import { addToSeriesField } from "./unusable-text.ts";
 import { useRoutineEditor } from "./use-routine-editor.ts";
@@ -75,6 +77,7 @@ export function RoutineEditor({
     onCreated,
     isLibraryOpen,
     onAddTo: openLibrary,
+    onReplacementChosen: () => setLibraryOpen(false),
   });
   const { draft, width, marked } = editor;
   const isEmpty = draft.steps.length === 0;
@@ -103,6 +106,11 @@ export function RoutineEditor({
 
   const closeLibrary = () => {
     setLibraryOpen(false);
+    if (routine.destination.kind === "replace") {
+      editor.focusNext(exerciseField(routine.destination.stepId));
+      routine.addToEnd();
+      return;
+    }
     editor.focusNext(
       marked ?? (editor.addingTo === null ? ADD_EXERCISE : addToSeriesField(editor.addingTo)),
     );
@@ -215,6 +223,9 @@ export function RoutineEditor({
           onAdd={(exercise) => void routine.add(exercise)}
         />
       </div>
+      {/* Outside the steps, or a series would lend them its colours. */}
+      {routine.reviewing && <ReviewChangesDialog {...routine.reviewing} />}
+      {routine.replacing && <ReplaceDialog {...routine.replacing} />}
       <UnsavedChangesGuard dirty={isUnsaved} page={page} />
       <ConfirmDialog
         open={isDiscarding}

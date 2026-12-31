@@ -1,30 +1,19 @@
 import {
   type AdoptedMeaning,
-  exercisesIn,
   RecoveryPer,
   SetKind,
   StepKind,
 } from "../../../routine/routine-document.ts";
-import { TARGET_FIELDS } from "../../../routine/targets.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import type {
   DraftExercise,
   DraftMember,
   DraftSeries,
-  DraftSeriesExercise,
   DraftStep,
   DraftSupporting,
-  DraftTargets,
 } from "./draft-steps.ts";
 import { setsAsRounds } from "./series-rounds.ts";
-import {
-  besideStep,
-  changeBeside,
-  findStep,
-  replaceStep,
-  seriesHolding,
-  seriesIn,
-} from "./step-places.ts";
+import { besideStep, changeBeside, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
 
 // What the editor does to a routine's steps, of whatever kind. Each takes a draft and gives back
 // a new one; an id that isn't there changes nothing.
@@ -35,11 +24,15 @@ export interface AdoptedExercise extends AdoptedMeaning {
   version: number;
 }
 
-/** Where an exercise is added: at the end, straight after a step, or at the end of a series. */
+/**
+ * Where an exercise is added: at the end, straight after a step, at the end of a series, or
+ * in place of a step's own.
+ */
 export type Destination =
   | { kind: "end" }
   | { kind: "after"; stepId: string }
-  | { kind: "series"; seriesId: string };
+  | { kind: "series"; seriesId: string }
+  | { kind: "replace"; stepId: string };
 
 export const END: Destination = { kind: "end" };
 
@@ -148,94 +141,32 @@ export function moveStep(draft: RoutineDraft, id: string, by: -1 | 1): RoutineDr
 export const removeStep = (draft: RoutineDraft, id: string): RoutineDraft =>
   changeBeside(draft, id, (steps) => steps.filter((step) => step.id !== id));
 
-/** `targets` on fields in `recorded` only; a pace is recorded with a distance. */
-const targetsWithin = (targets: DraftTargets, recorded: readonly string[]): DraftTargets =>
-  Object.fromEntries(
-    TARGET_FIELDS.filter((field) => recorded.includes(field === "pace" ? "distance" : field))
-      .filter((field) => targets[field] !== undefined)
-      .map((field) => [field, targets[field]]),
-  );
-
-/** `member` with what its exercise means now; a target that no longer records is left out. */
-function memberWith(member: DraftSeriesExercise, meaning: AdoptedMeaning): DraftSeriesExercise {
-  const within = (targets: DraftTargets) => targetsWithin(targets, meaning.performanceFields);
-  const { prescription } = member;
-  return {
-    ...member,
-    meaning,
-    prescription:
-      "rounds" in prescription
-        ? { ...prescription, rounds: prescription.rounds.map(within) }
-        : { ...prescription, targets: within(prescription.targets) },
-  };
-}
-
-/** `step` with what its exercise means now; a target that no longer records is left out. */
-const stepWith = (step: DraftExercise, meaning: AdoptedMeaning): DraftExercise => ({
-  ...step,
-  meaning,
-  sets: step.sets.map((set) => ({
-    ...set,
-    targets: targetsWithin(set.targets, meaning.performanceFields),
-  })),
-});
-
-/** Takes `exercise` as it is now into the steps that aren't saved yet; the saved keep theirs. */
-export function adoptCurrent(draft: RoutineDraft, exercise: AdoptedExercise): RoutineDraft {
-  const versions = { ...draft.versions };
-  const meaning = meaningOf(exercise);
-  const adopts = (step: { id: string; exerciseId: string }) => {
-    if (step.exerciseId !== exercise.id || versions[step.id] === undefined) return false;
-    versions[step.id] = exercise.version;
-    return true;
-  };
-  const steps = draft.steps.map((step): DraftStep => {
-    if (step.kind === StepKind.Exercise) return adopts(step) ? stepWith(step, meaning) : step;
-    if (step.kind !== StepKind.Series) return step;
-    const members = step.steps.map((member) =>
-      member.kind === StepKind.Exercise && adopts(member) ? memberWith(member, meaning) : member,
-    );
-    return members.some((member, index) => member !== step.steps[index])
-      ? { ...step, steps: members }
-      : step;
-  });
-  return { ...draft, steps, versions };
-}
-
 /**
- * Puts a copy of the step `id` after it. A copy is a new step, so its exercises are adopted as
- * they are now (`current`, by exercise id), and a target one no longer records is left out.
+ * Puts a copy of the step `id` after it, with its targets and what its exercises meant when it
+ * adopted them, so a copy of one that changed since waits for review as it does.
  */
 export function duplicateStep(
   draft: RoutineDraft,
   id: string,
-  current: ReadonlyMap<string, AdoptedExercise>,
   nextId: () => string,
 ): { draft: RoutineDraft; id: string } | null {
   const versions: Record<string, number> = {};
-  const adopt = (exerciseId: string, stepId: string) => {
-    const exercise = current.get(exerciseId);
-    if (exercise === undefined) throw new Error("Duplicating a step needs its exercises");
-    versions[stepId] = exercise.version;
-    return meaningOf(exercise);
-  };
-  const copyMember = (member: DraftMember): DraftMember => {
+  const copies: Record<string, string> = {};
+  const idOfCopy = (sourceId: string) => {
     const copyId = nextId();
-    if (member.kind !== StepKind.Exercise) return { ...member, id: copyId };
-    return memberWith({ ...member, id: copyId }, adopt(member.exerciseId, copyId));
+    const version = draft.versions[sourceId];
+    if (version !== undefined) versions[copyId] = version;
+    copies[copyId] = sourceId;
+    return copyId;
   };
+  const copyMember = (member: DraftMember): DraftMember => ({ ...member, id: idOfCopy(member.id) });
   const copyStep = (step: DraftStep): DraftStep => {
-    const copyId = nextId();
+    const copyId = idOfCopy(step.id);
     if (step.kind === StepKind.Series) {
       return { ...step, id: copyId, steps: step.steps.map(copyMember) };
     }
     if (step.kind !== StepKind.Exercise) return { ...step, id: copyId };
-    const copied = {
-      ...step,
-      id: copyId,
-      sets: step.sets.map((set) => ({ ...set, id: nextId() })),
-    };
-    return stepWith(copied, adopt(step.exerciseId, copyId));
+    return { ...step, id: copyId, sets: step.sets.map((set) => ({ ...set, id: nextId() })) };
   };
   const inserted = copyAfter(draft, id, { copyStep, copyMember });
   if (inserted === null) return null;
@@ -245,6 +176,7 @@ export function duplicateStep(
     draft: {
       ...inserted.draft,
       versions: { ...draft.versions, ...versions },
+      copies: { ...draft.copies, ...copies },
       aims: aim === undefined ? draft.aims : { ...draft.aims, [inserted.id]: aim },
     },
   };
@@ -270,17 +202,4 @@ function copyAfter(
   if (step === undefined) return null;
   const copy = copyStep(step);
   return { id: copy.id, draft: replaceStep(draft, id, step, copy) };
-}
-
-/** The exercises the step `id` uses, each once: what copying it needs. */
-export function exercisesOfStep(draft: RoutineDraft, id: string): string[] {
-  const step = findStep(draft, id);
-  if (step === undefined) return [];
-  const used =
-    step.kind === StepKind.Series
-      ? exercisesIn([step])
-      : step.kind === StepKind.Exercise
-        ? [step]
-        : [];
-  return [...new Set(used.map(({ exerciseId }) => exerciseId))];
 }

@@ -156,6 +156,7 @@ export const OWN_ROUTINES: readonly StoryRoutine[] = [
   }),
   define({
     name: "Full body, spring",
+    adopted: { [EXERCISE.gobletSquat.id]: { loadBasis: "total" } },
     steps: [
       build.warmUp(minutes(5)),
       build.exercise(

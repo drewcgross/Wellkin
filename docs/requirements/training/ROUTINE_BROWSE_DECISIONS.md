@@ -135,3 +135,11 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Your tags** as a filter lists only tags on the listed routines and is absent without any. A routine with any chosen tag is found, and the tags' ids are kept in the address.
 * **Adding a tag:** beside existing tags the control is an icon with its name as a tooltip, as on an exercise; with no tags it reads "Add a tag". A tag that fails to save keeps what was typed.
 * **Storage:** a routine's favourites and tags are tables of their own, so an exercise's, and their history, are unchanged.
+
+## Retired and changed exercises (#348)
+
+* **On the owner's page** a step says its exercise is retired, updated (naming what changed) or removed, more than one where they apply. Replace opens the editor at that step; changes are reviewed in the editor.
+* **On Wellkin's routine** only "Retired from the library." shows, as the reader can't edit it.
+* **A change of name or text** raises no notice: only what a target means does (ADR 0015).
+* **A removed exercise** makes a routine not ready, so it lists under "Not ready to use" and its page says "Replace or remove exercise 3", which boards 21 and 24 don't draw. Its targets stay readable.
+* **"Includes a retired exercise"** marks a row, a routine's facts and the filter alike. A removed exercise isn't counted.

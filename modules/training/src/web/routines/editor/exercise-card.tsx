@@ -15,6 +15,7 @@ import { customizeSets } from "./customize-sets.ts";
 import { isOneEffort } from "./set-aim.ts";
 import { SharedSets } from "./shared-sets.tsx";
 import { StepMenu } from "./step-menu.tsx";
+import { StepNotices } from "./step-notices.tsx";
 import { areSetsOwn, noteField } from "./unusable-text.ts";
 
 const COUNT = {
@@ -91,6 +92,7 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
         <div
           className={`mt-3 flex flex-col ${isOpen || isOwn ? "gap-2" : "gap-3"} ${isWide ? "ps-8" : ""}`}
         >
+          <StepNotices step={step} />
           {isOpen ? (
             <OwnSets step={step} {...(hasNote ? {} : { onAddNote: addNote })} />
           ) : isOwn ? (

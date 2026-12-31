@@ -177,6 +177,14 @@ export function RoutineFilterControls({
           onOpen={() => facets.toggle(facet)}
         />
       ))}
+      <div className="pt-1">
+        <Tick
+          label={say({ key: "modules.training.routines.includesRetired" })}
+          ticked={filters.retired}
+          onChange={() => onChange((was) => ({ ...was, retired: !was.retired }))}
+          className="gap-2"
+        />
+      </div>
     </div>
   );
 }

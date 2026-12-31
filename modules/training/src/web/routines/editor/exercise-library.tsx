@@ -6,9 +6,10 @@ import {
   PillToggle,
   ResultsCount,
   SearchField,
+  Tooltip,
   useText,
 } from "@wellkin/core/web";
-import { Check, ChevronRight } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronRight } from "lucide-react";
 import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import type { ExerciseSummary } from "../../exercises-query.ts";
 import { CountOn } from "../../facet-parts.tsx";
@@ -150,10 +151,11 @@ function Results({
   isBeside,
   isEmpty,
   filters,
+  destination,
   used,
   onAdd,
   onCleared,
-}: Pick<ExerciseLibraryProps, "view" | "isBeside" | "used" | "onAdd"> & {
+}: Pick<ExerciseLibraryProps, "view" | "isBeside" | "destination" | "used" | "onAdd"> & {
   /** Whether the library has no exercises at all. */
   isEmpty: boolean;
   filters: LibraryFiltersProps;
@@ -226,6 +228,7 @@ function Results({
                     <Row
                       key={exercise.id}
                       exercise={exercise}
+                      isReplacing={destination.kind === "replace"}
                       isUsed={used.has(exercise.id)}
                       isPreviewed={view.previewed?.id === exercise.id}
                       onPreview={() => view.preview(exercise.id)}
@@ -356,14 +359,20 @@ function NoneMatch({ view, onCleared }: { view: LibraryView; onCleared: () => vo
   );
 }
 
+const ROW_ACTION =
+  "hover:not-disabled:bg-primary hover:not-disabled:text-on-primary size-11 justify-center rounded-lg";
+
 function Row({
   exercise,
+  isReplacing,
   isUsed,
   isPreviewed,
   onPreview,
   onAdd,
 }: {
   exercise: ExerciseSummary;
+  /** Whether it goes in place of another, not beside it. */
+  isReplacing: boolean;
   isUsed: boolean;
   isPreviewed: boolean;
   onPreview: () => void;
@@ -393,18 +402,36 @@ function Row({
         )}
       </button>
       <FavouriteStar kind="exercise" item={exercise} />
-      <AddAction
-        iconOnly
-        label={
-          {
-            key: "modules.training.routines.editor.library.add",
-            values: { name: exercise.name },
-          } satisfies TrainingText
-        }
-        tooltip={{ key: "modules.training.routines.editor.library.addThis" } satisfies TrainingText}
-        className="hover:not-disabled:bg-primary hover:not-disabled:text-on-primary size-11 justify-center rounded-lg"
-        onClick={onAdd}
-      />
+      {isReplacing ? (
+        <Tooltip text={say({ key: "modules.training.routines.libraryChange.replace" })}>
+          <Button
+            variant="link"
+            aria-label={say({
+              key: "modules.training.routines.libraryChange.replaceWith",
+              values: { name: exercise.name },
+            })}
+            className={ROW_ACTION}
+            onClick={onAdd}
+          >
+            <ArrowLeftRight aria-hidden className="size-4 shrink-0" />
+          </Button>
+        </Tooltip>
+      ) : (
+        <AddAction
+          iconOnly
+          label={
+            {
+              key: "modules.training.routines.editor.library.add",
+              values: { name: exercise.name },
+            } satisfies TrainingText
+          }
+          tooltip={
+            { key: "modules.training.routines.editor.library.addThis" } satisfies TrainingText
+          }
+          className={ROW_ACTION}
+          onClick={onAdd}
+        />
+      )}
     </li>
   );
 }

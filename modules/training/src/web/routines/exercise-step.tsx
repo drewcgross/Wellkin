@@ -4,6 +4,7 @@ import { type ExerciseStep as Step, SetKind } from "../../routine/routine-docume
 import { hasOwnSets, recoveryBetweenSets, setsOf, workingRuns } from "../../routine/set-summary.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
+import { LibraryNotices } from "./library-notice.tsx";
 import { useRunText } from "./run-text.ts";
 import { SetTable } from "./set-table.tsx";
 import { EachSide, EstimateLine, ExerciseName, NotListed, StepNote } from "./step-parts.tsx";
@@ -52,6 +53,7 @@ export function ExerciseStep({
               </h4>
               <EachSide meaning={step.meaning} tone="muted" />
             </div>
+            <LibraryNotices step={step} view={view} />
             <NotListed needs={view.notListedOf(step.exerciseId)} />
             {own && (
               <span className="text-text-muted text-sm">

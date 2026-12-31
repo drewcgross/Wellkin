@@ -255,6 +255,46 @@ export const ExerciseChanged = meta.story({
   },
 });
 
+// With a value typed that the exercise no longer records, the step isn't changed for its author:
+// it says what changed, and saves once that is reviewed.
+export const ExerciseChangedUnderAValue = meta.story({
+  beforeEach: ({ msw }) => {
+    let tries = 0;
+    let reads = 0;
+    msw.use(
+      http.post(GET_EXERCISE, () =>
+        ok(
+          ++reads === 1
+            ? EX.gobletSquat
+            : { ...EX.gobletSquat, version: 4, performanceFields: ["repetitions", "load"] },
+        ),
+      ),
+      http.post(EDIT, () => (++tries === 1 ? conflictOver(EX.gobletSquat.id) : undefined)),
+    );
+  },
+  play: async ({ canvas }) => {
+    await press(canvas, "Exercise");
+    await press(canvas, "Add Goblet squat");
+    const card = await cardOf(canvas, "2 Goblet squat");
+    await retype(card.getByRole("textbox", { name: "RIR" }), "2");
+    await press(canvas, "Save");
+    await expect(
+      await canvas.findByText(
+        "Goblet squat changed in the library, so nothing was saved. Review its changes, then try again.",
+      ),
+    ).toBeVisible();
+    await expect(card.getByRole("textbox", { name: "RIR" })).toHaveValue("2");
+    await press(card, "Review changes");
+    const review = within(await within(document.body).findByRole("dialog"));
+    await expect(review.getByText("Reps in reserve: 2")).toBeVisible();
+    await userEvent.click(review.getByRole("button", { name: "Use current" }));
+    await expect(card.queryByRole("textbox", { name: "RIR" })).toBeNull();
+    await press(canvas, "Save");
+    await expect(await canvas.findByText("Routine saved")).toBeVisible();
+    await expect(saves.last().steps.at(-1)).toMatchObject({ exerciseVersion: 4 });
+  },
+});
+
 // Discard asks first, then puts everything back.
 export const Discard = meta.story({
   play: async ({ canvas }) => {

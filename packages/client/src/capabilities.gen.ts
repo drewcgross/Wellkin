@@ -1318,6 +1318,7 @@ export interface Capabilities {
         kind: "exercise";
         exerciseId: string;
         exerciseVersion?: number;
+        copiedFrom?: string;
         sets: {
           id: string;
           kind: "warm_up" | "working";
@@ -1587,6 +1588,7 @@ export interface Capabilities {
           kind: "exercise";
           exerciseId: string;
           exerciseVersion?: number;
+          copiedFrom?: string;
           prescription: {
             per: "every_round";
             targets: {
@@ -1940,6 +1942,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -2636,6 +2639,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -2814,7 +2824,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Replace one of the user's private routines, retired or not: every field and every step is sent as it should be, and one left out is gone. A step or set keeps its id when it is edited or moved. A step already saved keeps the exercise meaning it adopted, even when its exercise changed, was retired or was removed, unless exerciseVersion is sent; a retired exercise can't be added anew. Wellkin's routines can't be edited here. Fails with conflict if expectedVersion is not the routine's current version, with not_found if the user has no such private routine, and with conflict and rule_violation as createRoutine does. */
+  /** Replace one of the user's private routines, retired or not: every field and every step is sent as it should be, and one left out is gone. A step or set keeps its id when it is edited or moved. A step already saved keeps the exercise meaning it adopted, even when its exercise changed, was retired or was removed, unless exerciseVersion is sent, and a copy of it (copiedFrom) does too; otherwise a retired exercise can't be added anew. Wellkin's routines can't be edited here. Fails with conflict if expectedVersion is not the routine's current version, with not_found if the user has no such private routine, and with conflict and rule_violation as createRoutine does. */
   "modules.training.editRoutine": {
     input: {
       id: string;
@@ -2827,6 +2837,7 @@ export interface Capabilities {
         kind: "exercise";
         exerciseId: string;
         exerciseVersion?: number;
+        copiedFrom?: string;
         sets: {
           id: string;
           kind: "warm_up" | "working";
@@ -3096,6 +3107,7 @@ export interface Capabilities {
           kind: "exercise";
           exerciseId: string;
           exerciseVersion?: number;
+          copiedFrom?: string;
           prescription: {
             per: "every_round";
             targets: {
@@ -3450,6 +3462,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -4146,6 +4159,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -4401,6 +4421,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -5097,6 +5118,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -5116,6 +5144,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -5812,6 +5841,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -5916,6 +5952,7 @@ export interface Capabilities {
         origin: "system" | "private";
         level: "beginner" | "intermediate" | "advanced" | null;
         ready: boolean;
+        hasRetiredExercise: boolean;
         activityCategories: {
           id: string;
           name: string;

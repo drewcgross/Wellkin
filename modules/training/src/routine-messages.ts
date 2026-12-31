@@ -48,6 +48,7 @@ export const routineMessages = {
   "modules.training.routines.toFinish.exercise": "Add an exercise",
   "modules.training.routines.toFinish.emptySeries": "Add an exercise to series {number}",
   "modules.training.routines.toFinish.emptyInstruction": "Write the instruction",
+  "modules.training.routines.toFinish.removedExercise": "Replace or remove exercise {step}",
   "modules.training.routines.step.warm_up": "Warm-up",
   "modules.training.routines.step.cooldown": "Cooldown",
   "modules.training.routines.step.rest": "Rest",

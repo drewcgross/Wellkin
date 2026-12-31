@@ -1,7 +1,6 @@
 import { ActionMenu, type ActionMenuItem, ConfirmDialog } from "@wellkin/core/web";
 import { useRef, useState } from "react";
 import { SETS_MAX, StepKind } from "../../../routine/routine-document.ts";
-import { ExerciseState } from "../../../routine/exercise-state.ts";
 import { isNumbered } from "../../../routine/routine-readiness.ts";
 import type { TrainingText } from "../../training-text.ts";
 import { customizeSets } from "./customize-sets.ts";
@@ -21,7 +20,7 @@ import {
 } from "./series-operations.ts";
 import { FIELD_OF, isOneEffort } from "./set-aim.ts";
 import { aimItems } from "./set-rows.ts";
-import { canMoveStep, exercisesOfStep, moveStep, removeStep } from "./step-operations.ts";
+import { canMoveStep, moveStep, removeStep } from "./step-operations.ts";
 import { besideStep, seriesHolding, seriesIn } from "./step-places.ts";
 import { aimAt } from "./target-fields.tsx";
 import { areSetsOwn, targetFieldName } from "./unusable-text.ts";
@@ -44,14 +43,11 @@ export function StepMenu({
   const button = useRef<HTMLButtonElement>(null);
   const [isMoving, setMoving] = useState(false);
   const [isAsking, setAsking] = useState(false);
-  const { draft, view } = editor;
+  const { draft } = editor;
   const name = editor.nameOf(step);
   const series = seriesHolding(draft, step.id);
   // A series with no room for another step takes neither a new one nor a copy.
   const isRoom = series === undefined || hasRoom(series);
-  const isCopied = exercisesOfStep(draft, step.id).every(
-    (id) => view.exerciseOf(id)?.state === ExerciseState.Current,
-  );
   const canMoveIn =
     series === undefined && (startsSeries(step) || choicesFor(draft, step.id).length > 0);
   const move = (by: -1 | 1, done: "movedUp" | "movedDown") =>
@@ -140,10 +136,8 @@ export function StepMenu({
             () => editor.addAfter(step.id),
             { movesFocus: true },
           ),
-          ...offered(
-            isCopied && isRoom,
-            { key: "modules.training.routines.editor.duplicate" },
-            () => editor.duplicate(step),
+          ...offered(isRoom, { key: "modules.training.routines.editor.duplicate" }, () =>
+            editor.duplicate(step),
           ),
           ...offered(
             true,

@@ -3,6 +3,7 @@ import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { activityKindOf } from "../routine/activity-kind.ts";
 import { paceBasisOf } from "../routine/pace-basis.ts";
+import type { AdoptedMeaning } from "../routine/routine-document.ts";
 import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts";
 import { inCatalogueOrder } from "../vocabulary/performance-fields.ts";
 import type { Exercise, ExerciseSummary, Requirement, VocabularyItem } from "./exercise-output.ts";
@@ -65,6 +66,14 @@ export function plannedAs(row: ExerciseRow, keys: CatalogueKeys) {
     }),
   };
 }
+
+/** What `row` gives a target as it is now, for a step to adopt or be compared with (ADR 0015). */
+export const meaningOf = (row: ExerciseRow): AdoptedMeaning => ({
+  performanceFields: row.performanceFields,
+  laterality: row.laterality,
+  loadBasis: row.loadBasis,
+  distanceScale: row.distanceScale,
+});
 
 /** A vocabulary row as an exercise names it. */
 export const vocabularyItem = (row: {

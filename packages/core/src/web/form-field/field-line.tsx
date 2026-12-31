@@ -1,4 +1,5 @@
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode, useContext, useMemo } from "react";
+import { createPortal } from "react-dom";
 
 const InLine = createContext(false);
 
@@ -34,5 +35,40 @@ export function UnderLine({ children }: { children: ReactNode }) {
     <div className="relative start-(--line-gap) order-last -ms-(--line-gap) flex w-0 min-w-full flex-col gap-1">
       {children}
     </div>
+  );
+}
+
+const Under = createContext<{ place: HTMLElement; order: number } | null>(null);
+
+/**
+ * A field in a table whose columns are too narrow for a message: its messages go in `place`, a
+ * column under the whole row, in the `order` of the row's fields.
+ */
+export function MessagesUnder({
+  place,
+  order,
+  children,
+}: {
+  /** Null until it is on the page. */
+  place: HTMLElement | null;
+  order: number;
+  children: ReactNode;
+}) {
+  const under = useMemo(() => place && { place, order }, [place, order]);
+  return <Under value={under}>{children}</Under>;
+}
+
+/** A table field's messages: under its row where that has a place for them, or in its column. */
+export function InTable({ children }: { children: ReactNode }) {
+  const under = useContext(Under);
+  return under === null ? (
+    <div className="flex w-0 min-w-full flex-col gap-1">{children}</div>
+  ) : (
+    createPortal(
+      <div className="flex flex-col gap-1" style={{ order: under.order }}>
+        {children}
+      </div>,
+      under.place,
+    )
   );
 }

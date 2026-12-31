@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import { exercisesIn, routineStepsInput, StepKind } from "../../../routine/routine-document.ts";
 import { stepViolations } from "../../../routine/routine-rules.ts";
 import {
-  inReserve,
   kilograms,
   meters,
   minutes,
@@ -15,11 +14,9 @@ import { inputOf, sameDraft } from "./routine-draft.ts";
 import {
   addExercise,
   addSupporting,
-  adoptCurrent,
   canMoveStep,
   duplicateStep,
   END,
-  exercisesOfStep,
   moveStep,
   removeStep,
 } from "./step-operations.ts";
@@ -103,31 +100,38 @@ describe("steps of a draft", () => {
     expect(kindsOf(removeStep(draft, idAt(draft.steps, 4)).steps)).not.toContain("series");
   });
 
-  test("a copy follows its step, takes the exercise as it is now and drops what it can't aim at", () => {
-    const draft = draftWith(
-      build.exercise(SQUAT.id, 2, { repetitions: reps(5), "reps-in-reserve": inReserve(2) }),
-      build.rest(seconds(60)),
-    );
+  test("a copy follows its step with what that adopted, and names the saved step it is from", () => {
+    const draft = draftWith(build.exercise(SQUAT.id, 2, { repetitions: reps(5) }));
+    const [saved] = draft.steps;
     const id = idAt(draft.steps, 0);
-    expect(exercisesOfStep(draft, id)).toEqual([SQUAT.id]);
-    const now = { ...SQUAT, version: 9, performanceFields: ["repetitions", "load"] };
-    const copied = duplicateStep(draft, id, new Map([[now.id, now]]), nextId);
-    expect(copied?.draft.steps[1]).toMatchObject({
-      id: copied?.id,
-      meaning: { performanceFields: ["repetitions", "load"] },
+    const first = duplicateStep(draft, id, nextId);
+    const second = first && duplicateStep(first.draft, first.id, nextId);
+    if (!second || saved?.kind !== StepKind.Exercise) throw new Error("Nothing was copied");
+    expect(second.draft.steps.map((step) => step.id)).toEqual([id, first.id, second.id]);
+    for (const copy of second.draft.steps.slice(1)) {
+      expect(copy).toMatchObject({
+        meaning: saved.meaning,
+        sets: saved.sets.map(({ targets }) => ({ targets })),
+      });
+    }
+    // Whatever becomes of the steps between, a copy of a copy goes back to the saved one.
+    const { steps } = inputOf(removeStep(removeStep(second.draft, first.id), id));
+    expect(steps).toMatchObject([{ id: second.id, copiedFrom: id }]);
+    expect(steps[0]).not.toHaveProperty("exerciseVersion");
+  });
+
+  test("a copy of a step not saved yet adopts the version that one does", () => {
+    const added = addExercise(draftWith(), PLANK, END, nextId);
+    const copied = duplicateStep(added.draft, added.id, nextId);
+    expect(inputOf(copied?.draft ?? added.draft).steps[1]).toMatchObject({
+      exerciseVersion: PLANK.version,
     });
-    expect(inputOf(copied?.draft ?? draft).steps[1]).toMatchObject({
-      exerciseVersion: 9,
-      sets: [{ targets: { repetitions: reps(5) } }, { targets: { repetitions: reps(5) } }],
-    });
-    expect(copied?.draft.steps[0]).toBe(draft.steps[0]);
   });
 
   test("a copied series is a new one throughout, and can be saved", () => {
     const draft = everyKind();
     const id = idAt(draft.steps, 4);
-    const current = new Map([RUN, PLANK].map((exercise) => [exercise.id, exercise]));
-    const copied = duplicateStep(draft, id, current, nextId);
+    const copied = duplicateStep(draft, id, nextId);
     expect(stepViolations(copied?.draft.steps ?? [])).toEqual([]);
     expect(copied?.draft.steps[5]).toMatchObject({
       rounds: 3,
@@ -155,31 +159,6 @@ describe("steps of a draft", () => {
       { id: warmUp.id, kind: "warm_up", time: null, note: null },
       { id, kind: "instruction", text: null },
     ]);
-  });
-
-  test("an exercise that changed is adopted by the steps not saved yet, and only those", () => {
-    const saved = draftWith(build.exercise(SQUAT.id, 1, { load: kilograms(80) }));
-    const added = addExercise(saved, SQUAT, END, nextId);
-    const now = { ...SQUAT, version: 5, performanceFields: ["repetitions"] };
-    const next = adoptCurrent(added.draft, now);
-    expect(next.steps[0]).toBe(saved.steps[0]);
-    expect(next.versions).toEqual({ [added.id]: 5 });
-    expect(next.steps[1]).toMatchObject({ meaning: { performanceFields: ["repetitions"] } });
-  });
-
-  test("a series member not saved yet adopts it too, dropping what is no longer recorded", () => {
-    const draft = everyKind();
-    const id = idAt(draft.steps, 4);
-    const copied = duplicateStep(draft, id, new Map([RUN, PLANK].map((e) => [e.id, e])), nextId);
-    const next = adoptCurrent(copied?.draft ?? draft, {
-      ...RUN,
-      version: 6,
-      performanceFields: ["duration"],
-    });
-    expect(next.steps[5]).toMatchObject({
-      steps: [{ prescription: { targets: {} } }, {}, {}],
-    });
-    expect(next.steps[4]).toBe(draft.steps[4]);
   });
 
   test("two drafts are the same when they would save the same", () => {

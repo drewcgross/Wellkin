@@ -55,6 +55,12 @@ export const routineMetadata: { readonly [Key in keyof typeof routineMessages]?:
   "modules.training.routines.toFinish.exercise": toFinish,
   "modules.training.routines.toFinish.emptySeries": ordinal("The empty series' number"),
   "modules.training.routines.toFinish.emptyInstruction": toFinish,
+  "modules.training.routines.toFinish.removedExercise": {
+    ...toFinish,
+    parameters: {
+      step: { description: "The step's number, with its letter in a series", sample: "2b" },
+    },
+  },
   "modules.training.routines.step.warm_up": step,
   "modules.training.routines.step.cooldown": step,
   "modules.training.routines.step.rest": step,

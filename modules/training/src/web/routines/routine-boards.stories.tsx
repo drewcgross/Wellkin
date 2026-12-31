@@ -111,6 +111,15 @@ export const LongSeries = meta.story({
   ...opens("Twelve-station circuit"),
   parameters: { board: "28-long-series" },
 });
+export const Changed = meta.story({
+  ...opens("Full body, spring"),
+  parameters: { board: "21-changed" },
+});
+export const PhoneChanged = meta.story({
+  ...opens("Full body, spring"),
+  parameters: { board: "24-phone-changed" },
+  globals: PHONE,
+});
 export const Notes = meta.story({
   ...opensSets("Pull day with notes", "Barbell deadlift"),
   parameters: { board: "29-notes" },

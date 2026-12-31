@@ -94,6 +94,10 @@ const sent = {
       description:
         "The exercise's `version` as last read. Required on a new step or one whose exercise changes: the step adopts the exercise's current meaning, and a stale version fails with conflict. On a step already saved, sending it adopts the current meaning; leaving it out keeps the meaning the step has.",
     }),
+    copiedFrom: z.uuid().optional().meta({
+      description:
+        "On a new step copied from one in the routine as last saved: that step's id. Without exerciseVersion the copy takes the meaning saved there, and its exercise may be retired or removed, as that step's may. Ignored when no saved step has that id and exercise.",
+    }),
   },
 };
 

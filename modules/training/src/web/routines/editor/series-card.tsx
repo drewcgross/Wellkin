@@ -11,7 +11,7 @@ import { useId, useState } from "react";
 import { NOTE_MAX, StepKind } from "../../../routine/routine-document.ts";
 import { seriesShapeOf } from "../../../routine/series-shape.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
-import { numbered } from "../series-step.tsx";
+import { numbered } from "../step-letters.ts";
 import { StepNote } from "../step-parts.tsx";
 import { DraftField } from "./draft-field.tsx";
 import type { DraftSeries } from "./draft-steps.ts";

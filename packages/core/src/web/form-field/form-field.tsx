@@ -4,7 +4,7 @@ import { cn } from "../cn.ts";
 import { useText } from "../text/text.tsx";
 import type { ControlWidth } from "./control-width.ts";
 import { contentWidth, FieldLook, fieldBoxClassName } from "./field-look.ts";
-import { UnderLine, useIsInLine } from "./field-line.tsx";
+import { InTable, UnderLine, useIsInLine } from "./field-line.tsx";
 import { FieldMessageList, type FieldMessages, useFieldMessages } from "./field-message.tsx";
 
 /** Where a field's unit is shown. */
@@ -63,7 +63,8 @@ export type FormFieldProps = Omit<ComponentProps<"input">, "id" | "aria-describe
 /**
  * A labelled text input with an optional unit, hint and inline error or missing message. The
  * hint and message are the input's accessible description; an error marks it invalid. In a
- * `FieldLine` they go under the line; in a table they wrap in the column, never widening it.
+ * `FieldLine` they go under the line; in a table they wrap in the column, never widening
+ * it, or go under the row with `MessagesUnder`.
  */
 export function FormField({
   label,
@@ -177,11 +178,7 @@ export function FormField({
         </span>
       )}
       {!isInLine &&
-        (look === FieldLook.Table && hasMessages ? (
-          <div className="flex w-0 min-w-full flex-col gap-1">{messages}</div>
-        ) : (
-          messages
-        ))}
+        (look === FieldLook.Table && hasMessages ? <InTable>{messages}</InTable> : messages)}
     </div>
   );
   return isInLine && hasMessages ? (

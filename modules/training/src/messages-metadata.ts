@@ -7,6 +7,7 @@ import { referenceImageMetadata } from "./reference-image-messages.ts";
 import { routineEditorMetadata } from "./routine-editor-metadata.ts";
 import { routineMetadata } from "./routine-metadata.ts";
 import { routineFilterMetadata } from "./routine-filter-metadata.ts";
+import { routineLibraryChangeMetadata } from "./routine-library-change-metadata.ts";
 import { routineMuscleMetadata } from "./routine-muscle-metadata.ts";
 import { routinePersonalMetadata } from "./routine-personal-metadata.ts";
 import { routineSeriesEditorMetadata } from "./routine-series-editor-messages.ts";
@@ -101,5 +102,6 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...routinePersonalMetadata,
     ...routineFilterMetadata,
     ...routineMuscleMetadata,
+    ...routineLibraryChangeMetadata,
   },
 };

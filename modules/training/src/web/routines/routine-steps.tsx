@@ -30,7 +30,8 @@ export function RoutineSteps({
   available: Available | undefined;
 }) {
   const say = useTrainingText();
-  const view = useStepView(routine, unitSystem, available);
+  const editPath = routine.origin === "private" ? editRoutinePath(routine.id) : null;
+  const view = useStepView(routine, unitSystem, available, editPath);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const own = routine.steps.flatMap((step) =>
     step.kind === StepKind.Exercise && hasOwnSets(step) ? [step.id] : [],
@@ -61,7 +62,9 @@ export function RoutineSteps({
           )}
         </div>
         {/* Only its owner can finish it. */}
-        {routine.origin === "private" && <NotReady id={routine.id} missing={toFinish(routine)} />}
+        {editPath !== null && (
+          <NotReady editPath={editPath} missing={toFinish(routine, view.isRemoved)} />
+        )}
         {routine.steps.length > 0 && (
           <ol className="flex flex-col gap-2">
             {routine.steps.map((step, index) => {
@@ -115,7 +118,7 @@ function RoutineNote({ children }: { children: string }) {
 }
 
 /** What is left before the routine is ready to use, each leading to where the editor adds it. */
-function NotReady({ id, missing }: { id: string; missing: readonly ToFinish[] }) {
+function NotReady({ editPath, missing }: { editPath: string; missing: readonly ToFinish[] }) {
   const say = useTrainingText();
   if (missing.length === 0) return null;
   return (
@@ -137,7 +140,7 @@ function NotReady({ id, missing }: { id: string; missing: readonly ToFinish[] })
         {missing.map((item) => (
           <li key={anchorOf(item)}>
             <Link
-              to={`${editRoutinePath(id)}#${anchorOf(item)}`}
+              to={`${editPath}#${anchorOf(item)}`}
               className="text-primary hover:text-primary-hover inline-flex min-h-11 items-center rounded-md font-semibold no-underline underline-offset-3 hover:underline"
             >
               {say(toFinishText(item))}

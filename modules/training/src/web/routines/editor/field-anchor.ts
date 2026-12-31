@@ -14,4 +14,14 @@ export const anchorOf = (item: ToFinish): string =>
     ? ROUTINE_NAME
     : item.kind === "exercise"
       ? ADD_EXERCISE
-      : `${item.stepId}.${item.kind === "emptySeries" ? "steps" : "text"}`;
+      : `${item.stepId}.${PART[item.kind]}`;
+
+/** What finishes a step, by what is missing. */
+const PART = {
+  emptySeries: "steps",
+  emptyInstruction: "text",
+  removedExercise: "exercise",
+} as const;
+
+/** What replaces a step's exercise. */
+export const exerciseField = (stepId: string): string => `${stepId}.${PART.removedExercise}`;

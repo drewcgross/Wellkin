@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { inReserve, kilograms, minutes, reps, toFailure } from "../../../seed/routine-steps.ts";
-import { asExercise, build, draftWith, idAt, nextId, RUN, SQUAT } from "./draft.fixtures.ts";
+import { asExercise, build, draftWith, idAt, nextId, PLANK, RUN, SQUAT } from "./draft.fixtures.ts";
 import type { DraftStep } from "./draft-steps.ts";
 import { blockedBy, leftToDo, toFix } from "./draft-readiness.ts";
 import {
@@ -46,6 +46,8 @@ const lengthen = (step: DraftStep): DraftStep =>
     : step.kind === "instruction"
       ? { ...step, text: "b".repeat(2001) }
       : step;
+
+const NONE_REMOVED = () => false;
 
 describe("Undo", () => {
   test("takes back the last removal, and only until the next change", () => {
@@ -136,13 +138,28 @@ describe("what is left to do", () => {
       steps: [...everySet.draft.steps, ...draftWith(build.series(2, [])).steps],
     };
     expect(
-      leftToDo(draft).map((item) => (item.kind === "value" ? [item.part, item.field] : item.kind)),
+      leftToDo(draft, NONE_REMOVED).map((item) =>
+        item.kind === "value" ? [item.part, item.field] : item.kind,
+      ),
     ).toEqual([
       "name",
       ["recovery", recoveryField(first)],
       ["load", targetFieldName(first, "load")],
       "emptySeries",
     ]);
+  });
+
+  test("an exercise that was removed is listed, though the draft can be saved", () => {
+    const draft = draftWith(
+      build.exercise(RUN.id, 1),
+      build.series(2, [build.member(RUN.id), build.rest(), build.member(PLANK.id)]),
+    );
+    const [, series] = draft.steps;
+    const plank = series?.kind === "series" ? idAt(series.steps, 2) : "";
+    expect(leftToDo(draft, (id) => id === PLANK.id)).toEqual([
+      { kind: "removedExercise", stepId: plank, number: 2, member: 1 },
+    ]);
+    expect(blockedBy(draft)).toBeNull();
   });
 
   test("text that is too long is listed, and stops a save", () => {
@@ -165,8 +182,8 @@ describe("what is left to do", () => {
   test("a target, time or recovery left out is never listed; an instruction not written is", () => {
     const run = build.exercise(RUN.id, 1);
     const ready = [build.warmUp(), run, build.rest(), build.cooldown(), build.instruction("Go")];
-    expect(leftToDo(draftWith(...ready))).toEqual([]);
-    expect(leftToDo(draftWith(run, build.instruction()))).toMatchObject([
+    expect(leftToDo(draftWith(...ready), NONE_REMOVED)).toEqual([]);
+    expect(leftToDo(draftWith(run, build.instruction()), NONE_REMOVED)).toMatchObject([
       { kind: "emptyInstruction" },
     ]);
   });

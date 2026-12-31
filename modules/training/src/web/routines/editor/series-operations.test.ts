@@ -31,7 +31,6 @@ import {
   addExercise,
   canMoveStep,
   duplicateStep,
-  exercisesOfStep,
   moveStep,
   removeStep,
 } from "./step-operations.ts";
@@ -185,8 +184,7 @@ describe("a series", () => {
     expect(canMoveStep(draft, plank, 1)).toBe(false);
     expect(memberOf(moveStep(draft, plank, -1)).id).toBe(plank);
     expect(seriesAt(removeStep(draft, squat)).steps.map(({ id }) => id)).toEqual([plank]);
-    expect(exercisesOfStep(draft, squat)).toEqual([SQUAT.id]);
-    const copied = duplicateStep(draft, squat, new Map([[SQUAT.id, SQUAT]]), nextId);
+    const copied = duplicateStep(draft, squat, nextId);
     expect(seriesAt(copied?.draft ?? draft).steps.map(({ id }) => id)).toEqual([
       squat,
       copied?.id,

@@ -22,6 +22,7 @@ type Options = Partial<
     | "loadBasis"
     | "muscleGroups"
     | "paceBasis"
+    | "retiredAt"
   >
 >;
 
@@ -144,6 +145,15 @@ export const SERIES_EX = {
   }),
 };
 
+/** Exercises a routine still has though the library doesn't. */
+export const GONE_EX = {
+  uprightRow: exercise("Barbell upright row", REPS_AND_LOAD, {
+    ...barbell,
+    retiredAt: "2026-11-01T08:00:00.000Z",
+  }),
+  removed: exercise("Removed exercise", REPS_AND_LOAD),
+};
+
 /** Stand-ins after an activity's named exercises, to make up `count`. */
 const standIns = (activity: keyof typeof ACTIVITIES, fields: string[], count: number) =>
   Array.from({ length: count }, (_, at) =>
@@ -173,7 +183,7 @@ export const LIBRARY_TAGS = [
 ];
 
 const BY_ID = new Map(
-  [LIBRARY, LONG, CARDIO_EX, SERIES_EX]
+  [LIBRARY, LONG, CARDIO_EX, SERIES_EX, GONE_EX]
     .flatMap(Object.values<Exercise>)
     .map((each) => [each.id, each]),
 );
@@ -182,11 +192,13 @@ const BY_ID = new Map(
 export function usedExercise(id: string): StoryExercise | undefined {
   const found = BY_ID.get(id);
   if (!found) return undefined;
+  const isRemoved = id === GONE_EX.removed.id;
   const { performanceFields, laterality, loadBasis, distanceScale } = found;
   return {
     id,
-    state: "current",
-    name: found.name,
+    state: isRemoved ? "removed" : found.retiredAt === null ? "current" : "retired",
+    version: found.version,
+    name: isRemoved ? null : found.name,
     activityCategory: found.activityCategory,
     activityKind: found.activityKind,
     paceBasis: found.paceBasis,

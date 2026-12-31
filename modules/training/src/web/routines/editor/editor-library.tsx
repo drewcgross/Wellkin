@@ -30,7 +30,7 @@ export function EditorLibrary({
   isBeside: boolean;
   onClose: () => void;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  /** Where an exercise is added. */
+  /** Where an exercise is added, or whose it replaces. */
   destination: Destination;
   onAddToEnd: () => void;
   /** The exercises the routine has already. */
