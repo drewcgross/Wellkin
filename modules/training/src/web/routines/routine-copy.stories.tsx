@@ -162,6 +162,7 @@ export const Copying = meta.story({
     await userEvent.dblClick(button(canvas, "Make a copy"));
     const busy = await canvas.findByRole("button", { name: "Copying…" });
     await expect(busy).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(copies).toHaveLength(1));
     await userEvent.click(busy);
     await expect(copies).toHaveLength(1);
   },
