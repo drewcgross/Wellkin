@@ -1,7 +1,8 @@
 import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { z } from "zod";
 import preview from "../../../../../../.storybook/preview.tsx";
-import { GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
+import { failure, GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
 import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
 import { REWORKED, SPRING } from "./changed-routines.fixtures.ts";
 import {
@@ -289,9 +290,10 @@ export const ReplaceLosingBoth = meta.story({
 export const ReplaceClickedTwice = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(
-      http.post(GET_EXERCISE, async () => {
+      http.post(GET_EXERCISE, async ({ request }) => {
+        const { id } = z.object({ id: z.string() }).parse(await request.clone().json());
         await delay(200);
-        return undefined;
+        return id === EX.plank.id ? failure("internal", 500) : undefined;
       }),
     );
   },
@@ -302,9 +304,11 @@ export const ReplaceClickedTwice = meta.story({
     choose.click();
     choose.click();
     await status(canvas, "Barbell upright row replaced with Barbell curl");
-    // Long enough for the second to have loaded too.
-    await delay(500);
-    await status(canvas, "Barbell upright row replaced with Barbell curl");
+    // Exercises land in the order they were clicked: once this one fails to, the second click has
+    // done all it does.
+    await press(canvas, "Exercise");
+    await press(page(), "Add Plank");
+    await expect(await page().findByRole("button", { name: "Retry" })).toBeVisible();
     await press(canvas, "Undo");
     await cardOf(canvas, "1 Barbell upright row");
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
