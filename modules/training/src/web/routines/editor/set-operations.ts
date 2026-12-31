@@ -1,0 +1,168 @@
+import {
+  type Recovery,
+  RecoveryPer,
+  SETS_MAX,
+  SetKind,
+} from "../../../routine/routine-document.ts";
+import { recoveryAfter, recoveryBetweenSets } from "../../../routine/set-summary.ts";
+import type { TargetField, TimeTarget } from "../../../routine/targets.ts";
+import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
+
+// What the editor does to one exercise step's sets, together or one by one.
+//
+// A recovery belongs to its place, "after set 2", not to the set: moving or adding a set leaves
+// the breaks where they are, and there is never one after the last.
+
+/** The recovery after each set, the last one's always null. */
+const recoveriesOf = (step: DraftExercise) =>
+  step.sets.map((_, index) => recoveryAfter(step, index));
+
+/** `step` with `sets`, and `recoveries` after them where its sets state their own. */
+function withSets(
+  step: DraftExercise,
+  sets: readonly DraftSet[],
+  recoveries: readonly (Recovery | null)[],
+): DraftExercise {
+  const own = step.recoveryPer === RecoveryPer.Set;
+  return {
+    ...step,
+    sets: sets.map((set, index) => ({
+      ...set,
+      recovery: own && index < sets.length - 1 ? (recoveries[index] ?? null) : null,
+    })),
+  };
+}
+
+const copyOf = (set: DraftSet, id: string): DraftSet => ({ ...set, id, note: null });
+
+/** Makes the step `count` sets long: more repeat the last set, fewer drop from the end. */
+export function resize(step: DraftExercise, count: number, nextId: () => string): DraftExercise {
+  const wanted = Math.min(Math.max(count, 1), SETS_MAX);
+  let next = step;
+  while (next.sets.length < wanted) next = addSet(next, SetKind.Working, nextId);
+  return wanted < next.sets.length
+    ? withSets(next, next.sets.slice(0, wanted), recoveriesOf(next))
+    : next;
+}
+
+/** Adds a set after the last of its kind, a warm-up before the working sets, like that one. */
+export function addSet(step: DraftExercise, kind: SetKind, nextId: () => string): DraftExercise {
+  if (step.sets.length >= SETS_MAX) return step;
+  const last = step.sets.findLastIndex((set) => set.kind === kind);
+  const like = step.sets[last];
+  const added: DraftSet = like
+    ? copyOf(like, nextId())
+    : { id: nextId(), kind, targets: {}, recovery: null, note: null };
+  const at = like ? last + 1 : kind === SetKind.WarmUp ? 0 : step.sets.length;
+  return insertSet(step, at, added);
+}
+
+function insertSet(step: DraftExercise, at: number, set: DraftSet): DraftExercise {
+  // Its break is like the one before it, so "2 min after each" stays so.
+  const recoveries = recoveriesOf(step);
+  if (at === 0) return withSets(step, [set, ...step.sets], [recoveries[0] ?? null, ...recoveries]);
+  const like = recoveries[at === step.sets.length ? at - 2 : at - 1] ?? null;
+  return withSets(
+    step,
+    step.sets.toSpliced(at, 0, set),
+    recoveries.toSpliced(at - 1, 1, like, like),
+  );
+}
+
+export function duplicateSet(step: DraftExercise, id: string, nextId: () => string): DraftExercise {
+  const at = step.sets.findIndex((set) => set.id === id);
+  const set = step.sets[at];
+  if (set === undefined || step.sets.length >= SETS_MAX) return step;
+  return insertSet(step, at + 1, copyOf(set, nextId()));
+}
+
+/** Removes the set `id`, unless it is the only one. */
+export function removeSet(step: DraftExercise, id: string): DraftExercise {
+  const at = step.sets.findIndex((set) => set.id === id);
+  if (at < 0 || step.sets.length === 1) return step;
+  return withSets(step, step.sets.toSpliced(at, 1), recoveriesOf(step).toSpliced(at, 1));
+}
+
+/** Whether the set `id` can move `by` one place: among its own kind, warm-ups staying first. */
+export function canMoveSet({ sets }: DraftExercise, id: string, by: -1 | 1): boolean {
+  const at = sets.findIndex((set) => set.id === id);
+  return at >= 0 && sets[at + by]?.kind === sets[at]?.kind;
+}
+
+export function moveSet(step: DraftExercise, id: string, by: -1 | 1): DraftExercise {
+  const at = step.sets.findIndex((each) => each.id === id);
+  const set = step.sets[at];
+  if (set === undefined || !canMoveSet(step, id, by)) return step;
+  return withSets(step, step.sets.toSpliced(at, 1).toSpliced(at + by, 0, set), recoveriesOf(step));
+}
+
+/** Makes the set `id` the last of the warm-up sets. */
+export function makeWarmUp(step: DraftExercise, id: string): DraftExercise {
+  const set = step.sets.find((each) => each.id === id);
+  if (set === undefined || set.kind === SetKind.WarmUp) return step;
+  const others = step.sets.filter((each) => each.id !== id);
+  const at = others.findLastIndex((each) => each.kind === SetKind.WarmUp) + 1;
+  return withSets(
+    step,
+    others.toSpliced(at, 0, { ...set, kind: SetKind.WarmUp }),
+    recoveriesOf(step),
+  );
+}
+
+/** Changes the set `id`, or every set where they are edited together. */
+const eachSet = (
+  step: DraftExercise,
+  id: string | null,
+  change: (set: DraftSet) => DraftSet,
+): DraftExercise => ({
+  ...step,
+  sets: step.sets.map((set) => (id === null || set.id === id ? change(set) : set)),
+});
+
+export const changeTargets = (
+  step: DraftExercise,
+  id: string | null,
+  change: (targets: DraftTargets) => DraftTargets,
+): DraftExercise => eachSet(step, id, (set) => ({ ...set, targets: change(set.targets) }));
+
+/** `targets` with `field` as `target`, or without it. */
+export function withTarget<Field extends TargetField>(
+  targets: DraftTargets,
+  field: Field,
+  target: DraftTargets[Field] | null,
+): DraftTargets {
+  const { [field]: _, ...rest } = targets;
+  return target === null || target === undefined ? rest : { ...rest, [field]: target };
+}
+
+export const noteSet = (step: DraftExercise, id: string, note: string): DraftExercise =>
+  eachSet(step, id, (set) => ({ ...set, note: note === "" ? null : note }));
+
+/** A recovery of `time` with the note `before` had, so changing the time keeps it. */
+const timed = (before: Recovery | null, time: TimeTarget | null): Recovery | null => {
+  const note = before?.note ?? null;
+  return time === null && note === null ? null : { time, note };
+};
+
+/** One recovery between all the sets. */
+export function setSharedRecovery(step: DraftExercise, time: TimeTarget | null): DraftExercise {
+  const before = recoveryBetweenSets(step);
+  return {
+    ...step,
+    recoveryPer: RecoveryPer.Step,
+    recovery: timed(before === "varies" ? null : before, time),
+    sets: step.sets.map((set) => ({ ...set, recovery: null })),
+  };
+}
+
+/** The recovery after the set `id` alone; each of the others keeps the one it had. */
+export function setRecoveryAfter(
+  step: DraftExercise,
+  id: string,
+  time: TimeTarget | null,
+): DraftExercise {
+  const recoveries = recoveriesOf(step).map((recovery, index) =>
+    step.sets[index]?.id === id ? timed(recovery, time) : recovery,
+  );
+  return withSets({ ...step, recoveryPer: RecoveryPer.Set, recovery: null }, step.sets, recoveries);
+}
