@@ -54,6 +54,8 @@ const pressSave = (page: Page) =>
 async function saveGroup(page: Page) {
   await pressSave(page);
   await expect(page.getByText("Group saved")).toBeVisible();
+  // A new group's address changes just after the message, and journeys come back to it.
+  await expect(page).toHaveURL(/\/routine-groups\/[0-9a-f-]{36}/u);
 }
 
 async function idsOf(admin: Invoke, ...names: string[]) {
