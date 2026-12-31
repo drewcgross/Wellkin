@@ -12,3 +12,5 @@ export {
   writeSeedReferenceLinks,
   writeSeedVocabulary,
 } from "./src/seed/write-exercises.ts";
+export type { SeedRoutine } from "./src/seed/write-routines.ts";
+export { deleteSeedRoutine, writeSeedRoutines } from "./src/seed/write-routines.ts";

@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { RoutineLevel, RoutineStep } from "../routine/routine-document.ts";
 import type {
   DistanceScale,
   Laterality,
@@ -271,6 +272,44 @@ export const referenceLink = trainingSchema.table(
       .where(sql`${table.deletedAt} IS NULL`),
   ],
 );
+
+/**
+ * A routine (glossary), Wellkin's and private in one table, as exercises are: no owner is a
+ * Wellkin routine, an owner a private one, seen only by that user. Its steps are one document
+ * (ADR 0017), so a history snapshot holds the whole prescription. `exercise_ids` repeats the
+ * exercises the document names, written from it in the same save, so routines can be found by
+ * exercise without searching documents. History is kept by core's trigger. Routines are retired,
+ * not deleted; `deleted_at` is set only outside the application.
+ */
+export const routine = trainingSchema.table(
+  "routine",
+  {
+    id: uuid("id").primaryKey(),
+    // A FK to core's user, for integrity only, is added in the migration.
+    ownerId: uuid("owner_id"),
+    name: text("name").notNull(),
+    description: text("description"),
+    level: text("level").$type<RoutineLevel>(),
+    note: text("note"),
+    steps: jsonb("steps").$type<RoutineStep[]>().notNull(),
+    exerciseIds: uuid("exercise_ids").array().notNull(),
+    ...lifecycle,
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (table) => [
+    // Serves "the user's own routines" beside Wellkin's.
+    index("routine_owner_idx").on(table.ownerId).where(sql`${table.ownerId} IS NOT NULL`),
+    // Serves "which routines use this exercise".
+    index("routine_exercise_ids_idx").using("gin", table.exerciseIds),
+    check(
+      "routine_level_check",
+      sql`${table.level} IS NULL OR ${table.level} IN ('beginner', 'intermediate', 'advanced')`,
+    ),
+    check("routine_steps_check", sql`jsonb_typeof(${table.steps}) = 'array'`),
+  ],
+);
+
+export type RoutineRow = typeof routine.$inferSelect;
 
 export type ReferenceLinkRow = typeof referenceLink.$inferSelect;
 

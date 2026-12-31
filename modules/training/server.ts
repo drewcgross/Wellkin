@@ -32,6 +32,11 @@ import { importBaseline } from "./src/server/import-baseline.ts";
 import { listExercises } from "./src/server/list-exercises.ts";
 import { listReferenceLinks } from "./src/server/list-reference-links.ts";
 import { listFavourites } from "./src/server/list-favourites.ts";
+import { createRoutine } from "./src/server/create-routine.ts";
+import { editRoutine } from "./src/server/edit-routine.ts";
+import { getRoutine } from "./src/server/get-routine.ts";
+import { getRoutineAsOf } from "./src/server/get-routine-as-of.ts";
+import { listRoutines } from "./src/server/list-routines.ts";
 import { listVariations } from "./src/server/list-variations.ts";
 import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
 import { setFavourite } from "./src/server/set-favourite.ts";
@@ -116,6 +121,11 @@ export const trainingServer: ServerModule = {
     getAvailableEquipment,
     setAvailableEquipment,
     listEquipment,
+    listRoutines,
+    getRoutine,
+    getRoutineAsOf,
+    createRoutine,
+    editRoutine,
   ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
