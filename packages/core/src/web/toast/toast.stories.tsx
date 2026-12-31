@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { timerClock } from "../../../../../.storybook/timer-clock.ts";
 import { Button } from "../button/button.tsx";
+import { Sheet } from "../sheet/sheet.tsx";
 import { errorToastText } from "./error-toast-text.ts";
 import { Toaster, toast } from "./toast.tsx";
 
@@ -197,5 +199,64 @@ export const ConflictWithReload = meta.story({
     await userEvent.click(within(toastRegion).getByRole("button", { name: "Reload" }));
     await expect(reload).toHaveBeenCalledOnce();
     await waitFor(() => expect(message).not.toBeInTheDocument());
+  },
+});
+
+function BesideASheet() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Toaster />
+      <Button onClick={() => toast.error(errorToastText("internal"))}>Save</Button>
+      <Button onClick={() => setOpen(true)}>Open</Button>
+      {isOpen && (
+        <Sheet title="Filters" placement="bottom" onClose={() => setOpen(false)}>
+          <p>Nothing to filter</p>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+// A sheet slides in under a toast that is up, and out from under it: the toast stays where it is.
+export const StaysAsASheetOpens = meta.story({
+  render: () => <BesideASheet />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const card = (await within(region()).findByText(/^Something went wrong/)).closest("li");
+    if (card === null) throw new Error("No toast");
+    await Promise.all(card.getAnimations({ subtree: true }).map(({ finished }) => finished));
+    const placeOf = () => {
+      const { left, top } = card.getBoundingClientRect();
+      return `${Math.round(left)}, ${Math.round(top)}`;
+    };
+    const place = placeOf();
+    const placesWhile = async (change: () => Promise<void>) => {
+      const places = new Set<string>();
+      let next = 0;
+      const look = () => {
+        places.add(placeOf());
+        next = requestAnimationFrame(look);
+      };
+      next = requestAnimationFrame(look);
+      await change();
+      cancelAnimationFrame(next);
+      return [...places];
+    };
+    const opened = await placesWhile(async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+      const sheet = await within(document.body).findByRole("dialog", { name: "Filters" });
+      await expect(sheet).toContainElement(card);
+      await Promise.all(sheet.getAnimations().map(({ finished }) => finished));
+    });
+    await expect(opened).toEqual([place]);
+    // It still works there.
+    const closed = await placesWhile(async () => {
+      await userEvent.click(within(document.body).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    });
+    await expect(closed).toEqual([place]);
+    await userEvent.click(within(card).getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(card).not.toBeInTheDocument());
   },
 });

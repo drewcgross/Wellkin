@@ -17,11 +17,14 @@ export function modalOpened(dialog: HTMLDialogElement): () => void {
   };
 }
 
-/** Keeps `element` in the top modal, or in the page's body while there is none. */
+/** Keeps `element`, a manual popover, shown in the top modal, or in the page's body without one. */
 export function keepOnTop(element: HTMLElement): () => void {
   const move = () => {
     const top = open.at(-1) ?? document.body;
-    if (element.parentElement !== top) top.append(element);
+    if (element.parentElement === top) return;
+    top.append(element);
+    // Moving a popover closes it.
+    element.showPopover();
   };
   listeners.add(move);
   move();
