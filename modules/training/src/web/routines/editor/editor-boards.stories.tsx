@@ -2,6 +2,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { NEW_ROUTINE_PATH } from "../../paths.ts";
 import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { SPRING } from "./changed-routines.fixtures.ts";
 import {
   EMPTY,
   HIKE,
@@ -39,6 +40,7 @@ const meta = preview.meta({
         IMPERIAL,
         HIKE,
         RUN_ROW_SWIM,
+        SPRING,
       ]),
     );
   },
@@ -382,4 +384,26 @@ export const DiscardConfirm = meta.story({
     const dialog = await within(document.body).findByRole("alertdialog");
     await waitFor(() => expect(within(dialog).getByText("Discard unsaved changes?")).toBeVisible());
   },
+});
+
+// A retired exercise can be replaced where it stands, and a changed one reviewed.
+const retiredAndUpdated = async (canvas: Canvas) => {
+  await makeUnsaved(canvas);
+  const row = await cardOf(canvas, "1 Barbell upright row");
+  await expect(row.getByRole("button", { name: "Replace" })).toBeVisible();
+  await expect(canvas.getByRole("button", { name: "Review changes" })).toBeVisible();
+  await expect(canvas.getByText("Ready to use")).toBeVisible();
+};
+
+export const RetiredAndUpdated = meta.story({
+  args: { at: SPRING },
+  parameters: { board: "15-retired-updated" },
+  play: async ({ canvas }) => retiredAndUpdated(canvas),
+});
+
+export const RetiredAndUpdatedPhone = meta.story({
+  args: { at: SPRING },
+  parameters: { board: "16-retired-updated-390" },
+  globals: PHONE,
+  play: async ({ canvas }) => retiredAndUpdated(canvas),
 });
