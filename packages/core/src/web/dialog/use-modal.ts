@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type SyntheticEvent, useEffect, useRef } from "react";
+import { type KeyboardEvent, type SyntheticEvent, useEffect, useLayoutEffect, useRef } from "react";
 import { modalOpened } from "./open-modals.ts";
 
 /**
@@ -7,16 +7,20 @@ import { modalOpened } from "./open-modals.ts";
  */
 export function useModal(onClose: () => void) {
   const ref = useRef<HTMLDialogElement>(null);
+  const closed = useRef<(() => void) | null>(null);
+
+  // A layout effect is undone while the dialog is still in the document, so the toasts it holds
+  // move out before it goes, and are never away.
+  useLayoutEffect(() => () => closed.current?.(), []);
 
   useEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
     if (dialog === null) return undefined;
     dialog.showModal();
-    const closed = modalOpened(dialog);
+    closed.current = modalOpened(dialog);
     return () => {
       dialog.close();
-      closed();
       // The dialog is already out of the document here, so the browser can't restore focus.
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
