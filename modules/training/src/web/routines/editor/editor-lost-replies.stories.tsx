@@ -1,11 +1,15 @@
+import { http } from "msw";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { z } from "zod";
 import preview from "../../../../../../.storybook/preview.tsx";
+import { failure } from "../../exercises-page.fixtures.tsx";
 import { editRoutinePath, NEW_ROUTINE_PATH } from "../../paths.ts";
 import { DESKTOP, FRAME, type StoryRouter, type Canvas } from "../routines-page.fixtures.tsx";
 import { PUSH_UPS } from "./editor-routines.fixtures.ts";
 import {
   cardOf,
   chooseIn,
+  EDIT,
   editorApi,
   EditorAt,
   newSaves,
@@ -48,6 +52,7 @@ const meta = preview.meta({
   },
 });
 
+const overVersion = z.object({ expectedVersion: z.number() });
 const nameField = (canvas: Canvas) => canvas.findByRole("textbox", { name: "Routine name" });
 
 // Changed before it is sent again, a new one is still one routine, with the change.
@@ -182,5 +187,37 @@ export const EditAfterTwoTries = meta.story({
     await retype(await nameField(canvas), "Mine");
     await save(canvas);
     await expect(saves.last()).toMatchObject({ name: "Mine", expectedVersion: 3 });
+  },
+});
+
+// The second of them never stored, what is there is still the first: the user's own.
+export const EditAfterTryNotStored = meta.story({
+  beforeEach: ({ msw }) => {
+    let fails = true;
+    msw.use(
+      http.post(EDIT, async ({ request }) => {
+        const { expectedVersion } = overVersion.parse(await request.clone().json());
+        if (!fails || expectedVersion !== 2) return undefined;
+        fails = false;
+        return failure("internal", 500);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await retype(await nameField(canvas), "Press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await retype(await nameField(canvas), "Floor press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await retype(await nameField(canvas), "Mine");
+    await save(canvas);
+    await expect(saves.last()).toMatchObject({ name: "Mine", expectedVersion: 2 });
+    await expect(saves.all.map(({ name }) => name)).toEqual([
+      "Press-ups",
+      "Floor press-ups",
+      "Mine",
+      "Mine",
+    ]);
   },
 });
