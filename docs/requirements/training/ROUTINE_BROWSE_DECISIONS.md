@@ -113,3 +113,13 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Chips** show every choice, at every width, and take it off. "Clear filters" sits beside the count and in the sheet; it leaves the search and Yours. "Clear search and filters", when nothing matches, resets all three.
 * **The sheet's button** reads "Show results" under the count, not "Show 13 routines" as drawn: `docs/coding-standards/frontend.md` keeps computed values out of button labels.
 * **"Find routines that fit"** shows on a routine that needs equipment the user doesn't have. It opens the list from its start with only Fits my equipment on.
+
+## Finding by muscle (#342)
+
+* **One muscle is either worked or avoided.** Choosing it under the other moves it. The choices are kept in the address, with the filters.
+* **Work** keeps a routine that involves any chosen muscle. **Avoid** hides one where any is primary. With both, a routine must pass both.
+* **Hidden for missing data:** a routine is counted, not shown, when nothing recorded settles it and an exercise names no muscles. Under Avoid that includes one where the muscle is known to be secondary, as the rest may work it primarily. Each routine is counted once, for its muscles before its equipment, and only if the search and other filters would show it.
+* **Several muscles:** the headings and the set line say "these muscles", and a set is counted once however many of them it works. The Avoid note names the muscles.
+* **"Muscles (2)"** counts muscles; "Filters (2)" leaves them out. "Clear filters" beside the count clears both; each sheet clears its own.
+* **From a routine,** the address holds whose muscles are tinted, so a reload keeps them. "Work these" and "Avoid these" replace any muscles chosen before and end the tint. For a mobility routine the box reads "Muscles stretched in". Below the side panel's width, the Muscles sheet opens on arrival.
+* **Names** start closed in the side panel and open in the sheet, as drawn.
