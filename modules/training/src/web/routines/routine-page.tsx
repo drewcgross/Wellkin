@@ -3,11 +3,13 @@ import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, type UnitSystem } from "@wellkin/core";
 import { BackLink, PageLoad, type PageQuery, TextLink } from "@wellkin/core/web";
 import { useEffect, useRef } from "react";
+import { useAvailableEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
 import { RoutineHeader } from "./routine-header.tsx";
 import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
 import { RoutineSteps } from "./routine-steps.tsx";
+import { RoutineSupport } from "./routine-support.tsx";
 import { prefsQuery, type Routine, routineQuery, type RoutineSummary } from "./routines-query.ts";
 import type { RoutinesView } from "./routines-view.ts";
 
@@ -85,6 +87,8 @@ function Opened({
   children: React.ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const support = useRef<HTMLElement>(null);
+  const available = useAvailableEquipment();
   // Nothing in the app moves to a new page's start, so a routine opened from the list does.
   useEffect(() => {
     if (!arrived || heading.current === null) return;
@@ -94,8 +98,18 @@ function Opened({
   }, [arrived]);
   return (
     <article aria-labelledby="routine-name" className="flex flex-col gap-3 sm:gap-4">
-      <RoutineHeader routine={routine} headingRef={heading} />
-      <RoutineSteps routine={routine} unitSystem={unitSystem} />
+      <RoutineHeader
+        routine={routine}
+        headingRef={heading}
+        available={available}
+        support={support}
+      />
+      <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-start xl:gap-6">
+        <RoutineSteps routine={routine} unitSystem={unitSystem} available={available} />
+        {routine.exerciseCount > 0 && (
+          <RoutineSupport ref={support} routine={routine} available={available} />
+        )}
+      </div>
       {children}
     </article>
   );

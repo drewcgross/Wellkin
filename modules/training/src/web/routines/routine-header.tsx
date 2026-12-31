@@ -1,20 +1,33 @@
-import { Activity, type LucideIcon } from "lucide-react";
-import type { Ref } from "react";
+import { useText } from "@wellkin/core/web";
+import { Activity, Check, Clock, Info, type LucideIcon } from "lucide-react";
+import type { Ref, RefObject } from "react";
+import { EquipmentStatus } from "../../routine/routine-equipment.ts";
+import type { Available } from "../equipment-query.ts";
 import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "./activities-text.ts";
 import { BarbellIcon } from "./barbell-icon.ts";
 import type { Routine } from "./routines-query.ts";
+import { shownStatus, STATUS_TEXT } from "./summary-text.ts";
+import { timeText } from "./time-text.ts";
 
-/** What a routine is: its name, whose it is and its level, what it's for, and what it holds. */
+/**
+ * What a routine is: its name, whose it is and its level, what it's for, and what it
+ * holds and needs. Where its muscles and equipment come after the steps, it leads to them. */
 export function RoutineHeader({
   routine,
   headingRef,
+  available,
+  support,
 }: {
   routine: Routine;
   headingRef: Ref<HTMLHeadingElement>;
+  available: Available | undefined;
+  /** The routine's muscles and equipment. */
+  support: RefObject<HTMLElement | null>;
 }) {
   const say = useTrainingText();
-  const { origin, level, description, activityCategories, exercises } = routine;
+  const text = useText();
+  const { origin, level, description, activityCategories, exerciseCount } = routine;
   const byline = [
     say({
       key:
@@ -24,6 +37,8 @@ export function RoutineHeader({
     }),
     ...(level === null ? [] : [say({ key: `modules.training.routines.level.${level}` })]),
   ];
+  const status = shownStatus(routine.equipment, available);
+  const settled = status === EquipmentStatus.Fits || status === EquipmentStatus.NoEquipment;
   return (
     <header className="border-border flex flex-col gap-3 border-b pb-3 sm:pb-5">
       <div className="min-w-0">
@@ -41,7 +56,7 @@ export function RoutineHeader({
       {description !== null && (
         <p className="max-w-[65ch] text-lg break-words whitespace-pre-line">{description}</p>
       )}
-      {exercises.length > 0 && (
+      {exerciseCount > 0 && (
         <ul className="text-text-muted flex flex-wrap gap-x-5 gap-y-1">
           {activityCategories.length > 0 && (
             <Fact icon={Activity}>{activitiesText(activityCategories)}</Fact>
@@ -49,18 +64,47 @@ export function RoutineHeader({
           <Fact icon={BarbellIcon}>
             {say({
               key: "modules.training.routines.exercises",
-              values: { count: exercises.length },
+              values: { count: exerciseCount },
             })}
           </Fact>
+          <Fact icon={Clock}>{timeText(routine.time, { text })}</Fact>
+          {status !== null && (
+            <Fact
+              icon={settled ? Check : Info}
+              className={settled ? "text-primary" : "text-text font-semibold"}
+            >
+              {say(STATUS_TEXT[status])}
+            </Fact>
+          )}
         </ul>
+      )}
+      {exerciseCount > 0 && (
+        <button
+          type="button"
+          className="text-primary hover:text-primary-hover mb-2 min-h-6 self-start rounded-md font-semibold xl:hidden"
+          onClick={() => {
+            support.current?.scrollIntoView({ block: "start" });
+            support.current?.focus({ preventScroll: true });
+          }}
+        >
+          {say({ key: "modules.training.routines.support" })}
+        </button>
       )}
     </header>
   );
 }
 
-function Fact({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+function Fact({
+  icon: Icon,
+  className = "",
+  children,
+}: {
+  icon: LucideIcon;
+  className?: string;
+  children: string;
+}) {
   return (
-    <li className="inline-flex items-center gap-1.5">
+    <li className={`inline-flex items-center gap-1.5 ${className}`}>
       <Icon aria-hidden className="size-4.5 shrink-0" />
       <span>{children}</span>
     </li>

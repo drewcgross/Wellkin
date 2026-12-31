@@ -9,6 +9,7 @@ import { useTrainingText } from "../training-text.ts";
 import { estimateText } from "./estimate-text.ts";
 import type { RoutineExercise } from "./routines-query.ts";
 import { shortened } from "./shortened.ts";
+import { needsPhrase } from "./summary-text.ts";
 import type { TargetContext } from "./target-text.ts";
 
 // The small parts every kind of step on a routine's page shares.
@@ -111,6 +112,24 @@ export function ExerciseName({ exercise }: { exercise: RoutineExercise | undefin
     >
       <WholeWords>{exercise.name}</WholeWords>
     </Link>
+  );
+}
+
+/** Under an exercise's name, the equipment it needs that the user hasn't listed. */
+export function NotListed({
+  needs,
+}: {
+  needs: readonly { alternatives: readonly { name: string }[] }[];
+}) {
+  const say = useTrainingText();
+  if (needs.length === 0) return null;
+  return (
+    <span className="text-sm">
+      {say({
+        key: "modules.training.routines.equipment.notListed",
+        values: { equipment: needsPhrase(needs, say) },
+      })}
+    </span>
   );
 }
 

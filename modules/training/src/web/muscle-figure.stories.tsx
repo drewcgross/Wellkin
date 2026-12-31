@@ -4,7 +4,12 @@ import { expect, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { trainingMessages } from "../../messages.ts";
 import { MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
-import { MuscleFigure, MusclesPanel, type MusclesWorked } from "./muscle-figure.tsx";
+import {
+  MuscleFigure,
+  MusclesPanel,
+  type MusclesWorked,
+  MuscleThumbnail,
+} from "./muscle-figure.tsx";
 
 // The validation set from #242: the illustration is checked on these, on the page and on a card,
 // at desktop and phone widths, so a change to the artwork is checked on the same ones.
@@ -109,6 +114,25 @@ function AllGroups() {
   );
 }
 
+function ForRoutines() {
+  return (
+    <Texted>
+      <ul className="flex flex-wrap gap-8">
+        {VALIDATION.map(({ name, worked }) => (
+          <li key={name} className="flex flex-col items-center gap-2">
+            <div aria-hidden className="flex items-end gap-6">
+              <MuscleFigure side="front" worked={worked} size="routine" />
+              <MuscleFigure side="back" worked={worked} size="routine" />
+              <MuscleThumbnail primary={worked.primary} />
+            </div>
+            <span className="text-sm">{name}</span>
+          </li>
+        ))}
+      </ul>
+    </Texted>
+  );
+}
+
 const meta = preview.meta({
   title: "Training/Muscle figure",
   parameters: { layout: "fullscreen" },
@@ -139,5 +163,13 @@ export const AllMuscleGroups = meta.story({
   play: async ({ canvas }) => {
     const [allPrimary] = canvas.getAllByRole("group", { name: "Muscle groups" });
     await expect(within(allPrimary!).queryByText("Secondary")).toBeNull();
+  },
+});
+
+// The sizes a routine's page and its row in the list use; the row shows primary groups only.
+export const RoutineSizes = meta.story({
+  render: () => <ForRoutines />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(VALIDATION.length);
   },
 });

@@ -24,6 +24,10 @@ export const equipmentChoicesQuery = (client: WellkinClient) =>
       valueOf(client.invoke("modules.training.listEquipment", {}, { signal })),
   });
 
+/** The equipment the user has; undefined while it loads or when it couldn't be loaded. */
+export const useAvailableEquipment = (): Available | undefined =>
+  useQuery(availableEquipmentQuery(useClient())).data?.available;
+
 /**
  * Whether an exercise needing equipment fits the user's: null while the list loads or fails, when
  * it isn't set up, and for an exercise that needs none or whose equipment isn't specified.

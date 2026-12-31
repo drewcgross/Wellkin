@@ -5,7 +5,7 @@ import { coreCatalogue, createTextRenderer, type UnitSystem } from "@wellkin/cor
 import { TextProvider } from "@wellkin/core/web";
 import { http } from "msw";
 import { createMemoryRouter, type InitialEntry, RouterProvider } from "react-router";
-import type { within } from "storybook/test";
+import { expect, userEvent, type within } from "storybook/test";
 import { z } from "zod";
 import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
@@ -147,3 +147,10 @@ type Canvas = ReturnType<typeof within>;
 /** Waits for the routine called `name` to have opened. */
 export const opened = (canvas: Canvas, name: string) =>
   canvas.findByRole("heading", { level: 2, name });
+
+/** Moves the keyboard's focus to `element`, so that its focus ring shows. */
+export async function focusByKeyboard(element: HTMLElement) {
+  await userEvent.tab();
+  element.focus();
+  await expect(element).toHaveFocus();
+}

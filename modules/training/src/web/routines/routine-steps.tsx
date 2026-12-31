@@ -5,6 +5,7 @@ import { useState } from "react";
 import { StepKind } from "../../routine/routine-document.ts";
 import { isNumbered, toFinish, type ToFinish } from "../../routine/routine-readiness.ts";
 import { hasOwnSets } from "../../routine/set-summary.ts";
+import type { Available } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { ExerciseStep } from "./exercise-step.tsx";
 import type { Routine } from "./routines-query.ts";
@@ -18,12 +19,14 @@ import { useOneColumn } from "./use-narrow-page.ts";
 export function RoutineSteps({
   routine,
   unitSystem,
+  available,
 }: {
   routine: Routine;
   unitSystem: UnitSystem;
+  available: Available | undefined;
 }) {
   const say = useTrainingText();
-  const view = useStepView(routine, unitSystem);
+  const view = useStepView(routine, unitSystem, available);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const own = routine.steps.flatMap((step) =>
     step.kind === StepKind.Exercise && hasOwnSets(step) ? [step.id] : [],
@@ -36,7 +39,7 @@ export function RoutineSteps({
   };
   const numberAt = (index: number) => routine.steps.slice(0, index + 1).filter(isNumbered).length;
   return (
-    <div className="min-w-0 xl:max-w-188">
+    <div className="min-w-0 xl:max-w-188 xl:flex-1">
       {routine.note !== null && <RoutineNote>{routine.note}</RoutineNote>}
       <section aria-labelledby="routine-steps">
         <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
