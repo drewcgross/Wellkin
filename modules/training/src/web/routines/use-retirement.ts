@@ -45,12 +45,15 @@ function showSaved(queryClient: QueryClient, client: WellkinClient, routine: Rou
 
 /**
  * Retires `routine`, with Undo, or restores it. One change at a time, whichever button asks:
- * Undo and Restore can both be in reach. Changed since it was opened, it can be loaded again.
+ * Undo and Restore can both be in reach. Each takes away what the last one said. Changed since it
+ * was opened, it can be loaded again.
  */
 export function useRetirement(routine: Routine, onFocusLeft: () => void) {
   const client = useClient();
   const queryClient = useQueryClient();
-  const mutationKey = ["routine-retirement", routine.id];
+  const subject = `routine-retirement-${routine.id}`;
+  const mutationKey = [subject];
+  const { queryKey } = routineQuery(client, routine.id);
   const change = useMutation({
     mutationKey,
     mutationFn: ({ action, version }: { action: keyof typeof DONE; version: number }) =>
@@ -67,29 +70,36 @@ export function useRetirement(routine: Routine, onFocusLeft: () => void) {
       toast.success(
         DONE[action],
         action === "retire"
-          ? { action: { kind: "undo", run: fromToast("restore", saved.version) } }
-          : {},
+          ? { about: subject, action: { kind: "undo", run: fromToast("restore", saved.version) } }
+          : { about: subject },
       );
     },
     onError: (error, { action, version }) => {
       if (error instanceof FailedResult && error.failure.code === ErrorCode.Conflict) {
         const reload = () => {
           onFocusLeft();
-          void queryClient.invalidateQueries({
-            queryKey: routineQuery(client, routine.id).queryKey,
-          });
+          void queryClient.invalidateQueries({ queryKey });
           void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
         };
         toast.error(errorToastText(ErrorCode.Conflict), {
+          about: subject,
           action: { kind: "reload", run: reload },
         });
         return;
       }
-      toast.error(FAILED[action], { action: { kind: "retry", run: fromToast(action, version) } });
+      toast.error(FAILED[action], {
+        about: subject,
+        action: { kind: "retry", run: fromToast(action, version) },
+      });
     },
   });
-  const start = (action: keyof typeof DONE, version: number) => {
-    if (queryClient.isMutating({ mutationKey }) === 0) change.mutate({ action, version });
+  /** `opened` is the version to change if the routine itself is no longer kept. */
+  const start = (action: keyof typeof DONE, opened: number) => {
+    if (queryClient.isMutating({ mutationKey }) > 0) return;
+    toast.dismiss(subject);
+    // A toast can be older than what the user has done since.
+    const now = queryClient.getQueryData<Routine>(queryKey);
+    change.mutate({ action, version: now?.version ?? opened });
   };
   // The toast goes with the button that was pressed.
   const fromToast = (action: keyof typeof DONE, version: number) => () => {

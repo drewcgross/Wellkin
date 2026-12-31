@@ -1,9 +1,10 @@
 import { delay, http } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { ROUTINE_NAME_MAX } from "../../routine/routine-document.ts";
+import { failure } from "../exercises-page.fixtures.tsx";
 import { ROUTINES_PATH } from "../paths.ts";
-import { listOf, rows } from "./routine-filters.fixtures.tsx";
+import { type Canvas, listOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   changed,
   COPY,
@@ -26,6 +27,7 @@ import {
   copyFrom,
   expectFocusOn,
   failingOnce,
+  losingFirstReply,
   SMALL_PHONE,
 } from "./routine-actions.fixtures.ts";
 
@@ -127,8 +129,9 @@ export const OwnWithLongName = meta.story({
   play: async ({ canvas }) => {
     await copyFrom(canvas, LONG_ROUTINE.full.name);
     const heading = await canvas.findByRole("heading", { level: 2, name: / \(copy\)$/ });
-    await expect(heading.textContent).toHaveLength(ROUTINE_NAME_MAX);
-    await expect(heading).toHaveTextContent(/^Every other Thursday with the whole team/);
+    await expect(heading).toHaveTextContent(
+      "Every other Thursday with the whole team, Every other Thursday with the whole team, Every (copy)",
+    );
   },
 });
 
@@ -184,6 +187,89 @@ export const CopyFailsThenRetries = meta.story({
     await expectFocusOn(canvas, COPY_OF_IT);
   },
 });
+
+const FAILED = "Couldn't copy this routine. Try again.";
+const copiesListed = async (canvas: Canvas) => {
+  await userEvent.click(canvas.getByRole("link", { name: "All routines" }));
+  const list = await listOf(canvas);
+  // Loaded since the copy was made: one more than the 26 there were.
+  await list.findByText("27 routines");
+  return rows(list).filter((name: string | null) => name === COPY_OF_IT);
+};
+let lost: ReturnType<typeof losingFirstReply>;
+const loseReply = (then?: () => Response) => {
+  const api = routinesApi(WITH_RETIRED);
+  lost = losingFirstReply(COPY, api, then);
+  return [lost.handler, ...api];
+};
+// Made, though its reply was lost: pressing again opens that one, and the error goes with it.
+export const CopyReplyLost = meta.story({
+  args: { entries: [fromList(WELLKINS)] },
+  beforeEach: ({ msw }) => {
+    msw.use(...loseReply());
+  },
+  play: async ({ canvas }) => {
+    await copyFrom(canvas, WELLKINS);
+    await body().findByText(FAILED);
+    await userEvent.click(button(canvas, "Make a copy"));
+    await opened(canvas, COPY_OF_IT);
+    await expect(lost.sent).toHaveLength(2);
+    await expect(lost.sent[1]).toEqual(lost.sent[0]);
+    await waitFor(() => expect(body().queryByText(FAILED)).toBeNull());
+    await expect(await copiesListed(canvas)).toHaveLength(1);
+    // That one is done: asked for afresh, another is made.
+    await userEvent.click((await listOf(canvas)).getByRole("link", { name: WELLKINS }));
+    await copyFrom(canvas, WELLKINS);
+    await opened(canvas, COPY_OF_IT);
+    await expect(lost.sent).toHaveLength(3);
+    await expect(lost.sent[2]).not.toEqual(lost.sent[0]);
+  },
+});
+// The same after going elsewhere and coming back.
+export const CopyReplyLostThenLeft = meta.story({
+  ...CopyReplyLost.input,
+  play: async ({ canvas }) => {
+    await copyFrom(canvas, WELLKINS);
+    await body().findByText(FAILED);
+    await userEvent.click(canvas.getByRole("link", { name: "All routines" }));
+    await userEvent.click((await listOf(canvas)).getByRole("link", { name: WELLKINS }));
+    await copyFrom(canvas, WELLKINS);
+    await opened(canvas, COPY_OF_IT);
+    await expect(lost.sent[1]).toEqual(lost.sent[0]);
+    await expect(await copiesListed(canvas)).toHaveLength(1);
+  },
+});
+// Changed since that copy was made, the routine still isn't copied twice: the copy opens.
+export const CopiedBeforeChange = meta.story({
+  args: { entries: [fromList(WELLKINS)] },
+  beforeEach: ({ msw }) => {
+    msw.use(...loseReply(() => failure("conflict", 409)));
+  },
+  play: async ({ canvas }) => {
+    await copyFrom(canvas, WELLKINS);
+    await body().findByText(FAILED);
+    await userEvent.click(button(canvas, "Make a copy"));
+    await opened(canvas, COPY_OF_IT);
+    await expect(await body().findByText("This routine was already copied.")).toBeVisible();
+    await expect(await copiesListed(canvas)).toHaveLength(1);
+  },
+});
+// An error's Retry is worth nothing once the button did its work, even while it fades.
+export const OldCopyRetry = meta.story({
+  ...CopyFails.input,
+  parameters: {},
+  play: async ({ canvas }) => {
+    await copyFrom(canvas, WELLKINS);
+    const retry = await body().findByRole("button", { name: "Retry" });
+    await userEvent.click(button(canvas, "Make a copy"));
+    retry.click();
+    await opened(canvas, COPY_OF_IT);
+    retry.click();
+    await waitFor(() => expect(body().queryByText(FAILED)).toBeNull());
+    await expect(failingCopy.sent).toHaveLength(2);
+  },
+});
+
 const tooMany = failingOnce(COPY, "rule_violation");
 export const CopyTooMany = meta.story({
   args: { entries: [pageOf(WELLKINS)] },

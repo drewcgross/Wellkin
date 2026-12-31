@@ -50,7 +50,10 @@ export function useListPlace(selected: string | undefined): ListPlace {
       if (scroller) scroller.scrollTop = scrolled.current;
       if (focusIsLost()) {
         // The browser scrolls to it if previous and next left the list's view of it behind.
-        element.querySelector<HTMLElement>(`[${ROUTINE_LINK}="${opened.current}"]`)?.focus();
+        const row = element.querySelector<HTMLElement>(`[${ROUTINE_LINK}="${opened.current}"]`);
+        // Retired since, it is no longer listed.
+        if (row) row.focus();
+        else element.focus({ preventScroll: true });
       }
     }
     // React runs this before it takes the list out, while it still holds its place.

@@ -29,6 +29,8 @@ export function RoutinePage({
   isNewCopy,
   onCopied,
   onCopySeen,
+  heading,
+  onFocusLeft,
   onFindRoutines,
   onFindByMuscle,
 }: {
@@ -42,6 +44,10 @@ export function RoutinePage({
   onCopied: (copy: Routine) => void;
   /** The user has read that it is a copy. */
   onCopySeen: () => void;
+  /** The routine's name, which takes focus when what had it goes. */
+  heading: RefObject<HTMLHeadingElement | null>;
+  /** Moves focus to whatever stands for the page the user is on by then. */
+  onFocusLeft: () => void;
   /** A way from the routine to other routines was chosen: the list opens afresh. */
   onFindRoutines: () => void;
   /** The same, to the routines by muscle. */
@@ -50,7 +56,6 @@ export function RoutinePage({
   const client = useClient();
   const routine = useQuery(routineQuery(client, id));
   const prefs = useQuery(prefsQuery(client));
-  const heading = useRef<HTMLHeadingElement>(null);
   const place = usePlaceInResults(id, view, routines);
   if (routine.error instanceof FailedResult && routine.error.failure.code === ErrorCode.NotFound) {
     return <NotAvailable view={view} />;
@@ -97,6 +102,7 @@ export function RoutinePage({
           <Opened
             key={id}
             heading={heading}
+            onFocusLeft={onFocusLeft}
             arrived={arrived}
             onCopied={onCopied}
             onFindRoutines={onFindRoutines}
@@ -135,6 +141,7 @@ function Opened({
   routine,
   unitSystem,
   heading,
+  onFocusLeft,
   arrived,
   onCopied,
   onFindRoutines,
@@ -144,6 +151,7 @@ function Opened({
   routine: Routine;
   unitSystem: UnitSystem;
   heading: RefObject<HTMLHeadingElement | null>;
+  onFocusLeft: () => void;
   arrived: boolean;
   onCopied: (copy: Routine) => void;
   onFindRoutines: () => void;
@@ -176,6 +184,7 @@ function Opened({
         available={available}
         support={support}
         onCopied={onCopied}
+        onFocusLeft={onFocusLeft}
       />
       <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-start xl:gap-6">
         <RoutineSteps routine={routine} unitSystem={unitSystem} available={available} />

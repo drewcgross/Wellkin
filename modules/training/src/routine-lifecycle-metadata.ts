@@ -17,6 +17,7 @@ export const routineLifecycleMetadata: {
       name: { description: "The original's name, as written", sample: "Upper body strength" },
     },
   },
+  "modules.training.routines.copiedEarlier": notification,
   "modules.training.routines.copyFailed": notification,
   "modules.training.routines.copyTooMany": notification,
   "modules.training.routines.retireFailed": notification,

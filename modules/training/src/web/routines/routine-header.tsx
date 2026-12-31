@@ -23,6 +23,7 @@ export function RoutineHeader({
   available,
   support,
   onCopied,
+  onFocusLeft,
 }: {
   routine: Routine;
   headingRef: RefObject<HTMLHeadingElement | null>;
@@ -30,6 +31,7 @@ export function RoutineHeader({
   /** The routine's muscles and equipment. */
   support: RefObject<HTMLElement | null>;
   onCopied: (copy: Routine) => void;
+  onFocusLeft: () => void;
 }) {
   const say = useTrainingText();
   const text = useText();
@@ -63,11 +65,7 @@ export function RoutineHeader({
           </div>
           <p className="text-text-muted">{byline.join(" · ")}</p>
         </div>
-        <RoutineActions
-          routine={routine}
-          onCopied={onCopied}
-          onFocusLeft={() => headingRef.current?.focus({ preventScroll: true })}
-        />
+        <RoutineActions routine={routine} onCopied={onCopied} onFocusLeft={onFocusLeft} />
       </div>
       {description !== null && (
         <p className="max-w-[65ch] text-lg break-words whitespace-pre-line">{description}</p>

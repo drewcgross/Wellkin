@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { PageLoad, type PageQuery, useGroupDisclosure } from "@wellkin/core/web";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { availableEquipmentQuery } from "../equipment-query.ts";
 import { FavouriteAnnouncer } from "../favourite-toggle.tsx";
@@ -45,6 +45,13 @@ export function RoutinesPage() {
     if (selected !== undefined) choosing.setSheetOpen(false);
     if (selected !== copied) setCopied(undefined);
   }
+  // A toast outlives the page it came from, so what takes its focus is found when it is pressed.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const count = useRef<HTMLDivElement>(null);
+  const takeFocus = () => {
+    if (heading.current) heading.current.focus({ preventScroll: true });
+    else count.current?.focus();
+  };
   const navigate = useNavigate();
   const client = useClient();
   const query = useQuery(routinesQuery(client));
@@ -111,6 +118,8 @@ export function RoutinesPage() {
           isNewCopy={selected === copied}
           onCopied={openCopy}
           onCopySeen={() => setCopied(undefined)}
+          heading={heading}
+          onFocusLeft={takeFocus}
           onFindRoutines={place.startOver}
           onFindByMuscle={() => {
             place.startOver();
@@ -134,6 +143,7 @@ export function RoutinesPage() {
             choosing={choosing}
             source={source}
             place={place}
+            count={count}
             equipment={equipment}
           />
         )}

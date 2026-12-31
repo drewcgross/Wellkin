@@ -1,12 +1,15 @@
+import { delay, http } from "msw";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../../.storybook/preview.tsx";
+import { failure, ok } from "../exercises-page.fixtures.tsx";
 import { at, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   changed,
   DESKTOP,
   FRAME,
   fromList,
+  GET,
   idsOf,
   opened,
   pageOf,
@@ -160,6 +163,26 @@ export const RetiredThenListed = meta.story({
   },
 });
 
+// Undone from the list, it is back there, and the keyboard goes on from the count above it.
+export const UndoneFromList = meta.story({
+  args: { entries: [fromList(MINE)] },
+  play: async ({ canvas }) => {
+    await retireFrom(canvas, MINE);
+    await canvas.findByText(NOTE);
+    canvas.getByRole("link", { name: "All routines" }).focus();
+    await userEvent.keyboard("{Enter}");
+    const list = await listOf(canvas);
+    // The row it was opened from is gone, so the list itself has the focus.
+    await waitFor(() => expect(canvas.getByRole("region", { name: "Routines" })).toHaveFocus());
+    (await body().findByRole("button", { name: "Undo" })).focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(rows(list)).toContain(MINE));
+    await waitFor(() => expect(body().queryByText("Routine retired")).toBeNull());
+    await expect(document.activeElement).toHaveTextContent("26 routines");
+    await expect(document.activeElement).not.toBe(document.body);
+  },
+});
+
 export const Restored = meta.story({
   args: { entries: [fromList(RETIRED, WITH_RETIRED, ASKED)] },
   play: async ({ canvas }) => {
@@ -195,6 +218,7 @@ export const RetiredUnfinished = meta.story({
   },
 });
 
+const versionSent = z.object({ expectedVersion: z.number() });
 const failingRetire = failingOnce(RETIRE, "internal");
 export const RetireFails = meta.story({
   parameters: { board: "67-states" },
@@ -210,6 +234,85 @@ export const RetireFails = meta.story({
     await userEvent.click(await body().findByRole("button", { name: "Retry" }));
     await expect(await canvas.findByText(NOTE)).toBeVisible();
     await expectFocusOn(canvas, MINE);
+  },
+});
+// Retired another way since, it takes the error with it; an old Retry never undoes or repeats that.
+export const OldRetireRetry = meta.story({
+  ...RetireFails.input,
+  parameters: {},
+  play: async ({ canvas }) => {
+    await retireFrom(canvas, MINE);
+    const retry = await body().findByRole("button", { name: "Retry" });
+    await retireFrom(canvas, MINE);
+    retry.click();
+    await canvas.findByText(NOTE);
+    retry.click();
+    await waitFor(() => expect(body().queryByText(/^Couldn't retire/)).toBeNull());
+    await expect(failingRetire.sent).toHaveLength(2);
+    await expect(body().queryByRole("button", { name: "Reload" })).toBeNull();
+  },
+});
+// Trying again takes the error away at once, not only when the try is answered.
+export const RetiringAgain = meta.story({
+  args: { entries: [pageOf(MINE)] },
+  beforeEach: ({ msw }) => {
+    let tries = 0;
+    msw.use(
+      http.post(RETIRE, async () => {
+        tries += 1;
+        if (tries > 1) await delay("infinite");
+        return failure("internal", 500);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await retireFrom(canvas, MINE);
+    await body().findByText(/^Couldn't retire/);
+    await retireFrom(canvas, MINE);
+    await waitFor(() => expect(body().queryByText(/^Couldn't retire/)).toBeNull());
+    await expect(canvas.queryByText(NOTE)).toBeNull();
+  },
+});
+// Edited since the try that failed: Retry retires it as it is now.
+export const RetryAfterEdit = meta.story({
+  args: { entries: [pageOf(MINE)] },
+  beforeEach: ({ msw }) => {
+    failingRetire.sent.length = 0;
+    const edited = routinesApi([changed(routineNamed(MINE), { name: "Deadlifts", version: 7 })]);
+    let reads = 0;
+    msw.use(
+      failingRetire.handler,
+      http.post(GET, () => {
+        reads += 1;
+        return reads === 1 ? ok(routineNamed(MINE).full) : undefined;
+      }),
+      ...edited,
+    );
+  },
+  play: async ({ canvas }) => {
+    await retireFrom(canvas, MINE);
+    await body().findByRole("button", { name: "Retry" });
+    await userEvent.click(canvas.getByRole("link", { name: "All routines" }));
+    await userEvent.click((await listOf(canvas)).getByRole("link", { name: "Deadlifts" }));
+    await opened(canvas, "Deadlifts");
+    await userEvent.click(body().getByRole("button", { name: "Retry" }));
+    await expect(await canvas.findByText(NOTE)).toBeVisible();
+    await expect(versionSent.parse(failingRetire.sent[1]).expectedVersion).toBe(7);
+  },
+});
+// Restored on the page, the Undo beside it has nothing left to do.
+export const RestoredBesideUndo = meta.story({
+  args: { entries: [pageOf(MINE)] },
+  play: async ({ canvas }) => {
+    await retireFrom(canvas, MINE);
+    await canvas.findByText(NOTE);
+    const undo = await body().findByRole("button", { name: "Undo" });
+    await userEvent.click(button(canvas, "Restore"));
+    await expect(await body().findByText("Routine restored")).toBeVisible();
+    undo.click();
+    await waitFor(() => expect(body().queryByText("Routine retired")).toBeNull());
+    await expect(canvas.queryByText(NOTE)).toBeNull();
+    await expect(body().queryByRole("button", { name: "Reload" })).toBeNull();
   },
 });
 const failingRestore = failingOnce(RESTORE, "internal");
@@ -231,7 +334,6 @@ export const RestoreFails = meta.story({
   },
 });
 
-const versionSent = z.object({ expectedVersion: z.number() });
 const conflicted = failingOnce(RETIRE, "conflict");
 // Changed elsewhere since it was opened: Reload shows it as it is now, to be retired from there.
 export const RetireAfterChange = meta.story({
@@ -311,6 +413,17 @@ export const RetiredTag = meta.story({
 });
 
 // Whoever has retired every routine of theirs can still ask for them.
+export const AllRetired = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...routinesApi([routineNamed(RETIRED)]));
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await expect(await list.findByText("All your routines are retired.")).toBeVisible();
+    await expect(list.getByRole("button", { name: SHOW })).toBeVisible();
+  },
+});
+export const PhoneAllRetired = meta.story({ ...AllRetired.input, globals: PHONE });
 export const OnlyRetired = meta.story({
   args: at(ASKED),
   beforeEach: ({ msw }) => {
@@ -320,7 +433,17 @@ export const OnlyRetired = meta.story({
     const list = await listOf(canvas);
     await expect(rows(list)).toEqual([RETIRED]);
     await userEvent.click(list.getByRole("button", { name: `Remove ${SHOW}` }));
-    await waitFor(() => expect(rows(list)).toEqual([]));
+    await expect(await list.findByText("All your routines are retired.")).toBeVisible();
+    await userEvent.click(list.getByRole("button", { name: "Yours" }));
+    await expect(list.getByText("All your routines are retired.")).toBeVisible();
+    await userEvent.click(list.getByRole("button", { name: SHOW }));
+    await waitFor(() => expect(rows(list)).toEqual([RETIRED]));
+    await expect(document.activeElement).toHaveTextContent("1 routine");
+    await expect(document.activeElement).not.toBe(document.body);
+    await userEvent.click(list.getByRole("button", { name: `Remove ${SHOW}` }));
+    // Only what the user made is said to be retired, and nothing else is blamed on it.
+    await userEvent.click(list.getByRole("button", { name: "Favourites" }));
+    await expect(list.queryByText("All your routines are retired.")).toBeNull();
     await expect((await panelOf(canvas)).getByRole("checkbox", { name: SHOW })).toBeVisible();
   },
 });

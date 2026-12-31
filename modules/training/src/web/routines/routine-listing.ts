@@ -60,7 +60,8 @@ export function withCopy(
   routines: readonly { id: string; name: string }[],
 ): string[] {
   const opened = results.indexOf(source);
-  if (opened === -1) return [...results];
+  // An earlier try can have made it, though its reply was lost: then it was listed already.
+  if (opened === -1 || results.includes(copy.id)) return [...results];
   const nameOf = (id: string | undefined) => routines.find((routine) => routine.id === id)?.name;
   const from = nameOf(source) ?? "";
   // A name before the source's starts the next heading.

@@ -1,31 +1,27 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient, valueOf } from "@wellkin/client";
 import { ErrorCode, newEntityId } from "@wellkin/core";
 import { Button, toast, useClock } from "@wellkin/core/web";
 import { Copy } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { ROUTINE_NAME_MAX } from "../../routine/routine-document.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
+import { copyNameOf } from "./copy-name.ts";
 import { type Routine, ROUTINES_KEY, routineQuery } from "./routines-query.ts";
 
-/** "{name} (copy)", with `name` cut short where the whole would be too long for a name. */
-function copyNameOf(name: string, say: ReturnType<typeof useTrainingText>): string {
-  const named = (cut: string) =>
-    say({ key: "modules.training.routines.copyName", values: { name: cut } });
-  const room = ROUTINE_NAME_MAX - named("").length;
-  if (name.length <= room) return named(name);
-  let cut = "";
-  // By character as read, so none is left in half.
-  for (const { segment } of new Intl.Segmenter().segment(name)) {
-    if (cut.length + segment.length > room) break;
-    cut += segment;
-  }
-  return named(cut.trimEnd());
+type CopyInput = Capabilities["modules.training.copyRoutine"]["input"];
+interface Made {
+  copy: Routine;
+  /** Made by an earlier try, before it or its source changed. */
+  isEarlier: boolean;
 }
 
+const isFailure = (error: unknown, code: ErrorCode) =>
+  error instanceof FailedResult && error.failure.code === code;
+
 /**
- * Makes a copy of `routine` that is the user's own. Trying again resends the same copy's id, so a
- * copy that was made though its reply was lost isn't made twice.
+ * Makes a copy of `routine` that is the user's own, one for each time it is meant: until a try
+ * succeeds, every other, here or after coming back, asks for the same copy by its id. So a copy
+ * that was made though its reply was lost isn't made twice.
  */
 export function MakeCopy({
   routine,
@@ -47,49 +43,86 @@ export function MakeCopy({
       isOpen.current = false;
     };
   }, []);
+  const subject = `routine-copy-${routine.id}`;
+  const mutationKey = [subject];
+  const tries = queryClient.getMutationCache();
+  const failedTry = () =>
+    tries.find<Made, Error, CopyInput>({ mutationKey, status: "error" })?.state.variables;
   const copy = useMutation({
-    mutationFn: (input: Capabilities["modules.training.copyRoutine"]["input"]) =>
-      valueOf(client.invoke("modules.training.copyRoutine", input)),
-    onSuccess: (made) => {
+    mutationKey,
+    // A failed try is remembered for as long as the app is open.
+    gcTime: Infinity,
+    mutationFn: async (input: CopyInput): Promise<Made> => {
+      try {
+        return {
+          copy: await valueOf(client.invoke("modules.training.copyRoutine", input)),
+          isEarlier: false,
+        };
+      } catch (error) {
+        // The id is taken by a copy that no longer matches: an earlier try made it after all.
+        if (!isFailure(error, ErrorCode.Conflict)) throw error;
+        const { id } = input;
+        return {
+          copy: await valueOf(client.invoke("modules.training.getRoutine", { id })),
+          isEarlier: true,
+        };
+      }
+    },
+    onSuccess: ({ copy: made, isEarlier }) => {
+      for (const failed of tries.findAll({ mutationKey, status: "error" })) tries.remove(failed);
       queryClient.setQueryData(routineQuery(client, made.id).queryKey, made);
       void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
       if (isOpen.current) onCopied(made);
-      else toast.success({ key: "modules.training.routines.copied" } satisfies TrainingText);
+      if (isEarlier) {
+        toast.success({ key: "modules.training.routines.copiedEarlier" } satisfies TrainingText);
+      } else if (!isOpen.current) {
+        toast.success({ key: "modules.training.routines.copied" } satisfies TrainingText);
+      }
     },
     onError: (error, input) => {
       // Trying again can't help: a routine is never deleted.
-      if (error instanceof FailedResult && error.failure.code === ErrorCode.RuleViolation) {
-        toast.error({ key: "modules.training.routines.copyTooMany" } satisfies TrainingText);
+      if (isFailure(error, ErrorCode.RuleViolation)) {
+        toast.error({ key: "modules.training.routines.copyTooMany" } satisfies TrainingText, {
+          about: subject,
+        });
         return;
       }
       toast.error({ key: "modules.training.routines.copyFailed" } satisfies TrainingText, {
+        about: subject,
         action: {
           kind: "retry",
           run: () => {
             onFocusLeft();
-            copy.mutate(input);
+            start(input);
           },
         },
       });
     },
   });
+  const start = (input: CopyInput) => {
+    if (queryClient.isMutating({ mutationKey }) > 0) return;
+    toast.dismiss(subject);
+    copy.mutate(input);
+  };
+  const isPending = useIsMutating({ mutationKey }) > 0;
   return (
     <Button
       variant="secondary"
-      aria-disabled={copy.isPending}
+      aria-disabled={isPending}
       className="aria-disabled:bg-disabled aria-disabled:border-disabled aria-disabled:text-text-muted aria-disabled:hover:not-disabled:bg-disabled aria-disabled:cursor-not-allowed"
       onClick={() => {
-        if (copy.isPending) return;
-        copy.mutate({
-          id: newEntityId(clock),
+        start({
+          id: failedTry()?.id ?? newEntityId(clock),
           source: routine.id,
-          name: copyNameOf(routine.name, say),
+          name: copyNameOf(routine.name, (name) =>
+            say({ key: "modules.training.routines.copyName", values: { name } }),
+          ),
         });
       }}
     >
       <Copy aria-hidden className="size-5" />
       {say({
-        key: copy.isPending ? "modules.training.routines.copying" : "modules.training.copy",
+        key: isPending ? "modules.training.routines.copying" : "modules.training.copy",
       })}
     </Button>
   );

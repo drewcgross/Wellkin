@@ -11,7 +11,7 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { CircleAlert, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import type { SavedEquipment } from "../equipment-query.ts";
 import { NEW_ROUTINE_PATH } from "../paths.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
@@ -74,6 +74,7 @@ export function RoutineList({
   choosing,
   source,
   place,
+  count,
   equipment,
 }: {
   /** Every routine that could be listed, the retired ones included. */
@@ -89,6 +90,8 @@ export function RoutineList({
   /** The routine whose muscles are tinted, when the user came from one to find others. */
   source: MuscleSource | undefined;
   place: ListPlace;
+  /** How many are listed, which takes focus when what had it goes. */
+  count: RefObject<HTMLDivElement | null>;
   /** The user's equipment, its data undefined while it loads or when it couldn't be loaded. */
   equipment: {
     data: SavedEquipment | undefined;
@@ -101,13 +104,12 @@ export function RoutineList({
   const oneColumn = useOneColumn();
   const phone = useNarrowPage();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const count = useRef<HTMLDivElement>(null);
   // One unmarked among the favourites leaves the list, and the star that had focus with it.
   const before = useRef(favourites);
   useEffect(() => {
     if (before.current !== favourites && focusIsLost()) count.current?.focus();
     before.current = favourites;
-  }, [favourites]);
+  }, [favourites, count]);
   if (routines.length === 0) return <NoRoutines />;
   const { search, show, filters, changeSearch, changeShow, clear, linkTo } = view;
   const available = equipment.data?.available;
@@ -164,6 +166,11 @@ export function RoutineList({
           : []),
       ].join(" · ");
   // What clears a filter goes with it, so the count keeps the user's place.
+  const isNarrow = search.trim() !== "" || isNarrowed(filters);
+  const isOnlyRetired =
+    show !== "favourites" &&
+    !isNarrow &&
+    routines.some(({ origin, retiredAt }) => origin === "private" && retiredAt !== null);
   const keepPlace = () => count.current?.focus();
   const status = failed ? say(EQUIPMENT_FAILED) : counted;
   const muscles = (
@@ -309,7 +316,20 @@ export function RoutineList({
                 )),
               }))}
             />
-          ) : show !== "all" && search.trim() === "" && !isNarrowed(filters) ? (
+          ) : isOnlyRetired ? (
+            <div className="flex flex-col items-start gap-3 px-1">
+              <p>{say({ key: "modules.training.routines.allRetired" })}</p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  view.changeFilters((was) => ({ ...was, showRetired: true }));
+                  keepPlace();
+                }}
+              >
+                {say({ key: "modules.training.routines.showRetired" })}
+              </Button>
+            </div>
+          ) : show !== "all" && !isNarrow ? (
             <p className="text-text-muted px-1">
               {say({
                 key:

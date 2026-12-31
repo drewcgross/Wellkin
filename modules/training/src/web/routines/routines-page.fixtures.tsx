@@ -212,10 +212,12 @@ export const routinesApi = (
     }),
     http.post(COPY, async ({ request }) => {
       const { id, source, name } = copyBody.parse(await request.json());
+      const earlier = routines.find(({ full }) => full.id === id);
+      if (earlier) return earlier.full.name === name ? ok(earlier.full) : failure("conflict", 409);
       const found = routines.find(({ full }) => full.id === source);
       if (!found) return missing();
       const copy = changed(found, { id, name, origin: "private", retiredAt: null, version: 1 });
-      routines = byName([...routines.filter(({ full }) => full.id !== id), copy]);
+      routines = byName([...routines, copy]);
       return ok(copy.full);
     }),
     http.post(RETIRE, ({ request }) => setRetired(request, "2026-12-31T08:00:00.000Z")),

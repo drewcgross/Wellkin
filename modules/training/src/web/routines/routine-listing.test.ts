@@ -109,6 +109,11 @@ describe("a copy's place in the results it was made from", () => {
     expect(place(["Upper body strength"])).toEqual([source.id, copy.id]);
   });
 
+  test("is where it was when it was listed already", () => {
+    const had = [source.id, copy.id, "Upper body superset"];
+    expect(place(had)).toEqual(had);
+  });
+
   test("is nowhere when its source was opened directly", () => {
     expect(place([])).toEqual([]);
   });

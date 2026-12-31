@@ -1,4 +1,4 @@
-import { http } from "msw";
+import { getResponse, http, type RequestHandler } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { failure } from "../exercises-page.fixtures.tsx";
 import type { Canvas } from "./routine-filters.fixtures.tsx";
@@ -30,6 +30,25 @@ export const failingOnce = (path: string, code: "internal" | "conflict" | "rule_
   const handler = http.post(path, async ({ request }) => {
     sent.push(await request.clone().json());
     return sent.length === 1 ? failure(code, 500) : undefined;
+  });
+  return { sent, handler };
+};
+
+/**
+ * Has `api` do what `path` asks each time, but loses the first reply: the user is told it failed.
+ * Later tries answer `then`, or else what `api` does. Notes what each try sent.
+ */
+export const losingFirstReply = (
+  path: string,
+  api: readonly RequestHandler[],
+  then?: () => Response,
+) => {
+  const sent: unknown[] = [];
+  const handler = http.post(path, async ({ request }) => {
+    sent.push(await request.clone().json());
+    if (sent.length > 1) return then?.();
+    await getResponse([...api], request.clone());
+    return failure("internal", 500);
   });
   return { sent, handler };
 };
