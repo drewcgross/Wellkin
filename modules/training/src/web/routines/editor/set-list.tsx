@@ -250,7 +250,7 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
                 </div>
               )}
               {row.isRecoveryNoteShown && (
-                <div className="pb-2" style={underFields}>
+                <div className="py-2" style={underFields}>
                   <RecoveryNote step={step} row={row} />
                 </div>
               )}

@@ -84,7 +84,7 @@ export function SetTable({ step, sets }: { step: DraftExercise; sets: SetRows })
             {row.isRecoveryNoteShown && (
               <tr>
                 <td />
-                <td colSpan={width - 1} className="pe-2 pb-2">
+                <td colSpan={width - 1} className="py-2 pe-2">
                   <RecoveryNote step={step} row={row} />
                 </td>
               </tr>
