@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import { Link, useLocation } from "react-router";
 import type { TextDescriptor } from "../../text/translator.ts";
 import { cn } from "../cn.ts";
@@ -36,12 +36,51 @@ const isUnder = (path: string, prefix: string) => path === prefix || path.starts
 const isCurrent = (path: string, { to, end, also = [] }: ModuleTab) =>
   end ? path === to : [to, ...also].some((prefix) => isUnder(path, prefix));
 
+/** How much of the tab before the current one stays in view, to show that the row scrolls. */
+const TAB_BEFORE_PX = 60;
+
+/** Scrolls the row, never the page, to the tab at `index`, with part of the tab before it. */
+function showTab(row: HTMLElement, index: number) {
+  const tab = row.children[index];
+  if (!tab) return;
+  const { left, width } = tab.getBoundingClientRect();
+  // A tab nearly as wide as the row is shown whole, with less of the one before.
+  const before = Math.max(0, Math.min(TAB_BEFORE_PX, row.clientWidth - width));
+  row.scrollLeft += left - row.getBoundingClientRect().left - before;
+}
+
+/**
+ * Keeps the current tab in view in a row too narrow for all of them: when it becomes current, and
+ * when the tabs change width, as they do once the font has loaded.
+ */
+function useCurrentTabInView(row: RefObject<HTMLElement | null>, current: number) {
+  useLayoutEffect(() => {
+    const list = row.current;
+    if (!list) return undefined;
+    // Observing reports each tab's first size too, before the page is painted, so this also shows
+    // the tab on opening.
+    const widths = new ResizeObserver(() => showTab(list, current));
+    for (const tab of list.children) widths.observe(tab);
+    return () => widths.disconnect();
+  }, [row, current]);
+}
+
+/**
+ * The rule under the tabs. The app frame caps its content at 90rem, 86rem inside its padding; at
+ * that width the rule runs on to the edge of the content area. It does so as a border image, which
+ * is only paint: the content area clips it and gains no sideways scroll.
+ */
+const RULE = cn(
+  "after:border-border after:block after:border-b",
+  "@min-[86rem]/tabs:after:[border-image:linear-gradient(var(--color-border),var(--color-border))_fill_0/0/0_100vw_0_0]",
+);
+
 /**
  * A module's own navigation between its pages, set apart from the app's rail. The tabs are links
  * (each opens a route), so Tab and Enter operate them. The current tab is announced as the current
  * page and marked by weight and a bar as well as colour. A tab's count sits beside its link and
  * describes it, so the link is named "Active" and described as "2". On a narrow screen the tabs
- * keep one line and scroll sideways.
+ * keep one line and scroll sideways, starting at the current one.
  */
 export function ModuleTabs({ label, tabs, current: currentTo }: ModuleTabsProps) {
   const text = useText();
@@ -51,10 +90,13 @@ export function ModuleTabs({ label, tabs, current: currentTo }: ModuleTabsProps)
     currentTo === undefined ? isCurrent(pathname, tab) : tab.to === currentTo,
   );
 
+  const row = useRef<HTMLUListElement>(null);
+  useCurrentTabInView(row, current);
+
   return (
-    <nav aria-label={text(label)} className="border-border min-w-0 border-b">
+    <nav aria-label={text(label)} className={cn("@container/tabs min-w-0", RULE)}>
       {/* Padding keeps the focus ring inside the scrolling list, which would clip it. */}
-      <ul className="flex overflow-x-auto px-1 pt-1">
+      <ul ref={row} className="flex overflow-x-auto px-1 pt-1">
         {tabs.map((tab, index) => {
           const active = index === current;
           const countId = `${id}-${index}-count`;

@@ -53,6 +53,32 @@ export const Success = meta.story({
     }),
 });
 
+// Toasts read in the app's body font, their buttons included, not Sonner's system font.
+export const BodyFont = meta.story({
+  render: () => (
+    <>
+      <Toaster />
+      <Button
+        onClick={() =>
+          toast.success(demo({ key: "demo.readingSaved" }), { action: { kind: "undo", run: undo } })
+        }
+      >
+        Save
+      </Button>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const message = await within(region()).findByText("Reading saved");
+    const { fontFamily } = getComputedStyle(document.body);
+    await expect(message).toHaveStyle({ fontFamily });
+    await expect(within(region()).getByRole("button", { name: "Undo" })).toHaveStyle({
+      fontFamily,
+    });
+    await waitFor(() => expect(message).toBeVisible());
+  },
+});
+
 const undo = fn();
 
 // A change made at once, without confirmation, offers Undo on its success toast.

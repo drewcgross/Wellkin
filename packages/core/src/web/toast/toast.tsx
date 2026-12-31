@@ -104,7 +104,8 @@ function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProp
   return (
     <div
       className={cn(
-        "text-text flex w-(--width) items-start gap-3 rounded-lg border p-3 shadow-md",
+        // Sonner sets its own system font on the list around the card.
+        "font-body text-text flex w-(--width) items-start gap-3 rounded-lg border p-3 shadow-md",
         className,
       )}
     >

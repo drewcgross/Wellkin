@@ -1,5 +1,5 @@
 import { createMemoryRouter, Outlet, RouterProvider, useLocation } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { type ModuleTab, ModuleTabs } from "./module-tabs.tsx";
@@ -125,6 +125,97 @@ export const NarrowViewport = meta.story({
     const { left, right } = last.getBoundingClientRect();
     await expect(left).toBeGreaterThanOrEqual(box.left);
     await expect(right).toBeLessThanOrEqual(box.right);
+  },
+});
+
+/** How far the current tab starts and ends inside the row; both are positive while it is in view. */
+function currentTabInset(list: HTMLElement): { left: number; right: number } {
+  const link = within(list)
+    .getAllByRole("link")
+    .find((candidate) => candidate.hasAttribute("aria-current"));
+  if (!link) throw new Error("No tab is current");
+  const row = list.getBoundingClientRect();
+  const tab = (link.closest("li") ?? link).getBoundingClientRect();
+  return { left: tab.left - row.left, right: row.right - tab.right };
+}
+
+const expectCurrentTabInView = (list: HTMLElement) =>
+  waitFor(async () => {
+    const { left, right } = currentTabInset(list);
+    // Part of the tab before still shows, so the row reads as one that scrolls.
+    await expect(left).toBeGreaterThan(20);
+    await expect(right).toBeGreaterThanOrEqual(-1);
+  });
+
+// On a phone a page on a later tab opens with that tab in view, and only the row scrolls.
+export const LaterTabOnAPhone = meta.story({
+  name: "Later tab on a phone",
+  args: { path: "/sleep/naps", width: 262 },
+  play: async ({ canvas, canvasElement }) => {
+    const list = within(canvas.getByRole("navigation", { name: "Sleep" })).getByRole("list");
+    await expectCurrentTabInView(list);
+    await expect(list.scrollLeft).toBeGreaterThan(0);
+    const page = canvasElement.ownerDocument.documentElement;
+    await expect(page.scrollWidth).toBe(page.clientWidth);
+  },
+});
+
+// The tabs change width when the font arrives, which moves the current one: it comes back into view.
+export const TabsChangeWidth = meta.story({
+  args: { path: "/sleep/naps", width: 262 },
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole("navigation", { name: "Sleep" });
+    const list = within(nav).getByRole("list");
+    await expectCurrentTabInView(list);
+    const before = list.scrollLeft;
+    // Wider letters stand in for the font.
+    nav.style.letterSpacing = "2px";
+    await waitFor(() => expect(list.scrollLeft).toBeGreaterThan(before));
+    await expectCurrentTabInView(list);
+  },
+});
+
+/** The app frame's content area at a window `width`: beside the rail, its content capped. */
+function InFrame({ width }: { width: number }) {
+  return (
+    <div data-testid="content-area" className="overflow-y-auto" style={{ width: width - 96 }}>
+      <div className="max-w-360 p-8">
+        <Routed path="/sleep" />
+      </div>
+    </div>
+  );
+}
+
+/** How far the rule is painted past the tabs' own right edge. Paint alone: no element is there. */
+const rulePast = (nav: HTMLElement) => {
+  const { borderImageSource, borderImageOutset } = getComputedStyle(nav, "::after");
+  return borderImageSource === "none"
+    ? 0
+    : Number.parseFloat(borderImageOutset.split(" ")[1] ?? "");
+};
+
+// Past the frame's cap the rule runs on to the content area's edge, which clips it.
+export const RuleAtWideScreens = meta.story({
+  name: "Rule at wide screens",
+  render: () => <InFrame width={1920} />,
+  play: async ({ canvas }) => {
+    const area = canvas.getByTestId("content-area");
+    const nav = canvas.getByRole("navigation", { name: "Sleep" });
+    const toEdge = area.getBoundingClientRect().right - nav.getBoundingClientRect().right;
+    await expect(toEdge).toBeGreaterThan(400);
+    await expect(rulePast(nav)).toBeGreaterThanOrEqual(toEdge);
+    await expect(area.scrollWidth).toBe(area.clientWidth);
+  },
+});
+
+// Up to the cap the rule ends with the content.
+export const RuleAtDesktop = meta.story({
+  name: "Rule at 1440",
+  render: () => <InFrame width={1440} />,
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole("navigation", { name: "Sleep" });
+    await expect(getComputedStyle(nav, "::after").borderBottomWidth).toBe("1px");
+    await expect(rulePast(nav)).toBe(0);
   },
 });
 
