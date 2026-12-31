@@ -1,0 +1,110 @@
+// Groups of routines in the Training catalogue, where administrators maintain them: the list, the
+// editor, and what a routine's own administration screens say of the groups it is in. It follows
+// ADMIN_COPY_VOICE.md; spread into `trainingMessages`.
+export const administeredGroupMessages = {
+  "modules.training.administration.tabs.routineGroups": "Routine groups",
+  "modules.training.administration.groups": "Routine groups",
+  "modules.training.administration.groups.about":
+    "Manage Wellkin routines designed to be used together.",
+  "modules.training.administration.groups.new": "New group",
+  "modules.training.administration.groups.empty": "No groups yet",
+  "modules.training.administration.groups.empty.about":
+    'A group puts Wellkin\'s routines together under one name, such as "Three-day full body". Users see it once it has at least {min} ready routines.',
+  "modules.training.administration.groups.column.name": "Name",
+  "modules.training.administration.groups.column.routines": "Routines",
+  "modules.training.administration.groups.column.visibility": "User visibility",
+  "modules.training.administration.groups.column.open": "Open",
+  "modules.training.administration.groups.noneSeen": "No visible routines",
+  "modules.training.administration.groups.visible": "Visible",
+  "modules.training.administration.groups.hidden": "Hidden",
+  "modules.training.administration.groups.retired": "Retired",
+  "modules.training.administration.groups.why.tooFew": "Requires at least {min} routines",
+  "modules.training.administration.groups.why.allRetired": "All routines are retired",
+  "modules.training.administration.groups.why.notReady":
+    "{count, plural, one {# routine not ready} other {# routines not ready}}",
+  "modules.training.administration.groups.why.someSeen": "{seen} of {all} routines visible",
+  "modules.training.administration.groups.why.retired": "{count, plural, other {# retired}}",
+
+  "modules.training.administration.groups.edit": "Edit group",
+  "modules.training.administration.groups.missing": "This group isn't available",
+  "modules.training.administration.groups.missing.about":
+    "Check the link, or find the group in the list.",
+  "modules.training.administration.groups.missing.seeAll": "Go to Routine groups",
+  "modules.training.administration.groups.page": "this new group",
+  "modules.training.administration.groups.page.named": "{name}",
+  "modules.training.administration.groups.actions": "Actions for this group",
+  "modules.training.administration.groups.name": "Name",
+  "modules.training.administration.groups.name.placeholder": "Name this group",
+  "modules.training.administration.groups.name.missing": "Name the group to save it.",
+  "modules.training.administration.groups.name.taken": "Another group has this name.",
+  "modules.training.administration.groups.tooLong": "Use {max} characters or fewer.",
+  "modules.training.administration.groups.routines": "Routines",
+  "modules.training.administration.groups.routines.none":
+    "No routines yet. Add them from the routine library.",
+  "modules.training.administration.groups.routines.missing":
+    "Add at least one routine to save this group.",
+  "modules.training.administration.groups.routines.last":
+    "A group keeps at least one routine. To take this one out, add another first, or retire the group.",
+  "modules.training.administration.groups.routine.actions": "Actions for {name}",
+  "modules.training.administration.groups.routine.remove": "Remove from group",
+  "modules.training.administration.groups.routine.retired": "Users don't see it",
+  "modules.training.administration.groups.routine.notReady": "Hides this group",
+  "modules.training.administration.groups.routine.someMuscles": "Some muscles not specified",
+  "modules.training.administration.groups.moved": "{name} moved to position {position}",
+  "modules.training.administration.groups.removed": "{name} removed",
+  "modules.training.administration.groups.add": "Add routines",
+  "modules.training.administration.groups.add.one": "Add {name}",
+  "modules.training.administration.groups.add.none": "Every routine is already in this group.",
+
+  "modules.training.administration.groups.status.visible": "Visible to users",
+  "modules.training.administration.groups.status.hidden": "Hidden from users",
+  "modules.training.administration.groups.status.visibleFirst": "Visible after saving",
+  "modules.training.administration.groups.status.hiddenFirst": "Hidden after saving",
+  "modules.training.administration.groups.status.hides": "Visible now, hidden after saving",
+  "modules.training.administration.groups.status.shows": "Hidden now, visible after saving",
+  "modules.training.administration.groups.status.groupRetired":
+    "This group is retired. Restore it to list it again.",
+  "modules.training.administration.groups.status.notReady":
+    "{count, plural, one {{names} is not ready to use.} other {{names} are not ready to use.}}",
+  "modules.training.administration.groups.status.allRetired": "All routines are retired.",
+  "modules.training.administration.groups.status.tooFew": "Requires at least {min} routines.",
+  "modules.training.administration.groups.status.retired":
+    "{count, plural, one {{names} is retired.} other {{names} are retired.}}",
+  "modules.training.administration.groups.status.ready":
+    "{count, plural, =2 {Both routines are ready to use.} other {All # routines are ready to use.}}",
+  "modules.training.administration.groups.status.see": "Users see {routines}.",
+  "modules.training.administration.groups.status.willSee": "Users will see {routines}.",
+  "modules.training.administration.groups.status.seeAfter":
+    "After saving, users will see {routines}.",
+  "modules.training.administration.groups.status.someOf": "{seen} of {all} routines",
+  "modules.training.administration.groups.status.review": "Review routine",
+
+  "modules.training.administration.groups.saved": "Group saved",
+  "modules.training.administration.groups.failure":
+    "The group wasn't saved. Check your connection and try again.",
+  "modules.training.administration.groups.failure.routineGone":
+    "{name} is no longer in the catalogue, so nothing was saved. Remove it, then save again.",
+  "modules.training.administration.groups.failure.tooMany":
+    "There are as many routine groups as Wellkin can keep, so this one wasn't saved.",
+  "modules.training.administration.groups.retireTitle": "Retire {name}?",
+  "modules.training.administration.groups.retireDescription":
+    "Users will no longer see this group. Its routines stay in the catalogue. Restore it to list it again.",
+  "modules.training.administration.groups.saveFirst": "Save your changes first?",
+  "modules.training.administration.groups.saveFirst.retire":
+    "This group has unsaved changes. Save or discard them before you retire it.",
+  "modules.training.administration.groups.saveFirst.restore":
+    "This group has unsaved changes. Save or discard them before you restore it.",
+  "modules.training.administration.groups.saveFirst.save": "Save changes",
+  "modules.training.administration.groups.saveFirst.discard": "Discard changes",
+  "modules.training.administration.groups.retiredToast": "Routine group retired",
+  "modules.training.administration.groups.restoredToast": "Routine group restored",
+  "modules.training.administration.groups.retireFailed": "Couldn't retire this group. Try again.",
+  "modules.training.administration.groups.restoreFailed": "Couldn't restore this group. Try again.",
+
+  "modules.training.administration.inGroups": "Routine groups",
+  "modules.training.administration.inGroups.none": "This routine isn't in a group.",
+  "modules.training.administration.inGroups.willHide": "Will be hidden from users",
+  "modules.training.administration.inGroups.loadFailed":
+    "The groups this routine is in couldn't be loaded.",
+  "modules.training.administration.inGroups.hiddenToo": "These groups will be hidden too:",
+} as const;

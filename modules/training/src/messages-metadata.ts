@@ -1,6 +1,7 @@
 import { type ContentMetadata, Presentation } from "@wellkin/core";
 import type { TrainingMessages } from "../messages.ts";
 import { exerciseEditorMetadata } from "./exercise-editor-messages.ts";
+import { administeredGroupMetadata } from "./administered-group-metadata.ts";
 import { administrationMetadata } from "./administration-metadata.ts";
 import { referenceLinkMetadata } from "./reference-link-messages.ts";
 import { referenceImageMetadata } from "./reference-image-messages.ts";
@@ -96,6 +97,7 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...exerciseEditorMetadata,
     ...referenceLinkMetadata,
     ...administrationMetadata,
+    ...administeredGroupMetadata,
     ...referenceImageMetadata,
     ...routineMetadata,
     ...routineEditorMetadata,

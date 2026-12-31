@@ -9,6 +9,7 @@ import { type TrainingText, useTrainingText } from "../training-text.ts";
 import {
   ACTIVITY_CATEGORIES_ADMINISTRATION_PATH,
   ADMINISTRATION_EXERCISES_PATH,
+  ADMINISTRATION_ROUTINE_GROUPS_PATH,
   ADMINISTRATION_ROUTINES_PATH,
   BUILT_IN_ADMINISTRATION_PATH,
   EQUIPMENT_ADMINISTRATION_PATH,
@@ -24,6 +25,10 @@ const TABS: readonly ModuleTab[] = [
   {
     to: ADMINISTRATION_ROUTINES_PATH,
     label: { key: "modules.training.administration.tabs.routines" } satisfies TrainingText,
+  },
+  {
+    to: ADMINISTRATION_ROUTINE_GROUPS_PATH,
+    label: { key: "modules.training.administration.tabs.routineGroups" } satisfies TrainingText,
   },
   {
     to: EQUIPMENT_ADMINISTRATION_PATH,
