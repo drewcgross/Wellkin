@@ -8,27 +8,28 @@ import {
   useBlurAfterClick,
   useDeclareFocusedTask,
 } from "@wellkin/core/web";
-import { CircleAlert, Plus } from "lucide-react";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { focusIsLost } from "../../routines/list-place.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { ADMINISTRATION_ROUTINE_GROUPS_PATH } from "../paths.ts";
-import { AddRoutinesDialog } from "./add-routines-dialog.tsx";
 import { RetireDialog, SaveFirstDialog } from "./group-dialogs.tsx";
-import { ADD_ROUTINES, controlIn, GROUP_NAME } from "./group-field.ts";
+import { controlIn, GROUP_NAME } from "./group-field.ts";
 import { GroupFields } from "./group-fields.tsx";
-import { GroupRoutines } from "./group-routines.tsx";
-import { GroupStatus } from "./group-status.tsx";
 import type { AdministeredGroup } from "./groups-query.ts";
-import { type GroupEditorState, useGroupEditor } from "./use-group-editor.ts";
+import { RoutineLibrary } from "./routine-library.tsx";
+import { RoutinePreview } from "./routine-preview.tsx";
+import { RoutinesSection } from "./routines-section.tsx";
+import { useGroupEditor } from "./use-group-editor.ts";
 import type { Retirement } from "./use-group-retirement.ts";
+import { useGroupSide } from "./use-group-side.ts";
 
 /** What is being asked, over the editor. */
 type Asking = "discard" | "retire" | { first: Retirement } | null;
 
 /**
  * A group's whole draft on one page, saved at once: its name, level and description, its routines
- * in order, and whether users see it. Leaving with changes asks first.
+ * in order, and whether users see it. Leaving with changes asks first. Beside it, or over it where
+ * there isn't room, the routines to add and a look at any of them.
  */
 export function GroupEditor({
   group: opened,
@@ -54,6 +55,9 @@ export function GroupEditor({
     onRetryRetirement: () => retireOrRestoreControl.current?.focus(),
   });
   const { group, isDirty, saving, retirement } = editor;
+  const side = useGroupSide({ isNew: opened === null, focusNext: editor.focusNext });
+  const inGroup = new Set(editor.draft.routines);
+  const previewed = side.previewed && editor.routineOf(side.previewed.routine);
   const title = say({
     key:
       group === null
@@ -129,7 +133,7 @@ export function GroupEditor({
               )}
             </div>
             <GroupFields editor={editor} />
-            <RoutinesSection editor={editor} />
+            <RoutinesSection editor={editor} side={side} />
             <div className="border-border sticky bottom-0 z-3 mt-auto overflow-hidden rounded-t-xl border border-b-0 max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0 [&>div]:rounded-none [&>div]:px-4 [&>div]:py-3">
               <SaveBar
                 dirty={isDirty}
@@ -147,6 +151,16 @@ export function GroupEditor({
               />
             </div>
           </form>
+          {side.library && <RoutineLibrary side={side} inGroup={inGroup} onAdd={editor.add} />}
+          {previewed && (
+            <RoutinePreview
+              key={previewed.id}
+              side={side}
+              routine={previewed}
+              isInGroup={inGroup.has(previewed.id)}
+              onAdd={() => editor.add(previewed)}
+            />
+          )}
         </div>
       </div>
       <UnsavedChangesGuard dirty={isDirty} page={page} />
@@ -235,60 +249,5 @@ function RetireOrRestore({
         },
       ]}
     />
-  );
-}
-
-/** The routines, under whether users see the group with them. */
-function RoutinesSection({ editor }: { editor: GroupEditorState }) {
-  const say = useTrainingText();
-  const id = useId();
-  const [isAdding, setAdding] = useState(false);
-  const { routines, errors, standing } = editor;
-  const inGroup = new Set(editor.draft.routines);
-  return (
-    <section aria-labelledby={`${id}-routines`} className="mt-2 mb-6 flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id={`${id}-routines`} className="text-2xl leading-[1.3]">
-          {say({ key: "modules.training.administration.groups.routines" })}
-        </h2>
-        <Button
-          name={ADD_ROUTINES}
-          variant="secondary"
-          aria-describedby={errors.routines ? `${id}-missing` : undefined}
-          onClick={() => setAdding(true)}
-        >
-          <Plus aria-hidden className="size-5" />
-          {say({ key: "modules.training.administration.groups.add" })}
-        </Button>
-      </div>
-      <GroupStatus saved={standing.saved} draft={standing.draft} count={routines.length} />
-      {routines.length > 0 ? (
-        <GroupRoutines editor={editor} />
-      ) : errors.routines ? (
-        <p
-          id={`${id}-missing`}
-          className="text-error flex items-start gap-1 py-5 text-sm font-semibold"
-        >
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          {say(errors.routines)}
-        </p>
-      ) : (
-        <p className="text-text-muted py-5">
-          {say({ key: "modules.training.administration.groups.routines.none" })}
-        </p>
-      )}
-      {isAdding && (
-        <AddRoutinesDialog
-          routines={(editor.catalogue ?? []).filter(
-            (routine) => routine.retiredAt === null && !inGroup.has(routine.id),
-          )}
-          onClose={() => setAdding(false)}
-          onAdd={(routine) => {
-            setAdding(false);
-            editor.add(routine);
-          }}
-        />
-      )}
-    </section>
   );
 }

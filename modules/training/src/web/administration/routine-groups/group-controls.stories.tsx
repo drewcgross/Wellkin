@@ -37,7 +37,7 @@ const focused =
     focusByKeyboard(await find(canvas));
 
 const NOT_READY = { at: editorOf(GROUP.upperAndLowerRotation) };
-const review: Find = (canvas) => canvas.findByRole("link", { name: "Review routine" });
+const review: Find = (canvas) => canvas.findByRole("button", { name: "Review routine" });
 const box = (element: HTMLElement) => element.getBoundingClientRect();
 export const ReviewHovered = meta.story({ args: NOT_READY, play: hovered(review) });
 // Its focus ring stands clear of the reason above it and the list below.
@@ -53,7 +53,7 @@ export const ReviewFocused = meta.story({
 });
 export const PhoneReviewFocused = meta.story({ ...ReviewFocused.input, globals: PHONE });
 
-const routine: Find = (canvas) => canvas.findByRole("link", { name: "Full body two" });
+const routine: Find = (canvas) => canvas.findByRole("button", { name: "Full body two" });
 export const RoutineHovered = meta.story({ play: hovered(routine) });
 export const RoutineFocused = meta.story({ play: focused(routine) });
 export const PhoneRoutineFocused = meta.story({ play: focused(routine), globals: PHONE });

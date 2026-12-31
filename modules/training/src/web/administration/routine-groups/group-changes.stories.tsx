@@ -18,6 +18,7 @@ import {
   menuOf,
   nameField,
   NEW_GROUP,
+  previewOf,
   routinesShown,
 } from "./routine-groups.fixtures.tsx";
 import { GROUP, ROUTINE } from "./story-groups.fixtures.ts";
@@ -87,7 +88,7 @@ export const Removed = meta.story({
     await expect(canvas.getByText(/^Full body two removed/)).toBeVisible();
     // Its menu went with it: focus goes to the routine that took its place.
     await waitFor(() =>
-      expect(canvas.getByRole("link", { name: "Full body three" })).toHaveFocus(),
+      expect(canvas.getByRole("button", { name: "Full body three" })).toHaveFocus(),
     );
   },
 });
@@ -266,11 +267,12 @@ export const Leaves = meta.story({
     );
   },
 });
-// A routine's name leads to its administration page, which asks for the same reason.
+// A routine's own page is a way out of the group too.
 export const OpeningRoutineAsks = meta.story({
   play: async ({ canvas }) => {
     await choose(canvas, "Full body one", "Move down");
-    await userEvent.click(canvas.getByRole("link", { name: "Full body two" }));
+    const opened = await previewOf(canvas, "Full body two");
+    await userEvent.click(await opened.findByRole("link", { name: "Open in Routines" }));
     await expect(await screen.findByRole("alertdialog")).toBeVisible();
   },
 });

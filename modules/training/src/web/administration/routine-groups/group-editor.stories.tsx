@@ -1,4 +1,4 @@
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import {
   type Canvas,
@@ -171,8 +171,7 @@ export const NotReady = meta.story({
   parameters: { board: "33-not-ready" },
   play: async ({ canvas }) => {
     await says(canvas, "Hidden from users", "Lower body two is not ready to use.");
-    const { href } = await canvas.findByRole<HTMLAnchorElement>("link", { name: "Lower body two" });
-    await expect(canvas.getByRole("link", { name: "Review routine" })).toHaveProperty("href", href);
+    await expect(canvas.getByRole("button", { name: "Review routine" })).toBeVisible();
     await expect(canvas.getByText(/Hides this group/)).toBeVisible();
     await expect(canvas.getByText(/Users don't see it/)).toBeVisible();
   },
@@ -247,7 +246,7 @@ export const SavingHidesIt = meta.story({
   play: async ({ canvas }) => {
     await addRoutine(canvas, "Lower body two");
     await says(canvas, "Visible now, hidden after saving", "Lower body two is not ready to use.");
-    await waitFor(() => expect(canvas.getByRole("link", { name: "Lower body two" })).toHaveFocus());
+    await expect(routinesShown(canvas).at(-1)).toBe("Lower body two");
     await expect(canvas.getByText("Unsaved changes")).toBeVisible();
   },
 });
@@ -287,19 +286,6 @@ export const PhoneGone = meta.story({
   globals: PHONE,
 });
 
-// Every routine but the retired and those in it can be added; one not ready is marked.
-export const AddRoutines = meta.story({
-  play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Add routines" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Add routines" }));
-    await expect(dialog.getByRole("button", { name: "Add Core basics" })).toBeVisible();
-    await expect(dialog.queryByRole("button", { name: "Add Full body one" })).toBeNull();
-    await expect(dialog.queryByRole("button", { name: "Add Press day" })).toBeNull();
-    await expect(dialog.getAllByText("Not ready")).toHaveLength(1);
-  },
-});
-export const PhoneAddRoutines = meta.story({ ...AddRoutines.input, globals: PHONE });
-
 export const RoutineMenu = meta.story({
   play: async ({ canvas }) => {
     const menu = await menuOf(canvas, "Full body two");
@@ -319,7 +305,7 @@ export const FirstRoutineMenu = meta.story({
     ]);
   },
 });
-// Each routine to put right is a link of its own, as none stands for the rest.
+// Each routine to put right is a control of its own, as none stands for the rest.
 export const SeveralNotReady = meta.story({
   args: { at: editorOf(GROUP.upperAndLowerRotation) },
   beforeEach: ({ msw }) =>
@@ -333,11 +319,11 @@ export const SeveralNotReady = meta.story({
     const status = within(
       (await canvas.findByText("Hidden from users")).closest("[role=status]") ?? document.body,
     );
-    await expect(status.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    await expect(status.getAllByRole("button").map((each) => each.textContent)).toEqual([
       "Trunk stability with loaded carries and anti-rotation holds",
       "Lower body two",
     ]);
-    await expect(status.queryByRole("link", { name: "Review routine" })).toBeNull();
+    await expect(status.queryByRole("button", { name: "Review routine" })).toBeNull();
   },
 });
 export const PhoneSeveralNotReady = meta.story({ ...SeveralNotReady.input, globals: PHONE });

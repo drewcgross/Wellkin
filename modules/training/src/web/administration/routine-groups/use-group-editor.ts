@@ -16,7 +16,7 @@ import {
   isSameDraft,
   movedTo,
 } from "./group-draft.ts";
-import { ADD_ROUTINES, controlIn, GROUP_DESCRIPTION, GROUP_NAME } from "./group-field.ts";
+import { ADD_ROUTINES, controlOrAdd, GROUP_DESCRIPTION, GROUP_NAME } from "./group-field.ts";
 import {
   type AdministeredGroup,
   administeredGroupQuery,
@@ -82,7 +82,7 @@ export function useGroupEditor({
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
-  const focusNext = useFocusNext(form, controlIn);
+  const focusNext = useFocusNext(form, controlOrAdd);
   const [group, setGroup] = useState(opened);
   const saved = group === null ? EMPTY_GROUP : draftOfGroup(group);
   const [draft, setDraft] = useState(saved);
@@ -150,8 +150,8 @@ export function useGroupEditor({
     group,
     draft,
     routines: routinesOf(draft.routines),
-    /** Every system routine, once it is read, for choosing more. */
-    catalogue: catalogue?.items,
+    /** A routine in the group or that could be, once it is read. */
+    routineOf: (id: string) => known.get(id),
     /** Whether users see the group as last saved, or null for a new one, and as it is drafted. */
     standing: {
       saved:
@@ -171,8 +171,18 @@ export function useGroupEditor({
     change,
     add: ({ id }: { id: string }) => {
       if (!draft.routines.includes(id)) change({ routines: [...draft.routines, id] });
-      focusNext(id);
     },
+    /** Takes the order as it is dragged. */
+    reorder: (routines: readonly string[]) => change({ routines }),
+    /** Offers back `was`, the order before the routine was dragged to `position`. */
+    dragged: ({ name }: { name: string }, position: number, was: readonly string[]) =>
+      setUndo({
+        message: {
+          key: "modules.training.administration.groups.moved",
+          values: { name, position: String(position) },
+        },
+        onUndo: () => change({ routines: was }),
+      }),
     move: ({ id, name }: GroupRoutine, by: 1 | -1) => {
       const from = draft.routines.indexOf(id);
       changeUndoably(movedTo(draft.routines, from, from + by), {

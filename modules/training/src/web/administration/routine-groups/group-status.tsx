@@ -1,8 +1,7 @@
 import { CircleCheck, Info } from "lucide-react";
+import type { ReactNode } from "react";
 import { SavingEffect, savingEffect } from "../../../routine/group-status.ts";
-import { LineLink } from "../../line-link.tsx";
 import { useTrainingText } from "../../training-text.ts";
-import { ADMINISTRATION_ROUTINES_PATH } from "../paths.ts";
 import type { Standing } from "./groups-query.ts";
 import { statusDetail, statusTitle } from "./visibility-text.ts";
 
@@ -14,12 +13,15 @@ export function GroupStatus({
   saved,
   draft,
   count,
+  onReview,
 }: {
   /** As last saved; null for a new group. */
   saved: Standing | null;
   draft: Standing;
   /** How many routines are in it, seen or not. */
   count: number;
+  /** Opens a routine that isn't ready, from the control named `control`. */
+  onReview: (routine: string, control: string) => void;
 }) {
   const say = useTrainingText();
   const effect = savingEffect(saved, draft);
@@ -41,20 +43,42 @@ export function GroupStatus({
         {first !== undefined && (
           <div className="flex flex-wrap gap-x-5 gap-y-5 @max-[600px]:mt-1.5">
             {others.length === 0 ? (
-              <LineLink to={`${ADMINISTRATION_ROUTINES_PATH}/${first.id}`}>
+              <LineButton routine={first.id} onReview={onReview}>
                 {say({ key: "modules.training.administration.groups.status.review" })}
-              </LineLink>
+              </LineButton>
             ) : (
               draft.notReady.map(({ id, name }) => (
-                <LineLink key={id} to={`${ADMINISTRATION_ROUTINES_PATH}/${id}`}>
-                  {/* oxlint-disable-next-line wellkin/fixed-control-label -- the link's text is the name of the routine it opens */}
+                <LineButton key={id} routine={id} onReview={onReview}>
                   {name}
-                </LineLink>
+                </LineButton>
               ))
             )}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** Reads as a link with text close by: as tall as its line, its target over the text around it. */
+function LineButton({
+  routine,
+  onReview,
+  children,
+}: {
+  routine: string;
+  onReview: (routine: string, control: string) => void;
+  children: ReactNode;
+}) {
+  const name = `review-${routine}`;
+  return (
+    <button
+      type="button"
+      name={name}
+      onClick={() => onReview(routine, name)}
+      className="text-primary relative min-h-6 rounded-sm text-left font-semibold break-words after:absolute after:inset-x-0 after:-inset-y-2.5 hover:underline"
+    >
+      {children}
+    </button>
   );
 }
