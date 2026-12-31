@@ -10,9 +10,9 @@ export interface SelectProps extends ComponentProps<"select"> {
 }
 
 // An underlined select's padding beside its text: 6px before it, 24px for the chevron after, and
-// a little slack. A table cell on the narrowest phones takes less, and smaller text.
+// a little slack. A table cell on a small phone takes less, and on the narrowest smaller text too.
 const ROOM = "[--select-room:34px]";
-const TABLE_ROOM = `${ROOM} max-[359px]:[--select-room:18px] max-[359px]:ps-0.5 max-[359px]:pe-4 max-[359px]:text-sm`;
+const TABLE_ROOM = `${ROOM} max-[389px]:pe-4 max-[359px]:[--select-room:14px] max-[359px]:ps-0.5 max-[359px]:pe-3 max-[359px]:text-sm`;
 
 /**
  * The shared native select, styled like a form field: full width unless `className` narrows it.
@@ -56,7 +56,7 @@ export function Select({
       />
       <span
         aria-hidden
-        className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-current max-[359px]:end-0.5"
+        className="pointer-events-none absolute end-1.5 top-1/2 -translate-y-1/2 border-x-[5px] border-t-[5px] border-x-transparent border-t-current max-[389px]:end-0.5 max-[359px]:end-0"
       />
     </span>
   );
