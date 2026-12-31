@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { exercisesIn, routineStepsInput } from "../../../routine/routine-document.ts";
+import { exercisesIn, routineStepsInput, StepKind } from "../../../routine/routine-document.ts";
 import { stepViolations } from "../../../routine/routine-rules.ts";
 import {
   inReserve,
@@ -14,6 +14,7 @@ import { build, draftWith, idAt, nextId, PLANK, RUN, SQUAT } from "./draft.fixtu
 import { inputOf, sameDraft } from "./routine-draft.ts";
 import {
   addExercise,
+  addSupporting,
   adoptCurrent,
   canMoveStep,
   duplicateStep,
@@ -144,6 +145,16 @@ describe("steps of a draft", () => {
         { time: seconds(30) },
       ],
     });
+  });
+
+  test("a warm-up, cooldown, rest or instruction is added at the end, empty", () => {
+    const before = draftWith(build.exercise(SQUAT.id, 1));
+    const warmUp = addSupporting(before, StepKind.WarmUp, nextId);
+    const { draft, id } = addSupporting(warmUp.draft, StepKind.Instruction, nextId);
+    expect(draft.steps.slice(1)).toEqual([
+      { id: warmUp.id, kind: "warm_up", time: null, note: null },
+      { id, kind: "instruction", text: null },
+    ]);
   });
 
   test("an exercise that changed is adopted by the steps not saved yet, and only those", () => {

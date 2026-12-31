@@ -1,10 +1,22 @@
 import { UnitSystem } from "@wellkin/core";
 import { describe, expect, test } from "vitest";
-import { inReserve, reps, setting } from "../../../seed/routine-steps.ts";
+import { inReserve, meters, reps, setting } from "../../../seed/routine-steps.ts";
+import { DistanceScale } from "../../../vocabulary/exercise-terms.ts";
 import { setsEntry, targetEntry } from "./target-entry.ts";
 
-const read = (field: Parameters<typeof targetEntry>[0], typed: string, imperial = false) => {
-  const entry = targetEntry(field, imperial ? UnitSystem.Imperial : UnitSystem.Metric);
+const SHOWN = {
+  unitSystem: UnitSystem.Metric,
+  distanceScale: DistanceScale.Long,
+  inSeries: false,
+} as const;
+const IMPERIAL = { ...SHOWN, unitSystem: UnitSystem.Imperial };
+
+const read = (
+  field: Parameters<typeof targetEntry>[0],
+  typed: string,
+  shown: Parameters<typeof targetEntry>[1] = SHOWN,
+) => {
+  const entry = targetEntry(field, shown);
   const result = entry.read(typed);
   return "error" in result ? result.error.key : result.value({});
 };
@@ -19,12 +31,24 @@ describe("a target as it is typed", () => {
   });
 
   test("a load typed in pounds is stored in kilograms", () => {
-    const loaded = read("load", "100", true);
+    const loaded = read("load", "100", IMPERIAL);
     expect(loaded).toMatchObject({ load: { kind: "fixed", value: { unit: "kg" } } });
     expect(JSON.stringify(loaded)).toContain("45.359");
   });
 
+  test("a distance is typed in the unit it is shown in, and stored in meters", () => {
+    expect(read("distance", "5-10 km")).toEqual({ distance: meters(5000, 10_000) });
+    expect(JSON.stringify(read("distance", "3", IMPERIAL))).toContain("4828.03");
+    const lengths = { ...IMPERIAL, distanceScale: DistanceScale.Short };
+    expect(read("distance", "100", lengths)).toEqual({ distance: meters(91.44) });
+    expect(read("distance", "400", { ...IMPERIAL, inSeries: true })).toEqual({
+      distance: meters(400),
+    });
+  });
+
   test.each([
+    ["distance", "far", "number"],
+    ["distance", "1001", "bounds"],
     ["repetitions", "eight", "whole"],
     ["repetitions", "2.5", "whole"],
     ["load", "heavy", "number"],

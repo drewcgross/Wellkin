@@ -7,6 +7,7 @@ import { tooLong } from "./target-entry.ts";
 export function NoteField({
   name,
   label,
+  labelHidden,
   hint,
   value,
   max,
@@ -14,6 +15,8 @@ export function NoteField({
 }: {
   name: string;
   label: TrainingText;
+  /** Where what it stands under already names it. */
+  labelHidden?: boolean | undefined;
   hint?: TrainingText | undefined;
   value: string;
   max: number;
@@ -24,6 +27,7 @@ export function NoteField({
     <TextAreaField
       name={name}
       label={label}
+      labelHidden={labelHidden}
       hint={hint}
       className="[&_label]:text-sm"
       rows={1}

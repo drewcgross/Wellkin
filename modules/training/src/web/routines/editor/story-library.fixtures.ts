@@ -1,6 +1,5 @@
 import { PaceBasis } from "@wellkin/core";
 import { ACTIVITIES, exerciseOf } from "../../../../seed.ts";
-import { ActivityKind } from "../../../routine/activity-kind.ts";
 import type { Exercise } from "../../exercises-query.ts";
 import { EQUIPMENT, type StoryExercise } from "../story-exercises.fixtures.ts";
 
@@ -16,11 +15,13 @@ type Options = Partial<
     Exercise,
     | "activityCategory"
     | "description"
+    | "distanceScale"
     | "equipmentRequirement"
     | "family"
     | "laterality"
     | "loadBasis"
     | "muscleGroups"
+    | "paceBasis"
   >
 >;
 
@@ -114,6 +115,20 @@ export const LONG = {
   }),
 };
 
+/** The exercises only the cardio boards use, which the library doesn't list. */
+export const CARDIO_EX = {
+  hike: exercise("Hike", CARDIO, cardio),
+  easyRun: exercise("Easy run", CARDIO, cardio),
+  rowing: exercise("Rowing", CARDIO, { ...cardio, paceBasis: PaceBasis.FiveHundredMeters }),
+  swim: exercise("Freestyle swim", CARDIO, {
+    ...cardio,
+    distanceScale: "short",
+    paceBasis: PaceBasis.HundredMetersOrYards,
+  }),
+  mobilityFlow: exercise("Mobility flow", ["duration"], mobility),
+  weightedCarry: exercise("Farmer's carry", ["load", "distance", "duration"]),
+};
+
 /** Stand-ins after an activity's named exercises, to make up `count`. */
 const standIns = (activity: keyof typeof ACTIVITIES, fields: string[], count: number) =>
   Array.from({ length: count }, (_, at) =>
@@ -142,14 +157,9 @@ export const LIBRARY_TAGS = [
   { id: item(471, "").id, name: "Home", exercises: [EX.pushUp.id, EX.plank.id] },
 ];
 
-const BY_ID = new Map([...LIBRARY, ...Object.values(LONG)].map((each) => [each.id, each]));
-
-const kindOf = ({ activityCategory }: Exercise) =>
-  activityCategory?.id === ACTIVITIES.cardio.id
-    ? ActivityKind.Cardio
-    : activityCategory?.id === ACTIVITIES.mobility.id
-      ? ActivityKind.Mobility
-      : ActivityKind.Strength;
+const BY_ID = new Map(
+  [...LIBRARY, ...Object.values(LONG), ...Object.values(CARDIO_EX)].map((each) => [each.id, each]),
+);
 
 /** The exercise with `id` as a routine is read with it. */
 export function usedExercise(id: string): StoryExercise | undefined {
@@ -161,8 +171,8 @@ export function usedExercise(id: string): StoryExercise | undefined {
     state: "current",
     name: found.name,
     activityCategory: found.activityCategory,
-    activityKind: kindOf(found),
-    paceBasis: PaceBasis.KilometerOrMile,
+    activityKind: found.activityKind,
+    paceBasis: found.paceBasis,
     equipmentRequirement: found.equipmentRequirement,
     muscleGroups: found.muscleGroups,
     meaning: { performanceFields, laterality, loadBasis, distanceScale },

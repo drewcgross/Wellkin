@@ -4258,7 +4258,7 @@ export interface Capabilities {
       version: number;
     };
   };
-  /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, version, and its reference images' thumbnails in the order they were added (getExerciseImage gives one in full). Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
+  /** Get one exercise by id: a system exercise or one of the user's own, retired ones included (marked by retiredAt). Returns its name, alternate names, origin, description, numbered instructions, activity category, exercise family, primary and secondary muscle group ids, equipment requirement, the performance field ids that apply in catalogue order, laterality, load basis, distance scale, what its activity category is and the distance its pace is shown per, version, and its reference images' thumbnails in the order they were added (getExerciseImage gives one in full). Vocabulary items come with their current name. Fails with not_found if there is no such exercise or it is another user's. */
   "modules.training.getExercise": {
     input: {
       id: string;
@@ -4304,6 +4304,8 @@ export interface Capabilities {
       version: number;
       createdAt: string;
       updatedAt: string;
+      activityKind: "strength" | "cardio" | "mobility" | "other" | null;
+      paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
       images: {
         id: string;
         thumbnail: string;

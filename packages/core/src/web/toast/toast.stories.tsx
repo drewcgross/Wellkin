@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { timerClock } from "../../../../../.storybook/timer-clock.ts";
 import { Button } from "../button/button.tsx";
+import { Sheet } from "../sheet/sheet.tsx";
 import { errorToastText } from "./error-toast-text.ts";
 import { Toaster, toast } from "./toast.tsx";
 
@@ -199,3 +201,105 @@ export const ConflictWithReload = meta.story({
     await waitFor(() => expect(message).not.toBeInTheDocument());
   },
 });
+
+function BesideASheet() {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Toaster />
+      <Button onClick={() => toast.error(errorToastText("internal"))}>Save</Button>
+      <Button onClick={() => setOpen(true)}>Open</Button>
+      {isOpen && (
+        <Sheet title="Filters" placement="bottom" onClose={() => setOpen(false)}>
+          <p>Nothing to filter</p>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+// A sheet slides in under a toast that is up, and out from under it: the toast stays where it is.
+export const StaysAsASheetOpens = meta.story({
+  render: () => <BesideASheet />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const card = (await within(region()).findByText(/^Something went wrong/)).closest("li");
+    if (card === null) throw new Error("No toast");
+    await Promise.all(card.getAnimations({ subtree: true }).map(({ finished }) => finished));
+    const placeOf = () => {
+      const { left, top } = card.getBoundingClientRect();
+      return `${Math.round(left)}, ${Math.round(top)}`;
+    };
+    const place = placeOf();
+    const placesWhile = async (change: () => Promise<void>) => {
+      const places = new Set<string>();
+      let next = 0;
+      const look = () => {
+        places.add(placeOf());
+        next = requestAnimationFrame(look);
+      };
+      next = requestAnimationFrame(look);
+      await change();
+      cancelAnimationFrame(next);
+      return [...places];
+    };
+    const opened = await placesWhile(async () => {
+      await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+      const sheet = await within(document.body).findByRole("dialog", { name: "Filters" });
+      await expect(sheet).toContainElement(card);
+      await Promise.all(sheet.getAnimations().map(({ finished }) => finished));
+    });
+    await expect(opened).toEqual([place]);
+    // It still works there.
+    const closed = await placesWhile(async () => {
+      await userEvent.click(within(document.body).getByRole("button", { name: "Close" }));
+      await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
+    });
+    await expect(closed).toEqual([place]);
+    await userEvent.click(within(card).getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(card).not.toBeInTheDocument());
+  },
+});
+
+const PHONES = {
+  viewport: {
+    options: {
+      phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" } },
+      phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" } },
+    },
+  },
+};
+
+// On a phone a long message wraps, and both buttons stay in reach.
+export const FitsAt320 = meta.story({
+  parameters: PHONES,
+  globals: { viewport: { value: "phone320" } },
+  render: () => (
+    <>
+      <Toaster />
+      <Button
+        onClick={() =>
+          toast.error(errorToastText("unavailable"), { action: { kind: "retry", run: retry } })
+        }
+      >
+        Save
+      </Button>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const message = await within(region()).findByText(/^This part of Wellkin/);
+    const card = message.closest("li");
+    if (card === null) throw new Error("No toast");
+    await Promise.all(card.getAnimations({ subtree: true }).map(({ finished }) => finished));
+    const { clientWidth } = document.documentElement;
+    const edges = (name: string) =>
+      within(card).getByRole("button", { name }).getBoundingClientRect();
+    await expect(edges("Dismiss").right).toBeLessThanOrEqual(clientWidth - 16);
+    await expect(edges("Retry").right).toBeLessThanOrEqual(edges("Dismiss").left);
+    await expect(message.getBoundingClientRect().left).toBeGreaterThanOrEqual(16);
+    await expect(message.scrollWidth).toBeLessThanOrEqual(message.clientWidth);
+  },
+});
+
+export const FitsAt390 = FitsAt320.extend({ globals: { viewport: { value: "phone390" } } });

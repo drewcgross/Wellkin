@@ -72,7 +72,7 @@ export const FinishInstruction = meta.story({
   play: async ({ canvas }) => {
     await opened(canvas, "Hill sprints");
     await userEvent.click(canvas.getByRole("link", { name: "Write the instruction" }));
-    const menu = await canvas.findByRole("button", { name: "Actions for Instruction" });
-    await waitFor(() => expect(document.activeElement).toContainElement(menu));
+    const words = await canvas.findByRole("textbox", { name: "Instruction" });
+    await waitFor(() => expect(words).toHaveFocus());
   },
 });

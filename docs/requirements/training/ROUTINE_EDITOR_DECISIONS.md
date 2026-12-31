@@ -80,7 +80,7 @@ The prototype is left as it is. The full implementation follows these instead of
 
 ## Exercises and sets (#344)
 
-* **Steps the editor can't change yet** (series, supporting steps, cardio targets) read as on the routine's page, can be moved, duplicated and removed, and are saved exactly as stored.
+* **Steps the editor can't change yet** (series) read as on the routine's page, can be moved, duplicated and removed, and are saved exactly as stored.
 * **To failure for one set** is chosen in the set's menu; the choice then shows in the set's own cell.
 * **Collapsed sets summary** also lists each run of warm-up sets, muted and marked "Warm-up".
 * **An invalid value** keeps what was typed, says how to fix it, and stops the save until it is fixed or cleared. While its sets are closed, their summary says how many values to fix. A comma between thousands is read ("1,000" is 1000). Enter in a field tidies its value; it doesn't save.
@@ -108,3 +108,13 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Leaving with changes** while the library, its filters or a preview is open asks over them. Keep editing gives back what was open.
 * **What leaving a field changes** (its error, what is left to finish, the save bar) waits for the click or tap that left it, so what was pressed never moves from under the pointer.
 * **Muscle names in a list** are lower case after the first ("Glutes and hamstrings"), on an exercise's page too.
+
+## Supporting steps, cardio targets and pace (#346)
+
+* **One effort**: a cardio step with one set, such as a run, shows its targets under their labels, without "1 set" or "Customize individual sets", as boards 09, 41 and 43 draw it. Its menu offers "Customize individual sets", so intervals can still be written; no board draws that.
+* **Go by** (Distance or Duration) shows in the step while the chosen value is empty, and stays while focus is in it. Afterwards the other choice is the first item in the step's menu. Changing it empties the value left behind, never the pace.
+* **The estimate** under a step's targets is the one its own page shows, from the same calculation; a range gives the smallest and largest result. It is hidden while a value it needs is invalid.
+* **Sets alike**: an open step whose sets all go by the same distance or time says so under its name ("4 sets · 100 m each"). A single set says only "1 set".
+* **Supporting steps** are written where they stand: a time that may be left empty, or the instruction's words. A note is added from the step's menu. An empty time is never flagged; an empty instruction is, in the step and above the steps.
+* **After adding a supporting step**, focus goes to its field. Undo takes it away again.
+* **Column headings on the narrowest phone** put a distance's unit on a line of its own, as a load's.

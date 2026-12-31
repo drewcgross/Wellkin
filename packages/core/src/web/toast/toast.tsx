@@ -28,8 +28,10 @@ export function Toaster() {
   const text = useText();
   const [box] = useState(() => {
     const element = document.createElement("div");
-    // Out of the flow of whatever it is in, and over the rest of it.
-    element.className = "fixed z-[999999999]";
+    // Over the page and the sheet or dialog it is in, and placed on the screen, not in them: a
+    // sheet that slides in would otherwise take it along.
+    element.popover = "manual";
+    element.className = "fixed m-0 size-0 overflow-visible border-0 bg-transparent p-0";
     return element;
   });
   useLayoutEffect(() => keepOnTop(box), [box]);
@@ -116,8 +118,8 @@ function ToastCard({ id, kind, text, action, render: renderText }: ToastCardProp
   return (
     <div
       className={cn(
-        // Sonner sets its own system font on the list around the card.
-        "font-body text-text flex w-(--width) items-start gap-3 rounded-lg border p-3 shadow-md",
+        // Sonner sets its own system font on the list around the card, and narrows the list on phones.
+        "font-body text-text flex w-full max-w-(--width) items-start gap-3 rounded-lg border p-3 shadow-md",
         className,
       )}
     >

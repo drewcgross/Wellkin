@@ -1,5 +1,6 @@
-import { offered } from "./offered.ts";
+import { paceDisplay } from "@wellkin/core";
 import type { ActionMenuItem } from "@wellkin/core/web";
+import { distanceDisplay } from "../../../routine/distance-display.ts";
 import { NOTE_MAX, SETS_MAX, SetKind } from "../../../routine/routine-document.ts";
 import { numberedSets } from "../../../routine/set-summary.ts";
 import type { TargetField } from "../../../routine/targets.ts";
@@ -8,7 +9,8 @@ import { loadDisplay } from "../target-text.ts";
 import type { DraftExercise, DraftSet } from "./draft-steps.ts";
 import { type Editor, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
-import { Aim, aimOf, aimsFor, fieldsFor, READ_ONLY_FIELDS } from "./set-aim.ts";
+import { offered } from "./offered.ts";
+import { Aim, aimsFor, FIELD_OF } from "./set-aim.ts";
 import {
   canMoveSet,
   duplicateSet,
@@ -18,20 +20,19 @@ import {
   removeSet,
 } from "./set-operations.ts";
 import { type NumberedSet, setName } from "./set-text.ts";
-import { aimAt, type EditedField } from "./target-fields.tsx";
-import { chosenAim, noteField } from "./unusable-text.ts";
+import { aimAt, setAim, shownFields, TARGET_LABEL } from "./target-fields.tsx";
+import { noteField } from "./unusable-text.ts";
 
 // The sets of an open step, one by one, as both its table and its list on a phone show them.
 
-/** A column of the sets: what each aims at, a target beside it, or one shown as it reads. */
-export type SetColumn =
-  | { kind: "aim" }
-  | { kind: "field"; field: EditedField }
-  | { kind: "read"; field: (typeof READ_ONLY_FIELDS)[number] };
+/** A column of the sets: what each aims at, or a target beside it. */
+export type SetColumn = { kind: "aim" } | { kind: "field"; field: TargetField };
 
 export interface SetRow extends NumberedSet {
   set: DraftSet;
   aim: Aim | null;
+  /** The targets it has a field for: none for its reps in reserve once it is to failure. */
+  fields: readonly TargetField[];
   isLast: boolean;
   /** The first working set after warm-up sets, set apart from them. */
   isAfterWarmUps: boolean;
@@ -45,6 +46,8 @@ export interface SetRows {
   columns: SetColumn[];
   /** Reps or Time when every set aims at it, Target when they differ. */
   aimHeading: TrainingText;
+  /** The target every set aims at, or null when they differ. */
+  aimField: TargetField | null;
   isMixed: boolean;
   hasTimes: boolean;
   noteMax: number;
@@ -52,35 +55,36 @@ export interface SetRows {
   changeNote: (setId: string, note: string) => void;
 }
 
-/** Fields shown in a column of their own, besides the one a set aims at. */
+/** Fields with a column beside the aim's wherever the exercise records them. */
 const BESIDE = ["load", "assistance", "setting", "reps-in-reserve"] as const;
+/** Fields with one only where a set has them beside what it aims at. */
+const SOMETIMES = ["hold", "distance", "duration", "pace"] as const;
 
-function columnsOf({ sets, meaning }: DraftExercise, rows: readonly { aim: Aim | null }[]) {
+function columnsOf({ meaning }: DraftExercise, rows: readonly Pick<SetRow, "aim" | "fields">[]) {
   const recorded: readonly string[] = meaning.performanceFields;
-  const states = (field: TargetField) => sets.some(({ targets }) => targets[field] !== undefined);
-  const columns: SetColumn[] = aimsFor(recorded).length > 0 ? [{ kind: "aim" }] : [];
-  // Repetitions each held for a time take both.
-  const isHeldRep = sets.some(
-    ({ targets }, index) => rows[index]?.aim === Aim.Reps && targets.hold !== undefined,
-  );
-  if (isHeldRep) columns.push({ kind: "field", field: "hold" });
+  const isBeside = (field: TargetField) =>
+    rows.some(({ aim, fields }) => fields.includes(field) && fieldOfAim(aim) !== field);
+  const fields: TargetField[] = [
+    ...SOMETIMES.filter(isBeside),
+    ...BESIDE.filter((field) => recorded.includes(field)),
+  ];
   return [
-    ...columns,
-    ...READ_ONLY_FIELDS.filter(states).map((field) => ({ kind: "read", field }) as const),
-    ...BESIDE.filter((field) => recorded.includes(field)).map(
-      (field) => ({ kind: "field", field }) as const,
-    ),
+    ...(aimsFor(recorded).length > 0 ? [{ kind: "aim" } as const] : []),
+    ...fields.map((field) => ({ kind: "field", field }) as const),
   ];
 }
 
-const HEADING = {
-  [Aim.Reps]: { key: "modules.training.routines.column.repetitions" },
-  [Aim.Time]: { key: "modules.training.routines.editor.time" },
-} as const satisfies Record<Exclude<Aim, "to_failure">, TrainingText>;
+/** The target `row` has a field for in `column`, or null where it has none. */
+export function fieldIn({ aim, fields }: SetRow, column: SetColumn): TargetField | null {
+  const aimed = fieldOfAim(aim);
+  if (column.kind === "aim") return aimed;
+  // What a set aims at is in the first column, whatever other sets have it beside.
+  return column.field !== aimed && fields.includes(column.field) ? column.field : null;
+}
 
-/** Whether `row` has a field in `column`: none for its reps in reserve once it is to failure. */
-export const hasField = (row: SetRow, recorded: readonly string[], field: EditedField): boolean =>
-  fieldsFor(row.set, recorded, row.aim ?? undefined).includes(field);
+/** The target that says how much of `aim`; none for one to failure. */
+const fieldOfAim = (aim: Aim | null): TargetField | null =>
+  aim === null || aim === Aim.ToFailure ? null : FIELD_OF[aim];
 
 export function useSetRows(
   step: DraftExercise,
@@ -89,14 +93,15 @@ export function useSetRows(
 ): SetRows {
   const say = useTrainingText();
   const editor = useEditor();
-  const { performanceFields } = step.meaning;
+  const headingOf = useColumnHeading(step);
   const lastWarmUp = step.sets.findLastIndex(({ kind }) => kind === SetKind.WarmUp);
   const rows = numberedSets(step).map(({ set, number }, index): SetRow => {
     const named = { kind: set.kind, number };
     return {
       ...named,
       set,
-      aim: aimOf(set, performanceFields, chosenAim(step, set, editor.draft.aims)),
+      aim: setAim(editor, step, set),
+      fields: shownFields(editor, step, set),
       isLast: index === step.sets.length - 1,
       isAfterWarmUps: lastWarmUp >= 0 && index === lastWarmUp + 1,
       isNoteOpen: openNotes.has(set.id),
@@ -119,9 +124,12 @@ export function useSetRows(
     aimHeading:
       isMixed || only === null || only === undefined
         ? { key: "modules.training.routines.editor.target" }
-        : HEADING[only],
+        : only === Aim.Time
+          ? TARGET_LABEL.hold
+          : headingOf(FIELD_OF[only]),
+    aimField: isMixed ? null : fieldOfAim(only ?? null),
     isMixed,
-    hasTimes: aims.has(Aim.Time),
+    hasTimes: rows.some(({ fields }) => fields.some(isTime)),
     noteMax: NOTE_MAX,
     toggleNote: (setId) => onNoteOpen(setId, !openNotes.has(setId)),
     changeNote: (setId, note) => {
@@ -140,7 +148,7 @@ function menuOf(
   { name, isNoteOpen, onAddNote }: { name: string; isNoteOpen: boolean; onAddNote: () => void },
 ): ActionMenuItem[] {
   const { performanceFields } = step.meaning;
-  const aim = aimOf(set, performanceFields, chosenAim(step, set, editor.draft.aims));
+  const aim = setAim(editor, step, set);
   const undoably = (
     change: (current: DraftExercise) => DraftExercise,
     done: "added" | "duplicated" | "movedUp" | "movedDown" | "warmUp" | "removed",
@@ -197,14 +205,38 @@ function menuOf(
   ];
 }
 
-/** The heading of a column beside the aim's, whose unit is said once, there. */
-export function useColumnHeading(): (column: Exclude<SetColumn, { kind: "aim" }>) => TrainingText {
+/** The targets shown as a time, which need the most room. */
+const TIMES: readonly TargetField[] = ["hold", "duration", "pace"];
+export const isTime = (field: TargetField | null) => field !== null && TIMES.includes(field);
+
+const COLUMN = {
+  repetitions: { key: "modules.training.routines.column.repetitions" },
+  setting: { key: "modules.training.routines.column.setting" },
+  hold: { key: "modules.training.routines.column.hold" },
+  duration: { key: "modules.training.routines.column.duration" },
+  "reps-in-reserve": { key: "modules.training.routines.column.reps-in-reserve" },
+} as const satisfies Partial<Record<TargetField, TrainingText>>;
+
+/** The heading of a target's column, whose unit is said once, there. */
+export function useColumnHeading(step: DraftExercise): (field: TargetField) => TrainingText {
   const { view } = useEditor();
-  const unit = loadDisplay(view.unitSystem).symbol;
-  return ({ field }): TrainingText => {
+  const context = view.contextOf(step, false);
+  return (field) => {
     if (field === "load" || field === "assistance") {
+      const unit = loadDisplay(context.unitSystem).symbol;
       return { key: `modules.training.routines.column.${field}`, values: { unit } };
     }
-    return { key: `modules.training.routines.column.${field}` };
+    if (field === "distance") {
+      const unit = distanceDisplay(context, context).symbol;
+      return { key: "modules.training.routines.editor.distanceHeading", values: { unit } };
+    }
+    if (field === "pace") {
+      const { value, unit } = paceDisplay(context.paceBasis, context.unitSystem).distance;
+      return {
+        key: "modules.training.routines.editor.paceHeading",
+        values: { distance: value === 1 ? unit : `${value} ${unit}` },
+      };
+    }
+    return COLUMN[field];
   };
 }

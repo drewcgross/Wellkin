@@ -55,7 +55,7 @@ const SECOND_MS = 1000;
 const HOUR_MS = 3_600_000;
 
 /** Between a sprint faster than any vehicle here and a standstill; never zero. */
-const PACE_LIMITS = { min: 10 * SECOND_MS, max: 3 * HOUR_MS };
+export const PACE_LIMITS = { min: 10 * SECOND_MS, max: 3 * HOUR_MS };
 const TIME_LIMITS = { min: 0, max: 24 * HOUR_MS };
 
 function boundsOf(field: string): { limits: { min: number; max: number }; whole: boolean } | null {

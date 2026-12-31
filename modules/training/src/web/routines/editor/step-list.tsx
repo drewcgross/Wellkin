@@ -1,15 +1,15 @@
 import { StepKind } from "../../../routine/routine-document.ts";
 import { isNumbered } from "../../../routine/routine-readiness.ts";
 import { SeriesStep } from "../series-step.tsx";
-import { SupportingStep } from "../supporting-step.tsx";
 import type { DraftStep } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { ExerciseCard } from "./exercise-card.tsx";
 import { StepMenu } from "./step-menu.tsx";
+import { SupportingRow } from "./supporting-row.tsx";
 
 /**
- * The routine's steps in order. Those with no fields here yet read as on the routine's page, and
- * can still be moved, duplicated and removed.
+ * The routine's steps in order. A series has no fields here yet: it reads as on the routine's
+ * page, and can still be moved, duplicated and removed.
  */
 export function StepList() {
   const { draft, view } = useEditor();
@@ -29,7 +29,7 @@ export function StepList() {
             actions={<Menu step={step} />}
           />
         ) : (
-          <SupportingStep key={step.id} step={step} actions={<Menu step={step} />} />
+          <SupportingRow key={step.id} step={step} />
         );
       })}
     </ol>

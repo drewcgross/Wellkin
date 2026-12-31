@@ -1,4 +1,6 @@
+import { PaceBasis } from "@wellkin/core";
 import { z } from "zod";
+import { ActivityKind } from "../routine/activity-kind.ts";
 import {
   DistanceScale,
   ExerciseOrigin,
@@ -56,6 +58,14 @@ const summaryFields = {
   retiredAt: z.iso.datetime().nullable().meta({
     description: "When it was retired: no longer listed, but still readable by id. Null if not.",
   }),
+};
+
+/** What a routine goes by of an exercise it uses, told by the baseline catalogue. */
+export const plannedAsFields = {
+  activityKind: z.enum(ActivityKind).nullable().meta({
+    description: "What the activity category is, whatever it is named. Null when none is stated.",
+  }),
+  paceBasis: z.enum(PaceBasis).meta({ description: "The distance its pace is shown per." }),
 };
 
 /** An exercise as the library lists it. */

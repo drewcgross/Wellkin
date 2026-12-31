@@ -1,13 +1,27 @@
-import { offered } from "./offered.ts";
-import { ActionMenu } from "@wellkin/core/web";
+import { ActionMenu, type ActionMenuItem } from "@wellkin/core/web";
+import { StepKind } from "../../../routine/routine-document.ts";
 import { ExerciseState } from "../../../routine/exercise-state.ts";
-import type { DraftStep } from "./draft-steps.ts";
-import { useEditor } from "./editor-context.ts";
+import { customizeSets } from "./customize-sets.ts";
+import type { DraftExercise, DraftStep } from "./draft-steps.ts";
+import { type Editor, useEditor } from "./editor-context.ts";
 import { ADD_EXERCISE } from "./field-anchor.ts";
+import { goByOf } from "./go-by.tsx";
+import { offered } from "./offered.ts";
+import { FIELD_OF } from "./set-aim.ts";
+import { isOneEffort } from "./shared-sets.tsx";
 import { canMoveStep, exercisesOfStep, moveStep, removeStep } from "./step-operations.ts";
+import { aimAt } from "./target-fields.tsx";
+import { areSetsOwn, targetFieldName } from "./unusable-text.ts";
 
 /** What can be done to a step of any kind, a move or a copy it can't make left out. */
-export function StepMenu({ step }: { step: DraftStep }) {
+export function StepMenu({
+  step,
+  onAddNote,
+}: {
+  step: DraftStep;
+  /** Opens a note on the step, where nothing else on it does. */
+  onAddNote?: (() => void) | undefined;
+}) {
   const editor = useEditor();
   const { draft, view } = editor;
   const name = editor.nameOf(step);
@@ -24,6 +38,13 @@ export function StepMenu({ step }: { step: DraftStep }) {
     <ActionMenu
       label={{ key: "modules.training.routines.editor.actionsFor", values: { name } }}
       items={[
+        ...(step.kind === StepKind.Exercise ? effortItems(editor, step) : []),
+        ...offered(
+          onAddNote !== undefined,
+          { key: "modules.training.routines.editor.addNote" },
+          () => onAddNote?.(),
+          { movesFocus: true },
+        ),
         ...offered(
           canMoveStep(draft, step.id, -1),
           { key: "modules.training.routines.editor.moveUp" },
@@ -58,4 +79,30 @@ export function StepMenu({ step }: { step: DraftStep }) {
       ]}
     />
   );
+}
+
+/** What can be done to sets edited together that the step has no button for. */
+function effortItems(editor: Editor, step: DraftExercise): ActionMenuItem[] {
+  const [first] = step.sets;
+  if (!first || editor.openSteps.has(step.id) || areSetsOwn(step, editor.draft.unusable)) return [];
+  const goBy = goByOf(editor, step);
+  return [
+    ...(goBy === null || goBy.isEmpty
+      ? []
+      : offered(
+          true,
+          { key: `modules.training.routines.editor.aimAt.${goBy.other}` },
+          () => {
+            aimAt(editor, { step, set: first, every: true }, goBy.other);
+            editor.focusNext(targetFieldName(first.id, FIELD_OF[goBy.other]));
+          },
+          { movesFocus: true },
+        )),
+    ...offered(
+      isOneEffort(step),
+      { key: "modules.training.routines.editor.customize" },
+      () => customizeSets(editor, step),
+      { movesFocus: true },
+    ),
+  ];
 }

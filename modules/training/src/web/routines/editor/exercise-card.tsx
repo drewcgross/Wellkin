@@ -4,15 +4,17 @@ import { NOTE_MAX, SetKind } from "../../../routine/routine-document.ts";
 import { setsOf } from "../../../routine/set-summary.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { EachSide, StepNote } from "../step-parts.tsx";
+import { targetCell } from "../target-text.ts";
 import { ClosedSets } from "./closed-sets.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { NoteField } from "./note-field.tsx";
 import { OwnSets } from "./own-sets.tsx";
-import { SharedSets } from "./shared-sets.tsx";
+import { customizeSets } from "./customize-sets.ts";
+import { isOneEffort, SharedSets } from "./shared-sets.tsx";
 import { StepMenu } from "./step-menu.tsx";
-import { areSetsOwn, keepText, noteField, setsField } from "./unusable-text.ts";
+import { areSetsOwn, noteField } from "./unusable-text.ts";
 
 const COUNT = {
   [SetKind.WarmUp]: "modules.training.routines.sets.warmUp",
@@ -63,12 +65,7 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
             </div>
             {(isOpen || isOwn) && (
               <p className="text-text-muted text-sm">
-                {[SetKind.WarmUp, SetKind.Working]
-                  .flatMap((kind) => {
-                    const count = setsOf(step, kind).length;
-                    return count === 0 ? [] : say({ key: COUNT[kind], values: { count } });
-                  })
-                  .join(" · ")}
+                <SetsLine step={step} />
               </p>
             )}
           </div>
@@ -121,17 +118,11 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
           )}
           {!isOpen && !isOwn && (
             <div className="flex flex-wrap gap-x-6">
-              <Button
-                variant="link"
-                onClick={() => {
-                  // The number of sets has no field of its own once they are edited one by one.
-                  editor.change((draft) => keepText(draft, setsField(step), null));
-                  editor.setOpen(step.id, true);
-                  editor.focusNext(step.id);
-                }}
-              >
-                {say({ key: "modules.training.routines.editor.customize" })}
-              </Button>
+              {!isOneEffort(step) && (
+                <Button variant="link" onClick={() => customizeSets(editor, step)}>
+                  {say({ key: "modules.training.routines.editor.customize" })}
+                </Button>
+              )}
               {!hasNote && (
                 <AddAction
                   label={{ key: "modules.training.routines.editor.addNote" } satisfies TrainingText}
@@ -144,4 +135,30 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
       </section>
     </li>
   );
+}
+
+/** How many sets there are, and how far each of several goes where that is the same for all. */
+function SetsLine({ step }: { step: DraftExercise }) {
+  const say = useTrainingText();
+  const { view } = useEditor();
+  const [warmUp, working] = [SetKind.WarmUp, SetKind.Working].map(
+    (kind) => setsOf(step, kind).length,
+  );
+  if (warmUp) {
+    return [
+      say({ key: COUNT[SetKind.WarmUp], values: { count: warmUp } }),
+      ...(working ? [say({ key: COUNT[SetKind.Working], values: { count: working } })] : []),
+    ].join(" · ");
+  }
+  const context = view.contextOf(step, false);
+  const distances = new Set(
+    step.sets.map(({ targets }) => targetCell(targets, "distance", context)),
+  );
+  const [distance] = distances;
+  return [
+    say({ key: "modules.training.routines.sets.total", values: { count: step.sets.length } }),
+    ...(step.sets.length > 1 && distances.size === 1 && distance
+      ? [say({ key: "modules.training.routines.editor.each", values: { distance } })]
+      : []),
+  ].join(" · ");
 }

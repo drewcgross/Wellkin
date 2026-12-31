@@ -7,7 +7,13 @@ import {
 } from "../../../routine/routine-document.ts";
 import { TARGET_FIELDS } from "../../../routine/targets.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
-import type { DraftExercise, DraftMember, DraftStep, DraftTargets } from "./draft-steps.ts";
+import type {
+  DraftExercise,
+  DraftMember,
+  DraftStep,
+  DraftSupporting,
+  DraftTargets,
+} from "./draft-steps.ts";
 
 // What the editor does to a routine's steps, of whatever kind. Each takes a draft and gives back
 // a new one; an id that isn't there changes nothing.
@@ -75,6 +81,18 @@ export function addExercise(
       versions: { ...draft.versions, [step.id]: exercise.version },
     },
   };
+}
+
+/** Adds an empty warm-up, cooldown, rest or instruction at the end. */
+export function addSupporting(
+  draft: RoutineDraft,
+  kind: DraftSupporting["kind"],
+  nextId: () => string,
+): { draft: RoutineDraft; id: string } {
+  const id = nextId();
+  const step: DraftSupporting =
+    kind === StepKind.Instruction ? { id, kind, text: null } : { id, kind, time: null, note: null };
+  return { id, draft: { ...draft, steps: [...draft.steps, step] } };
 }
 
 /** Whether the step `id` can move `by` one place. */

@@ -13,6 +13,8 @@ export const setsField = (step: Pick<DraftExercise, "id">) => `${step.id}.sets`;
 export const targetFieldName = (setId: string, field: TargetField) => `${setId}.targets.${field}`;
 export const recoveryField = (setId: string) => `${setId}.recovery`;
 export const aimField = (setId: string) => `${setId}.aim`;
+export const timeField = (stepId: string) => `${stepId}.time`;
+export const instructionField = (stepId: string) => `${stepId}.text`;
 export const noteField = (id: string) => `${id}.note`;
 
 /** What a field's name says it belongs to, and which part of it. */
@@ -52,7 +54,9 @@ function fieldsOfSet(
 const fieldsOfStep = (step: DraftStep, aims: RoutineDraft["aims"]): string[] =>
   step.kind === StepKind.Exercise
     ? [setsField(step), ...step.sets.flatMap((set, index) => fieldsOfSet(step, set, index, aims))]
-    : [];
+    : step.kind === StepKind.Series || step.kind === StepKind.Instruction
+      ? []
+      : [timeField(step.id)];
 
 /** `draft` without the text of fields that are no longer there: their set went, or its aim. */
 export function withoutLostFields(draft: RoutineDraft): RoutineDraft {

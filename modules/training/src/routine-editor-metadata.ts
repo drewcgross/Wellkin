@@ -12,6 +12,9 @@ const exercise = values({
 const done = values({
   name: { description: "The step or set it was done to", sample: "Push-up" },
 });
+const stepName = values({
+  name: { description: "The step's kind, as it is named", sample: "Warm-up" },
+});
 const bounds = values({
   min: { description: "The least it takes", sample: "1" },
   max: { description: "The most it takes", sample: "50" },
@@ -38,7 +41,18 @@ export const routineEditorMetadata: {
   }),
   "modules.training.routines.editor.aimAt.reps": aimAt,
   "modules.training.routines.editor.aimAt.time": aimAt,
+  "modules.training.routines.editor.aimAt.distance": aimAt,
+  "modules.training.routines.editor.aimAt.duration": aimAt,
   "modules.training.routines.editor.aimAt.to_failure": aimAt,
+  "modules.training.routines.editor.each": values({
+    distance: { description: "The distance every set goes, with its unit", sample: "100 m" },
+  }),
+  "modules.training.routines.editor.distanceHeading": values({
+    unit: { description: "The unit distances are shown in", sample: "km" },
+  }),
+  "modules.training.routines.editor.paceHeading": values({
+    distance: { description: "The distance a pace is per", sample: "100 m" },
+  }),
   "modules.training.routines.editor.warmUpRun": values({
     run: { description: "Warm-up sets in a row that are the same", sample: "2 × 5 reps · 40 kg" },
   }),
@@ -50,6 +64,8 @@ export const routineEditorMetadata: {
   }),
   "modules.training.routines.editor.aim.reps": aim,
   "modules.training.routines.editor.aim.time": aim,
+  "modules.training.routines.editor.aim.distance": aim,
+  "modules.training.routines.editor.aim.duration": aim,
   "modules.training.routines.editor.aim.to_failure": aim,
   "modules.training.routines.editor.unitHeading": values({
     unit: { description: "The unit loads are shown in", sample: "kg" },
@@ -91,10 +107,21 @@ export const routineEditorMetadata: {
   "modules.training.routines.editor.invalid.count": bounds,
   "modules.training.routines.editor.invalid.bounds": bounds,
   "modules.training.routines.editor.invalid.time": max("The most hours it takes", "6"),
+  "modules.training.routines.editor.invalid.pace": values({
+    limits: {
+      description: "The fastest and slowest pace it takes",
+      sample: "0:10–180:00 min/km",
+    },
+  }),
   "modules.training.routines.editor.invalid.tooLong": max("The most characters it takes", "500"),
   "modules.training.routines.editor.fix.sets": exercise,
   "modules.training.routines.editor.fix.repetitions": exercise,
   "modules.training.routines.editor.fix.hold": exercise,
+  "modules.training.routines.editor.fix.distance": exercise,
+  "modules.training.routines.editor.fix.duration": exercise,
+  "modules.training.routines.editor.fix.pace": exercise,
+  "modules.training.routines.editor.fix.time": stepName,
+  "modules.training.routines.editor.fix.text": stepName,
   "modules.training.routines.editor.fix.load": exercise,
   "modules.training.routines.editor.fix.assistance": exercise,
   "modules.training.routines.editor.fix.setting": exercise,

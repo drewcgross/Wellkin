@@ -1,7 +1,6 @@
 import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
-import { activityKindOf } from "../routine/activity-kind.ts";
 import { ExerciseState } from "../routine/exercise-state.ts";
 import { paceBasisOf } from "../routine/pace-basis.ts";
 import { exercisesIn } from "../routine/routine-document.ts";
@@ -10,7 +9,13 @@ import { groupOf, RoutineGroup } from "../routine/routine-group.ts";
 import { isReady } from "../routine/routine-readiness.ts";
 import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts";
 import type { Requirement, VocabularyItem } from "./exercise-output.ts";
-import { muscleGroupsOf, requirementOf, vocabularyItem } from "./exercise-reads.ts";
+import {
+  catalogueKeysOf,
+  muscleGroupsOf,
+  plannedAs,
+  requirementOf,
+  vocabularyItem,
+} from "./exercise-reads.ts";
 import type { Routine, RoutineExercise, RoutineSummary } from "./routine-output.ts";
 import {
   activityCategory,
@@ -76,11 +81,10 @@ async function exercisesOf(ctx: EitherScope, rows: readonly RoutineRow[]): Promi
   // One after another: the reads share the capability's transaction. The vocabularies are small.
   const used = await ctx.db.select().from(exercise).where(inArray(exercise.id, ids));
   const categories = await ctx.db.select().from(activityCategory);
-  const families = await ctx.db.select({ id: family.id, key: family.catalogueKey }).from(family);
+  const families = await ctx.db.select().from(family);
   const items = await ctx.db.select().from(equipment);
   const categoryById = new Map(categories.map((row) => [row.id, row]));
-  const familyKeys = new Map(families.map(({ id, key }) => [id, key]));
-  const equipmentKeys = new Map(items.map((row) => [row.id, row.catalogueKey]));
+  const catalogueKeys = catalogueKeysOf([...categories, ...families, ...items]);
   const equipmentById = new Map(items.map((row) => [row.id, vocabularyItem(row)]));
 
   const describe = (row: ExerciseRow): UsedExercise => {
@@ -91,11 +95,7 @@ async function exercisesOf(ctx: EitherScope, rows: readonly RoutineRow[]): Promi
       state: row.retiredAt === null ? ExerciseState.Current : ExerciseState.Retired,
       name: row.name,
       activityCategory: category ? vocabularyItem(category) : null,
-      activityKind: category ? activityKindOf(category.catalogueKey) : null,
-      paceBasis: paceBasisOf({
-        familyKey: familyKeys.get(row.familyId ?? "") ?? null,
-        equipmentKeys: (row.equipmentNeeds ?? []).flat().map((id) => equipmentKeys.get(id) ?? null),
-      }),
+      ...plannedAs(row, catalogueKeys),
       equipmentRequirement: requirementOf(row, { equipment: equipmentById }),
       muscleGroups: muscleGroupsOf(row),
     };

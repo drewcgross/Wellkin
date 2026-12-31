@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { FailedResult, useClient } from "@wellkin/client";
-import { ErrorCode, PaceBasis } from "@wellkin/core";
+import { ErrorCode } from "@wellkin/core";
 import { errorToastText, toast } from "@wellkin/core/web";
 import { useState } from "react";
 import { ExerciseState } from "../../../routine/exercise-state.ts";
@@ -13,9 +13,8 @@ const shownOf = (exercise: Exercise): RoutineExercise => ({
   state: exercise.retiredAt === null ? ExerciseState.Current : ExerciseState.Retired,
   name: exercise.name,
   activityCategory: exercise.activityCategory,
-  // Not told of an exercise alone; read with the routine once it is saved.
-  activityKind: null,
-  paceBasis: PaceBasis.KilometerOrMile,
+  activityKind: exercise.activityKind,
+  paceBasis: exercise.paceBasis,
   equipmentRequirement: exercise.equipmentRequirement,
 });
 

@@ -17,6 +17,8 @@ type DraftFieldProps<Value> = Omit<
   onUnusable: (typed: string) => void;
   /** The characters it has room for, `"value"` for as many as it holds; none fills its column. */
   chars?: number | "value" | undefined;
+  /** The least it has room for when `chars` is `"value"`. */
+  leastChars?: number | undefined;
 };
 
 /**
@@ -32,6 +34,7 @@ export function DraftField<Value>({
   onBlur,
   onKeyDown,
   chars,
+  leastChars = 2,
   ...field
 }: DraftFieldProps<Value>) {
   const [typed, setTyped] = useState<string | null>(null);
@@ -50,9 +53,7 @@ export function DraftField<Value>({
     <FormField
       autoComplete="off"
       {...field}
-      chars={
-        chars === "value" ? Math.max(text.length, field.inputMode === "decimal" ? 4 : 2) : chars
-      }
+      chars={chars === "value" ? Math.max(text.length, leastChars) : chars}
       value={text}
       onChange={(event) => setTyped(event.target.value)}
       onBlur={(event) => {

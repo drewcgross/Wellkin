@@ -1,9 +1,10 @@
 import { FieldLook, UnitPosition } from "@wellkin/core/web";
 import { MessageSquare } from "lucide-react";
+import { distanceDisplay } from "../../../routine/distance-display.ts";
 import { recoveryAfter } from "../../../routine/set-summary.ts";
+import type { TargetField } from "../../../routine/targets.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { NotStated } from "../step-parts.tsx";
-import { targetCell } from "../target-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { NoteField } from "./note-field.tsx";
@@ -11,20 +12,24 @@ import { RecoveryField } from "./recovery-field.tsx";
 import { Aim } from "./set-aim.ts";
 import { setRecoveryAfter } from "./set-operations.ts";
 import {
-  hasField,
+  fieldIn,
   type SetColumn,
   type SetRow,
   type SetRows,
   useColumnHeading,
 } from "./set-rows.ts";
 import { noteOnText, recoveryAfterText, setName } from "./set-text.ts";
-import { AimSelect, type EditedField, TARGET_LABEL, TargetFieldControl } from "./target-fields.tsx";
+import { AimSelect, TARGET_LABEL, TargetFieldControl } from "./target-fields.tsx";
 import { noteField } from "./unusable-text.ts";
 
 /** Room for the longest usual value, in characters, where a cell doesn't fill its column. */
-const CHARS: Record<EditedField, number | undefined> = {
+const CHARS: Record<TargetField, number | undefined> = {
   repetitions: 4,
+  // A time has room for the longest there is.
   hold: undefined,
+  duration: undefined,
+  pace: undefined,
+  distance: 5,
   load: 5,
   assistance: 5,
   setting: 12,
@@ -47,16 +52,13 @@ export function SetCell({
 }) {
   const say = useTrainingText();
   const editor = useEditor();
-  const headingOf = useColumnHeading();
+  const headingOf = useColumnHeading(step);
+  const context = editor.view.contextOf(step, false);
   const { set } = row;
   const labelled = (field: string) => ({
     key: "modules.training.routines.editor.ofSet" as const,
     values: { field, set: say(setName(row)) },
   });
-  if (column.kind === "read") {
-    const text = targetCell(set.targets, column.field, editor.view.contextOf(step, false));
-    return text === null ? <NotStated /> : <span className="px-1.5 tabular-nums">{text}</span>;
-  }
   if (column.kind === "aim" && row.aim === Aim.ToFailure) {
     return (
       <AimSelect
@@ -67,28 +69,37 @@ export function SetCell({
       />
     );
   }
-  const field =
-    column.kind === "field" ? column.field : row.aim === Aim.Time ? "hold" : "repetitions";
-  if (!hasField(row, step.meaning.performanceFields, field)) {
+  const field = fieldIn(row, column);
+  if (field === null) {
     return (
       <span className="px-1.5">
         <NotStated />
       </span>
     );
   }
-  // Among times, "reps" beside the number says what it counts.
-  const showsReps = field === "repetitions" && sets.isMixed;
+  // Among sets that aim at something else, the unit beside a number says what it counts.
+  const unit =
+    column.kind === "field" || !sets.isMixed
+      ? undefined
+      : field === "repetitions"
+        ? say({ key: "modules.training.routines.editor.repsUnit" })
+        : field === "distance"
+          ? distanceDisplay(context, context).symbol
+          : undefined;
+  const isCounted = field === "repetitions" || field === "hold";
   return (
     <TargetFieldControl
       step={step}
       set={set}
       field={field}
       look={FieldLook.Table}
-      chars={fills && !showsReps ? undefined : CHARS[field]}
-      unit={showsReps ? say({ key: "modules.training.routines.editor.repsUnit" }) : undefined}
-      unitPosition={showsReps ? UnitPosition.Outside : undefined}
+      chars={fills && unit === undefined ? undefined : CHARS[field]}
+      unit={unit}
+      unitPosition={unit === undefined ? UnitPosition.None : UnitPosition.Outside}
       unitInLabel={false}
-      label={labelled(say(column.kind === "aim" ? TARGET_LABEL[field] : headingOf(column)))}
+      label={labelled(
+        say(column.kind === "aim" && isCounted ? TARGET_LABEL[field] : headingOf(field)),
+      )}
     />
   );
 }

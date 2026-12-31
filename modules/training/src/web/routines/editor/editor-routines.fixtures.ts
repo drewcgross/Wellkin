@@ -9,7 +9,7 @@ import {
   toFailure,
 } from "../../../seed/routine-steps.ts";
 import { build, routineOf, type StoryRoutineFacts } from "../story-routine.fixtures.ts";
-import { EX, LONG, usedExercise } from "./story-library.fixtures.ts";
+import { CARDIO_EX, EX, LONG, usedExercise } from "./story-library.fixtures.ts";
 
 // The routines the editor's boards draw, one per state.
 
@@ -183,5 +183,42 @@ export const IMPERIAL = define({
       build.member(EX.walk.id, { duration: seconds(90) }),
     ]),
     build.cooldown(minutes(5)),
+  ],
+});
+
+/** One hike, with a distance. */
+export const HIKE = define({
+  name: "Saturday hike",
+  steps: [build.exercise(CARDIO_EX.hike.id, 1, { distance: meters(12_000) })],
+});
+
+/** Cardio with a pace alone, by duration, and in sets by distance. */
+export const RUN_ROW_SWIM = define({
+  name: "Run, row and swim",
+  steps: [
+    build.warmUp(minutes(5)),
+    build.exercise(CARDIO_EX.easyRun.id, 1, { pace: secondsPerKilometer(360) }),
+    build.exercise(CARDIO_EX.rowing.id, 1, { duration: minutes(20) }),
+    build.exercise(
+      CARDIO_EX.swim.id,
+      4,
+      { distance: meters(100), pace: secondsPerKilometer(1100, 1200) },
+      { recovery: seconds(30) },
+    ),
+    build.cooldown(minutes(5)),
+  ],
+});
+
+/** Every kind of step between exercises, with the longest things written in them. */
+export const SUPPORTING = define({
+  name: "Between exercises",
+  steps: [
+    build.warmUp(minutes(10, 15), "Easy on the rowing machine, then two rounds of leg swings."),
+    build.exercise(EX.pushUp.id, 3, { repetitions: reps(12) }),
+    build.rest(seconds(630, 750)),
+    build.instruction(
+      "Put the bar away, then move the bench over to the rack before you start the next exercise.",
+    ),
+    build.cooldown(),
   ],
 });

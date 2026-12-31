@@ -6,11 +6,9 @@ import { StepNote } from "../step-parts.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
-import { tooLongATime } from "./target-fields.tsx";
+import { LONGEST_HOURS, tooLongATime } from "./target-fields.tsx";
 import { timeTargetOf, timeValueOf } from "./target-entry.ts";
 import { keepText, recoveryField } from "./unusable-text.ts";
-
-const LONGEST_HOURS = 24;
 
 /** The recovery after a set, or between them all; a note already on it shows as it is. */
 export function RecoveryField({

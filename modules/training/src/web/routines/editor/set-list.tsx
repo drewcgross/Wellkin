@@ -1,14 +1,15 @@
 import { ActionMenu } from "@wellkin/core/web";
 import { CornerDownRight } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { distanceDisplay } from "../../../routine/distance-display.ts";
 import { SetKind } from "../../../routine/routine-document.ts";
+import type { TargetField } from "../../../routine/targets.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { loadDisplay, targetCell } from "../target-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
-import { Aim } from "./set-aim.ts";
-import { type SetColumn, type SetRows, useColumnHeading } from "./set-rows.ts";
+import { fieldIn, isTime, type SetColumn, type SetRows, useColumnHeading } from "./set-rows.ts";
 import { actionsForText, setName } from "./set-text.ts";
 import { TARGET_LABEL } from "./target-fields.tsx";
 
@@ -23,12 +24,14 @@ function widthOf(text: string): string {
 /** The width of each column, in a phone's few pixels: what its values need, the aim the rest. */
 function trackOf(
   column: SetColumn,
-  { isTight, isHeldRep }: { isTight: boolean; isHeldRep: boolean },
+  { isTight, isHeldRep, hasPace }: { isTight: boolean; isHeldRep: boolean; hasPace: boolean },
   shown: readonly string[],
 ): string {
   // Beside repetitions a time takes a line of its own where it must, so both can be narrow.
   if (isHeldRep && (column.kind === "aim" || column.field === "hold")) return "minmax(40px, 1fr)";
-  if (column.kind === "aim") return `minmax(${isTight ? 72 : 96}px, 1fr)`;
+  if (column.kind === "aim")
+    return hasPace ? "minmax(0, 1fr)" : `minmax(${isTight ? 72 : 96}px, 1fr)`;
+  if (column.field === "pace") return "minmax(0, 1.4fr)";
   const needed = shown.map(widthOf).join(", ");
   if (column.field === "reps-in-reserve") return `minmax(32px, max(36px, ${needed}))`;
   return column.field === "load" || column.field === "assistance"
@@ -37,15 +40,25 @@ function trackOf(
 }
 
 /**
- * Where a set's value goes when its time, in the column `time`, needs a line of its own: the
- * time from its heading to the end, and what follows it on the next line, each under its heading.
+ * Where a set's values go when a time of theirs needs a line of its own: each time from its
+ * heading to the end, and what follows it on the next line, under its heading. `times` says which
+ * of the columns hold one.
  */
-function placeAround(time: number, index: number) {
-  const line = time === 0 ? 1 : 2;
-  if (index < time) return { gridArea: `1 / ${index + 2}` };
-  if (index > time) return { gridArea: `${line + 1} / ${index + 2}` };
-  // The set's menu ends the first line.
-  return { gridArea: `${line} / ${index + 2} / auto / ${line === 1 ? -2 : -1}` };
+function placeAround(times: readonly boolean[]) {
+  let line = 1;
+  let isStarted = false;
+  return times.map((hasTime, index) => {
+    if (!hasTime) {
+      isStarted = true;
+      return { gridArea: `${line} / ${index + 2}` };
+    }
+    if (isStarted) line += 1;
+    const own = line;
+    line += 1;
+    isStarted = false;
+    // The set's menu ends the first line.
+    return { gridArea: `${own} / ${index + 2} / auto / ${own === 1 ? -2 : -1}` };
+  });
 }
 
 /** The gap between columns, in pixels. */
@@ -92,17 +105,19 @@ function useTimesOverrun() {
 export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) {
   const say = useTrainingText();
   const { width, view } = useEditor();
-  const headingOf = useColumnHeading();
+  const headingOf = useColumnHeading(step);
   const { rows, columns } = sets;
   const { ref, overruns } = useTimesOverrun();
   const isTight = width === "tight";
   const first = isTight ? "28px" : "32px";
   const context = view.contextOf(step, false);
-  const isHeldRep = columns.some((column) => column.kind === "field" && column.field === "hold");
+  const hasColumn = (field: TargetField) =>
+    columns.some((column) => column.kind === "field" && column.field === field);
+  const shape = { isTight, isHeldRep: hasColumn("hold"), hasPace: hasColumn("pace") };
   const tracks = columns.map((column) =>
     trackOf(
       column,
-      { isTight, isHeldRep },
+      shape,
       rows.map(({ set }) =>
         column.kind === "aim" ? "" : (targetCell(set.targets, column.field, context) ?? ""),
       ),
@@ -113,7 +128,25 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
   // A range of times is long: smaller text keeps it whole on the narrowest phone.
   const textSize = isTight && sets.hasTimes ? "text-sm" : "";
   const gridTemplateColumns = [first, ...tracks, "44px"].join(" ");
-  const unit = loadDisplay(view.unitSystem).symbol;
+  /** The unit a column's heading ends in. */
+  const unitOf = (field: TargetField | null) => {
+    if (field === "load" || field === "assistance") return loadDisplay(view.unitSystem).symbol;
+    return field === "distance" ? distanceDisplay(context, context).symbol : null;
+  };
+  const headingIn = (column: SetColumn) => {
+    const field = column.kind === "aim" ? sets.aimField : column.field;
+    const unit = unitOf(field);
+    // In a narrow column the unit takes a line of its own.
+    if (field !== null && unit !== null && (isTight || overruns))
+      return (
+        <>
+          {say(TARGET_LABEL[field])}
+          <br />
+          {say({ key: "modules.training.routines.editor.unitHeading", values: { unit } })}
+        </>
+      );
+    return say(column.kind === "aim" ? sets.aimHeading : headingOf(column.field));
+  };
   return (
     <div ref={ref}>
       <div
@@ -124,18 +157,7 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
         <span>{say({ key: "modules.training.routines.set" })}</span>
         {columns.map((column) => (
           <span key={keyOf(column)} className="ps-1.5">
-            {column.kind === "aim" ? (
-              say(sets.aimHeading)
-            ) : (isTight || overruns) &&
-              (column.field === "load" || column.field === "assistance") ? (
-              <>
-                {say(TARGET_LABEL[column.field])}
-                <br />
-                {say({ key: "modules.training.routines.editor.unitHeading", values: { unit } })}
-              </>
-            ) : (
-              say(headingOf(column))
-            )}
+            {headingIn(column)}
           </span>
         ))}
         <span />
@@ -143,13 +165,9 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
       <ul className="flex flex-col">
         {rows.map((row) => {
           const isWarmUp = row.kind === SetKind.WarmUp;
-          // The column of its time, if it has one: what it aims at, or how long to hold each rep.
-          const time = columns.findIndex((column) =>
-            column.kind === "aim"
-              ? row.aim === Aim.Time
-              : column.field === "hold" && row.aim === Aim.Reps,
-          );
-          const isSplit = overruns && time >= 0;
+          const times = columns.map((column) => isTime(fieldIn(row, column)));
+          const isSplit = overruns && times.includes(true);
+          const places = isSplit ? placeAround(times) : [];
           return (
             <li
               key={row.set.id}
@@ -175,9 +193,9 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
                 {columns.map((column, index) => (
                   <div
                     key={keyOf(column)}
-                    data-time={index === time ? index : undefined}
+                    data-time={times[index] ? index : undefined}
                     className="flex min-h-11 min-w-0 flex-col justify-center"
-                    style={isSplit ? placeAround(time, index) : undefined}
+                    style={places[index]}
                   >
                     <SetCell step={step} row={row} column={column} sets={sets} fills />
                   </div>

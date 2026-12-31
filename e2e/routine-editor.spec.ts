@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { expectNoAxeViolations } from "./axe.ts";
+import { PersonaKey } from "@wellkin/dev-seed";
 import { expect, test } from "./fixtures.ts";
+import { invokerAs } from "./invoke.ts";
+import { restoreAccountAfterEach } from "./restore.ts";
 
 // A user writes a strength routine of their own, saves it, opens it again and edits it. Routines
 // can't be deleted, so its name is the journey's own.
@@ -58,6 +61,89 @@ test("create a strength routine with warm-up sets and recovery, then edit it", a
   await expect(squat.getByRole("textbox", { name: "Load (kg), Warm-up 1" })).toHaveValue("40");
   await expect(squat.getByRole("textbox", { name: "Load (kg), Set 1" })).toHaveValue("80");
   await expect(squat.getByRole("textbox", { name: "Load (kg), Set 2" })).toHaveValue("85");
+});
+
+// Cardio goes by a distance or a time, or states neither: a run for a time at a range of paces,
+// and a hike with nothing to aim at, are both ready and read back as they were written.
+test("a run by time with a range of paces, and a hike with no targets", async ({ page }) => {
+  const name = `Long weekend ${randomUUID().slice(0, 8)}`;
+  await page.goto("/training/routines");
+  await page.getByRole("link", { name: "New routine" }).click();
+  await page.getByRole("textbox", { name: "Routine name" }).fill(name);
+  await page.getByRole("button", { name: "Warm-up", exact: true }).click();
+  const warmUp = page.getByRole("textbox", { name: "Warm-up" });
+  await expect(warmUp).toBeFocused();
+  await warmUp.fill("5-10");
+
+  const library = page.getByRole("complementary", { name: "Exercise library" });
+  const search = library.getByRole("searchbox", { name: "Search exercises" });
+  await search.fill("running");
+  await library.getByRole("button", { name: "Add Running", exact: true }).click();
+  await search.fill("hiking");
+  await library.getByRole("button", { name: "Add Hiking", exact: true }).click();
+
+  const run = page.getByRole("region", { name: "1 Running" });
+  await run.getByRole("button", { name: "Duration", exact: true }).click();
+  await run.getByRole("textbox", { name: "Duration" }).fill("60");
+  await run.getByRole("textbox", { name: "Pace (min/km)" }).fill("5-6");
+  await run.getByRole("textbox", { name: "Pace (min/km)" }).press("Enter");
+  await expect(run.getByText(/^Estimated distance: 10\.0\W*–\W*12\.0\skm$/)).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+  await expect(page.getByText("Routine saved")).toBeVisible();
+  await expect(page.getByText("Ready to use")).toBeVisible();
+
+  await page.reload();
+  await expect(warmUp).toHaveValue(/^5\W*–\W*10\smin$/);
+  await expect(run.getByRole("textbox", { name: "Duration" })).toHaveValue(/^60\smin$/);
+  await expect(run.getByRole("textbox", { name: "Pace (min/km)" })).toHaveValue(
+    /^5:00\W*–\W*6:00$/,
+  );
+  const hike = page.getByRole("region", { name: "2 Hiking" });
+  await expect(hike.getByRole("textbox", { name: "Pace (min/km)" })).toHaveValue("");
+});
+
+// A pace typed for an exercise just added is per that exercise's own distance, before it is first
+// saved as after: 1:50 for a rower is per 500 m in either unit system.
+test.describe("the pace of an exercise just added", () => {
+  restoreAccountAfterEach(PersonaKey.New);
+
+  for (const { unitSystem, swum } of [
+    { unitSystem: "metric", swum: "100 m" },
+    { unitSystem: "imperial", swum: "100 yd" },
+  ] as const) {
+    test(`is what was typed once saved, ${unitSystem}`, async ({ page, stack }) => {
+      const invoke = invokerAs(PersonaKey.New, stack.apiUrl);
+      const { version, ...preferences } = await invoke("core.prefs.get", {});
+      await invoke("core.prefs.update", { ...preferences, unitSystem, expectedVersion: version });
+      await page.goto("/training/routines");
+      await page.getByRole("link", { name: "New routine" }).click();
+      await page
+        .getByRole("textbox", { name: "Routine name" })
+        .fill(`Paces ${randomUUID().slice(0, 8)}`);
+      const library = page.getByRole("complementary", { name: "Exercise library" });
+      const paces = [
+        { name: "Indoor rowing", per: "500 m" },
+        { name: "Freestyle swimming", per: swum },
+      ].map(({ name, per }, at) => ({
+        name,
+        field: page
+          .getByRole("region", { name: `${at + 1} ${name}` })
+          .getByRole("textbox", { name: `Pace (min/${per})` }),
+      }));
+      for (const { name, field } of paces) {
+        await library.getByRole("searchbox", { name: "Search exercises" }).fill(name);
+        await library.getByRole("button", { name: `Add ${name}`, exact: true }).click();
+        await field.fill("1:50");
+      }
+      await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
+      await expect(page.getByText("Routine saved")).toBeVisible();
+      for (const { field } of paces) await expect(field).toHaveValue("1:50");
+      await page.reload();
+      for (const { field } of paces) await expect(field).toHaveValue("1:50");
+    });
+  }
 });
 
 // On a phone the library covers the editor, and its filters and previews cover it in turn. Esc,
