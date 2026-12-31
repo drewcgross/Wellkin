@@ -151,7 +151,7 @@ function Muscles({ routines }: Pick<RoutineGroupItem, "routines">) {
           </h3>
           <ul className="sm:grid sm:grid-cols-2 sm:gap-x-6">
             {primary.map(({ id, sets }) => (
-              <li key={id} className="flex justify-between gap-2 py-0.5">
+              <li key={id} className="flex flex-wrap justify-between gap-x-2 py-0.5">
                 <span className="min-w-0 font-semibold break-words">{muscleName(id)}</span>
                 {!stretches && (
                   <span className="text-text-muted whitespace-nowrap tabular-nums">

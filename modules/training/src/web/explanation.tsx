@@ -1,5 +1,5 @@
 import { Info } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 /**
@@ -26,6 +26,14 @@ export function Explanation({
   const button = useRef<HTMLButtonElement>(null);
   // How the press now ending began. Focus comes between, and would have opened it.
   const press = useRef<{ isMouse: boolean; wasOpen: boolean }>(undefined);
+  // Under the start of the text, or as far along as reaches the button.
+  const said = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const [tip, from] = [said.current, button.current];
+    if (!open || tip === null || from === null) return;
+    const end = from.offsetLeft + from.offsetWidth;
+    tip.style.left = `${Math.max(0, end - tip.offsetWidth)}px`;
+  }, [open]);
   useEffect(() => {
     if (!open) return undefined;
     const pressed = (event: PointerEvent) => {
@@ -59,8 +67,9 @@ export function Explanation({
         type="button"
         aria-label={say(label)}
         aria-describedby={describedBy === undefined ? id : `${describedBy} ${id}`}
-        // Above a link that covers the card it is on, and no taller than the line it ends.
-        className="text-text-muted hover:text-text relative z-1 -my-3 inline-flex size-11 cursor-help items-center justify-center rounded-lg pointer-fine:-my-2 pointer-fine:size-8"
+        // Above a link that covers the card it is on, and no taller than the line it ends. Its
+        // focus ring is drawn inside it, clear of the text around it.
+        className="text-text-muted hover:text-text relative z-1 -my-3 inline-flex size-11 cursor-help items-center justify-center rounded-lg focus-visible:-outline-offset-10 pointer-fine:-my-2 pointer-fine:size-8 pointer-fine:focus-visible:-outline-offset-4"
         onPointerDown={(event) => {
           press.current = { isMouse: event.pointerType === "mouse", wasOpen: open };
         }}
@@ -75,12 +84,14 @@ export function Explanation({
       >
         <Info aria-hidden className="size-4.5" />
       </button>
-      {/* The strip above it keeps it open while the pointer crosses the gap. */}
+      {/* Clear of the button, which reaches below its line. The strip above it keeps it open while
+          the pointer crosses the gap. */}
       <span
+        ref={said}
         id={id}
         role="tooltip"
         hidden={!open}
-        className="bg-text text-surface absolute top-full left-0 z-10 w-max max-w-[min(--spacing(70),100%)] rounded-lg px-3 py-2 text-sm font-normal break-words whitespace-normal before:absolute before:inset-x-0 before:bottom-full before:h-3"
+        className="bg-text text-surface absolute top-full left-0 z-10 mt-3.5 w-max max-w-[min(--spacing(70),100%)] rounded-lg px-3 py-2 text-sm font-normal break-words whitespace-normal before:absolute before:inset-x-0 before:bottom-full before:h-0.5 pointer-fine:mt-2"
       >
         {children}
       </span>

@@ -134,8 +134,8 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 * **A routine not in the group its address names** (retired, or taken out) opens as from the list, without a word about the group.
 * **A group's time** spans its routines' times as their own rows show them: "About 30 min each", "About 15–50 min each". When any has none, the group reads "No time estimate".
 * **A group's muscles** add up the working sets for each primary muscle, most first and then by name; the boards draw ties in another order. A mobility routine does no working sets, so it adds nothing unless every routine is one: then the box reads "Muscles stretched", without counts.
-* **Rows on a narrow page** show the diagrams and names too, up to 2 routines, as "Diagrams on a group" says; boards 43, 44 and 62 draw them without. A page too narrow for a routine's diagram leaves out a group's.
+* **Rows on a narrow page** show the diagrams and names too, up to 2 routines, as "Diagrams on a group" says; board 44 draws them without. (Board 43 draws the diagrams on its cards, but no names; board 62 draws no groups.) A page too narrow for a routine's diagram leaves out a group's.
 * **Only secondary muscles known:** a group's diagram shades them in the lighter tint, so the figure isn't taken for "not specified".
-* **The explanation** covers every routine users see in the group, also those behind "+8 more". It opens under the names, no wider than they are. The pointer can move onto it; Escape, a press elsewhere, or a second tap closes it.
+* **The explanation** covers every routine users see in the group, also those behind "+8 more". It says "Unshaded muscles may still be worked." only where the diagrams show. It opens under the names, no wider than they are. The pointer can move onto it; Escape, a press elsewhere, or a second tap closes it.
 * **If the groups fail to load,** the list and a group's page offer Try again; a routine's page opens without its groups.
 * **Reading:** one capability returns every group the user may see, with its routines' summaries. There can be 200 groups; administration enforces that.

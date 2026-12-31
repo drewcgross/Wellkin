@@ -28,10 +28,13 @@ export function groupTimeText(
     : context.say({ key: "modules.training.routineGroups.time", values: { time: each } });
 }
 
-/** Which of `routines` don't say all they work, and what that means; null when every one does. */
+/**
+ * Which of `routines` don't say all they work, and, where figures shade the rest (`isShaded`), what
+ * that means; null when every one does.
+ */
 export function missingMuscles(
   routines: readonly Pick<RoutineSummary, "name" | "muscles">[],
-  say: Say,
+  { say, isShaded }: { say: Say; isShaded: boolean },
 ): string | null {
   const namesOf = (known: MuscleInformation) =>
     routines.filter(({ muscles }) => musclesKnown(muscles) === known).map(({ name }) => name);
@@ -54,6 +57,8 @@ export function missingMuscles(
           }),
         ]
       : []),
-    say({ key: "modules.training.routineGroups.muscleInformation.unshaded" }),
+    ...(isShaded
+      ? [say({ key: "modules.training.routineGroups.muscleInformation.unshaded" })]
+      : []),
   ].join(" ");
 }

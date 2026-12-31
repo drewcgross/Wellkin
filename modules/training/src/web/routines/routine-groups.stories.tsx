@@ -8,6 +8,7 @@ import {
   type Canvas,
   changed,
   DESKTOP,
+  focusByKeyboard,
   FRAME,
   groupPageOf,
   LIST_GROUPS,
@@ -151,6 +152,16 @@ export const FromARoutine = meta.story({
   },
 });
 
+export const PartOfFocused = meta.story({
+  args: { entries: [pageOf("Upper body strength")] },
+  play: async ({ canvas }) => {
+    await opened(canvas, "Upper body strength");
+    const partOf = canvas.getByRole("link", { name: "Part of Upper and lower split" });
+    await focusByKeyboard(partOf);
+    await expect(partOf).toHaveFocus();
+  },
+});
+
 // A copy is the user's own: in no group, nor following its order.
 export const Copied = meta.story({
   args: { entries: [groupPageOf(SPLIT)] },
@@ -263,6 +274,16 @@ export const Loading = meta.story({
   },
 });
 export const Failed = meta.story({
+  args: { entries: [groupPageOf(FULL_BODY)] },
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(LIST_GROUPS, () => failure("internal", 500)));
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(canvas.queryByRole("article")).toBeNull();
+  },
+});
+export const TriedAgain = meta.story({
   args: { entries: [groupPageOf(FULL_BODY)] },
   beforeEach: ({ msw }) => {
     let isDown = true;

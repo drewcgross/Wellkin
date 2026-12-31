@@ -1,5 +1,6 @@
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
+import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
 import {
   type Canvas,
   changed,
@@ -12,10 +13,14 @@ import {
   routinesApi,
   SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
-import { FIVE, FULL_BODY, MANY } from "./story-groups.fixtures.ts";
+import { FIVE, FULL_BODY, MANY, type StoryGroup } from "./story-groups.fixtures.ts";
 
 // What a group's card, or its row on a narrow page, shows of routines that don't all fit, or don't
 // say which muscles they work.
+
+/** The routines of `groups` alone, for a list short enough to see the groups in a shot. */
+const only = (...groups: StoryGroup[]) =>
+  ROUTINES.filter(({ full }) => groups.some(({ names }) => names.includes(full.name)));
 
 const meta = preview.meta({
   title: "Training/Routines/Group cards",
@@ -24,7 +29,7 @@ const meta = preview.meta({
   globals: DESKTOP,
   beforeEach: ({ msw }) => {
     // One of Wellkin's that only partly says what it works.
-    const routines = ROUTINES.map((routine) =>
+    const routines = only(MANY, FIVE, FULL_BODY).map((routine) =>
       routine.full.name === "Boxing and core" ? changed(routine, { origin: "system" }) : routine,
     );
     msw.use(...routinesApi(routines, undefined, undefined, { groups: [MANY, FIVE, FULL_BODY] }));
@@ -39,8 +44,16 @@ const itemOf = async (canvas: Canvas, name: string) => {
 };
 const figuresIn = (item: Canvas) => item.queryAllByTestId("muscle-thumbnail");
 
-const MISSING =
-  "Muscles not specified: First runs and Easy run. Some muscles not specified: Boxing and core. Unshaded muscles may still be worked.";
+const explains = (many: Canvas) => many.getByRole("button", { name: "Muscle information" });
+
+const NOT_SPECIFIED =
+  "Muscles not specified: First runs and Easy run. Some muscles not specified: Boxing and core.";
+const MISSING = `${NOT_SPECIFIED} Unshaded muscles may still be worked.`;
+
+/** Whether the explanation in `item` stands clear of its button, all of which still shows. */
+const isClear = (item: Canvas) =>
+  item.getByRole("tooltip").getBoundingClientRect().top >=
+  explains(item).getBoundingClientRect().bottom;
 
 export const Cards = meta.story({
   play: async ({ canvas }) => {
@@ -77,8 +90,6 @@ export const PhoneRows = meta.story({
   },
 });
 
-const explains = (many: Canvas) => many.getByRole("button", { name: "Muscle information" });
-
 export const Explained = meta.story({
   play: async ({ canvas }) => {
     const many = await itemOf(canvas, MANY.name);
@@ -89,12 +100,51 @@ export const Explained = meta.story({
     await expect(many.getByRole("tooltip")).toBeVisible();
   },
 });
-// On the narrowest phone it wraps within the row.
+export const ExplanationFocused = meta.story({
+  play: async ({ canvas }) => {
+    const many = await itemOf(canvas, MANY.name);
+    await focusByKeyboard(explains(many));
+    await expect(many.getByRole("tooltip")).toBeVisible();
+    await expect(isClear(many)).toBe(true);
+  },
+});
+// After names that run past its width, it stays under its button, where the pointer can reach it.
+export const ExplainedAfterLongNames = meta.story({
+  globals: { viewport: { value: "w820" } },
+  beforeEach: ({ msw }) => {
+    const names = ["Upper body for runners", "Easy run", "Hip and shoulder mobility"];
+    msw.use(
+      ...routinesApi(only({ ...FULL_BODY, names }), undefined, undefined, {
+        groups: [{ ...FULL_BODY, names }],
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const item = await itemOf(canvas, FULL_BODY.name);
+    await hoverForShot(explains(item));
+    const button = explains(item).getBoundingClientRect();
+    const said = item.getByRole("tooltip").getBoundingClientRect();
+    await expect(said.left).toBeLessThanOrEqual(button.left);
+    await expect(said.right).toBeGreaterThanOrEqual(button.right - 1);
+  },
+});
+export const CardHovered = meta.story({
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole("link", { name: FULL_BODY.name });
+    await hoverForShot(link);
+    await expect(link).toBeVisible();
+  },
+});
+// On the narrowest phone it wraps within the row, and says nothing of shading: no figure shows.
 export const SmallPhoneExplained = meta.story({
   globals: SMALL_PHONE,
   play: async ({ canvas }) => {
     const many = await itemOf(canvas, MANY.name);
-    await userEvent.click(explains(many));
+    await focusByKeyboard(explains(many));
+    await expect(figuresIn(many)[0]).not.toBeVisible();
+    await expect(many.getByRole("tooltip")).toHaveTextContent(NOT_SPECIFIED);
+    await expect(many.getByRole("tooltip")).not.toHaveTextContent("Unshaded");
+    await expect(isClear(many)).toBe(true);
     const { left, right } = many.getByRole("tooltip").getBoundingClientRect();
     await expect(left).toBeGreaterThanOrEqual(0);
     await expect(right).toBeLessThanOrEqual(window.innerWidth);

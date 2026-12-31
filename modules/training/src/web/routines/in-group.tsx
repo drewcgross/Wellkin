@@ -58,7 +58,7 @@ export function PartOfGroups({
     <Link
       key={id}
       {...linkTo(id)}
-      className="text-primary hover:text-primary-hover block w-fit font-semibold break-words no-underline hover:underline"
+      className="text-primary hover:text-primary-hover -mx-2 flex min-h-11 w-fit items-center px-2 font-semibold break-words no-underline hover:underline focus-visible:-outline-offset-4"
       onClick={onOpen}
     >
       {/* oxlint-disable-next-line wellkin/fixed-control-label -- the link's text is the name of the group it opens */}

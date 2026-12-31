@@ -1,3 +1,4 @@
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { shownFew } from "../../routine/group-facts.ts";
 import { Explanation } from "../explanation.tsx";
 import { MuscleThumbnail } from "../muscle-figure.tsx";
@@ -23,7 +24,9 @@ export function GroupFigures({
 }) {
   const say = useTrainingText();
   const { shown, more } = shownFew(routines, useMostFigures());
-  const missing = missingMuscles(routines, say);
+  const figures = useRef<HTMLDivElement>(null);
+  const isShaded = useIsDisplayed(figures);
+  const missing = missingMuscles(routines, { say, isShaded });
   const others =
     more > 0
       ? say({ key: "modules.training.routineGroups.more", values: { count: String(more) } })
@@ -33,7 +36,11 @@ export function GroupFigures({
   return (
     <div className="text-text-muted flex flex-col gap-2 text-sm">
       {/* Too narrow for a routine's own figures is too narrow for several. */}
-      <div aria-hidden className="flex flex-wrap items-center gap-3 @max-[327px]:hidden">
+      <div
+        ref={figures}
+        aria-hidden
+        className="flex flex-wrap items-center gap-3 @max-[327px]:hidden"
+      >
         {shown.map(({ id, muscles }) => (
           <MuscleThumbnail
             key={id}
@@ -62,4 +69,19 @@ export function GroupFigures({
       </div>
     </div>
   );
+}
+
+/** Whether `element` has a box on the page: a container query can take it away at any width. */
+function useIsDisplayed(element: RefObject<HTMLElement | null>): boolean {
+  const [isDisplayed, setIsDisplayed] = useState(true);
+  useLayoutEffect(() => {
+    const target = element.current;
+    if (target === null) return undefined;
+    const measure = () => setIsDisplayed(target.getClientRects().length > 0);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [element]);
+  return isDisplayed;
 }
