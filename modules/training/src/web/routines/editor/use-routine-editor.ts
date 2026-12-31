@@ -14,7 +14,7 @@ import { useEditorWidth } from "../use-narrow-page.ts";
 import type { DraftAny, DraftSupporting } from "./draft-steps.ts";
 import { blockedBy, brokenRules } from "./draft-readiness.ts";
 import type { Editor } from "./editor-context.ts";
-import { ADD_EXERCISE, exerciseField } from "./field-anchor.ts";
+import { ADD_EXERCISE, exerciseField } from "../field-anchor.ts";
 import {
   discarded,
   edit,

@@ -4,7 +4,7 @@ import { changesText } from "../library-change-text.ts";
 import { LibraryNotice } from "../library-notice.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
-import { exerciseField } from "./field-anchor.ts";
+import { exerciseField } from "../field-anchor.ts";
 import { newsOf } from "./step-news.ts";
 
 /** Says what became of a step's exercise in the library, each beside what to do about it. */

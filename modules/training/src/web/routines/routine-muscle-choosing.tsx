@@ -5,7 +5,7 @@ import { Link } from "react-router";
 import { MUSCLE_GROUPS } from "../../vocabulary/muscle-groups.ts";
 import { FigurePair, Swatch } from "../muscle-figure.tsx";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
-import { listOf } from "./activities-text.ts";
+import { listOf } from "../names-text.ts";
 import { type ChosenMuscles, type MuscleMode, withPicked } from "./routine-muscle-filter.ts";
 import type { RoutineSummary } from "./routines-query.ts";
 import type { ViewLink } from "./routines-view.ts";

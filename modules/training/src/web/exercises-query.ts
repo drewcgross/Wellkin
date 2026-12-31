@@ -1,6 +1,6 @@
 import { keepPreviousData, type QueryClient, queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
-import { ROUTINE_KEY, ROUTINES_KEY } from "./routines/routines-query.ts";
+import { ROUTINE_KEY, ROUTINES_KEY } from "./routine-keys.ts";
 
 /** An exercise as the library lists it. */
 export type ExerciseSummary =

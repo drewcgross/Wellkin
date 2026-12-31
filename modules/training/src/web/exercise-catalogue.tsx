@@ -61,7 +61,7 @@ export function ExerciseCatalogue({
     key: "modules.training.exercises.backToList",
   } satisfies TrainingText);
   const requirement = useRequirementText();
-  const exercises = useMemo(() => withPersonalTags(library, tags, "exercises"), [library, tags]);
+  const exercises = useMemo(() => withPersonalTags(library, tags, "exercise"), [library, tags]);
   const options = useMemo(() => facetOptions(exercises), [exercises]);
   const {
     search,

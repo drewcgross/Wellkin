@@ -1,6 +1,5 @@
 import {
   convertQuantity,
-  type DescriptorOf,
   formatQuantity,
   type PaceBasis,
   paceDisplay,
@@ -11,11 +10,11 @@ import {
   type UnitSystem,
 } from "@wellkin/core";
 import { formatPace, formatTime, TimeKind } from "@wellkin/core/web";
-import type { TrainingMessages } from "../../../messages.ts";
 import { distanceDisplay } from "../../routine/distance-display.ts";
 import type { AdoptedMeaning } from "../../routine/routine-document.ts";
 import { type TargetField, TargetKind, type Targets } from "../../routine/targets.ts";
 import { FieldValueType, performanceFieldOf } from "../../vocabulary/performance-fields.ts";
+import type { Say } from "../training-text.ts";
 
 // A routine's targets in words: one line under an exercise ("5 reps · 80 kg · 2 RIR"), or one
 // cell of its table of sets, whose heading already says the field and, for a load, the unit.
@@ -89,8 +88,6 @@ function cellValue(targets: Targets, field: TargetField, context: TargetContext)
   return lineValue(targets, field, context);
 }
 
-type Descriptor = DescriptorOf<TrainingMessages>;
-type Say = (descriptor: Descriptor) => string;
 export const sayOf =
   ({ text }: Pick<TargetContext, "text">): Say =>
   (descriptor) =>
@@ -133,8 +130,8 @@ function lineValue(targets: Targets, field: TargetField, context: TargetContext)
 const timeText =
   (field: "hold" | "duration"): AmountText =>
   (targets, { text }) => {
-    const amount = amountOf(targets[field]);
-    return amount && formatTime(timeOf(amount), TimeKind.Minutes, text);
+    const time = spanOf(targets[field]);
+    return time && formatTime(time, TimeKind.Minutes, text);
   };
 
 type AmountText = (targets: Targets, context: TargetContext, say: Say) => string | null;
@@ -167,13 +164,18 @@ const AMOUNT_TEXT: Record<Exclude<TargetField, "setting">, AmountText> = {
   hold: timeText("hold"),
   duration: timeText("duration"),
   pace: (targets, { paceBasis, unitSystem, text }) => {
-    const amount = amountOf(targets.pace);
-    return amount && formatPace(timeOf(amount), paceDisplay(paceBasis, unitSystem), text);
+    const pace = spanOf(targets.pace);
+    return pace && formatPace(pace, paceDisplay(paceBasis, unitSystem), text);
   },
 };
 
-const timeOf = <Q extends Quantity>({ low, high }: Amount<Q>) =>
-  high === null ? low : { low, high };
+/** What `target` states as Core's formatters take it: one value, or the ends of a range. */
+export function spanOf<Q extends Quantity>(target: AmountTarget<Q> | undefined) {
+  const amount = amountOf(target);
+  if (amount === null) return null;
+  const { low, high } = amount;
+  return high === null ? low : { low, high };
+}
 
 /** From `low` to `high`, as they read, or the one when both read the same. */
 export const rangeOf = (low: string, high: string, context: Pick<TargetContext, "text">) =>
@@ -210,9 +212,11 @@ function measured(
   });
   if (high === undefined) return low;
   // "1–1.5 km": the unit once, after the higher end.
-  const [bare = low] = low.split(/[\s\u00a0]/);
-  return rangeText(bare, high, say);
+  return rangeText(numberOf(low), high, say);
 }
+
+/** The number of a formatted quantity ("1.5 km"), without its unit. */
+export const numberOf = (formatted: string) => formatted.split(/[\s\u00a0]/)[0] ?? formatted;
 
 /** The coarsest step that still shows `value` as `finest` does: 1 km, but 1.25 km. */
 const stepNeeded = (value: number, finest: number): number =>

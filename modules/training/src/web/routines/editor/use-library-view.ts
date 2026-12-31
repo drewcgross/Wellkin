@@ -17,12 +17,10 @@ import { byActivity, searchExercises } from "../../exercise-search.ts";
 import { type ExerciseSummary, exercisesQuery } from "../../exercises-query.ts";
 import { favouritesQuery } from "../../favourites-query.ts";
 import { personalTagsQuery, withPersonalTags } from "../../personal-tags-query.ts";
+import { toggled } from "../../toggled.ts";
 
 /** The key of an activity's group: exercises that state none share one. */
 export const groupKeyOf = (activity: { id: string } | null) => activity?.id ?? "unspecified";
-
-const withToggledIn = <T>(chosen: readonly T[], value: T): readonly T[] =>
-  chosen.includes(value) ? chosen.filter((one) => one !== value) : [...chosen, value];
 
 /** What the library loads: every exercise, and what its views and filters read. */
 interface Loaded {
@@ -62,7 +60,7 @@ export function useLibraryView(isOpen: boolean) {
   const library = listed.data?.items;
   const tags = tagged.data?.tags;
   const exercises = useMemo(
-    () => (library && tags ? withPersonalTags(library, tags, "exercises") : undefined),
+    () => (library && tags ? withPersonalTags(library, tags, "exercise") : undefined),
     [library, tags],
   );
   const options = useMemo(() => exercises && facetOptions(exercises), [exercises]);
@@ -104,7 +102,7 @@ export function useLibraryView(isOpen: boolean) {
     setShow,
     facets,
     toggleFacet: (facet: Exclude<Facet, "origin">, value: string) =>
-      setFacets((was) => ({ ...was, [facet]: withToggledIn(was[facet], value) })),
+      setFacets((was) => ({ ...was, [facet]: toggled(was[facet], value) })),
     isFitting,
     setFitting: setFitAsked,
     /** How many filters are on: a facet counts once, however many of its values are chosen. */
@@ -117,7 +115,7 @@ export function useLibraryView(isOpen: boolean) {
     areFiltersOpen,
     setFiltersOpen,
     isFacetOpen: (facet: Facet) => openFacets.includes(facet),
-    toggleFacetOpen: (facet: Facet) => setOpenFacets((was) => withToggledIn(was, facet)),
+    toggleFacetOpen: (facet: Facet) => setOpenFacets((was) => toggled(was, facet)),
     /** The exercises All or Favourites holds, before the search and filters. */
     viewedCount: viewed.length,
     shownCount: shown.length,

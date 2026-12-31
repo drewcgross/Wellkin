@@ -7,7 +7,7 @@ import type { Available } from "../equipment-query.ts";
 import { FavouriteStar } from "../favourite-toggle.tsx";
 import { MuscleThumbnail } from "../muscle-figure.tsx";
 import { useTrainingText } from "../training-text.ts";
-import { activitiesText } from "./activities-text.ts";
+import { activitiesText } from "../names-text.ts";
 import { ROUTINE_LINK } from "./list-place.ts";
 import { type ChosenMuscles, involvementIn } from "./routine-muscle-filter.ts";
 import type { RoutineSummary } from "./routines-query.ts";

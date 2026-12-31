@@ -4,7 +4,7 @@ import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { toFinishText } from "../to-finish-text.ts";
 import { HELD_MAX, type LeftToDo, leftToDo, type ToFix } from "./draft-readiness.ts";
 import { useEditor } from "./editor-context.ts";
-import { anchorOf } from "./field-anchor.ts";
+import { anchorOf } from "../field-anchor.ts";
 import { useStepName } from "./use-place-text.ts";
 
 const FIXES = [

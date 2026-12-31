@@ -1,13 +1,13 @@
 import { ActionMenu, type ActionMenuItem, ConfirmDialog } from "@wellkin/core/web";
 import { useRef, useState } from "react";
 import { SETS_MAX, StepKind } from "../../../routine/routine-document.ts";
-import { isNumbered } from "../../../routine/routine-readiness.ts";
+import { stepNumber } from "../../../routine/routine-readiness.ts";
 import { recoveryBetweenSets } from "../../../routine/set-summary.ts";
 import type { TrainingText } from "../../training-text.ts";
 import { customizeSets } from "./customize-sets.ts";
 import type { DraftExercise, DraftSeries, DraftStep, DraftSupporting } from "./draft-steps.ts";
 import { type Editor, isInSeries, useEditor } from "./editor-context.ts";
-import { ADD_EXERCISE } from "./field-anchor.ts";
+import { ADD_EXERCISE } from "../field-anchor.ts";
 import { goByOf } from "./go-by.tsx";
 import { MoveIntoDialog } from "./move-into-dialog.tsx";
 import { offered } from "./offered.ts";
@@ -188,7 +188,12 @@ export function StepMenu({
 }
 
 const numberOf = (steps: readonly DraftStep[], { id }: DraftSeries) =>
-  String(steps.slice(0, steps.findIndex((step) => step.id === id) + 1).filter(isNumbered).length);
+  String(
+    stepNumber(
+      steps,
+      steps.findIndex((step) => step.id === id),
+    ),
+  );
 
 /** What can be done to sets or rounds edited together that the step has no button for. */
 function effortItems(editor: Editor, step: DraftExercise): ActionMenuItem[] {

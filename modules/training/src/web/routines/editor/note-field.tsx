@@ -1,7 +1,7 @@
 import { TextAreaField } from "@wellkin/core/web";
 import { NOTE_MAX } from "../../../routine/routine-document.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
-import { isTooLong } from "./draft-readiness.ts";
+import { isTooLong } from "../too-long.ts";
 import { useEditor } from "./editor-context.ts";
 import { tooLong } from "./target-entry.ts";
 

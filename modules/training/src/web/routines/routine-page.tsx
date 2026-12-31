@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { FailedResult, useClient } from "@wellkin/client";
+import { useClient } from "@wellkin/client";
 import { ErrorCode, type UnitSystem } from "@wellkin/core";
+import { isFailure } from "../is-failure.ts";
 import { BackLink, PageLoad, type PageQuery, TextLink, useText } from "@wellkin/core/web";
 import { Check, X } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
@@ -58,7 +59,7 @@ export function RoutinePage({
   const routine = useQuery(routineQuery(client, id));
   const prefs = useQuery(prefsQuery(client));
   const place = usePlaceInResults(id, view, routines);
-  if (routine.error instanceof FailedResult && routine.error.failure.code === ErrorCode.NotFound) {
+  if (isFailure(routine.error, ErrorCode.NotFound)) {
     return <NotAvailable view={view} />;
   }
   const page: PageQuery<{ routine: Routine; unitSystem: UnitSystem }> = {

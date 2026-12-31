@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { type Capabilities, FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
+import { isFailure } from "./is-failure.ts";
 import {
   BackLink,
   errorToastText,
@@ -57,9 +58,7 @@ export function EditExercisePage() {
     combine: ([exercise, choices]): PageQuery<EditExerciseData | null> => {
       const all = [exercise, choices];
       const refetch = () => Promise.all(all.map((query) => query.refetch()));
-      const missing =
-        exercise.error instanceof FailedResult &&
-        exercise.error.failure.code === ErrorCode.NotFound;
+      const missing = isFailure(exercise.error, ErrorCode.NotFound);
       if (missing) return { status: "success", data: null, refetch };
       if (exercise.isSuccess && choices.isSuccess) {
         return {

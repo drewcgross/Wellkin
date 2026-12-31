@@ -1,12 +1,14 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
-import { type Capabilities, FailedResult, useClient, valueOf } from "@wellkin/client";
+import { type Capabilities, useClient, valueOf } from "@wellkin/client";
 import { ErrorCode, newEntityId } from "@wellkin/core";
 import { Button, toast, useClock } from "@wellkin/core/web";
 import { Copy } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { isFailure } from "../is-failure.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { copyNameOf } from "./copy-name.ts";
-import { type Routine, ROUTINES_KEY, routineQuery } from "./routines-query.ts";
+import { ROUTINES_KEY } from "../routine-keys.ts";
+import { type Routine, routineQuery } from "./routines-query.ts";
 
 type CopyInput = Capabilities["modules.training.copyRoutine"]["input"];
 /** A copy the user has. */
@@ -20,9 +22,6 @@ export interface Made {
 export const copiedText = (isEarlier: boolean): TrainingText => ({
   key: isEarlier ? "modules.training.routines.copiedEarlier" : "modules.training.routines.copied",
 });
-
-const isFailure = (error: unknown, code: ErrorCode) =>
-  error instanceof FailedResult && error.failure.code === code;
 
 /**
  * Makes a copy of `routine` that is the user's own, one for each time it is meant: until a try

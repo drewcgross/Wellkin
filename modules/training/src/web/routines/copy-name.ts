@@ -1,6 +1,6 @@
 import { LOCALE } from "@wellkin/core";
 import { ROUTINE_NAME_MAX } from "../../routine/routine-document.ts";
-import { isTooLong } from "./editor/draft-readiness.ts";
+import { isTooLong } from "./too-long.ts";
 
 /**
  * What a copy of the routine called `name` is called: `named` says it is one. Where that is too

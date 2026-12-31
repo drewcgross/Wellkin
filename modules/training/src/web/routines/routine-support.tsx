@@ -6,7 +6,7 @@ import { MuscleFigure, Swatch } from "../muscle-figure.tsx";
 import { PersonalTags } from "../personal-tags.tsx";
 import { EQUIPMENT_PATH } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
-import { exercisesText, listOf } from "./activities-text.ts";
+import { exercisesText, listOf } from "../names-text.ts";
 import type { Routine } from "./routines-query.ts";
 import { listFromMusclesOf, listWith } from "./routines-view.ts";
 import { muscleName, needNote, needText } from "./summary-text.ts";

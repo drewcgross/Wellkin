@@ -24,6 +24,10 @@ type ReadinessStep =
 export const isNumbered = (step: { kind: StepKind }): boolean =>
   step.kind === StepKind.Exercise || step.kind === StepKind.Series;
 
+/** The number the step at `index` carries, or that the numbered one before it does. */
+export const stepNumber = (steps: readonly { kind: StepKind }[], index: number): number =>
+  steps.slice(0, index + 1).filter(isNumbered).length;
+
 /**
  * What `routine` still needs, in the order it appears on the page; empty when it is ready.
  * `isRemoved` says which exercises are no longer in the app, so can't be done.

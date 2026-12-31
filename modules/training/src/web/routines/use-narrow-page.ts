@@ -1,24 +1,29 @@
 import { useSyncExternalStore } from "react";
 
 /** Below Tailwind's `sm`, where the routine page takes its phone layout. */
-const NARROW = "(width < 40rem)";
+const NARROW = media("(width < 40rem)");
 /** Below Tailwind's `xl`, where the page is one column. */
-const ONE_COLUMN = "(width < 80rem)";
+const ONE_COLUMN = media("(width < 80rem)");
 
 /** From here the routine editor lays an exercise's sets out as a table. */
-const ROOM_FOR_TABLE = "(width >= 48rem)";
+const ROOM_FOR_TABLE = media("(width >= 48rem)");
 /** The narrowest phones, where a table's cells keep to what a value needs. */
-const TIGHT = "(width < 22.5rem)";
+const TIGHT = media("(width < 22.5rem)");
 
-const useMedia = (query: string) =>
-  useSyncExternalStore(
-    (changed) => {
-      const media = window.matchMedia(query);
-      media.addEventListener("change", changed);
-      return () => media.removeEventListener("change", changed);
+/** How React reads `query`: made once for each, as a new subscriber would listen afresh. */
+function media(query: string) {
+  return {
+    subscribe: (changed: () => void) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", changed);
+      return () => list.removeEventListener("change", changed);
     },
-    () => window.matchMedia(query).matches,
-  );
+    isMatching: () => window.matchMedia(query).matches,
+  };
+}
+
+const useMedia = ({ subscribe, isMatching }: ReturnType<typeof media>) =>
+  useSyncExternalStore(subscribe, isMatching);
 
 /** For what CSS can't change on a phone: a table's headings, and that it takes focus to scroll. */
 export const useNarrowPage = () => useMedia(NARROW);

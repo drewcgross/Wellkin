@@ -4,7 +4,7 @@ import { LONG_NOTE_MAX, StepKind } from "../../../routine/routine-document.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { SUPPORTING_ICON } from "../supporting-step.tsx";
 import { DraftTimeField } from "./draft-time-field.tsx";
-import { isTooLong } from "./draft-readiness.ts";
+import { isTooLong } from "../too-long.ts";
 import type { DraftSupporting } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inSupportingStep } from "./editor-state.ts";

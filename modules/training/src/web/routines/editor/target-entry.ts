@@ -7,7 +7,7 @@ import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
 import type { TrainingText } from "../../training-text.ts";
 import { loadDisplay, type TargetContext } from "../target-text.ts";
 import { type AmountRules, amountRule, parseAmount, shownLimits } from "./amount-text.ts";
-import { isTooLong } from "./draft-readiness.ts";
+import { isTooLong } from "../too-long.ts";
 import type { DraftTargets } from "./draft-steps.ts";
 import { withTarget } from "./set-operations.ts";
 

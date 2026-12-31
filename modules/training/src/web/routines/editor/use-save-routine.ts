@@ -8,7 +8,8 @@ import { exercisesIn } from "../../../routine/routine-document.ts";
 import { holdsRoutine, routineInput, type RoutineInput } from "../../../routine/routine-input.ts";
 import { RoutineRule } from "../../../routine/routine-rules.ts";
 import type { TrainingText } from "../../training-text.ts";
-import { type Routine, ROUTINES_KEY, routineQuery } from "../routines-query.ts";
+import { ROUTINES_KEY } from "../../routine-keys.ts";
+import { type Routine, routineQuery } from "../routines-query.ts";
 import { inputOf, type RoutineDraft } from "./routine-draft.ts";
 import { partsOf } from "./unusable-text.ts";
 

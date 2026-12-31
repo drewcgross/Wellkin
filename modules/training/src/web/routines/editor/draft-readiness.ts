@@ -10,7 +10,8 @@ import {
 import { recoveryAfter } from "../../../routine/set-summary.ts";
 import { type ToFinish, toFinish } from "../../../routine/routine-readiness.ts";
 import { type RoutineRule, stepViolations } from "../../../routine/routine-rules.ts";
-import { ROUTINE_NAME } from "./field-anchor.ts";
+import { isTooLong } from "../too-long.ts";
+import { ROUTINE_NAME } from "../field-anchor.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import { instructionField, noteField, partsOf, recoveryNoteField } from "./unusable-text.ts";
 import type { DraftAny } from "./draft-steps.ts";
@@ -52,10 +53,6 @@ function asRoundField(field: string, inSeries: ReadonlySet<string>): string {
   const [, index, target] = /^(?:rounds\.(\d+)|targets)\.(.+)$/u.exec(part) ?? [];
   return target === undefined ? field : `${roundId(id, Number(index ?? 0))}.targets.${target}`;
 }
-
-/** Whether `text` has more than `max` characters, as a save counts them. */
-export const isTooLong = (text: string, max: number): boolean =>
-  Array.from(text.normalize("NFC").trim()).length > max;
 
 /** The note on each recovery of a step, by the set it follows or the series it is in. */
 function recoveriesOf(step: DraftAny): { id: string; note: string | null }[] {

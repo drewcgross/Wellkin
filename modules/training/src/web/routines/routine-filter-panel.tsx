@@ -180,8 +180,13 @@ export function RoutineFilterControls({
       <div className="pt-1">
         <Tick
           label={say({ key: "modules.training.routines.includesRetired" })}
-          ticked={filters.retired}
-          onChange={() => onChange((was) => ({ ...was, retired: !was.retired }))}
+          ticked={filters.includesRetiredExercise}
+          onChange={() =>
+            onChange((was) => ({
+              ...was,
+              includesRetiredExercise: !was.includesRetiredExercise,
+            }))
+          }
           className="gap-2"
         />
         {/* Last, as it changes what the list holds. */}

@@ -4,17 +4,13 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  type Capabilities,
-  FailedResult,
-  useClient,
-  valueOf,
-  type WellkinClient,
-} from "@wellkin/client";
+import { type Capabilities, useClient, valueOf, type WellkinClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
+import { isFailure } from "../is-failure.ts";
 import { errorToastText, toast } from "@wellkin/core/web";
 import type { TrainingText } from "../training-text.ts";
-import { type Routine, ROUTINES_KEY, routineQuery } from "./routines-query.ts";
+import { ROUTINES_KEY } from "../routine-keys.ts";
+import { type Routine, routineQuery } from "./routines-query.ts";
 
 type RoutineList = Capabilities["modules.training.listRoutines"]["output"];
 
@@ -75,7 +71,7 @@ export function useRetirement(routine: Routine, onFocusLeft: () => void) {
       );
     },
     onError: (error, { action, version }) => {
-      if (error instanceof FailedResult && error.failure.code === ErrorCode.Conflict) {
+      if (isFailure(error, ErrorCode.Conflict)) {
         const reload = () => {
           onFocusLeft();
           void queryClient.invalidateQueries({ queryKey });

@@ -1,3 +1,4 @@
+import { toggled } from "../toggled.ts";
 import { byName } from "../../by-name.ts";
 import type { AvailableEquipment } from "../../equipment-fit.ts";
 import {
@@ -18,7 +19,7 @@ import {
 // What narrows the routine list besides its search: the muscles, matched in
 // `routine-muscle-filter.ts`, and the filters. A new filter is a field of `RoutineFilters`: a facet
 // joins `FACETS` and `VALUES`; one of another kind is read, written, matched and counted beside
-// `fits` and `retired`. `showRetired` alone adds routines rather than hiding any: which are listed is
+// `fits` and `includesRetiredExercise`. `showRetired` alone adds routines rather than hiding any: which are listed is
 // decided in `routine-listing.ts`. What it hides only because a routine doesn't say enough joins `Hidden`.
 
 interface Item {
@@ -58,14 +59,14 @@ export interface RoutineFilters extends ChosenMuscles {
   /** The user's personal tag ids. */
   tag: readonly string[];
   /** Includes a retired exercise. */
-  retired: boolean;
+  includesRetiredExercise: boolean;
   /** Show retired routines: they are listed too. */
   showRetired: boolean;
 }
 /** A filter that offers several values. */
 export type RoutineFacet = Exclude<
   keyof RoutineFilters,
-  "fits" | "retired" | "showRetired" | keyof ChosenMuscles
+  "fits" | "includesRetiredExercise" | "showRetired" | keyof ChosenMuscles
 >;
 
 export const NO_FILTERS: RoutineFilters = {
@@ -75,7 +76,7 @@ export const NO_FILTERS: RoutineFilters = {
   level: [],
   activity: [],
   tag: [],
-  retired: false,
+  includesRetiredExercise: false,
   showRetired: false,
 };
 
@@ -123,7 +124,7 @@ export function filterRoutines<T extends FilterableRoutine>(
 ): { shown: T[]; hidden: Hidden } {
   const found = routines.filter(
     (routine) =>
-      (!filters.retired || routine.hasRetiredExercise) &&
+      (!filters.includesRetiredExercise || routine.hasRetiredExercise) &&
       FACETS.every((facet) => {
         const chosen: readonly string[] = filters[facet];
         return (
@@ -160,7 +161,7 @@ export const musclesOn = ({ work, avoid }: ChosenMuscles): number => work.length
  */
 export const filtersOn = (filters: RoutineFilters): number =>
   (filters.fits ? 1 : 0) +
-  (filters.retired ? 1 : 0) +
+  (filters.includesRetiredExercise ? 1 : 0) +
   (filters.showRetired ? 1 : 0) +
   FACETS.filter((facet) => filters[facet].length > 0).length;
 
@@ -175,10 +176,7 @@ export function withToggled(
   value: string,
 ): RoutineFilters {
   const chosen: readonly string[] = filters[facet];
-  const values = chosen.includes(value)
-    ? chosen.filter((one) => one !== value)
-    : [...chosen, value];
-  return { ...filters, [facet]: values };
+  return { ...filters, [facet]: toggled(chosen, value) };
 }
 
 /** What the filters offer that depends on the routines. */
@@ -224,7 +222,7 @@ export function withOffered(
 const FITS = "fits";
 const FITTING = "equipment";
 const INCLUDES = "includes";
-const RETIRED = "retired";
+const RETIRED_EXERCISE = "retired";
 const SHOW_RETIRED = "retired";
 const SHOWN = "1";
 
@@ -240,7 +238,7 @@ export function filtersOfAddress(address: string): RoutineFilters {
     // Which of these are offered is known only once the routines are: see `withOffered`.
     activity: [...new Set(params.getAll("activity"))],
     tag: [...new Set(params.getAll("tag"))],
-    retired: params.get(INCLUDES) === RETIRED,
+    includesRetiredExercise: params.get(INCLUDES) === RETIRED_EXERCISE,
     showRetired: params.get(SHOW_RETIRED) === SHOWN,
   };
 }
@@ -259,7 +257,7 @@ export function addressWithFilters(address: string, filters: RoutineFilters): st
     for (const value of filters[facet]) params.append(facet, value);
   }
   params.delete(INCLUDES);
-  if (filters.retired) params.set(INCLUDES, RETIRED);
+  if (filters.includesRetiredExercise) params.set(INCLUDES, RETIRED_EXERCISE);
   params.delete(SHOW_RETIRED);
   if (filters.showRetired) params.set(SHOW_RETIRED, SHOWN);
   const written = params.toString();

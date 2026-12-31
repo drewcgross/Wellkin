@@ -70,7 +70,7 @@ export function RoutinesPage() {
     withPersonalTags(
       listed(query.data.items, { favourites, showRetired }),
       tagged.data.tags,
-      "routines",
+      "routine",
     );
   const routines = listable(true);
   // Nothing is offered for the sake of a routine All, Yours or Favourites doesn't show here.
