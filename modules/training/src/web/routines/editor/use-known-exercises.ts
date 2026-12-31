@@ -16,7 +16,18 @@ const shownOf = (exercise: Exercise): RoutineExercise => ({
   activityKind: exercise.activityKind,
   paceBasis: exercise.paceBasis,
   equipmentRequirement: exercise.equipmentRequirement,
+  meaning: {
+    performanceFields: exercise.performanceFields,
+    laterality: exercise.laterality,
+    loadBasis: exercise.loadBasis,
+    distanceScale: exercise.distanceScale,
+  },
+  version: exercise.version,
 });
+
+/** Whichever of the two is the exercise as it is now: one removed no longer has a version. */
+const latest = (read: RoutineExercise, since: RoutineExercise | undefined): RoutineExercise =>
+  read.version !== null && (since?.version ?? 0) > read.version ? (since ?? read) : read;
 
 /**
  * The exercises the draft's steps use: those the routine was read with, and those read since. A
@@ -34,7 +45,10 @@ export function useKnownExercises(read: readonly RoutineExercise[]) {
     return found;
   };
   return {
-    exercises: [...read, ...[...since.values()].filter(({ id }) => read.every((e) => e.id !== id))],
+    exercises: [
+      ...read.map((each) => latest(each, since.get(each.id))),
+      ...[...since.values()].filter(({ id }) => read.every((e) => e.id !== id)),
+    ],
     current,
   };
 }

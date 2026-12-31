@@ -14,6 +14,8 @@ import { Aim } from "./set-aim.ts";
 import { SharedEstimate, SharedTargets } from "./shared-targets.tsx";
 import { StepMenu } from "./step-menu.tsx";
 import { AimSelect, setAim } from "./target-fields.tsx";
+import { hasNotices } from "./step-news.ts";
+import { StepNotices } from "./step-notices.tsx";
 import { areSetsOwn, noteField } from "./unusable-text.ts";
 
 /**
@@ -32,7 +34,8 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
   const isOpen = editor.openSteps.has(id) && step.sets.length > 1;
   const isByRound = isOpen || areSetsOwn(step, editor.draft.unusable);
   const isWide = editor.width === "wide";
-  const isInline = isWide && hasRoom && !isByRound;
+  // A notice stands between the name and what it is about.
+  const isInline = isWide && hasRoom && !isByRound && !hasNotices(editor.view, step);
   const isMarked = editor.marked === id;
   const hasNote = step.note !== null || isNoteOpen;
   // On the narrowest phones it goes under the rounds, or it would break the name.
@@ -98,6 +101,7 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
         <div
           className={`flex flex-col gap-2 empty:hidden ${isInline ? "" : "mt-2"} ${isWide && (hasRoom || !isOpen) ? "pl-9" : ""}`}
         >
+          <StepNotices step={step} />
           {isOpen ? (
             <Rounds step={step} hasRoom={hasRoom} />
           ) : isByRound ? (

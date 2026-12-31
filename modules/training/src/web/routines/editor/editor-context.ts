@@ -37,6 +37,10 @@ export interface Editor {
   addAfter: (stepId: string) => void;
   /** Opens the library to add at the end of a series. */
   addToSeries: (seriesId: string) => void;
+  /** Opens the library to replace a step's exercise from. */
+  replace: (stepId: string) => void;
+  /** Opens what changed in a step's exercise since the step was written. */
+  review: (stepId: string) => void;
   /** The series exercises are added to now, whether or not the library is open. */
   addingTo: string | null;
   isLibraryOpen: boolean;

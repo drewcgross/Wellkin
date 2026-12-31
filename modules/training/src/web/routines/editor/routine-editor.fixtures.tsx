@@ -21,7 +21,7 @@ import type { Available } from "../../equipment-query.ts";
 import { editRoutinePath } from "../../paths.ts";
 import { GET, RoutedRoutines, routinesApi, type StoryRouter } from "../routines-page.fixtures.tsx";
 import { LISTED } from "../story-exercises.fixtures.ts";
-import type { StoryRoutine } from "../story-routine.fixtures.ts";
+import { asRead, type StoryRoutine } from "../story-routine.fixtures.ts";
 import { FAVOURITES, LIBRARY, LIBRARY_TAGS, usedExercise } from "./story-library.fixtures.ts";
 
 const API = "/api/capabilities/modules/training";
@@ -91,16 +91,21 @@ export function editorApi(
     available?: Available;
   } = {},
 ) {
-  const kept = new Map(routines.map(({ full }) => [full.id, full]));
+  const stored = new Map(routines.map(({ full }) => [full.id, full]));
   const store = async (request: Request) => {
     const { expectedVersion, ...sent } = sentRoutine.parse(await request.json());
     saves.all.push({ ...sent, expectedVersion });
-    const was = kept.get(sent.id);
+    const was = stored.get(sent.id);
     if (was !== undefined && was.version !== expectedVersion) return failure("conflict", 409);
-    const meanings = new Map(exercisesIn(was?.steps ?? []).map((step) => [step.id, step.meaning]));
-    const steps = withMeanings(
-      sent.steps,
-      ({ id, exerciseId }) => meanings.get(id) ?? usedExercise(exerciseId)?.meaning,
+    const kept = new Map(exercisesIn(was?.steps ?? []).map((step) => [step.id, step.meaning]));
+    // As the server does: a version sent adopts what the exercise means now.
+    const adopting = new Set(
+      exercisesIn(sent.steps).flatMap(({ id, exerciseVersion }) =>
+        exerciseVersion === undefined ? [] : [id],
+      ),
+    );
+    const steps = withMeanings(sent.steps, ({ id, exerciseId }) =>
+      adopting.has(id) ? usedExercise(exerciseId)?.meaning : kept.get(id),
     );
     const [first] = routines;
     const base = was ?? first?.full;
@@ -110,12 +115,18 @@ export function editorApi(
       ...sent,
       steps,
       exercises: [...new Set(exercisesIn(steps).map(({ exerciseId }) => exerciseId))].flatMap(
-        (id) => usedExercise(id) ?? [],
+        (id) => {
+          const used = usedExercise(id);
+          return used ? asRead(used) : [];
+        },
       ),
-      ready: isReady({ name: sent.name, steps }),
+      ready: isReady(
+        { name: sent.name, steps },
+        (exerciseId) => usedExercise(exerciseId)?.state === "removed",
+      ),
       version: (was?.version ?? 0) + 1,
     };
-    kept.set(saved.id, saved);
+    stored.set(saved.id, saved);
     return ok(saved);
   };
   return [
@@ -127,7 +138,7 @@ export function editorApi(
       return found ? ok(found) : failure("not_found", 404);
     }),
     http.post(GET, async ({ request }) => {
-      const found = kept.get(idBody.parse(await request.json()).id);
+      const found = stored.get(idBody.parse(await request.json()).id);
       return found ? ok(found) : failure("not_found", 404);
     }),
     http.post(CREATE, async ({ request }) => {

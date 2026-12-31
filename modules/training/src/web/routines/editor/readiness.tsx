@@ -45,12 +45,12 @@ const fieldOf = (item: LeftToDo) => (item.kind === "value" ? item.field : anchor
 /** Whether the routine is ready to use, or each thing left to do, linked to where it is done. */
 export function Readiness({ onOpen }: { onOpen: (field: string) => void }) {
   const say = useTrainingText();
-  const { draft, nameOf } = useEditor();
+  const { draft, nameOf, view } = useEditor();
   const stepName = useStepName();
   // Two series often have one name, so a series is told apart by its number.
   const fixNameOf: typeof nameOf = (step) =>
     step.kind === StepKind.Series ? stepName(draft, step) : nameOf(step);
-  const left = leftToDo(draft);
+  const left = leftToDo(draft, view.isRemoved);
   if (left.length === 0) {
     return (
       <p role="status" className="text-text-muted flex items-center gap-2">

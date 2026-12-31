@@ -1,20 +1,21 @@
-import { useTrainingText } from "../../training-text.ts";
+import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { SPACE } from "../step-parts.tsx";
 import type { Destination } from "./step-operations.ts";
 import { usePlaceText } from "./use-place-text.ts";
 
-/** Adding to the end or a series, or after a step, and where the library adds an exercise. */
+const VERB = {
+  in: { key: "modules.training.routines.editor.library.addingTo" },
+  after: { key: "modules.training.routines.editor.library.addingAfter" },
+  instead: { key: "modules.training.routines.libraryChange.replacing" },
+} as const satisfies Record<string, TrainingText>;
+
+/** What the library does with an exercise, and where: "Adding after #2 - Plank". */
 export function AddingTo({ destination }: { destination: Destination }) {
   const say = useTrainingText();
-  const { isEnd, isInside, place } = usePlaceText(destination);
+  const { beside, place } = usePlaceText(destination);
   return (
     <>
-      {say({
-        key:
-          isEnd || isInside
-            ? "modules.training.routines.editor.library.addingTo"
-            : "modules.training.routines.editor.library.addingAfter",
-      })}
+      {say(VERB[beside])}
       {SPACE}
       <strong className="font-bold">{place}</strong>
     </>

@@ -65,8 +65,11 @@ export function useSaveRoutine({
   /** What to call an exercise the draft uses. */
   nameOfExercise: (exerciseId: string) => string;
   onSaved: (saved: Routine, sent: RoutineDraft) => void;
-  /** An exercise changed since a new step for it was added: brings those steps up to date. */
-  onExerciseChanged: (exerciseId: string) => Promise<void>;
+  /**
+   * An exercise changed since a step not saved yet took it: brings those steps up to date, and
+   * says whether that is left to the user in any of them.
+   */
+  onExerciseChanged: (exerciseId: string) => Promise<{ isToReview: boolean }>;
   /** The routine changed elsewhere, and the user chose the newer version over their draft. */
   onReload: () => void;
 }) {
@@ -113,10 +116,12 @@ export function useSaveRoutine({
       const failed = error instanceof FailedResult ? error.failure : null;
       const changedId = failed && changedExerciseIn(failed);
       if (changedId !== null) {
-        await onExerciseChanged(changedId);
+        const { isToReview } = await onExerciseChanged(changedId);
         setFailure({
           message: {
-            key: "modules.training.routines.editor.failure.exerciseChanged",
+            key: isToReview
+              ? "modules.training.routines.libraryChange.failure"
+              : "modules.training.routines.editor.failure.exerciseChanged",
             values: { name: nameOfExercise(changedId) },
           } satisfies TrainingText,
         });

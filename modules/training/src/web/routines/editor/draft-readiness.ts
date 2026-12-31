@@ -96,8 +96,11 @@ export function toFix(draft: RoutineDraft): ToFix[] {
 }
 
 /** Everything left to do before `draft` is ready to use, the name first. */
-export function leftToDo(draft: RoutineDraft): LeftToDo[] {
-  const missing = toFinish(draft);
+export function leftToDo(
+  draft: RoutineDraft,
+  isRemoved: (exerciseId: string) => boolean,
+): LeftToDo[] {
+  const missing = toFinish(draft, isRemoved);
   const name = missing.filter(({ kind }) => kind === "name");
   return [...name, ...toFix(draft), ...missing.filter(({ kind }) => kind !== "name")];
 }

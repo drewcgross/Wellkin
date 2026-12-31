@@ -35,11 +35,15 @@ export interface AdoptedExercise extends AdoptedMeaning {
   version: number;
 }
 
-/** Where an exercise is added: at the end, straight after a step, or at the end of a series. */
+/**
+ * Where an exercise is added: at the end, straight after a step, at the end of a series, or
+ * in place of a step's own.
+ */
 export type Destination =
   | { kind: "end" }
   | { kind: "after"; stepId: string }
-  | { kind: "series"; seriesId: string };
+  | { kind: "series"; seriesId: string }
+  | { kind: "replace"; stepId: string };
 
 export const END: Destination = { kind: "end" };
 
@@ -179,28 +183,6 @@ const stepWith = (step: DraftExercise, meaning: AdoptedMeaning): DraftExercise =
     targets: targetsWithin(set.targets, meaning.performanceFields),
   })),
 });
-
-/** Takes `exercise` as it is now into the steps that aren't saved yet; the saved keep theirs. */
-export function adoptCurrent(draft: RoutineDraft, exercise: AdoptedExercise): RoutineDraft {
-  const versions = { ...draft.versions };
-  const meaning = meaningOf(exercise);
-  const adopts = (step: { id: string; exerciseId: string }) => {
-    if (step.exerciseId !== exercise.id || versions[step.id] === undefined) return false;
-    versions[step.id] = exercise.version;
-    return true;
-  };
-  const steps = draft.steps.map((step): DraftStep => {
-    if (step.kind === StepKind.Exercise) return adopts(step) ? stepWith(step, meaning) : step;
-    if (step.kind !== StepKind.Series) return step;
-    const members = step.steps.map((member) =>
-      member.kind === StepKind.Exercise && adopts(member) ? memberWith(member, meaning) : member,
-    );
-    return members.some((member, index) => member !== step.steps[index])
-      ? { ...step, steps: members }
-      : step;
-  });
-  return { ...draft, steps, versions };
-}
 
 /**
  * Puts a copy of the step `id` after it. A copy is a new step, so its exercises are adopted as
