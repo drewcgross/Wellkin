@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { inReserve, kilograms, reps, toFailure } from "../../../seed/routine-steps.ts";
 import { asExercise, build, draftWith, idAt, nextId, SQUAT } from "./draft.fixtures.ts";
-import { leftToDo, toFix } from "./draft-readiness.ts";
+import { blockedBy, leftToDo, toFix } from "./draft-readiness.ts";
 import {
   discarded,
   edit,
@@ -17,6 +17,7 @@ import { removeStep } from "./step-operations.ts";
 import {
   areSetsOwn,
   keepText,
+  noteField,
   recoveryField,
   setsField,
   targetFieldName,
@@ -132,6 +133,23 @@ describe("what is left to do", () => {
       ["load", targetFieldName(first, "load")],
       "emptySeries",
     ]);
+  });
+
+  test("text that is too long is listed, and stops a save", () => {
+    const draft = draftWith(build.exercise(SQUAT.id, 1));
+    const id = idAt(draft.steps, 0);
+    const long = {
+      ...draft,
+      description: "a".repeat(2001),
+      steps: draft.steps.map((step) => ({ ...step, note: "b".repeat(501) })),
+    };
+    expect(toFix(long).map(({ field, part }) => [field, part])).toEqual([
+      ["description", "description"],
+      [noteField(id), "note"],
+    ]);
+    expect(blockedBy(long)).toBe("description");
+    expect(blockedBy({ ...draft, name: "é".repeat(100) })).toBeNull();
+    expect(blockedBy({ ...draft, name: "é".repeat(101) })).toBe("name");
   });
 
   test("a target or recovery left out is never listed", () => {

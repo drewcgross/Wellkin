@@ -21,6 +21,8 @@ export interface AdoptedExercise extends AdoptedMeaning {
 /** Where an exercise is added: at the end, or straight after a step. */
 export type Destination = { kind: "end" } | { kind: "after"; stepId: string };
 
+type SeriesExercise = Extract<DraftMember, { kind: typeof StepKind.Exercise }>;
+
 export const END: Destination = { kind: "end" };
 
 const NEW_SETS = 3;
@@ -102,6 +104,52 @@ const targetsWithin = (targets: DraftTargets, recorded: readonly string[]): Draf
       .map((field) => [field, targets[field]]),
   );
 
+/** `member` with what its exercise means now; a target that no longer records is left out. */
+function memberWith(member: SeriesExercise, meaning: AdoptedMeaning): SeriesExercise {
+  const within = (targets: DraftTargets) => targetsWithin(targets, meaning.performanceFields);
+  const { prescription } = member;
+  return {
+    ...member,
+    meaning,
+    prescription:
+      "rounds" in prescription
+        ? { ...prescription, rounds: prescription.rounds.map(within) }
+        : { ...prescription, targets: within(prescription.targets) },
+  };
+}
+
+/** `step` with what its exercise means now; a target that no longer records is left out. */
+const stepWith = (step: DraftExercise, meaning: AdoptedMeaning): DraftExercise => ({
+  ...step,
+  meaning,
+  sets: step.sets.map((set) => ({
+    ...set,
+    targets: targetsWithin(set.targets, meaning.performanceFields),
+  })),
+});
+
+/** Takes `exercise` as it is now into the steps that aren't saved yet; the saved keep theirs. */
+export function adoptCurrent(draft: RoutineDraft, exercise: AdoptedExercise): RoutineDraft {
+  const versions = { ...draft.versions };
+  const meaning = meaningOf(exercise);
+  const adopts = (step: { id: string; exerciseId: string }) => {
+    if (step.exerciseId !== exercise.id || versions[step.id] === undefined) return false;
+    versions[step.id] = exercise.version;
+    return true;
+  };
+  const steps = draft.steps.map((step): DraftStep => {
+    if (step.kind === StepKind.Exercise) return adopts(step) ? stepWith(step, meaning) : step;
+    if (step.kind !== StepKind.Series) return step;
+    const members = step.steps.map((member) =>
+      member.kind === StepKind.Exercise && adopts(member) ? memberWith(member, meaning) : member,
+    );
+    return members.some((member, index) => member !== step.steps[index])
+      ? { ...step, steps: members }
+      : step;
+  });
+  return { ...draft, steps, versions };
+}
+
 /**
  * Puts a copy of the step `id` after it. A copy is a new step, so its exercises are adopted as
  * they are now (`current`, by exercise id), and a target one no longer records is left out.
@@ -125,18 +173,7 @@ export function duplicateStep(
   const copyMember = (member: DraftMember): DraftMember => {
     const copyId = nextId();
     if (member.kind !== StepKind.Exercise) return { ...member, id: copyId };
-    const meaning = adopt(member.exerciseId, copyId);
-    const within = (targets: DraftTargets) => targetsWithin(targets, meaning.performanceFields);
-    const { prescription } = member;
-    return {
-      ...member,
-      id: copyId,
-      meaning,
-      prescription:
-        "rounds" in prescription
-          ? { ...prescription, rounds: prescription.rounds.map(within) }
-          : { ...prescription, targets: within(prescription.targets) },
-    };
+    return memberWith({ ...member, id: copyId }, adopt(member.exerciseId, copyId));
   };
   const copyStep = (): DraftStep => {
     const copyId = nextId();
@@ -144,17 +181,12 @@ export function duplicateStep(
       return { ...step, id: copyId, steps: step.steps.map(copyMember) };
     }
     if (step.kind !== StepKind.Exercise) return { ...step, id: copyId };
-    const meaning = adopt(step.exerciseId, copyId);
-    return {
+    const copied = {
       ...step,
       id: copyId,
-      meaning,
-      sets: step.sets.map((set) => ({
-        ...set,
-        id: nextId(),
-        targets: targetsWithin(set.targets, meaning.performanceFields),
-      })),
+      sets: step.sets.map((set) => ({ ...set, id: nextId() })),
     };
+    return stepWith(copied, adopt(step.exerciseId, copyId));
   };
   const copy = copyStep();
   const aim = draft.aims[id];

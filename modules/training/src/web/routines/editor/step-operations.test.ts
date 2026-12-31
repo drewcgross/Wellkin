@@ -14,6 +14,7 @@ import { build, draftWith, idAt, nextId, PLANK, RUN, SQUAT } from "./draft.fixtu
 import { inputOf, sameDraft } from "./routine-draft.ts";
 import {
   addExercise,
+  adoptCurrent,
   canMoveStep,
   duplicateStep,
   END,
@@ -143,6 +144,31 @@ describe("steps of a draft", () => {
         { time: seconds(30) },
       ],
     });
+  });
+
+  test("an exercise that changed is adopted by the steps not saved yet, and only those", () => {
+    const saved = draftWith(build.exercise(SQUAT.id, 1, { load: kilograms(80) }));
+    const added = addExercise(saved, SQUAT, END, nextId);
+    const now = { ...SQUAT, version: 5, performanceFields: ["repetitions"] };
+    const next = adoptCurrent(added.draft, now);
+    expect(next.steps[0]).toBe(saved.steps[0]);
+    expect(next.versions).toEqual({ [added.id]: 5 });
+    expect(next.steps[1]).toMatchObject({ meaning: { performanceFields: ["repetitions"] } });
+  });
+
+  test("a series member not saved yet adopts it too, dropping what is no longer recorded", () => {
+    const draft = everyKind();
+    const id = idAt(draft.steps, 4);
+    const copied = duplicateStep(draft, id, new Map([RUN, PLANK].map((e) => [e.id, e])), nextId);
+    const next = adoptCurrent(copied?.draft ?? draft, {
+      ...RUN,
+      version: 6,
+      performanceFields: ["duration"],
+    });
+    expect(next.steps[5]).toMatchObject({
+      steps: [{ prescription: { targets: {} } }, {}, {}],
+    });
+    expect(next.steps[4]).toBe(draft.steps[4]);
   });
 
   test("two drafts are the same when they would save the same", () => {
