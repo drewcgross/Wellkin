@@ -2,9 +2,9 @@ import { MessageSquare } from "lucide-react";
 import { useId } from "react";
 import { type ExerciseStep as Step, SetKind } from "../../routine/routine-document.ts";
 import { hasOwnSets, recoveryBetweenSets, setsOf, workingRuns } from "../../routine/set-summary.ts";
-import type { Targets } from "../../routine/targets.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
+import { useRunText } from "./run-text.ts";
 import { SetTable } from "./set-table.tsx";
 import { EachSide, EstimateLine, ExerciseName, NotListed, StepNote } from "./step-parts.tsx";
 import type { StepView } from "./step-view.ts";
@@ -101,10 +101,6 @@ const COUNT: Record<SetKind, (count: number) => TrainingText> = {
   }),
 };
 
-/** One effort over a time or a distance, as a run is, reads without "1 ×". */
-const isOneEffort = (targets: Targets) =>
-  targets.distance !== undefined || targets.duration !== undefined;
-
 /** The sets on a line or two, the recovery between them, and how many carry a note. */
 function Summary({ step, context }: { step: Step; context: TargetContext }) {
   const say = useTrainingText();
@@ -115,18 +111,7 @@ function Summary({ step, context }: { step: Step; context: TargetContext }) {
   const time = varies ? "" : breakText(between?.time ?? null);
   const notes = step.sets.filter(({ note }) => note !== null).length;
   const anyTarget = runs.some(({ targets }) => targetsText(targets, context) !== "");
-  const lineOf = ({ count, targets }: (typeof runs)[number]) => {
-    const text = targetsText(targets, context);
-    if (text === "") {
-      return say({ key: "modules.training.routines.sets.total", values: { count } });
-    }
-    return step.sets.length === 1 && isOneEffort(targets)
-      ? text
-      : say({
-          key: "modules.training.routines.sets.run",
-          values: { count: String(count), targets: text },
-        });
-  };
+  const lineOf = useRunText(step, context);
   return (
     <>
       <div className="flex flex-col tabular-nums">

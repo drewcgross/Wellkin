@@ -1,9 +1,10 @@
-import { useText } from "@wellkin/core/web";
-import { Activity, Check, Clock, Info, type LucideIcon } from "lucide-react";
+import { ButtonLink, useText } from "@wellkin/core/web";
+import { Activity, Check, Clock, Info, type LucideIcon, Pencil } from "lucide-react";
 import type { Ref, RefObject } from "react";
 import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
 import { FavouriteStar } from "../favourite-toggle.tsx";
+import { editRoutinePath } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "./activities-text.ts";
 import { BarbellIcon } from "./barbell-icon.ts";
@@ -13,7 +14,7 @@ import { timeText } from "./time-text.ts";
 
 /**
  * What a routine is: its name with its favourite star, whose it is and its level, what it's for, and what it
- * holds and needs. Where its muscles and equipment come after the steps, it leads to them. */
+ * holds and needs. Its owner can edit it. Where its muscles and equipment come after the steps, it leads to them. */
 export function RoutineHeader({
   routine,
   headingRef,
@@ -42,20 +43,32 @@ export function RoutineHeader({
   const settled = status === EquipmentStatus.Fits || status === EquipmentStatus.NoEquipment;
   return (
     <header className="border-border flex flex-col gap-3 border-b pb-3 sm:pb-5">
-      <div className="min-w-0">
-        <div className="flex items-center gap-1">
-          {/* Takes focus when the routine opens from the list, whose link had it. */}
-          <h2
-            id="routine-name"
-            ref={headingRef}
-            tabIndex={-1}
-            className="min-w-0 text-3xl break-words outline-none"
-          >
-            {routine.name}
-          </h2>
-          <FavouriteStar kind="routine" item={routine} />
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1">
+            {/* Takes focus when the routine opens from the list, whose link had it. */}
+            <h2
+              id="routine-name"
+              ref={headingRef}
+              tabIndex={-1}
+              className="min-w-0 text-3xl break-words outline-none"
+            >
+              {routine.name}
+            </h2>
+            <FavouriteStar kind="routine" item={routine} />
+          </div>
+          <p className="text-text-muted">{byline.join(" · ")}</p>
         </div>
-        <p className="text-text-muted">{byline.join(" · ")}</p>
+        {origin === "private" && (
+          <ButtonLink
+            variant="secondary"
+            to={editRoutinePath(routine.id)}
+            className="shrink-0 self-start"
+          >
+            <Pencil aria-hidden className="size-5" />
+            {say({ key: "modules.training.routines.edit" })}
+          </ButtonLink>
+        )}
       </div>
       {description !== null && (
         <p className="max-w-[65ch] text-lg break-words whitespace-pre-line">{description}</p>

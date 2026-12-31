@@ -77,3 +77,18 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Pace basis** comes from the exercise's catalogue family and equipment: per 500 m for rowing, per 100 m or 100 yd for swimming, else per km or mile.
 * **Estimates** follow the units of the distance they stand beside or for, so one in meters or yards is a whole number. On the routine's page they show under a step's summary and under each exercise of a series, not in the open table of sets. A pace, distance or duration of zero estimates nothing.
 * **Limits:** 1,000 routines a user, 2,000 of Wellkin's; 100 steps, 30 steps in a series, 50 sets a step, 100 rounds, 500 sets and rounds with their own targets in a routine; notes 500 characters, the routine's note and an instruction 2,000.
+
+## Exercises and sets (#344)
+
+* **Steps the editor can't change yet** (series, supporting steps, cardio targets) read as on the routine's page, can be moved, duplicated and removed, and are saved exactly as stored.
+* **To failure for one set** is chosen in the set's menu; the choice then shows in the set's own cell.
+* **Collapsed sets summary** also lists each run of warm-up sets, muted and marked "Warm-up".
+* **An invalid value** keeps what was typed, says how to fix it, and stops the save until it is fixed or cleared. While its sets are closed, their summary says how many values to fix. A comma between thousands is read ("1,000" is 1000). Enter in a field tidies its value; it doesn't save.
+* **After creating**, the user stays in the editor, now at the routine's own address, with "Routine saved". Changes made while a save is under way are kept as unsaved.
+* **Library**: open from the start only beside a routine without steps. An added exercise goes to the place named at the top of the library, and the next one follows it.
+* **After removing a step**, focus moves to the next one. Undo offers back only the last addition, copy, move or removal; focus then goes to the step it concerned. After a save, focus stays in the editor.
+* **A change after a failed save** clears the failure, and Undo is offered again.
+* **Trying a failed create again** never makes a second routine: if the first try was stored, the changes made since are saved to it.
+* **Duplicating a set** keeps its note, as duplicating a step does.
+* **A time too long for its column on a phone** takes the set's first line; the set's other values go on the next, under their headings.
+* **An exercise that changed after it was added** stops the save once: the step takes its current meaning, a message names it, and saving again works. A routine changed elsewhere offers Discard and reload.

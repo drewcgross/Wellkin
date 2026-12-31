@@ -1,5 +1,6 @@
 import {
   Button,
+  ButtonLink,
   DelayedSpinner,
   type GroupDisclosure,
   GroupedList,
@@ -9,9 +10,10 @@ import {
   SearchField,
   useText,
 } from "@wellkin/core/web";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { SavedEquipment } from "../equipment-query.ts";
+import { NEW_ROUTINE_PATH } from "../paths.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, type ListPlace } from "./list-place.ts";
 import { ChosenFilters } from "./routine-chosen-filters.tsx";
@@ -40,7 +42,7 @@ import { RoutineRow } from "./routine-row.tsx";
 import type { TaggedRoutine } from "./routines-query.ts";
 import type { RoutineShow, RoutinesView } from "./routines-view.ts";
 import { chosenPhrase } from "./summary-text.ts";
-import { useOneColumn } from "./use-narrow-page.ts";
+import { useNarrowPage, useOneColumn } from "./use-narrow-page.ts";
 
 const SHOW = [
   { value: "all", label: { key: "modules.training.routines.show.all" } satisfies TrainingText },
@@ -93,6 +95,7 @@ export function RoutineList({
   const say = useTrainingText();
   const text = useText();
   const oneColumn = useOneColumn();
+  const phone = useNarrowPage();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const count = useRef<HTMLDivElement>(null);
   // One unmarked among the favourites leaves the list, and the star that had focus with it.
@@ -194,12 +197,15 @@ export function RoutineList({
           className="card flex flex-col gap-3 p-3 outline-none sm:p-5"
         >
           <div role="search" className="flex flex-col gap-3 xl:flex-row xl:items-center xl:gap-4">
-            <div className="xl:w-75">
-              <SearchField
-                label={{ key: "modules.training.routines.search" } satisfies TrainingText}
-                value={search}
-                onChange={changeSearch}
-              />
+            <div className="flex items-center gap-4">
+              <div className="flex-1 xl:w-75">
+                <SearchField
+                  label={{ key: "modules.training.routines.search" } satisfies TrainingText}
+                  value={search}
+                  onChange={changeSearch}
+                />
+              </div>
+              {oneColumn && !phone && <NewRoutine />}
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <PillToggle
@@ -242,6 +248,7 @@ export function RoutineList({
                 </div>
               )}
             </div>
+            {!oneColumn && <NewRoutine className="ml-auto" />}
           </div>
           <ChosenFilters
             filters={filters}
@@ -250,19 +257,22 @@ export function RoutineList({
             onNoneLeft={keepPlace}
           />
           {/* Stays for the focus it takes, whatever there is to count. */}
-          <div ref={count} tabIndex={-1} className="outline-none">
-            <ResultsCount
-              onClearFilters={
-                isNarrowed(filters)
-                  ? () => {
-                      view.clearFilters();
-                      keepPlace();
-                    }
-                  : undefined
-              }
-            >
-              {counted}
-            </ResultsCount>
+          <div className="flex items-center justify-between gap-2 max-sm:-my-2">
+            <div ref={count} tabIndex={-1} className="min-w-0 outline-none">
+              <ResultsCount
+                onClearFilters={
+                  isNarrowed(filters)
+                    ? () => {
+                        view.clearFilters();
+                        keepPlace();
+                      }
+                    : undefined
+                }
+              >
+                {counted}
+              </ResultsCount>
+            </div>
+            {phone && <NewRoutine className="shrink-0" />}
           </div>
           {unknown ? (
             failed ? (
@@ -333,13 +343,25 @@ function EquipmentFailed({ onTryAgain }: { onTryAgain: () => void }) {
   );
 }
 
-/** Before there is any routine: what one is. */
+/** Starts a routine of the user's own. */
+function NewRoutine({ className }: { className?: string }) {
+  const say = useTrainingText();
+  return (
+    <ButtonLink variant="link" to={NEW_ROUTINE_PATH} className={className}>
+      <Plus aria-hidden className="size-4" />
+      {say({ key: "modules.training.routines.new" })}
+    </ButtonLink>
+  );
+}
+
+/** Before there is any routine: what one is, and the way to the first. */
 function NoRoutines() {
   const say = useTrainingText();
   return (
     <div className="card max-w-140 p-6">
       <h2 className="text-xl">{say({ key: "modules.training.routines.empty" })}</h2>
       <p className="mt-1">{say({ key: "modules.training.routines.empty.about" })}</p>
+      <NewRoutine className="mt-2" />
     </div>
   );
 }

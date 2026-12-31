@@ -66,6 +66,36 @@ export const Keyboard = meta.story({
   },
 });
 
+const focusHeading = () => document.querySelector<HTMLElement>("[data-next]")?.focus();
+
+// An action that moves focus itself keeps it there; any other gives it back to the button.
+export const MovesFocus = meta.story({
+  args: {
+    items: [
+      { label: demo({ key: "demo.correct" }), onSelect: correct },
+      { label: demo({ key: "demo.remove" }), onSelect: focusHeading, movesFocus: true },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div data-next tabIndex={-1} role="group" aria-label="Next reading">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Actions for 81.6 kg" });
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await expect(canvas.getByRole("group", { name: "Next reading" })).toHaveFocus();
+
+    await userEvent.click(trigger);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Correct" }));
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+});
+
 // 44px targets for the button and each item.
 export const TargetSize = meta.story({
   play: async ({ canvas }) => {

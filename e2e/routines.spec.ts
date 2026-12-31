@@ -1,5 +1,5 @@
 import { PersonaKey } from "@wellkin/dev-seed";
-import { expect, type Page, test } from "./fixtures.ts";
+import { expect, type Locator, type Page, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { rail } from "./frame.ts";
 import { invokerAs } from "./invoke.ts";
@@ -18,6 +18,10 @@ async function openRoutinesAsLena(page: Page) {
   return page.getByRole("region", { name: "Routines" });
 }
 
+/** The routines listed, without the link to a new one. */
+const routineLinks = (list: Locator) =>
+  list.getByRole("link").filter({ hasNotText: "New routine" });
+
 test("search routines, open one, go to the next and come back to the search", async ({ page }) => {
   const list = await openRoutinesAsLena(page);
   // Her own beside Wellkin's, and the one she hasn't finished.
@@ -27,7 +31,7 @@ test("search routines, open one, go to the next and come back to the search", as
 
   const search = list.getByRole("searchbox", { name: "Search routines" });
   await search.fill("body");
-  await expect(list.getByRole("link")).toHaveText([
+  await expect(routineLinks(list)).toHaveText([
     "Bodyweight circuit",
     "Upper body superset",
     "Lower body strength",
@@ -51,7 +55,7 @@ test("search routines, open one, go to the next and come back to the search", as
   await expect(page.getByText("2 of 3")).toBeVisible();
   await page.getByRole("link", { name: "Back to results" }).click();
   await expect(search).toHaveValue("body");
-  await expect(list.getByRole("link")).toHaveCount(3);
+  await expect(routineLinks(list)).toHaveCount(3);
 });
 
 test("filter routines, open one and come back to the filters", async ({ page }) => {
@@ -60,17 +64,14 @@ test("filter routines, open one and come back to the filters", async ({ page }) 
   await filters.getByRole("checkbox", { name: "Beginner" }).click();
   await filters.getByRole("checkbox", { name: "Up to 30 min" }).click();
   await expect(page).toHaveURL(/[?&]time=short&level=beginner$/);
-  await expect(list.getByRole("link")).toHaveText([
-    "Bodyweight circuit",
-    "Hip and shoulder mobility",
-  ]);
+  await expect(routineLinks(list)).toHaveText(["Bodyweight circuit", "Hip and shoulder mobility"]);
   await expectNoAxeViolations(page);
 
   await list.getByRole("link", { name: "Bodyweight circuit" }).click();
   await expect(page.getByText("1 of 2")).toBeVisible();
   await page.getByRole("link", { name: "Back to results" }).click();
   await expect(filters.getByRole("checkbox", { name: "Beginner" })).toBeChecked();
-  await expect(list.getByRole("link")).toHaveCount(2);
+  await expect(routineLinks(list)).toHaveCount(2);
 
   // The address holds the filters, so a reload keeps them.
   await page.reload();
@@ -132,7 +133,7 @@ test.describe("favourites and personal tags", () => {
       .getByRole("button", { name: "Favourites" })
       .click();
     await expect(page).toHaveURL(/\?show=favourites$/);
-    await expect(list.getByRole("link")).toHaveText(["Bodyweight circuit"]);
+    await expect(routineLinks(list)).toHaveText(["Bodyweight circuit"]);
     await expectNoAxeViolations(page);
 
     await list.getByRole("link", { name: "Bodyweight circuit" }).click();
@@ -153,7 +154,7 @@ test.describe("favourites and personal tags", () => {
     await filters.getByRole("checkbox", { name: "Hotel" }).click();
     // The address holds the tag's id, never its name.
     await expect(page).toHaveURL(/\?tag=[0-9a-f-]{36}$/);
-    await expect(list.getByRole("link")).toHaveText(["Bodyweight circuit"]);
+    await expect(routineLinks(list)).toHaveText(["Bodyweight circuit"]);
     await page.reload();
     await expect(list.getByRole("button", { name: "Remove Hotel" })).toBeVisible();
   });

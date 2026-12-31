@@ -135,14 +135,35 @@ export const NotATime = meta.story({
     await expect(input).toHaveValue("1:75");
     await expect(input).toBeInvalid();
     await expect(input).toHaveAccessibleDescription("Enter a time like 1:30 or 2–3 min.");
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith("1:75");
     await expect(args.onChange).not.toHaveBeenCalled();
 
     await enter(input, "1:30");
     await expect(input).toHaveValue("1:30");
     await expect(input).not.toBeInvalid();
     await expect(canvas.queryByText("Enter a time like 1:30 or 2–3 min.")).toBeNull();
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(false);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(null);
+  },
+});
+
+// A form knows of the text by the time the field is left, so it never counts as saved meanwhile.
+export const ReportsAsItIsLeft = meta.story({
+  args: { value: seconds(90), onInvalidChange: fn() },
+  play: async ({ canvas, args }) => {
+    const input = canvas.getByRole("textbox");
+    await userEvent.clear(input);
+    await userEvent.type(input, "1:7");
+    input.blur();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith("1:7");
+    await expect(args.onInvalidChange).toHaveBeenCalledTimes(1);
+
+    // Put right to the time it had, it says so as promptly, though the time didn't change.
+    await userEvent.clear(input);
+    await userEvent.type(input, "1:30");
+    input.blur();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(null);
+    await expect(args.onInvalidChange).toHaveBeenCalledTimes(2);
+    await expect(args.onChange).not.toHaveBeenCalled();
   },
 });
 
@@ -258,11 +279,33 @@ export const ValueFromOutside = meta.story({
     // Text that isn't a time gives way to the new value, and the field is no longer invalid.
     await enter(input, "abc");
     await expect(input).toBeInvalid();
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(true);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith("abc");
     await userEvent.click(canvas.getByRole("button", { name: "Revert" }));
     await expect(input).toHaveValue("1:30");
     await expect(input).not.toBeInvalid();
-    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(false);
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(null);
+
+    // Nor does it come back with the value it was typed over.
+    await enter(input, "abc");
+    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Revert" }));
+    await expect(input).toHaveValue("1:30");
+    await expect(input).not.toBeInvalid();
+  },
+});
+
+// A form that kept text it couldn't use, such as while a step was closed, shows it as it was left.
+export const TextKeptByTheForm = meta.story({
+  args: { value: seconds(90), defaultInvalidText: "abc", onInvalidChange: fn() },
+  play: async ({ canvas, args }) => {
+    const input = canvas.getByRole("textbox");
+    await expect(input).toHaveValue("abc");
+    await expect(input).toBeInvalid();
+    await expect(args.onInvalidChange).not.toHaveBeenCalled();
+
+    await enter(input, "1:30");
+    await expect(input).not.toBeInvalid();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(null);
   },
 });
 

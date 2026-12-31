@@ -26,20 +26,27 @@ const idOf = (kind: string, count: number) =>
 
 export const build = stepBuilder(() => idOf("001", ++steps));
 
-/** The user's own routine unless `origin` says otherwise, with what the server works out of it. */
-export function define({
-  steps: sent,
-  ...facts
-}: Partial<Pick<Routine, "origin" | "level" | "description" | "note" | "retiredAt">> & {
+export type StoryRoutineFacts = Partial<
+  Pick<Routine, "origin" | "level" | "description" | "note" | "retiredAt">
+> & {
   name: string;
   steps: StepInput[];
-}): StoryRoutine {
+};
+
+/** The user's own routine unless `origin` says otherwise, of the boards' exercises. */
+export const define = (facts: StoryRoutineFacts) => routineOf((id) => BY_ID.get(id), facts);
+
+/** A routine of the exercises `exerciseBy` finds, with what the server works out of it. */
+export function routineOf(
+  exerciseBy: (id: string) => StoryExercise | undefined,
+  { steps: sent, ...facts }: StoryRoutineFacts,
+): StoryRoutine {
   const stored = withMeanings(
     routineStepsInput.parse(sent),
-    ({ exerciseId }) => BY_ID.get(exerciseId)?.meaning,
+    ({ exerciseId }) => exerciseBy(exerciseId)?.meaning,
   );
   const used = new Set(exercisesIn(stored).map(({ exerciseId }) => exerciseId));
-  const exercises = [...used].flatMap((id) => BY_ID.get(id) ?? []);
+  const exercises = [...used].flatMap((id) => exerciseBy(id) ?? []);
   const activities = new Map(
     exercises.flatMap(({ activityCategory }) =>
       activityCategory ? [[activityCategory.id, activityCategory] as const] : [],
@@ -54,7 +61,7 @@ export function define({
     ...facts,
     ready,
     activityCategories: [...activities.values()],
-    ...factsOf(stored, (id) => BY_ID.get(id)),
+    ...factsOf(stored, exerciseBy),
   };
   return {
     full: {
@@ -71,7 +78,7 @@ export function define({
     },
     summary: {
       ...shared,
-      group: groupOf({ steps: stored, ready }, (id) => BY_ID.get(id)),
+      group: groupOf({ steps: stored, ready }, exerciseBy),
     },
   };
 }

@@ -37,6 +37,9 @@ const leavesOnPurpose = (state: unknown) =>
 export function UnsavedChangesGuard({ dirty, page }: UnsavedChangesGuardProps) {
   const text = useText();
   const leftFrom = useRef<HTMLElement | null>(null);
+  // Back and Forward go on only a moment after they are let through, so the dialog's closing then
+  // must not hold the leave again.
+  const isLeaving = useRef(false);
   const blocker = useLeaveGuard(({ currentLocation, nextLocation, historyAction }) => {
     // Back and Forward return to an entry with the state it was made with, so a page once left
     // on purpose would let them through; only a fresh navigation can be on purpose.
@@ -44,6 +47,7 @@ export function UnsavedChangesGuard({ dirty, page }: UnsavedChangesGuardProps) {
       dirty &&
       currentLocation.pathname !== nextLocation.pathname &&
       (historyAction === NavigationType.Pop || !leavesOnPurpose(nextLocation.state));
+    if (leaving) isLeaving.current = false;
     if (leaving && document.activeElement instanceof HTMLElement) {
       leftFrom.current = document.activeElement;
     }
@@ -59,7 +63,7 @@ export function UnsavedChangesGuard({ dirty, page }: UnsavedChangesGuardProps) {
     <ConfirmDialog
       open={blocker.state === "blocked"}
       onOpenChange={(open) => {
-        if (!open && blocker.state === "blocked") blocker.reset();
+        if (!open && blocker.state === "blocked" && !isLeaving.current) blocker.reset();
       }}
       returnFocusTo={leftFrom}
       title={{ key: "core.unsavedChanges.title" } satisfies CoreText}
@@ -71,7 +75,10 @@ export function UnsavedChangesGuard({ dirty, page }: UnsavedChangesGuardProps) {
       }
       confirmLabel={{ key: "core.unsavedChanges.discard" } satisfies CoreText}
       cancelLabel={{ key: "core.unsavedChanges.keepEditing" } satisfies CoreText}
-      onConfirm={() => blocker.proceed?.()}
+      onConfirm={() => {
+        isLeaving.current = true;
+        blocker.proceed?.();
+      }}
     />
   );
 }

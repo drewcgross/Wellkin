@@ -37,10 +37,19 @@ export const hasOwnSets = (step: ExerciseStep): boolean =>
 export const setsOf = ({ sets }: ExerciseStep, kind: SetKind): ExerciseSet[] =>
   sets.filter((set) => set.kind === kind);
 
+/** Sets of one kind in a row with the same targets. */
+export interface SetRun {
+  count: number;
+  targets: Targets;
+}
+
 /** The working sets as runs of the same targets, in order: 2 × 5 at 80 kg, then 1 to failure. */
-export function workingRuns(step: ExerciseStep): { count: number; targets: Targets }[] {
-  const runs: { count: number; targets: Targets }[] = [];
-  for (const { targets } of setsOf(step, SetKind.Working)) {
+export const workingRuns = (step: ExerciseStep): SetRun[] => runsOf(step, SetKind.Working);
+
+/** The step's sets of `kind` as runs of the same targets, in order. */
+export function runsOf(step: ExerciseStep, kind: SetKind): SetRun[] {
+  const runs: SetRun[] = [];
+  for (const { targets } of setsOf(step, kind)) {
     const last = runs.at(-1);
     if (last && same(last.targets, targets)) last.count += 1;
     else runs.push({ count: 1, targets });
@@ -49,7 +58,11 @@ export function workingRuns(step: ExerciseStep): { count: number; targets: Targe
 }
 
 /** Each set with its number among the warm-up sets or among the working sets. */
-export function numberedSets({ sets }: ExerciseStep): { set: ExerciseSet; number: number }[] {
+export function numberedSets<Set extends Pick<ExerciseSet, "kind">>({
+  sets,
+}: {
+  sets: readonly Set[];
+}): { set: Set; number: number }[] {
   const counted = { [SetKind.WarmUp]: 0, [SetKind.Working]: 0 };
   return sets.map((set) => ({ set, number: ++counted[set.kind] }));
 }

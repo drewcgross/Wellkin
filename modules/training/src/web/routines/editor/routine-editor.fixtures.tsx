@@ -1,0 +1,180 @@
+// The routine editor in stories: opened on a routine, with the Training API faked so that what is
+// saved is kept, and what was sent can be read.
+import type { UnitSystem } from "@wellkin/core";
+import { http } from "msw";
+import { expect, userEvent, within } from "storybook/test";
+import { z } from "zod";
+import { summaryOf } from "../../../../seed.ts";
+import { withMeanings } from "../../../routine/adopted-meaning.ts";
+import { exercisesIn, routineStepsInput, StepKind } from "../../../routine/routine-document.ts";
+import { isReady } from "../../../routine/routine-readiness.ts";
+import {
+  failure,
+  FAVOURITES as LIST_FAVOURITES,
+  GET as GET_EXERCISE,
+  having,
+  LIST as LIST_EXERCISES,
+  ok,
+} from "../../exercises-page.fixtures.tsx";
+import type { Exercise } from "../../exercises-query.ts";
+import { editRoutinePath } from "../../paths.ts";
+import { GET, RoutedRoutines, routinesApi, type StoryRouter } from "../routines-page.fixtures.tsx";
+import type { StoryRoutine } from "../story-routine.fixtures.ts";
+import { FAVOURITES, LIBRARY, usedExercise } from "./story-library.fixtures.ts";
+
+const API = "/api/capabilities/modules/training";
+export const CREATE = `${API}/createRoutine`;
+export const EDIT = `${API}/editRoutine`;
+
+const sentRoutine = z.object({
+  id: z.string(),
+  expectedVersion: z.number().optional(),
+  name: z.string(),
+  level: z.enum(["beginner", "intermediate", "advanced"]).nullable(),
+  description: z.string().nullable(),
+  note: z.string().nullable(),
+  steps: routineStepsInput,
+});
+type SentRoutine = z.infer<typeof sentRoutine>;
+
+/** What the editor's stories read: every save sent, in order. */
+export interface Saves {
+  all: SentRoutine[];
+  last: () => SentRoutine;
+}
+
+export const newSaves = (): Saves => {
+  const all: SentRoutine[] = [];
+  return {
+    all,
+    last: () => {
+      const last = all.at(-1);
+      if (!last) throw new Error("Nothing was saved");
+      return last;
+    },
+  };
+};
+
+const withoutMeaning = (step: object) =>
+  Object.fromEntries(Object.entries(step).filter(([key]) => key !== "meaning"));
+
+/** The steps `routine` was opened with, as a save sends them when nothing about them changed. */
+export const stepsOf = ({ full }: StoryRoutine) =>
+  routineStepsInput.parse(
+    full.steps.map((step) =>
+      withoutMeaning(
+        step.kind === StepKind.Series ? { ...step, steps: step.steps.map(withoutMeaning) } : step,
+      ),
+    ),
+  );
+
+const idBody = z.object({ id: z.string() });
+
+/** The Training API, faked: `routines` opened, saved and read again, and the boards' library. */
+export function editorApi(
+  routines: readonly StoryRoutine[],
+  {
+    unitSystem = "metric",
+    saves = newSaves(),
+    library = LIBRARY,
+    losesFirstReply = false,
+  }: {
+    unitSystem?: UnitSystem;
+    saves?: Saves;
+    library?: readonly Exercise[];
+    /** The first create is stored, but its reply is an error. */
+    losesFirstReply?: boolean;
+  } = {},
+) {
+  const kept = new Map(routines.map(({ full }) => [full.id, full]));
+  const store = async (request: Request) => {
+    const { expectedVersion, ...sent } = sentRoutine.parse(await request.json());
+    saves.all.push({ ...sent, expectedVersion });
+    const was = kept.get(sent.id);
+    if (was !== undefined && was.version !== expectedVersion) return failure("conflict", 409);
+    const meanings = new Map(exercisesIn(was?.steps ?? []).map((step) => [step.id, step.meaning]));
+    const steps = withMeanings(
+      sent.steps,
+      ({ id, exerciseId }) => meanings.get(id) ?? usedExercise(exerciseId)?.meaning,
+    );
+    const [first] = routines;
+    const base = was ?? first?.full;
+    if (!base) throw new Error("The story has no routine to make another from");
+    const saved = {
+      ...base,
+      ...sent,
+      steps,
+      exercises: [...new Set(exercisesIn(steps).map(({ exerciseId }) => exerciseId))].flatMap(
+        (id) => usedExercise(id) ?? [],
+      ),
+      ready: isReady({ name: sent.name, steps }),
+      version: (was?.version ?? 0) + 1,
+    };
+    kept.set(saved.id, saved);
+    return ok(saved);
+  };
+  return [
+    http.post(LIST_FAVOURITES, () => ok({ exercises: FAVOURITES, routines: [] })),
+    http.post(LIST_EXERCISES, () => ok({ items: library.map(summaryOf) })),
+    http.post(GET_EXERCISE, async ({ request }) => {
+      const { id } = idBody.parse(await request.json());
+      const found = library.find((exercise) => exercise.id === id);
+      return found ? ok(found) : failure("not_found", 404);
+    }),
+    http.post(GET, async ({ request }) => {
+      const found = kept.get(idBody.parse(await request.json()).id);
+      return found ? ok(found) : failure("not_found", 404);
+    }),
+    http.post(CREATE, async ({ request }) => {
+      const reply = await store(request);
+      return losesFirstReply && saves.all.length === 1 ? failure("internal", 500) : reply;
+    }),
+    http.post(EDIT, ({ request }) => store(request)),
+    ...routinesApi(routines, unitSystem, having(), { favourites: [], tags: [] }),
+  ];
+}
+
+/** The app with the editor open at `at`: a routine's editor, or a path. */
+export function EditorAt({
+  at,
+  from,
+  onRouter,
+}: {
+  at: StoryRoutine | string;
+  /** The page the editor was opened from, for the browser's Back. */
+  from?: string;
+  onRouter?: (router: StoryRouter) => void;
+}) {
+  return (
+    <RoutedRoutines
+      isUnderHeader
+      entries={[...(from ? [from] : []), typeof at === "string" ? at : editRoutinePath(at.full.id)]}
+      {...(onRouter && { onRouter })}
+    />
+  );
+}
+
+export type Canvas = ReturnType<typeof within>;
+
+/** The card of the exercise step called `name`, in the order of the routine. */
+export const cardOf = async (canvas: Canvas, name: string | RegExp) =>
+  within(await canvas.findByRole("region", { name }));
+
+/** Replaces what `field` holds with `text`, and leaves it. */
+export async function retype(field: HTMLElement, text: string) {
+  await userEvent.clear(field);
+  if (text !== "") await userEvent.type(field, text);
+  await userEvent.tab();
+}
+
+/** Chooses `item` in the menu `trigger` opens. */
+export async function chooseIn(trigger: HTMLElement, item: string) {
+  await userEvent.click(trigger);
+  await userEvent.click(await within(document.body).findByRole("menuitem", { name: item }));
+}
+
+/** Saves the routine, and waits for it to be. */
+export async function save(canvas: Canvas) {
+  await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+  await expect(await canvas.findByText("Routine saved")).toBeVisible();
+}

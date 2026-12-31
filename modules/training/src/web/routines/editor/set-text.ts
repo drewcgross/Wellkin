@@ -1,0 +1,37 @@
+import { SetKind } from "../../../routine/routine-document.ts";
+import type { TrainingText } from "../../training-text.ts";
+
+/** A set's number, among the warm-up sets or among the working sets. */
+export interface NumberedSet {
+  kind: SetKind;
+  number: number;
+}
+
+const values = ({ number }: NumberedSet) => ({ number: String(number) });
+
+/** "Set 2", "Warm-up 1". */
+export const setName = (set: NumberedSet): TrainingText => ({
+  key:
+    set.kind === SetKind.WarmUp
+      ? "modules.training.routines.set.warmUp"
+      : "modules.training.routines.set.working",
+  values: values(set),
+});
+
+/** "Recovery after set 2". */
+export const recoveryAfterText = (set: NumberedSet): TrainingText => ({
+  key: `modules.training.routines.editor.recoveryAfter.${set.kind}`,
+  values: values(set),
+});
+
+/** "Note on set 2". */
+export const noteOnText = (set: NumberedSet): TrainingText => ({
+  key: `modules.training.routines.editor.noteOn.${set.kind}`,
+  values: values(set),
+});
+
+/** "Actions for set 2". */
+export const actionsForText = (set: NumberedSet): TrainingText => ({
+  key: `modules.training.routines.editor.actionsFor.${set.kind}`,
+  values: values(set),
+});

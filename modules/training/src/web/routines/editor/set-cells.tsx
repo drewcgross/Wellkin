@@ -1,0 +1,141 @@
+import { FieldLook, UnitPosition } from "@wellkin/core/web";
+import { MessageSquare } from "lucide-react";
+import { recoveryAfter } from "../../../routine/set-summary.ts";
+import { useTrainingText } from "../../training-text.ts";
+import { NotStated } from "../step-parts.tsx";
+import { targetCell } from "../target-text.ts";
+import type { DraftExercise } from "./draft-steps.ts";
+import { useEditor } from "./editor-context.ts";
+import { NoteField } from "./note-field.tsx";
+import { RecoveryField } from "./recovery-field.tsx";
+import { Aim } from "./set-aim.ts";
+import { setRecoveryAfter } from "./set-operations.ts";
+import {
+  hasField,
+  type SetColumn,
+  type SetRow,
+  type SetRows,
+  useColumnHeading,
+} from "./set-rows.ts";
+import { noteOnText, recoveryAfterText, setName } from "./set-text.ts";
+import { AimSelect, type EditedField, TARGET_LABEL, TargetFieldControl } from "./target-fields.tsx";
+import { noteField } from "./unusable-text.ts";
+
+/** Room for the longest usual value, in characters, where a cell doesn't fill its column. */
+const CHARS: Record<EditedField, number | undefined> = {
+  repetitions: 4,
+  hold: undefined,
+  load: 5,
+  assistance: 5,
+  setting: 12,
+  "reps-in-reserve": 2,
+};
+
+/** One value of a set. On a phone (`fills`) its field takes the width of its column. */
+export function SetCell({
+  step,
+  row,
+  column,
+  sets,
+  fills,
+}: {
+  step: DraftExercise;
+  row: SetRow;
+  column: SetColumn;
+  sets: Pick<SetRows, "isMixed">;
+  fills: boolean;
+}) {
+  const say = useTrainingText();
+  const editor = useEditor();
+  const headingOf = useColumnHeading();
+  const { set } = row;
+  const labelled = (field: string) => ({
+    key: "modules.training.routines.editor.ofSet" as const,
+    values: { field, set: say(setName(row)) },
+  });
+  if (column.kind === "read") {
+    const text = targetCell(set.targets, column.field, editor.view.contextOf(step, false));
+    return text === null ? <NotStated /> : <span className="px-1.5 tabular-nums">{text}</span>;
+  }
+  if (column.kind === "aim" && row.aim === Aim.ToFailure) {
+    return (
+      <AimSelect
+        step={step}
+        set={set}
+        look={FieldLook.Table}
+        label={labelled(say({ key: "modules.training.routines.editor.target" }))}
+      />
+    );
+  }
+  const field =
+    column.kind === "field" ? column.field : row.aim === Aim.Time ? "hold" : "repetitions";
+  if (!hasField(row, step.meaning.performanceFields, field)) {
+    return (
+      <span className="px-1.5">
+        <NotStated />
+      </span>
+    );
+  }
+  // Among times, "reps" beside the number says what it counts.
+  const showsReps = field === "repetitions" && sets.isMixed;
+  return (
+    <TargetFieldControl
+      step={step}
+      set={set}
+      field={field}
+      look={FieldLook.Table}
+      chars={fills && !showsReps ? undefined : CHARS[field]}
+      unit={showsReps ? say({ key: "modules.training.routines.editor.repsUnit" }) : undefined}
+      unitPosition={showsReps ? UnitPosition.Outside : undefined}
+      unitInLabel={false}
+      label={labelled(say(column.kind === "aim" ? TARGET_LABEL[field] : headingOf(column)))}
+    />
+  );
+}
+
+/** The recovery after a set. */
+export function SetRecovery({ step, row }: { step: DraftExercise; row: SetRow }) {
+  const index = step.sets.indexOf(row.set);
+  return (
+    <RecoveryField
+      step={step}
+      setId={row.set.id}
+      recovery={recoveryAfter(step, index)}
+      onTime={(current, time) => setRecoveryAfter(current, row.set.id, time)}
+      label={recoveryAfterText(row)}
+      labelHidden
+      look={FieldLook.Table}
+    />
+  );
+}
+
+/** Shows or hides the note on a set that has one. */
+export function NoteToggle({ row, onToggle }: { row: SetRow; onToggle: (id: string) => void }) {
+  const say = useTrainingText();
+  if (row.set.note === null) return null;
+  return (
+    <button
+      type="button"
+      aria-label={say(noteOnText(row))}
+      aria-expanded={row.isNoteOpen}
+      onClick={() => onToggle(row.set.id)}
+      className="text-primary hover:bg-bg inline-flex size-11 shrink-0 items-center justify-center rounded-md"
+    >
+      <MessageSquare aria-hidden className="size-4.5" />
+    </button>
+  );
+}
+
+/** The note on a set, while it is open. */
+export function SetNote({ row, sets }: { row: SetRow; sets: SetRows }) {
+  const say = useTrainingText();
+  return (
+    <NoteField
+      name={noteField(row.set.id)}
+      label={{ key: "modules.training.routines.set.note", values: { set: say(setName(row)) } }}
+      value={row.set.note ?? ""}
+      max={sets.noteMax}
+      onChange={(note) => sets.changeNote(row.set.id, note)}
+    />
+  );
+}

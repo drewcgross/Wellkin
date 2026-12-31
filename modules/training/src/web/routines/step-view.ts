@@ -19,9 +19,9 @@ export interface StepView {
   notListedOf: (exerciseId: string) => { alternatives: readonly { name: string }[] }[];
 }
 
-/** The view of `routine`'s steps in the user's `unitSystem`, beside the equipment they have. */
+/** The view of `routine`'s steps, which use `exercises`, in the user's `unitSystem`, beside the equipment they have. */
 export function useStepView(
-  routine: Routine,
+  routine: Pick<Routine, "exercises">,
   unitSystem: UnitSystem,
   available: Available | undefined,
 ): StepView {

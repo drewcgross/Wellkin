@@ -166,12 +166,14 @@ export const LeavingOnPurpose = meta.story({
   },
 });
 
-/** Back returns to a page with the state it was left with; that never counts as leaving on purpose. */
+/** Back returns to a page with the state it was left with; that never counts as leaving on purpose. Discard changes then goes back. */
 export const BackStillAsks = meta.story({
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("textbox", { name: "Name" }), " Lovelace");
     await userEvent.click(canvas.getByRole("button", { name: "Back" }));
     await expect(await warning()).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    await expect(await canvas.findByRole("heading", { name: "Elsewhere" })).toBeVisible();
   },
 });
 
