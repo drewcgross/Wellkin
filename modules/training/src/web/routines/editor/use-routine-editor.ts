@@ -11,7 +11,7 @@ import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { type Routine, routineQuery } from "../routines-query.ts";
 import { useStepView } from "../step-view.ts";
 import { useEditorWidth } from "../use-narrow-page.ts";
-import type { DraftStep } from "./draft-steps.ts";
+import type { DraftStep, DraftSupporting } from "./draft-steps.ts";
 import { blockedBy, brokenRules } from "./draft-readiness.ts";
 import type { Editor } from "./editor-context.ts";
 import { ADD_EXERCISE } from "./field-anchor.ts";
@@ -28,13 +28,20 @@ import {
 import { draftOf, EMPTY_DRAFT, exerciseIdsIn, type RoutineDraft } from "./routine-draft.ts";
 import {
   addExercise,
+  addSupporting,
   adoptCurrent,
   type Destination,
   duplicateStep,
   END,
   exercisesOfStep,
 } from "./step-operations.ts";
-import { areSetsOwn, partsOf, recoveryField } from "./unusable-text.ts";
+import {
+  areSetsOwn,
+  instructionField,
+  partsOf,
+  recoveryField,
+  timeField,
+} from "./unusable-text.ts";
 import { useFocusNext } from "./use-focus-next.ts";
 import { orRetry, useKnownExercises } from "./use-known-exercises.ts";
 import { useSaveRoutine } from "./use-save-routine.ts";
@@ -261,6 +268,18 @@ export function useRoutineEditor({
       };
       adding.current = adding.current.then(() => orRetry(addNow));
       return adding.current;
+    },
+    addSupporting: (kind: DraftSupporting["kind"]) => {
+      const stepId = nextId();
+      const name = say({ key: `modules.training.routines.step.${kind}` });
+      changeState((was) =>
+        editUndoably(was, (before) => addSupporting(before, kind, () => stepId).draft, {
+          done: { key: "modules.training.routines.editor.done.added", values: { name } },
+          stepId,
+        }),
+      );
+      // What it needs next is typed, so focus goes there.
+      focusNext(kind === StepKind.Instruction ? instructionField(stepId) : timeField(stepId));
     },
     undo: state.undo && {
       message: state.undo.done,

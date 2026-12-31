@@ -69,7 +69,7 @@ const keepsSteps = async (canvas: Canvas, routine: StoryRoutine) => {
   await expect(saves.last().steps).toEqual(stepsOf(routine));
 };
 
-// Steps the editor can't change yet stay as they were when the rest is saved.
+// Steps that weren't changed stay as they were when the rest is saved.
 export const KeepsASuperset = meta.story({
   args: { at: SUPERSET },
   play: async ({ canvas }) => keepsSteps(canvas, SUPERSET),
@@ -95,8 +95,8 @@ export const KeepsNotesWithoutAField = meta.story({
   play: async ({ canvas }) => keepsSteps(canvas, ANNOTATED),
 });
 
-// They can be read, and moved or removed like any other.
-export const ReadsWhatItCannotEdit = meta.story({
+// A series can't be changed yet, but it can be read, and moved or removed like any other step.
+export const ReadsASeries = meta.story({
   args: { at: IMPERIAL },
   play: async ({ canvas }) => {
     await canvas.findByRole("textbox", { name: "Routine name" });

@@ -4,10 +4,12 @@ import { NEW_ROUTINE_PATH } from "../../paths.ts";
 import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
 import {
   EMPTY,
+  HIKE,
   IMPERIAL,
   INCOMPLETE,
   LONG_NAMES,
   PUSH_UPS,
+  RUN_ROW_SWIM,
   SUPERSET,
 } from "./editor-routines.fixtures.ts";
 import {
@@ -27,7 +29,18 @@ const meta = preview.meta({
   parameters: FRAME,
   globals: DESKTOP,
   beforeEach: ({ msw }) => {
-    msw.use(...editorApi([SUPERSET, PUSH_UPS, EMPTY, INCOMPLETE, LONG_NAMES, IMPERIAL]));
+    msw.use(
+      ...editorApi([
+        SUPERSET,
+        PUSH_UPS,
+        EMPTY,
+        INCOMPLETE,
+        LONG_NAMES,
+        IMPERIAL,
+        HIKE,
+        RUN_ROW_SWIM,
+      ]),
+    );
   },
 });
 
@@ -157,7 +170,10 @@ const longNames = async (canvas: Canvas) => {
   await press(shoulders, "Edit sets");
   await expect(shoulders.getByText("Anchor the band at shoulder height.")).toBeVisible();
   // An instruction has the row's width, under its label.
-  const [label, words] = [canvas.getByText("Instruction"), canvas.getByText(/^If your shoulder/)];
+  const row = canvas.getByRole("group", { name: "Instruction" });
+  const label = within(row).getByText("Instruction", { selector: "span" });
+  const words = within(row).getByRole("textbox", { name: "Instruction" });
+  await expect(words).toHaveTextContent(/^If your shoulder/);
   if (window.innerWidth < 640) {
     await expect(words.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       label.getBoundingClientRect().bottom,
@@ -254,6 +270,13 @@ export const SaveBarPhone = meta.story({
 const imperial = async (canvas: Canvas) => {
   const squat = await cardOf(canvas, /Goblet squat/);
   await expect(squat.getByRole("textbox", { name: "Load (lb)" })).toHaveValue("35");
+  const run = await cardOf(canvas, "3 Run");
+  await expect(run.getByRole("textbox", { name: "Distance (mi)" })).toHaveValue("3");
+  await expect(run.getByRole("textbox", { name: "Pace (min/mi)" })).toHaveValue("9:30–10:00");
+  await expect(run.getByText(/^Estimated duration: 28:30\W*–\W*30:00$/)).toBeVisible();
+  // A track's distances are in metres, whatever the user's units.
+  const track = within(await canvas.findByRole("region", { name: /Intervals/ }));
+  await expect(track.getAllByText(/400.m/)[0]).toBeVisible();
 };
 
 export const Imperial = meta.story({
@@ -273,6 +296,58 @@ export const ImperialPhone = meta.story({
     msw.use(...editorApi([IMPERIAL], { unitSystem: "imperial" }));
   },
   play: async ({ canvas }) => imperial(canvas),
+});
+
+const hike = async (canvas: Canvas) => {
+  const card = await cardOf(canvas, "1 Hike");
+  await expect(card.getByRole("textbox", { name: "Distance (km)" })).toHaveValue("12");
+  await expect(card.getByRole("textbox", { name: "Pace (min/km)" })).toHaveValue("");
+  // One effort isn't a number of sets.
+  await expect(card.queryByRole("textbox", { name: "Sets" })).toBeNull();
+  await expect(card.queryByRole("button", { name: "Customize individual sets" })).toBeNull();
+  await expect(canvas.getByText("Ready to use")).toBeVisible();
+  await makeUnsaved(canvas);
+};
+
+export const Hike = meta.story({
+  args: { at: HIKE },
+  parameters: { board: "09-hike" },
+  play: async ({ canvas }) => hike(canvas),
+});
+
+export const HikePhone = meta.story({
+  args: { at: HIKE },
+  parameters: { board: "10-hike-390" },
+  globals: PHONE,
+  play: async ({ canvas }) => hike(canvas),
+});
+
+const runRowSwim = async (canvas: Canvas) => {
+  const swim = await cardOf(canvas, "3 Freestyle swim");
+  await press(swim, "Customize individual sets");
+  await expect(swim.getByText(/^4 sets · 100.m each$/)).toBeVisible();
+  await expect(swim.getAllByRole("textbox", { name: /^Recovery after set/ })).toHaveLength(3);
+  await makeUnsaved(canvas);
+  const run = await cardOf(canvas, "1 Easy run");
+  await expect(run.getByRole("button", { name: "Distance", pressed: true })).toBeVisible();
+  const row = await cardOf(canvas, "2 Rowing");
+  await userEvent.click(row.getByRole("button", { name: "Actions for Rowing" }));
+  await userEvent.keyboard("{ArrowDown}");
+  const menu = within(await within(document.body).findByRole("menu"));
+  await expect(menu.getByRole("menuitem", { name: "Go by distance" })).toHaveFocus();
+};
+
+export const RunRowSwim = meta.story({
+  args: { at: RUN_ROW_SWIM },
+  parameters: { board: "43-target-swim" },
+  play: async ({ canvas }) => runRowSwim(canvas),
+});
+
+export const RunRowSwimPhone = meta.story({
+  args: { at: RUN_ROW_SWIM },
+  parameters: { board: "44-target-swim-390" },
+  globals: PHONE,
+  play: async ({ canvas }) => runRowSwim(canvas),
 });
 
 export const Undo = meta.story({

@@ -9,6 +9,7 @@ import {
 } from "@wellkin/core/web";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router";
+import { StepKind } from "../../../routine/routine-document.ts";
 import type { Available } from "../../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import type { Routine } from "../routines-query.ts";
@@ -20,6 +21,14 @@ import { Readiness } from "./readiness.tsx";
 import { RoutineFields } from "./routine-fields.tsx";
 import { StepList } from "./step-list.tsx";
 import { useRoutineEditor } from "./use-routine-editor.ts";
+
+/** The steps between exercises, in the order they are offered. */
+const SUPPORTING = [
+  StepKind.WarmUp,
+  StepKind.Cooldown,
+  StepKind.Rest,
+  StepKind.Instruction,
+] as const;
 
 /**
  * A routine's whole draft on one page, saved at once, with the exercise library beside it where
@@ -158,6 +167,11 @@ export function RoutineEditor({
               <Button name={ADD_EXERCISE} variant="secondary" onClick={addToEnd}>
                 {say({ key: "modules.training.routines.editor.addStep.exercise" })}
               </Button>
+              {SUPPORTING.map((kind) => (
+                <Button key={kind} variant="secondary" onClick={() => routine.addSupporting(kind)}>
+                  {say({ key: `modules.training.routines.step.${kind}` })}
+                </Button>
+              ))}
             </div>
           </div>
           <div className="border-border bg-surface sticky bottom-0 z-3 border-t">
