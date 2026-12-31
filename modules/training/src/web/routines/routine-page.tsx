@@ -5,6 +5,7 @@ import { isFailure } from "../is-failure.ts";
 import { BackLink, PageLoad, type PageQuery, TextLink, useText } from "@wellkin/core/web";
 import { Check, X } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { InRoutineGroups } from "../groups-using-routine.tsx";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { InThisGroup, PartOfGroups } from "./in-group.tsx";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
@@ -254,6 +255,7 @@ function Opened({
           !system && <RoutineTags id={routine.id} />
         )}
       </div>
+      {system && <InRoutineGroups routineId={routine.id} />}
       {children}
     </article>
   );

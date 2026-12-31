@@ -1,6 +1,7 @@
 import { ActionMenu, Button, ButtonLink, ConfirmDialog } from "@wellkin/core/web";
 import { Pencil, Undo2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { RetiredFromGroups, useGroupsUsing } from "../groups-using-routine.tsx";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { type Made, MakeCopy } from "./make-copy.tsx";
 import { useRoutineScope } from "./routine-scope.tsx";
@@ -29,6 +30,7 @@ export function RoutineActions({
   const { system, changes, editPath } = useRoutineScope();
   const menu = useRef<HTMLButtonElement | null>(null);
   const [isRetiring, setRetiring] = useState(false);
+  const inGroups = useGroupsUsing(routine.id, isRetiring);
   const isChanged = changes(routine);
   const isRetired = routine.retiredAt !== null;
   return (
@@ -80,8 +82,11 @@ export function RoutineActions({
               } satisfies TrainingText
             }
             confirmLabel={{ key: "modules.training.retire" } satisfies TrainingText}
+            confirmDisabled={inGroups.isPending}
             onConfirm={retirement.retire}
-          />
+          >
+            <RetiredFromGroups query={inGroups} />
+          </ConfirmDialog>
         </>
       )}
     </div>
