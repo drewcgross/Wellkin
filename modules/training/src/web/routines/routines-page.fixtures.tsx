@@ -10,12 +10,14 @@ import { z } from "zod";
 import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 import { trainingMessages } from "../../../messages.ts";
-import { failure, ok } from "../exercises-page.fixtures.tsx";
+import type { Available } from "../equipment-query.ts";
+import { equipmentApi, failure, having, ok } from "../exercises-page.fixtures.tsx";
 import { ROUTINES_PATH, routinePath } from "../paths.ts";
 import { TrainingLayout } from "../training-layout.tsx";
 import { OWN_ROUTINES } from "./own-routines.fixtures.ts";
 import { byGroup } from "./routine-listing.ts";
 import { RoutinesPage } from "./routines-page.tsx";
+import { LISTED } from "./story-exercises.fixtures.ts";
 import type { StoryRoutine } from "./story-routine.fixtures.ts";
 import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
 
@@ -94,11 +96,16 @@ export function RoutedRoutines({ entries = [ROUTINES_PATH] }: { entries?: Initia
 
 const getBody = z.object({ id: z.string() });
 
-/** The Training API, faked: `routines` listed and opened by id, for a user of `unitSystem`. */
+/**
+ * The Training API, faked: `routines` listed and opened by id, for a user of `unitSystem` whose
+ * equipment is `available`: the boards' by default.
+ */
 export const routinesApi = (
   routines: readonly StoryRoutine[] = ROUTINES,
   unitSystem: UnitSystem = "metric",
+  available: Available = having(...LISTED),
 ) => [
+  ...equipmentApi(available),
   http.post(LIST, () => ok({ items: routines.map(({ summary }) => summary) })),
   http.post(GET, async ({ request }) => {
     const { id } = getBody.parse(await request.json());

@@ -4,6 +4,7 @@ import {
   type RoutineStep,
   routineStepsInput,
 } from "../../routine/routine-document.ts";
+import { factsOf } from "../../routine/routine-facts.ts";
 import { groupOf } from "../../routine/routine-group.ts";
 import { isReady } from "../../routine/routine-readiness.ts";
 import { type StepInput, stepBuilder } from "../../seed/routine-steps.ts";
@@ -45,23 +46,23 @@ export function define({
     ),
   );
   const ready = isReady({ name: facts.name, steps: stored });
-  const both = {
+  const shared: Omit<RoutineSummary, "group"> = {
     id: idOf("002", ++routines),
     origin: "private",
     level: null,
     ...facts,
     ready,
-  } as const;
-  const activityCategories = [...activities.values()];
+    activityCategories: [...activities.values()],
+    ...factsOf(stored, (id) => BY_ID.get(id)),
+  };
   return {
     full: {
       description: null,
       note: null,
-      ...both,
-      activityCategories,
+      ...shared,
       steps: stored,
       exercises: exercises.map(
-        ({ primaryMuscleGroups: _muscles, meaning: _meaning, ...exercise }) => exercise,
+        ({ muscleGroups: _muscles, meaning: _meaning, ...exercise }) => exercise,
       ),
       retiredAt: null,
       version: 1,
@@ -69,12 +70,7 @@ export function define({
       updatedAt: "2026-12-01T08:00:00.000Z",
     },
     summary: {
-      id: both.id,
-      name: both.name,
-      origin: both.origin,
-      level: both.level,
-      ready,
-      activityCategories,
+      ...shared,
       group: groupOf({ steps: stored, ready }, (id) => BY_ID.get(id)),
     },
   };

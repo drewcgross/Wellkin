@@ -1930,6 +1930,38 @@ export interface Capabilities {
         name: string;
         retired: boolean;
       }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
       description: string | null;
       note: string | null;
       steps: ({
@@ -2573,6 +2605,18 @@ export interface Capabilities {
         } | null;
         activityKind: "strength" | "cardio" | "mobility" | "other" | null;
         paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
       }[];
       retiredAt: string | null;
       version: number;
@@ -3392,6 +3436,38 @@ export interface Capabilities {
         name: string;
         retired: boolean;
       }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
       description: string | null;
       note: string | null;
       steps: ({
@@ -4035,6 +4111,18 @@ export interface Capabilities {
         } | null;
         activityKind: "strength" | "cardio" | "mobility" | "other" | null;
         paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
       }[];
       retiredAt: string | null;
       version: number;
@@ -4293,6 +4381,38 @@ export interface Capabilities {
         name: string;
         retired: boolean;
       }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
       description: string | null;
       note: string | null;
       steps: ({
@@ -4936,6 +5056,18 @@ export interface Capabilities {
         } | null;
         activityKind: "strength" | "cardio" | "mobility" | "other" | null;
         paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
       }[];
       retiredAt: string | null;
       version: number;
@@ -4960,6 +5092,38 @@ export interface Capabilities {
         name: string;
         retired: boolean;
       }[];
+      exerciseCount: number;
+      time: {
+        low: {
+          value: number;
+          unit: "ms";
+        };
+        high: {
+          value: number;
+          unit: "ms";
+        };
+        estimated: boolean;
+      } | null;
+      muscles: {
+        stretches: boolean;
+        primary: {
+          id: string;
+          sets: number;
+        }[];
+        secondary: string[];
+        unspecified: string[];
+      };
+      equipment: {
+        needs: {
+          alternatives: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          neededFor: string[];
+        }[];
+        unspecified: string[];
+      };
       description: string | null;
       note: string | null;
       steps: ({
@@ -5603,6 +5767,18 @@ export interface Capabilities {
         } | null;
         activityKind: "strength" | "cardio" | "mobility" | "other" | null;
         paceBasis: "kilometer-or-mile" | "500-meters" | "100-meters-or-yards";
+        equipmentRequirement: {
+          kind: "unknown";
+        } | {
+          kind: "none";
+        } | {
+          kind: "needs";
+          needs: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[][];
+        };
       }[];
       retiredAt: string | null;
       version: number;
@@ -5710,6 +5886,38 @@ export interface Capabilities {
           name: string;
           retired: boolean;
         }[];
+        exerciseCount: number;
+        time: {
+          low: {
+            value: number;
+            unit: "ms";
+          };
+          high: {
+            value: number;
+            unit: "ms";
+          };
+          estimated: boolean;
+        } | null;
+        muscles: {
+          stretches: boolean;
+          primary: {
+            id: string;
+            sets: number;
+          }[];
+          secondary: string[];
+          unspecified: string[];
+        };
+        equipment: {
+          needs: {
+            alternatives: {
+              id: string;
+              name: string;
+              retired: boolean;
+            }[];
+            neededFor: string[];
+          }[];
+          unspecified: string[];
+        };
         group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
       }[];
     };

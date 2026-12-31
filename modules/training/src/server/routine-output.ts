@@ -4,7 +4,7 @@ import { ActivityKind } from "../routine/activity-kind.ts";
 import { RoutineLevel, routineSteps } from "../routine/routine-document.ts";
 import { RoutineGroup } from "../routine/routine-group.ts";
 import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
-import { vocabularyItemOutput } from "./exercise-output.ts";
+import { requirementOutput, vocabularyItemOutput } from "./exercise-output.ts";
 
 // What Training's capabilities return about a routine: its steps as they are stored, and beside
 // them the exercises they name as those are now, each once.
@@ -28,8 +28,55 @@ const routineExerciseOutput = z.object({
     description: "What the activity category is, whatever it is named. Null when none is stated.",
   }),
   paceBasis: z.enum(PaceBasis).meta({ description: "The distance its pace is shown per." }),
+  equipmentRequirement: requirementOutput,
 });
 export type RoutineExercise = z.infer<typeof routineExerciseOutput>;
+
+const time = z.object({ value: z.number(), unit: z.literal("ms") });
+const exerciseIds = z.array(z.uuid());
+
+const timeOutput = z
+  .object({
+    low: time,
+    high: time,
+    estimated: z.boolean().meta({
+      description:
+        "Whether any part is worked out, from repetitions, failure or a pace, rather than a set time.",
+    }),
+  })
+  .nullable()
+  .meta({
+    description:
+      "How long it takes, shortest and longest, unrounded. Null when an exercise, warm-up, cooldown or rest has no time to count.",
+  });
+
+const musclesOutput = z.object({
+  stretches: z.boolean().meta({
+    description: "Whether it holds mobility exercises only: its primary muscles are stretched.",
+  }),
+  primary: z.array(z.object({ id: z.string(), sets: z.number().int() })).meta({
+    description:
+      "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends.",
+  }),
+  secondary: z.array(z.string()).meta({
+    description: "Muscle group ids secondary for some exercise and primary for none.",
+  }),
+  unspecified: exerciseIds.meta({
+    description: "The exercises with no muscle information: unknown, not none.",
+  }),
+});
+
+const equipmentOutput = z.object({
+  needs: z.array(
+    z.object({
+      alternatives: z.array(vocabularyItemOutput).meta({ description: "Any one of them will do." }),
+      neededFor: exerciseIds.meta({ description: "The exercises that need it." }),
+    }),
+  ),
+  unspecified: exerciseIds.meta({
+    description: "The exercises that don't say what they need: unknown, not none.",
+  }),
+});
 
 const summaryFields = {
   id: z.uuid(),
@@ -46,6 +93,10 @@ const summaryFields = {
   activityCategories: z.array(vocabularyItemOutput).meta({
     description: "The activity categories of its exercises, in the order the steps first use them.",
   }),
+  exerciseCount: z.number().int().meta({ description: "How many different exercises it uses." }),
+  time: timeOutput,
+  muscles: musclesOutput,
+  equipment: equipmentOutput,
 };
 
 /** A routine as the catalogue lists it. */
