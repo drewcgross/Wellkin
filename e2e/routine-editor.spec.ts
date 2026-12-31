@@ -59,3 +59,154 @@ test("create a strength routine with warm-up sets and recovery, then edit it", a
   await expect(squat.getByRole("textbox", { name: "Load (kg), Set 1" })).toHaveValue("80");
   await expect(squat.getByRole("textbox", { name: "Load (kg), Set 2" })).toHaveValue("85");
 });
+
+// On a phone the library covers the editor, and its filters and previews cover it in turn. Esc,
+// as the browser sends it, puts away only what is on top, and nothing counts as a change.
+test("find an exercise on a phone without touching the routine", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/training/routines/new");
+  await expect(page.getByRole("textbox", { name: "Routine name" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await page.getByRole("button", { name: "Open the exercise library" }).click();
+
+  const library = page.getByRole("dialog", { name: "Exercise library" });
+  const search = library.getByRole("searchbox", { name: "Search exercises" });
+  await search.fill("nothing like it");
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(library).toBeVisible();
+
+  await library.getByRole("button", { name: "Filters" }).click();
+  const filters = page.getByRole("dialog", { name: "Filters" });
+  await filters.getByRole("button", { name: "Equipment" }).click();
+  await filters.getByRole("checkbox", { name: "Barbell", exact: true }).click();
+  await expect(filters.getByRole("status")).toContainText("1 filter on");
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect(filters).toBeHidden();
+
+  await search.fill("back squat");
+  const row = library.getByRole("button", { name: "Barbell back squat", exact: true });
+  await row.click();
+  const preview = page.getByRole("dialog", { name: "Barbell back squat" });
+  await expect(preview.getByRole("button", { name: "Add to end of routine" })).toBeInViewport();
+  // Its content scrolls by keyboard.
+  await page.keyboard.press("Tab");
+  const about = preview.getByRole("group", { name: "About Barbell back squat" });
+  await expect(about).toBeFocused();
+  await expect(preview.getByText("Equipment", { exact: true })).toBeAttached();
+  const top = (await about.boundingBox())?.y ?? 0;
+  await page.keyboard.press("End");
+  await expect.poll(async () => (await about.boundingBox())?.y ?? 0).toBeLessThan(top);
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  await expect(row).toBeFocused();
+
+  await library.getByRole("button", { name: "Done" }).click();
+  await expect(library).toBeHidden();
+  await expect(page.getByText("Unsaved changes")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+});
+
+// Back from a sheet, as a phone's own Back is: the question shows over whatever is open, and
+// answering it by touch either gives that back or leaves.
+test.describe("by touch", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("Back with changes asks over the library, its filters and a preview", async ({ page }) => {
+    await page.goto("/training/routines");
+    await page.getByRole("link", { name: "New routine" }).tap();
+    const name = page.getByRole("textbox", { name: "Routine name" });
+    await name.fill("Never saved");
+    await page.getByRole("button", { name: "Open the exercise library" }).tap();
+    const library = page.getByRole("dialog", { name: "Exercise library" });
+    const question = page.getByRole("alertdialog", { name: "Discard unsaved changes?" });
+    const keepEditing = async () => {
+      await page.evaluate(() => history.back());
+      await question.getByRole("button", { name: "Keep editing" }).tap();
+      await expect(question).toBeHidden();
+    };
+
+    const filtersButton = library.getByRole("button", { name: "Filters" });
+    await filtersButton.focus();
+    await keepEditing();
+    await expect(filtersButton).toBeFocused();
+
+    await filtersButton.tap();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await expect(filters).toBeVisible();
+    await keepEditing();
+    await filters.getByRole("button", { name: "Show results" }).tap();
+    await expect(filters).toBeHidden();
+
+    await library.getByRole("searchbox").fill("back squat");
+    await library.getByRole("button", { name: "Barbell back squat", exact: true }).tap();
+    const preview = page.getByRole("dialog", { name: "Barbell back squat" });
+    await expect(preview).toBeVisible();
+    await keepEditing();
+    await preview.getByRole("button", { name: "Close" }).tap();
+    await expect(preview).toBeHidden();
+
+    await library.getByRole("button", { name: "Done" }).tap();
+    await expect(name).toHaveValue("Never saved");
+    await page.getByRole("button", { name: "Exercise", exact: true }).tap();
+    await page.evaluate(() => history.back());
+    await question.getByRole("button", { name: "Discard changes" }).tap();
+    await expect(page).toHaveURL(/\/training\/routines$/);
+    await expect(library).toBeHidden();
+  });
+});
+
+// Leaving a field shows or clears what is wrong with it, there and above the steps, which moves
+// what is below: the click or tap that left the field still lands. The routine is named, so that
+// the value is all there is to finish.
+for (const width of [390, 820, 1440]) {
+  for (const hasTouch of [false, true]) {
+    test.describe(`${width} wide, by ${hasTouch ? "touch" : "mouse"}`, () => {
+      test.use({ viewport: { width, height: 1300 }, hasTouch, isMobile: hasTouch });
+
+      test("a click that leaves a field isn't missed", async ({ page }) => {
+        await page.goto("/training/routines/new");
+        await page.getByRole("textbox", { name: "Routine name" }).fill("Never saved");
+        const isBeside = width >= 1280;
+        const library = isBeside
+          ? page.getByRole("complementary", { name: "Exercise library" })
+          : page.getByRole("dialog", { name: "Exercise library" });
+        const close = library.getByRole("button", {
+          name: isBeside ? "Close the exercise library" : "Done",
+        });
+        const add = page.getByRole("button", { name: "Exercise", exact: true });
+        if (!isBeside) await add.click();
+        await library.getByRole("searchbox").fill("back squat");
+        await library.getByRole("button", { name: "Add Barbell back squat" }).click();
+        await close.click();
+
+        const reps = page.getByRole("textbox", { name: "Reps" });
+        for (const [typed, invalid] of [
+          ["abc", "true"],
+          ["8", null],
+        ] as const) {
+          await reps.fill(typed);
+          const before = await add.boundingBox();
+          if (before === null) throw new Error("No Exercise button");
+          const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+          if (hasTouch) await page.touchscreen.tap(x, y);
+          else {
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await expect(reps).not.toBeFocused();
+            expect(await add.boundingBox()).toEqual(before);
+            await page.mouse.up();
+          }
+          await expect(library).toBeVisible();
+          await expect(reps).toHaveValue(typed);
+          if (invalid === null) await expect(reps).not.toHaveAttribute("aria-invalid");
+          else await expect(reps).toHaveAttribute("aria-invalid", invalid);
+          expect((await add.boundingBox())?.y).not.toBe(before.y);
+          await close.click();
+        }
+      });
+    });
+  }
+}

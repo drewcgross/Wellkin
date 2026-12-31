@@ -1,7 +1,7 @@
-import { LOCALE } from "@wellkin/core";
 import { useId } from "react";
 import { type BodySide, MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
 import { BODY, HEAD, regionsOf } from "./anatomy-regions.ts";
+import { listOf } from "./routines/activities-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 /** The muscle group ids an exercise works, each primary or secondary. */
@@ -203,18 +203,23 @@ export const Swatch = ({ kind }: { kind: "primary" | "secondary" }) => (
   </svg>
 );
 
-/** The names of the groups in `ids`, head to foot, as one list. */
+/** The names of the groups in `ids`, head to foot, as one phrase. */
 const namesOf = (ids: readonly string[]): string =>
-  new Intl.ListFormat(LOCALE, { type: "conjunction" }).format(
-    MUSCLE_GROUPS.filter((group) => ids.includes(group.id)).map((group) => group.name),
-  );
+  listOf(MUSCLE_GROUPS.filter((group) => ids.includes(group.id)).map((group) => group.name));
 
 /**
  * The muscle groups an exercise works: the front and back figure with a Primary/Secondary legend
  * that lists them, beside it when wide and below it when narrow. Nothing at all without muscle
  * information, rather than an all-neutral body.
  */
-export function MusclesPanel({ worked }: { worked: MusclesWorked }) {
+export function MusclesPanel({
+  worked,
+  legend: legendSize = "small",
+}: {
+  worked: MusclesWorked;
+  /** The names' size: small beside the exercise's facts, or the text's own among prose. */
+  legend?: "small" | "text";
+}) {
   const say = useTrainingText();
   if (worked.primary.length === 0 && worked.secondary.length === 0) return null;
   const legend = (["primary", "secondary"] as const).filter((kind) => worked[kind].length > 0);
@@ -225,10 +230,12 @@ export function MusclesPanel({ worked }: { worked: MusclesWorked }) {
       className="flex flex-col items-start gap-5 @2xl:flex-row @2xl:items-center"
     >
       <FigurePair size="exercise" worked={worked} />
-      <dl className="flex max-w-60 flex-col gap-3 text-sm">
+      <dl className={`flex max-w-60 flex-col gap-3 ${legendSize === "small" ? "text-sm" : ""}`}>
         {legend.map((kind) => (
           <div key={kind}>
-            <dt className="flex items-center gap-2 font-medium">
+            <dt
+              className={`flex items-center gap-2 ${legendSize === "small" ? "font-medium" : "font-semibold"}`}
+            >
               <Swatch kind={kind} />
               {say(LEGEND_LABEL[kind])}
             </dt>

@@ -98,6 +98,17 @@ export const PhonePinned = meta.story({
   play: async ({ canvas }) => barInView(canvas),
 });
 
+// On a tablet the page is one column, and the library opens over it.
+export const Tablet = meta.story({
+  args: { at: SUPERSET },
+  parameters: { board: "38-tablet" },
+  globals: { viewport: { value: "w1024" } },
+  play: async ({ canvas }) => {
+    await barInView(canvas);
+    await expect(canvas.queryByRole("complementary", { name: "Exercise library" })).toBeNull();
+  },
+});
+
 const empty = async (canvas: Canvas) => {
   await expect(await canvas.findByRole("heading", { name: "No steps yet" })).toBeVisible();
   await userEvent.type(canvas.getByRole("textbox", { name: "Routine name" }), "Leg day");

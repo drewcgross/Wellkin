@@ -73,6 +73,7 @@ export type {
 export { ListDetailLayout } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { ListDetailLayoutProps } from "./src/web/list-detail/list-detail-layout.tsx";
 export type { DashboardCardFrameProps } from "./src/web/dashboard/dashboard-card.tsx";
+export { useBlurAfterClick } from "./src/web/blur-after-click/use-blur-after-click.ts";
 export { FieldFlag, FieldLook } from "./src/web/form-field/field-look.ts";
 export type { FieldMessages } from "./src/web/form-field/field-message.tsx";
 export { FormField, UnitPosition } from "./src/web/form-field/form-field.tsx";

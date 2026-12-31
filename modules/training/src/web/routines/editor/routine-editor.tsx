@@ -2,10 +2,9 @@ import type { UnitSystem } from "@wellkin/core";
 import {
   Button,
   ConfirmDialog,
-  ContextualPanel,
   SaveBar,
-  Sheet,
   UnsavedChangesGuard,
+  useBlurAfterClick,
   useDeclareFocusedTask,
 } from "@wellkin/core/web";
 import { useEffect, useId, useRef, useState } from "react";
@@ -15,14 +14,12 @@ import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import type { Routine } from "../routines-query.ts";
 import { useOneColumn } from "../use-narrow-page.ts";
 import { EditorContext } from "./editor-context.ts";
-import { ExerciseLibrary } from "./exercise-library.tsx";
+import { EditorLibrary } from "./editor-library.tsx";
 import { ADD_EXERCISE, ROUTINE_NAME } from "./field-anchor.ts";
 import { Readiness } from "./readiness.tsx";
 import { RoutineFields } from "./routine-fields.tsx";
 import { StepList } from "./step-list.tsx";
 import { useRoutineEditor } from "./use-routine-editor.ts";
-
-const LIBRARY: TrainingText = { key: "modules.training.routines.editor.library" };
 
 /**
  * A routine's whole draft on one page, saved at once, with the exercise library beside it where
@@ -53,6 +50,7 @@ export function RoutineEditor({
   // Text being typed reaches the draft as its field is left; until then it is unsaved too.
   const [isTyping, setTyping] = useState(false);
   useDeclareFocusedTask();
+  useBlurAfterClick(form);
 
   const openLibrary = () => {
     setLibraryOpen(true);
@@ -96,15 +94,6 @@ export function RoutineEditor({
     setLibraryOpen(false);
     editor.focusNext(marked ?? ADD_EXERCISE);
   };
-  const library = (headerClassName: string) => (
-    <ExerciseLibrary
-      destination={routine.destination}
-      onAddToEnd={routine.addToEnd}
-      used={routine.used}
-      onAdd={(exercise) => void routine.add(exercise)}
-      headerClassName={headerClassName}
-    />
-  );
   const addToEnd = () => {
     routine.addToEnd();
     openLibrary();
@@ -191,33 +180,17 @@ export function RoutineEditor({
             />
           </div>
         </form>
-        {isLibraryOpen && isBeside && (
-          <ContextualPanel
-            heading={LIBRARY}
-            closeLabel={
-              { key: "modules.training.routines.editor.library.close" } satisfies TrainingText
-            }
-            onClose={closeLibrary}
-            headingRef={libraryHeading}
-          >
-            {library("top-14 -mx-5 px-5 py-3")}
-          </ContextualPanel>
-        )}
-      </div>
-      {isLibraryOpen && !isBeside && (
-        <Sheet
-          title={say(LIBRARY)}
-          fullScreenBelow={1280}
+        <EditorLibrary
+          isOpen={isLibraryOpen}
+          isBeside={isBeside}
           onClose={closeLibrary}
-          footer={
-            <Button onClick={closeLibrary}>
-              {say({ key: "modules.training.routines.editor.finished" })}
-            </Button>
-          }
-        >
-          {library("-top-5 -mx-6 -mt-5 px-6 pt-5 pb-3 sm:-top-3 sm:-mt-3 sm:pt-3")}
-        </Sheet>
-      )}
+          headingRef={libraryHeading}
+          destination={routine.destination}
+          onAddToEnd={routine.addToEnd}
+          used={routine.used}
+          onAdd={(exercise) => void routine.add(exercise)}
+        />
+      </div>
       <UnsavedChangesGuard dirty={isUnsaved} page={page} />
       <ConfirmDialog
         open={isDiscarding}

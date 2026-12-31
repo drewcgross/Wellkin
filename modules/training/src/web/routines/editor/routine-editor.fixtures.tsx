@@ -17,10 +17,12 @@ import {
   ok,
 } from "../../exercises-page.fixtures.tsx";
 import type { Exercise } from "../../exercises-query.ts";
+import type { Available } from "../../equipment-query.ts";
 import { editRoutinePath } from "../../paths.ts";
 import { GET, RoutedRoutines, routinesApi, type StoryRouter } from "../routines-page.fixtures.tsx";
+import { LISTED } from "../story-exercises.fixtures.ts";
 import type { StoryRoutine } from "../story-routine.fixtures.ts";
-import { FAVOURITES, LIBRARY, usedExercise } from "./story-library.fixtures.ts";
+import { FAVOURITES, LIBRARY, LIBRARY_TAGS, usedExercise } from "./story-library.fixtures.ts";
 
 const API = "/api/capabilities/modules/training";
 export const CREATE = `${API}/createRoutine`;
@@ -78,12 +80,15 @@ export function editorApi(
     saves = newSaves(),
     library = LIBRARY,
     losesFirstReply = false,
+    available = having(...LISTED),
   }: {
     unitSystem?: UnitSystem;
     saves?: Saves;
     library?: readonly Exercise[];
     /** The first create is stored, but its reply is an error. */
     losesFirstReply?: boolean;
+    /** The equipment the user has listed. */
+    available?: Available;
   } = {},
 ) {
   const kept = new Map(routines.map(({ full }) => [full.id, full]));
@@ -130,7 +135,7 @@ export function editorApi(
       return losesFirstReply && saves.all.length === 1 ? failure("internal", 500) : reply;
     }),
     http.post(EDIT, ({ request }) => store(request)),
-    ...routinesApi(routines, unitSystem, having(), { favourites: [], tags: [] }),
+    ...routinesApi(routines, unitSystem, available, { favourites: [], tags: LIBRARY_TAGS }),
   ];
 }
 

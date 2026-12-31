@@ -152,7 +152,7 @@ export const AddFromLibrary = meta.story({
       canvas.getByRole("button", { name: "Actions for Push-up" }),
       "Add exercise after",
     );
-    await expect(await library.findByText("After #3 - Push-up")).toBeVisible();
+    await expect(await library.findByText("#3 - Push-up")).toBeVisible();
     await userEvent.click(library.getByRole("button", { name: "Add Plank" }));
     await canvas.findByText("Plank added");
     await userEvent.click(library.getByRole("button", { name: "Add Dead hang" }));

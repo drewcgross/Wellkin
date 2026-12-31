@@ -4,6 +4,7 @@ import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { Button } from "../button/button.tsx";
 import { FormField } from "../form-field/form-field.tsx";
+import { SearchField } from "../search-filter/search-field.tsx";
 import { Sheet } from "./sheet.tsx";
 
 /** The design's widths: a 390px phone and a 1024px tablet. */
@@ -287,5 +288,27 @@ export const CloseRingClear = meta.story({
       await expect(ringBottom).toBeLessThanOrEqual(pinned.getBoundingClientRect().top);
     }
     await expect(scroller.scrollTop).toBeGreaterThan(0);
+  },
+});
+
+function WithSearch({ onClose }: { onClose: () => void }) {
+  const [search, setSearch] = useState("");
+  return (
+    <Sheet title="Library" onClose={onClose}>
+      <SearchField label={demo({ key: "demo.weight" })} value={search} onChange={setSearch} />
+    </Sheet>
+  );
+}
+
+// Esc that something inside uses, such as a search it clears, doesn't also close the sheet.
+export const EscapeUsedInside = meta.story({
+  render: ({ onClose }) => <WithSearch onClose={onClose} />,
+  play: async ({ args }) => {
+    const search = await screen.findByRole("searchbox", { name: "Weight" });
+    await userEvent.type(search, "row{Escape}");
+    await expect(search).toHaveValue("");
+    await expect(args.onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    await expect(args.onClose).toHaveBeenCalledOnce();
   },
 });

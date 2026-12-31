@@ -50,6 +50,9 @@ const startingWith = (id: string, nextId: () => string) => {
 /** Where to add after an exercise was added at a place: the next one follows it. */
 const NEXT_PLACE = new WeakMap<Destination, Destination>();
 
+/** The place each of those followed, for Undo to go back to. */
+const PLACE_BEFORE = new WeakMap<Destination, Destination>();
+
 /** `place`, or after the last exercise added there since. */
 function latestPlace(place: Destination): Destination {
   const next = NEXT_PLACE.get(place);
@@ -253,6 +256,7 @@ export function useRoutineEditor({
         if (place.kind !== "after") return;
         const next: Destination = { kind: "after", stepId };
         NEXT_PLACE.set(place, next);
+        PLACE_BEFORE.set(next, place);
         setDestination((was) => (was === place ? next : was));
       };
       adding.current = adding.current.then(() => orRetry(addNow));
@@ -263,6 +267,14 @@ export function useRoutineEditor({
       onUndo: () => {
         focusNext(stepToUndo(state) ?? ADD_EXERCISE);
         setState(undoLast);
+        // An exercise taken back is no longer a place: the one it was added at is again.
+        const wasThere = state.undo?.before.steps.some(
+          ({ id }) => chosen.kind === "after" && id === chosen.stepId,
+        );
+        const before = PLACE_BEFORE.get(chosen);
+        if (wasThere || before === undefined) return;
+        NEXT_PLACE.delete(before);
+        setDestination(before);
       },
     },
     discard: () => {

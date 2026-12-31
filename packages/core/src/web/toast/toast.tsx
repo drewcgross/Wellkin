@@ -1,8 +1,11 @@
 import { CircleAlert, CircleCheck, X } from "lucide-react";
+import { useLayoutEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Toaster as SonnerToaster, toast as sonner } from "sonner";
 import type { CoreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, RenderText, TextDescriptor } from "../../text/translator.ts";
 import { cn } from "../cn.ts";
+import { keepOnTop } from "../dialog/open-modals.ts";
 import { useText } from "../text/text.tsx";
 
 type CoreText = DescriptorOf<CoreCatalogue>;
@@ -18,17 +21,26 @@ const OFFSET = { top: 80, right: 16 };
  * Mount once in the app shell, inside the app's `TextProvider` and any wording it replaces for
  * part of the app (content preview, the page editor): toasts render here, in that wording, so a
  * module's /web package can raise one without holding a renderer itself. Sonner's own stylesheet drops its
- * motion under `prefers-reduced-motion`.
+ * motion under `prefers-reduced-motion`. They show over an open sheet or dialog, and work there:
+ * its box moves into it, toasts and all.
  */
 export function Toaster() {
   const text = useText();
-  return (
+  const [box] = useState(() => {
+    const element = document.createElement("div");
+    // Out of the flow of whatever it is in, and over the rest of it.
+    element.className = "fixed z-[999999999]";
+    return element;
+  });
+  useLayoutEffect(() => keepOnTop(box), [box]);
+  return createPortal(
     <SonnerToaster
       position="top-right"
       offset={OFFSET}
       mobileOffset={OFFSET}
       customAriaLabel={text({ key: "core.toast.region" } satisfies CoreText)}
-    />
+    />,
+    box,
   );
 }
 

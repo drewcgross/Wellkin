@@ -239,6 +239,16 @@ const isClear = (one: HTMLElement, other: HTMLElement) => {
   return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
 };
 
+/** Whether the choice `select` shows fits between its padding: a select never scrolls to say so. */
+const showsWhole = (select: HTMLSelectElement) => {
+  const { fontSize, fontFamily, paddingLeft, paddingRight } = getComputedStyle(select);
+  const pen = document.createElement("canvas").getContext("2d");
+  if (!pen) throw new Error("Nothing to measure text with");
+  pen.font = `${fontSize} ${fontFamily}`;
+  const text = pen.measureText(select.selectedOptions[0]?.text ?? "").width;
+  return text + parseFloat(paddingLeft) + parseFloat(paddingRight) <= select.clientWidth;
+};
+
 // Every value shows whole and stays in the card, under its heading, at each phone width.
 const fitsCard = async (canvas: Canvas) => {
   const region = await canvas.findByRole("region", { name: /^1 Half-kneeling/ });
@@ -249,6 +259,9 @@ const fitsCard = async (canvas: Canvas) => {
   for (const input of card.getAllByRole<HTMLInputElement>("textbox")) {
     await expect(input.scrollWidth, input.name).toBeLessThanOrEqual(input.clientWidth);
   }
+  const selects = card.getAllByRole<HTMLSelectElement>("combobox");
+  await expect(selects.map((select) => select.selectedOptions[0]?.text)).toContain("To failure");
+  for (const select of selects) await expect(showsWhole(select), select.name).toBe(true);
   const edge = region.getBoundingClientRect().right;
   for (const menu of card.getAllByRole("button", { name: /^Actions for (set|warm-up)/ })) {
     await expect(menu.getBoundingClientRect().right).toBeLessThan(edge);

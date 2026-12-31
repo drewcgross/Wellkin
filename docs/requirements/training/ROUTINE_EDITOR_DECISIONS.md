@@ -29,7 +29,7 @@ Made while building the approved boards (`prototype/295-routine-editor-design`, 
 * **Series label over the Undo board**: a series of three exercises is labelled "Series", though board 47 draws "Superset". The Undo message names the series as it reads: "moved into #1 - Series".
 * **Set to failure**: a step whose target is To failure shows To failure in its target choice; board 01's Push-up draws "Reps", a drawing artefact.
 * **RIR in a series**: shows for every exercise that records RIR; the boards show it for some members and not others.
-* **"Adding to" after a step**: "Add exercise after" names its place as "After #2 - Barbell back squat" (or "After #1 - Superset"). No board draws this.
+* **"Adding to" after a step**: "Add exercise after" names its place as "After #2 - Barbell back squat" (or "After #1 - Superset"). No board draws this. Shortened for the library filters below (#345).
 * **Library filter headings**: `h3`, not the boards' `h4`, so the heading order holds under the panel's `h2`.
 * **Fits my equipment**: on by default and not counted in "Filters (n)". Revised for the full build below.
 * **New series**: Add a step → Series adds an empty series and opens the library pointed at it.
@@ -92,3 +92,19 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Duplicating a set** keeps its note, as duplicating a step does.
 * **A time too long for its column on a phone** takes the set's first line; the set's other values go on the next, under their headings.
 * **An exercise that changed after it was added** stops the save once: the step takes its current meaning, a message names it, and saving again works. A routine changed elsewhere offers Discard and reload.
+
+## Library filters, preview and narrow layouts (#345)
+
+* **What the library keeps**: its search, All or Favourites, filters, which groups and filters are open, and scroll position last while the routine is being edited, through a preview, closing the library, and a change of width. None of it is part of the routine, so none of it counts as an unsaved change.
+* **Filters** open in the panel beside the routine, and in a sheet over the library where it covers the page. "Clear filters" keeps the search and Favourites. Focus then goes to Filters, or in the sheet to the filters it cleared.
+* **Filters sheet footer** reads "8 exercises · 3 filters on" beside "Show results", as the routine list's: a button's label holds no computed value (`docs/coding-standards/frontend.md`). This replaces "Show n exercises" above.
+* **Without listed equipment**, "List your equipment" takes the place of "Fits my equipment".
+* **One group left** by the search or filters is open.
+* **Preview**: an exercise's name opens it. Beside the routine it isn't modal: another exercise's name replaces it. Focus goes to its Close button, and back to the exercise's row when it closes or adds. Esc closes the preview before anything under it. If the description can't load, the rest still shows and the exercise can still be added.
+* **Adding from a preview** reads "Add to end of routine". After a step, a line names the place ("Adding after #2 - Barbell back squat") over "Add to routine", for the same rule about labels.
+* **No matching exercises** names the search, the filters or both, and clears what narrowed the list. For a search alone, the search's own Clear does that.
+* **After a step**, the place reads "Adding after #2 - Barbell back squat", shorter than "Adding to After #2 - …", and wraps beside "Add to end" rather than push it to a line of its own. Using "Add to end" moves focus to the place it changed.
+* **Undoing an add** also puts back the place chosen for it, so the next exercise goes there.
+* **Leaving with changes** while the library, its filters or a preview is open asks over them. Keep editing gives back what was open.
+* **What leaving a field changes** (its error, what is left to finish, the save bar) waits for the click or tap that left it, so what was pressed never moves from under the pointer.
+* **Muscle names in a list** are lower case after the first ("Glutes and hamstrings"), on an exercise's page too.
