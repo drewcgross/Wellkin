@@ -40,9 +40,9 @@ const meta = preview.meta({
 
 const library = async () => page().findByRole("heading", { name: "Exercise library" });
 
-/** The library, opened to replace the exercise of `card`, whose place it reads. */
-const replaceIn = async (card: Canvas, place: string) => {
-  await expect(card.getByRole("button", { name: "Replace" })).toHaveAccessibleDescription();
+/** The library, opened to replace `exercise` in its `card`, whose place it reads. */
+const replaceIn = async (card: Canvas, exercise: string, place: string) => {
+  await expect(card.getByRole("button", { name: "Replace" })).toHaveAccessibleDescription(exercise);
   await press(card, "Replace");
   await library();
   await expect(await page().findByText(place)).toBeVisible();
@@ -170,7 +170,11 @@ export const ReplaceCancelled = meta.story({
 
 export const Replacing = meta.story({
   play: async ({ canvas }) =>
-    replaceIn(await cardOf(canvas, "1 Barbell upright row"), "#1 - Barbell upright row"),
+    replaceIn(
+      await cardOf(canvas, "1 Barbell upright row"),
+      "Barbell upright row",
+      "#1 - Barbell upright row",
+    ),
 });
 
 // Text that can't be used was typed too, so it is listed as it stands and comes back.
@@ -204,7 +208,7 @@ export const ReviewTypedText = meta.story({
 export const Replace = meta.story({
   play: async ({ canvas }) => {
     const row = await cardOf(canvas, "1 Barbell upright row");
-    await replaceIn(row, "#1 - Barbell upright row");
+    await replaceIn(row, "Barbell upright row", "#1 - Barbell upright row");
     await press(page(), "Replace with Barbell curl");
     const curl = await cardOf(canvas, "1 Barbell curl");
     await sees(canvas, "Barbell upright row replaced with Barbell curl");
@@ -231,7 +235,7 @@ export const ReplaceLosing = meta.story({
     await expect(
       removed.getByText("This exercise was removed. Its targets are kept."),
     ).toBeVisible();
-    await replaceIn(removed, "#2b - Removed exercise");
+    await replaceIn(removed, "Removed exercise", "#2b - Removed exercise");
     await press(page(), "Push-up");
     await press(page(), "Replace with this exercise");
     const asked = await dialog("Replace with Push-up?");
@@ -294,7 +298,7 @@ export const ReplaceClickedTwice = meta.story({
   },
   play: async ({ canvas }) => {
     const row = await cardOf(canvas, "1 Barbell upright row");
-    await replaceIn(row, "#1 - Barbell upright row");
+    await replaceIn(row, "Barbell upright row", "#1 - Barbell upright row");
     const choose = await page().findByRole("button", { name: "Replace with Barbell curl" });
     choose.click();
     choose.click();
@@ -314,7 +318,7 @@ export const ReplaceClickedTwice = meta.story({
 export const ReplaceThenDont = meta.story({
   play: async ({ canvas }) => {
     const row = await cardOf(canvas, "1 Barbell upright row");
-    await replaceIn(row, "#1 - Barbell upright row");
+    await replaceIn(row, "Barbell upright row", "#1 - Barbell upright row");
     await press(page(), "Close the exercise library");
     await waitFor(() => expect(row.getByRole("button", { name: "Replace" })).toHaveFocus());
     await press(canvas, "Replace");
