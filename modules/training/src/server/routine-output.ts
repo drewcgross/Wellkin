@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ExerciseState } from "../routine/exercise-state.ts";
-import { RoutineLevel, routineSteps } from "../routine/routine-document.ts";
+import { adoptedMeaning, RoutineLevel, routineSteps } from "../routine/routine-document.ts";
 import { RoutineGroup } from "../routine/routine-group.ts";
 import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
 import { plannedAsFields, requirementOutput, vocabularyItemOutput } from "./exercise-output.ts";
@@ -17,6 +17,13 @@ const routineExerciseOutput = z.object({
   activityCategory: vocabularyItemOutput.nullable(),
   ...plannedAsFields,
   equipmentRequirement: requirementOutput,
+  meaning: adoptedMeaning.nullable().meta({
+    description:
+      "What its targets mean now. A step whose own `meaning` differs keeps its own until the step is saved with this `version`. Null when it was removed.",
+  }),
+  version: z.number().int().positive().nullable().meta({
+    description: "Send it as `exerciseVersion` to adopt `meaning`. Null when it was removed.",
+  }),
 });
 export type RoutineExercise = z.infer<typeof routineExerciseOutput>;
 
@@ -82,7 +89,11 @@ const summaryFields = {
     description: "The experience level its author chose; null when not specified.",
   }),
   ready: z.boolean().meta({
-    description: "Ready to use: named, with an exercise, no empty series or instruction.",
+    description:
+      "Ready to use: named, with an exercise, no empty series or instruction, and no exercise removed from the app.",
+  }),
+  hasRetiredExercise: z.boolean().meta({
+    description: "Whether it uses a retired exercise. It stays ready, and the exercise readable.",
   }),
   activityCategories: z.array(vocabularyItemOutput).meta({
     description: "The activity categories of its exercises, in the order the steps first use them.",

@@ -197,9 +197,9 @@ describe("opening a routine", () => {
       ["strength", "kilometer-or-mile"],
       [null, "kilometer-or-mile"],
     ]);
-    for (const { state: _, ...shared } of exercises) {
+    for (const { state: _, meaning, ...shared } of exercises) {
       const alone = await invoke("modules.training.getExercise", { id: shared.id });
-      expect(alone).toMatchObject({ ok: true, value: shared });
+      expect(alone).toMatchObject({ ok: true, value: { ...shared, ...meaning } });
     }
   });
 });

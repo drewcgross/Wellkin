@@ -1940,6 +1940,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -2636,6 +2637,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -3450,6 +3458,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -4146,6 +4155,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -4401,6 +4417,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -5097,6 +5114,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -5116,6 +5140,7 @@ export interface Capabilities {
       origin: "system" | "private";
       level: "beginner" | "intermediate" | "advanced" | null;
       ready: boolean;
+      hasRetiredExercise: boolean;
       activityCategories: {
         id: string;
         name: string;
@@ -5812,6 +5837,13 @@ export interface Capabilities {
             retired: boolean;
           }[][];
         };
+        meaning: {
+          performanceFields: string[];
+          laterality: "bilateral" | "unilateral" | "alternating";
+          loadBasis: "total" | "per_implement" | null;
+          distanceScale: "short" | "long" | null;
+        } | null;
+        version: number | null;
       }[];
       retiredAt: string | null;
       version: number;
@@ -5916,6 +5948,7 @@ export interface Capabilities {
         origin: "system" | "private";
         level: "beginner" | "intermediate" | "advanced" | null;
         ready: boolean;
+        hasRetiredExercise: boolean;
         activityCategories: {
           id: string;
           name: string;

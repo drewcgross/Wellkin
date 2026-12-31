@@ -16916,7 +16916,11 @@
                               },
                               "ready": {
                                 "type": "boolean",
-                                "description": "Ready to use: named, with an exercise, no empty series or instruction."
+                                "description": "Ready to use: named, with an exercise, no empty series or instruction, and no exercise removed from the app."
+                              },
+                              "hasRetiredExercise": {
+                                "type": "boolean",
+                                "description": "Whether it uses a retired exercise. It stays ready, and the exercise readable."
                               },
                               "activityCategories": {
                                 "type": "array",
@@ -17164,6 +17168,7 @@
                               "origin",
                               "level",
                               "ready",
+                              "hasRetiredExercise",
                               "activityCategories",
                               "exerciseCount",
                               "time",
@@ -17292,7 +17297,11 @@
                         },
                         "ready": {
                           "type": "boolean",
-                          "description": "Ready to use: named, with an exercise, no empty series or instruction."
+                          "description": "Ready to use: named, with an exercise, no empty series or instruction, and no exercise removed from the app."
+                        },
+                        "hasRetiredExercise": {
+                          "type": "boolean",
+                          "description": "Whether it uses a retired exercise. It stays ready, and the exercise readable."
                         },
                         "activityCategories": {
                           "type": "array",
@@ -21316,6 +21325,66 @@
                                   }
                                 ],
                                 "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
+                              },
+                              "meaning": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "performanceFields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "laterality": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bilateral",
+                                      "unilateral",
+                                      "alternating"
+                                    ]
+                                  },
+                                  "loadBasis": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "total",
+                                      "per_implement",
+                                      null
+                                    ]
+                                  },
+                                  "distanceScale": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "short",
+                                      "long",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "performanceFields",
+                                  "laterality",
+                                  "loadBasis",
+                                  "distanceScale"
+                                ],
+                                "additionalProperties": false,
+                                "description": "What its targets mean now. A step whose own `meaning` differs keeps its own until the step is saved with this `version`. Null when it was removed."
+                              },
+                              "version": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "description": "Send it as `exerciseVersion` to adopt `meaning`. Null when it was removed."
                               }
                             },
                             "required": [
@@ -21325,7 +21394,9 @@
                               "activityCategory",
                               "activityKind",
                               "paceBasis",
-                              "equipmentRequirement"
+                              "equipmentRequirement",
+                              "meaning",
+                              "version"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -21356,6 +21427,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "hasRetiredExercise",
                         "activityCategories",
                         "exerciseCount",
                         "time",
@@ -21490,7 +21562,11 @@
                         },
                         "ready": {
                           "type": "boolean",
-                          "description": "Ready to use: named, with an exercise, no empty series or instruction."
+                          "description": "Ready to use: named, with an exercise, no empty series or instruction, and no exercise removed from the app."
+                        },
+                        "hasRetiredExercise": {
+                          "type": "boolean",
+                          "description": "Whether it uses a retired exercise. It stays ready, and the exercise readable."
                         },
                         "activityCategories": {
                           "type": "array",
@@ -25514,6 +25590,66 @@
                                   }
                                 ],
                                 "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
+                              },
+                              "meaning": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "performanceFields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "laterality": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bilateral",
+                                      "unilateral",
+                                      "alternating"
+                                    ]
+                                  },
+                                  "loadBasis": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "total",
+                                      "per_implement",
+                                      null
+                                    ]
+                                  },
+                                  "distanceScale": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "short",
+                                      "long",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "performanceFields",
+                                  "laterality",
+                                  "loadBasis",
+                                  "distanceScale"
+                                ],
+                                "additionalProperties": false,
+                                "description": "What its targets mean now. A step whose own `meaning` differs keeps its own until the step is saved with this `version`. Null when it was removed."
+                              },
+                              "version": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "description": "Send it as `exerciseVersion` to adopt `meaning`. Null when it was removed."
                               }
                             },
                             "required": [
@@ -25523,7 +25659,9 @@
                               "activityCategory",
                               "activityKind",
                               "paceBasis",
-                              "equipmentRequirement"
+                              "equipmentRequirement",
+                              "meaning",
+                              "version"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -25554,6 +25692,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "hasRetiredExercise",
                         "activityCategories",
                         "exerciseCount",
                         "time",
@@ -29270,7 +29409,11 @@
                         },
                         "ready": {
                           "type": "boolean",
-                          "description": "Ready to use: named, with an exercise, no empty series or instruction."
+                          "description": "Ready to use: named, with an exercise, no empty series or instruction, and no exercise removed from the app."
+                        },
+                        "hasRetiredExercise": {
+                          "type": "boolean",
+                          "description": "Whether it uses a retired exercise. It stays ready, and the exercise readable."
                         },
                         "activityCategories": {
                           "type": "array",
@@ -33294,6 +33437,66 @@
                                   }
                                 ],
                                 "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
+                              },
+                              "meaning": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "performanceFields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "laterality": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bilateral",
+                                      "unilateral",
+                                      "alternating"
+                                    ]
+                                  },
+                                  "loadBasis": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "total",
+                                      "per_implement",
+                                      null
+                                    ]
+                                  },
+                                  "distanceScale": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "short",
+                                      "long",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "performanceFields",
+                                  "laterality",
+                                  "loadBasis",
+                                  "distanceScale"
+                                ],
+                                "additionalProperties": false,
+                                "description": "What its targets mean now. A step whose own `meaning` differs keeps its own until the step is saved with this `version`. Null when it was removed."
+                              },
+                              "version": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "description": "Send it as `exerciseVersion` to adopt `meaning`. Null when it was removed."
                               }
                             },
                             "required": [
@@ -33303,7 +33506,9 @@
                               "activityCategory",
                               "activityKind",
                               "paceBasis",
-                              "equipmentRequirement"
+                              "equipmentRequirement",
+                              "meaning",
+                              "version"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -33334,6 +33539,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "hasRetiredExercise",
                         "activityCategories",
                         "exerciseCount",
                         "time",
@@ -37056,7 +37262,11 @@
                         },
                         "ready": {
                           "type": "boolean",
-                          "description": "Ready to use: named, with an exercise, no empty series or instruction."
+                          "description": "Ready to use: named, with an exercise, no empty series or instruction, and no exercise removed from the app."
+                        },
+                        "hasRetiredExercise": {
+                          "type": "boolean",
+                          "description": "Whether it uses a retired exercise. It stays ready, and the exercise readable."
                         },
                         "activityCategories": {
                           "type": "array",
@@ -41080,6 +41290,66 @@
                                   }
                                 ],
                                 "description": "The equipment requirement: unknown (not stated), none (needs no equipment), or needs."
+                              },
+                              "meaning": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "performanceFields": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "laterality": {
+                                    "type": "string",
+                                    "enum": [
+                                      "bilateral",
+                                      "unilateral",
+                                      "alternating"
+                                    ]
+                                  },
+                                  "loadBasis": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "total",
+                                      "per_implement",
+                                      null
+                                    ]
+                                  },
+                                  "distanceScale": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "enum": [
+                                      "short",
+                                      "long",
+                                      null
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "performanceFields",
+                                  "laterality",
+                                  "loadBasis",
+                                  "distanceScale"
+                                ],
+                                "additionalProperties": false,
+                                "description": "What its targets mean now. A step whose own `meaning` differs keeps its own until the step is saved with this `version`. Null when it was removed."
+                              },
+                              "version": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "exclusiveMinimum": 0,
+                                "description": "Send it as `exerciseVersion` to adopt `meaning`. Null when it was removed."
                               }
                             },
                             "required": [
@@ -41089,7 +41359,9 @@
                               "activityCategory",
                               "activityKind",
                               "paceBasis",
-                              "equipmentRequirement"
+                              "equipmentRequirement",
+                              "meaning",
+                              "version"
                             ]
                           },
                           "description": "Each exercise the steps name, once, as it is now."
@@ -41120,6 +41392,7 @@
                         "origin",
                         "level",
                         "ready",
+                        "hasRetiredExercise",
                         "activityCategories",
                         "exerciseCount",
                         "time",

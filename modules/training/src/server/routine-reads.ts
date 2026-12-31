@@ -11,6 +11,7 @@ import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts
 import type { Requirement, VocabularyItem } from "./exercise-output.ts";
 import {
   catalogueKeysOf,
+  meaningOf,
   muscleGroupsOf,
   plannedAs,
   requirementOf,
@@ -72,6 +73,8 @@ const removed = (id: string): UsedExercise => ({
   paceBasis: paceBasisOf({ familyKey: null, equipmentKeys: [] }),
   equipmentRequirement: { kind: RequirementKind.Unknown },
   muscleGroups: { primary: [], secondary: [] },
+  meaning: null,
+  version: null,
 });
 
 /** The exercises `rows` use, as they are now, whatever became of them since. */
@@ -98,6 +101,8 @@ async function exercisesOf(ctx: EitherScope, rows: readonly RoutineRow[]): Promi
       ...plannedAs(row, catalogueKeys),
       equipmentRequirement: requirementOf(row, { equipment: equipmentById }),
       muscleGroups: muscleGroupsOf(row),
+      meaning: meaningOf(row),
+      version: row.version,
     };
   };
   const found = new Map(used.map((row) => [row.id, describe(row)]));
@@ -119,16 +124,20 @@ function activitiesOf(row: RoutineRow, exercises: UsedExercises): VocabularyItem
 }
 
 /** What the list and the routine's own page both show. */
-const sharedBy = (row: RoutineRow, exercises: UsedExercises) => ({
-  id: row.id,
-  name: row.name,
-  origin: originOf(row),
-  level: row.level,
-  retiredAt: row.retiredAt?.toISOString() ?? null,
-  ready: isReady(row),
-  activityCategories: activitiesOf(row, exercises),
-  ...factsOf(row.steps, (id) => exercises.get(id)),
-});
+const sharedBy = (row: RoutineRow, exercises: UsedExercises) => {
+  const isIn = (state: ExerciseState) => (id: string) => exercises.get(id)?.state === state;
+  return {
+    id: row.id,
+    name: row.name,
+    origin: originOf(row),
+    level: row.level,
+    retiredAt: row.retiredAt?.toISOString() ?? null,
+    ready: isReady(row, isIn(ExerciseState.Removed)),
+    hasRetiredExercise: row.exerciseIds.some(isIn(ExerciseState.Retired)),
+    activityCategories: activitiesOf(row, exercises),
+    ...factsOf(row.steps, (id) => exercises.get(id)),
+  };
+};
 
 function summaryOf(row: RoutineRow, exercises: UsedExercises): RoutineSummary {
   const shared = sharedBy(row, exercises);

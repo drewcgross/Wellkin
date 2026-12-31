@@ -10,11 +10,13 @@ export type ToFinish =
   /** No exercise anywhere, and no empty series to add one to. */
   | { kind: "exercise" }
   | { kind: "emptySeries"; stepId: string; number: number }
-  | { kind: "emptyInstruction"; stepId: string };
+  | { kind: "emptyInstruction"; stepId: string }
+  /** `member`: its place among its series' exercises, from 0; null outside a series. */
+  | { kind: "removedExercise"; stepId: string; number: number; member: number | null };
 
 /** As much of a step as readiness needs, so a draft can be asked too. */
 type ReadinessStep =
-  | { kind: Exclude<StepKind, "instruction" | "series">; id: string }
+  | { kind: Exclude<StepKind, "instruction" | "series">; id: string; exerciseId?: string }
   | Pick<InstructionStep, "kind" | "id" | "text">
   | (Pick<SeriesStep, "kind" | "id"> & { steps: readonly ReadinessStep[] });
 
@@ -22,33 +24,48 @@ type ReadinessStep =
 export const isNumbered = (step: { kind: StepKind }): boolean =>
   step.kind === StepKind.Exercise || step.kind === StepKind.Series;
 
-/** What `routine` still needs, in the order it appears on the page; empty when it is ready. */
-export function toFinish(routine: { name: string; steps: readonly ReadinessStep[] }): ToFinish[] {
+/**
+ * What `routine` still needs, in the order it appears on the page; empty when it is ready.
+ * `isRemoved` says which exercises are no longer in the app, so can't be done.
+ */
+export function toFinish(
+  routine: { name: string; steps: readonly ReadinessStep[] },
+  isRemoved: (exerciseId: string) => boolean,
+): ToFinish[] {
   const missing: ToFinish[] = routine.name.trim() === "" ? [{ kind: "name" }] : [];
   let number = 0;
   let hasExercise = false;
   let hasEmptySeries = false;
-  const check = (step: ReadinessStep) => {
-    if (step.kind === StepKind.Exercise) hasExercise = true;
+  const check = (step: ReadinessStep, member: number | null) => {
+    if (step.kind === StepKind.Exercise) {
+      hasExercise = true;
+      if (step.exerciseId !== undefined && isRemoved(step.exerciseId)) {
+        missing.push({ kind: "removedExercise", stepId: step.id, number, member });
+      }
+    }
     if (step.kind === StepKind.Instruction && !step.text?.trim()) {
       missing.push({ kind: "emptyInstruction", stepId: step.id });
     }
   };
   for (const step of routine.steps) {
     if (isNumbered(step)) number += 1;
-    check(step);
+    check(step, null);
     if (step.kind !== StepKind.Series) continue;
     // A series of rests and instructions alone repeats no activity, so it needs one too.
     if (!step.steps.some(({ kind }) => kind === StepKind.Exercise)) {
       hasEmptySeries = true;
       missing.push({ kind: "emptySeries", stepId: step.id, number });
     }
-    step.steps.forEach(check);
+    let members = 0;
+    for (const member of step.steps) {
+      check(member, members);
+      if (member.kind === StepKind.Exercise) members += 1;
+    }
   }
   if (!hasExercise && !hasEmptySeries) missing.push({ kind: "exercise" });
   return missing;
 }
 
 /** Whether `routine` is ready to use. */
-export const isReady = (routine: Parameters<typeof toFinish>[0]): boolean =>
-  toFinish(routine).length === 0;
+export const isReady = (...asked: Parameters<typeof toFinish>): boolean =>
+  toFinish(...asked).length === 0;

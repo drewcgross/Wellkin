@@ -16,7 +16,8 @@ import {
   type SentRoutineStep,
 } from "../routine/routine-document.ts";
 import { RoutineRule, type RoutineViolation, stepViolations } from "../routine/routine-rules.ts";
-import { type ExerciseRow, exercise, routine, type RoutineRow } from "./schema.ts";
+import { meaningOf } from "./exercise-reads.ts";
+import { exercise, routine, type RoutineRow } from "./schema.ts";
 
 // How Training's capabilities write routines: a user only their own private ones, and only with
 // steps that keep every rule. Each save replaces the whole document.
@@ -86,13 +87,6 @@ export async function assertRoomForRoutine(ctx: EitherScope, owner: string | nul
   const most = owner === null ? MAX_SYSTEM_ROUTINES : MAX_PRIVATE_ROUTINES;
   if ((owned?.count ?? 0) >= most) throw refuse([{ field: "id", rule: RoutineRule.TooMany }]);
 }
-
-const meaningOf = (row: ExerciseRow): AdoptedMeaning => ({
-  performanceFields: row.performanceFields,
-  laterality: row.laterality,
-  loadBasis: row.loadBasis,
-  distanceScale: row.distanceScale,
-});
 
 interface Resolved {
   meanings: ReadonlyMap<string, AdoptedMeaning>;

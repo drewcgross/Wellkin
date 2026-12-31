@@ -9,6 +9,7 @@ import { referenceImageMessages } from "./src/reference-image-messages.ts";
 import { routineEditorMessages } from "./src/routine-editor-messages.ts";
 import { routineMessages } from "./src/routine-messages.ts";
 import { routineFilterMessages } from "./src/routine-filter-messages.ts";
+import { routineLibraryChangeMessages } from "./src/routine-library-change-messages.ts";
 import { routineMuscleMessages } from "./src/routine-muscle-messages.ts";
 import { routinePersonalMessages } from "./src/routine-personal-messages.ts";
 import { routineSeriesEditorMessages } from "./src/routine-series-editor-messages.ts";
@@ -94,6 +95,7 @@ export const trainingMessages = {
   ...routineSummaryMessages,
   ...routineFilterMessages,
   ...routineMuscleMessages,
+  ...routineLibraryChangeMessages,
   ...routinePersonalMessages,
 } as const;
 
