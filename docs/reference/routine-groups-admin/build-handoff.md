@@ -56,7 +56,7 @@ Listed, not resolved. 1 to 5 come from the human's notes, the rest from the artb
 3. **A user at the address of a hidden or retired group**: suggested, the catalogue's "not available" page.
 4. **The users' group card** with "+8 more" and missing muscle information isn't drawn.
 5. **"Muscles don't apply"** needs a classification on an exercise that doesn't exist; until then, "Muscles not specified".
-6. **Open ⋯ menus** aren't drawn. The source gives "Move up", "Move down", "Remove from group" and "Retire".
-7. **Description too long** isn't drawn. The source gives "Use 300 characters or fewer."
+6. **Open ⋯ menus** aren't drawn. Settled as the prototype has them: "Move up", "Move down", "Remove from group" and "Retire".
+7. **Description too long** isn't drawn. Settled as the prototype has it: "Use 300 characters or fewer."
 8. **`ADMIN_COPY_VOICE.md`**: its tab list and its Retire and Restore entry describe the built app. Update both with the build.
 9. **Not checked**: a real phone, Safari, a screen reader.

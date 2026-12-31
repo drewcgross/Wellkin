@@ -69,7 +69,7 @@ The list shows each group as Visible, Hidden or Retired, with the reason. The ed
 
 ### Raised by the prototype build
 
-Decided on the prototype (`prototype/331-routine-groups-admin-build`):
+Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted on 2026-12-30:
 
 * **Save or discard first** (Retire or Restore with unsaved changes) asks "Save your changes first?", with Save changes, Keep editing, and "Discard changes" as a link above them.
 * **Coverage with no ready routine** shows the board's line, "Prescribed working sets across the 0 ready routines, counting each routine once.", above "No ready routines to count." With one ready routine the line reads "the 1 ready routine, counting each routine once".
@@ -78,12 +78,9 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`):
 * **Focusing the name** never moves what is below it: the field holds 1px for its thicker line, on focus and on error.
 * **Error text** looks the same on every field: the name's follows Core's, bold with an icon. The boards' plain text, which the prototype still shows, is not followed.
 * **Core, every module, fixed with the full build:** the tab row scrolls to the current tab on a phone (the prototype does it itself), and toasts show in the body font, not the system font.
-
-Open: each says what the prototype does until it is decided.
-
-* **The wide list's hover and focus** start at the text's edge, so the focus outline touches the first letters. The canvas has the same rule; only the stacked row was drawn.
-* **Equal muscles in the coverage** change places when routines are reordered, as on the canvas. A fixed order for ties would keep them still.
-* **Core's look, kept over the boards':** the breadcrumb's 48px lines, the rounder focus ring on a sheet's Close, and the focus ring on a dialog's first button.
+* **The wide list's hover and focus outline** reach 8px past the row's text on each side, as on the stacked rows, so they never touch it. The canvas, where they do, is not followed.
+* **Muscles with equal sets** in the coverage are listed by name, so reordering routines never moves them. The canvas, where they follow the routines' order, is not followed.
+* **Core's look is kept** where the boards differ slightly: the breadcrumb's 48px lines, the rounder focus ring on a sheet's Close, and the focus ring on a dialog's first button.
 
 ## Starter routines and groups
 
