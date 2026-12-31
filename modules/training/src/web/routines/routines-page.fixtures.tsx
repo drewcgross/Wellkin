@@ -16,6 +16,7 @@ import { z } from "zod";
 import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 import { compareNames } from "../../by-name.ts";
+import { visibleRoutinesOf } from "../../routine/group-visibility.ts";
 import { trainingMessages } from "../../../messages.ts";
 import type { Available } from "../equipment-query.ts";
 import {
@@ -33,12 +34,14 @@ import { RoutineEditorPage } from "./editor/routine-editor-page.tsx";
 import { OWN_ROUTINES, RETIRED_ROUTINE } from "./own-routines.fixtures.ts";
 import { byGroup } from "./routine-listing.ts";
 import { RoutinesPage } from "./routines-page.tsx";
+import { STORY_GROUPS, type StoryGroup } from "./story-groups.fixtures.ts";
 import { LISTED } from "./story-exercises.fixtures.ts";
 import type { StoryRoutine } from "./story-routine.fixtures.ts";
 import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
 
 const API = "/api/capabilities";
 export const LIST = `${API}/modules/training/listRoutines`;
+export const LIST_GROUPS = `${API}/modules/training/listRoutineGroups`;
 export const GET = `${API}/modules/training/getRoutine`;
 export const COPY = `${API}/modules/training/copyRoutine`;
 export const RETIRE = `${API}/modules/training/retireRoutine`;
@@ -95,6 +98,12 @@ const FAVOURITED = idsOf("Upper body superset", "First runs", "Full body one");
 
 /** The page of the routine called `name`, opened directly. */
 export const pageOf = (name: string): string => routinePath(routineNamed(name).full.id);
+
+/** The page of `group`. */
+export const groupPageOf = (group: StoryGroup): string => `${ROUTINES_PATH}?group=${group.id}`;
+/** The page of the routine called `name`, opened in `group`. */
+export const pageIn = (group: StoryGroup, name: string): string =>
+  `${pageOf(name)}?group=${group.id}`;
 
 /** The page of the routine called `name`, opened from the whole list of `routines`. */
 export const fromList = (
@@ -199,7 +208,7 @@ export const changed = (
 /**
  * The Training API, faked: `stored` listed and opened by id, for a user of `unitSystem` whose
  * equipment is `available` and who has marked `favourites` and put `tags` on some: the boards' by
- * default. An administrator (`isAdministered`) has the system routines' capabilities, not the
+ * default. Its `groups` are those the user sees of them. An administrator (`isAdministered`) has the system routines' capabilities, not the
  * private ones'. Copying, retiring and restoring change them for as long as the story lasts.
  */
 export const routinesApi = (
@@ -209,8 +218,14 @@ export const routinesApi = (
   {
     favourites = FAVOURITED,
     tags = TAGS,
+    groups = STORY_GROUPS,
     isAdministered = false,
-  }: { favourites?: string[]; tags?: readonly StoryTag[]; isAdministered?: boolean } = {},
+  }: {
+    favourites?: string[];
+    tags?: readonly StoryTag[];
+    groups?: readonly StoryGroup[];
+    isAdministered?: boolean;
+  } = {},
 ) => {
   let routines = [...stored];
   const setRetired = async (request: Request, retiredAt: string | null) => {
@@ -228,6 +243,20 @@ export const routinesApi = (
     ...equipmentApi(available),
     http.post(isAdministered ? LIST_SYSTEM : LIST, () =>
       ok({ items: routines.map(({ summary }) => summary) }),
+    ),
+    http.post(LIST_GROUPS, () =>
+      ok({
+        items: groups.flatMap(({ names, ...group }) => {
+          const seen = visibleRoutinesOf(
+            { isRetired: false },
+            names.flatMap((name) => {
+              const summary = routines.find((routine) => routine.summary.name === name)?.summary;
+              return summary ? [{ ...summary, isRetired: summary.retiredAt !== null }] : [];
+            }),
+          );
+          return seen ? [{ ...group, routines: seen }] : [];
+        }),
+      }),
     ),
     http.post(GET, async ({ request }) => {
       const { id } = getBody.parse(await request.json());

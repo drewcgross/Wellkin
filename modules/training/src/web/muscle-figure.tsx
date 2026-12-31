@@ -27,6 +27,8 @@ const SIZE = {
   exercise: "aspect-[200/440] h-48 w-auto @2xl:h-56",
   /** Beside a routine's steps. */
   routine: "h-50 w-22.75",
+  /** On a group of routines' page; smaller on a phone. */
+  group: "aspect-[200/440] h-32 w-auto sm:h-44",
   /** Choosing muscles beside a list. */
   panel: "h-56 w-25.5",
   /** Choosing muscles in a sheet over it; smaller where two don't fit. */
@@ -152,6 +154,8 @@ export function FigurePair({
 
 const PAIR = { exercise: "gap-3", panel: "justify-center gap-3", sheet: "justify-center gap-5" };
 
+const THUMBNAIL = { row: "h-21 w-8.75", group: "h-18 w-7.5" };
+
 /**
  * The front and back of the body at a list row's size, only the `primary` groups drawn on it: at
  * this size a second tint and the lines between groups can't be told apart. `sought` are groups
@@ -161,9 +165,12 @@ const PAIR = { exercise: "gap-3", panel: "justify-center gap-3", sheet: "justify
 export function MuscleThumbnail({
   primary,
   sought = [],
+  size = "row",
 }: {
   primary: readonly string[];
   sought?: readonly string[];
+  /** Beside a routine in a list, or smaller, one of several on a group of routines. */
+  size?: keyof typeof THUMBNAIL;
 }) {
   const drawn = [
     ...sought.map((id) => ({ id, look: "fill-figure-secondary stroke-figure-secondary" })),
@@ -172,7 +179,7 @@ export function MuscleThumbnail({
   return (
     <span data-testid="muscle-thumbnail" aria-hidden className="inline-flex shrink-0 gap-1">
       {(["front", "back"] as const).map((side) => (
-        <svg key={side} viewBox="8 0 184 440" className="h-21 w-8.75 shrink-0">
+        <svg key={side} viewBox="8 0 184 440" className={`shrink-0 ${THUMBNAIL[size]}`}>
           <g
             className="fill-figure-body stroke-figure-outline"
             strokeWidth={4}

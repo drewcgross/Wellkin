@@ -19,19 +19,22 @@ import { uuidV5 } from "@wellkin/core/seed";
 // Fixed forever: changing it changes the id of every routine the seed writes.
 const ROUTINE_NAMESPACE = "8d9f3c52-0b0a-4c39-8c55-6a4be0a2f1d7";
 
-const exercise = (catalogueKey: string) => baselineId("exercise", catalogueKey);
+/** An id that comes from `name`, so it is the same in every dev database. */
+export const routineSeedId = (name: string) => uuidV5(`dev-seed:${name}`, ROUTINE_NAMESPACE);
+
+export const exercise = (catalogueKey: string) => baselineId("exercise", catalogueKey);
 
 /**
  * A routine whose id, and its steps' and sets', come from its `key`, so they are the same in every
  * dev database.
  */
-function routine(
+export function routine(
   key: string,
   ownerId: string | null,
   details: Omit<SeedRoutine, "id" | "ownerId" | "steps">,
   stepsOf: (build: ReturnType<typeof stepBuilder>) => StepInput[],
 ): SeedRoutine {
-  const id = uuidV5(`dev-seed:routine:${ownerId ?? "wellkin"}:${key}`, ROUTINE_NAMESPACE);
+  const id = routineSeedId(`routine:${ownerId ?? "wellkin"}:${key}`);
   let step = 0;
   const build = stepBuilder(() => uuidV5(`${id}:${++step}`, ROUTINE_NAMESPACE));
   return { id, ownerId, ...details, steps: stepsOf(build) };

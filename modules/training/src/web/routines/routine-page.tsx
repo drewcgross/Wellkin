@@ -6,28 +6,37 @@ import { BackLink, PageLoad, type PageQuery, TextLink, useText } from "@wellkin/
 import { Check, X } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
+import { InThisGroup, PartOfGroups } from "./in-group.tsx";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
 import { copiedText, type Made } from "./make-copy.tsx";
-import { isNarrowed } from "./routine-filters.ts";
 import { RoutineHeader } from "./routine-header.tsx";
 import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
 import { useRoutineScope } from "./routine-scope.tsx";
 import { RoutineSteps } from "./routine-steps.tsx";
 import { RoutineSupport, RoutineTags } from "./routine-support.tsx";
-import { prefsQuery, type Routine, routineQuery, type RoutineSummary } from "./routines-query.ts";
-import type { RoutinesView } from "./routines-view.ts";
+import {
+  prefsQuery,
+  type Routine,
+  type RoutineGroupItem,
+  routineQuery,
+  type RoutineSummary,
+} from "./routines-query.ts";
+import { backToList, type RoutinesView } from "./routines-view.ts";
 import { useEquipmentBeside } from "./use-own-marks.ts";
 
 /**
  * A routine on its own page: the way back to the list as it was left, previous and next through
- * the results it was opened from, its header and its steps in order. One the user can't see, or
- * that is gone, reads as not available. The way back and the paging stay while the next routine
+ * the results it was opened from, its header and its steps in order. Opened in a group of routines,
+ * the way back is the group, and the group's own order takes the results' place. One the user can't
+ * see, or that is gone, reads as not available. The way back and the paging stay while the next routine
  * loads, so moving through the results never loses the user's place.
  */
 export function RoutinePage({
   id,
   view,
   routines,
+  groups,
+  onOpenGroup,
   arrived,
   newCopy,
   onCopied,
@@ -41,6 +50,13 @@ export function RoutinePage({
   view: RoutinesView;
   /** Every routine the user can list; empty until they have loaded. */
   routines: readonly RoutineSummary[];
+  /** The groups of routines the user can see. */
+  groups: {
+    data: { items: RoutineGroupItem[] } | undefined;
+    isPending: boolean;
+  };
+  /** A group the routine is in is being opened. */
+  onOpenGroup: () => void;
   arrived: boolean;
   /** The user has just made it as a copy of another: whether by an earlier try, else null. */
   newCopy: Pick<Made, "isEarlier"> | null;
@@ -60,14 +76,27 @@ export function RoutinePage({
   const client = useClient();
   const routine = useQuery(routineQuery(client, id));
   const prefs = useQuery(prefsQuery(client));
-  const place = usePlaceInResults(id, view, routines);
+  // The groups the user sees it in; without them the routine still opens, as it does if they fail.
+  const isIn = groups.data?.items.filter((group) => group.routines.some((one) => one.id === id));
+  const inGroup = isIn?.find((group) => group.id === view.group);
+  const isGroupPending = view.group !== null && !system && groups.isPending;
+  const place = usePlaceInResults(
+    id,
+    inGroup === undefined
+      ? view
+      : {
+          results: inGroup.routines.map((one) => one.id),
+          linkTo: (other, results) => view.linkTo(other, results, inGroup.id),
+        },
+    routines,
+  );
   // The Training catalogue never opens a private routine, not even the administrator's own.
   const isElsewhere = system && routine.data !== undefined && !changes(routine.data);
   if (isElsewhere || isFailure(routine.error, ErrorCode.NotFound)) {
     return <NotAvailable view={view} />;
   }
   const page: PageQuery<{ routine: Routine; unitSystem: UnitSystem }> = {
-    ...(routine.isSuccess && prefs.isSuccess
+    ...(routine.isSuccess && prefs.isSuccess && (system || !groups.isPending)
       ? {
           status: "success",
           data: { routine: routine.data, unitSystem: prefs.data.unitSystem },
@@ -75,23 +104,30 @@ export function RoutinePage({
       : { status: routine.isError || prefs.isError ? "error" : "pending" }),
     refetch: () => Promise.all([routine.refetch(), prefs.refetch()]),
   };
-  const narrowed = view.search.trim() !== "" || view.show !== "all" || isNarrowed(view.filters);
   return (
     <div className="@container max-w-280">
       <div className="flex flex-wrap items-center justify-between gap-x-2 max-sm:mb-3">
-        <BackLink
-          back={{
-            ...view.list,
-            label: {
-              key: narrowed
-                ? "modules.training.routines.backToResults"
-                : "modules.training.routines.backToList",
-            } satisfies TrainingText,
-          }}
-          className="whitespace-nowrap"
-        />
-        <RoutinePaging place={place} />
+        {!isGroupPending && (
+          <>
+            <BackLink
+              back={
+                inGroup === undefined
+                  ? backToList(view)
+                  : {
+                      ...view.linkToGroup(inGroup.id),
+                      label: {
+                        key: "modules.training.routineGroups.name",
+                        values: { group: inGroup.name },
+                      } satisfies TrainingText,
+                    }
+              }
+              className={inGroup === undefined ? "whitespace-nowrap" : "min-w-0 break-words"}
+            />
+            <RoutinePaging place={place} />
+          </>
+        )}
       </div>
+      {inGroup !== undefined && <InThisGroup current={id} group={inGroup} linkTo={view.linkTo} />}
       {/* Always here, so that what it comes to say is announced. */}
       <div role="status">
         {newCopy !== null && (
@@ -114,6 +150,12 @@ export function RoutinePage({
             onCopied={onCopied}
             onFindRoutines={onFindRoutines}
             onFindByMuscle={onFindByMuscle}
+            partOf={
+              inGroup === undefined &&
+              isIn !== undefined && (
+                <PartOfGroups groups={isIn} linkTo={view.linkToGroup} onOpen={onOpenGroup} />
+              )
+            }
             {...loaded}
           >
             <NextRoutine place={place} />
@@ -153,6 +195,7 @@ function Opened({
   onCopied,
   onFindRoutines,
   onFindByMuscle,
+  partOf,
   children,
 }: {
   routine: Routine;
@@ -163,6 +206,8 @@ function Opened({
   onCopied: (made: Made) => void;
   onFindRoutines: () => void;
   onFindByMuscle: () => void;
+  /** Links to the groups it is in. */
+  partOf: ReactNode;
   children: ReactNode;
 }) {
   const support = useRef<HTMLElement>(null);
@@ -193,6 +238,7 @@ function Opened({
         support={support}
         onCopied={onCopied}
         onFocusLeft={onFocusLeft}
+        partOf={partOf}
       />
       <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-start xl:gap-6">
         <RoutineSteps routine={routine} unitSystem={unitSystem} available={available} />

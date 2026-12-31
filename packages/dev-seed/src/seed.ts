@@ -3,7 +3,11 @@ import { seedMetrics } from "@wellkin/biometrics/seed";
 import { writeSeedReadings } from "@wellkin/biometrics/seed/server";
 import { writeSeedVersions } from "@wellkin/content/seed";
 import { writeSeedGoals } from "@wellkin/goals/seed";
-import { writeSeedExercises, writeSeedRoutines } from "@wellkin/training/seed/server";
+import {
+  writeSeedExercises,
+  writeSeedRoutineGroups,
+  writeSeedRoutines,
+} from "@wellkin/training/seed/server";
 import {
   type Database,
   fixedClock,
@@ -19,6 +23,7 @@ import {
 } from "@wellkin/core/seed";
 import { BIOMETRICS_OWNER, biometricsVersions } from "./content-versions.ts";
 import { PersonaKey, personas, personaUserId } from "./personas.ts";
+import { groupedRoutines, wellkinGroups } from "./routine-groups.ts";
 import { ownRoutines, wellkinRoutines } from "./routines.ts";
 
 export interface SeedOptions {
@@ -77,12 +82,18 @@ export async function seedPersonas(db: Database, options: SeedOptions): Promise<
         [deficitPushUp(personaUserId(PersonaKey.LongHistory))],
         options.anchor,
       );
-      // Two are Wellkin's: written by whichever run comes first, and left alone by the others.
+      // Wellkin's, and its groups, are written by whichever run comes first, and left alone by the
+      // others.
       await writeSeedRoutines(
         tx,
-        [...ownRoutines(personaUserId(PersonaKey.LongHistory)), ...wellkinRoutines()],
+        [
+          ...ownRoutines(personaUserId(PersonaKey.LongHistory)),
+          ...wellkinRoutines(),
+          ...groupedRoutines(),
+        ],
         options.anchor,
       );
+      await writeSeedRoutineGroups(tx, wellkinGroups(), options.anchor);
     }
     const admin = wanted.find(({ key }) => key === PersonaKey.Admin);
     if (admin) {

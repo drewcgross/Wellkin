@@ -71,6 +71,13 @@
       "when": 1798703112492,
       "tag": "0009_routine_favourites_and_tags",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798750623614,
+      "tag": "0010_routine_group",
+      "breakpoints": true
     }
   ]
 }

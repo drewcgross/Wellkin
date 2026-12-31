@@ -40,6 +40,7 @@ import { editRoutine } from "./src/server/edit-routine.ts";
 import { getRoutine } from "./src/server/get-routine.ts";
 import { getRoutineAsOf } from "./src/server/get-routine-as-of.ts";
 import { listRoutines } from "./src/server/list-routines.ts";
+import { listRoutineGroups } from "./src/server/routine-groups.ts";
 import { listVariations } from "./src/server/list-variations.ts";
 import { restoreExercise, retireExercise } from "./src/server/retire-exercise.ts";
 import { restoreRoutine, retireRoutine } from "./src/server/retire-routine.ts";
@@ -138,6 +139,7 @@ export const trainingServer: ServerModule = {
     setAvailableEquipment,
     listEquipment,
     listRoutines,
+    listRoutineGroups,
     getRoutine,
     getRoutineAsOf,
     createRoutine,
