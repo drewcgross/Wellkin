@@ -92,7 +92,7 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
         <div
           className={`mt-3 flex flex-col ${isOpen || isOwn ? "gap-2" : "gap-3"} ${isWide ? "ps-8" : ""}`}
         >
-          <StepNotices step={step} />
+          <StepNotices step={step} nameId={`${id}-name`} />
           {isOpen ? (
             <OwnSets step={step} {...(hasNote ? {} : { onAddNote: addNote })} />
           ) : isOwn ? (

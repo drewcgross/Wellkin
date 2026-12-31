@@ -1,9 +1,10 @@
 import { delay, http } from "msw";
 import { expect, userEvent, waitFor } from "storybook/test";
+import { z } from "zod";
 import preview from "../../../../../.storybook/preview.tsx";
 import { ROUTINE_NAME_MAX } from "../../routine/routine-document.ts";
 import { failure } from "../exercises-page.fixtures.tsx";
-import { ROUTINES_PATH } from "../paths.ts";
+import { routinePath, ROUTINES_PATH } from "../paths.ts";
 import { type Canvas, listOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   changed,
@@ -28,10 +29,16 @@ import {
   expectFocusOn,
   failingOnce,
   losingFirstReply,
+  retireFrom,
   SMALL_PHONE,
 } from "./routine-actions.fixtures.ts";
 
 // Making a copy of a routine.
+
+let router: StoryRouter;
+const keepRouter = (made: StoryRouter) => {
+  router = made;
+};
 
 const WELLKINS = "Upper body strength";
 const COPY_OF_IT = "Upper body strength (copy)";
@@ -250,8 +257,34 @@ export const CopiedBeforeChange = meta.story({
     await body().findByText(FAILED);
     await userEvent.click(button(canvas, "Make a copy"));
     await opened(canvas, COPY_OF_IT);
-    await expect(await body().findByText("This routine was already copied.")).toBeVisible();
+    // Said once, on the page, and not as if it had just been made.
+    await expect(
+      await body().findAllByText(
+        "This routine was already copied. Changes made to it since aren't in the copy.",
+      ),
+    ).toHaveLength(1);
+    await expect(canvas.queryByText(COPIED)).toBeNull();
     await expect(await copiesListed(canvas)).toHaveLength(1);
+  },
+});
+const sentCopy = z.object({ id: z.string() });
+// One found and retired meanwhile isn't what is asked for now, so another is made.
+export const EarlierCopyRetired = meta.story({
+  ...CopyReplyLost.input,
+  args: { entries: [fromList(WELLKINS)], onRouter: keepRouter },
+  play: async ({ canvas }) => {
+    await copyFrom(canvas, WELLKINS);
+    await body().findByText(FAILED);
+    void router.navigate(routinePath(sentCopy.parse(lost.sent[0]).id));
+    await retireFrom(canvas, COPY_OF_IT);
+    await waitFor(() => expect(button(canvas, "Restore")).toBeVisible());
+    await userEvent.click(canvas.getByRole("link", { name: "All routines" }));
+    await userEvent.click((await listOf(canvas)).getByRole("link", { name: WELLKINS }));
+    await copyFrom(canvas, WELLKINS);
+    await opened(canvas, COPY_OF_IT);
+    await expect(await canvas.findByText(COPIED)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Restore" })).toBeNull();
+    await expect(new Set(lost.sent.map((sent) => sentCopy.parse(sent).id)).size).toBe(2);
   },
 });
 // An error's Retry is worth nothing once the button did its work, even while it fades.
@@ -327,14 +360,11 @@ export const NothingToCopy = meta.story({
   },
 });
 
-let router: StoryRouter;
 // Back from a copy is the routine it was made from.
 export const BackFromCopy = meta.story({
   args: {
     entries: [ROUTINES_PATH, pageOf(WELLKINS)],
-    onRouter: (made) => {
-      router = made;
-    },
+    onRouter: keepRouter,
   },
   play: async ({ canvas }) => {
     await copyFrom(canvas, WELLKINS);

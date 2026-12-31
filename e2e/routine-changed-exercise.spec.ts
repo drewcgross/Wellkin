@@ -81,8 +81,8 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   await page.goto(editorPath.replace(/\/edit$/, ""));
   await expect(page.getByText(/Retired from the library\. It stays here/)).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByRole("link", { name: `Replace ${exercise}` }).click();
-  await step.getByRole("button", { name: `Replace ${exercise}` }).click();
+  await page.getByRole("link", { name: "Replace", exact: true }).click();
+  await step.getByRole("button", { name: "Replace", exact: true }).click();
   await library.getByRole("searchbox", { name: "Search exercises" }).fill("Push-up");
   await library.getByRole("button", { name: "Replace with Push-up", exact: true }).click();
   const pushUp = page.getByRole("region", { name: "1 Push-up" });

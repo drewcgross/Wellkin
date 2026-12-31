@@ -101,7 +101,7 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
         <div
           className={`flex flex-col gap-2 empty:hidden ${isInline ? "" : "mt-2"} ${isWide && (hasRoom || !isOpen) ? "pl-9" : ""}`}
         >
-          <StepNotices step={step} />
+          <StepNotices step={step} nameId={`${nameId}-name`} />
           {isOpen ? (
             <Rounds step={step} hasRoom={hasRoom} />
           ) : isByRound ? (

@@ -9,7 +9,8 @@ Part of the [Routines browse decisions](ROUTINE_BROWSE_DECISIONS.md#retired-rout
 * **What it leaves:** the favourite and tags. A copy of a retired routine isn't retired.
 * **Its name** is the source's with "(copy)". A name too long for that is cut after a word, or within one that is itself too long, never within a character. A copy never has exactly its source's name, so a copy of a cut name is cut again.
 * **One copy for each time it is meant:** until a try succeeds, Make a copy and Retry ask for the same copy, also after going elsewhere and back. So a copy whose reply was lost isn't made twice. Trying again takes the error away, and nothing starts while one runs. Reloading the page forgets the try.
-* **Changed since the failed try:** if no copy was made, the routine is copied as it is now. If one was, it opens as it is, with "This routine was already copied."; making another copy then copies the routine as it is now.
+* **Changed since the failed try:** if no copy was made, the routine is copied as it is now. If one was, it opens as it is, and its page says "This routine was already copied. Changes made to it since aren't in the copy." in place of "Copied to your routines"; making another copy then copies the routine as it is now.
+* **Retired since the failed try:** a copy the user found and retired is done with, so Make a copy makes another.
 * **"Copied to your routines"** shows on the new page until it is dismissed, the user leaves the page or reloads it. It isn't kept.
 * **Previous and next:** the copy follows its source in the results. Made from Favourites or under a tag filter it has no place in them, so it has neither.
 * **Leaving while it copies:** the user stays where they went, and a message says it was copied.

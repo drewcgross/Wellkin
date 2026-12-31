@@ -2,7 +2,7 @@ import { ActionMenu, Button, ButtonLink } from "@wellkin/core/web";
 import { Pencil, Undo2 } from "lucide-react";
 import { editRoutinePath } from "../paths.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
-import { MakeCopy } from "./make-copy.tsx";
+import { type Made, MakeCopy } from "./make-copy.tsx";
 import type { Routine } from "./routines-query.ts";
 import { useRetirement } from "./use-retirement.ts";
 
@@ -18,7 +18,7 @@ export function RoutineActions({
 }: {
   routine: Routine;
   /** The copy was made while the routine was still open. */
-  onCopied: (copy: Routine) => void;
+  onCopied: (made: Made) => void;
   /** What had focus is going: something that stays must take it. */
   onFocusLeft: () => void;
 }) {

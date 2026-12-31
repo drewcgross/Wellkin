@@ -47,9 +47,12 @@ export function LibraryNotice({
  */
 export function LibraryNotices({
   step,
+  nameId,
   view,
 }: {
   step: { id: string; exerciseId: string; meaning: AdoptedMeaning };
+  /** The element that names the step's exercise. */
+  nameId: string;
   view: StepView;
 }) {
   const say = useTrainingText();
@@ -81,17 +84,7 @@ export function LibraryNotices({
             <>
               {SPACE}
               {/* Keeps its target without spreading the lines around it. */}
-              <TextLink
-                to={replacePath}
-                className="-my-3"
-                aria-label={say({
-                  key: "modules.training.routines.libraryChange.replace.named",
-                  values: {
-                    name:
-                      exercise.name ?? say({ key: "modules.training.routines.exercise.removed" }),
-                  },
-                })}
-              >
+              <TextLink to={replacePath} className="-my-3" aria-describedby={nameId}>
                 {say({ key: "modules.training.routines.libraryChange.replace" })}
               </TextLink>
             </>

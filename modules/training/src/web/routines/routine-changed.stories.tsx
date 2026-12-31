@@ -58,7 +58,9 @@ export const Own = meta.story({
     await expect(
       row.getByText(/Retired from the library\. It stays here until you replace it\./),
     ).toBeVisible();
-    await expect(row.getByRole("link", { name: "Replace Dumbbell upright row" })).toHaveAttribute(
+    const replace = row.getByRole("link", { name: "Replace" });
+    await expect(replace).toHaveAccessibleDescription("Dumbbell upright row");
+    await expect(replace).toHaveAttribute(
       "href",
       `${pageOf(SPRING)}/edit#${UPRIGHT_ROW?.id}.exercise`,
     );
@@ -69,7 +71,7 @@ export const Own = meta.story({
     await expect(
       removed.getByText(/This exercise was removed\. Its targets are kept\./),
     ).toBeVisible();
-    await expect(removed.getByRole("link", { name: "Replace Removed exercise" })).toBeVisible();
+    await expect(removed.getByRole("link", { name: "Replace" })).toBeVisible();
     await expect(canvas.getByText("Includes a retired exercise")).toBeVisible();
     await expect(
       canvas.getByRole("link", { name: "Replace or remove exercise 3" }),

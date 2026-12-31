@@ -165,12 +165,12 @@ export function RoutineList({
             ]
           : []),
       ].join(" · ");
-  // What clears a filter goes with it, so the count keeps the user's place.
   const isNarrow = search.trim() !== "" || isNarrowed(filters);
   const isOnlyRetired =
     show !== "favourites" &&
     !isNarrow &&
     routines.some(({ origin, retiredAt }) => origin === "private" && retiredAt !== null);
+  // What clears a filter goes with it, so the count keeps the user's place.
   const keepPlace = () => count.current?.focus();
   const status = failed ? say(EQUIPMENT_FAILED) : counted;
   const muscles = (

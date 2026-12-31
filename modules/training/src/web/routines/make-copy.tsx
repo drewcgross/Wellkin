@@ -9,11 +9,17 @@ import { copyNameOf } from "./copy-name.ts";
 import { type Routine, ROUTINES_KEY, routineQuery } from "./routines-query.ts";
 
 type CopyInput = Capabilities["modules.training.copyRoutine"]["input"];
-interface Made {
+/** A copy the user has. */
+export interface Made {
   copy: Routine;
   /** Made by an earlier try, before it or its source changed. */
   isEarlier: boolean;
 }
+
+/** What is said of a copy, on its page or, when the user has gone elsewhere, in a message. */
+export const copiedText = (isEarlier: boolean): TrainingText => ({
+  key: isEarlier ? "modules.training.routines.copiedEarlier" : "modules.training.routines.copied",
+});
 
 const isFailure = (error: unknown, code: ErrorCode) =>
   error instanceof FailedResult && error.failure.code === code;
@@ -29,7 +35,7 @@ export function MakeCopy({
   onFocusLeft,
 }: {
   routine: Routine;
-  onCopied: (copy: Routine) => void;
+  onCopied: (made: Made) => void;
   onFocusLeft: () => void;
 }) {
   const say = useTrainingText();
@@ -48,36 +54,34 @@ export function MakeCopy({
   const tries = queryClient.getMutationCache();
   const failedTry = () =>
     tries.find<Made, Error, CopyInput>({ mutationKey, status: "error" })?.state.variables;
+  /** The copy with the id `input` gives: made now, or by an earlier try. */
+  const makeOnce = async (input: CopyInput): Promise<Made> => {
+    try {
+      const made = await valueOf(client.invoke("modules.training.copyRoutine", input));
+      return { copy: made, isEarlier: false };
+    } catch (error) {
+      // The id is taken by a copy that no longer matches: an earlier try made it after all.
+      if (!isFailure(error, ErrorCode.Conflict)) throw error;
+      const { id } = input;
+      const made = await valueOf(client.invoke("modules.training.getRoutine", { id }));
+      return { copy: made, isEarlier: true };
+    }
+  };
   const copy = useMutation({
     mutationKey,
     // A failed try is remembered for as long as the app is open.
     gcTime: Infinity,
-    mutationFn: async (input: CopyInput): Promise<Made> => {
-      try {
-        return {
-          copy: await valueOf(client.invoke("modules.training.copyRoutine", input)),
-          isEarlier: false,
-        };
-      } catch (error) {
-        // The id is taken by a copy that no longer matches: an earlier try made it after all.
-        if (!isFailure(error, ErrorCode.Conflict)) throw error;
-        const { id } = input;
-        return {
-          copy: await valueOf(client.invoke("modules.training.getRoutine", { id })),
-          isEarlier: true,
-        };
-      }
+    mutationFn: async (input: CopyInput) => {
+      const made = await makeOnce(input);
+      // An earlier try's, found and retired since: done with, so another is meant.
+      return made.copy.retiredAt === null ? made : makeOnce({ ...input, id: newEntityId(clock) });
     },
     onSuccess: ({ copy: made, isEarlier }) => {
       for (const failed of tries.findAll({ mutationKey, status: "error" })) tries.remove(failed);
       queryClient.setQueryData(routineQuery(client, made.id).queryKey, made);
       void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
-      if (isOpen.current) onCopied(made);
-      if (isEarlier) {
-        toast.success({ key: "modules.training.routines.copiedEarlier" } satisfies TrainingText);
-      } else if (!isOpen.current) {
-        toast.success({ key: "modules.training.routines.copied" } satisfies TrainingText);
-      }
+      if (isOpen.current) onCopied({ copy: made, isEarlier });
+      else toast.success(copiedText(isEarlier));
     },
     onError: (error, input) => {
       // Trying again can't help: a routine is never deleted.

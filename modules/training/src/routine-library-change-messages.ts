@@ -10,7 +10,6 @@ export const routineLibraryChangeMessages = {
   "modules.training.routines.libraryChange.removed":
     "This exercise was removed. Its targets are kept.",
   "modules.training.routines.libraryChange.replace": "Replace",
-  "modules.training.routines.libraryChange.replace.named": "Replace {name}",
   "modules.training.routines.libraryChange.updated": "Updated in the library: {changes}.",
   "modules.training.routines.libraryChange.gained": "now records {fields}",
   "modules.training.routines.libraryChange.lost": "no longer records {fields}",

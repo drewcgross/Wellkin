@@ -136,6 +136,7 @@ export function SeriesStep({
 
 function Member({ step, label, view }: { step: SeriesExercise; label: string; view: StepView }) {
   const say = useTrainingText();
+  const nameId = useId();
   const context = view.contextOf(step, true);
   const shown = (targets: Targets) => (
     <>
@@ -154,7 +155,10 @@ function Member({ step, label, view }: { step: SeriesExercise; label: string; vi
           <span className="text-accent-border w-6 shrink-0 font-semibold">{label}</span>
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h5 className="min-w-0 text-base leading-[1.35] font-bold break-words text-inherit">
+              <h5
+                id={nameId}
+                className="min-w-0 text-base leading-[1.35] font-bold break-words text-inherit"
+              >
                 <ExerciseName exercise={view.exerciseOf(step.exerciseId)} />
               </h5>
               <EachSide meaning={step.meaning} tone="brand" />
@@ -181,7 +185,7 @@ function Member({ step, label, view }: { step: SeriesExercise; label: string; vi
         </div>
       </div>
       <div className="pl-8">
-        <LibraryNotices step={step} view={view} />
+        <LibraryNotices step={step} nameId={nameId} view={view} />
         <StepNote note={step.note} tone="brand" />
       </div>
     </li>

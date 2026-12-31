@@ -8,6 +8,7 @@ import { FavouriteAnnouncer } from "../favourite-toggle.tsx";
 import { favouritesQuery } from "../favourites-query.ts";
 import { personalTagsQuery, withPersonalTags } from "../personal-tags-query.ts";
 import { useListPlace } from "./list-place.ts";
+import type { Made } from "./make-copy.tsx";
 import { useFacetDisclosure } from "./routine-filter-panel.tsx";
 import { type Offered, offeredBy, withOffered } from "./routine-filters.ts";
 import { findRoutines, listed, withCopy } from "./routine-listing.ts";
@@ -15,7 +16,7 @@ import { type MuscleSource, useMuscleChoosing } from "./routine-muscle-choosing.
 import { inBodyOrder, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineList } from "./routine-list.tsx";
 import { RoutinePage } from "./routine-page.tsx";
-import { type Routine, routinesQuery, type TaggedRoutine } from "./routines-query.ts";
+import { routinesQuery, type TaggedRoutine } from "./routines-query.ts";
 import { useRoutinesView } from "./routines-view.ts";
 import { useOneColumn } from "./use-narrow-page.ts";
 
@@ -37,13 +38,13 @@ export function RoutinesPage() {
     opened: oneColumn && selected === undefined && asked.musclesOf !== null,
   });
   // The copy the user has just made, until they leave it or dismiss what its page says of it.
-  const [copied, setCopied] = useState<string>();
+  const [copied, setCopied] = useState<Made>();
   // The sheet belongs to one visit to the list: any way to a routine, the browser's too, ends it.
   const [shown, setShown] = useState(selected);
   if (shown !== selected) {
     setShown(selected);
     if (selected !== undefined) choosing.setSheetOpen(false);
-    if (selected !== copied) setCopied(undefined);
+    if (selected !== copied?.copy.id) setCopied(undefined);
   }
   // A toast outlives the page it came from, so what takes its focus is found when it is pressed.
   const heading = useRef<HTMLHeadingElement>(null);
@@ -103,13 +104,14 @@ export function RoutinesPage() {
     refetch: () => Promise.all(loads.map((load) => load.refetch())),
   };
   if (selected !== undefined) {
-    const openCopy = (copy: Routine) => {
+    const openCopy = (made: Made) => {
+      const { copy } = made;
       // A copy is no favourite and has no tags, so results chosen by either don't hold it.
       const isAmong = view.show !== "favourites" && view.filters.tag.length === 0;
       const results = isAmong
         ? withCopy(view.results, { source: selected, copy }, query.data?.items ?? [])
         : view.results;
-      setCopied(copy.id);
+      setCopied(made);
       const link = view.linkTo(copy.id, results);
       void navigate(link.to, { state: link.state });
     };
@@ -120,7 +122,7 @@ export function RoutinesPage() {
           view={view}
           routines={query.data?.items ?? []}
           arrived={place.arrived}
-          isNewCopy={selected === copied}
+          newCopy={copied !== undefined && selected === copied.copy.id ? copied : null}
           onCopied={openCopy}
           onCopySeen={() => setCopied(undefined)}
           heading={heading}

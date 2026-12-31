@@ -84,7 +84,7 @@ export const DuplicateChangedSeries = meta.story({
     ).toHaveTextContent("Assistance: 20 kg, 25 kg");
     await userEvent.click(review.getByRole("button", { name: "Cancel" }));
     const removed = await memberOf(canvas, "2b Removed exercise");
-    await expect(removed.getByRole("button", { name: "Replace Removed exercise" })).toBeVisible();
+    await expect(removed.getByRole("button", { name: "Replace" })).toBeVisible();
   },
 });
 
@@ -97,7 +97,7 @@ export const DuplicateRetired = meta.story({
     );
     await save(canvas);
     const copy = await cardOf(canvas, "2 Barbell upright row");
-    await expect(copy.getByRole("button", { name: "Replace Barbell upright row" })).toBeVisible();
+    await expect(copy.getByRole("button", { name: "Replace" })).toBeVisible();
     const [first, second] = saves.last().steps;
     await expect(second).toMatchObject({ copiedFrom: first?.id });
     await expect(second).not.toHaveProperty("exerciseVersion");

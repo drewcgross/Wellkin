@@ -214,7 +214,9 @@ export const RetiredUnfinished = meta.story({
     await expect(canvas.queryByRole("link", { name: /^Replace|^Edit/ })).toBeNull();
     await userEvent.click(button(canvas, "Restore"));
     await expect(await canvas.findByRole("link", { name: "Edit" })).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Replace Dumbbell upright row" })).toBeVisible();
+    for (const replace of canvas.getAllByRole("link", { name: "Replace" })) {
+      await expect(replace).toBeVisible();
+    }
   },
 });
 
