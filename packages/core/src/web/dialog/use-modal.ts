@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type SyntheticEvent, useEffect, useRef } from "react";
+import { modalOpened } from "./open-modals.ts";
 
 /**
  * Shows a native `<dialog>` as a modal while it is rendered, and gives focus back to what opened
@@ -10,9 +11,12 @@ export function useModal(onClose: () => void) {
   useEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
-    dialog?.showModal();
+    if (dialog === null) return undefined;
+    dialog.showModal();
+    const closed = modalOpened(dialog);
     return () => {
-      dialog?.close();
+      dialog.close();
+      closed();
       // The dialog is already out of the document here, so the browser can't restore focus.
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };

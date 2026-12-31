@@ -106,5 +106,5 @@ The prototype is left as it is. The full implementation follows these instead of
 * **After a step**, the place reads "Adding after #2 - Barbell back squat", shorter than "Adding to After #2 - …", and wraps beside "Add to end" rather than push it to a line of its own. Using "Add to end" moves focus to the place it changed.
 * **Undoing an add** also puts back the place chosen for it, so the next exercise goes there.
 * **Leaving with changes** while the library, its filters or a preview is open asks over them. Keep editing gives back what was open.
-* **An error that shows on leaving a field** waits for the click that left it, so what was pressed never moves from under the pointer.
+* **What leaving a field changes** (its error, what is left to finish, the save bar) waits for the click or tap that left it, so what was pressed never moves from under the pointer.
 * **Muscle names in a list** are lower case after the first ("Glutes and hamstrings"), on an exercise's page too.

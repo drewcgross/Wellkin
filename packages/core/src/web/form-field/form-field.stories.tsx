@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { FormField } from "./form-field.tsx";
@@ -144,60 +143,5 @@ export const WithAction = meta.story({
     await expect(input).toHaveFocus();
     await userEvent.tab();
     await expect(action).toHaveFocus();
-  },
-});
-
-function CheckedOnLeaving({ onPress }: { onPress: () => void }) {
-  const [isWrong, setWrong] = useState(false);
-  return (
-    <>
-      <FormField
-        label={demo({ key: "demo.weight" })}
-        onBlur={() => setWrong(true)}
-        error={
-          isWrong
-            ? demo({ key: "demo.weightRange", values: { min: "20 kg", max: "400 kg" } })
-            : undefined
-        }
-      />
-      <button type="button" onClick={onPress}>
-        Save
-      </button>
-    </>
-  );
-}
-
-const pressed = fn();
-
-// A press that leaves the field finds its button where it was: the error it brings waits for the
-// click. Leaving by keyboard shows the error at once.
-export const ErrorWaitsForTheClick = meta.story({
-  beforeEach: () => {
-    pressed.mockClear();
-  },
-  render: () => <CheckedOnLeaving onPress={pressed} />,
-  play: async ({ canvas }) => {
-    const input = canvas.getByRole("textbox", { name: "Weight" });
-    const save = canvas.getByRole("button", { name: "Save" });
-    await userEvent.click(input);
-    const { top } = save.getBoundingClientRect();
-    const user = userEvent.setup();
-    await user.pointer({ keys: "[MouseLeft>]", target: save });
-    await expect(input).not.toHaveFocus();
-    await expect(save.getBoundingClientRect().top).toBe(top);
-    await user.pointer({ keys: "[/MouseLeft]", target: save });
-    await expect(pressed).toHaveBeenCalledOnce();
-    await waitFor(() => expect(input).toBeInvalid());
-    await expect(save.getBoundingClientRect().top).toBeGreaterThan(top);
-  },
-});
-
-export const ErrorAtOnceByKeyboard = meta.story({
-  render: () => <CheckedOnLeaving onPress={pressed} />,
-  play: async ({ canvas }) => {
-    const input = canvas.getByRole("textbox", { name: "Weight" });
-    await userEvent.click(input);
-    await userEvent.tab();
-    await expect(input).toBeInvalid();
   },
 });

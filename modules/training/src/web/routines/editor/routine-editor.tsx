@@ -4,6 +4,7 @@ import {
   ConfirmDialog,
   SaveBar,
   UnsavedChangesGuard,
+  useBlurAfterClick,
   useDeclareFocusedTask,
 } from "@wellkin/core/web";
 import { useEffect, useId, useRef, useState } from "react";
@@ -49,6 +50,7 @@ export function RoutineEditor({
   // Text being typed reaches the draft as its field is left; until then it is unsaved too.
   const [isTyping, setTyping] = useState(false);
   useDeclareFocusedTask();
+  useBlurAfterClick(form);
 
   const openLibrary = () => {
     setLibraryOpen(true);

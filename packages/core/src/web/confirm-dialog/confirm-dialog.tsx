@@ -11,6 +11,7 @@ import {
 import { Button } from "../button/button.tsx";
 import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
+import { modalOpened } from "../dialog/open-modals.ts";
 import { useText } from "../text/text.tsx";
 
 interface Triggered {
@@ -76,15 +77,19 @@ export function ConfirmDialog({
   };
   const cancel = useRef<HTMLButtonElement>(null);
   const show = useCallback((dialog: HTMLDialogElement | null) => {
-    if (!dialog || dialog.open) return;
-    dialog.showModal();
+    if (!dialog) return undefined;
+    if (!dialog.open) dialog.showModal();
+    const closed = modalOpened(dialog);
     // The browser gives focus to the first control instead, which may be in `children`.
     cancel.current?.focus();
+    return closed;
   }, []);
   return (
     <AlertDialog.Root open={open ?? isOpenHere} onOpenChange={change}>
       {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
       <AlertDialog.Portal>
+        {/* Unseen, as the dialog has a shade of its own: it keeps the page from scrolling. */}
+        <AlertDialog.Overlay className="fixed inset-0" />
         <AlertDialog.Content
           asChild
           onCloseAutoFocus={(event) => {
