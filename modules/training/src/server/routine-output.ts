@@ -1,11 +1,9 @@
-import { PaceBasis } from "@wellkin/core";
 import { z } from "zod";
-import { ActivityKind } from "../routine/activity-kind.ts";
 import { ExerciseState } from "../routine/exercise-state.ts";
 import { RoutineLevel, routineSteps } from "../routine/routine-document.ts";
 import { RoutineGroup } from "../routine/routine-group.ts";
 import { ExerciseOrigin } from "../vocabulary/exercise-terms.ts";
-import { requirementOutput, vocabularyItemOutput } from "./exercise-output.ts";
+import { plannedAsFields, requirementOutput, vocabularyItemOutput } from "./exercise-output.ts";
 
 // What Training's capabilities return about a routine: its steps as they are stored, and beside
 // them the exercises they name as those are now, each once.
@@ -17,10 +15,7 @@ const routineExerciseOutput = z.object({
   }),
   name: z.string().nullable().meta({ description: "Null when it was removed." }),
   activityCategory: vocabularyItemOutput.nullable(),
-  activityKind: z.enum(ActivityKind).nullable().meta({
-    description: "What the activity category is, whatever it is named. Null when none is stated.",
-  }),
-  paceBasis: z.enum(PaceBasis).meta({ description: "The distance its pace is shown per." }),
+  ...plannedAsFields,
   equipmentRequirement: requirementOutput,
 });
 export type RoutineExercise = z.infer<typeof routineExerciseOutput>;

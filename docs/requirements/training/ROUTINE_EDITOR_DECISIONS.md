@@ -113,8 +113,8 @@ The prototype is left as it is. The full implementation follows these instead of
 
 * **One effort**: a cardio step with one set, such as a run, shows its targets under their labels, without "1 set" or "Customize individual sets", as boards 09, 41 and 43 draw it. Its menu offers "Customize individual sets", so intervals can still be written; no board draws that.
 * **Go by** (Distance or Duration) shows in the step while the chosen value is empty, and stays while focus is in it. Afterwards the other choice is the first item in the step's menu. Changing it empties the value left behind, never the pace.
-* **The estimate** under a step's targets is the one its own page shows, from the same calculation; a range gives the smallest and largest result.
-* **Sets alike**: an open step whose sets all go by the same distance or time says so under its name ("4 sets · 100 m each").
+* **The estimate** under a step's targets is the one its own page shows, from the same calculation; a range gives the smallest and largest result. It is hidden while a value it needs is invalid.
+* **Sets alike**: an open step whose sets all go by the same distance or time says so under its name ("4 sets · 100 m each"). A single set says only "1 set".
 * **Supporting steps** are written where they stand: a time that may be left empty, or the instruction's words. A note is added from the step's menu. An empty time is never flagged; an empty instruction is, in the step and above the steps.
 * **After adding a supporting step**, focus goes to its field. Undo takes it away again.
 * **Column headings on the narrowest phone** put a distance's unit on a line of its own, as a load's.

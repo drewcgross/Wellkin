@@ -137,7 +137,7 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
   );
 }
 
-/** How many sets there are, and how far each goes where that is the same for all. */
+/** How many sets there are, and how far each of several goes where that is the same for all. */
 function SetsLine({ step }: { step: DraftExercise }) {
   const say = useTrainingText();
   const { view } = useEditor();
@@ -157,7 +157,7 @@ function SetsLine({ step }: { step: DraftExercise }) {
   const [distance] = distances;
   return [
     say({ key: "modules.training.routines.sets.total", values: { count: step.sets.length } }),
-    ...(distances.size === 1 && distance
+    ...(step.sets.length > 1 && distances.size === 1 && distance
       ? [say({ key: "modules.training.routines.editor.each", values: { distance } })]
       : []),
   ].join(" · ");

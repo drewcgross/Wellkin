@@ -15,7 +15,7 @@ import { onlyGoesBy } from "./set-aim.ts";
 import { resize, setSharedRecovery } from "./set-operations.ts";
 import { AimSelect, shownFields, TARGET_LABEL, TargetFieldControl } from "./target-fields.tsx";
 import { setsEntry } from "./target-entry.ts";
-import { keepText, setsField } from "./unusable-text.ts";
+import { keepText, setsField, targetFieldName } from "./unusable-text.ts";
 
 /** Whether `step` is one effort by distance or duration, as cardio is until it is given more sets. */
 export const isOneEffort = ({ sets, meaning }: DraftExercise): boolean =>
@@ -46,6 +46,11 @@ export function SharedSets({ step }: { step: DraftExercise }) {
   /** Under a label, only what the label doesn't say already. */
   const labelled = (field: TargetField) =>
     field === "setting" ? undefined : field === "assistance" ? unit : units[field];
+  // An estimate from a value being put right would be a wrong one.
+  const isEstimable = ESTIMATED_FROM.every((field) => {
+    const target = targetFieldName(first.id, field);
+    return editor.draft.unusable[target] === undefined && !editor.broken.has(target);
+  });
   const recovery = recoveryBetweenSets(step);
   return (
     <GoBy step={step}>
@@ -106,7 +111,7 @@ export function SharedSets({ step }: { step: DraftExercise }) {
           />
         ))}
       </div>
-      <EstimateLine targets={first.targets} context={context} tone="muted" />
+      {isEstimable && <EstimateLine targets={first.targets} context={context} tone="muted" />}
       {count > 1 && (
         <RecoveryField
           step={step}
@@ -126,6 +131,8 @@ export function SharedSets({ step }: { step: DraftExercise }) {
     </GoBy>
   );
 }
+
+const ESTIMATED_FROM: readonly TargetField[] = ["distance", "duration", "pace"];
 
 /** The targets whose label doesn't say what their numbers count. */
 const UNIT_IN_LABEL: readonly TargetField[] = ["distance", "load", "pace"];

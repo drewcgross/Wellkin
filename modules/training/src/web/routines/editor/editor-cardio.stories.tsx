@@ -1,4 +1,4 @@
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { kilograms, meters, minutes, secondsPerKilometer } from "../../../seed/routine-steps.ts";
 import { DESKTOP, FRAME } from "../routines-page.fixtures.tsx";
@@ -121,6 +121,8 @@ export const Unusable = meta.story({
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await focusIsOn(canvas, "1 Easy run", "Distance (km)");
     await expect(saves.all).toHaveLength(0);
+    // A value it needs is being fixed, so there is nothing to estimate from.
+    await expect(run.queryByText(/^Estimated/)).toBeNull();
     // Going by the other takes the text away with its field.
     await chooseIn(run.getByRole("button", { name: "Actions for Easy run" }), "Go by duration");
     await focusIsOn(canvas, "1 Easy run", "Duration");
@@ -128,7 +130,17 @@ export const Unusable = meta.story({
     // A pace too slow to be one says how slow it may be.
     await retype(run.getByRole("textbox", { name: "Pace (min/km)" }), "400:00");
     await expect(run.getByText(/^Enter a pace of .+–.+min\/km\.$/)).toBeVisible();
+    await retype(run.getByRole("textbox", { name: "Duration" }), "42");
+    await expect(run.queryByText(/^Estimated/)).toBeNull();
     await retype(run.getByRole("textbox", { name: "Pace (min/km)" }), "7");
+    await expect(run.getByText(/^Estimated distance: 6(\.0)?.km$/)).toBeVisible();
+    // Too long a time is no better, nor is text that isn't one.
+    for (const wrong of ["1500", "soon"]) {
+      await retype(run.getByRole("textbox", { name: "Duration" }), wrong);
+      await expect(run.getByRole("textbox", { name: "Duration" })).toBeInvalid();
+      await expect(run.queryByText(/^Estimated/)).toBeNull();
+    }
+    await retype(run.getByRole("textbox", { name: "Duration" }), "42");
     await save(canvas);
   },
 });
@@ -180,7 +192,10 @@ export const SeveralEfforts = meta.story({
       "Customize individual sets",
     );
     await waitFor(() => expect(canvas.getByRole("region", { name: "1 Hike" })).toHaveFocus());
+    await expect(hike.getByText("1 set")).toBeVisible();
+    await expect(hike.queryByText(/each/)).toBeNull();
     await userEvent.click(hike.getByRole("button", { name: "Add set" }));
+    await expect(hike.getByText(/^2 sets · 12.km each$/)).toBeVisible();
     await expect(hike.queryByRole("button", { name: "Add warm-up set" })).toBeNull();
     await chooseIn(hike.getByRole("button", { name: "Actions for set 2" }), "Go by duration");
     await retype(hike.getByRole("textbox", { name: /^Duration.*, Set 2$/ }), "45");
@@ -189,6 +204,43 @@ export const SeveralEfforts = meta.story({
     await expect(step).toMatchObject({
       sets: [{ targets: { distance: meters(12_000) } }, { targets: { duration: minutes(45) } }],
     });
+  },
+});
+
+// An exercise just added is what it will be once saved: its pace is per its own distance at once,
+// and a carry has none.
+export const AddedPaces = meta.story({
+  args: { at: HIKE },
+  beforeEach: ({ msw }) => {
+    const library = [CARDIO_EX.rowing, CARDIO_EX.swim, CARDIO_EX.weightedCarry];
+    msw.use(...editorApi([HIKE], { saves, library }));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Exercise" }));
+    const library = within(await canvas.findByRole("complementary", { name: "Exercise library" }));
+    const paces = [
+      { name: "Rowing", field: "Pace (min/500 m)", meters: 500 },
+      { name: "Freestyle swim", field: "Pace (min/100 m)", meters: 100 },
+    ];
+    for (const { name } of paces) {
+      await userEvent.click(await library.findByRole("button", { name: `Add ${name}` }));
+      await canvas.findByRole("region", { name: new RegExp(`${name}$`) });
+    }
+    await userEvent.type(library.getByRole("searchbox", { name: "Search exercises" }), "carry");
+    await userEvent.click(await library.findByRole("button", { name: "Add Farmer's carry" }));
+    const carry = await cardOf(canvas, /Farmer's carry$/);
+    await expect(carry.getByRole("textbox", { name: /^Distance/ })).toBeVisible();
+    await expect(carry.queryByRole("textbox", { name: /^Pace/ })).toBeNull();
+    for (const { name, field } of paces) {
+      const card = await cardOf(canvas, new RegExp(`${name}$`));
+      await retype(card.getByRole("textbox", { name: field }), "1:50");
+    }
+    await save(canvas);
+    for (const [at, { name, field, meters: per }] of paces.entries()) {
+      await expect(savedTargets(at + 1)?.pace).toEqual(secondsPerKilometer((110 * 1000) / per));
+      const card = await cardOf(canvas, new RegExp(`${name}$`));
+      await expect(card.getByRole("textbox", { name: field })).toHaveValue("1:50");
+    }
   },
 });
 

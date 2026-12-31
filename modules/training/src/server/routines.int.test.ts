@@ -165,6 +165,43 @@ describe("opening a routine", () => {
       ["Jog", "kilometer-or-mile"],
     ]);
   });
+
+  test("gives of an exercise what reading that exercise alone gives, so adding it shows the same", async () => {
+    const facts = {
+      ownerId: me.id,
+      performanceFields: ["distance", "load"],
+    };
+    const used = [
+      {
+        ...exercise("Lengths", "cardio", []),
+        ...facts,
+        familyId: baselineId("family", "swimming"),
+      },
+      {
+        ...exercise("Rower", "cardio", []),
+        ...facts,
+        equipment: { kind: "needs", needs: [[baselineId("equipment", "rowing-machine")]] } as const,
+      },
+      { ...exercise("Carry", "strength", []), ...facts },
+      { ...exercise("Unsaid", "strength", []), ...facts, activity: null },
+    ];
+    await ctx.seed((tx) => writeSeedExercises(tx, used, now));
+    const [id = ""] = await seed([
+      { name: "Alike", ownerId: me.id, steps: used.map((each) => build.exercise(each.id, 1)) },
+    ]);
+    const opened = await invoke("modules.training.getRoutine", { id });
+    const { exercises } = routineOutput.parse(opened.ok ? opened.value : null);
+    expect(exercises.map(({ activityKind, paceBasis }) => [activityKind, paceBasis])).toEqual([
+      ["cardio", "100-meters-or-yards"],
+      ["cardio", "500-meters"],
+      ["strength", "kilometer-or-mile"],
+      [null, "kilometer-or-mile"],
+    ]);
+    for (const { state: _, ...shared } of exercises) {
+      const alone = await invoke("modules.training.getExercise", { id: shared.id });
+      expect(alone).toMatchObject({ ok: true, value: shared });
+    }
+  });
 });
 
 const named = (id: string, name: string) => ({ id, name, retired: false });

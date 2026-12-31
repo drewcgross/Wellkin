@@ -1,6 +1,8 @@
 import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { activityKindOf } from "../routine/activity-kind.ts";
+import { paceBasisOf } from "../routine/pace-basis.ts";
 import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts";
 import { inCatalogueOrder } from "../vocabulary/performance-fields.ts";
 import type { Exercise, ExerciseSummary, Requirement, VocabularyItem } from "./exercise-output.ts";
@@ -41,6 +43,27 @@ interface Vocabularies {
   activities: ReadonlyMap<string, VocabularyItem & { position: number }>;
   families: ReadonlyMap<string, VocabularyItem>;
   equipment: ReadonlyMap<string, VocabularyItem>;
+  catalogueKeys: CatalogueKeys;
+}
+
+/** The baseline catalogue key of each vocabulary item, by id; null for an administrator's own. */
+type CatalogueKeys = ReadonlyMap<string, string | null>;
+
+export const catalogueKeysOf = (
+  rows: readonly { id: string; catalogueKey: string | null }[],
+): CatalogueKeys => new Map(rows.map((row) => [row.id, row.catalogueKey]));
+
+/** What a routine goes by of `row`: the same whether it is read alone or with a routine. */
+export function plannedAs(row: ExerciseRow, keys: CatalogueKeys) {
+  const keyOf = (id: string | null) => keys.get(id ?? "") ?? null;
+  return {
+    activityKind:
+      row.activityCategoryId === null ? null : activityKindOf(keyOf(row.activityCategoryId)),
+    paceBasis: paceBasisOf({
+      familyKey: keyOf(row.familyId),
+      equipmentKeys: (row.equipmentNeeds ?? []).flat().map(keyOf),
+    }),
+  };
 }
 
 /** A vocabulary row as an exercise names it. */
@@ -80,6 +103,7 @@ export async function vocabulariesOf(
     ),
     families: new Map(families.map((row) => [row.id, vocabularyItem(row)])),
     equipment: new Map(equipmentItems.map((row) => [row.id, vocabularyItem(row)])),
+    catalogueKeys: catalogueKeysOf([...activities, ...families, ...equipmentItems]),
   };
 }
 
