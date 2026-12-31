@@ -25,17 +25,26 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 
 * Retiring a routine never breaks what someone already has; it only stops new use. Anyone already using it can still open and read it in full from a favourite or a direct link; favourites and tags stay. Earlier copies are separate routines and don't change. When plans exist, a plan that already uses the routine keeps it and new plans can't add it (intent only; plans don't exist yet).
 * A retired routine leaves the results unless "Show retired routines" is on. A user's own Favourites still show it, marked "Retired". Its groups no longer show it (the group's list, "In this group", previous and next), and the group's count, time and muscles come from the routines still showing. Its page doesn't link to its groups.
-* The group keeps the retired routine's place, so restoring the routine puts it back. Retiring a routine never retires or edits a group; administration lists the groups affected, as it lists the routines affected by a retired exercise. A group with no routines left to show isn't listed for users.
+* The group keeps the retired routine's place, so restoring the routine puts it back. Retiring a routine never retires or edits a group; administration lists the groups affected, as it lists the routines affected by a retired exercise. Users see a group only while at least 2 of its routines are left and none is not ready: see [Who sees a group](ROUTINE_ADMINISTRATION_DECISIONS.md#who-sees-a-group).
 * A retired Wellkin routine's page says "Retired: Wellkin no longer offers this routine. You can keep using it." It has no Restore; Make a copy stays.
 
 ## Groups of routines (R-11)
 
-* A group of routines is a named, ordered list of existing routines with a description. Its level, time and muscles come from its routines.
-* It refers to routines and never copies them. A routine can be in several groups. Deleting a group leaves its routines alone.
+* A group of routines is a named, ordered list of existing routines, with an optional level and description. Its time and muscles come from its routines; its level is its own, chosen by an administrator (#331).
+* It refers to routines and never copies them. A routine can be in several groups. Retiring a group hides it from users and leaves its routines alone; a group is never deleted.
 * It holds no days or schedule; those belong to plans.
 * Only Wellkin makes groups in the first version. Record an owner from the start, with the same private and Wellkin permissions as routines, so users can make them later.
 * Groups are made on their own administration page, not in the routine editor: see [Routine administration decisions](ROUTINE_ADMINISTRATION_DECISIONS.md).
 * Retired routines in a group: see Retired routines above.
+
+### Diagrams on a group (#331)
+
+Decided after the browse boards were approved, so those boards don't show these rules. The difference is not a fault in either. The administration list and the users' group cards share one component.
+
+* One front and back pair per routine users see, up to 4 routines when the page is 1180px or wider and 2 below that. If only one more would be left out, it shows instead. Otherwise the diagrams end with "+8 more", and the names under them cover the same routines and end the same way.
+* Muscle information is **specified** (shaded), **partly specified** (known muscles shaded, "Some muscles not specified"), **not specified** (neutral, "Muscles not specified") or **not applicable** (an activity icon, "Muscles don't apply").
+* A group explains missing information behind one info button after the routine names, naming the routines; it opens on hover, focus and tap. A routine's own row shows the words as text.
+* Not applicable needs its own classification on an exercise and is never inferred from empty data. Until that exists, "not specified" is used.
 
 ## Composition (#296 build)
 
