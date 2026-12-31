@@ -100,9 +100,8 @@ export function useSaveRoutine({
     } catch (error) {
       const sent = routineInput.safeParse(input);
       if (sent.success && mayBeStored(failureIn(error))) {
-        // Sent over a later version than another, it took that one's place.
-        const others = unanswered.current.filter((tried) => tried.over >= over);
-        unanswered.current = [...others, { input: sent.data, over }];
+        // Earlier ones stay: this one may not be stored, and then one of them is what is there.
+        unanswered.current = [...unanswered.current, { input: sent.data, over }];
       }
       throw error;
     }
