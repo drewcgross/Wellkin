@@ -67,7 +67,7 @@ export function RoutineRow({
   const avoided = avoidedLine(routine.muscles, chosen.avoid, say);
   const status = hasExercises ? shownStatus(routine.equipment, available) : null;
   return (
-    <li className="hover:bg-accent-surface/50 active:bg-selected border-border relative flex items-center gap-x-3 rounded-xl p-2 sm:grid sm:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(52)_--spacing(11)] sm:gap-x-4 sm:rounded-none sm:border-t sm:py-2.5 sm:pr-0 xl:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(31)_--spacing(53.5)_--spacing(11)]">
+    <li className="hover:bg-accent-surface/50 active:bg-selected border-border relative flex items-center gap-x-3 rounded-xl py-2 pl-2 sm:grid sm:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(52)_--spacing(11)] sm:gap-x-4 sm:rounded-none sm:border-t sm:py-2.5 xl:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(31)_--spacing(53.5)_--spacing(11)]">
       {/* The column stays without a figure, so the names line up. */}
       <span className="inline-flex w-18.5 shrink-0 @max-[327px]:hidden">
         {primary.length + sought.length > 0 && (

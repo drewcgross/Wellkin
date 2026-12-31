@@ -39,6 +39,14 @@ const expectAnnounced = async (canvas: Canvas, text: string) => {
 };
 const starOf = (canvas: Canvas, name: string) =>
   canvas.getByRole("button", { name: `Favourite ${name}` });
+/** Expects each row to end in its star, with room for a finger: 44px each way. */
+const expectStarsAtTheEnd = async (list: Canvas) => {
+  for (const star of list.getAllByRole("button", { name: /^Favourite / })) {
+    const { right, width, height } = star.getBoundingClientRect();
+    await expect(right).toBeCloseTo(star.closest("li")?.getBoundingClientRect().right ?? 0);
+    await expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  }
+};
 const pressed = (star: HTMLElement, on: boolean) =>
   expect(star).toHaveAttribute("aria-pressed", String(on));
 
@@ -47,11 +55,8 @@ export const FromTheList = meta.story({
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await pressed(starOf(list, "Full body one"), true);
-    // One column of stars, whatever a row leaves out: Tuesday routine has only its name and marks.
-    const edges = list
-      .getAllByRole("button", { name: /^Favourite / })
-      .map((each) => Math.round(each.getBoundingClientRect().left));
-    await expect(new Set(edges).size).toBe(1);
+    // Whatever a row leaves out: Tuesday routine has only its name and marks.
+    await expectStarsAtTheEnd(list);
     const star = starOf(list, "Easy run");
     await pressed(star, false);
     await userEvent.click(star);
@@ -160,14 +165,18 @@ export const PhoneOnlyFavourites = meta.story({
   args: at("?show=favourites"),
   globals: PHONE,
   play: async ({ canvas }) => {
-    await expect(rows(await listOf(canvas))).toHaveLength(3);
+    const list = await listOf(canvas);
+    await expect(rows(list)).toHaveLength(3);
+    await expectStarsAtTheEnd(list);
   },
 });
 export const SmallPhoneOnlyFavourites = meta.story({
   args: at("?show=favourites"),
   globals: { viewport: { value: "w320" } },
   play: async ({ canvas }) => {
-    await expect(rows(await listOf(canvas))).toHaveLength(3);
+    const list = await listOf(canvas);
+    await expect(rows(list)).toHaveLength(3);
+    await expectStarsAtTheEnd(list);
   },
 });
 
