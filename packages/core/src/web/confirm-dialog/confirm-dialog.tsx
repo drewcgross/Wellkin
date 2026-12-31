@@ -1,5 +1,13 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
-import { isValidElement, type ReactElement, type ReactNode, type RefObject } from "react";
+import {
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "../button/button.tsx";
 import type { coreCatalogue } from "../../text/core-catalogue.ts";
 import type { DescriptorOf, TextDescriptor } from "../../text/translator.ts";
@@ -44,7 +52,8 @@ const CANCEL: DescriptorOf<typeof coreCatalogue> = { key: "core.actions.cancel" 
 /**
  * A modal confirm for a deliberate or destructive action. Focus starts on Cancel, Esc cancels,
  * Tab stays within the dialog while it is open, and focus returns to the trigger (or
- * `returnFocusTo`) on close. It sits above everything on the page, panels and menus included.
+ * `returnFocusTo`) on close. It sits above everything on the page: panels, menus, and any sheet or
+ * dialog open when it opens, as it is a native modal `<dialog>` like them.
  */
 export function ConfirmDialog({
   trigger,
@@ -60,38 +69,58 @@ export function ConfirmDialog({
   children,
 }: ConfirmDialogProps) {
   const text = useText();
+  const [isOpenHere, setOpenHere] = useState(false);
+  const change = (next: boolean) => {
+    setOpenHere(next);
+    onOpenChange?.(next);
+  };
+  const cancel = useRef<HTMLButtonElement>(null);
+  const show = useCallback((dialog: HTMLDialogElement | null) => {
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    // The browser gives focus to the first control instead, which may be in `children`.
+    cancel.current?.focus();
+  }, []);
   return (
-    <AlertDialog.Root
-      {...(open === undefined
-        ? {}
-        : { open, onOpenChange: (next: boolean) => onOpenChange?.(next) })}
-    >
+    <AlertDialog.Root open={open ?? isOpenHere} onOpenChange={change}>
       {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="bg-text/50 fixed inset-0 z-30" />
         <AlertDialog.Content
+          asChild
           onCloseAutoFocus={(event) => {
             if (!returnFocusTo) return;
             event.preventDefault();
             returnFocusTo.current?.focus();
           }}
-          className="bg-surface text-text fixed top-1/2 left-1/2 z-30 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-xl p-6 shadow-lg"
         >
-          <AlertDialog.Title className="text-xl font-bold">{text(title)}</AlertDialog.Title>
-          <AlertDialog.Description>
-            {isValidElement(description) ? description : text(description)}
-          </AlertDialog.Description>
-          {children}
-          <div className="flex flex-wrap justify-end gap-2">
-            <AlertDialog.Cancel asChild>
-              <Button variant="secondary">{text(cancelLabel)}</Button>
-            </AlertDialog.Cancel>
-            <AlertDialog.Action asChild>
-              <Button onClick={onConfirm} disabled={confirmDisabled}>
-                {text(confirmLabel)}
-              </Button>
-            </AlertDialog.Action>
-          </div>
+          <dialog
+            ref={show}
+            // The browser's own cancel, a phone's Back: it closes through its owner, as Esc does.
+            onCancel={(event) => {
+              event.preventDefault();
+              change(false);
+            }}
+            onClose={() => change(false)}
+            className="bg-surface text-text backdrop:bg-text/50 fixed inset-0 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100vw-2rem))] flex-col gap-4 overflow-y-auto rounded-xl p-6 shadow-lg"
+          >
+            <AlertDialog.Title className="text-xl font-bold">{text(title)}</AlertDialog.Title>
+            <AlertDialog.Description>
+              {isValidElement(description) ? description : text(description)}
+            </AlertDialog.Description>
+            {children}
+            <div className="flex flex-wrap justify-end gap-2">
+              <AlertDialog.Cancel asChild>
+                <Button ref={cancel} variant="secondary">
+                  {text(cancelLabel)}
+                </Button>
+              </AlertDialog.Cancel>
+              <AlertDialog.Action asChild>
+                <Button onClick={onConfirm} disabled={confirmDisabled}>
+                  {text(confirmLabel)}
+                </Button>
+              </AlertDialog.Action>
+            </div>
+          </dialog>
         </AlertDialog.Content>
       </AlertDialog.Portal>
     </AlertDialog.Root>

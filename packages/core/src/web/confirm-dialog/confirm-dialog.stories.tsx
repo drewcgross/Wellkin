@@ -3,6 +3,8 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { demo, withDemoText } from "../../../../../.storybook/demo-text.tsx";
 import preview from "../../../../../.storybook/preview.tsx";
 import { Button } from "../button/button.tsx";
+import { FormField } from "../form-field/form-field.tsx";
+import { Sheet } from "../sheet/sheet.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 
 const meta = preview.meta({
@@ -151,5 +153,65 @@ export const Controlled = meta.story({
     await expect(args.onConfirm).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await expect(canvas.getByRole("button", { name: "Reading actions" })).toHaveFocus();
+  },
+});
+
+/** A sheet, and a confirm that something else opens while it is up, as a phone's Back does. */
+function OverASheet({ onConfirm }: { onConfirm: () => void }) {
+  const [isAsking, setAsking] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <Sheet title="New recording" onClose={() => {}}>
+        <FormField
+          ref={field}
+          label={demo({ key: "demo.weight" })}
+          onKeyDown={(event) => {
+            if (event.key === "F2") setAsking(true);
+          }}
+        />
+      </Sheet>
+      <ConfirmDialog
+        open={isAsking}
+        onOpenChange={setAsking}
+        returnFocusTo={field}
+        title={demo({ key: "demo.deleteReading.title" })}
+        description={demo({ key: "demo.deleteReading.body", values: { day: "12 Mar" } })}
+        confirmLabel={demo({ key: "demo.deleteReading.confirm" })}
+        onConfirm={onConfirm}
+      />
+    </>
+  );
+}
+
+// Over an open sheet it is still on top, and works; cancelling gives the sheet back as it was.
+export const AboveASheet = meta.story({
+  render: (args) => <OverASheet onConfirm={args.onConfirm} />,
+  play: async ({ args }) => {
+    const weight = await screen.findByRole("textbox", { name: "Weight" });
+    const ask = async () => {
+      await userEvent.type(weight, "8{F2}");
+      const cancel = await screen.findByRole("button", { name: "Cancel" });
+      await waitFor(() => expect(cancel).toHaveFocus());
+      const { left, top, width, height } = cancel.getBoundingClientRect();
+      const onTop = document.elementFromPoint(left + width / 2, top + height / 2);
+      await expect(onTop).toBe(cancel);
+      return cancel;
+    };
+    const isBack = async (typed: string) => {
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      await waitFor(() => expect(weight).toHaveFocus());
+      await expect(weight).toHaveValue(typed);
+      await expect(screen.getByRole("dialog", { name: "New recording" })).toBeVisible();
+    };
+    await userEvent.click(await ask());
+    await isBack("8");
+    await ask();
+    await userEvent.keyboard("{Escape}");
+    await isBack("88");
+    await ask();
+    await userEvent.click(screen.getByRole("button", { name: "Delete reading" }));
+    await expect(args.onConfirm).toHaveBeenCalledOnce();
+    await isBack("888");
   },
 });
