@@ -78,6 +78,9 @@ export { FormField, UnitPosition } from "./src/web/form-field/form-field.tsx";
 export type { FormFieldProps } from "./src/web/form-field/form-field.tsx";
 export { TextAreaField } from "./src/web/form-field/text-area-field.tsx";
 export type { TextAreaFieldProps } from "./src/web/form-field/text-area-field.tsx";
+export { formatPace, spokenPace } from "./src/web/time-field/pace.ts";
+export { PaceField } from "./src/web/time-field/pace-field.tsx";
+export type { PaceFieldProps } from "./src/web/time-field/pace-field.tsx";
 export { spokenTime } from "./src/web/time-field/spoken-time.ts";
 export {
   formatTime,
