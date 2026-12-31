@@ -21,9 +21,10 @@ import {
   lostInSeries,
   moveIntoSeries,
   moveOutOfSeries,
+  sameAsFirst,
   setRoundRecovery,
 } from "./series-operations.ts";
-import { resizeRounds, roundId, sameAsFirst } from "./series-rounds.ts";
+import { resizeRounds, roundId } from "./series-rounds.ts";
 import { changeTargets } from "./set-operations.ts";
 import {
   addExercise,
@@ -87,7 +88,7 @@ describe("targets by round", () => {
   test("rounds made the same again are one target for every round, as saved", () => {
     const draft = superset();
     const { id } = memberOf(draft);
-    const again = inStep(id, (step) => sameAsFirst(step, roundId(id, 2)))(vary(draft, 2, HEAVIER));
+    const again = sameAsFirst(id, roundId(id, 2))(vary(draft, 2, HEAVIER));
     expect(sameDraft(again, draft)).toBe(true);
   });
 

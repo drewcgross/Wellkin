@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { useId } from "react";
 import {
   type SeriesExercise,
   type SeriesMember,
@@ -34,16 +34,10 @@ export function SeriesStep({
   step,
   number,
   view,
-  heading: Heading = "h4",
-  actions,
 }: {
   step: Series;
   number: number;
   view: StepView;
-  /** The level of its heading, under the heading its steps stand below. */
-  heading?: "h3" | "h4";
-  /** What can be done to it, at the end of its heading's row. */
-  actions?: ReactNode;
 }) {
   const say = useTrainingText();
   const breakText = useBreakText();
@@ -66,10 +60,9 @@ export function SeriesStep({
           >
             {number}
           </span>
-          <Heading id={`${id}-name`} className="flex-1 text-lg leading-[1.35] text-inherit">
+          <h4 id={`${id}-name`} className="flex-1 text-lg leading-[1.35] text-inherit">
             {say({ key: `modules.training.routines.series.${shape}` })}
-          </Heading>
-          {actions}
+          </h4>
         </div>
         <div className="sm:pl-8">
           <StepNote note={step.note} tone="brand" />
@@ -110,13 +103,7 @@ export function SeriesStep({
           <ol className="border-border min-w-0 self-stretch border-b sm:flex-1 sm:self-start">
             {numbered(step.steps, number).map(({ member, label }) =>
               member.kind === StepKind.Exercise ? (
-                <Member
-                  key={member.id}
-                  step={member}
-                  label={label}
-                  view={view}
-                  heading={Heading === "h3" ? "h4" : "h5"}
-                />
+                <Member key={member.id} step={member} label={label} view={view} />
               ) : (
                 <Between key={member.id} step={member} />
               ),
@@ -150,7 +137,10 @@ const letterOf = (index: number): string =>
   (index < 26 ? "" : letterOf(Math.floor(index / 26) - 1)) + String.fromCharCode(97 + (index % 26));
 
 /** Each member with its letter under the series' number ("2a"); breaks and instructions have none. */
-function numbered(members: readonly SeriesMember[], number: number) {
+export function numbered<Member extends { kind: SeriesMember["kind"] }>(
+  members: readonly Member[],
+  number: number,
+) {
   let exercises = 0;
   return members.map((member) => ({
     member,
@@ -158,17 +148,7 @@ function numbered(members: readonly SeriesMember[], number: number) {
   }));
 }
 
-function Member({
-  step,
-  label,
-  view,
-  heading: Heading,
-}: {
-  step: SeriesExercise;
-  label: string;
-  view: StepView;
-  heading: "h4" | "h5";
-}) {
+function Member({ step, label, view }: { step: SeriesExercise; label: string; view: StepView }) {
   const say = useTrainingText();
   const context = view.contextOf(step, true);
   const shown = (targets: Targets) => (
@@ -188,9 +168,9 @@ function Member({
           <span className="text-accent-border w-6 shrink-0 font-semibold">{label}</span>
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <Heading className="min-w-0 text-base leading-[1.35] font-bold break-words text-inherit">
+              <h5 className="min-w-0 text-base leading-[1.35] font-bold break-words text-inherit">
                 <ExerciseName exercise={view.exerciseOf(step.exerciseId)} />
-              </Heading>
+              </h5>
               <EachSide meaning={step.meaning} tone="brand" />
             </div>
             <NotListed needs={view.notListedOf(step.exerciseId)} />

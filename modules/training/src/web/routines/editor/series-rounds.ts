@@ -89,13 +89,3 @@ export function resizeRounds(series: DraftSeries, count: number): DraftSeries {
     steps: series.steps.map((member) => fitRounds(member, rounds)),
   };
 }
-
-/** Gives the round `id` the targets of the first. */
-export const sameAsFirst = (step: DraftExercise, id: string): DraftExercise => {
-  const [first] = step.sets;
-  if (first === undefined) return step;
-  return {
-    ...step,
-    sets: step.sets.map((set) => (set.id === id ? { ...set, targets: first.targets } : set)),
-  };
-};

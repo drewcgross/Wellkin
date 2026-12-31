@@ -6,6 +6,7 @@ import { useEditor } from "./editor-context.ts";
 import { anchorOf } from "./field-anchor.ts";
 
 const FIXES = [
+  "rounds",
   "sets",
   "repetitions",
   "hold",

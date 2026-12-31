@@ -1,7 +1,7 @@
 import { convertQuantity, type PaceValue, type QuantityDisplay, ValueRule } from "@wellkin/core";
 import { isTimeRange, type TimeValue } from "@wellkin/core/web";
 import { distanceDisplay } from "../../../routine/distance-display.ts";
-import { SETS_MAX } from "../../../routine/routine-document.ts";
+import { ROUNDS_MAX, SETS_MAX } from "../../../routine/routine-document.ts";
 import { SETTING_MAX, TargetKind, type TimeTarget } from "../../../routine/targets.ts";
 import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
 import type { TrainingText } from "../../training-text.ts";
@@ -147,19 +147,26 @@ export function targetEntry(
   return entries[field]();
 }
 
-const SETS: AmountRules = { limits: { min: 1, max: SETS_MAX }, whole: true };
+/** How many of something are typed: at least 1, at most `max`. */
+const countEntry = (max: number) => {
+  const rules: AmountRules = { limits: { min: 1, max }, whole: true };
+  return {
+    read: (typed: string): Entry<number> => {
+      const entry = parseAmount(typed);
+      return entry.kind === "amount" &&
+        entry.high === null &&
+        amountRule([entry.low], rules) === undefined
+        ? { value: entry.low }
+        : { error: limitsText(true, rules.limits) };
+    },
+  };
+};
 
 /** How the number of sets is typed. */
-export const setsEntry = {
-  read: (typed: string): Entry<number> => {
-    const entry = parseAmount(typed);
-    return entry.kind === "amount" &&
-      entry.high === null &&
-      amountRule([entry.low], SETS) === undefined
-      ? { value: entry.low }
-      : { error: limitsText(true, SETS.limits) };
-  },
-};
+export const setsEntry = countEntry(SETS_MAX);
+
+/** How the number of rounds of a series is typed. */
+export const roundsEntry = countEntry(ROUNDS_MAX);
 
 /** A time as its field takes it. */
 export const timeValueOf = (

@@ -8,9 +8,10 @@ import {
 import { setsOf } from "../../../routine/set-summary.ts";
 import type { TimeTarget } from "../../../routine/targets.ts";
 import type { DraftAny, DraftExercise, DraftMember, DraftSeries } from "./draft-steps.ts";
+import { exerciseAt, inStep } from "./editor-state.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import { fitRounds, roundId, roundsAsSets, setsAsRounds } from "./series-rounds.ts";
-import { timed } from "./set-operations.ts";
+import { changeTargets, timed } from "./set-operations.ts";
 import { findStep, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
 
 // What the editor does to a series, and to a step that moves into one or out again. Undo, not
@@ -126,7 +127,7 @@ function renamed(draft: RoutineDraft, names: readonly [string, string][]): Routi
   const rename = <Value>(kept: Readonly<Record<string, Value>>) =>
     Object.fromEntries(
       Object.entries(kept).map(([name, value]) => {
-        const found = names.find(([was]) => name === was || name.startsWith(`${was}.`));
+        const found = names.find(([was]) => isOf(name, was));
         return [found ? found[1] + name.slice(found[0].length) : name, value];
       }),
     );
@@ -138,3 +139,30 @@ export const setRoundRecovery = (series: DraftSeries, time: TimeTarget | null): 
   ...series,
   recovery: timed(series.recovery, time),
 });
+
+/** Gives the round `id` of an exercise what is in its first, text that can't be used included. */
+export const sameAsFirst =
+  (exerciseId: string, id: string) =>
+  (draft: RoutineDraft): RoutineDraft => {
+    const first = roundId(exerciseId, 0);
+    const targets = exerciseAt(draft, exerciseId)?.sets[0]?.targets;
+    if (targets === undefined) return draft;
+    const next = inStep(exerciseId, (step) => changeTargets(step, id, () => targets))(draft);
+    const copied = <Value>(kept: Readonly<Record<string, Value>>) =>
+      Object.fromEntries(
+        Object.entries(kept).flatMap(([name, value]) => {
+          if (isOf(name, id)) return [];
+          const isFirst = isOf(name, first);
+          return isFirst
+            ? [
+                [name, value],
+                [id + name.slice(first.length), value],
+              ]
+            : [[name, value]];
+        }),
+      );
+    return { ...next, unusable: copied(next.unusable), aims: copied(next.aims) };
+  };
+
+/** Whether a kept name is of the set `id` or a field of it. */
+const isOf = (name: string, id: string) => name === id || name.startsWith(`${id}.`);

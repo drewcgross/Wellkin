@@ -20,6 +20,7 @@ import { ADD_EXERCISE, ROUTINE_NAME } from "./field-anchor.ts";
 import { Readiness } from "./readiness.tsx";
 import { RoutineFields } from "./routine-fields.tsx";
 import { StepList } from "./step-list.tsx";
+import { addToSeriesField } from "./unusable-text.ts";
 import { useRoutineEditor } from "./use-routine-editor.ts";
 
 /** The steps between exercises, in the order they are offered. */
@@ -102,7 +103,9 @@ export function RoutineEditor({
 
   const closeLibrary = () => {
     setLibraryOpen(false);
-    editor.focusNext(marked ?? ADD_EXERCISE);
+    editor.focusNext(
+      marked ?? (editor.addingTo === null ? ADD_EXERCISE : addToSeriesField(editor.addingTo)),
+    );
   };
   const addToEnd = () => {
     routine.addToEnd();
@@ -125,7 +128,10 @@ export function RoutineEditor({
           className="flex min-w-0 flex-1 flex-col overflow-y-auto"
           onInput={({ target }) => {
             // Rendering between a select's input and change events would put its old value back.
-            if (!(target instanceof HTMLSelectElement)) setTyping(true);
+            if (target instanceof HTMLSelectElement) return;
+            // A choice changes at once, with nothing left to tidy.
+            if (target instanceof HTMLInputElement && target.type === "radio") return;
+            setTyping(true);
           }}
           onBlur={() => setTyping(false)}
           onKeyDown={(event) => {
@@ -167,6 +173,9 @@ export function RoutineEditor({
               </span>
               <Button name={ADD_EXERCISE} variant="secondary" onClick={addToEnd}>
                 {say({ key: "modules.training.routines.editor.addStep.exercise" })}
+              </Button>
+              <Button variant="secondary" onClick={routine.addSeries}>
+                {say({ key: "modules.training.routines.series.series" })}
               </Button>
               {SUPPORTING.map((kind) => (
                 <Button key={kind} variant="secondary" onClick={() => routine.addSupporting(kind)}>

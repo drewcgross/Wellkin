@@ -206,6 +206,7 @@ const reorder = async (canvas: Canvas) => {
   await expect(menu.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
     "Move up",
     "Move down",
+    "Move into a series",
     "Add exercise after",
     "Duplicate",
     "Remove",
@@ -276,7 +277,7 @@ const imperial = async (canvas: Canvas) => {
   await expect(run.getByText(/^Estimated duration: 28:30\W*–\W*30:00$/)).toBeVisible();
   // A track's distances are in metres, whatever the user's units.
   const track = within(await canvas.findByRole("region", { name: /Intervals/ }));
-  await expect(track.getAllByText(/400.m/)[0]).toBeVisible();
+  await expect(track.getByRole("textbox", { name: "Distance (m)" })).toHaveValue("400");
 };
 
 export const Imperial = meta.story({

@@ -129,6 +129,21 @@ export const CARDIO_EX = {
   weightedCarry: exercise("Farmer's carry", ["load", "distance", "duration"]),
 };
 
+/** The exercises only the boards of series use, which the library doesn't list. */
+export const SERIES_EX = {
+  bodyweightSquat: exercise("Bodyweight squat", REPS_OR_TIME),
+  dumbbellBench: exercise("Dumbbell bench press", REPS_AND_LOAD),
+  jumpingJack: exercise("Jumping jack", REPS_OR_TIME),
+  mountainClimber: exercise("Mountain climber", REPS_OR_TIME),
+  pullUp: exercise("Pull-up", REPS_OR_TIME),
+  cableRow: exercise("Seated cable row", REPS_AND_LOAD),
+  shoulderPress: exercise("Dumbbell shoulder press", REPS_AND_LOAD),
+  singleLegBalance: exercise("Single-leg balance", HOLD, {
+    activityCategory: ACTIVITIES.balance,
+    laterality: "unilateral",
+  }),
+};
+
 /** Stand-ins after an activity's named exercises, to make up `count`. */
 const standIns = (activity: keyof typeof ACTIVITIES, fields: string[], count: number) =>
   Array.from({ length: count }, (_, at) =>
@@ -158,7 +173,9 @@ export const LIBRARY_TAGS = [
 ];
 
 const BY_ID = new Map(
-  [...LIBRARY, ...Object.values(LONG), ...Object.values(CARDIO_EX)].map((each) => [each.id, each]),
+  [LIBRARY, LONG, CARDIO_EX, SERIES_EX]
+    .flatMap(Object.values<Exercise>)
+    .map((each) => [each.id, each]),
 );
 
 /** The exercise with `id` as a routine is read with it. */

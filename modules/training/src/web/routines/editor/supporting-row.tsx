@@ -31,46 +31,55 @@ const SPACING = {
 } as const;
 
 /** A warm-up, cooldown, rest or instruction: a quiet row between the numbered cards. */
-export function SupportingRow({ step }: { step: DraftSupporting }) {
+export function SupportingRow({
+  step,
+  isInSeries = false,
+}: {
+  step: DraftSupporting;
+  /** Among a series' exercises, on a line of its own like theirs. */
+  isInSeries?: boolean;
+}) {
   return step.kind === StepKind.Instruction ? (
-    <InstructionRow step={step} />
+    <InstructionRow step={step} isInSeries={isInSeries} />
   ) : (
-    <TimedRow step={step} />
+    <TimedRow step={step} isInSeries={isInSeries} />
   );
 }
 
 /** The step's icon, name and menu, around its field; `below` is what stands under them. */
 function Row({
   step,
+  isInSeries,
   onAddNote,
   below,
   children,
 }: {
   step: DraftSupporting;
+  isInSeries: boolean;
   onAddNote?: (() => void) | undefined;
   below?: ReactNode;
   children?: ReactNode;
 }) {
-  const { width, nameOf } = useEditor();
+  const { width, nameOf, marked } = useEditor();
   const Icon = SUPPORTING_ICON[step.kind];
   const name = nameOf(step);
   return (
-    <li>
+    <li className={isInSeries ? "border-border border-t py-1.5" : undefined}>
       <div
         data-step={step.id}
         role="group"
         aria-label={name}
         tabIndex={-1}
-        className="scroll-mb-24 rounded-lg"
+        className={`scroll-mb-24 rounded-lg ${isInSeries && marked === step.id ? "outline-primary outline-2" : ""}`}
       >
-        <div className={`flex items-start ${SPACING[width]}`}>
+        <div className={`flex items-start ${isInSeries ? "gap-2" : SPACING[width]}`}>
           <span className="text-text-muted inline-flex w-7 shrink-0 justify-center pt-3">
             <Icon aria-hidden className="size-5" />
           </span>
           {/* The field says its name itself, so this is only seen. */}
           <span
             aria-hidden
-            className={`shrink-0 pt-2.5 font-semibold ${width === "wide" ? "w-24" : "w-20"}`}
+            className={`shrink-0 pt-2.5 font-semibold ${width === "wide" && !isInSeries ? "w-24" : "w-20"}`}
           >
             {name}
           </span>
@@ -85,7 +94,7 @@ function Row({
   );
 }
 
-function TimedRow({ step }: { step: Timed }) {
+function TimedRow({ step, isInSeries }: { step: Timed; isInSeries: boolean }) {
   const editor = useEditor();
   const [isNoteOpen, setNoteOpen] = useState(false);
   const name = timeField(step.id);
@@ -100,6 +109,7 @@ function TimedRow({ step }: { step: Timed }) {
   return (
     <Row
       step={step}
+      isInSeries={isInSeries}
       onAddNote={
         hasNote
           ? undefined
@@ -148,7 +158,7 @@ function TimedRow({ step }: { step: Timed }) {
   );
 }
 
-function InstructionRow({ step }: { step: Instruction }) {
+function InstructionRow({ step, isInSeries }: { step: Instruction; isInSeries: boolean }) {
   const say = useTrainingText();
   const editor = useEditor();
   const text = step.text ?? "";
@@ -178,10 +188,16 @@ function InstructionRow({ step }: { step: Instruction }) {
       error={isTooLong(text, LONG_NOTE_MAX) ? tooLong(LONG_NOTE_MAX) : undefined}
     />
   );
-  // Beside its name there is no room to write on a phone, so it goes under it.
-  return editor.width === "wide" ? (
-    <Row step={step}>{field}</Row>
+  // Beside its name there is no room to write on a phone or in a series, so it goes under it.
+  return editor.width === "wide" && !isInSeries ? (
+    <Row step={step} isInSeries={isInSeries}>
+      {field}
+    </Row>
   ) : (
-    <Row step={step} below={<div className="ps-10 pe-1 pt-1">{field}</div>} />
+    <Row
+      step={step}
+      isInSeries={isInSeries}
+      below={<div className="ps-10 pe-1 pt-1">{field}</div>}
+    />
   );
 }

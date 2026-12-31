@@ -7,7 +7,7 @@ import type { TargetField } from "../../../routine/targets.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { loadDisplay, targetCell } from "../target-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
-import { contextOf, useEditor } from "./editor-context.ts";
+import { contextOf, isInSeries, useEditor } from "./editor-context.ts";
 import { SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
 import { fieldIn, isTime, type SetColumn, type SetRows, useColumnHeading } from "./set-rows.ts";
 import { actionsForText, setName } from "./set-text.ts";
@@ -110,7 +110,8 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
   const { rows, columns } = sets;
   const { ref, overruns } = useTimesOverrun();
   const isTight = width === "tight";
-  const first = isTight ? "28px" : "32px";
+  const isRounds = isInSeries(editor.draft, step);
+  const first = isRounds ? (isTight ? "44px" : "52px") : isTight ? "28px" : "32px";
   const context = contextOf(editor, step);
   const hasColumn = (field: TargetField) =>
     columns.some((column) => column.kind === "field" && column.field === field);
@@ -155,7 +156,7 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
         className={`text-text-muted grid items-end gap-x-1 px-1 pb-1 leading-tight font-semibold whitespace-nowrap *:text-sm/tight ${textSize}`}
         style={{ gridTemplateColumns }}
       >
-        <span>{say({ key: "modules.training.routines.set" })}</span>
+        <span>{say(sets.nameHeading)}</span>
         {columns.map((column) => (
           <span key={keyOf(column)} className="ps-1.5">
             {headingIn(column)}
@@ -202,7 +203,9 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
                   </div>
                 ))}
                 <div style={isSplit ? { gridArea: "1 / -2" } : undefined}>
-                  <ActionMenu label={actionsForText(row)} items={row.menu} />
+                  {row.menu.length > 0 && (
+                    <ActionMenu label={actionsForText(row)} items={row.menu} />
+                  )}
                 </div>
               </div>
               {row.isNoteOpen && (
@@ -210,7 +213,7 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
                   <SetNote row={row} sets={sets} />
                 </div>
               )}
-              {!row.isLast && (
+              {sets.hasRecovery && !row.isLast && (
                 <div
                   className="text-text-muted flex flex-wrap items-start gap-x-2 text-sm"
                   style={underFields}

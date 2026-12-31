@@ -5,14 +5,17 @@ import type { TrainingText } from "../../training-text.ts";
 export interface NumberedSet {
   kind: SetKind;
   number: number;
+  /** Whether it is a round of the series its exercise is in. */
+  isRound?: boolean | undefined;
 }
 
 const values = ({ number }: NumberedSet) => ({ number: String(number) });
 
-/** "Set 2", "Warm-up 1". */
+/** "Set 2", "Warm-up 1", "Round 3". */
 export const setName = (set: NumberedSet): TrainingText => ({
-  key:
-    set.kind === SetKind.WarmUp
+  key: set.isRound
+    ? "modules.training.routines.series.round"
+    : set.kind === SetKind.WarmUp
       ? "modules.training.routines.set.warmUp"
       : "modules.training.routines.set.working",
   values: values(set),
@@ -30,8 +33,8 @@ export const noteOnText = (set: NumberedSet): TrainingText => ({
   values: values(set),
 });
 
-/** "Actions for set 2". */
+/** "Actions for set 2", "Actions for round 3". */
 export const actionsForText = (set: NumberedSet): TrainingText => ({
-  key: `modules.training.routines.editor.actionsFor.${set.kind}`,
+  key: `modules.training.routines.editor.actionsFor.${set.isRound ? "round" : set.kind}`,
   values: values(set),
 });

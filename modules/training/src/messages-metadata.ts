@@ -9,6 +9,7 @@ import { routineMetadata } from "./routine-metadata.ts";
 import { routineFilterMetadata } from "./routine-filter-metadata.ts";
 import { routineMuscleMetadata } from "./routine-muscle-metadata.ts";
 import { routinePersonalMetadata } from "./routine-personal-metadata.ts";
+import { routineSeriesEditorMetadata } from "./routine-series-editor-messages.ts";
 import { routineSummaryMetadata } from "./routine-summary-metadata.ts";
 
 // Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page
@@ -95,6 +96,7 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...referenceImageMetadata,
     ...routineMetadata,
     ...routineEditorMetadata,
+    ...routineSeriesEditorMetadata,
     ...routineSummaryMetadata,
     ...routinePersonalMetadata,
     ...routineFilterMetadata,
