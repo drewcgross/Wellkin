@@ -51,8 +51,8 @@ Decided after the browse boards were approved, so those boards don't show these 
 
 Decided before the prototype build, from the build handoff's "Raise before building" list.
 
-* **Exception to `UI_COMPOSITION.md` section 5 (List and detail):** a routine opens on its own page at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick. To evaluate after the prototype: whether the guide should gain this as a pattern or variation instead of an exception. "No" is an acceptable answer.
-* **Catalogue rows have no closing chevron, and the favourite star has no divider** (`UI_COMPOSITION.md`, Cards). Built as drawn. To consider for the full implementation, once the prototype is vetted: amend the Cards list row rule in the shipping change to read "In a catalogue, where every row opens its item, a row needs no closing chevron, and its action needs no divider. The row's surface opens the item. Each control on it, such as a favourite or a detail that opens in place, is its own area with its own hover, pressed and focus.", naming the Exercise Library and Routines as examples, and keeping the closing chevron for dashboard rows and for lists that mix rows that open with rows that don't.
+* **A routine opens on its own page** at every width, not beside the list, because its steps need the width, and previous and next keep moving between routines quick: a variation of List and detail in `UI_COMPOSITION.md` since #341.
+* **Catalogue rows have no closing chevron, and the favourite star has no divider:** the catalogue row rule in `UI_COMPOSITION.md`, Cards, since #341.
 * **Group cards** follow the existing Cards rule: no exception.
 * **Pressed rows:** the boards draw hover and focus but not pressed; rows, cards and the star use the library's pressed style, `active:bg-selected`.
 * **Spacing:** every board value is a spacing step (`--spacing` is 4px) or an SVG attribute; no new tokens.
@@ -78,14 +78,13 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 ## Settled when slicing (#298)
 
 * **Personal tags** are one set shared by exercises and routines. Each screen's filter lists only the tags used there. They can be separated later if that proves wrong.
-* **Own page:** `UI_COMPOSITION.md` gains "an item opens on its own page" as a variation of List and detail, so a routine's page stops being an exception. It gains the catalogue row rule under Composition above too. Both change with the build that ships them.
 * **Core components** replace the prototype's local result count, tag and no match, and Core's look wins over the boards. The filter side panel stays local to Training.
 
 ## Browse and view (#339)
 
 * **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
 * **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
-* **The way back** reads "All routines", or "Back to results" after a search or Yours, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
+* **The way back** reads "All routines", or "Back to results" after a search, Yours or a filter the list offers, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
 * **Catalogue groups,** first rule that applies: Not ready to use; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds of the working sets in one region, Upper body or Lower body; two thirds core, or no upper body at all, Core and hips; else Full body. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
 * **Activities** are listed in the order the steps first use them ("Cardio and strength").
 * **A value not stated** is a muted `–`, as `COPY_VOICE.md` sets, where the boards draw it in text color.
@@ -101,3 +100,16 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Alternatives** read "Bench or adjustable bench", and "A, B or C" for three or more, as drawn.
 * **Exercise names** keep their capitals inside a sentence ("Needed for Indoor rowing"), where the boards draw lower case: a name may hold a proper name, or be the user's own. Muscles, equipment and activities start in lower case there, as drawn, unless they start with an acronym.
 * **"Needed for"** names only the exercises that can't be done without the item. When only the stricter of two needs is listed, an exercise that also takes something else isn't named under it.
+
+## Filters (#341)
+
+* **Combining:** any of one filter's choices, and every filter that is on, with the search and Yours. All are kept in the address except the search. A value the list doesn't offer is ignored.
+* **Fits my equipment** keeps "Fits your equipment" and "No equipment", and a routine with no exercises, which needs nothing: it stays under "Not ready to use", its row claiming no equipment status. The filter is off until chosen, and narrows nothing without listed equipment.
+* **Equipment that isn't loaded:** with Fits my equipment on, only the results wait for the user's equipment. If it can't load, "Your equipment couldn't be loaded." and Try again take the results' place, and the search, filters and chips stay usable, so the filter can be turned off. It is offered even then.
+* **Hidden for missing data:** "2 hidden because some equipment isn't specified" counts only routines the search and the other filters would show, with nothing known to be missing.
+* **Time** follows the time shown: up to 30 minutes, 30 to 60, over 60. Exactly 30 is "Up to 30 min" and exactly 60 is "30 to 60 min". A range is found under every choice it reaches. "No time estimate" and level "Not specified" are choices of their own.
+* **Activity** offers only the activities the routines use, by name. A routine with several is found by each.
+* **Filters (2)** counts filters, not choices, as in the Exercise Library. "Time (2)" counts its choices, and a screen reader says "2 chosen".
+* **Chips** show every choice, at every width, and take it off. "Clear filters" sits beside the count and in the sheet; it leaves the search and Yours. "Clear search and filters", when nothing matches, resets all three.
+* **The sheet's button** reads "Show results" under the count, not "Show 13 routines" as drawn: `docs/coding-standards/frontend.md` keeps computed values out of button labels.
+* **"Find routines that fit"** shows on a routine that needs equipment the user doesn't have. It opens the list from its start with only Fits my equipment on.

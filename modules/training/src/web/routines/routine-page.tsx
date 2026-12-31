@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { useAvailableEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
+import { filtersOn } from "./routine-filters.ts";
 import { RoutineHeader } from "./routine-header.tsx";
 import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
 import { RoutineSteps } from "./routine-steps.tsx";
@@ -24,12 +25,15 @@ export function RoutinePage({
   view,
   routines,
   arrived,
+  onFindRoutines,
 }: {
   id: string;
   view: RoutinesView;
   /** Every routine the user can list; empty until they have loaded. */
   routines: readonly RoutineSummary[];
   arrived: boolean;
+  /** A way from the routine to other routines was chosen: the list opens afresh. */
+  onFindRoutines: () => void;
 }) {
   const client = useClient();
   const routine = useQuery(routineQuery(client, id));
@@ -47,7 +51,7 @@ export function RoutinePage({
       : { status: routine.isError || prefs.isError ? "error" : "pending" }),
     refetch: () => Promise.all([routine.refetch(), prefs.refetch()]),
   };
-  const narrowed = view.search.trim() !== "" || view.show !== "all";
+  const narrowed = view.search.trim() !== "" || view.show !== "all" || filtersOn(view.filters) > 0;
   return (
     <div className="@container max-w-280">
       <div className="flex flex-wrap items-center justify-between gap-x-2 max-sm:mb-3">
@@ -66,7 +70,7 @@ export function RoutinePage({
       </div>
       <PageLoad query={page}>
         {(loaded) => (
-          <Opened key={id} arrived={arrived} {...loaded}>
+          <Opened key={id} arrived={arrived} onFindRoutines={onFindRoutines} {...loaded}>
             <NextRoutine place={place} />
           </Opened>
         )}
@@ -79,11 +83,13 @@ function Opened({
   routine,
   unitSystem,
   arrived,
+  onFindRoutines,
   children,
 }: {
   routine: Routine;
   unitSystem: UnitSystem;
   arrived: boolean;
+  onFindRoutines: () => void;
   children: React.ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -107,7 +113,12 @@ function Opened({
       <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-start xl:gap-6">
         <RoutineSteps routine={routine} unitSystem={unitSystem} available={available} />
         {routine.exerciseCount > 0 && (
-          <RoutineSupport ref={support} routine={routine} available={available} />
+          <RoutineSupport
+            ref={support}
+            routine={routine}
+            available={available}
+            onFindRoutines={onFindRoutines}
+          />
         )}
       </div>
       {children}

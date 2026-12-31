@@ -90,7 +90,7 @@ Help, units, limits and status sit beside their subject: a hint under its field,
 - A container earns its border by adding meaning: one card holding a page's primary content, or a summary holding the cards of its parts, is fine. Avoid containers that add a boundary without meaning: a card around each field, a nested card that repeats its parent, a container that duplicates the page structure. Group fields under a section heading instead; space and headings separate meaning without a border.
 - No limit on cards or fields: the information decides how many a page holds.
 - When a card represents an item and has one navigational destination, the card's surface opens that destination. Its interactive state is visually apparent. Independent controls within the card retain their own behaviour.
-- A list's rows share one neutral surface, not a card each. A row that opens its item and has its own action, such as a favourite, is two areas: one opens it, holding the name, facts and a closing chevron; the action follows a divider. Each has its own hover, pressed and focus.
+- A list's rows share one neutral surface, not a card each. A row that opens its item and has its own action, such as a favourite, is two areas: one opens it, holding the name, facts and a closing chevron; the action follows a divider. Each has its own hover, pressed and focus. In a catalogue, where every row opens its item, a row needs no closing chevron, and its action needs no divider. The row's surface opens the item. Each control on it, such as a favourite or a detail that opens in place, is its own area with its own hover, pressed and focus. Examples: the Exercise Library, Routines. Keep the closing chevron on dashboard rows, and in a list that mixes rows that open with rows that don't.
 
 ### Width and density
 
@@ -133,6 +133,7 @@ Every page uses one of these. Contextual interaction (a dialog, drawer or panel 
 - **Don't use when**: there are only a few unrelated things (Dashboard or Sectioned settings).
 - **Composition**: each list item shows enough to choose it: its name and its most useful fact, such as a latest reading or a status. Common filters sit above the list (section 6). On wide screens, when the user moves between items often, the detail sits beside the list; otherwise it is its own page. On narrow screens they take turns (section 9).
 - **Interaction**: choosing an item opens its detail (section 3). The list's main action, such as creating an item, sits in its header (section 4).
+- **Variation: an item opens on its own page** at every width, when its content needs the width. Previous and next on the page keep moving between items quick, in the order of the list the user came from. Example: a routine, whose steps need the width.
 - **Avoid**: choosing an item for the user unasked; losing the list's place on return; a detail that doesn't say which item it shows.
 - **Examples**: Biometrics Measurements, with a measurement's detail beside the catalogue; Goals and a goal's page; Groups. **Administration**: the Content Studio nests it: owners, then an owner's versions, then a version's content entries.
 

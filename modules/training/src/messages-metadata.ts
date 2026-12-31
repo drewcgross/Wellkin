@@ -5,6 +5,7 @@ import { administrationMetadata } from "./administration-metadata.ts";
 import { referenceLinkMetadata } from "./reference-link-messages.ts";
 import { referenceImageMetadata } from "./reference-image-messages.ts";
 import { routineMetadata } from "./routine-metadata.ts";
+import { routineFilterMetadata } from "./routine-filter-metadata.ts";
 import { routineSummaryMetadata } from "./routine-summary-metadata.ts";
 
 // Metadata for Training's content entries, beside `trainingMessages`. Entries not listed are page
@@ -91,5 +92,6 @@ export const trainingMetadata: ContentMetadata<keyof TrainingMessages> = {
     ...referenceImageMetadata,
     ...routineMetadata,
     ...routineSummaryMetadata,
+    ...routineFilterMetadata,
   },
 };

@@ -51,3 +51,29 @@ test("search routines, open one, go to the next and come back to the search", as
   await expect(search).toHaveValue("body");
   await expect(list.getByRole("link")).toHaveCount(3);
 });
+
+test("filter routines, open one and come back to the filters", async ({ page }) => {
+  const list = await openRoutinesAsLena(page);
+  const filters = page.getByRole("region", { name: "Filters" });
+  await filters.getByRole("checkbox", { name: "Beginner" }).click();
+  await filters.getByRole("checkbox", { name: "Up to 30 min" }).click();
+  await expect(page).toHaveURL(/[?&]time=short&level=beginner$/);
+  await expect(list.getByRole("link")).toHaveText([
+    "Bodyweight circuit",
+    "Hip and shoulder mobility",
+  ]);
+  await expectNoAxeViolations(page);
+
+  await list.getByRole("link", { name: "Bodyweight circuit" }).click();
+  await expect(page.getByText("1 of 2")).toBeVisible();
+  await page.getByRole("link", { name: "Back to results" }).click();
+  await expect(filters.getByRole("checkbox", { name: "Beginner" })).toBeChecked();
+  await expect(list.getByRole("link")).toHaveCount(2);
+
+  // The address holds the filters, so a reload keeps them.
+  await page.reload();
+  await expect(list.getByRole("button", { name: "Remove Beginner" })).toBeVisible();
+  await list.getByRole("button", { name: "Clear filters" }).click();
+  await expect(list.getByRole("link", { name: "Tuesday routine" })).toBeVisible();
+  await expect(page).toHaveURL(/\/training\/routines$/);
+});

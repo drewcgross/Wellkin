@@ -6,6 +6,8 @@ export interface ListPlace {
   list: RefCallback<HTMLElement>;
   /** Whether the page now shown was reached from another in this tab, not opened directly. */
   arrived: boolean;
+  /** The next list is another view, not the one left: it opens at its start. */
+  startOver: () => void;
 }
 
 /** Marks a routine's link in the list, so coming back can find it. */
@@ -33,13 +35,18 @@ export function useListPlace(selected: string | undefined): ListPlace {
   if (!moved && first.selected !== selected) setMoved(true);
   const opened = useRef<string>(undefined);
   const scrolled = useRef(0);
+  const afresh = useRef(false);
   useEffect(() => {
     if (selected !== undefined) opened.current = selected;
   }, [selected]);
   const list = useCallback((element: HTMLElement | null) => {
     if (element === null) return undefined;
     const scroller = scrollerOf(element);
-    if (opened.current !== undefined) {
+    if (afresh.current) {
+      afresh.current = false;
+      if (scroller) scroller.scrollTop = 0;
+      if (focusIsLost()) element.focus({ preventScroll: true });
+    } else if (opened.current !== undefined) {
       if (scroller) scroller.scrollTop = scrolled.current;
       if (focusIsLost()) {
         // The browser scrolls to it if previous and next left the list's view of it behind.
@@ -51,5 +58,8 @@ export function useListPlace(selected: string | undefined): ListPlace {
       scrolled.current = scroller?.scrollTop ?? 0;
     };
   }, []);
-  return { list, arrived: moved };
+  const startOver = useCallback(() => {
+    afresh.current = true;
+  }, []);
+  return { list, arrived: moved, startOver };
 }
