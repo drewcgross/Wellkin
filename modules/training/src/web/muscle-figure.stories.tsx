@@ -1,10 +1,12 @@
 import { coreCatalogue, createTextRenderer } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
-import { expect, within } from "storybook/test";
+import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../.storybook/preview.tsx";
 import { trainingMessages } from "../../messages.ts";
 import { MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
 import {
+  FigurePair,
   MuscleFigure,
   MusclesPanel,
   type MusclesWorked,
@@ -133,6 +135,26 @@ function ForRoutines() {
   );
 }
 
+function Choosing() {
+  const [avoided, setAvoided] = useState<readonly string[]>(["lower-back"]);
+  return (
+    <Texted>
+      {(["panel", "sheet"] as const).map((size) => (
+        <FigurePair
+          key={size}
+          size={size}
+          worked={{ primary: ["chest"], secondary: ["glutes", "quadriceps"] }}
+          avoided={avoided}
+          onPick={(id) => setAvoided((was) => [...was, id])}
+        />
+      ))}
+      <div className="flex justify-center">
+        <MuscleThumbnail primary={["chest"]} sought={["lower-back"]} />
+      </div>
+    </Texted>
+  );
+}
+
 const meta = preview.meta({
   title: "Training/Muscle figure",
   parameters: { layout: "fullscreen" },
@@ -171,5 +193,21 @@ export const RoutineSizes = meta.story({
   render: () => <ForRoutines />,
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("listitem")).toHaveLength(VALIDATION.length);
+  },
+});
+
+// Choosing muscles beside the routine list: chosen to work, tinted for context, and hatched to
+// avoid. A click on a region picks its group on both sizes.
+export const ChoosingMuscles = meta.story({
+  render: () => <Choosing />,
+  play: async ({ canvasElement }) => {
+    const hatched = (id: string) =>
+      [...canvasElement.querySelectorAll(`[data-muscle="${id}"]`)].every((region) =>
+        region.getAttribute("fill")?.startsWith("url(#"),
+      );
+    await expect(hatched("lower-back")).toBe(true);
+    await expect(hatched("calves")).toBe(false);
+    await userEvent.click(canvasElement.querySelector('[data-muscle="calves"]')!);
+    await expect(hatched("calves")).toBe(true);
   },
 });

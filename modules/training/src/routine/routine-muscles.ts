@@ -18,6 +18,11 @@ export interface RoutineMuscles {
   stretches: boolean;
   /** Muscle groups primary for any exercise, with their working sets: most first, then head to foot. */
   primary: { id: string; sets: number }[];
+  /**
+   * The working sets by the primary muscles they work together, in the order first used, so the
+   * sets that work any of several muscles can be counted once each.
+   */
+  primarySets: { ids: string[]; sets: number }[];
   /** Muscle groups secondary for some exercise and primary for none, head to foot. */
   secondary: string[];
   /** Each exercise that doesn't say which muscles it works, once, in the order first used. */
@@ -53,6 +58,7 @@ export function musclesOf(
 ): RoutineMuscles {
   const kinds = new Set<ActivityKind>();
   const sets = new Map<string, number>();
+  const together = new Map<string, { ids: string[]; sets: number }>();
   const secondary = new Set<string>();
   const unspecified = new Set<string>();
   for (const use of workingSets(steps)) {
@@ -61,6 +67,11 @@ export function musclesOf(
     const groups = exercise?.muscleGroups ?? { primary: [], secondary: [] };
     if (groups.primary.length + groups.secondary.length === 0) unspecified.add(use.exerciseId);
     for (const id of groups.primary) sets.set(id, (sets.get(id) ?? 0) + use.sets);
+    if (groups.primary.length > 0 && use.sets > 0) {
+      const ids = groups.primary.toSorted();
+      const key = ids.join(" ");
+      together.set(key, { ids, sets: (together.get(key)?.sets ?? 0) + use.sets });
+    }
     for (const id of groups.secondary) secondary.add(id);
   }
   return {
@@ -69,6 +80,7 @@ export function musclesOf(
       const count = sets.get(id);
       return count === undefined ? [] : [{ id, sets: count }];
     }).toSorted((a, b) => b.sets - a.sets),
+    primarySets: [...together.values()],
     secondary: MUSCLE_GROUPS.flatMap(({ id }) => (secondary.has(id) && !sets.has(id) ? id : [])),
     unspecified: [...unspecified],
   };

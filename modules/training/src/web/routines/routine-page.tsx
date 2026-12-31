@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { useAvailableEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
-import { filtersOn } from "./routine-filters.ts";
+import { isNarrowed } from "./routine-filters.ts";
 import { RoutineHeader } from "./routine-header.tsx";
 import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
 import { RoutineSteps } from "./routine-steps.tsx";
@@ -26,6 +26,7 @@ export function RoutinePage({
   routines,
   arrived,
   onFindRoutines,
+  onFindByMuscle,
 }: {
   id: string;
   view: RoutinesView;
@@ -34,6 +35,8 @@ export function RoutinePage({
   arrived: boolean;
   /** A way from the routine to other routines was chosen: the list opens afresh. */
   onFindRoutines: () => void;
+  /** The same, to the routines by muscle. */
+  onFindByMuscle: () => void;
 }) {
   const client = useClient();
   const routine = useQuery(routineQuery(client, id));
@@ -51,7 +54,7 @@ export function RoutinePage({
       : { status: routine.isError || prefs.isError ? "error" : "pending" }),
     refetch: () => Promise.all([routine.refetch(), prefs.refetch()]),
   };
-  const narrowed = view.search.trim() !== "" || view.show !== "all" || filtersOn(view.filters) > 0;
+  const narrowed = view.search.trim() !== "" || view.show !== "all" || isNarrowed(view.filters);
   return (
     <div className="@container max-w-280">
       <div className="flex flex-wrap items-center justify-between gap-x-2 max-sm:mb-3">
@@ -70,7 +73,13 @@ export function RoutinePage({
       </div>
       <PageLoad query={page}>
         {(loaded) => (
-          <Opened key={id} arrived={arrived} onFindRoutines={onFindRoutines} {...loaded}>
+          <Opened
+            key={id}
+            arrived={arrived}
+            onFindRoutines={onFindRoutines}
+            onFindByMuscle={onFindByMuscle}
+            {...loaded}
+          >
             <NextRoutine place={place} />
           </Opened>
         )}
@@ -84,12 +93,14 @@ function Opened({
   unitSystem,
   arrived,
   onFindRoutines,
+  onFindByMuscle,
   children,
 }: {
   routine: Routine;
   unitSystem: UnitSystem;
   arrived: boolean;
   onFindRoutines: () => void;
+  onFindByMuscle: () => void;
   children: React.ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -118,6 +129,7 @@ function Opened({
             routine={routine}
             available={available}
             onFindRoutines={onFindRoutines}
+            onFindByMuscle={onFindByMuscle}
           />
         )}
       </div>

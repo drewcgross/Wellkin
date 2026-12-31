@@ -5,11 +5,20 @@ import {
   equipmentStatusOf,
   type RoutineNeed,
 } from "../../routine/routine-equipment.ts";
+import type { RoutineMuscles } from "../../routine/routine-muscles.ts";
 import { type RoutineTime, shownTime } from "../../routine/time-estimate.ts";
+import {
+  type ChosenMuscles,
+  inBodyOrder,
+  muscleVerdict,
+  MuscleVerdict,
+  NO_MUSCLES,
+} from "./routine-muscle-filter.ts";
 
-// What narrows the routine list besides its search. A new filter is a field of `RoutineFilters`:
-// a facet joins `FACETS` and `VALUES`; one of another kind is read, written, matched and counted
-// beside `fits`. What it hides only because a routine doesn't say enough joins `Hidden`.
+// What narrows the routine list besides its search: the muscles, matched in
+// `routine-muscle-filter.ts`, and the filters. A new filter is a field of `RoutineFilters`: a facet
+// joins `FACETS` and `VALUES`; one of another kind is read, written, matched and counted beside
+// `fits`. What it hides only because a routine doesn't say enough joins `Hidden`.
 
 interface Item {
   id: string;
@@ -25,6 +34,7 @@ export interface FilterableRoutine {
     needs: readonly Pick<RoutineNeed, "alternatives">[];
     unspecified: readonly string[];
   };
+  muscles: RoutineMuscles;
 }
 
 /** Up to 30 minutes, 30 to 60, over 60, and no estimate. */
@@ -34,7 +44,7 @@ export type TimeChoice = (typeof TIMES)[number];
 export type LevelChoice = (typeof LEVELS)[number];
 
 /** A routine passes a facet holding any one of its values, and every filter that is on. */
-export interface RoutineFilters {
+export interface RoutineFilters extends ChosenMuscles {
   /** Fits my equipment. */
   fits: boolean;
   time: readonly TimeChoice[];
@@ -43,9 +53,15 @@ export interface RoutineFilters {
   activity: readonly string[];
 }
 /** A filter that offers several values. */
-export type RoutineFacet = Exclude<keyof RoutineFilters, "fits">;
+export type RoutineFacet = Exclude<keyof RoutineFilters, "fits" | keyof ChosenMuscles>;
 
-export const NO_FILTERS: RoutineFilters = { fits: false, time: [], level: [], activity: [] };
+export const NO_FILTERS: RoutineFilters = {
+  ...NO_MUSCLES,
+  fits: false,
+  time: [],
+  level: [],
+  activity: [],
+};
 
 /** Every facet, in the order the filters, the chips and the address list them. */
 export const FACETS = ["time", "level", "activity"] as const satisfies readonly RoutineFacet[];
@@ -68,8 +84,12 @@ const VALUES: Record<RoutineFacet, (routine: FilterableRoutine) => readonly stri
   activity: ({ activityCategories }) => activityCategories.map(({ id }) => id),
 };
 
-/** How many routines are hidden only because they don't say enough, by what they don't say. */
+/**
+ * How many routines are hidden only because they don't say enough, by what they don't say: each
+ * once, under its muscles when it says neither.
+ */
 export interface Hidden {
+  muscles: number;
   equipment: number;
 }
 
@@ -85,26 +105,39 @@ export function filterRoutines<T extends FilterableRoutine>(
       return chosen.length === 0 || VALUES[facet](routine).some((value) => chosen.includes(value));
     }),
   );
-  if (!filters.fits || available === undefined || available.kind === "notSetUp") {
-    return { shown: found, hidden: { equipment: 0 } };
-  }
   // A routine without exercises needs nothing, so it is kept, though its row claims no status.
-  const statusOf = ({ equipment }: T) => equipmentStatusOf(equipment, available);
-  return {
-    shown: found.filter((routine) => {
-      const status = statusOf(routine);
-      return status === EquipmentStatus.Fits || status === EquipmentStatus.NoEquipment;
-    }),
-    hidden: {
-      equipment: found.filter((routine) => statusOf(routine) === EquipmentStatus.NotFullySpecified)
-        .length,
-    },
-  };
+  const statusOf = ({ equipment }: T) =>
+    !filters.fits || available === undefined || available.kind === "notSetUp"
+      ? EquipmentStatus.Fits
+      : equipmentStatusOf(equipment, available);
+  const shown: T[] = [];
+  const hidden: Hidden = { muscles: 0, equipment: 0 };
+  for (const routine of found) {
+    const verdict = muscleVerdict(routine.muscles, filters);
+    const status = statusOf(routine);
+    const fits = status === EquipmentStatus.Fits || status === EquipmentStatus.NoEquipment;
+    const mayFit = status === EquipmentStatus.NotFullySpecified;
+    if (verdict === MuscleVerdict.Hidden || !(fits || mayFit)) continue;
+    if (verdict === MuscleVerdict.Unknown) hidden.muscles += 1;
+    else if (mayFit) hidden.equipment += 1;
+    else shown.push(routine);
+  }
+  return { shown, hidden };
 }
 
-/** How many filters are on: a facet counts once, however many of its values are chosen. */
+/** How many muscles are chosen, to work or to avoid. */
+export const musclesOn = ({ work, avoid }: ChosenMuscles): number => work.length + avoid.length;
+
+/**
+ * How many filters are on besides the muscles, which are chosen in a place of their own: a facet
+ * counts once, however many of its values are chosen.
+ */
 export const filtersOn = (filters: RoutineFilters): number =>
   (filters.fits ? 1 : 0) + FACETS.filter((facet) => filters[facet].length > 0).length;
+
+/** Whether anything chosen narrows the list. */
+export const isNarrowed = (filters: RoutineFilters): boolean =>
+  filtersOn(filters) + musclesOn(filters) > 0;
 
 /** `filters` with `value` of `facet` chosen, or no longer. */
 export function withToggled(
@@ -156,7 +189,10 @@ const FITTING = "equipment";
 
 export function filtersOfAddress(address: string): RoutineFilters {
   const params = new URLSearchParams(address);
+  const work = inBodyOrder(params.getAll("work"));
   return {
+    work,
+    avoid: inBodyOrder(params.getAll("avoid")).filter((id) => !work.includes(id)),
     fits: params.get(FITS) === FITTING,
     time: TIMES.filter((time) => params.getAll("time").includes(time)),
     level: LEVELS.filter((level) => params.getAll("level").includes(level)),
@@ -168,6 +204,10 @@ export function filtersOfAddress(address: string): RoutineFilters {
 /** `address` with `filters` written in, those that are off left out and the rest of it kept. */
 export function addressWithFilters(address: string, filters: RoutineFilters): string {
   const params = new URLSearchParams(address);
+  for (const mode of ["work", "avoid"] as const) {
+    params.delete(mode);
+    for (const id of filters[mode]) params.append(mode, id);
+  }
   params.delete(FITS);
   if (filters.fits) params.set(FITS, FITTING);
   for (const facet of FACETS) {

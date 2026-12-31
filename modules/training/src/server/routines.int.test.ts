@@ -206,6 +206,7 @@ describe("what a routine says about itself", () => {
         { id: "chest", sets: 3 },
         { id: "triceps", sets: 3 },
       ],
+      primarySets: [{ ids: ["chest", "triceps"], sets: 3 }],
       secondary: ["shoulders"],
       unspecified: [twist.id],
     },

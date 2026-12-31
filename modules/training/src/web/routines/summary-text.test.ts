@@ -91,6 +91,7 @@ test("muscles that are all secondary are said to be", () => {
   const muscles: RoutineMuscles = {
     stretches: false,
     primary: [],
+    primarySets: [],
     secondary: ["calves"],
     unspecified: [],
   };

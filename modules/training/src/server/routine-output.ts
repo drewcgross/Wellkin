@@ -58,6 +58,10 @@ const musclesOutput = z.object({
     description:
       "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends.",
   }),
+  primarySets: z.array(z.object({ ids: z.array(z.string()), sets: z.number().int() })).meta({
+    description:
+      "The working sets by the primary muscle group ids they work together, to count the sets that work any of several muscles once each.",
+  }),
   secondary: z.array(z.string()).meta({
     description: "Muscle group ids secondary for some exercise and primary for none.",
   }),

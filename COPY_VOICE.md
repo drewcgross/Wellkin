@@ -66,6 +66,7 @@ Tabs read: Overview / Measurements / History / Groups.
 - **Routine**: "Wellkin routine" or "Your routine" under its name; "Yours" marks the user's own in the list. "Not ready to use" is the state, never "draft" or "incomplete".
 - **Routine equipment**: "Fits your equipment", "Additional equipment needed", "Equipment not fully specified", "No equipment", and "Equipment needed" while the user has listed none. What is missing reads "Not in your equipment" on the routine and "You haven't listed: rowing machine" on a step: a fact about the user's list, never that they can't do it.
 - **Routine filters**: "Fits my equipment", "Time", "Level", "Activity". What they leave out for want of data is counted: "2 hidden because some equipment isn't specified".
+- **Finding by muscle**: "Muscles", with "Work" or "Avoid" ("Work: lower back" on its chip); results read "Primarily works lower back" and "Secondarily works lower back", or "these muscles" for several. They say what a routine contains, never what to train next.
 - **Time estimate**: "About 35 min", or "No time estimate"; a routine timed throughout reads as Lengths of time has it, without "About".
 - **Sets by muscle**: the control and its list. Muscles nobody recorded are "not specified", never "none"; a mobility routine "Stretches" its muscles.
 

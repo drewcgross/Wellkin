@@ -16658,6 +16658,28 @@
                                     },
                                     "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
                                   },
+                                  "primarySets": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "ids": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "sets": {
+                                          "type": "integer"
+                                        }
+                                      },
+                                      "required": [
+                                        "ids",
+                                        "sets"
+                                      ]
+                                    },
+                                    "description": "The working sets by the primary muscle group ids they work together, to count the sets that work any of several muscles once each."
+                                  },
                                   "secondary": {
                                     "type": "array",
                                     "items": {
@@ -16677,6 +16699,7 @@
                                 "required": [
                                   "stretches",
                                   "primary",
+                                  "primarySets",
                                   "secondary",
                                   "unspecified"
                                 ]
@@ -17002,6 +17025,28 @@
                               },
                               "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
                             },
+                            "primarySets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "ids": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ids",
+                                  "sets"
+                                ]
+                              },
+                              "description": "The working sets by the primary muscle group ids they work together, to count the sets that work any of several muscles once each."
+                            },
                             "secondary": {
                               "type": "array",
                               "items": {
@@ -17021,6 +17066,7 @@
                           "required": [
                             "stretches",
                             "primary",
+                            "primarySets",
                             "secondary",
                             "unspecified"
                           ]
@@ -21177,6 +21223,28 @@
                               },
                               "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
                             },
+                            "primarySets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "ids": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ids",
+                                  "sets"
+                                ]
+                              },
+                              "description": "The working sets by the primary muscle group ids they work together, to count the sets that work any of several muscles once each."
+                            },
                             "secondary": {
                               "type": "array",
                               "items": {
@@ -21196,6 +21264,7 @@
                           "required": [
                             "stretches",
                             "primary",
+                            "primarySets",
                             "secondary",
                             "unspecified"
                           ]
@@ -28934,6 +29003,28 @@
                               },
                               "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
                             },
+                            "primarySets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "ids": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ids",
+                                  "sets"
+                                ]
+                              },
+                              "description": "The working sets by the primary muscle group ids they work together, to count the sets that work any of several muscles once each."
+                            },
                             "secondary": {
                               "type": "array",
                               "items": {
@@ -28953,6 +29044,7 @@
                           "required": [
                             "stretches",
                             "primary",
+                            "primarySets",
                             "secondary",
                             "unspecified"
                           ]
@@ -36697,6 +36789,28 @@
                               },
                               "description": "Muscle group ids primary for any exercise, with the working sets that work them as primary: most first. It describes the content, and never recommends."
                             },
+                            "primarySets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "ids": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "sets": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "ids",
+                                  "sets"
+                                ]
+                              },
+                              "description": "The working sets by the primary muscle group ids they work together, to count the sets that work any of several muscles once each."
+                            },
                             "secondary": {
                               "type": "array",
                               "items": {
@@ -36716,6 +36830,7 @@
                           "required": [
                             "stretches",
                             "primary",
+                            "primarySets",
                             "secondary",
                             "unspecified"
                           ]

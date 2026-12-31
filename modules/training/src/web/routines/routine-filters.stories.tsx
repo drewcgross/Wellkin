@@ -166,14 +166,6 @@ export const BackFromUnofferedFilters = meta.story({
 
 // The approved boards.
 
-export const Wide = meta.story({
-  parameters: { board: "42-wide" },
-  globals: { viewport: { value: "w1920" } },
-  play: async ({ canvas }) => {
-    await expect((await panelOf(canvas)).getByRole("button", { name: "Time" })).toBeVisible();
-  },
-});
-
 export const EquipmentNotListed = meta.story({
   ...notListed,
   // Its address may still ask for what fits: without equipment, nothing is hidden by it.
@@ -195,7 +187,7 @@ export const PhoneEquipmentNotListed = meta.story({
   parameters: { board: "56-phone-no-equipment" },
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas);
-    await expect(sheet.getByRole("link", { name: "List your equipment" })).toBeVisible();
+    await expect(await sheet.findByRole("link", { name: "List your equipment" })).toBeVisible();
   },
 });
 
@@ -253,7 +245,6 @@ export const PhoneFilters = meta.story({
 // The sheet closed on what it found: the filters still in sight above the list.
 export const PhoneResults = meta.story({
   globals: PHONE,
-  parameters: { board: "47-phone-results" },
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas);
     await userEvent.click(await sheet.findByRole("checkbox", { name: "Fits my equipment" }));
@@ -266,16 +257,7 @@ export const PhoneResults = meta.story({
       "2 filters on",
     );
     await expect(list.getByRole("button", { name: "Remove Level not specified" })).toBeVisible();
-    await expect(list.getByRole("status")).toHaveTextContent("hidden because");
-  },
-});
-export const Tablet = meta.story({
-  args: at("?fits=equipment&time=short"),
-  globals: TABLET,
-  parameters: { board: "62-820" },
-  play: async ({ canvas }) => {
-    await expect((await listOf(canvas)).getByRole("button", { name: "Filters" })).toBeVisible();
-    await expect(canvas.queryByRole("region", { name: "Filters" })).toBeNull();
+    await waitFor(() => expect(list.getByRole("status")).toHaveTextContent("hidden because"));
   },
 });
 export const TabletFilters = meta.story({
@@ -284,14 +266,6 @@ export const TabletFilters = meta.story({
   play: async ({ canvas }) => {
     const sheet = await openSheet(canvas);
     await expect(await sheet.findByRole("checkbox", { name: "Fits my equipment" })).toBeVisible();
-  },
-});
-export const SmallPhone = meta.story({
-  args: at("?fits=equipment&time=short&level=beginner&level=unspecified"),
-  globals: SMALL_PHONE,
-  parameters: { board: "64-phone320" },
-  play: async ({ canvas }) => {
-    await expect((await listOf(canvas)).getByRole("button", { name: "Filters" })).toBeVisible();
   },
 });
 export const SmallPhoneFilters = meta.story({

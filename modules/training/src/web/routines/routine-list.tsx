@@ -10,22 +10,36 @@ import {
   useText,
 } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { SavedEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import type { ListPlace } from "./list-place.ts";
 import { ChosenFilters } from "./routine-chosen-filters.tsx";
 import {
   type FacetDisclosure,
+  ChoicesSheet,
   FiltersPanel,
-  FiltersSheet,
   RoutineFilterControls,
 } from "./routine-filter-panel.tsx";
-import { activitiesOf, filterRoutines, filtersOn } from "./routine-filters.ts";
+import {
+  activitiesOf,
+  filterRoutines,
+  filtersOn,
+  isNarrowed,
+  musclesOn,
+  NO_FILTERS,
+} from "./routine-filters.ts";
 import { byGroup, findRoutines } from "./routine-listing.ts";
+import {
+  MuscleChoosing,
+  type MuscleChoosingState,
+  type MuscleSource,
+} from "./routine-muscle-choosing.tsx";
+import { byInvolvement, NO_MUSCLES } from "./routine-muscle-filter.ts";
 import { RoutineRow } from "./routine-row.tsx";
 import type { RoutineSummary } from "./routines-query.ts";
 import type { RoutineShow, RoutinesView } from "./routines-view.ts";
+import { chosenPhrase } from "./summary-text.ts";
 import { useOneColumn } from "./use-narrow-page.ts";
 
 const SHOW = [
@@ -34,10 +48,12 @@ const SHOW = [
 ] as const satisfies readonly { value: RoutineShow; label: TrainingText }[];
 
 /**
- * The routines to look through: search by name, All or the user's own, and the filters, then the
- * routines under their headings, the user's unfinished ones last. The filters stand beside the
- * list where there is room, and open over it where there isn't; above it either way is what is
- * chosen, how many routines that leaves, and how many it hides because they don't say enough.
+ * The routines to look through: search by name, All or the user's own, the muscles to work and to
+ * avoid, and the filters, then the routines under their headings, the user's unfinished ones last.
+ * Muscles to work replace those headings with how the routines work them. The muscles and the
+ * filters stand beside the list where there is room, and open over it where there isn't; above it
+ * either way is what is chosen, how many routines that leaves, and how many it hides because they
+ * don't say enough.
  * While the filters need the user's equipment and it isn't known, only the results wait for it.
  * Every routine is listed alike: nothing suggests one is recommended.
  */
@@ -46,6 +62,8 @@ export function RoutineList({
   view,
   groups: disclosure,
   facets,
+  choosing,
+  source,
   place,
   equipment,
 }: {
@@ -53,6 +71,9 @@ export function RoutineList({
   view: RoutinesView;
   groups: GroupDisclosure;
   facets: FacetDisclosure;
+  choosing: MuscleChoosingState;
+  /** The routine whose muscles are tinted, when the user came from one to find others. */
+  source: MuscleSource | undefined;
   place: ListPlace;
   /** The user's equipment, its data undefined while it loads or when it couldn't be loaded. */
   equipment: {
@@ -62,7 +83,9 @@ export function RoutineList({
   };
 }) {
   const say = useTrainingText();
+  const text = useText();
   const oneColumn = useOneColumn();
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const count = useRef<HTMLDivElement>(null);
   if (routines.length === 0) return <NoRoutines />;
   const { search, show, filters, changeSearch, changeShow, clear, linkTo } = view;
@@ -77,15 +100,40 @@ export function RoutineList({
     filters,
     available,
   );
-  const groups = byGroup(shown);
-  // In the order listed, whichever groups are closed: previous and next follow it.
-  const results = groups.flatMap(({ items }) => items.map(({ id }) => id));
   const countOf = (many: number) =>
     say({ key: "modules.training.routines.count", values: { count: many } });
+  const groups =
+    filters.work.length > 0
+      ? byInvolvement(shown, filters.work).map(({ involvement, items }) => ({
+          key: `work-${involvement}`,
+          heading: say({
+            key:
+              involvement === "primary"
+                ? "modules.training.routines.byMuscle.primarily"
+                : "modules.training.routines.byMuscle.secondarily",
+            values: { muscles: chosenPhrase(filters.work, say) },
+          }),
+          items,
+        }))
+      : byGroup(shown).map(({ group, items }) => ({
+          key: group,
+          heading: say({ key: `modules.training.routines.group.${group}` }),
+          items,
+        }));
+  // In the order listed, whichever groups are closed: previous and next follow it.
+  const results = groups.flatMap(({ items }) => items.map(({ id }) => id));
   const counted = unknown
     ? ""
     : [
         countOf(results.length),
+        ...(hidden.muscles > 0
+          ? [
+              say({
+                key: "modules.training.routines.byMuscle.hidden",
+                values: { count: hidden.muscles },
+              }),
+            ]
+          : []),
         ...(hidden.equipment > 0
           ? [
               say({
@@ -97,6 +145,16 @@ export function RoutineList({
       ].join(" · ");
   // What clears a filter goes with it, so the count keeps the user's place.
   const keepPlace = () => count.current?.focus();
+  const status = failed ? say(EQUIPMENT_FAILED) : counted;
+  const muscles = (
+    <MuscleChoosing
+      state={choosing}
+      chosen={filters}
+      onChange={(next) => view.changeFilters((was) => ({ ...was, ...next(was) }))}
+      source={source}
+      inSheet={oneColumn}
+    />
+  );
   const controls = (
     <RoutineFilterControls
       filters={filters}
@@ -108,7 +166,12 @@ export function RoutineList({
   );
   return (
     <div className="flex items-start gap-6">
-      {!oneColumn && <FiltersPanel>{controls}</FiltersPanel>}
+      {!oneColumn && (
+        <FiltersPanel>
+          {muscles}
+          <div className="border-border border-t pt-3">{controls}</div>
+        </FiltersPanel>
+      )}
       <div className="@container max-w-224 min-w-0 flex-1">
         <section
           ref={place.list}
@@ -133,13 +196,35 @@ export function RoutineList({
               />
               {oneColumn && (
                 <div className="flex gap-2 sm:w-65">
-                  <FiltersSheet
+                  <ChoicesSheet
+                    title={say({ key: "modules.training.routines.byMuscle" })}
+                    on={musclesOn(filters)}
+                    spoken={say({
+                      key: "modules.training.routines.byMuscle.on",
+                      values: { count: musclesOn(filters) },
+                    })}
+                    open={choosing.sheetOpen}
+                    onOpen={choosing.setSheetOpen}
+                    results={status}
+                    clear={say({ key: "modules.training.routines.byMuscle.clear" })}
+                    onClear={() => view.changeFilters((was) => ({ ...was, ...NO_MUSCLES }))}
+                  >
+                    {muscles}
+                  </ChoicesSheet>
+                  <ChoicesSheet
+                    title={text({ key: "core.filters.title" })}
                     on={on}
-                    results={failed ? say(EQUIPMENT_FAILED) : counted}
-                    onClear={view.clearFilters}
+                    spoken={text({ key: "core.filters.on", values: { count: on } })}
+                    open={filtersOpen}
+                    onOpen={setFiltersOpen}
+                    results={status}
+                    clear={text({ key: "core.filters.clear" })}
+                    onClear={() =>
+                      view.changeFilters(({ work, avoid }) => ({ ...NO_FILTERS, work, avoid }))
+                    }
                   >
                     {controls}
-                  </FiltersSheet>
+                  </ChoicesSheet>
                 </div>
               )}
             </div>
@@ -154,7 +239,7 @@ export function RoutineList({
           <div ref={count} tabIndex={-1} className="outline-none">
             <ResultsCount
               onClearFilters={
-                on > 0
+                isNarrowed(filters)
                   ? () => {
                       view.clearFilters();
                       keepPlace();
@@ -180,9 +265,9 @@ export function RoutineList({
             <GroupedList
               disclosure={disclosure}
               ruled
-              groups={groups.map(({ group, items }) => ({
-                key: group,
-                heading: say({ key: `modules.training.routines.group.${group}` }),
+              groups={groups.map(({ key, heading, items }) => ({
+                key,
+                heading,
                 count: items.length,
                 countLabel: countOf(items.length),
                 children: items.map((routine) => (
@@ -192,11 +277,12 @@ export function RoutineList({
                     link={linkTo(routine.id, results)}
                     markYours={show === "all"}
                     available={available}
+                    chosen={filters}
                   />
                 )),
               }))}
             />
-          ) : show === "yours" && search.trim() === "" && on === 0 ? (
+          ) : show === "yours" && search.trim() === "" && !isNarrowed(filters) ? (
             <p className="text-text-muted px-1">
               {say({ key: "modules.training.routines.noneYours" })}
             </p>

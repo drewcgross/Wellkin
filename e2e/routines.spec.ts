@@ -77,3 +77,28 @@ test("filter routines, open one and come back to the filters", async ({ page }) 
   await expect(list.getByRole("link", { name: "Tuesday routine" })).toBeVisible();
   await expect(page).toHaveURL(/\/training\/routines$/);
 });
+
+test("find routines by muscle, by name and from a routine", async ({ page }) => {
+  const list = await openRoutinesAsLena(page);
+  const muscles = page.getByRole("region", { name: "Muscles" });
+  // By name, from the keyboard: the figure takes a pointer only.
+  await muscles.getByRole("button", { name: "Choose by name" }).press("Enter");
+  await muscles.getByRole("button", { name: "Lower back" }).press("Enter");
+  await expect(page).toHaveURL(/[?&]work=lower-back$/);
+  await expect(list.getByRole("region", { name: "Secondarily works lower back" })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await list.getByRole("link", { name: "Upper body superset" }).click();
+  await page.getByRole("link", { name: "Back to results" }).click();
+  await page.reload();
+  await expect(list.getByRole("button", { name: "Remove Work: lower back" })).toBeVisible();
+
+  // From a routine: nothing chosen until the user says what to do with its muscles.
+  await list.getByRole("link", { name: "Upper body superset" }).click();
+  await page.getByRole("link", { name: "Find routines by muscle" }).click();
+  await expect(list.getByRole("link", { name: "Tuesday routine" })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await muscles.getByRole("button", { name: "Avoid these" }).click();
+  await expect(list.getByRole("link", { name: "Upper body superset" })).toHaveCount(0);
+  await expect(list.getByRole("link", { name: "Hip and shoulder mobility" })).toBeVisible();
+});

@@ -17,8 +17,9 @@ export const panelOf = async (canvas: Canvas) =>
 export const rows = (list: Canvas) =>
   list.queryAllByRole("link").map((link: HTMLElement) => link.textContent);
 
-export async function openSheet(canvas: Canvas) {
+/** Opens what the button called `name` leads to, where it doesn't stand beside the list. */
+export async function openSheet(canvas: Canvas, name: "Filters" | "Muscles" = "Filters") {
   const list = await listOf(canvas);
-  await userEvent.click(list.getByRole("button", { name: "Filters" }));
-  return within(await canvas.findByRole("dialog", { name: "Filters" }));
+  await userEvent.click(list.getByRole("button", { name }));
+  return within(await canvas.findByRole("dialog", { name }));
 }
