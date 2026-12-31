@@ -58,6 +58,8 @@ export type TimeFieldProps = Omit<
   steps?: TimeSteps | true | undefined;
   /** Only pace has a unit (`min/km`), shown outside the box. */
   unit?: string | undefined;
+  /** The time in words, for screen readers; `spokenTime` unless the time is per something. */
+  inWords?: ((value: TimeValue | null) => string) | undefined;
 };
 
 /**
@@ -72,6 +74,7 @@ export function TimeField({
   onInvalidChange,
   steps,
   unit,
+  inWords,
   error,
   className,
   onBlur,
@@ -79,6 +82,7 @@ export function TimeField({
   ...field
 }: TimeFieldProps) {
   const text = useText();
+  const words = (time: TimeValue | null) => inWords?.(time) ?? spokenTime(time, text);
   // Text typed over the value, until it is tidied. A value changed from outside, such as by
   // Undo, replaces it: the text shows only while the value it was typed over is the value.
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -111,7 +115,7 @@ export function TimeField({
     if (entry.kind === "not-a-time") return setDraft({ over: value, text: typed, invalid: true });
     const next = stepTime(entry.kind === "time" ? entry.time : null, direction);
     commit(next);
-    setAnnounced(spokenTime(next, text));
+    setAnnounced(words(next));
   }
 
   const labels = steps === true ? { less: LESS, more: MORE } : steps;
@@ -134,7 +138,7 @@ export function TimeField({
       error={invalid ? INVALID : error}
       placeholder={text(EMPTY)}
       // Only a tidied time is read in words; text being typed is read as typed.
-      valueInWords={pending === null ? spokenTime(value, text) : undefined}
+      valueInWords={pending === null ? words(value) : undefined}
       chars={TIME_CHARS}
       extraWidth={EXTRA_WIDTH}
       unit={kind === TimeKind.Pace ? unit : undefined}

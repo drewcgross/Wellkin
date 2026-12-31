@@ -14,6 +14,11 @@ const errorNotification = {
 const validationMessage = { presentation: Presentation.ValidationMessage } as const;
 const screenReaderText = { presentation: Presentation.ScreenReaderText } as const;
 
+const paceTime = {
+  description: "The time the distance takes, already in words",
+  sample: "5 minutes 30 seconds",
+} as const;
+
 const chartRange = {
   runtime: { description: "A chart range button's label, chosen by the range it shows." },
 } as const;
@@ -140,6 +145,40 @@ export const coreMetadata: ContentMetadata<keyof CoreCatalogue> = {
           description: "The range's upper end, already in words",
           sample: "1 minute 30 seconds",
         },
+      },
+    },
+    "core.pace.withUnit": {
+      parameters: {
+        pace: { description: "The pace or range of paces, already written", sample: "5:30–6:00" },
+        unit: { description: "The pace's unit, already written", sample: "min/km" },
+      },
+    },
+    "core.pace.spoken.kilometers": {
+      ...screenReaderText,
+      parameters: {
+        time: paceTime,
+        distance: { description: "The distance the pace is per, in kilometers", sample: 1 },
+      },
+    },
+    "core.pace.spoken.miles": {
+      ...screenReaderText,
+      parameters: {
+        time: paceTime,
+        distance: { description: "The distance the pace is per, in miles", sample: 1 },
+      },
+    },
+    "core.pace.spoken.meters": {
+      ...screenReaderText,
+      parameters: {
+        time: paceTime,
+        distance: { description: "The distance the pace is per, in meters", sample: 500 },
+      },
+    },
+    "core.pace.spoken.yards": {
+      ...screenReaderText,
+      parameters: {
+        time: paceTime,
+        distance: { description: "The distance the pace is per, in yards", sample: 100 },
       },
     },
     "core.search.clear": screenReaderText,
