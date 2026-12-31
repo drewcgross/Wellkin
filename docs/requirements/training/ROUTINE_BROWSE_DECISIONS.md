@@ -123,3 +123,15 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **"Muscles (2)"** counts muscles; "Filters (2)" leaves them out. "Clear filters" beside the count clears both; each sheet clears its own.
 * **From a routine,** the address holds whose muscles are tinted, so a reload keeps them. "Work these" and "Avoid these" replace any muscles chosen before and end the tint. For a mobility routine the box reads "Muscles stretched in". Below the side panel's width, the Muscles sheet opens on arrival.
 * **Names** start closed in the side panel and open in the sheet, as drawn.
+
+## Favourites and tags (#343)
+
+* **Any routine the user can open** can be a favourite and take tags: Wellkin's or their own, ready or not, retired or not. Both are private: no capability gives them to anyone else, administrators included.
+* **Favourites** shows every one, including a retired routine, marked "Retired", and a Wellkin routine that isn't ready, under "Not ready to use". All, Yours, their counts and previous and next from them leave those out.
+* **The star** changes at once. If saving fails it goes back, with Core's message and Retry in place of the drawn "Couldn't save that. Try again.".
+* **Unmarking under Favourites** takes the row away at once, and focus moves to the count.
+* **No favourites:** "No favourites yet. Choose the star on a routine to add it."
+* **One set of tags:** typing a tag the user already has, in any case, uses theirs, whether it came from an exercise or a routine. Renaming applies to both. Taking a tag off one exercise or routine leaves it on the rest; no capability removes a tag everywhere yet.
+* **Your tags** as a filter lists only tags on the listed routines and is absent without any. A routine with any chosen tag is found, and the tags' ids are kept in the address.
+* **Adding a tag:** beside existing tags the control is an icon with its name as a tooltip, as on an exercise; with no tags it reads "Add a tag". A tag that fails to save keeps what was typed.
+* **Storage:** a routine's favourites and tags are tables of their own, so an exercise's, and their history, are unchanged.

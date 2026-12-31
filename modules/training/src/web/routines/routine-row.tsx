@@ -27,8 +27,8 @@ import { useNarrowPage } from "./use-narrow-page.ts";
 /**
  * A routine in the list: its name, which opens it from anywhere on the row; its activities when it
  * has several; its muscles, and what it does with those the user chose; its time, level and
- * equipment; and what marks it, Yours unless the whole list is the user's; and its favourite star. A routine without exercises has
- * only its name, marks and star.
+ * equipment; what marks it, Yours unless the whole list is the user's; and its favourite star. A
+ * routine without exercises has only its name, marks and star.
  */
 export function RoutineRow({
   routine,
@@ -124,8 +124,8 @@ export function RoutineRow({
           )}
         </div>
       )}
-      {/* Above the name's link, which covers the row. */}
-      <span className="relative z-1 inline-flex">
+      {/* In the last column, whatever the row leaves out. Above the name's link, which covers it. */}
+      <span className="relative z-1 -col-end-1 inline-flex">
         <FavouriteStar kind="routine" item={routine} />
       </span>
     </li>

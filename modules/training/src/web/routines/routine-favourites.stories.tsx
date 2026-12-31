@@ -47,6 +47,11 @@ export const FromTheList = meta.story({
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await pressed(starOf(list, "Full body one"), true);
+    // One column of stars, whatever a row leaves out: Tuesday routine has only its name and marks.
+    const edges = list
+      .getAllByRole("button", { name: /^Favourite / })
+      .map((each) => Math.round(each.getBoundingClientRect().left));
+    await expect(new Set(edges).size).toBe(1);
     const star = starOf(list, "Easy run");
     await pressed(star, false);
     await userEvent.click(star);
