@@ -90,4 +90,5 @@ The prototype is left as it is. The full implementation follows these instead of
 * **A change after a failed save** clears the failure, and Undo is offered again.
 * **Trying a failed create again** never makes a second routine: if the first try was stored, the changes made since are saved to it.
 * **Duplicating a set** keeps its note, as duplicating a step does.
+* **A time too long for its column on a phone** takes the set's first line; the set's other values go on the next, under their headings.
 * **An exercise that changed after it was added** stops the save once: the step takes its current meaning, a message names it, and saving again works. A routine changed elsewhere offers Discard and reload.

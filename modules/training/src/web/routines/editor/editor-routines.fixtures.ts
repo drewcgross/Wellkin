@@ -89,6 +89,20 @@ export const INCOMPLETE = define({
   ],
 });
 
+/** Repetitions each held for a time, beside a load. */
+export const HELD_REPS = define({
+  name: "Tempo squats",
+  steps: [
+    build.exerciseBySet(EX.gobletSquat.id, [
+      build.set(
+        { repetitions: reps(8), hold: seconds(3), load: kilograms(22.5) },
+        { recovery: minutes(1) },
+      ),
+      build.set({ repetitions: reps(6), hold: seconds(5), load: kilograms(24) }),
+    ]),
+  ],
+});
+
 export const LONG_NAMES = define({
   name: "Physiotherapist-recommended shoulder and upper back rebuild, weeks 5 to 8",
   level: "beginner",

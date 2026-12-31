@@ -198,6 +198,7 @@ export const FRAME = {
   viewport: {
     options: {
       w320: size(320, 700),
+      w360: size(360, 800),
       w390: size(390, 844),
       w820: size(820, 1180),
       w1440: size(1440, 900),

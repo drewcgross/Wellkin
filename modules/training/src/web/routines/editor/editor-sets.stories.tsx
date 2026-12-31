@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
-import { IMPERIAL, LONG_NAMES, PUSH_UPS, SUPERSET } from "./editor-routines.fixtures.ts";
+import { HELD_REPS, IMPERIAL, LONG_NAMES, PUSH_UPS, SUPERSET } from "./editor-routines.fixtures.ts";
 import {
   type Canvas,
   cardOf,
@@ -24,7 +24,7 @@ const meta = preview.meta({
   globals: DESKTOP,
   beforeEach: ({ msw }) => {
     saves.all.length = 0;
-    msw.use(...editorApi([SUPERSET, PUSH_UPS, LONG_NAMES], { saves }));
+    msw.use(...editorApi([SUPERSET, PUSH_UPS, LONG_NAMES, HELD_REPS], { saves }));
   },
 });
 
@@ -233,6 +233,12 @@ export const OnPhone = meta.story({
 const startOf = (element: HTMLElement) =>
   element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft);
 
+/** Whether two fields share no part of the page. */
+const isClear = (one: HTMLElement, other: HTMLElement) => {
+  const [a, b] = [one.getBoundingClientRect(), other.getBoundingClientRect()];
+  return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+};
+
 // Every value shows whole and stays in the card, under its heading, at each phone width.
 const fitsCard = async (canvas: Canvas) => {
   const region = await canvas.findByRole("region", { name: /^1 Half-kneeling/ });
@@ -249,6 +255,14 @@ const fitsCard = async (canvas: Canvas) => {
   }
   const heading = card.getByText("RIR", { selector: "[aria-hidden] *" });
   await expect(Math.abs(startOf(heading) - startOf(field(card, "RIR, Set 1")))).toBeLessThan(1);
+  // The longest range of times keeps clear of the load.
+  await retype(field(card, "Time, Set 3"), "10:00–12:30");
+  const load = field(card, "Load (kg), Set 3");
+  await expect(isClear(field(card, "Time, Set 3"), load)).toBe(true);
+  await retype(load, "102.5–112.5");
+  await waitFor(() => expect(isClear(field(card, "Time, Set 3"), load)).toBe(true));
+  await expect(isClear(load, field(card, "RIR, Set 3"))).toBe(true);
+  await retype(load, "102.5");
   // A note starts where its set's values do.
   const note = field(card, "Set 3 note").getBoundingClientRect().left;
   const value = field(card, "Time, Set 3").getBoundingClientRect().left;
@@ -265,6 +279,33 @@ export const FitsNarrowestPhone = meta.story({
   args: { at: LONG_NAMES },
   globals: { viewport: { value: "w320" } },
   play: async ({ canvas }) => fitsCard(canvas),
+});
+
+export const FitsSmallPhone = meta.story({
+  args: { at: LONG_NAMES },
+  globals: { viewport: { value: "w360" } },
+  play: async ({ canvas }) => fitsCard(canvas),
+});
+
+// Beside repetitions, the time each is held for has its own room too.
+export const HeldRepsOnPhone = meta.story({
+  args: { at: HELD_REPS },
+  globals: { viewport: { value: "w320" } },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, /Goblet squat/);
+    await userEvent.click(card.getByRole("button", { name: "Edit sets" }));
+    const hold = field(card, "Hold, Set 1");
+    await retype(hold, "10:00–12:30");
+    for (const other of ["Reps", "Load (kg)", "RIR"]) {
+      await expect(isClear(hold, field(card, `${other}, Set 1`)), other).toBe(true);
+    }
+    const menu = card.getByRole("button", { name: "Actions for set 1" });
+    await expect(isClear(hold, menu)).toBe(true);
+    const inCard = card.getByRole("button", { name: "Add set" }).closest("[role=region], section");
+    await expect(menu.getBoundingClientRect().right).toBeLessThan(
+      inCard?.getBoundingClientRect().right ?? 0,
+    );
+  },
 });
 
 // Pounds shown, typed and kept: what isn't touched keeps its exact weight.
