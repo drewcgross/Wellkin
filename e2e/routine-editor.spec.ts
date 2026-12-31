@@ -3,10 +3,12 @@ import { expectNoAxeViolations } from "./axe.ts";
 import { PersonaKey } from "@wellkin/dev-seed";
 import { expect, test } from "./fixtures.ts";
 import { invokerAs } from "./invoke.ts";
-import { restoreAccountAfterEach } from "./restore.ts";
+import { restoreAccountAfterEach, restoreTrainingAfterEach } from "./restore.ts";
+import { saveRoutine } from "./routines.ts";
 
-// A user writes a strength routine of their own, saves it, opens it again and edits it. Routines
-// can't be deleted, so its name is the journey's own.
+restoreTrainingAfterEach(PersonaKey.New);
+
+// A user writes a strength routine of their own, saves it, opens it again and edits it.
 test("create a strength routine with warm-up sets and recovery, then edit it", async ({ page }) => {
   const name = `Squat day ${randomUUID().slice(0, 8)}`;
   await page.goto("/training/routines");
@@ -30,9 +32,7 @@ test("create a strength routine with warm-up sets and recovery, then edit it", a
   await squat.getByRole("textbox", { name: "Recovery after warm-up 1" }).fill("1:00");
   await expectNoAxeViolations(page);
 
-  // By keyboard: in development the persona button lies over the save bar's corner.
-  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText("Routine saved")).toBeVisible();
+  await saveRoutine(page);
   await expect(page.getByText("Ready to use")).toBeVisible();
   await expect(page).toHaveURL(/\/training\/routines\/[0-9a-f-]{36}\/edit$/);
 
@@ -52,8 +52,7 @@ test("create a strength routine with warm-up sets and recovery, then edit it", a
   await page.getByRole("menuitem", { name: "Remove set" }).click();
   // The menu closes first, then the set goes.
   await expect(squat.getByRole("textbox", { name: "Load (kg), Set 3" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText("Routine saved")).toBeVisible();
+  await saveRoutine(page);
 
   await page.reload();
   await expect(squat.getByText("1 warm-up set · 2 working sets")).toBeVisible();
@@ -90,8 +89,7 @@ test("a run by time with a range of paces, and a hike with no targets", async ({
   await expect(run.getByText(/^Estimated distance: 10\.0\W*–\W*12\.0\skm$/)).toBeVisible();
   await expectNoAxeViolations(page);
 
-  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText("Routine saved")).toBeVisible();
+  await saveRoutine(page);
   await expect(page.getByText("Ready to use")).toBeVisible();
 
   await page.reload();
@@ -137,8 +135,7 @@ test.describe("the pace of an exercise just added", () => {
         await library.getByRole("button", { name: `Add ${name}`, exact: true }).click();
         await field.fill("1:50");
       }
-      await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-      await expect(page.getByText("Routine saved")).toBeVisible();
+      await saveRoutine(page);
       for (const { field } of paces) await expect(field).toHaveValue("1:50");
       await page.reload();
       for (const { field } of paces) await expect(field).toHaveValue("1:50");

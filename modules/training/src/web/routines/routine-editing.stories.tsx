@@ -9,6 +9,7 @@ import {
   PHONE,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
 
 // The ways from the Routines tab into the routine editor.
@@ -23,8 +24,6 @@ const meta = preview.meta({
     msw.use(...routinesApi());
   },
 });
-
-type Canvas = Parameters<typeof opened>[0];
 
 const startsNew = async (canvas: Canvas) => {
   await userEvent.click(await canvas.findByRole("link", { name: "New routine" }));

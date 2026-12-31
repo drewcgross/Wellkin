@@ -8,9 +8,9 @@ import {
 } from "../../../routine/routine-document.ts";
 import { ROUTINES_PATH, routinePath } from "../../paths.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
-import { isTooLong } from "./draft-readiness.ts";
+import { isTooLong } from "../too-long.ts";
 import { useEditor } from "./editor-context.ts";
-import { ROUTINE_NAME } from "./field-anchor.ts";
+import { ROUTINE_NAME } from "../field-anchor.ts";
 import { NoteField } from "./note-field.tsx";
 import { tooLong } from "./target-entry.ts";
 

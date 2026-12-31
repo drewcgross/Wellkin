@@ -3,9 +3,9 @@ import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../../.storybook/shoot-hover.ts";
 import { failure, GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas, SMALL_PHONE } from "../routines-page.fixtures.tsx";
 import { EMPTY, SUPERSET } from "./editor-routines.fixtures.ts";
-import { type Canvas, chooseIn, editorApi, EditorAt } from "./routine-editor.fixtures.tsx";
+import { chooseIn, editorApi, EditorAt, page } from "./routine-editor.fixtures.tsx";
 
 // The exercise library while a routine is edited: its filters, an exercise's preview, and the
 // panel, tablet and phone layouts. None of it changes the routine until an exercise is added.
@@ -22,9 +22,7 @@ const meta = preview.meta({
 });
 
 const TABLET = { viewport: { value: "w1024" } } as const;
-const SMALL = { viewport: { value: "w320" } } as const;
 
-const page = () => within(document.body);
 const isListed = (library: Canvas) => library.findByText("140 exercises");
 
 /** Opens the library beside the routine. */
@@ -136,7 +134,7 @@ export const FiltersPhone = meta.story({
 });
 
 export const FiltersSmall = meta.story({
-  globals: SMALL,
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => {
     const filters = await openFilters(await over(canvas), false);
     await narrow(filters);
@@ -198,7 +196,7 @@ export const NoMatchPhone = meta.story({
 });
 
 export const NoMatchSmall = meta.story({
-  globals: SMALL,
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => noMatchOver(canvas),
 });
 
@@ -340,7 +338,7 @@ export const PreviewPhone = meta.story({
 });
 
 export const PreviewSmall = meta.story({
-  globals: SMALL,
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => previewOver(canvas),
 });
 
@@ -366,7 +364,7 @@ export const Phone = meta.story({
 });
 
 export const Small = meta.story({
-  globals: SMALL,
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => openedOver(canvas),
 });
 

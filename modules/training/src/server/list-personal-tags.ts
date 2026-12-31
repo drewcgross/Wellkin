@@ -1,4 +1,4 @@
-import { LOCALE } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import { defineCapability } from "@wellkin/core/server";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -10,8 +10,6 @@ import {
   routine,
   routinePersonalTag,
 } from "./schema.ts";
-
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
 
 export const listPersonalTags = defineCapability({
   id: "modules.training.listPersonalTags",
@@ -56,7 +54,7 @@ export const listPersonalTags = defineCapability({
           exercises: (exercises.get(tag.id) ?? []).map(({ id }) => id),
           routines: (routines.get(tag.id) ?? []).map(({ id }) => id),
         }))
-        .toSorted((a, b) => collator.compare(a.name, b.name)),
+        .toSorted(byName),
     };
   },
 });

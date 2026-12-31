@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { useId } from "react";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
-// The parts of a list's filters that the routine list and the routine editor's library share.
+// The parts of a list's filters that Training's lists share.
 
 /** A button's own count, as Filters (2), and `spoken`, which says to a screen reader of what. */
 export function CountOn({ id, count, spoken }: { id: string; count: number; spoken: string }) {

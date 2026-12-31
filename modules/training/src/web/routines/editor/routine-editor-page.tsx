@@ -1,6 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
-import { FailedResult, useClient } from "@wellkin/client";
+import { useClient } from "@wellkin/client";
 import { ErrorCode, type UnitSystem } from "@wellkin/core";
+import { isFailure } from "../../is-failure.ts";
 import { LEAVE_ON_PURPOSE, PageLoad, type PageQuery, TextLink } from "@wellkin/core/web";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -31,8 +32,7 @@ export function RoutineEditorPage() {
   const page = useQueries({
     queries: [prefsQuery(client), { ...routineQuery(client, id ?? ""), enabled: !isNew }],
     combine: ([prefs, routine]): PageQuery<Loaded> => {
-      const isMissing =
-        routine.error instanceof FailedResult && routine.error.failure.code === ErrorCode.NotFound;
+      const isMissing = isFailure(routine.error, ErrorCode.NotFound);
       const read = isNew ? null : isMissing ? "missing" : routine.data;
       const refetch = () => Promise.all([prefs.refetch(), ...(isNew ? [] : [routine.refetch()])]);
       return prefs.data !== undefined && read !== undefined

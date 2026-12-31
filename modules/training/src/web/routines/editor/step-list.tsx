@@ -1,5 +1,5 @@
 import { StepKind } from "../../../routine/routine-document.ts";
-import { isNumbered } from "../../../routine/routine-readiness.ts";
+import { stepNumber } from "../../../routine/routine-readiness.ts";
 import { useEditor } from "./editor-context.ts";
 import { ExerciseCard } from "./exercise-card.tsx";
 import { SeriesCard } from "./series-card.tsx";
@@ -11,7 +11,7 @@ export function StepList() {
   return (
     <ol className="flex flex-col gap-3">
       {draft.steps.map((step, index) => {
-        const number = draft.steps.slice(0, index + 1).filter(isNumbered).length;
+        const number = stepNumber(draft.steps, index);
         return step.kind === StepKind.Exercise ? (
           <ExerciseCard key={step.id} step={step} number={number} />
         ) : step.kind === StepKind.Series ? (

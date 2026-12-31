@@ -1,4 +1,4 @@
-import type { ToFinish } from "../../../routine/routine-readiness.ts";
+import type { ToFinish } from "../../routine/routine-readiness.ts";
 
 // How a link, from the editor or the routine's page, names one of the editor's fields. A control
 // carries the name as its `name`; what has no control yet is named by its step.

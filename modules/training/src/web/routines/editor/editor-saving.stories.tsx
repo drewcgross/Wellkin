@@ -3,11 +3,10 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { failure, GET as GET_EXERCISE, ok } from "../../exercises-page.fixtures.tsx";
 import { editRoutinePath, NEW_ROUTINE_PATH, ROUTINES_PATH, routinePath } from "../../paths.ts";
-import { DESKTOP, FRAME, GET, type StoryRouter } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, GET, type StoryRouter, type Canvas } from "../routines-page.fixtures.tsx";
 import { routineOf } from "../story-routine.fixtures.ts";
 import { PUSH_UPS } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   CREATE,
@@ -17,6 +16,7 @@ import {
   newSaves,
   retype,
   save,
+  press,
 } from "./routine-editor.fixtures.tsx";
 import { EX, usedExercise } from "./story-library.fixtures.ts";
 
@@ -43,8 +43,6 @@ const meta = preview.meta({
 });
 
 const nameField = (canvas: Canvas) => canvas.findByRole("textbox", { name: "Routine name" });
-const press = async (canvas: Canvas, name: string) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
 
 // A name is all a routine needs to be saved; it isn't ready until it has an exercise.
 export const CreateWithOnlyAName = meta.story({
@@ -114,26 +112,6 @@ export const TryAgain = meta.story({
     await press(canvas, "Try again");
     await expect(await canvas.findByText("Routine saved")).toBeVisible();
     await expect(saves.all).toHaveLength(1);
-  },
-});
-
-// Stored, but the reply never came: changed before it is sent again, it is still one routine, with
-// the change.
-export const ChangedAfterLostReply = meta.story({
-  args: { at: NEW_ROUTINE_PATH },
-  beforeEach: ({ msw }) => {
-    msw.use(...editorApi([PUSH_UPS], { saves, losesFirstReply: true }));
-  },
-  play: async ({ canvas }) => {
-    await userEvent.type(await nameField(canvas), "Leg day");
-    await press(canvas, "Save");
-    await canvas.findByRole("button", { name: "Try again" });
-    await userEvent.type(await nameField(canvas), " at home");
-    await save(canvas);
-    await expect(new Set(saves.all.map(({ id }) => id)).size).toBe(1);
-    await expect(saves.last()).toMatchObject({ name: "Leg day at home", expectedVersion: 1 });
-    await waitFor(() => expect(address()).toBe(editRoutinePath(saves.last().id)));
-    await expect(await nameField(canvas)).toHaveValue("Leg day at home");
   },
 });
 
@@ -280,7 +258,7 @@ export const ExerciseChangedUnderAValue = meta.story({
     await press(canvas, "Save");
     await expect(
       await canvas.findByText(
-        "Goblet squat changed in the library, so nothing was saved. Review its changes, then try again.",
+        "Goblet squat changed in the library, so nothing was saved. Review its changes, then save again.",
       ),
     ).toBeVisible();
     await expect(card.getByRole("textbox", { name: "RIR" })).toHaveValue("2");

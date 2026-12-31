@@ -21,6 +21,8 @@ export const roundsField = (seriesId: string) => `${seriesId}.rounds`;
 /** What adds an exercise to a series. */
 export const addToSeriesField = (seriesId: string) => `${seriesId}.steps`;
 export const noteField = (id: string) => `${id}.note`;
+/** The note on the recovery after a set, between a step's sets by the first's id, or in a series. */
+export const recoveryNoteField = (id: string) => noteField(recoveryField(id));
 
 /** What a field's name says it belongs to, and which part of it. */
 export function partsOf(field: string): { id: string; part: string } {
@@ -33,6 +35,27 @@ export function keepText(draft: RoutineDraft, field: string, text: string | null
   if ((draft.unusable[field] ?? null) === text) return draft;
   const { [field]: _, ...rest } = draft.unusable;
   return { ...draft, unusable: text === null ? rest : { ...rest, [field]: text } };
+}
+
+/** Whether a kept name is of the step, set or round `id`, or a field of it. */
+export const isOf = (name: string, id: string) => name === id || name.startsWith(`${id}.`);
+
+/** `draft` with what was typed and chosen for each source kept for its copy too. */
+export function withCopied(
+  draft: RoutineDraft,
+  copies: readonly (readonly [source: string, copy: string])[],
+): RoutineDraft {
+  const copied = <Value>(kept: Readonly<Record<string, Value>>) => ({
+    ...kept,
+    ...Object.fromEntries(
+      Object.entries(kept).flatMap(([name, value]) =>
+        copies
+          .filter(([source]) => isOf(name, source))
+          .map(([source, copy]) => [copy + name.slice(source.length), value]),
+      ),
+    ),
+  });
+  return { ...draft, unusable: copied(draft.unusable), aims: copied(draft.aims) };
 }
 
 /** The aim last chosen for a set, else for its step's sets together. */

@@ -16,7 +16,7 @@ import type { Routine } from "../routines-query.ts";
 import { useOneColumn } from "../use-narrow-page.ts";
 import { EditorContext } from "./editor-context.ts";
 import { EditorLibrary } from "./editor-library.tsx";
-import { ADD_EXERCISE, exerciseField, ROUTINE_NAME } from "./field-anchor.ts";
+import { ADD_EXERCISE, exerciseField, ROUTINE_NAME } from "../field-anchor.ts";
 import { Readiness } from "./readiness.tsx";
 import { RoutineFields } from "./routine-fields.tsx";
 import { ReplaceDialog } from "./replace-dialog.tsx";

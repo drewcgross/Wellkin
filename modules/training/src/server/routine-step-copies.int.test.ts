@@ -1,8 +1,9 @@
 import { createTestContext } from "@wellkin/core/testing";
 import { describe, expect, test } from "vitest";
 import { trainingServer } from "../../server.ts";
-import { kilograms, meters, reps, stepBuilder, type StepInput } from "../seed/routine-steps.ts";
-import { deleteSeedExercise, writeSeedExercises } from "../seed/write-exercises.ts";
+import type { StepInput } from "../seed/routine-steps.ts";
+import { writeSeedExercises } from "../seed/write-exercises.ts";
+import { usedExercises } from "./testing/used-exercises.ts";
 import { routineOutput } from "./routine-output.ts";
 
 // What a step copied in the editor takes from the saved step it names.
@@ -10,54 +11,10 @@ import { routineOutput } from "./routine-output.ts";
 const ctx = await createTestContext({ modules: [trainingServer] });
 const me = await ctx.createUser();
 const someoneElse = await ctx.createUser();
-const build = stepBuilder(() => ctx.ids.next());
-
-const invoke = async (id: string, input: object, userId = me.id) => {
-  const result = await ctx.dispatcher.invoke(id, input, ctx.as.user(userId));
-  if (!result.ok) throw new Error(JSON.stringify(result.error));
-  return result.value;
-};
-const FIELDS = ["repetitions", "load", "distance"];
-/** An exercise of the user's, at version 1. */
-async function exercise(name: string) {
-  const id = ctx.ids.next();
-  await invoke("modules.training.createExercise", { id, name, performanceFields: FIELDS });
-  return id;
-}
-const change = (id: string, attributes: object) =>
-  invoke("modules.training.editExercise", {
-    id,
-    name: "Changed",
-    performanceFields: FIELDS,
-    expectedVersion: 1,
-    ...attributes,
-  });
-const retire = (id: string) =>
-  invoke("modules.training.retireExercise", { id, expectedVersion: 1 });
-const remove = (id: string) =>
-  ctx.seed((tx) => deleteSeedExercise(tx, id, new Date("2026-02-01T08:00:00Z")));
-
-/** A series exercise that adopts version 1. */
-const member = (...of: Parameters<typeof build.member>) =>
-  Object.assign(build.member(...of), { exerciseVersion: 1 });
-const steps = (exerciseId: string) => {
-  const targets = { repetitions: reps(8, 12), load: kilograms(20), distance: meters(40) };
-  return [
-    { ...build.exercise(exerciseId, 3, targets), exerciseVersion: 1 },
-    {
-      ...build.series(2, []),
-      steps: [member(exerciseId, targets), member(exerciseId, [targets, { load: kilograms(10) }])],
-    },
-  ] satisfies StepInput[];
-};
-const routine = async (name: string, using: StepInput[], userId = me.id) =>
-  routineOutput.parse(
-    await invoke(
-      "modules.training.createRoutine",
-      { id: ctx.ids.next(), name, steps: using },
-      userId,
-    ),
-  );
+const { build, invoke, fields, exercise, change, retire, remove, steps, routine } = usedExercises(
+  ctx,
+  me.id,
+);
 
 /** A step as it was read, without its meaning. */
 const sentAgain = (step: object): StepInput =>
@@ -98,7 +55,7 @@ const changed = async () => {
   if (!step || !series) throw new Error("Two steps were built");
   return { exerciseId, before, step, series };
 };
-const ADOPTED = { performanceFields: FIELDS, loadBasis: "total" };
+const ADOPTED = { performanceFields: fields, loadBasis: "total" };
 
 const create = (step: StepInput) =>
   ctx.dispatcher.invoke(
@@ -119,7 +76,7 @@ async function wellkinExercise(name: string) {
     name,
     activity: "strength",
     equipment: { kind: "none" } as const,
-    performanceFields: FIELDS,
+    performanceFields: fields,
   };
   await ctx.seed((tx) => writeSeedExercises(tx, [row], new Date("2026-02-01T08:00:00Z")));
   return id;

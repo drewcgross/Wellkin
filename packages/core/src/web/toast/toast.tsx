@@ -72,7 +72,7 @@ export interface ToastOptions {
   about?: string;
 }
 
-/** The last toast about each thing named. */
+/** The toast shown about each thing named. */
 const latest = new Map<string, string | number>();
 
 function dismissAbout(about: string): void {
@@ -88,11 +88,12 @@ function show(
   duration: number,
 ): void {
   if (about !== undefined) dismissAbout(about);
+  const forget = ({ id }: { id: string | number }) => {
+    if (about !== undefined && latest.get(about) === id) latest.delete(about);
+  };
   const shown = sonner.custom(
     (id) => <ToastCard id={id} kind={kind} text={text} about={about} {...options} />,
-    {
-      duration,
-    },
+    { duration, onDismiss: forget, onAutoClose: forget },
   );
   if (about !== undefined) latest.set(about, shown);
 }
@@ -168,8 +169,9 @@ function ToastCard({ id, kind, text, action, about, render: renderText }: ToastC
             if (isOver()) event.preventDefault();
           }}
           onClick={() => {
+            const isWorthNothing = isOver();
             sonner.dismiss(id);
-            if (!isOver()) action.run();
+            if (!isWorthNothing) action.run();
           }}
         >
           {say(ACTION_LABEL[action.kind])}

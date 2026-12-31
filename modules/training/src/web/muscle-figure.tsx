@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { type BodySide, MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
 import { BODY, HEAD, regionsOf } from "./anatomy-regions.ts";
-import { listOf } from "./routines/activities-text.ts";
+import { listOf } from "./names-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 /** The muscle group ids an exercise works, each primary or secondary. */

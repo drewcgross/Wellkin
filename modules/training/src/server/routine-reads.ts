@@ -1,4 +1,5 @@
-import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { ExerciseState } from "../routine/exercise-state.ts";
@@ -10,23 +11,15 @@ import { isReady } from "../routine/routine-readiness.ts";
 import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts";
 import type { Requirement, VocabularyItem } from "./exercise-output.ts";
 import {
-  catalogueKeysOf,
+  activityOf,
   meaningOf,
   muscleGroupsOf,
   plannedAs,
   requirementOf,
-  vocabularyItem,
+  vocabulariesOf,
 } from "./exercise-reads.ts";
 import type { Routine, RoutineExercise, RoutineSummary } from "./routine-output.ts";
-import {
-  activityCategory,
-  equipment,
-  type ExerciseRow,
-  exercise,
-  family,
-  routine,
-  type RoutineRow,
-} from "./schema.ts";
+import { type ExerciseRow, exercise, routine, type RoutineRow } from "./schema.ts";
 
 // How Training's reads see routines: Wellkin's and the caller's own, never another user's, and
 // never one deleted outside the application.
@@ -81,25 +74,18 @@ const removed = (id: string): UsedExercise => ({
 async function exercisesOf(ctx: EitherScope, rows: readonly RoutineRow[]): Promise<UsedExercises> {
   const ids = [...new Set(rows.flatMap(({ exerciseIds }) => exerciseIds))];
   if (ids.length === 0) return new Map();
-  // One after another: the reads share the capability's transaction. The vocabularies are small.
   const used = await ctx.db.select().from(exercise).where(inArray(exercise.id, ids));
-  const categories = await ctx.db.select().from(activityCategory);
-  const families = await ctx.db.select().from(family);
-  const items = await ctx.db.select().from(equipment);
-  const categoryById = new Map(categories.map((row) => [row.id, row]));
-  const catalogueKeys = catalogueKeysOf([...categories, ...families, ...items]);
-  const equipmentById = new Map(items.map((row) => [row.id, vocabularyItem(row)]));
+  const vocabularies = await vocabulariesOf(ctx, used);
 
   const describe = (row: ExerciseRow): UsedExercise => {
     if (row.deletedAt !== null) return removed(row.id);
-    const category = categoryById.get(row.activityCategoryId ?? "");
     return {
       id: row.id,
       state: row.retiredAt === null ? ExerciseState.Current : ExerciseState.Retired,
       name: row.name,
-      activityCategory: category ? vocabularyItem(category) : null,
-      ...plannedAs(row, catalogueKeys),
-      equipmentRequirement: requirementOf(row, { equipment: equipmentById }),
+      activityCategory: activityOf(row, vocabularies),
+      ...plannedAs(row, vocabularies.catalogueKeys),
+      equipmentRequirement: requirementOf(row, vocabularies),
       muscleGroups: muscleGroupsOf(row),
       meaning: meaningOf(row),
       version: row.version,
@@ -146,8 +132,6 @@ function summaryOf(row: RoutineRow, exercises: UsedExercises): RoutineSummary {
 }
 
 const GROUP_ORDER = Object.values(RoutineGroup);
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-
 /** `rows` as the catalogue lists them: by heading, in the headings' order, then by name. */
 export async function summariesOf(
   ctx: EitherScope,
@@ -157,9 +141,7 @@ export async function summariesOf(
   return rows
     .map((row) => summaryOf(row, exercises))
     .toSorted(
-      (a, b) =>
-        GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) ||
-        collator.compare(a.name, b.name),
+      (a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || byName(a, b),
     );
 }
 

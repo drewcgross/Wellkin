@@ -1,8 +1,9 @@
 import { assertVersion, defineCapability, expectedVersionField } from "@wellkin/core/server";
 import { z } from "zod";
+import { routineFields } from "../routine/routine-input.ts";
 import { routineOutput } from "./routine-output.ts";
 import { describeRoutine } from "./routine-reads.ts";
-import { findOwnRoutine, replaceRoutine, routineFields, routineToStore } from "./routine-writes.ts";
+import { findOwnRoutine, replaceRoutine, routineToStore } from "./routine-writes.ts";
 
 export const editRoutine = defineCapability({
   id: "modules.training.editRoutine",

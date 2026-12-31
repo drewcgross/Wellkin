@@ -1,7 +1,7 @@
 import { X } from "lucide-react";
 import { useRef } from "react";
 import { useTrainingText } from "../training-text.ts";
-import { lowerFirst } from "./activities-text.ts";
+import { lowerFirst } from "../names-text.ts";
 import { facetChoices } from "./filter-choices.ts";
 import { withPicked } from "./routine-muscle-filter.ts";
 import { FACETS, type Offered, type RoutineFilters, withToggled } from "./routine-filters.ts";
@@ -67,12 +67,12 @@ export function ChosenFilters({
           },
         }));
     }),
-    ...(filters.retired
+    ...(filters.includesRetiredExercise
       ? [
           {
             key: "retired",
             label: say({ key: "modules.training.routines.includesRetired" }),
-            without: (was: RoutineFilters) => ({ ...was, retired: false }),
+            without: (was: RoutineFilters) => ({ ...was, includesRetiredExercise: false }),
           },
         ]
       : []),

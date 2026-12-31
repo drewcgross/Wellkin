@@ -107,7 +107,9 @@ describe("the routine filters", () => {
       routine("Old", { level: "beginner", hasRetiredExercise: true }),
       routine("Old and hard", { level: "advanced", hasRetiredExercise: true }),
     ];
-    expect(found(routines, { retired: true, level: ["beginner"] }).shown).toEqual(["Old"]);
+    expect(found(routines, { includesRetiredExercise: true, level: ["beginner"] }).shown).toEqual([
+      "Old",
+    ]);
   });
 
   test("Fits my equipment keeps what fits and counts what might", () => {
@@ -164,7 +166,7 @@ describe("the routine filters", () => {
       level: ["beginner"],
       activity: ["strength", "cardio"],
       tag: ["gym", "home"],
-      retired: true,
+      includesRetiredExercise: true,
       showRetired: true,
     } satisfies RoutineFilters;
     const address = addressWithFilters("?show=yours&level=advanced", filters);
@@ -187,7 +189,7 @@ describe("the routine filters", () => {
       level: [],
       activity: ["gone", "cardio"],
       tag: ["gone", "gym"],
-      retired: false,
+      includesRetiredExercise: false,
       showRetired: false,
     });
     expect(withOffered(read, { activities: [CARDIO], tags: [] }, BENCH).activity).toEqual([
@@ -209,7 +211,7 @@ describe("the routine filters", () => {
     const filters = {
       ...NO_FILTERS,
       fits: true,
-      retired: true,
+      includesRetiredExercise: true,
       level: ["beginner", "advanced"] as const,
     };
     expect(filtersOn(filters)).toBe(3);

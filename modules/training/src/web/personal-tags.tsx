@@ -3,6 +3,7 @@ import { useClient } from "@wellkin/client";
 import { AddAction, Button, FormField, Tag, useText } from "@wellkin/core/web";
 import { type FormEvent, type KeyboardEvent, useId, useRef, useState } from "react";
 import { PERSONAL_TAG_NAME_MAX_LENGTH } from "../personal-tag-name.ts";
+import type { ItemKind } from "./item-kind.ts";
 import {
   type KeptTagChange,
   personalTagsQuery,
@@ -12,10 +13,9 @@ import {
 } from "./personal-tags-query.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
-/** Where each kind's tags are listed, how their label and row sit, and what a kept change says. */
+/** How the label and row sit, and what a kept change says. */
 const KINDS = {
   exercise: {
-    list: "exercises",
     label: "text-text-muted leading-6",
     // The 44px target reaches past the row, so the row stays a line of text high.
     action: "-my-2.5",
@@ -23,13 +23,12 @@ const KINDS = {
     removed: "modules.training.tags.removed",
   },
   routine: {
-    list: "routines",
     label: "text-text-muted pb-1 text-sm",
     action: "",
     added: "modules.training.routines.tags.added",
     removed: "modules.training.routines.tags.removed",
   },
-} as const;
+} as const satisfies Record<ItemKind, unknown>;
 
 /**
  * Your tags, a row of an exercise's quieter metadata, or of a routine's with its label above: the
@@ -39,7 +38,7 @@ const KINDS = {
  * Tags are only ever the user's: the exercise or routine itself never changes. Each change saves at once,
  * and is announced once kept; a kept tag puts the field away and focus back on the action.
  */
-export function PersonalTags({ kind, id: item }: { kind: keyof typeof KINDS; id: string }) {
+export function PersonalTags({ kind, id: item }: { kind: ItemKind; id: string }) {
   const say = useTrainingText();
   const text = useText();
   const id = useId();
@@ -62,7 +61,7 @@ export function PersonalTags({ kind, id: item }: { kind: keyof typeof KINDS; id:
     if (change.change === "added") close();
   });
   if (!tags.isSuccess) return null;
-  const on = tagsById(tags.data.tags, KINDS[kind].list).get(item) ?? [];
+  const on = tagsById(tags.data.tags, kind).get(item) ?? [];
   const others = tags.data.tags.filter((tag) => !on.some(({ id: onId }) => onId === tag.id));
 
   const submit = (event: FormEvent) => {

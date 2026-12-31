@@ -1,5 +1,5 @@
 import { delay, http } from "msw";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
 import { failure } from "../exercises-page.fixtures.tsx";
@@ -14,6 +14,7 @@ import {
   PHONE,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
 
 // One routine on its way or failing, and each control hovered and focused.
@@ -29,8 +30,6 @@ const meta = preview.meta({
   },
 });
 
-type Canvas = Parameters<typeof opened>[0];
-
 export const RoutineLoading = meta.story({
   beforeEach: ({ msw }) => {
     msw.use(http.post(GET, () => delay("infinite")));
@@ -41,14 +40,27 @@ export const RoutineLoading = meta.story({
   },
 });
 
+let isDown = true;
 export const RoutineFailed = meta.story({
   beforeEach: ({ msw }) => {
-    msw.use(http.post(GET, () => failure("internal", 500)));
+    isDown = true;
+    msw.use(http.post(GET, () => (isDown ? failure("internal", 500) : undefined)));
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("alert")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
     await expect(canvas.getByRole("link", { name: "All routines" })).toBeVisible();
+  },
+});
+
+export const RoutineRetried = meta.story({
+  ...RoutineFailed.input,
+  play: async ({ canvas }) => {
+    const retry = await canvas.findByRole("button", { name: "Try again" });
+    isDown = false;
+    await userEvent.click(retry);
+    await opened(canvas, "Pull day with notes");
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 });
 
@@ -99,6 +111,18 @@ async function nextCard(canvas: Canvas) {
 export const NextCardHovered = meta.story({
   globals: PHONE,
   play: async ({ canvas }) => hoverForShot(await nextCard(canvas)),
+});
+export const NextCardFollowed = meta.story({
+  globals: PHONE,
+  play: async ({ canvas }) => {
+    const next = await nextCard(canvas);
+    const name = next.textContent;
+    await userEvent.click(next);
+    await opened(canvas, name);
+    await expect(
+      canvas.queryByRole("heading", { level: 2, name: "Pull day with notes" }),
+    ).toBeNull();
+  },
 });
 export const NextCardFocused = meta.story({
   globals: PHONE,

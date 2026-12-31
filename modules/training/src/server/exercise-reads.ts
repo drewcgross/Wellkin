@@ -1,4 +1,5 @@
-import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { activityKindOf } from "../routine/activity-kind.ts";
@@ -97,15 +98,22 @@ export async function vocabulariesOf(
   const activityIds = ids((row) => [row.activityCategoryId]);
   const familyIds = ids((row) => [row.familyId]);
   const equipmentIds = ids((row) => (row.equipmentNeeds ?? []).flat());
-  const [activities, families, equipmentItems] = await Promise.all([
+  // One after another: the reads share the capability's transaction.
+  const activities =
     activityIds.length === 0
       ? []
-      : ctx.db.select().from(activityCategory).where(inArray(activityCategory.id, activityIds)),
-    familyIds.length === 0 ? [] : ctx.db.select().from(family).where(inArray(family.id, familyIds)),
+      : await ctx.db
+          .select()
+          .from(activityCategory)
+          .where(inArray(activityCategory.id, activityIds));
+  const families =
+    familyIds.length === 0
+      ? []
+      : await ctx.db.select().from(family).where(inArray(family.id, familyIds));
+  const equipmentItems =
     equipmentIds.length === 0
       ? []
-      : ctx.db.select().from(equipment).where(inArray(equipment.id, equipmentIds)),
-  ]);
+      : await ctx.db.select().from(equipment).where(inArray(equipment.id, equipmentIds));
   return {
     activities: new Map(
       activities.map((row) => [row.id, { ...vocabularyItem(row), position: row.position }]),
@@ -143,7 +151,8 @@ export function requirementOf(
   };
 }
 
-function activityOf(row: ExerciseRow, vocabularies: Vocabularies): VocabularyItem | null {
+/** The activity `row` names, if it does. */
+export function activityOf(row: ExerciseRow, vocabularies: Vocabularies): VocabularyItem | null {
   if (row.activityCategoryId === null) return null;
   const { position: _, ...activity } = lookUp(vocabularies.activities, row.activityCategoryId);
   return activity;
@@ -185,8 +194,6 @@ export function exerciseOf(row: ExerciseRow, vocabularies: Vocabularies): Exerci
   };
 }
 
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-
 /**
  * Library order: by activity category, in the categories' own order, with exercises that state
  * none last; then by name.
@@ -199,5 +206,5 @@ export function inLibraryOrder(
     row.activityCategoryId === null
       ? Number.POSITIVE_INFINITY
       : lookUp(vocabularies.activities, row.activityCategoryId).position;
-  return rows.toSorted((a, b) => position(a) - position(b) || collator.compare(a.name, b.name));
+  return rows.toSorted((a, b) => position(a) - position(b) || byName(a, b));
 }

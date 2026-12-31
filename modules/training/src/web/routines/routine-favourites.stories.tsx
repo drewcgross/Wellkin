@@ -2,8 +2,8 @@ import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
-import { failure, SET_ROUTINE_FAVOURITE, starKept } from "../exercises-page.fixtures.tsx";
-import { at, type Canvas, listOf, rows } from "./routine-filters.fixtures.tsx";
+import { SET_ROUTINE_FAVOURITE, starKept } from "../exercises-page.fixtures.tsx";
+import { at, listOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   focusByKeyboard,
@@ -16,8 +16,11 @@ import {
   RoutedRoutines,
   routineNamed,
   routinesApi,
+  type Canvas,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 import type { StoryRoutine } from "./story-routine.fixtures.ts";
+import { failingOnce } from "./routine-actions.fixtures.ts";
 
 // The user's favourite routines: the star on a row and on a routine's page, and the list of them.
 
@@ -100,24 +103,19 @@ export const ChangesAtOnce = meta.story({
 });
 
 let fail: () => void;
-/** The first change is not kept until the story calls `fail`; the next one is. */
-const failingOnce = () => {
-  const failed = new Promise<void>((resolve) => {
+/** The first change fails when the story calls `fail`; the next one is kept. */
+const failingWhenTold = () => {
+  const told = new Promise<void>((resolve) => {
     fail = resolve;
   });
-  let calls = 0;
-  return http.post(SET_ROUTINE_FAVOURITE, async () => {
-    if (++calls > 1) return undefined;
-    await failed;
-    return failure("internal", 500);
-  });
+  return failingOnce(SET_ROUTINE_FAVOURITE, "internal", told).handler;
 };
 
 // The star goes back, with an error that offers to try again.
 export const FailsToSave = meta.story({
   parameters: { board: "67-states" },
   beforeEach: ({ msw }) => {
-    msw.use(failingOnce());
+    msw.use(failingWhenTold());
   },
   play: async ({ canvas }) => {
     const star = starOf(await listOf(canvas), "Easy run");
@@ -173,7 +171,7 @@ export const PhoneOnlyFavourites = meta.story({
 });
 export const SmallPhoneOnlyFavourites = meta.story({
   args: at("?show=favourites"),
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await expect(rows(list)).toHaveLength(3);

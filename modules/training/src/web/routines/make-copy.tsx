@@ -1,22 +1,27 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
-import { type Capabilities, FailedResult, useClient, valueOf } from "@wellkin/client";
+import { type Capabilities, useClient, valueOf } from "@wellkin/client";
 import { ErrorCode, newEntityId } from "@wellkin/core";
 import { Button, toast, useClock } from "@wellkin/core/web";
 import { Copy } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { isFailure } from "../is-failure.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { copyNameOf } from "./copy-name.ts";
-import { type Routine, ROUTINES_KEY, routineQuery } from "./routines-query.ts";
+import { ROUTINES_KEY } from "../routine-keys.ts";
+import { type Routine, routineQuery } from "./routines-query.ts";
 
 type CopyInput = Capabilities["modules.training.copyRoutine"]["input"];
-interface Made {
+/** A copy the user has. */
+export interface Made {
   copy: Routine;
   /** Made by an earlier try, before it or its source changed. */
   isEarlier: boolean;
 }
 
-const isFailure = (error: unknown, code: ErrorCode) =>
-  error instanceof FailedResult && error.failure.code === code;
+/** What is said of a copy, on its page or, when the user has gone elsewhere, in a message. */
+export const copiedText = (isEarlier: boolean): TrainingText => ({
+  key: isEarlier ? "modules.training.routines.copiedEarlier" : "modules.training.routines.copied",
+});
 
 /**
  * Makes a copy of `routine` that is the user's own, one for each time it is meant: until a try
@@ -29,7 +34,7 @@ export function MakeCopy({
   onFocusLeft,
 }: {
   routine: Routine;
-  onCopied: (copy: Routine) => void;
+  onCopied: (made: Made) => void;
   onFocusLeft: () => void;
 }) {
   const say = useTrainingText();
@@ -48,36 +53,36 @@ export function MakeCopy({
   const tries = queryClient.getMutationCache();
   const failedTry = () =>
     tries.find<Made, Error, CopyInput>({ mutationKey, status: "error" })?.state.variables;
+  /** The copy with the id `input` gives: made now, or by an earlier try. */
+  const makeOnce = async (input: CopyInput): Promise<Made> => {
+    try {
+      const made = await valueOf(client.invoke("modules.training.copyRoutine", input));
+      return { copy: made, isEarlier: false };
+    } catch (error) {
+      // The id is taken by a copy that no longer matches: an earlier try made it after all.
+      if (!isFailure(error, ErrorCode.Conflict)) throw error;
+      const { id } = input;
+      const made = await valueOf(client.invoke("modules.training.getRoutine", { id }));
+      return { copy: made, isEarlier: true };
+    }
+  };
   const copy = useMutation({
     mutationKey,
     // A failed try is remembered for as long as the app is open.
     gcTime: Infinity,
-    mutationFn: async (input: CopyInput): Promise<Made> => {
-      try {
-        return {
-          copy: await valueOf(client.invoke("modules.training.copyRoutine", input)),
-          isEarlier: false,
-        };
-      } catch (error) {
-        // The id is taken by a copy that no longer matches: an earlier try made it after all.
-        if (!isFailure(error, ErrorCode.Conflict)) throw error;
-        const { id } = input;
-        return {
-          copy: await valueOf(client.invoke("modules.training.getRoutine", { id })),
-          isEarlier: true,
-        };
-      }
-    },
-    onSuccess: ({ copy: made, isEarlier }) => {
+    mutationFn: makeOnce,
+    onSuccess: ({ copy: made, isEarlier }, input) => {
       for (const failed of tries.findAll({ mutationKey, status: "error" })) tries.remove(failed);
+      if (made.retiredAt !== null) {
+        // An earlier try's, retired since: done with, so another is meant. It is a try of its own,
+        // so that if it fails the next one asks for the same copy.
+        copy.mutate({ ...input, id: newEntityId(clock) });
+        return;
+      }
       queryClient.setQueryData(routineQuery(client, made.id).queryKey, made);
       void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
-      if (isOpen.current) onCopied(made);
-      if (isEarlier) {
-        toast.success({ key: "modules.training.routines.copiedEarlier" } satisfies TrainingText);
-      } else if (!isOpen.current) {
-        toast.success({ key: "modules.training.routines.copied" } satisfies TrainingText);
-      }
+      if (isOpen.current) onCopied({ copy: made, isEarlier });
+      else toast.success(copiedText(isEarlier));
     },
     onError: (error, input) => {
       // Trying again can't help: a routine is never deleted.

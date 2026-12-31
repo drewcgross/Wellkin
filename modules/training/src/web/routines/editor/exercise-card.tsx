@@ -1,6 +1,6 @@
 import { AddAction, Button } from "@wellkin/core/web";
-import { useId, useState } from "react";
-import { NOTE_MAX, SetKind } from "../../../routine/routine-document.ts";
+import { useId } from "react";
+import { SetKind } from "../../../routine/routine-document.ts";
 import { setsOf } from "../../../routine/set-summary.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { EachSide, StepNote } from "../step-parts.tsx";
@@ -9,12 +9,13 @@ import { ClosedSets } from "./closed-sets.tsx";
 import type { DraftExercise } from "./draft-steps.ts";
 import { contextOf, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
-import { NoteField } from "./note-field.tsx";
+import { StepNoteField } from "./note-field.tsx";
 import { OwnSets } from "./own-sets.tsx";
 import { customizeSets } from "./customize-sets.ts";
 import { isOneEffort } from "./set-aim.ts";
 import { SharedSets } from "./shared-sets.tsx";
 import { StepMenu } from "./step-menu.tsx";
+import { addNote, isNoteShown } from "./step-notes.ts";
 import { StepNotices } from "./step-notices.tsx";
 import { areSetsOwn, noteField } from "./unusable-text.ts";
 
@@ -33,15 +34,12 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
   const say = useTrainingText();
   const id = useId();
   const editor = useEditor();
-  const [isNoteOpen, setNoteOpen] = useState(false);
   const isOpen = editor.openSteps.has(step.id);
   const isOwn = areSetsOwn(step, editor.draft.unusable);
   const isMarked = editor.marked === step.id;
-  const addNote = () => {
-    setNoteOpen(true);
-    editor.focusNext(noteField(step.id));
-  };
-  const hasNote = step.note !== null || isNoteOpen;
+  const note = noteField(step.id);
+  const writeNote = () => addNote(editor, note);
+  const hasNote = isNoteShown(editor, note, step.note);
   const isWide = editor.width === "wide";
   return (
     <li>
@@ -92,9 +90,9 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
         <div
           className={`mt-3 flex flex-col ${isOpen || isOwn ? "gap-2" : "gap-3"} ${isWide ? "ps-8" : ""}`}
         >
-          <StepNotices step={step} />
+          <StepNotices step={step} nameId={`${id}-name`} />
           {isOpen ? (
-            <OwnSets step={step} {...(hasNote ? {} : { onAddNote: addNote })} />
+            <OwnSets step={step} {...(hasNote ? {} : { onAddNote: writeNote })} />
           ) : isOwn ? (
             <ClosedSets step={step} />
           ) : (
@@ -104,18 +102,13 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
             <StepNote note={step.note} tone="muted" />
           ) : (
             hasNote && (
-              <NoteField
-                name={noteField(step.id)}
+              <StepNoteField
+                name={note}
                 label={{ key: "modules.training.routines.editor.exerciseNote" }}
-                value={step.note ?? ""}
-                max={NOTE_MAX}
-                onChange={(note) => {
-                  // Emptied, it stays open to be written again.
-                  setNoteOpen(true);
-                  editor.change(
-                    inStep(step.id, (current) => ({ ...current, note: note === "" ? null : note })),
-                  );
-                }}
+                note={step.note}
+                onChange={(written) =>
+                  editor.change(inStep(step.id, (current) => ({ ...current, note: written })))
+                }
               />
             )
           )}
@@ -129,7 +122,7 @@ export function ExerciseCard({ step, number }: { step: DraftExercise; number: nu
               {!hasNote && (
                 <AddAction
                   label={{ key: "modules.training.routines.editor.addNote" } satisfies TrainingText}
-                  onClick={addNote}
+                  onClick={writeNote}
                 />
               )}
             </div>

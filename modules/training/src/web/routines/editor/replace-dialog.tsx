@@ -1,5 +1,5 @@
 import { Button, Dialog, useText } from "@wellkin/core/web";
-import { records } from "../../../routine/changed-meaning.ts";
+import { isRecorded } from "../../../routine/targets.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { contextOf, useEditor } from "./editor-context.ts";
 import { exerciseAt } from "./editor-state.ts";
@@ -30,11 +30,11 @@ export function ReplaceDialog({
   const why = [
     {
       key: "modules.training.routines.libraryChange.replaceWith.notRecorded",
-      targets: removed.filter(({ field }) => !records(exercise, field)),
+      targets: removed.filter(({ field }) => !isRecorded(field, exercise.performanceFields)),
     },
     {
       key: "modules.training.routines.libraryChange.replaceWith.removed",
-      targets: removed.filter(({ field }) => records(exercise, field)),
+      targets: removed.filter(({ field }) => isRecorded(field, exercise.performanceFields)),
     },
   ] as const;
   return (

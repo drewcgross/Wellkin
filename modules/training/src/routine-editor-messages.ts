@@ -65,9 +65,15 @@ export const routineEditorMessages = {
   "modules.training.routines.editor.distanceHeading": "Distance ({unit})",
   "modules.training.routines.editor.paceHeading": "Pace / {distance}",
   "modules.training.routines.editor.recoveryBetween": "Recovery between sets",
+  "modules.training.routines.editor.addRecoveryNote": "Add a recovery note",
+  "modules.training.routines.editor.recoveryNote": "Recovery note",
   "modules.training.routines.editor.ofSet": "{field}, {set}",
   "modules.training.routines.editor.recoveryAfter.working": "Recovery after set {number}",
   "modules.training.routines.editor.recoveryAfter.warm_up": "Recovery after warm-up {number}",
+  "modules.training.routines.editor.recoveryNoteAfter.working":
+    "Note on the recovery after set {number}",
+  "modules.training.routines.editor.recoveryNoteAfter.warm_up":
+    "Note on the recovery after warm-up {number}",
   "modules.training.routines.editor.noteOn.working": "Note on set {number}",
   "modules.training.routines.editor.noteOn.warm_up": "Note on warm-up {number}",
   "modules.training.routines.editor.actionsFor.working": "Actions for set {number}",
@@ -142,16 +148,17 @@ export const routineEditorMessages = {
   "modules.training.routines.editor.fix.setting": "Fix the setting on {name}",
   "modules.training.routines.editor.fix.reps-in-reserve": "Fix the RIR on {name}",
   "modules.training.routines.editor.fix.recovery": "Fix the recovery on {name}",
+  "modules.training.routines.editor.fix.recovery.note": "Shorten the recovery note on {name}",
   "modules.training.routines.editor.fix.note": "Shorten the note on {name}",
   "modules.training.routines.editor.fix.other": "Fix {name}",
+  "modules.training.routines.editor.fix.tooManySteps": "Remove steps to get down to {max}",
+  "modules.training.routines.editor.fix.tooManySets": "Remove sets to get down to {max}",
   "modules.training.routines.editor.failure.exerciseChanged":
     "{name} changed in the library, so nothing was saved. It's up to date here now: check its sets, then try again.",
   "modules.training.routines.editor.failure.exerciseGone":
-    "{name} is no longer in the library, so nothing was saved. Remove it, then try again.",
-  "modules.training.routines.editor.failure.tooManySteps":
-    "A routine can have at most {max} steps. Remove some, then try again.",
-  "modules.training.routines.editor.failure.tooManySets":
-    "A routine can have at most {max} sets. Remove some, then try again.",
+    "{name} is no longer in the library, so nothing was saved. Remove it, then save again.",
+  "modules.training.routines.editor.failure.tooManyRoutines":
+    "You have as many routines as Wellkin can keep, so this one wasn't saved.",
   "modules.training.routines.editor.notYours": "You can only edit your own routines",
   "modules.training.routines.editor.notYours.about": "This one comes with Wellkin.",
   "modules.training.routines.editor.notYours.open": "Open the routine",

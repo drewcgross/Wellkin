@@ -66,6 +66,10 @@ export type TimeFieldProps = Omit<
   inWords?: ((value: TimeValue | null) => string) | undefined;
 };
 
+/** The draft of text kept over `value` though it isn't a time, if there is any. */
+const draftOf = (value: TimeValue | null, invalidText: string | undefined): Draft | null =>
+  invalidText === undefined ? null : { over: value, text: invalidText, invalidText };
+
 /**
  * One text field for a length of time or a range of them. It leaves the text alone while the
  * user types and tidies it on leaving or Enter (`90s` → `1:30`); text that isn't a time stays as
@@ -91,11 +95,7 @@ export function TimeField({
   const words = (time: TimeValue | null) => inWords?.(time) ?? spokenTime(time, text);
   // Text typed over the value, until it is tidied. A value changed from outside, such as by
   // Undo, drops it, so it can't come back when the value it was typed over does.
-  const [draft, setDraft] = useState<Draft | null>(
-    defaultInvalidText === undefined
-      ? null
-      : { over: value, text: defaultInvalidText, invalidText: defaultInvalidText },
-  );
+  const [draft, setDraft] = useState<Draft | null>(draftOf(value, defaultInvalidText));
   const pending = draft !== null && sameTime(draft.over, value) ? draft : null;
   if (draft !== pending) setDraft(null);
   const [kept, setKept] = useState(defaultInvalidText);
@@ -103,11 +103,7 @@ export function TimeField({
     setKept(defaultInvalidText);
     // Changed by the form, not in answer to this field's own report.
     if ((defaultInvalidText ?? null) !== (pending?.invalidText ?? null)) {
-      setDraft(
-        defaultInvalidText === undefined
-          ? null
-          : { over: value, text: defaultInvalidText, invalidText: defaultInvalidText },
-      );
+      setDraft(draftOf(value, defaultInvalidText));
     }
   }
   const typed = pending?.text ?? formatTime(value, kind, text);

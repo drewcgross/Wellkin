@@ -7,4 +7,4 @@ Part of the [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md): what the ed
 * **A pace** goes with the distance it is recorded with.
 * **Duplicating** a step or a series copies its targets and what each exercise meant when the original adopted it (ADR 0015). A copy of a changed exercise waits for its own review, whatever becomes of the original before the save. A retired or removed exercise can be copied too, and stays marked: only adding one anew is refused. The save names the step copied from, and the server reads the meaning from that step as saved.
 * **Targets a replacement drops** are listed apart: those the new exercise doesn't record, and those it records another way.
-* **Replace** shows only that word; its spoken name includes the exercise.
+* **Replace** and **Review changes** are named by those words alone; the exercise each is for is their description, as on "View all sets".

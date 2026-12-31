@@ -4,11 +4,12 @@ import { type CapabilityFailure, ErrorCode } from "@wellkin/core";
 import { type SaveFailure, saveFailure } from "@wellkin/core/web";
 import { useRef, useState } from "react";
 import { z } from "zod";
-import { exercisesIn, PRESCRIPTIONS_MAX, STEPS_MAX } from "../../../routine/routine-document.ts";
+import { exercisesIn } from "../../../routine/routine-document.ts";
+import { holdsRoutine, routineInput, type RoutineInput } from "../../../routine/routine-input.ts";
 import { RoutineRule } from "../../../routine/routine-rules.ts";
 import type { TrainingText } from "../../training-text.ts";
-import { type Routine, ROUTINES_KEY, routineQuery } from "../routines-query.ts";
-import { brokenRules } from "./draft-readiness.ts";
+import { ROUTINES_KEY } from "../../routine-keys.ts";
+import { type Routine, routineQuery } from "../routines-query.ts";
 import { inputOf, type RoutineDraft } from "./routine-draft.ts";
 import { partsOf } from "./unusable-text.ts";
 
@@ -28,28 +29,35 @@ const isGone = ({ field, rule }: { field: string; rule: string }) =>
   partsOf(field).part === "exerciseId" &&
   (rule === RoutineRule.Unknown || rule === RoutineRule.Retired);
 
-/** Why the routine is too big to save, or null. */
-function tooBig(draft: RoutineDraft): SaveFailure | null {
-  if (draft.steps.length > STEPS_MAX) {
-    return {
-      message: {
-        key: "modules.training.routines.editor.failure.tooManySteps",
-        values: { max: String(STEPS_MAX) },
-      } satisfies TrainingText,
-    };
-  }
-  if (!brokenRules(draft).has("steps")) return null;
-  return {
-    message: {
-      key: "modules.training.routines.editor.failure.tooManySets",
-      values: { max: String(PRESCRIPTIONS_MAX) },
-    } satisfies TrainingText,
-  };
+const isTooMany = ({ field, rule }: { field: string; rule: string }) =>
+  field === "id" && rule === RoutineRule.TooMany;
+
+/** A save sent, and the version it was sent over: 0 for a new routine. */
+interface Try {
+  input: RoutineInput;
+  over: number;
 }
+
+/** What the server said went wrong, or null when nothing came back from it. */
+const failureIn = (error: unknown): CapabilityFailure | null =>
+  error instanceof FailedResult ? error.failure : null;
+
+/** Whether a save that ended as `failed` may be stored all the same: its reply may be lost. */
+const mayBeStored = (failed: CapabilityFailure | null) =>
+  failed === null || failed.code === ErrorCode.Internal || failed.code === ErrorCode.Unavailable;
+
+/**
+ * Whether `stored` is what `tried` left: the very next version, holding what it sent. With any
+ * other step between them someone else's change went over it, even one that put it back.
+ */
+const isLeftBy = (stored: Routine, { input, over }: Try) =>
+  stored.version === over + 1 && holdsRoutine(stored, input);
 
 /**
  * Saves a draft, as a new routine or over the version the editor opened, and says why when it
- * can't be. A create sent again keeps its id, so it is stored once, with what changed since.
+ * can't be. A create sent again keeps its id, so it is stored once, with what changed since. A
+ * save stored though its reply was lost is known by its version and what it holds, so the next
+ * goes over it, but never over someone else's.
  */
 export function useSaveRoutine({
   routine,
@@ -70,50 +78,61 @@ export function useSaveRoutine({
    * says whether that is left to the user in any of them.
    */
   onExerciseChanged: (exerciseId: string) => Promise<{ isToReview: boolean }>;
-  /** The routine changed elsewhere, and the user chose the newer version over their draft. */
-  onReload: () => void;
+  /** The routine changed elsewhere, and the user chose its newer version over their draft. */
+  onReload: (id: string) => void;
 }) {
   const client = useClient();
   const queryClient = useQueryClient();
   const [failure, setFailure] = useState<SaveFailure | null>(null);
   const newId = useRef<string | null>(null);
+  /** The tries that may be stored though nothing said so, since the last save that was. */
+  const unanswered = useRef<Try[]>([]);
 
-  const edit = ({ id, version }: Pick<Routine, "id" | "version">, draft: RoutineDraft) =>
-    valueOf(
-      client.invoke("modules.training.editRoutine", {
-        id,
-        expectedVersion: version,
-        ...inputOf(draft),
-      }),
-    );
-
-  const create = async (draft: RoutineDraft) => {
-    newId.current ??= nextId();
-    const id = newId.current;
+  /** Sends `draft` over the version `over`, remembering it while it may be stored unsaid. */
+  const send = async (id: string, over: number, draft: RoutineDraft) => {
+    const input = inputOf(draft);
     try {
       return await valueOf(
-        client.invoke("modules.training.createRoutine", { id, ...inputOf(draft) }),
+        over === 0
+          ? client.invoke("modules.training.createRoutine", { id, ...input })
+          : client.invoke("modules.training.editRoutine", { id, expectedVersion: over, ...input }),
       );
     } catch (error) {
-      const failed = error instanceof FailedResult ? error.failure : null;
+      const sent = routineInput.safeParse(input);
+      if (sent.success && mayBeStored(failureIn(error))) {
+        // Sent over a later version than another, it took that one's place.
+        const others = unanswered.current.filter((tried) => tried.over >= over);
+        unanswered.current = [...others, { input: sent.data, over }];
+      }
+      throw error;
+    }
+  };
+
+  const store = async (draft: RoutineDraft) => {
+    const id = routine?.id ?? (newId.current ??= nextId());
+    try {
+      return await send(id, routine?.version ?? 0, draft);
+    } catch (error) {
+      const failed = failureIn(error);
       // Deleted since an earlier try stored it: the next one starts anew.
       if (failed?.code === ErrorCode.NotFound) newId.current = null;
-      const isStored = failed?.code === ErrorCode.Conflict && changedExerciseIn(failed) === null;
-      if (!isStored) throw error;
-      // An earlier try was stored though its reply was lost, and the draft has changed since.
-      return edit(await valueOf(client.invoke("modules.training.getRoutine", { id })), draft);
+      if (failed?.code !== ErrorCode.Conflict || changedExerciseIn(failed) !== null) throw error;
+      const stored = await valueOf(client.invoke("modules.training.getRoutine", { id }));
+      if (!unanswered.current.some((tried) => isLeftBy(stored, tried))) throw error;
+      return send(id, stored.version, draft);
     }
   };
 
   const save = useMutation({
-    mutationFn: (draft: RoutineDraft) => (routine === null ? create(draft) : edit(routine, draft)),
+    mutationFn: store,
     onSuccess: (saved, draft) => {
+      unanswered.current = [];
       queryClient.setQueryData(routineQuery(client, saved.id).queryKey, saved);
       void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
       onSaved(saved, draft);
     },
     onError: async (error, draft) => {
-      const failed = error instanceof FailedResult ? error.failure : null;
+      const failed = failureIn(error);
       const changedId = failed && changedExerciseIn(failed);
       if (changedId !== null) {
         const { isToReview } = await onExerciseChanged(changedId);
@@ -124,20 +143,38 @@ export function useSaveRoutine({
               : "modules.training.routines.editor.failure.exerciseChanged",
             values: { name: nameOfExercise(changedId) },
           } satisfies TrainingText,
+          // Nothing can be saved until its changes are reviewed.
+          ...(isToReview && { isFinal: true }),
         });
         return;
       }
       const broken = brokenDetails.safeParse(failed?.details);
-      const gone = broken.success ? broken.data.violations.find(isGone) : undefined;
+      const violations = broken.success ? broken.data.violations : [];
+      if (violations.some(isTooMany)) {
+        // A routine is never deleted, so there is no room to make.
+        setFailure({
+          message: {
+            key: "modules.training.routines.editor.failure.tooManyRoutines",
+          } satisfies TrainingText,
+          isFinal: true,
+        });
+        return;
+      }
+      const gone = violations.find(isGone);
       const exerciseId = gone && exerciseOfStep(draft, partsOf(gone.field).id);
       setFailure(
         exerciseId === undefined
-          ? saveFailure(failed?.code ?? ErrorCode.Internal, onReload)
+          ? saveFailure(failed?.code ?? ErrorCode.Internal, () => {
+              const id = routine?.id ?? newId.current;
+              unanswered.current = [];
+              if (id !== null) onReload(id);
+            })
           : {
               message: {
                 key: "modules.training.routines.editor.failure.exerciseGone",
                 values: { name: nameOfExercise(exerciseId) },
               } satisfies TrainingText,
+              isFinal: true,
             },
       );
     },
@@ -149,9 +186,8 @@ export function useSaveRoutine({
     failure,
     clearFailure: () => setFailure(null),
     save: (draft: RoutineDraft) => {
-      const refused = tooBig(draft);
-      setFailure(refused);
-      if (refused === null) save.mutate(draft);
+      setFailure(null);
+      save.mutate(draft);
     },
   };
 }

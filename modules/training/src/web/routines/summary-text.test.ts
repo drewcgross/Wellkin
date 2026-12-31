@@ -9,12 +9,12 @@ import { LISTED } from "./story-exercises.fixtures.ts";
 import { equipmentDetail, musclesLine, shownStatus, STATUS_TEXT } from "./summary-text.ts";
 import { timeText } from "./time-text.ts";
 import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
+import { plain } from "./target-text.ts";
 
 const render = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 const say = (descriptor: TrainingText) => render(descriptor);
 const listed: AvailableEquipment = { kind: "items", items: LISTED.map(({ id }) => ({ id })) };
 /** Without the marks that hold a value on one line. */
-const plain = (text: string) => text.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
 
 const summaryOf = (name: string) => {
   const found = [...OWN_ROUTINES, ...WELLKIN_ROUTINES].find(({ full }) => full.name === name);

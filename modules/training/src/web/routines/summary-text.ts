@@ -7,14 +7,13 @@ import {
 } from "../../routine/routine-equipment.ts";
 import type { RoutineMuscles } from "../../routine/routine-muscles.ts";
 import { MUSCLE_GROUPS } from "../../vocabulary/muscle-groups.ts";
-import type { TrainingText } from "../training-text.ts";
-import { exercisesText, listOf, lowerFirst, phraseOf } from "./activities-text.ts";
+import type { Say, TrainingText } from "../training-text.ts";
+import { exercisesText, listOf, lowerFirst, phraseOf } from "../names-text.ts";
 import { involvementIn, setsFor } from "./routine-muscle-filter.ts";
 import type { RoutineSummary } from "./routines-query.ts";
 
 // What a routine says about its muscles and equipment, in words.
 
-type Say = (descriptor: TrainingText) => string;
 type Equipment = RoutineSummary["equipment"];
 interface Need {
   alternatives: readonly { name: string }[];

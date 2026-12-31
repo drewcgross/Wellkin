@@ -3,15 +3,13 @@ import { useId } from "react";
 import type { MeaningChanges } from "../../../routine/changed-meaning.ts";
 import type { AdoptedMeaning } from "../../../routine/routine-document.ts";
 import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
-import { type TrainingText, useTrainingText } from "../../training-text.ts";
-import { listOf } from "../activities-text.ts";
+import { type Say, type TrainingText, useTrainingText } from "../../training-text.ts";
+import { listOf } from "../../names-text.ts";
 import { contextOf, useEditor } from "./editor-context.ts";
 import { exerciseAt } from "./editor-state.ts";
 import { StatedTargets } from "./stated-targets.tsx";
 import { takeExercise, valuesAtStake } from "./step-exercise.ts";
 import { newsOf } from "./step-news.ts";
-
-type Say = ReturnType<typeof useTrainingText>;
 
 /** What each attribute that can change means, in the words its exercise's page uses. */
 const ATTRIBUTES = [

@@ -1,9 +1,10 @@
 import type { Capabilities } from "@wellkin/client";
-import { exercisesIn, type RoutineLevel, StepKind } from "../../../routine/routine-document.ts";
+import { exercisesIn, mapExercises, type RoutineLevel } from "../../../routine/routine-document.ts";
 import { same } from "../../../routine/set-summary.ts";
 import type { Routine } from "../routines-query.ts";
 import type { Aim } from "./set-aim.ts";
 import type { DraftStep } from "./draft-steps.ts";
+import { blankIsNone, withStatedRecoveries } from "./stated-recovery.ts";
 
 // A routine as its editor holds it before it is saved. The steps are the stored document's own,
 // of every kind, so a kind the editor can't change yet is sent back exactly as it was read.
@@ -48,12 +49,16 @@ export const draftOf = ({ name, level, description, note, steps }: Routine): Rou
 
 type RoutineInput = Omit<Capabilities["modules.training.createRoutine"]["input"], "id">;
 
-const blankIsNone = (text: string) => (text.trim() === "" ? null : text);
-
 /** The step the copy `id` goes back to, through copies of copies; undefined for no copy. */
 function sourceOf(copies: RoutineDraft["copies"], id: string): string | undefined {
   const from = copies[id];
   return from === undefined ? undefined : (sourceOf(copies, from) ?? from);
+}
+
+/** What an exercise is sent with in place of its meaning. */
+interface SentWith {
+  exerciseVersion?: number;
+  copiedFrom?: string;
 }
 
 /**
@@ -64,7 +69,7 @@ export function inputOf({ name, level, description, note, steps, versions, copie
   const sent = <Step extends { id: string; meaning: unknown }>({
     meaning: _meaning,
     ...step
-  }: Step): Omit<Step, "meaning"> & { exerciseVersion?: number; copiedFrom?: string } => {
+  }: Step): Omit<Step, "meaning"> & SentWith => {
     const exerciseVersion = versions[step.id];
     const copiedFrom = sourceOf(copies, step.id);
     return {
@@ -78,16 +83,7 @@ export function inputOf({ name, level, description, note, steps, versions, copie
     level,
     description: blankIsNone(description),
     note: blankIsNone(note),
-    steps: steps.map((step) => {
-      if (step.kind === StepKind.Exercise) return sent(step);
-      if (step.kind !== StepKind.Series) return step;
-      return {
-        ...step,
-        steps: step.steps.map((member) =>
-          member.kind === StepKind.Exercise ? sent(member) : member,
-        ),
-      };
-    }),
+    steps: mapExercises<DraftStep, "meaning", SentWith>(withStatedRecoveries(steps), sent),
   } satisfies RoutineInput;
 }
 

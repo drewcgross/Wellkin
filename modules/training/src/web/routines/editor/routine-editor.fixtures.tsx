@@ -19,7 +19,13 @@ import {
 import type { Exercise } from "../../exercises-query.ts";
 import type { Available } from "../../equipment-query.ts";
 import { editRoutinePath } from "../../paths.ts";
-import { GET, RoutedRoutines, routinesApi, type StoryRouter } from "../routines-page.fixtures.tsx";
+import {
+  GET,
+  RoutedRoutines,
+  routinesApi,
+  type StoryRouter,
+  type Canvas,
+} from "../routines-page.fixtures.tsx";
 import { LISTED } from "../story-exercises.fixtures.ts";
 import { asRead, type StoryRoutine } from "../story-routine.fixtures.ts";
 import { FAVOURITES, LIBRARY, LIBRARY_TAGS, usedExercise } from "./story-library.fixtures.ts";
@@ -79,19 +85,27 @@ export function editorApi(
     unitSystem = "metric",
     saves = newSaves(),
     library = LIBRARY,
-    losesFirstReply = false,
+    losesReplies = 0,
+    onStore,
     available = having(...LISTED),
   }: {
     unitSystem?: UnitSystem;
     saves?: Saves;
     library?: readonly Exercise[];
-    /** The first create is stored, but its reply is an error. */
-    losesFirstReply?: boolean;
+    /** How many saves, from the first, are stored though their reply is an error. */
+    losesReplies?: number;
+    /** Given what renames a stored routine, as a save from another device would. */
+    onStore?: (rename: (id: string, name: string) => void) => void;
     /** The equipment the user has listed. */
     available?: Available;
   } = {},
 ) {
   const stored = new Map(routines.map(({ full }) => [full.id, full]));
+  onStore?.((id, name) => {
+    const was = stored.get(id);
+    if (was) stored.set(id, { ...was, name, version: was.version + 1 });
+  });
+  let lost = 0;
   const store = async (request: Request) => {
     const { expectedVersion, ...sent } = sentRoutine.parse(await request.json());
     saves.all.push({ ...sent, expectedVersion });
@@ -118,6 +132,7 @@ export function editorApi(
     const saved = {
       ...base,
       ...sent,
+      name: sent.name.trim(),
       steps,
       exercises: [...new Set(exercisesIn(steps).map(({ exerciseId }) => exerciseId))].flatMap(
         (id) => {
@@ -132,7 +147,9 @@ export function editorApi(
       version: (was?.version ?? 0) + 1,
     };
     stored.set(saved.id, saved);
-    return ok(saved);
+    if (lost === losesReplies) return ok(saved);
+    lost += 1;
+    return failure("internal", 500);
   };
   return [
     http.post(LIST_FAVOURITES, () => ok({ exercises: FAVOURITES, routines: [] })),
@@ -146,10 +163,7 @@ export function editorApi(
       const found = stored.get(idBody.parse(await request.json()).id);
       return found ? ok(found) : failure("not_found", 404);
     }),
-    http.post(CREATE, async ({ request }) => {
-      const reply = await store(request);
-      return losesFirstReply && saves.all.length === 1 ? failure("internal", 500) : reply;
-    }),
+    http.post(CREATE, ({ request }) => store(request)),
     http.post(EDIT, ({ request }) => store(request)),
     ...routinesApi(routines, unitSystem, available, { favourites: [], tags: LIBRARY_TAGS }),
   ];
@@ -175,9 +189,18 @@ export function EditorAt({
   );
 }
 
-export type Canvas = ReturnType<typeof within>;
-
 /** The card of the exercise step called `name`, in the order of the routine. */
+export const press = async (canvas: Canvas, name: string | RegExp) =>
+  userEvent.click(await canvas.findByRole("button", { name }));
+/** The exercise of a series called `name`, with its letter. */
+export const memberOf = async (canvas: Canvas, name: string) =>
+  within(await canvas.findByRole("group", { name }));
+/** The whole page: a menu, dialog or sheet shows over the story's own element. */
+export const page = () => within(document.body);
+export const dialog = async (name: string) => within(await page().findByRole("dialog", { name }));
+export const sees = async (canvas: Canvas, text: string) =>
+  expect(await canvas.findByText(text)).toBeVisible();
+
 export const cardOf = async (canvas: Canvas, name: string | RegExp) =>
   within(await canvas.findByRole("region", { name }));
 

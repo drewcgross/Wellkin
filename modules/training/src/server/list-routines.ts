@@ -19,16 +19,16 @@ export const listRoutines = defineCapability({
   }),
   output: z.object({ items: z.array(routineSummaryOutput) }),
   async handler(ctx, { includeRetired = false }) {
-    const favourites = ctx.db
+    const favourites = await ctx.db
       .select({ id: routineFavourite.routineId })
       .from(routineFavourite)
       .where(eq(routineFavourite.userId, ctx.userId));
-    const marked = new Set((await favourites).map(({ id }) => id));
+    const marked = new Set(favourites.map(({ id }) => id));
     const rows = await visibleRoutines(
       ctx,
       or(
         isNull(routine.retiredAt),
-        inArray(routine.id, favourites),
+        inArray(routine.id, [...marked]),
         includeRetired ? eq(routine.ownerId, ctx.userId) : undefined,
       ),
     );

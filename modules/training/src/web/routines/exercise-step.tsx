@@ -53,7 +53,7 @@ export function ExerciseStep({
               </h4>
               <EachSide meaning={step.meaning} tone="muted" />
             </div>
-            <LibraryNotices step={step} view={view} />
+            <LibraryNotices step={step} nameId={`${id}-name`} view={view} />
             <NotListed needs={view.notListedOf(step.exerciseId)} />
             {own && (
               <span className="text-text-muted text-sm">

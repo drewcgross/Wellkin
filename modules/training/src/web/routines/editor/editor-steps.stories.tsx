@@ -4,11 +4,10 @@ import preview from "../../../../../../.storybook/preview.tsx";
 import { kilograms, meters, minutes, reps, seconds } from "../../../seed/routine-steps.ts";
 import { SERIES_STEPS_MAX } from "../../../routine/routine-document.ts";
 import { GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas } from "../routines-page.fixtures.tsx";
 import { build, routineOf, type StoryRoutine } from "../story-routine.fixtures.ts";
 import { EMPTY, IMPERIAL, INCOMPLETE, LONG_NAMES, SUPERSET } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,
@@ -24,7 +23,7 @@ import { EX, usedExercise } from "./story-library.fixtures.ts";
 
 const saves = newSaves();
 
-/** What only a series, a cardio exercise and a recovery's note hold. */
+/** What only a series, a cardio exercise and a recovery with a note hold. */
 const ANNOTATED = routineOf(usedExercise, {
   name: "Everything noted",
   steps: [
@@ -101,7 +100,7 @@ export const KeepsUnfinishedSteps = meta.story({
   play: async ({ canvas }) => keepsSteps(canvas, INCOMPLETE),
 });
 
-export const KeepsNotesWithoutAField = meta.story({
+export const KeepsNotes = meta.story({
   args: { at: ANNOTATED },
   play: async ({ canvas }) => keepsSteps(canvas, ANNOTATED),
 });

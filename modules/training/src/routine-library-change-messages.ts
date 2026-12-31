@@ -10,7 +10,6 @@ export const routineLibraryChangeMessages = {
   "modules.training.routines.libraryChange.removed":
     "This exercise was removed. Its targets are kept.",
   "modules.training.routines.libraryChange.replace": "Replace",
-  "modules.training.routines.libraryChange.replace.named": "Replace {name}",
   "modules.training.routines.libraryChange.updated": "Updated in the library: {changes}.",
   "modules.training.routines.libraryChange.gained": "now records {fields}",
   "modules.training.routines.libraryChange.lost": "no longer records {fields}",
@@ -47,6 +46,6 @@ export const routineLibraryChangeMessages = {
     "{name} doesn't record these targets, so they will be removed:",
   "modules.training.routines.libraryChange.targets": "{field}: {values}",
   "modules.training.routines.libraryChange.failure":
-    "{name} changed in the library, so nothing was saved. Review its changes, then try again.",
+    "{name} changed in the library, so nothing was saved. Review its changes, then save again.",
   "modules.training.routines.includesRetired": "Includes a retired exercise",
 } as const;

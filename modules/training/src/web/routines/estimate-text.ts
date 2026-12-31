@@ -3,11 +3,12 @@ import { formatTime, TimeKind } from "@wellkin/core/web";
 import { distanceDisplay } from "../../routine/distance-display.ts";
 import { type Estimate, estimateOf } from "../../routine/estimates.ts";
 import type { Targets } from "../../routine/targets.ts";
-import { rangeOf, sayOf, type TargetContext, unbroken } from "./target-text.ts";
+import { HOUR_MS } from "../../vocabulary/performance-fields.ts";
+import { numberOf, rangeOf, sayOf, type TargetContext, unbroken } from "./target-text.ts";
 
 const SECOND_MS = 1000;
+const MINUTE_MS = 60 * SECOND_MS;
 const HOUR_MINUTES = 60;
-const HOUR_MS = 3_600_000;
 
 /** The estimate of what `targets` leave out ("Estimated duration: 6:00–6:30"), or null for none. */
 export function estimateText(targets: Targets, context: TargetContext): string | null {
@@ -45,7 +46,7 @@ const wholeSeconds = ({ value }: Quantity<"ms">): Quantity<"ms"> => ({
 /** A length of time in hours and minutes, to the nearest minute: "1 h 15 min". */
 export function hoursText(ms: number, context: Pick<TargetContext, "text">): string {
   const say = sayOf(context);
-  const total = Math.round(ms / SECOND_MS / HOUR_MINUTES);
+  const total = Math.round(ms / MINUTE_MS);
   const hours = String(Math.floor(total / HOUR_MINUTES));
   const minutes = String(total % HOUR_MINUTES);
   if (hours === "0")
@@ -66,5 +67,5 @@ function distanceText(
     formatQuantity(convertQuantity(end, unit), step),
   );
   // "2.0–2.7 km": the unit once, after the higher end.
-  return least === most ? most : rangeOf(least.split(/[\s\u00a0]/)[0] ?? least, most, context);
+  return least === most ? most : rangeOf(numberOf(least), most, context);
 }

@@ -29,6 +29,9 @@ export interface Editor {
   /** The exercise steps whose sets are open one by one. */
   openSteps: ReadonlySet<string>;
   setOpen: (stepId: string, open: boolean) => void;
+  /** The notes, by field, the user asked to write; one emptied stays among them. */
+  openNotes: ReadonlySet<string>;
+  openNote: (field: string) => void;
   /** What to call a step: its exercise's name, or its kind's. */
   nameOf: (step: DraftAny) => string;
   /** Copies a step, with its exercises as it has them. */

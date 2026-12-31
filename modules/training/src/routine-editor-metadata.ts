@@ -1,4 +1,4 @@
-import type { EntryMetadata, ParameterMetadata } from "@wellkin/core";
+import { type EntryMetadata, type ParameterMetadata, Presentation } from "@wellkin/core";
 import type { routineEditorMessages } from "./routine-editor-messages.ts";
 
 const runtime = (description: string) => ({ runtime: { description } }) as const;
@@ -29,7 +29,7 @@ const search = values({
 export const routineEditorMetadata: {
   readonly [Key in keyof typeof routineEditorMessages]?: EntryMetadata;
 } = {
-  "modules.training.routines.editor.breadcrumb": { presentation: "screen-reader-text" },
+  "modules.training.routines.editor.breadcrumb": { presentation: Presentation.ScreenReaderText },
   "modules.training.routines.editor.page.named": values({
     name: { description: "The routine's name, in a sentence", sample: "Leg day" },
   }),
@@ -76,6 +76,8 @@ export const routineEditorMetadata: {
   }),
   "modules.training.routines.editor.recoveryAfter.working": number,
   "modules.training.routines.editor.recoveryAfter.warm_up": number,
+  "modules.training.routines.editor.recoveryNoteAfter.working": number,
+  "modules.training.routines.editor.recoveryNoteAfter.warm_up": number,
   "modules.training.routines.editor.noteOn.working": number,
   "modules.training.routines.editor.noteOn.warm_up": number,
   "modules.training.routines.editor.actionsFor.working": number,
@@ -127,10 +129,11 @@ export const routineEditorMetadata: {
   "modules.training.routines.editor.fix.setting": exercise,
   "modules.training.routines.editor.fix.reps-in-reserve": exercise,
   "modules.training.routines.editor.fix.recovery": exercise,
+  "modules.training.routines.editor.fix.recovery.note": exercise,
   "modules.training.routines.editor.fix.note": exercise,
   "modules.training.routines.editor.fix.other": exercise,
+  "modules.training.routines.editor.fix.tooManySteps": max("The most steps", "100"),
+  "modules.training.routines.editor.fix.tooManySets": max("The most sets", "500"),
   "modules.training.routines.editor.failure.exerciseChanged": exercise,
   "modules.training.routines.editor.failure.exerciseGone": exercise,
-  "modules.training.routines.editor.failure.tooManySteps": max("The most steps", "100"),
-  "modules.training.routines.editor.failure.tooManySets": max("The most sets", "500"),
 };

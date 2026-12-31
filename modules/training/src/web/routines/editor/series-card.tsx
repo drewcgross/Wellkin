@@ -1,35 +1,28 @@
-import {
-  AddAction,
-  FieldLook,
-  TimeField,
-  TimeKind,
-  type TimeSteps,
-  UnitPosition,
-} from "@wellkin/core/web";
+import { AddAction, FieldLook, TimeKind, type TimeSteps } from "@wellkin/core/web";
 import { CircleAlert } from "lucide-react";
 import { useId, useState } from "react";
-import { NOTE_MAX, StepKind } from "../../../routine/routine-document.ts";
+import { StepKind } from "../../../routine/routine-document.ts";
 import { seriesShapeOf } from "../../../routine/series-shape.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { numbered } from "../step-letters.ts";
-import { StepNote } from "../step-parts.tsx";
-import { DraftField } from "./draft-field.tsx";
+import { DraftCountField } from "./draft-count-field.tsx";
+import { DraftTimeField } from "./draft-time-field.tsx";
 import type { DraftSeries } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inSeries } from "./editor-state.ts";
-import { NoteField } from "./note-field.tsx";
+import { StepNoteField } from "./note-field.tsx";
 import { SeriesExerciseRow } from "./series-exercise-row.tsx";
-import { hasRoom, setRoundRecovery } from "./series-operations.ts";
+import { changeRoundRecovery, hasRoom } from "./series-operations.ts";
 import { resizeRounds } from "./series-rounds.ts";
+import { addNote, isNoteShown } from "./step-notes.ts";
 import { StepMenu } from "./step-menu.tsx";
 import { SupportingRow } from "./supporting-row.tsx";
-import { LONGEST_HOURS, tooLongATime } from "./target-fields.tsx";
-import { roundsEntry, timeTargetOf, timeValueOf } from "./target-entry.ts";
+import { roundsEntry } from "./target-entry.ts";
 import {
   addToSeriesField,
-  keepText,
   noteField,
   recoveryField,
+  recoveryNoteField,
   roundsField,
 } from "./unusable-text.ts";
 
@@ -43,12 +36,12 @@ export function SeriesCard({ step, number }: { step: DraftSeries; number: number
   const say = useTrainingText();
   const id = useId();
   const editor = useEditor();
-  const [isNoteOpen, setNoteOpen] = useState(false);
   const isWide = editor.width === "wide";
   const isAddingHere = editor.addingTo === step.id;
   // A rest or an instruction alone gives a round nothing to do.
   const isEmpty = !step.steps.some(({ kind }) => kind === StepKind.Exercise);
-  const hasNote = step.note !== null || isNoteOpen;
+  const note = noteField(step.id);
+  const hasNote = isNoteShown(editor, note, step.note);
   const ring =
     isAddingHere || editor.marked === step.id
       ? "outline-primary outline-3 outline-offset-3"
@@ -74,18 +67,13 @@ export function SeriesCard({ step, number }: { step: DraftSeries; number: number
       </ul>
       {hasNote && (
         <div className="border-border border-t pt-3 pb-3">
-          <NoteField
-            name={noteField(step.id)}
+          <StepNoteField
+            name={note}
             label={{ key: "modules.training.routines.editor.seriesNote" }}
-            value={step.note ?? ""}
-            max={NOTE_MAX}
-            onChange={(note) => {
-              // Emptied, it stays open to be written again.
-              setNoteOpen(true);
-              editor.change(
-                inSeries(step.id, (series) => ({ ...series, note: note === "" ? null : note })),
-              );
-            }}
+            note={step.note}
+            onChange={(written) =>
+              editor.change(inSeries(step.id, (series) => ({ ...series, note: written })))
+            }
           />
         </div>
       )}
@@ -128,17 +116,7 @@ export function SeriesCard({ step, number }: { step: DraftSeries; number: number
             )}
           </div>
           <div className="-mt-2.5">
-            <StepMenu
-              step={step}
-              onAddNote={
-                hasNote
-                  ? undefined
-                  : () => {
-                      setNoteOpen(true);
-                      editor.focusNext(noteField(step.id));
-                    }
-              }
-            />
+            <StepMenu step={step} onAddNote={hasNote ? undefined : () => addNote(editor, note)} />
           </div>
         </div>
         {isWide ? (
@@ -172,33 +150,18 @@ function Rounds({ step }: { step: DraftSeries }) {
     editor.width === "wide" ? "[&_input]:text-5xl" : "[&_input]:text-4xl [&_input]:min-h-14";
   return (
     <div className="flex flex-col gap-1">
-      <DraftField
+      <DraftCountField
         name={name}
         label={{ key: "modules.training.routines.editor.rounds" } satisfies TrainingText}
-        labelHidden
         look={FieldLook.Inline}
         className={`[&_input]:font-heading [&_input]:h-auto [&_input]:text-center [&_input]:leading-tight [&_input]:font-bold [&_span]:self-end [&_span]:pb-1 [&_span]:text-xl ${size}`}
         unit={say({
           key: "modules.training.routines.series.rounds",
           values: { count: step.rounds },
         })}
-        unitPosition={UnitPosition.Outside}
-        unitInLabel={false}
-        chars="value"
-        inputMode="numeric"
-        shown={String(step.rounds)}
-        invalidText={editor.draft.unusable[name]}
+        count={step.rounds}
         read={roundsEntry.read}
-        onValue={(rounds) =>
-          editor.change((draft) =>
-            keepText(
-              inSeries(step.id, (series) => resizeRounds(series, rounds))(draft),
-              name,
-              null,
-            ),
-          )
-        }
-        onUnusable={(typed) => editor.change((draft) => keepText(draft, name, typed))}
+        change={(rounds) => inSeries(step.id, (series) => resizeRounds(series, rounds))}
       />
       <p className="text-text-muted">
         {say({ key: `modules.training.routines.series.${shape}.hint` })}
@@ -217,7 +180,9 @@ function RoundRecovery({ step }: { step: DraftSeries }) {
   const editor = useEditor();
   const [isOpen, setOpen] = useState(false);
   const name = recoveryField(step.id);
-  if (step.recovery === null && !isOpen && editor.draft.unusable[name] === undefined) {
+  const noteName = recoveryNoteField(step.id);
+  const hasNote = isNoteShown(editor, noteName, step.recovery?.note);
+  if (step.recovery === null && !isOpen && !hasNote && editor.draft.unusable[name] === undefined) {
     return (
       <AddAction
         className="self-start"
@@ -231,8 +196,7 @@ function RoundRecovery({ step }: { step: DraftSeries }) {
   }
   return (
     <div>
-      <TimeField
-        key={`${editor.generation}`}
+      <DraftTimeField
         name={name}
         label={{ key: "modules.training.routines.series.recovery" } satisfies TrainingText}
         look={FieldLook.Inline}
@@ -240,26 +204,23 @@ function RoundRecovery({ step }: { step: DraftSeries }) {
         className={`[&_input]:font-heading [&_label]:text-text-muted gap-0 [&_input]:text-2xl [&_input]:font-bold [&_label]:font-normal ${editor.width === "wide" ? "[&_input]:max-w-38" : ""}`}
         kind={TimeKind.Recovery}
         steps={STEPS}
-        value={timeValueOf(step.recovery?.time)}
-        onChange={(time) => {
-          // Emptied, it stays open to be filled in again.
-          setOpen(true);
-          editor.change((draft) =>
-            keepText(
-              inSeries(step.id, (series) => setRoundRecovery(series, timeTargetOf(time)))(draft),
-              name,
-              null,
-            ),
-          );
-        }}
-        defaultInvalidText={editor.draft.unusable[name]}
-        onInvalidChange={(text) => {
-          setOpen(true);
-          editor.change((draft) => keepText(draft, name, text));
-        }}
-        error={editor.broken.has(name) ? tooLongATime(LONGEST_HOURS) : undefined}
+        time={step.recovery?.time}
+        change={(time) => inSeries(step.id, (series) => changeRoundRecovery(series, { time }))}
+        // Emptied, it stays open to be filled in again.
+        onEdited={() => setOpen(true)}
       />
-      <StepNote note={step.recovery?.note ?? null} tone="brand" />
+      {hasNote && (
+        <div className="pt-2">
+          <StepNoteField
+            name={noteName}
+            label={{ key: "modules.training.routines.editor.recoveryNote" }}
+            note={step.recovery?.note ?? null}
+            onChange={(note) =>
+              editor.change(inSeries(step.id, (series) => changeRoundRecovery(series, { note })))
+            }
+          />
+        </div>
+      )}
     </div>
   );
 }

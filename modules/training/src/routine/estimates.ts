@@ -1,5 +1,5 @@
 import type { Quantity } from "@wellkin/core";
-import { TargetKind, type Targets } from "./targets.ts";
+import { endsOf, type Targets } from "./targets.ts";
 
 /** The value a paced effort leaves out, worked out from the other. The ends are equal when nothing it comes from is a range. */
 export type Estimate =
@@ -15,10 +15,10 @@ const METERS_PER_KILOMETER = 1000;
  */
 export function estimateOf(targets: Targets): Estimate | null {
   const { distance, duration } = targets;
-  const pace = endsOf(targets.pace);
+  const pace = endsAboveZero(targets.pace);
   if (pace === null) return null;
   if (distance !== undefined && duration === undefined) {
-    const far = endsOf(distance);
+    const far = endsAboveZero(distance);
     const time = (meters: number, msPerKilometer: number) =>
       ({ value: (meters / METERS_PER_KILOMETER) * msPerKilometer, unit: "ms" }) as const;
     return (
@@ -26,7 +26,7 @@ export function estimateOf(targets: Targets): Estimate | null {
     );
   }
   if (duration !== undefined && distance === undefined) {
-    const long = endsOf(duration);
+    const long = endsAboveZero(duration);
     const length = (ms: number, msPerKilometer: number) =>
       ({ value: (ms / msPerKilometer) * METERS_PER_KILOMETER, unit: "m" }) as const;
     // The slowest pace covers the least.
@@ -42,11 +42,8 @@ export function estimateOf(targets: Targets): Estimate | null {
 }
 
 /** A target's lowest and highest values; null when it isn't stated or either is zero. */
-function endsOf(target: Targets["distance"] | Targets["duration"] | Targets["pace"]) {
+function endsAboveZero(target: Targets["distance"] | Targets["duration"] | Targets["pace"]) {
   if (target === undefined) return null;
-  const [low, high] =
-    target.kind === TargetKind.Fixed
-      ? [target.value.value, target.value.value]
-      : [target.low.value, target.high.value];
-  return low > 0 && high > 0 ? { low, high } : null;
+  const ends = endsOf(target);
+  return ends.low > 0 && ends.high > 0 ? ends : null;
 }

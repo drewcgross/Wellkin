@@ -15,7 +15,7 @@ import {
 } from "../../seed/routine-steps.ts";
 import { DistanceScale } from "../../vocabulary/exercise-terms.ts";
 import { estimateText } from "./estimate-text.ts";
-import { type TargetContext, targetCell, targetsText } from "./target-text.ts";
+import { type TargetContext, targetCell, targetsText, plain } from "./target-text.ts";
 
 const text = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
 
@@ -28,7 +28,6 @@ const context = (over: Partial<TargetContext> = {}): TargetContext => ({
   ...over,
 });
 // No-break spaces and word joiners keep a value whole; the expectations read as a person sees them.
-const plain = (shown: string) => shown.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
 const shown = (targets: Targets, over?: Partial<TargetContext>) =>
   plain(targetsText(targets, context(over)));
 

@@ -1,9 +1,8 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas, SMALL_PHONE } from "../routines-page.fixtures.tsx";
 import { HELD_REPS, IMPERIAL, LONG_NAMES, PUSH_UPS, SUPERSET } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,
@@ -290,7 +289,7 @@ export const FitsPhone = meta.story({
 
 export const FitsNarrowestPhone = meta.story({
   args: { at: LONG_NAMES },
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => fitsCard(canvas),
 });
 
@@ -303,7 +302,7 @@ export const FitsSmallPhone = meta.story({
 // Beside repetitions, the time each is held for has its own room too.
 export const HeldRepsOnPhone = meta.story({
   args: { at: HELD_REPS },
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => {
     const card = await cardOf(canvas, /Goblet squat/);
     await userEvent.click(card.getByRole("button", { name: "Edit sets" }));

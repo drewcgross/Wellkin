@@ -14,7 +14,7 @@ import { useEditorWidth } from "../use-narrow-page.ts";
 import type { DraftAny, DraftSupporting } from "./draft-steps.ts";
 import { blockedBy, brokenRules } from "./draft-readiness.ts";
 import type { Editor } from "./editor-context.ts";
-import { ADD_EXERCISE, exerciseField } from "./field-anchor.ts";
+import { ADD_EXERCISE, exerciseField } from "../field-anchor.ts";
 import {
   discarded,
   edit,
@@ -27,6 +27,7 @@ import {
   undoLast,
 } from "./editor-state.ts";
 import { draftOf, EMPTY_DRAFT, exerciseIdsIn, type RoutineDraft } from "./routine-draft.ts";
+import { placeTrail } from "./place-trail.ts";
 import {
   addExercise,
   addSupporting,
@@ -57,21 +58,6 @@ const startingWith = (id: string, nextId: () => string) => {
   const first = [id];
   return () => first.pop() ?? nextId();
 };
-
-/** Where to add after an exercise was added at a place: the next one follows it. */
-const NEXT_PLACE = new WeakMap<Destination, Destination>();
-
-/** The place each of those followed, for Undo to go back to. */
-const PLACE_BEFORE = new WeakMap<Destination, Destination>();
-
-/** The places whose exercise was replaced, so a second click on one does nothing. */
-const REPLACED = new WeakSet<Destination>();
-
-/** `place`, or after the last exercise added there since. */
-function latestPlace(place: Destination): Destination {
-  const next = NEXT_PLACE.get(place);
-  return next === undefined ? place : latestPlace(next);
-}
 
 /** `place` while `draft` has it: a step gone, or a series with no room, leaves the end. */
 function placeIn(draft: RoutineDraft, place: Destination): Destination {
@@ -137,7 +123,9 @@ export function useRoutineEditor({
     opened(first === null ? EMPTY_DRAFT : draftOf(first)),
   );
   const [openSteps, setOpenSteps] = useState<ReadonlySet<string>>(new Set());
+  const [openNotes, setOpenNotes] = useState<ReadonlySet<string>>(new Set());
   const [chosen, setDestination] = useState<Destination>(END);
+  const [trail] = useState(placeTrail);
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<{ stepId: string; exercise: Exercise } | null>(null);
   const [isNameAsked, setNameAsked] = useState(false);
@@ -212,18 +200,18 @@ export function useRoutineEditor({
       });
       return { isToReview };
     },
-    onReload: () => void reload(),
+    onReload: (id) => void reload(id),
   });
-  const reload = () =>
+  const reload = (id: string) =>
     orRetry(async () => {
-      if (routine === null) return;
       const latest = await queryClient.fetchQuery({
-        ...routineQuery(client, routine.id),
+        ...routineQuery(client, id),
         staleTime: 0,
       });
       setRoutine(latest);
       setState((was) => ({ ...opened(draftOf(latest)), generation: was.generation + 1 }));
       saving.clearFailure();
+      if (routine === null) onCreated(latest.id);
     });
 
   /** Changes the draft as the user asks: a save that failed is no longer about it. */
@@ -266,6 +254,8 @@ export function useRoutineEditor({
     changeUndoably: (change, done) => changeState((was) => editUndoably(was, change, done)),
     openSteps: openIn(draft, openSteps),
     setOpen,
+    openNotes,
+    openNote: (field) => setOpenNotes((was) => new Set(was).add(field)),
     nameOf,
     duplicate: (step) => {
       const stepId = nextId();
@@ -309,8 +299,7 @@ export function useRoutineEditor({
         const [exercise] = await current([id]);
         if (exercise === undefined) return;
         if (destination.kind === "replace") {
-          if (REPLACED.has(destination)) return;
-          REPLACED.add(destination);
+          if (!trail.claim(destination)) return;
           const { stepId: replaced } = destination;
           setDestination(END);
           onReplacementChosen();
@@ -320,7 +309,7 @@ export function useRoutineEditor({
           return;
         }
         const stepId = nextId();
-        const place = latestPlace(destination);
+        const place = trail.latest(destination);
         changeState((was) =>
           editUndoably(
             was,
@@ -334,9 +323,7 @@ export function useRoutineEditor({
           ),
         );
         if (place.kind !== "after") return;
-        const next: Destination = { kind: "after", stepId };
-        NEXT_PLACE.set(place, next);
-        PLACE_BEFORE.set(next, place);
+        const next = trail.follow(place, stepId);
         setDestination((was) => (was === place ? next : was));
       };
       adding.current = adding.current.then(() => orRetry(addNow));
@@ -393,10 +380,8 @@ export function useRoutineEditor({
           chosen.kind === "after" &&
           state.undo !== null &&
           findStep(state.undo.before, chosen.stepId) !== undefined;
-        const before = PLACE_BEFORE.get(chosen);
-        if (wasThere || before === undefined) return;
-        NEXT_PLACE.delete(before);
-        setDestination(before);
+        const before = wasThere ? undefined : trail.takeBack(chosen);
+        if (before !== undefined) setDestination(before);
       },
     },
     discard: () => {

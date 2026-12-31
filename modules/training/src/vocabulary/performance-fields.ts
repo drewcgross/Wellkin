@@ -43,7 +43,7 @@ export type PerformanceField = FieldBase &
   );
 
 const SECOND_MS = 1000;
-const HOUR_MS = 3_600_000;
+export const HOUR_MS = 3_600_000;
 
 const mass = (id: string, name: string, max: number): PerformanceField => ({
   id,

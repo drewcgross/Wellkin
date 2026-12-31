@@ -2,7 +2,7 @@ import { paceDisplay } from "@wellkin/core";
 import type { ActionMenuItem } from "@wellkin/core/web";
 import { distanceDisplay } from "../../../routine/distance-display.ts";
 import { NOTE_MAX, SETS_MAX, SetKind } from "../../../routine/routine-document.ts";
-import { numberedSets, same } from "../../../routine/set-summary.ts";
+import { numberedSets, recoveryAfter, same } from "../../../routine/set-summary.ts";
 import type { TargetField } from "../../../routine/targets.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { loadDisplay } from "../target-text.ts";
@@ -12,17 +12,12 @@ import { inStep } from "./editor-state.ts";
 import { offered } from "./offered.ts";
 import { sameAsFirst } from "./series-operations.ts";
 import { Aim, aimsFor, FIELD_OF } from "./set-aim.ts";
-import {
-  canMoveSet,
-  duplicateSet,
-  makeWarmUp,
-  moveSet,
-  noteSet,
-  removeSet,
-} from "./set-operations.ts";
+import { canMoveSet, makeWarmUp, moveSet, noteSet, removeSet } from "./set-operations.ts";
 import { type NumberedSet, setName } from "./set-text.ts";
+import { duplicateSetOf } from "./step-operations.ts";
+import { isNoteShown, recoveryNoteItem } from "./step-notes.ts";
 import { aimAt, setAim, shownFields, TARGET_LABEL } from "./target-fields.tsx";
-import { noteField } from "./unusable-text.ts";
+import { noteField, recoveryNoteField } from "./unusable-text.ts";
 
 // The sets of an open step, one by one, as both its table and its list on a phone show them.
 
@@ -38,6 +33,7 @@ export interface SetRow extends NumberedSet {
   /** The first working set after warm-up sets, set apart from them. */
   isAfterWarmUps: boolean;
   isNoteOpen: boolean;
+  isRecoveryNoteShown: boolean;
   menu: ActionMenuItem[];
 }
 
@@ -103,6 +99,10 @@ export function useSetRows(
   const lastWarmUp = step.sets.findLastIndex(({ kind }) => kind === SetKind.WarmUp);
   const rows = numberedSets(step).map(({ set, number }, index): SetRow => {
     const named = { kind: set.kind, number, isRound };
+    // There is none after the last set, and in a series only between the rounds.
+    const hasRecovery = !isRound && index < step.sets.length - 1;
+    const recovery = recoveryAfter(step, index);
+    const recoveryNote = recoveryNoteField(set.id);
     return {
       ...named,
       set,
@@ -111,9 +111,11 @@ export function useSetRows(
       isLast: index === step.sets.length - 1,
       isAfterWarmUps: lastWarmUp >= 0 && index === lastWarmUp + 1,
       isNoteOpen: openNotes.has(set.id),
+      isRecoveryNoteShown: hasRecovery && isNoteShown(editor, recoveryNote, recovery?.note),
       menu: (isRound ? roundMenuOf : menuOf)(editor, step, set, {
         name: say(setName(named)),
         isNoteOpen: openNotes.has(set.id),
+        hasRecovery,
         onAddNote: () => {
           onNoteOpen(set.id, true);
           editor.focusNext(noteField(set.id));
@@ -173,6 +175,7 @@ interface MenuContext {
   /** The set or round, as the message after a change names it. */
   name: string;
   isNoteOpen: boolean;
+  hasRecovery: boolean;
   onAddNote: () => void;
 }
 
@@ -203,15 +206,14 @@ function menuOf(
   editor: Editor,
   step: DraftExercise,
   set: DraftSet,
-  { name, isNoteOpen, onAddNote }: MenuContext,
+  { name, isNoteOpen, hasRecovery, onAddNote }: MenuContext,
 ): ActionMenuItem[] {
-  const undoably = (
-    change: (current: DraftExercise) => DraftExercise,
-    done: "added" | "duplicated" | "movedUp" | "movedDown" | "warmUp" | "removed",
-  ) =>
-    editor.changeUndoably(inStep(step.id, change), {
-      done: { key: `modules.training.routines.editor.done.${done}`, values: { name } },
-    });
+  type Done = "duplicated" | "movedUp" | "movedDown" | "warmUp" | "removed";
+  const said = (done: Done) => ({
+    done: { key: `modules.training.routines.editor.done.${done}`, values: { name } } as const,
+  });
+  const undoably = (change: (current: DraftExercise) => DraftExercise, done: Done) =>
+    editor.changeUndoably(inStep(step.id, change), said(done));
   return [
     ...offered(
       set.note === null && !isNoteOpen,
@@ -219,6 +221,9 @@ function menuOf(
       onAddNote,
       { movesFocus: true },
     ),
+    ...(hasRecovery
+      ? recoveryNoteItem(editor, set.id, recoveryAfter(step, step.sets.indexOf(set)))
+      : []),
     ...aimItems(editor, { step, set }),
     ...offered(
       set.kind === SetKind.Working,
@@ -238,7 +243,8 @@ function menuOf(
     ...offered(
       step.sets.length < SETS_MAX,
       { key: "modules.training.routines.editor.duplicate" },
-      () => undoably((current) => duplicateSet(current, set.id, editor.nextId), "duplicated"),
+      () =>
+        editor.changeUndoably(duplicateSetOf(step.id, set.id, editor.nextId), said("duplicated")),
     ),
     ...offered(
       step.sets.length > 1,

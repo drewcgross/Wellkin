@@ -4,7 +4,7 @@ import { ExerciseState } from "../../routine/exercise-state.ts";
 import type { AdoptedMeaning } from "../../routine/routine-document.ts";
 import { isMissing } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
-import { exerciseField } from "./editor/field-anchor.ts";
+import { exerciseField } from "./field-anchor.ts";
 import type { Routine, RoutineExercise } from "./routines-query.ts";
 import type { TargetContext } from "./target-text.ts";
 

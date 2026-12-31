@@ -4,7 +4,10 @@ import { PersonaKey } from "@wellkin/dev-seed";
 import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
 import { invokerAs } from "./invoke.ts";
-import { restoreAccountAfterEach } from "./restore.ts";
+import { restoreAccountAfterEach, restoreTrainingAfterEach } from "./restore.ts";
+import { saveRoutine } from "./routines.ts";
+
+restoreTrainingAfterEach(PersonaKey.New);
 
 const libraryOf = (page: Page) => page.getByRole("complementary", { name: "Exercise library" });
 
@@ -24,10 +27,8 @@ async function addExercise(page: Page, name: string) {
     .click();
 }
 
-async function save(page: Page) {
-  // By keyboard: in development the persona button lies over the save bar's corner.
-  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText("Routine saved")).toBeVisible();
+async function saveReady(page: Page) {
+  await saveRoutine(page);
   await expect(page.getByText("Ready to use")).toBeVisible();
 }
 
@@ -53,7 +54,7 @@ test("a superset with more load in the last round", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Edit rounds" }).click();
   await bench.getByRole("textbox", { name: "Load (kg), Round 3" }).fill("65");
   await expectNoAxeViolations(page);
-  await save(page);
+  await saveReady(page);
 
   await page.reload();
   await expect(bench.getByText(/^Rounds 1\W2\W+8\sreps\W+60\skg$/)).toBeVisible();
@@ -90,7 +91,7 @@ test.describe("running intervals", () => {
       await paceField.fill(pace);
       await walk.getByRole("button", { name: "Duration", exact: true }).click();
       await walk.getByRole("textbox", { name: "Duration" }).fill("1:30");
-      await save(page);
+      await saveReady(page);
 
       await page.reload();
       await expect(intervals.getByRole("textbox", { name: "Rounds" })).toHaveValue("6");

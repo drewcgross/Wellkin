@@ -1,17 +1,18 @@
-import { FieldLook, TextAreaField, TimeField, TimeKind } from "@wellkin/core/web";
-import { type ReactNode, useState } from "react";
-import { LONG_NOTE_MAX, NOTE_MAX, StepKind } from "../../../routine/routine-document.ts";
+import { FieldLook, TextAreaField, TimeKind } from "@wellkin/core/web";
+import type { ReactNode } from "react";
+import { LONG_NOTE_MAX, StepKind } from "../../../routine/routine-document.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { SUPPORTING_ICON } from "../supporting-step.tsx";
-import { isTooLong } from "./draft-readiness.ts";
+import { DraftTimeField } from "./draft-time-field.tsx";
+import { isTooLong } from "../too-long.ts";
 import type { DraftSupporting } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inSupportingStep } from "./editor-state.ts";
-import { NoteField } from "./note-field.tsx";
+import { StepNoteField } from "./note-field.tsx";
+import { addNote, isNoteShown } from "./step-notes.ts";
 import { StepMenu } from "./step-menu.tsx";
-import { LONGEST_HOURS, tooLongATime } from "./target-fields.tsx";
-import { timeTargetOf, timeValueOf, tooLong } from "./target-entry.ts";
-import { instructionField, keepText, noteField, timeField } from "./unusable-text.ts";
+import { tooLong } from "./target-entry.ts";
+import { instructionField, noteField, timeField } from "./unusable-text.ts";
 
 type Timed = Exclude<DraftSupporting, { kind: typeof StepKind.Instruction }>;
 type Instruction = Extract<DraftSupporting, { kind: typeof StepKind.Instruction }>;
@@ -96,12 +97,11 @@ function Row({
 
 function TimedRow({ step, isInSeries }: { step: Timed; isInSeries: boolean }) {
   const editor = useEditor();
-  const [isNoteOpen, setNoteOpen] = useState(false);
-  const name = timeField(step.id);
   const label = {
     key: `modules.training.routines.step.${step.kind}`,
   } as const satisfies TrainingText;
-  const hasNote = step.note !== null || isNoteOpen;
+  const note = noteField(step.id);
+  const hasNote = isNoteShown(editor, note, step.note);
   const change = (next: Partial<Pick<Timed, "time" | "note">>) =>
     inSupportingStep(step.id, (current) =>
       current.kind === StepKind.Instruction ? current : { ...current, ...next },
@@ -110,49 +110,29 @@ function TimedRow({ step, isInSeries }: { step: Timed; isInSeries: boolean }) {
     <Row
       step={step}
       isInSeries={isInSeries}
-      onAddNote={
-        hasNote
-          ? undefined
-          : () => {
-              setNoteOpen(true);
-              editor.focusNext(noteField(step.id));
-            }
-      }
+      onAddNote={hasNote ? undefined : () => addNote(editor, note)}
       below={
         hasNote && (
           <div className="ps-10 pt-1 pb-2">
-            <NoteField
-              name={noteField(step.id)}
+            <StepNoteField
+              name={note}
               label={{ key: `modules.training.routines.editor.stepNote.${step.kind}` }}
               labelHidden
-              value={step.note ?? ""}
-              max={NOTE_MAX}
-              onChange={(note) => {
-                // Emptied, it stays open to be written again.
-                setNoteOpen(true);
-                editor.change(change({ note: note === "" ? null : note }));
-              }}
+              note={step.note}
+              onChange={(written) => editor.change(change({ note: written }))}
             />
           </div>
         )
       }
     >
-      <TimeField
-        key={`${editor.generation}`}
-        name={name}
+      <DraftTimeField
+        name={timeField(step.id)}
         label={label}
         labelHidden
         look={FieldLook.Inline}
         kind={TIME_KIND[step.kind]}
-        value={timeValueOf(step.time)}
-        onChange={(time) =>
-          editor.change((draft) =>
-            keepText(change({ time: timeTargetOf(time) })(draft), name, null),
-          )
-        }
-        defaultInvalidText={editor.draft.unusable[name]}
-        onInvalidChange={(text) => editor.change((draft) => keepText(draft, name, text))}
-        error={editor.broken.has(name) ? tooLongATime(LONGEST_HOURS) : undefined}
+        time={step.time}
+        change={(time) => change({ time })}
       />
     </Row>
   );

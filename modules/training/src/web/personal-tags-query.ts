@@ -8,6 +8,7 @@ import {
 } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import { errorToastText, toast } from "@wellkin/core/web";
+import { type ItemKind, LISTED_AS } from "./item-kind.ts";
 import type { TrainingText } from "./training-text.ts";
 
 export type PersonalTags = Capabilities["modules.training.listPersonalTags"]["output"];
@@ -29,17 +30,15 @@ export interface TagItem {
   name: string;
 }
 
-/** What carries tags: one set of tags serves both. */
-export type TaggedKind = "exercises" | "routines";
-
-/** The tags on each exercise, or each routine, by its id, in the tags' order (by name). */
+/** The tags on each item of `kind`, one set of tags serving both, by its id, in the tags' order (by name). */
 export function tagsById(
   tags: readonly PersonalTag[],
-  kind: TaggedKind,
+  kind: ItemKind,
 ): ReadonlyMap<string, TagItem[]> {
   const byId = new Map<string, TagItem[]>();
   for (const { id, name, ...on } of tags) {
-    for (const item of on[kind]) byId.set(item, [...(byId.get(item) ?? []), { id, name }]);
+    for (const item of on[LISTED_AS[kind]])
+      byId.set(item, [...(byId.get(item) ?? []), { id, name }]);
   }
   return byId;
 }
@@ -48,7 +47,7 @@ export function tagsById(
 export function withPersonalTags<T extends { id: string }>(
   items: readonly T[],
   tags: readonly PersonalTag[],
-  kind: TaggedKind,
+  kind: ItemKind,
 ): (T & { personalTags: TagItem[] })[] {
   const byId = tagsById(tags, kind);
   return items.map((item) => ({ ...item, personalTags: byId.get(item.id) ?? [] }));
@@ -82,7 +81,7 @@ const CHANGES = {
     remove: (client: WellkinClient, routine: string, tag: string) =>
       client.invoke("modules.training.removeRoutinePersonalTag", { routine, tag }),
   },
-} as const;
+} as const satisfies Record<ItemKind, unknown>;
 
 /**
  * Putting the user's tags on the exercise or routine `id` and taking them off. A change shows once Wellkin has
@@ -90,7 +89,7 @@ const CHANGES = {
  * Retry. `onKept` hears each kept change.
  */
 export function usePersonalTagChanges(
-  kind: keyof typeof CHANGES,
+  kind: ItemKind,
   id: string,
   onKept: (kept: KeptTagChange) => void,
 ) {

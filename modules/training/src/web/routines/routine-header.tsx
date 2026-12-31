@@ -5,9 +5,10 @@ import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
 import { FavouriteStar } from "../favourite-toggle.tsx";
 import { useTrainingText } from "../training-text.ts";
-import { activitiesText } from "./activities-text.ts";
+import { activitiesText } from "../names-text.ts";
 import { BarbellIcon } from "./barbell-icon.ts";
 import { RoutineActions } from "./routine-actions.tsx";
+import type { Made } from "./make-copy.tsx";
 import type { Routine } from "./routines-query.ts";
 import { shownStatus, STATUS_TEXT } from "./summary-text.ts";
 import { timeText } from "./time-text.ts";
@@ -30,7 +31,7 @@ export function RoutineHeader({
   available: Available | undefined;
   /** The routine's muscles and equipment. */
   support: RefObject<HTMLElement | null>;
-  onCopied: (copy: Routine) => void;
+  onCopied: (made: Made) => void;
   onFocusLeft: () => void;
 }) {
   const say = useTrainingText();

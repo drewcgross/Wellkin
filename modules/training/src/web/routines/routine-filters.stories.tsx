@@ -1,17 +1,21 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
-import { at, type Canvas, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
+import { at, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   focusByKeyboard,
   FRAME,
+  idsOf,
   opened,
   pageOf,
   PHONE,
   ROUTINES,
   RoutedRoutines,
   routinesApi,
+  WITH_RETIRED,
+  type Canvas,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 
 // The routine list's filters: beside the list on a wide screen, in a sheet over it on a narrower.
@@ -27,7 +31,6 @@ const meta = preview.meta({
 });
 
 const TABLET = { viewport: { value: "w820" } } as const;
-const SMALL_PHONE = { viewport: { value: "w320" } } as const;
 /** The user hasn't listed their equipment. */
 const notListed = {
   beforeEach: ({
@@ -82,6 +85,47 @@ export const ByActivity = meta.story({
     await userEvent.click(panel.getByRole("checkbox", { name: "Martial arts" }));
     const list = await listOf(canvas);
     await waitFor(() => expect(rows(list)).toEqual(["Boxing and core"]));
+    // Closed again, what is chosen in it still counts.
+    await userEvent.click(legend);
+    await expect(legend).toHaveAttribute("aria-expanded", "false");
+    await expect(panel.queryByRole("checkbox", { name: "Martial arts" })).toBeNull();
+    await expect(rows(list)).toEqual(["Boxing and core"]);
+  },
+});
+
+// Each view offers only what its own routines have: a favourite retired since is one only among the
+// favourites, and an activity only another view offers narrows nothing until that one is back.
+export const OfferedByView = meta.story({
+  beforeEach: ({ msw }) => {
+    const [retired = ""] = idsOf("Old push day");
+    const travel = {
+      id: "01963d40-0000-7000-8000-000000000304",
+      name: "Travel",
+      routines: [retired],
+    };
+    msw.use(
+      ...routinesApi(WITH_RETIRED, "metric", undefined, {
+        favourites: [retired, ...idsOf("First runs")],
+        tags: [travel],
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    const panel = await panelOf(canvas);
+    const list = await listOf(canvas);
+    await expect(panel.queryByRole("button", { name: "Your tags" })).toBeNull();
+    await userEvent.click(panel.getByRole("button", { name: "Activity" }));
+    await userEvent.click(panel.getByRole("checkbox", { name: "Martial arts" }));
+    await waitFor(() => expect(rows(list)).toEqual(["Boxing and core"]));
+
+    await userEvent.click(list.getByRole("button", { name: "Favourites" }));
+    await waitFor(() => expect(rows(list)).toEqual(["Old push day", "First runs"]));
+    await expect(panel.getByRole("button", { name: "Your tags" })).toBeVisible();
+    await expect(panel.queryByRole("checkbox", { name: "Martial arts" })).toBeNull();
+
+    await userEvent.click(list.getByRole("button", { name: "All" }));
+    await waitFor(() => expect(rows(list)).toEqual(["Boxing and core"]));
+    await expect(panel.getByRole("checkbox", { name: "Martial arts" })).toBeChecked();
   },
 });
 

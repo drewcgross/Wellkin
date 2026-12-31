@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { FailedResult, useClient } from "@wellkin/client";
+import { useClient } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
+import { isFailure } from "../is-failure.ts";
 import { Availability, ModuleAvailability } from "@wellkin/core/web";
 import { type ReactNode, useState } from "react";
 import { vocabulariesQuery } from "./vocabularies-query.ts";
@@ -18,8 +19,7 @@ export function ReportsTrainingAvailability({ children }: { children: ReactNode 
   const [lastAnswer, setLastAnswer] = useState<Availability | null>(null);
   const answer = vocabularies.isPending
     ? null
-    : vocabularies.error instanceof FailedResult &&
-        vocabularies.error.failure.code === ErrorCode.Unavailable
+    : isFailure(vocabularies.error, ErrorCode.Unavailable)
       ? Availability.Dark
       : Availability.Available;
   if (answer !== null && answer !== lastAnswer) setLastAnswer(answer);

@@ -1,4 +1,5 @@
-import { CapabilityError, ErrorCode, LOCALE, userText } from "@wellkin/core";
+import { CapabilityError, ErrorCode, userText } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import { type CapabilityContext, expectedVersionField, staleVersion } from "@wellkin/core/server";
 import { and, eq, max, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -68,8 +69,6 @@ export const itemOf = (row: ItemRow): VocabularyItemAdmin => ({
   version: row.version,
 });
 
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-
 /** Every item of `vocabulary`, retired too: activity categories in position order, else by name. */
 export async function itemsOf(ctx: Admin, vocabulary: Vocabulary): Promise<VocabularyItemAdmin[]> {
   if (vocabulary === Vocabulary.ActivityCategory) {
@@ -80,7 +79,7 @@ export async function itemsOf(ctx: Admin, vocabulary: Vocabulary): Promise<Vocab
     return rows.map(itemOf);
   }
   const rows = await ctx.db.select().from(TABLES[vocabulary]);
-  return rows.map(itemOf).toSorted((a, b) => collator.compare(a.name, b.name));
+  return rows.map(itemOf).toSorted(byName);
 }
 
 /** The item `id` of `vocabulary`, if there is one. */

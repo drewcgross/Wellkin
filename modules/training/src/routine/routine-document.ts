@@ -218,6 +218,40 @@ type SentExercise =
       { kind: typeof StepKind.Exercise }
     >;
 
+type ExerciseIn<Step> =
+  | Extract<Step, { kind: typeof StepKind.Exercise }>
+  | (Step extends { kind: typeof StepKind.Series; steps: readonly (infer Member)[] }
+      ? Extract<Member, { kind: typeof StepKind.Exercise }>
+      : never);
+
+/** `Step` with every exercise in it, or in its series, without `Left` and with `Added`. */
+type WithExercises<Step, Left extends string, Added> = Step extends {
+  kind: typeof StepKind.Exercise;
+}
+  ? Omit<Step, Left> & Added
+  : Step extends { kind: typeof StepKind.Series; steps: readonly (infer Member)[] }
+    ? Omit<Step, "steps"> & { steps: WithExercises<Member, Left, Added>[] }
+    : Step;
+
+/**
+ * `steps` with `change` made to every exercise step, those in a series included: each comes back
+ * without what it leaves out, `Left`, and with what it adds.
+ */
+export function mapExercises<Step, Left extends string = never, Added = unknown>(
+  steps: readonly Step[],
+  change: <Exercise extends ExerciseIn<Step>>(step: Exercise) => Omit<Exercise, Left> & Added,
+): WithExercises<Step, Left, Added>[];
+export function mapExercises(steps: readonly object[], change: (step: object) => object): object[] {
+  const changed = (step: object): object => {
+    if (!("kind" in step)) return step;
+    if (step.kind === StepKind.Exercise) return change(step);
+    return "steps" in step && Array.isArray(step.steps)
+      ? { ...step, steps: step.steps.map(changed) }
+      : step;
+  };
+  return steps.map(changed);
+}
+
 /** Every exercise step of `steps`, those in a series included, in order. */
 export function exercisesIn(steps: readonly RoutineStep[]): (ExerciseStep | SeriesExercise)[];
 export function exercisesIn(steps: readonly SentRoutineStep[]): SentExercise[];

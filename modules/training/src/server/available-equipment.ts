@@ -1,4 +1,5 @@
-import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import { type CapabilityContext, defineCapability, staleVersion } from "@wellkin/core/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -37,9 +38,6 @@ const output = z.object({
   }),
 });
 type Output = z.infer<typeof output>;
-
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-const byName = (a: VocabularyItem, b: VocabularyItem) => collator.compare(a.name, b.name);
 
 const itemOf = (row: { id: string; name: string; retiredAt: Date | null }): VocabularyItem => ({
   id: row.id,

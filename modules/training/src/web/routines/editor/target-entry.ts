@@ -7,7 +7,7 @@ import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
 import type { TrainingText } from "../../training-text.ts";
 import { loadDisplay, type TargetContext } from "../target-text.ts";
 import { type AmountRules, amountRule, parseAmount, shownLimits } from "./amount-text.ts";
-import { isTooLong } from "./draft-readiness.ts";
+import { isTooLong } from "../too-long.ts";
 import type { DraftTargets } from "./draft-steps.ts";
 import { withTarget } from "./set-operations.ts";
 
@@ -26,8 +26,6 @@ export type TypedField =
   | "reps-in-reserve";
 
 export interface TargetEntry {
-  /** The unit its numbers are typed in; none for repetitions, which read as they are. */
-  unit: string | undefined;
   /** Reads what was typed as a change to a set's targets. */
   read: (typed: string) => Entry<(targets: DraftTargets) => DraftTargets>;
 }
@@ -110,37 +108,31 @@ export function targetEntry(
   const distance = distanceDisplay(context, context);
   const entries: Record<TypedField, () => TargetEntry> = {
     repetitions: () => ({
-      unit: undefined,
       read: changing(amount(field, "count", null, "reps"), (targets, value) =>
         withTarget(targets, "repetitions", value),
       ),
     }),
     distance: () => ({
-      unit: distance.symbol,
       read: changing(amount(field, "m", distance, distance.symbol), (targets, value) =>
         withTarget(targets, "distance", value),
       ),
     }),
     "reps-in-reserve": () => ({
-      unit: "RIR",
       read: changing(amount(field, "scale:0-10", null, "RIR"), (targets, value) =>
         withTarget(targets, "reps-in-reserve", value),
       ),
     }),
     load: () => ({
-      unit: load.symbol,
       read: changing(amount(field, "kg", load, load.symbol), (targets, value) =>
         withTarget(targets, "load", value),
       ),
     }),
     assistance: () => ({
-      unit: load.symbol,
       read: changing(amount(field, "kg", load, load.symbol), (targets, value) =>
         withTarget(targets, "assistance", value),
       ),
     }),
     setting: () => ({
-      unit: undefined,
       read: changing(readSetting, (targets, value) => withTarget(targets, "setting", value)),
     }),
   };

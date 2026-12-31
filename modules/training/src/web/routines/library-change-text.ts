@@ -1,10 +1,8 @@
 import type { MeaningChanges } from "../../routine/changed-meaning.ts";
 import type { AdoptedMeaning } from "../../routine/routine-document.ts";
 import { performanceFieldOf } from "../../vocabulary/performance-fields.ts";
-import type { TrainingText } from "../training-text.ts";
-import { phraseOf } from "./activities-text.ts";
-
-type Say = (descriptor: TrainingText) => string;
+import type { Say, TrainingText } from "../training-text.ts";
+import { phraseOf } from "../names-text.ts";
 
 /** Performance fields in a sentence: "hold and load". */
 const fieldsPhrase = (ids: readonly string[]) =>

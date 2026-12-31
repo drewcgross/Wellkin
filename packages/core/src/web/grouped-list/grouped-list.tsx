@@ -91,7 +91,7 @@ export function GroupedList({
 }: GroupedListProps) {
   const id = useId();
   return (
-    <div className={`flex flex-col ${inPanel ? "" : "gap-6"}`}>
+    <div className={`flex flex-col ${LOOK[inPanel ? "panel" : "page"].list}`}>
       {groups.map((group) => (
         <Group
           key={group.key}
@@ -105,6 +105,28 @@ export function GroupedList({
     </div>
   );
 }
+
+/** The two looks: on the page, and in a panel under its own h2. */
+const LOOK = {
+  page: {
+    list: "gap-6",
+    group: "flex flex-col gap-1",
+    heading: "px-1",
+    button: "gap-1 pointer-fine:min-h-8",
+    chevron: "size-4",
+    count: "text-sm",
+    items: "gap-1",
+  },
+  panel: {
+    list: "",
+    group: "border-border border-t py-1",
+    heading: "px-2",
+    button: "gap-2 after:absolute after:inset-0",
+    chevron: "size-4.5",
+    count: "",
+    items: "",
+  },
+} as const;
 
 function Group({
   id,
@@ -121,15 +143,11 @@ function Group({
 }) {
   const text = useText();
   const open = disclosure?.isOpen(key) ?? true;
+  const look = LOOK[inPanel ? "panel" : "page"];
   const Heading = inPanel ? "h3" : "h2";
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={inPanel ? "border-border border-t py-1" : "flex flex-col gap-1"}
-    >
-      <div
-        className={`relative flex items-center justify-between gap-2 ${inPanel ? "px-2" : "px-1"}`}
-      >
+    <section aria-labelledby={`${id}-heading`} className={look.group}>
+      <div className={`relative flex items-center justify-between gap-2 ${look.heading}`}>
         <Heading id={`${id}-heading`} className="min-w-0 text-base">
           {disclosure ? (
             // The heading's text is the group's name, not a label: no count goes in it.
@@ -139,11 +157,11 @@ function Group({
               aria-controls={`${id}-items`}
               aria-describedby={`${id}-count`}
               onClick={() => disclosure.toggle(key)}
-              className={`flex min-h-11 items-center text-left ${inPanel ? "gap-2 after:absolute after:inset-0" : "gap-1 pointer-fine:min-h-8"}`}
+              className={`flex min-h-11 items-center text-left ${look.button}`}
             >
               <ChevronRight
                 aria-hidden
-                className={`shrink-0 transition-transform ${inPanel ? "size-4.5" : "size-4"} ${open ? "rotate-90" : ""}`}
+                className={`shrink-0 transition-transform ${look.chevron} ${open ? "rotate-90" : ""}`}
               />
               {heading}
             </button>
@@ -151,7 +169,7 @@ function Group({
             heading
           )}
         </Heading>
-        <span className={`text-text-muted tabular-nums ${inPanel ? "" : "text-sm"}`}>
+        <span className={`text-text-muted tabular-nums ${look.count}`}>
           <span aria-hidden>
             {text({ key: "core.groupedList.count", values: { count } } satisfies CoreText)}
           </span>
@@ -163,7 +181,7 @@ function Group({
       <ul
         id={`${id}-items`}
         hidden={!open}
-        className={`flex flex-col ${inPanel ? "" : "gap-1"} ${ruled ? "sm:gap-0" : ""}`}
+        className={`flex flex-col ${look.items} ${ruled ? "sm:gap-0" : ""}`}
       >
         {children}
       </ul>

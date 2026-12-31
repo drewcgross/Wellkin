@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { FailedResult, useClient } from "@wellkin/client";
+import { useClient } from "@wellkin/client";
 import { ErrorCode, type UnitSystem } from "@wellkin/core";
+import { isFailure } from "../is-failure.ts";
 import { BackLink, PageLoad, type PageQuery, TextLink, useText } from "@wellkin/core/web";
 import { Check, X } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useAvailableEquipment } from "../equipment-query.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { focusIsLost, scrollerOf } from "./list-place.ts";
+import { copiedText, type Made } from "./make-copy.tsx";
 import { isNarrowed } from "./routine-filters.ts";
 import { RoutineHeader } from "./routine-header.tsx";
 import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
@@ -26,7 +28,7 @@ export function RoutinePage({
   view,
   routines,
   arrived,
-  isNewCopy,
+  newCopy,
   onCopied,
   onCopySeen,
   heading,
@@ -39,9 +41,9 @@ export function RoutinePage({
   /** Every routine the user can list; empty until they have loaded. */
   routines: readonly RoutineSummary[];
   arrived: boolean;
-  /** The user has just made it as a copy of another. */
-  isNewCopy: boolean;
-  onCopied: (copy: Routine) => void;
+  /** The user has just made it as a copy of another: whether by an earlier try, else null. */
+  newCopy: Pick<Made, "isEarlier"> | null;
+  onCopied: (made: Made) => void;
   /** The user has read that it is a copy. */
   onCopySeen: () => void;
   /** The routine's name, which takes focus when what had it goes. */
@@ -57,7 +59,7 @@ export function RoutinePage({
   const routine = useQuery(routineQuery(client, id));
   const prefs = useQuery(prefsQuery(client));
   const place = usePlaceInResults(id, view, routines);
-  if (routine.error instanceof FailedResult && routine.error.failure.code === ErrorCode.NotFound) {
+  if (isFailure(routine.error, ErrorCode.NotFound)) {
     return <NotAvailable view={view} />;
   }
   const page: PageQuery<{ routine: Routine; unitSystem: UnitSystem }> = {
@@ -88,8 +90,9 @@ export function RoutinePage({
       </div>
       {/* Always here, so that what it comes to say is announced. */}
       <div role="status">
-        {isNewCopy && (
+        {newCopy !== null && (
           <CopiedNotice
+            text={copiedText(newCopy.isEarlier)}
             onDismiss={() => {
               heading.current?.focus({ preventScroll: true });
               onCopySeen();
@@ -117,14 +120,14 @@ export function RoutinePage({
   );
 }
 
-/** Over a copy just made: that it is one, and that its original is safe. */
-function CopiedNotice({ onDismiss }: { onDismiss: () => void }) {
+/** Over a copy just made: that it is one, and how it stands to its original. */
+function CopiedNotice({ text: said, onDismiss }: { text: TrainingText; onDismiss: () => void }) {
   const say = useTrainingText();
   const text = useText();
   return (
     <div className="bg-accent-surface mb-3 flex items-center gap-2 rounded-xl py-2 ps-4 pe-2 max-sm:mb-6">
       <Check aria-hidden className="size-5 shrink-0" />
-      <p className="flex-1">{say({ key: "modules.training.routines.copied" })}</p>
+      <p className="flex-1">{say(said)}</p>
       <button
         type="button"
         aria-label={text({ key: "core.actions.dismiss" })}
@@ -153,7 +156,7 @@ function Opened({
   heading: RefObject<HTMLHeadingElement | null>;
   onFocusLeft: () => void;
   arrived: boolean;
-  onCopied: (copy: Routine) => void;
+  onCopied: (made: Made) => void;
   onFindRoutines: () => void;
   onFindByMuscle: () => void;
   children: ReactNode;

@@ -4,12 +4,12 @@ import { Info, MessageSquare } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { StepKind } from "../../routine/routine-document.ts";
-import { isNumbered, toFinish, type ToFinish } from "../../routine/routine-readiness.ts";
+import { stepNumber, toFinish, type ToFinish } from "../../routine/routine-readiness.ts";
 import { hasOwnSets } from "../../routine/set-summary.ts";
 import type { Available } from "../equipment-query.ts";
 import { useTrainingText } from "../training-text.ts";
 import { editRoutinePath } from "../paths.ts";
-import { anchorOf } from "./editor/field-anchor.ts";
+import { anchorOf } from "./field-anchor.ts";
 import { toFinishText } from "./to-finish-text.ts";
 import { ExerciseStep } from "./exercise-step.tsx";
 import type { Routine } from "./routines-query.ts";
@@ -44,7 +44,6 @@ export function RoutineSteps({
     if (!next.delete(id)) next.add(id);
     setOpen(next);
   };
-  const numberAt = (index: number) => routine.steps.slice(0, index + 1).filter(isNumbered).length;
   return (
     <div className="min-w-0 xl:max-w-188 xl:flex-1">
       {routine.note !== null && <RoutineNote>{routine.note}</RoutineNote>}
@@ -75,7 +74,7 @@ export function RoutineSteps({
                   <ExerciseStep
                     key={step.id}
                     step={step}
-                    number={numberAt(index)}
+                    number={stepNumber(routine.steps, index)}
                     view={view}
                     open={open.has(step.id)}
                     onToggle={() => toggle(step.id)}
@@ -84,7 +83,12 @@ export function RoutineSteps({
               }
               if (step.kind === StepKind.Series) {
                 return (
-                  <SeriesStep key={step.id} step={step} number={numberAt(index)} view={view} />
+                  <SeriesStep
+                    key={step.id}
+                    step={step}
+                    number={stepNumber(routine.steps, index)}
+                    view={view}
+                  />
                 );
               }
               return <SupportingStep key={step.id} step={step} />;

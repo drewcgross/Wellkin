@@ -3,10 +3,9 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { z } from "zod";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { failure, GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas } from "../routines-page.fixtures.tsx";
 import { REWORKED, SPRING } from "./changed-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   editorApi,
   EditorAt,
@@ -15,6 +14,11 @@ import {
   save,
   type Saves,
   stepsOf,
+  press,
+  memberOf,
+  page,
+  dialog,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { EX, LIBRARY, SERIES_EX } from "./story-library.fixtures.ts";
 
@@ -34,19 +38,12 @@ const meta = preview.meta({
   },
 });
 
-const page = () => within(document.body);
-const press = async (canvas: Canvas, name: string | RegExp) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
-const memberOf = async (canvas: Canvas, name: string) =>
-  within(await canvas.findByRole("group", { name }));
-const dialog = async (name: string) => within(await page().findByRole("dialog", { name }));
 const library = async () => page().findByRole("heading", { name: "Exercise library" });
-const status = async (canvas: Canvas, text: string) =>
-  expect(await canvas.findByText(text)).toBeVisible();
 
-/** The library, opened to replace the exercise of `card`, whose place it reads. */
-const replaceIn = async (card: Canvas, place: string) => {
-  await press(card, /^Replace /);
+/** The library, opened to replace `exercise` in its `card`, whose place it reads. */
+const replaceIn = async (card: Canvas, exercise: string, place: string) => {
+  await expect(card.getByRole("button", { name: "Replace" })).toHaveAccessibleDescription(exercise);
+  await press(card, "Replace");
   await library();
   await expect(await page().findByText(place)).toBeVisible();
 };
@@ -59,7 +56,9 @@ export const SavingKeepsWhatWasAdopted = meta.story({
     await retype(await canvas.findByRole("textbox", { name: "Routine name" }), "Spring");
     await save(canvas);
     await expect(saves.last().steps).toEqual(stepsOf(SPRING));
-    await expect(squat.getByRole("button", { name: "Review changes" })).toBeVisible();
+    await expect(squat.getByRole("button", { name: "Review changes" })).toHaveAccessibleDescription(
+      "Goblet squat",
+    );
   },
 });
 
@@ -87,7 +86,7 @@ export const ReviewInSeries = meta.story({
 
     await userEvent.click(again);
     await userEvent.click(page().getByRole("button", { name: "Use current" }));
-    await status(canvas, "Goblet squat updated");
+    await sees(canvas, "Goblet squat updated");
     await expect(squat.queryByText(/^Updated in the library/)).toBeNull();
     await expect(squat.getByRole("textbox", { name: /^Load/ })).toHaveValue("16");
     await waitFor(() =>
@@ -114,7 +113,7 @@ export const ReviewByRound = meta.story({
       "Repetitions: 8, 6",
     );
     await userEvent.click(review.getByRole("button", { name: "Use current" }));
-    await status(canvas, "Pull-up updated");
+    await sees(canvas, "Pull-up updated");
     await press(canvas, "Undo");
     await expect(pullUp.getByRole("button", { name: "Review changes" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -148,7 +147,7 @@ export const ReviewInSeriesOpen = meta.story({
 export const ReplaceAsks = meta.story({
   args: { at: REWORKED },
   play: async ({ canvas }) => {
-    await press(await memberOf(canvas, "2b Removed exercise"), "Replace Removed exercise");
+    await press(await memberOf(canvas, "2b Removed exercise"), "Replace");
     await press(page(), "Replace with Push-up");
     await expect(
       await page().findByRole("dialog", { name: "Replace with Push-up?" }),
@@ -161,19 +160,21 @@ export const ReplaceCancelled = meta.story({
   args: { at: REWORKED },
   play: async ({ canvas }) => {
     const removed = await memberOf(canvas, "2b Removed exercise");
-    await press(removed, "Replace Removed exercise");
+    await press(removed, "Replace");
     await press(page(), "Replace with Push-up");
     const asked = await dialog("Replace with Push-up?");
     await userEvent.click(asked.getByRole("button", { name: "Cancel" }));
-    await waitFor(() =>
-      expect(removed.getByRole("button", { name: "Replace Removed exercise" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(removed.getByRole("button", { name: "Replace" })).toHaveFocus());
   },
 });
 
 export const Replacing = meta.story({
   play: async ({ canvas }) =>
-    replaceIn(await cardOf(canvas, "1 Barbell upright row"), "#1 - Barbell upright row"),
+    replaceIn(
+      await cardOf(canvas, "1 Barbell upright row"),
+      "Barbell upright row",
+      "#1 - Barbell upright row",
+    ),
 });
 
 // Text that can't be used was typed too, so it is listed as it stands and comes back.
@@ -207,10 +208,10 @@ export const ReviewTypedText = meta.story({
 export const Replace = meta.story({
   play: async ({ canvas }) => {
     const row = await cardOf(canvas, "1 Barbell upright row");
-    await replaceIn(row, "#1 - Barbell upright row");
+    await replaceIn(row, "Barbell upright row", "#1 - Barbell upright row");
     await press(page(), "Replace with Barbell curl");
     const curl = await cardOf(canvas, "1 Barbell curl");
-    await status(canvas, "Barbell upright row replaced with Barbell curl");
+    await sees(canvas, "Barbell upright row replaced with Barbell curl");
     await waitFor(() =>
       expect(canvas.getByRole("region", { name: "1 Barbell curl" })).toHaveFocus(),
     );
@@ -234,7 +235,7 @@ export const ReplaceLosing = meta.story({
     await expect(
       removed.getByText("This exercise was removed. Its targets are kept."),
     ).toBeVisible();
-    await replaceIn(removed, "#2b - Removed exercise");
+    await replaceIn(removed, "Removed exercise", "#2b - Removed exercise");
     await press(page(), "Push-up");
     await press(page(), "Replace with this exercise");
     const asked = await dialog("Replace with Push-up?");
@@ -245,12 +246,10 @@ export const ReplaceLosing = meta.story({
     await expect(asked.queryByText(/mean something else/)).toBeNull();
     await expect(asked.getByRole("list")).toHaveTextContent("Load: 10 kg");
     await userEvent.click(asked.getByRole("button", { name: "Cancel" }));
-    await waitFor(() =>
-      expect(removed.getByRole("button", { name: "Replace Removed exercise" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(removed.getByRole("button", { name: "Replace" })).toHaveFocus());
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
 
-    await press(removed, "Replace Removed exercise");
+    await press(removed, "Replace");
     await press(page(), "Replace with Push-up");
     await userEvent.click(
       (await dialog("Replace with Push-up?")).getByRole("button", { name: "Replace" }),
@@ -260,7 +259,7 @@ export const ReplaceLosing = meta.story({
     await press(canvas, "Undo");
     await expect(
       (await memberOf(canvas, "2b Removed exercise")).getByRole("button", {
-        name: "Replace Removed exercise",
+        name: "Replace",
       }),
     ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -271,7 +270,7 @@ export const ReplaceLosing = meta.story({
 export const ReplaceLosingBoth = meta.story({
   args: { at: REWORKED },
   play: async ({ canvas }) => {
-    await press(await memberOf(canvas, "2b Removed exercise"), "Replace Removed exercise");
+    await press(await memberOf(canvas, "2b Removed exercise"), "Replace");
     await userEvent.type(
       await page().findByRole("searchbox", { name: "Search exercises" }),
       "Leg swing",
@@ -299,11 +298,11 @@ export const ReplaceClickedTwice = meta.story({
   },
   play: async ({ canvas }) => {
     const row = await cardOf(canvas, "1 Barbell upright row");
-    await replaceIn(row, "#1 - Barbell upright row");
+    await replaceIn(row, "Barbell upright row", "#1 - Barbell upright row");
     const choose = await page().findByRole("button", { name: "Replace with Barbell curl" });
     choose.click();
     choose.click();
-    await status(canvas, "Barbell upright row replaced with Barbell curl");
+    await sees(canvas, "Barbell upright row replaced with Barbell curl");
     // Exercises land in the order they were clicked: once this one fails to, the second click has
     // done all it does.
     await press(canvas, "Exercise");
@@ -319,12 +318,10 @@ export const ReplaceClickedTwice = meta.story({
 export const ReplaceThenDont = meta.story({
   play: async ({ canvas }) => {
     const row = await cardOf(canvas, "1 Barbell upright row");
-    await replaceIn(row, "#1 - Barbell upright row");
+    await replaceIn(row, "Barbell upright row", "#1 - Barbell upright row");
     await press(page(), "Close the exercise library");
-    await waitFor(() =>
-      expect(row.getByRole("button", { name: "Replace Barbell upright row" })).toHaveFocus(),
-    );
-    await press(canvas, "Replace Barbell upright row");
+    await waitFor(() => expect(row.getByRole("button", { name: "Replace" })).toHaveFocus());
+    await press(canvas, "Replace");
     await press(page(), "Add to end");
     await expect(page().getByText("End of routine")).toBeVisible();
     await press(page(), "Add Barbell curl");
@@ -340,9 +337,7 @@ export const RemovedIsLeftToDo = meta.story({
       await canvas.findByRole("link", { name: "Replace or remove exercise 2b" }),
     );
     const removed = await memberOf(canvas, "2b Removed exercise");
-    await waitFor(() =>
-      expect(removed.getByRole("button", { name: "Replace Removed exercise" })).toHaveFocus(),
-    );
+    await waitFor(() => expect(removed.getByRole("button", { name: "Replace" })).toHaveFocus());
     await retype(await canvas.findByRole("textbox", { name: "Routine name" }), "Still reworked");
     await save(canvas);
     await expect(saves.last().steps).toEqual(stepsOf(REWORKED));

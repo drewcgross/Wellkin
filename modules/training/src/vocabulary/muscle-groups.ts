@@ -5,43 +5,48 @@
 /** Which view of the anatomy illustration shows a group best. */
 export type BodySide = "front" | "back";
 
+/** The part of the body a group belongs to, which a routine is listed under. */
+export type BodyRegion = "upper" | "core" | "lower";
+
 export interface MuscleGroup {
   /** Stable, kebab-case; stored on exercises and never changed. */
   id: string;
   name: string;
   side: BodySide;
+  region: BodyRegion;
   /** Kept for exercises that name it, but never offered for new ones. Never removed. */
   retired: boolean;
 }
 
-const group = (id: string, name: string, side: BodySide): MuscleGroup => ({
+const group = (id: string, name: string, side: BodySide, region: BodyRegion): MuscleGroup => ({
   id,
   name,
   side,
+  region,
   retired: false,
 });
 
 /** Every muscle group, in the order lists show them: head to foot. */
 export const MUSCLE_GROUPS = [
-  group("neck", "Neck", "front"),
-  group("traps", "Traps", "back"),
-  group("shoulders", "Shoulders", "front"),
-  group("chest", "Chest", "front"),
-  group("biceps", "Biceps", "front"),
-  group("triceps", "Triceps", "back"),
-  group("forearms", "Forearms", "front"),
-  group("abdominals", "Abdominals", "front"),
-  group("obliques", "Obliques", "front"),
-  group("upper-back", "Upper back", "back"),
-  group("lats", "Lats", "back"),
-  group("lower-back", "Lower back", "back"),
-  group("glutes", "Glutes", "back"),
-  group("hip-flexors", "Hip flexors", "front"),
-  group("abductors", "Abductors", "back"),
-  group("adductors", "Adductors", "front"),
-  group("quadriceps", "Quadriceps", "front"),
-  group("hamstrings", "Hamstrings", "back"),
-  group("calves", "Calves", "back"),
+  group("neck", "Neck", "front", "upper"),
+  group("traps", "Traps", "back", "upper"),
+  group("shoulders", "Shoulders", "front", "upper"),
+  group("chest", "Chest", "front", "upper"),
+  group("biceps", "Biceps", "front", "upper"),
+  group("triceps", "Triceps", "back", "upper"),
+  group("forearms", "Forearms", "front", "upper"),
+  group("abdominals", "Abdominals", "front", "core"),
+  group("obliques", "Obliques", "front", "core"),
+  group("upper-back", "Upper back", "back", "upper"),
+  group("lats", "Lats", "back", "upper"),
+  group("lower-back", "Lower back", "back", "core"),
+  group("glutes", "Glutes", "back", "lower"),
+  group("hip-flexors", "Hip flexors", "front", "lower"),
+  group("abductors", "Abductors", "back", "lower"),
+  group("adductors", "Adductors", "front", "lower"),
+  group("quadriceps", "Quadriceps", "front", "lower"),
+  group("hamstrings", "Hamstrings", "back", "lower"),
+  group("calves", "Calves", "back", "lower"),
 ] as const satisfies readonly MuscleGroup[];
 
 const BY_ID: ReadonlyMap<string, MuscleGroup> = new Map(MUSCLE_GROUPS.map((g) => [g.id, g]));

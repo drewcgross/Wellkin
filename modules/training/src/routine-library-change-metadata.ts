@@ -43,7 +43,6 @@ export const routineLibraryChangeMetadata: {
       other: { description: "The name of the exercise it has now", sample: "Front squat" },
     },
   },
-  "modules.training.routines.libraryChange.replace.named": named,
   "modules.training.routines.libraryChange.replaceWith": named,
   "modules.training.routines.libraryChange.replaceWith.title": named,
   "modules.training.routines.libraryChange.replaceWith.removed": named,

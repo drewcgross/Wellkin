@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { hoverForShot } from "../../../../../.storybook/shoot-hover.ts";
-import { at, type Canvas, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
+import { at, listOf, openSheet, panelOf, rows } from "./routine-filters.fixtures.tsx";
 import {
   DESKTOP,
   focusByKeyboard,
@@ -12,6 +12,8 @@ import {
   RoutedRoutines,
   routinesApi,
   type StoryRouter,
+  type Canvas,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 
 // Finding routines by muscle: on the figure or by name, to work or to avoid, and from a routine.
@@ -27,7 +29,6 @@ const meta = preview.meta({
 });
 
 const TABLET = { viewport: { value: "w820" } } as const;
-const SMALL_PHONE = { viewport: { value: "w320" } } as const;
 const LOWER_BACK = at("?work=lower-back");
 
 const musclesIn = async (canvas: Canvas) =>
@@ -206,6 +207,10 @@ export const ByName = meta.story({
     await expect(lowerBack).toHaveFocus();
     await expect(lowerBack).toHaveAccessibleDescription("Work");
     await expect(region(muscles, "lower-back")).toHaveClass("fill-figure-primary");
+    await lowerBackFound(canvas);
+    // Closed again, the choice stays.
+    await userEvent.click(muscles.getByRole("button", { name: "Choose by name" }));
+    await expect(muscles.queryByRole("button", { name: "Lower back" })).toBeNull();
     await lowerBackFound(canvas);
   },
 });

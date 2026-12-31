@@ -1,12 +1,13 @@
 import { ActionMenu, type ActionMenuItem, ConfirmDialog } from "@wellkin/core/web";
 import { useRef, useState } from "react";
 import { SETS_MAX, StepKind } from "../../../routine/routine-document.ts";
-import { isNumbered } from "../../../routine/routine-readiness.ts";
+import { stepNumber } from "../../../routine/routine-readiness.ts";
+import { recoveryBetweenSets } from "../../../routine/set-summary.ts";
 import type { TrainingText } from "../../training-text.ts";
 import { customizeSets } from "./customize-sets.ts";
 import type { DraftExercise, DraftSeries, DraftStep, DraftSupporting } from "./draft-steps.ts";
 import { type Editor, isInSeries, useEditor } from "./editor-context.ts";
-import { ADD_EXERCISE } from "./field-anchor.ts";
+import { ADD_EXERCISE } from "../field-anchor.ts";
 import { goByOf } from "./go-by.tsx";
 import { MoveIntoDialog } from "./move-into-dialog.tsx";
 import { offered } from "./offered.ts";
@@ -20,6 +21,7 @@ import {
 } from "./series-operations.ts";
 import { FIELD_OF, isOneEffort } from "./set-aim.ts";
 import { aimItems } from "./set-rows.ts";
+import { recoveryNoteItem } from "./step-notes.ts";
 import { canMoveStep, moveStep, removeStep } from "./step-operations.ts";
 import { besideStep, seriesHolding, seriesIn } from "./step-places.ts";
 import { aimAt } from "./target-fields.tsx";
@@ -98,6 +100,9 @@ export function StepMenu({
             () => onAddNote?.(),
             { movesFocus: true },
           ),
+          ...(step.kind === StepKind.Series
+            ? recoveryNoteItem(editor, step.id, step.recovery)
+            : []),
           ...(step.kind === StepKind.Exercise ? effortItems(editor, step) : []),
           ...offered(
             canMoveStep(draft, step.id, -1),
@@ -183,7 +188,12 @@ export function StepMenu({
 }
 
 const numberOf = (steps: readonly DraftStep[], { id }: DraftSeries) =>
-  String(steps.slice(0, steps.findIndex((step) => step.id === id) + 1).filter(isNumbered).length);
+  String(
+    stepNumber(
+      steps,
+      steps.findIndex((step) => step.id === id),
+    ),
+  );
 
 /** What can be done to sets or rounds edited together that the step has no button for. */
 function effortItems(editor: Editor, step: DraftExercise): ActionMenuItem[] {
@@ -191,7 +201,11 @@ function effortItems(editor: Editor, step: DraftExercise): ActionMenuItem[] {
   if (!first || editor.openSteps.has(step.id) || areSetsOwn(step, editor.draft.unusable)) return [];
   const isRounds = isInSeries(editor.draft, step);
   const goBy = goByOf(editor, step);
+  const between = recoveryBetweenSets(step);
   return [
+    ...(!isRounds && step.sets.length > 1 && between !== "varies"
+      ? recoveryNoteItem(editor, first.id, between)
+      : []),
     ...(goBy === null || goBy.isEmpty
       ? []
       : offered(

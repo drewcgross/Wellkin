@@ -8,7 +8,7 @@ import { useTrainingText } from "../../training-text.ts";
 import { loadDisplay, targetCell } from "../target-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
 import { contextOf, isInSeries, useEditor } from "./editor-context.ts";
-import { SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
+import { RecoveryNote, SetCell, SetNote, SetRecovery } from "./set-cells.tsx";
 import { fieldIn, isTime, type SetColumn, type SetRows, useColumnHeading } from "./set-rows.ts";
 import { actionsForText, setName } from "./set-text.ts";
 import { TARGET_LABEL } from "./target-fields.tsx";
@@ -247,6 +247,11 @@ export function SetList({ step, sets }: { step: DraftExercise; sets: SetRows }) 
                   <div>
                     <SetRecovery step={step} row={row} />
                   </div>
+                </div>
+              )}
+              {row.isRecoveryNoteShown && (
+                <div className="py-2" style={underFields}>
+                  <RecoveryNote step={step} row={row} />
                 </div>
               )}
             </li>

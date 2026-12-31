@@ -1,4 +1,4 @@
-import { isNumbered } from "../../../routine/routine-readiness.ts";
+import { isNumbered, stepNumber } from "../../../routine/routine-readiness.ts";
 import { useTrainingText } from "../../training-text.ts";
 import type { DraftAny } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
@@ -32,7 +32,7 @@ function numberOf(draft: Pick<RoutineDraft, "steps">, { id }: DraftAny): string 
   const at = draft.steps.findIndex((step) => step.id === (series?.id ?? id));
   const own = draft.steps[at];
   if (own === undefined || !isNumbered(own)) return "";
-  const number = draft.steps.slice(0, at + 1).filter(isNumbered).length;
+  const number = stepNumber(draft.steps, at);
   if (series === undefined) return String(number);
   return numbered(series.steps, number).find(({ member }) => member.id === id)?.label ?? "";
 }

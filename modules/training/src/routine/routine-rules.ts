@@ -1,5 +1,5 @@
 import { ValueRule, valueViolation } from "@wellkin/core";
-import { DISTANCE_FIELD, performanceFieldOf } from "../vocabulary/performance-fields.ts";
+import { HOUR_MS, performanceFieldOf } from "../vocabulary/performance-fields.ts";
 import {
   PRESCRIPTIONS_MAX,
   RecoveryPer,
@@ -9,7 +9,15 @@ import {
   StepKind,
   TargetsPer,
 } from "./routine-document.ts";
-import { PACE_TARGET, type Target, TargetKind, type Targets, type TimeTarget } from "./targets.ts";
+import {
+  endsOf,
+  isRecorded,
+  PACE_TARGET,
+  type Target,
+  TargetKind,
+  type Targets,
+  type TimeTarget,
+} from "./targets.ts";
 
 // The rules a routine's steps keep to be saved, shared by the server, whose check counts, and the
 // editor. Which exercises may be used is the server's alone. A routine that keeps them all may
@@ -52,11 +60,11 @@ export interface RoutineViolation {
 }
 
 const SECOND_MS = 1000;
-const HOUR_MS = 3_600_000;
 
 /** Between a sprint faster than any vehicle here and a standstill; never zero. */
 export const PACE_LIMITS = { min: 10 * SECOND_MS, max: 3 * HOUR_MS };
-const TIME_LIMITS = { min: 0, max: 24 * HOUR_MS };
+/** What a break or a recovery may last. */
+export const TIME_LIMITS = { min: 0, max: 24 * HOUR_MS };
 
 function boundsOf(field: string): { limits: { min: number; max: number }; whole: boolean } | null {
   if (field === PACE_TARGET) return { limits: PACE_LIMITS, whole: false };
@@ -70,14 +78,12 @@ function amountViolation(
   bounds: { limits: { min: number; max: number }; whole: boolean } | null,
 ): RoutineRule | undefined {
   if (target.kind !== TargetKind.Fixed && target.kind !== TargetKind.Range) return undefined;
-  const ends =
-    target.kind === TargetKind.Fixed ? [target.value.value] : [target.low.value, target.high.value];
-  for (const end of ends) {
+  const { low, high } = endsOf(target);
+  for (const end of [low, high]) {
     const broken = valueViolation(end, bounds?.limits ?? null, bounds?.whole ?? false);
     if (broken) return broken;
   }
-  const [low = 0, high] = ends;
-  return high !== undefined && low >= high ? RoutineRule.NotARange : undefined;
+  return target.kind === TargetKind.Range && low >= high ? RoutineRule.NotARange : undefined;
 }
 
 /** The rules one set's or round's targets break, by field, given what the exercise records. */
@@ -90,8 +96,7 @@ export function targetViolations(
   );
   return Object.entries(targets).flatMap(([field, target]) => {
     if (target === undefined) return [];
-    const recordedAs = field === PACE_TARGET ? DISTANCE_FIELD : field;
-    const rule = !performanceFields.includes(recordedAs)
+    const rule = !isRecorded(field, performanceFields)
       ? RoutineRule.NotRecorded
       : field === "reps-in-reserve" && toFailure
         ? RoutineRule.WithFailure

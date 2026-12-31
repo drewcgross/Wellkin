@@ -1,20 +1,14 @@
-import { isDeepStrictEqual } from "node:util";
-import { CapabilityError, ErrorCode, userText } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
 import { type CapabilityContext, staleVersion } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { z } from "zod";
 import { withMeanings } from "../routine/adopted-meaning.ts";
 import {
   type AdoptedMeaning,
   exercisesIn,
-  LONG_NOTE_MAX,
-  ROUTINE_DESCRIPTION_MAX,
-  ROUTINE_NAME_MAX,
-  RoutineLevel,
   type RoutineStep,
-  routineStepsInput,
   type SentRoutineStep,
 } from "../routine/routine-document.ts";
+import type { RoutineInput } from "../routine/routine-input.ts";
 import { RoutineRule, type RoutineViolation, stepViolations } from "../routine/routine-rules.ts";
 import { meaningOf } from "./exercise-reads.ts";
 import { exercise, routine, type RoutineRow } from "./schema.ts";
@@ -33,31 +27,6 @@ export const MAX_PRIVATE_ROUTINES = 1000;
 
 /** How many Wellkin routines there may be, retired ones included, so the catalogue stays unpaged. */
 export const MAX_SYSTEM_ROUTINES = 2000;
-
-/** A whole routine: a field left out or null is none, so an edit sends every field it keeps. */
-export const routineFields = {
-  name: userText({ max: ROUTINE_NAME_MAX }).meta({
-    description: `Required; up to ${ROUTINE_NAME_MAX} characters.`,
-  }),
-  description: userText({ max: ROUTINE_DESCRIPTION_MAX, multiLine: true })
-    .nullable()
-    .optional()
-    .meta({ description: `What it is and why; up to ${ROUTINE_DESCRIPTION_MAX} characters.` }),
-  level: z
-    .enum(RoutineLevel)
-    .nullable()
-    .optional()
-    .meta({ description: "The experience level it suits; none when not specified." }),
-  note: userText({ max: LONG_NOTE_MAX, multiLine: true })
-    .nullable()
-    .optional()
-    .meta({ description: `Guidance for doing it; up to ${LONG_NOTE_MAX} characters.` }),
-  steps: routineStepsInput.optional().meta({
-    description:
-      "In order. May be empty, or hold an empty series or instruction: the routine is saved, but isn't ready to use.",
-  }),
-};
-const routineInput = z.object(routineFields);
 
 /** A routine as it is stored. */
 type RoutineDefinition = Pick<
@@ -173,7 +142,7 @@ async function adoptedMeanings(
 export async function routineToStore(
   ctx: Reads,
   owner: string | null,
-  sent: z.output<typeof routineInput>,
+  sent: RoutineInput,
   stored: RoutineRow | null,
 ): Promise<RoutineDefinition> {
   const sentSteps = sent.steps ?? [];
@@ -208,34 +177,6 @@ export async function routineToStore(
     steps,
     exerciseIds: [...new Set(exercisesIn(steps).map(({ exerciseId }) => exerciseId))],
   };
-}
-
-const withoutMeanings = (steps: readonly RoutineStep[]): unknown =>
-  JSON.parse(
-    JSON.stringify(steps, (key, value: unknown) => (key === "meaning" ? undefined : value)),
-  );
-
-/**
- * Whether `row` holds what `sent` asks for, so a retried create can replay it. The exercises'
- * versions aren't compared: they may have moved on since the first try.
- */
-export function holdsRoutine(row: RoutineRow, sent: z.output<typeof routineInput>): boolean {
-  return isDeepStrictEqual(
-    {
-      name: row.name,
-      description: row.description,
-      level: row.level,
-      note: row.note,
-      steps: withoutMeanings(row.steps),
-    },
-    {
-      name: sent.name,
-      description: sent.description ?? null,
-      level: sent.level ?? null,
-      note: sent.note ?? null,
-      steps: withoutMeanings(withMeanings(sent.steps ?? [], () => undefined)),
-    },
-  );
 }
 
 /**

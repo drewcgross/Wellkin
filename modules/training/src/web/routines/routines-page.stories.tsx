@@ -1,5 +1,5 @@
 import { delay, http } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { failure } from "../exercises-page.fixtures.tsx";
 import {
@@ -12,8 +12,10 @@ import {
   PHONE,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
 } from "./routines-page.fixtures.tsx";
 import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
+import { listOf, rows } from "./routine-filters.fixtures.tsx";
 
 const meta = preview.meta({
   title: "Training/Routines",
@@ -24,18 +26,6 @@ const meta = preview.meta({
     msw.use(...routinesApi());
   },
 });
-
-type Canvas = Parameters<typeof opened>[0];
-
-const listOf = async (canvas: Canvas) =>
-  within(await canvas.findByRole("region", { name: "Routines" }));
-
-/** Every routine listed, in order; its link's name starts with the routine's. */
-const names = (list: Canvas) =>
-  list
-    .getAllByRole("link")
-    .map((link: HTMLElement) => link.textContent)
-    .filter((name: string | null) => name !== "New routine");
 
 // Every routine under its heading, in the headings' order, the user's unfinished ones last.
 export const List = meta.story({
@@ -79,7 +69,7 @@ export const Narrowed = meta.story({
     await userEvent.type(list.getByRole("searchbox"), "body");
     await userEvent.click(list.getByRole("button", { name: "Yours" }));
     await waitFor(() => expect(list.getByRole("status")).toHaveTextContent("2 routines"));
-    await expect(names(list)).toEqual(["Upper body superset", "Full body, spring"]);
+    await expect(rows(list)).toEqual(["Upper body superset", "Full body, spring"]);
     await expect(list.getAllByRole("listitem")[0]).not.toHaveTextContent("Yours");
   },
 });
@@ -123,8 +113,8 @@ export const ThroughResults = meta.story({
   play: async ({ canvas }) => {
     const list = await listOf(canvas);
     await userEvent.type(list.getByRole("searchbox"), "core");
-    await waitFor(() => expect(names(list)).toHaveLength(4));
-    const [first = "", second = "", third = ""] = names(list);
+    await waitFor(() => expect(rows(list)).toHaveLength(4));
+    const [first = "", second = "", third = ""] = rows(list);
     await userEvent.click(list.getByRole("link", { name: first }));
     await expect(await opened(canvas, first)).toHaveFocus();
     await expect(canvas.getByText("1 of 4")).toBeVisible();
@@ -140,7 +130,7 @@ export const ThroughResults = meta.story({
     await userEvent.click(canvas.getByRole("link", { name: "Back to results" }));
     const back = await listOf(canvas);
     await expect(back.getByRole("searchbox")).toHaveValue("core");
-    await expect(names(back)).toHaveLength(4);
+    await expect(rows(back)).toHaveLength(4);
     await expect(back.getByRole("link", { name: second })).toHaveFocus();
   },
 });
@@ -198,14 +188,27 @@ export const PhoneLoading = meta.story({
   parameters: { board: "59-phone-loading" },
 });
 
+let isDown = true;
 export const Failed = meta.story({
   parameters: { board: "54-failed" },
   beforeEach: ({ msw }) => {
-    msw.use(http.post(LIST, () => failure("internal", 500)));
+    isDown = true;
+    msw.use(http.post(LIST, () => (isDown ? failure("internal", 500) : undefined)));
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("alert")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
+  },
+});
+export const FailedThenRetried = meta.story({
+  ...Failed.input,
+  parameters: {},
+  play: async ({ canvas }) => {
+    const retry = await canvas.findByRole("button", { name: "Try again" });
+    isDown = false;
+    await userEvent.click(retry);
+    await expect(await canvas.findByRole("link", { name: "Easy run" })).toBeVisible();
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 });
 export const PhoneFailed = meta.story({

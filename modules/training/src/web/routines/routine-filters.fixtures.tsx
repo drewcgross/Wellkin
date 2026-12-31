@@ -1,10 +1,8 @@
 import { userEvent, within } from "storybook/test";
 import { ROUTINES_PATH } from "../paths.ts";
-import type { opened } from "./routines-page.fixtures.tsx";
+import type { Canvas } from "./routines-page.fixtures.tsx";
 
 // Finding the routine list's filters and results in a story.
-
-export type Canvas = Parameters<typeof opened>[0];
 
 /** The list at an address of its own. */
 export const at = (search: string) => ({ entries: [`${ROUTINES_PATH}${search}`] });

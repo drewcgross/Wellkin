@@ -1,11 +1,7 @@
+import type { ItemKind } from "./item-kind.ts";
 import { Tooltip } from "@wellkin/core/web";
 import { Star } from "lucide-react";
-import {
-  type FavouriteKind,
-  type FavouriteSubject,
-  useFavourite,
-  useLastKeptFavourite,
-} from "./favourites-query.ts";
+import { type FavouriteSubject, useFavourite, useLastKeptFavourite } from "./favourites-query.ts";
 import { useTrainingText } from "./training-text.ts";
 
 // Favourite is a toggle button: pressed is a filled star, so it shows by shape as well as colour,
@@ -31,7 +27,7 @@ export function FavouriteStar({
   item,
   apart = false,
 }: {
-  kind: FavouriteKind;
+  kind: ItemKind;
   item: FavouriteSubject;
   /** Sets the star apart from the row's link as its own area, the row's height. */
   apart?: boolean;
@@ -64,7 +60,7 @@ export function FavouriteStar({
  * Says, to assistive technology, each favourite of `kind` once Wellkin has kept it: the star changes
  * in place, and in the Favourites view an unmarked one leaves the list.
  */
-export function FavouriteAnnouncer({ kind }: { kind: FavouriteKind }) {
+export function FavouriteAnnouncer({ kind }: { kind: ItemKind }) {
   const say = useTrainingText();
   const kept = useLastKeptFavourite(kind);
   return (

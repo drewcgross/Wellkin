@@ -1,13 +1,19 @@
 import { expect, userEvent, within } from "storybook/test";
+import { StepKind } from "../../routine/routine-document.ts";
+import { hasOwnSets } from "../../routine/set-summary.ts";
 import preview from "../../../../../.storybook/preview.tsx";
 import {
   DESKTOP,
   FRAME,
   opened,
   pageOf,
+  routineNamed,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
+import { plain } from "./target-text.ts";
 
 // What a routine's steps say, whatever the width.
 
@@ -21,21 +27,13 @@ const meta = preview.meta({
   },
 });
 
-type Canvas = Parameters<typeof opened>[0];
-
 /** The step cards, in order, as they read: each value is kept whole by invisible characters. */
 const cardsOf = (canvas: Canvas) =>
   canvas
     .getAllByRole("heading", { level: 4 })
-    .map(
-      (heading: HTMLElement) =>
-        heading
-          .closest("section")
-          ?.textContent.replaceAll("\u00a0", " ")
-          .replaceAll("\u2060", "") ?? "",
-    );
+    .map((heading: HTMLElement) => plain(heading.closest("section")?.textContent ?? ""));
 
-// Every set in its table; Hide all sets closes them all.
+// Every set in its table, and put away again.
 export const Sets = meta.story({
   args: { entries: [pageOf("Pull day with notes")] },
   play: async ({ canvas }) => {
@@ -50,6 +48,37 @@ export const Sets = meta.story({
     await expect(rows.at(-2)).toHaveTextContent("Set 4To failure90––");
     await userEvent.click(canvas.getByRole("button", { name: "Hide sets" }));
     await expect(canvas.queryByRole("table")).toBeNull();
+  },
+});
+
+const DEADLIFTS = "Deadlift day";
+/** Its deadlifts, whose sets differ, and the same again: two exercises whose sets can be viewed. */
+const TWICE = (() => {
+  const found = routineNamed(DEADLIFTS);
+  const steps = found.full.steps.flatMap((step) =>
+    step.kind === StepKind.Exercise && hasOwnSets(step)
+      ? [step, { ...step, id: "01963d40-0000-7000-8000-000000000901" }]
+      : [step],
+  );
+  return { ...found, full: { ...found.full, steps } };
+})();
+// One button for every exercise's sets: it hides them only once all are shown.
+export const AllSets = meta.story({
+  args: { entries: [pageOf(DEADLIFTS)] },
+  beforeEach: ({ msw }) => {
+    msw.use(...routinesApi([TWICE]));
+  },
+  play: async ({ canvas }) => {
+    await opened(canvas, DEADLIFTS);
+    for (const view of canvas.getAllByRole("button", { name: "View sets" }).slice(1)) {
+      await userEvent.click(view);
+    }
+    await expect(canvas.getAllByRole("table")).toHaveLength(1);
+    await userEvent.click(canvas.getByRole("button", { name: "View all sets" }));
+    await expect(canvas.getAllByRole("table")).toHaveLength(2);
+    await userEvent.click(canvas.getByRole("button", { name: "Hide all sets" }));
+    await expect(canvas.queryAllByRole("table")).toEqual([]);
+    await expect(canvas.getByRole("button", { name: "View all sets" })).toBeVisible();
   },
 });
 
@@ -114,7 +143,7 @@ export const WhatIsLeft = meta.story({
 // The narrowest screens: nothing scrolls sideways but the table of sets.
 export const Narrowest = meta.story({
   args: { entries: [pageOf("Upper body superset")] },
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => {
     await opened(canvas, "Upper body superset");
     await userEvent.click(canvas.getByRole("button", { name: "View sets" }));

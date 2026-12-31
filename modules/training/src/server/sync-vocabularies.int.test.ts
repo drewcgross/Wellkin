@@ -85,7 +85,9 @@ describe("syncing the code vocabularies on migrate", () => {
   test("fails loudly when a field's canonical unit changed, and stores nothing", async () => {
     await expect(
       syncVocabularies(ctx.db, {
-        muscleGroups: [{ id: "wrists", name: "Wrists", side: "front", retired: false }],
+        muscleGroups: [
+          { id: "wrists", name: "Wrists", side: "front", region: "upper", retired: false },
+        ],
         performanceFields: PERFORMANCE_FIELDS.map((f) =>
           f.id === "load" ? { ...f, canonicalUnit: "lb" } : f,
         ),

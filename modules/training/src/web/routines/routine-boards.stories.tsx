@@ -9,6 +9,8 @@ import {
   PHONE,
   RoutedRoutines,
   routinesApi,
+  type Canvas,
+  SMALL_PHONE,
 } from "./routines-page.fixtures.tsx";
 
 // The approved boards' routines, each open at its board's width.
@@ -22,8 +24,6 @@ const meta = preview.meta({
     msw.use(...routinesApi());
   },
 });
-
-type Canvas = Parameters<typeof opened>[0];
 
 const opens = (name: string) => ({
   args: { entries: [fromList(name)] },
@@ -205,7 +205,6 @@ export const TabletOpen = meta.story({
   globals: { viewport: { value: "w820" } },
   parameters: { board: "63-820-open" },
 });
-const SMALL_PHONE = { viewport: { value: "w320" } } as const;
 export const SmallPhoneOpen = meta.story({
   ...opensSets("Upper body superset", "Barbell back squat"),
   globals: SMALL_PHONE,

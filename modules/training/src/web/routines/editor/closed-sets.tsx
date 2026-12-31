@@ -1,6 +1,6 @@
 import { CircleAlert, MessageSquare } from "lucide-react";
 import { SetKind } from "../../../routine/routine-document.ts";
-import { recoveryBetweenSets, runsOf } from "../../../routine/set-summary.ts";
+import { recoveryAfter, recoveryBetweenSets, runsOf } from "../../../routine/set-summary.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { useBreakText } from "../break-text.ts";
 import { useRunText } from "../run-text.ts";
@@ -23,7 +23,9 @@ export function ClosedSets({ step }: { step: DraftExercise }) {
   );
   const between = recoveryBetweenSets(step);
   const time = between === "varies" ? "" : breakText(between?.time ?? null);
-  const notes = step.sets.filter(({ note }) => note !== null).length;
+  const notes = step.sets
+    .flatMap(({ note }, index) => [note, recoveryAfter(step, index)?.note ?? null])
+    .filter((note) => note !== null).length;
   return (
     <div className="flex flex-col gap-2">
       <Lines

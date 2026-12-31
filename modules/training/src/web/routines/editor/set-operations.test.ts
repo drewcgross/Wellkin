@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { RecoveryPer, SetKind } from "../../../routine/routine-document.ts";
 import { stepViolations } from "../../../routine/routine-rules.ts";
-import { hasOwnSets } from "../../../routine/set-summary.ts";
+import { hasOwnSets, recoveryBetweenSets } from "../../../routine/set-summary.ts";
 import { kilograms, minutes, reps, seconds } from "../../../seed/routine-steps.ts";
 import { build, idAt, nextId, SQUAT, storedStep } from "./draft.fixtures.ts";
 import {
@@ -14,8 +14,8 @@ import {
   noteSet,
   removeSet,
   resize,
-  setRecoveryAfter,
-  setSharedRecovery,
+  changeRecoveryAfter,
+  changeSharedRecovery,
   withTarget,
 } from "./set-operations.ts";
 import type { DraftExercise, DraftSet } from "./draft-steps.ts";
@@ -43,6 +43,10 @@ const read = (step: DraftExercise) =>
     return `${kind === SetKind.WarmUp ? "w" : ""}${count} ${rest}`;
   });
 
+/** The seconds of recovery after each set, and the note on it. */
+const recoveryTimes = (of: DraftExercise) => read(of).map((each) => each.split(" ")[1]);
+const recoveryNotes = (of: DraftExercise) => of.sets.map(({ recovery }) => recovery?.note ?? null);
+
 describe("sets of a step", () => {
   test("the built step reads as written", () => {
     expect(read(ramped())).toEqual(["w10 30", "w8 60", "5 120", "3 null"]);
@@ -56,6 +60,17 @@ describe("sets of a step", () => {
     expect(hasOwnSets(five)).toBe(false);
     expect(resize(five, 2, nextId).sets).toEqual(step.sets.slice(0, 2));
     expect(resize(step, 0, nextId).sets).toHaveLength(1);
+  });
+
+  test("sets edited together stay so as their number changes, with one recovery and its note", () => {
+    const recovery = { time: minutes(1), note: "Walk." };
+    const step = storedStep(
+      build.exerciseBySet(SQUAT.id, [{ ...build.set(FIVE), recovery }, build.set(FIVE)]),
+    );
+    const three = resize(step, 3, nextId);
+    expect(hasOwnSets(three)).toBe(false);
+    expect(recoveryBetweenSets(three)).toEqual(recovery);
+    expect(recoveryBetweenSets(resize(resize(step, 1, nextId), 2, nextId))).toEqual(recovery);
   });
 
   test("a warm-up set is added after the warm-ups, a working one at the end, like the one before", () => {
@@ -100,6 +115,46 @@ describe("sets of a step", () => {
     expect(stepViolations([next])).toEqual([]);
   });
 
+  test("a set added or copied repeats the recovery's time but not its note, which stays where it was", () => {
+    const step = storedStep(
+      build.exerciseBySet(SQUAT.id, [
+        { ...build.set(FIVE), recovery: { time: minutes(1), note: "Walk." } },
+        { ...build.set(FIVE), recovery: { time: minutes(2), note: "Breathe." } },
+        build.set(FIVE),
+      ]),
+    );
+    const added = addSet(step, SetKind.Working, nextId);
+    expect([recoveryTimes(added), recoveryNotes(added)]).toEqual([
+      ["60", "120", "120", "null"],
+      ["Walk.", "Breathe.", null, null],
+    ]);
+    const copied = duplicateSet(step, idAt(step.sets, 0), nextId);
+    expect([recoveryTimes(copied), recoveryNotes(copied)]).toEqual([
+      ["60", "60", "120", "null"],
+      ["Walk.", null, "Breathe.", null],
+    ]);
+    const warmed = addSet(step, SetKind.WarmUp, nextId);
+    expect([recoveryTimes(warmed), recoveryNotes(warmed)]).toEqual([
+      ["60", "60", "120", "null"],
+      [null, "Walk.", "Breathe.", null],
+    ]);
+  });
+
+  test("a set added after one described without a time has no recovery stated before it", () => {
+    const step = storedStep(
+      build.exerciseBySet(SQUAT.id, [
+        { ...build.set(FIVE), recovery: { time: null, note: "Walk." } },
+        build.set(FIVE),
+      ]),
+    );
+    const added = addSet(step, SetKind.Working, nextId);
+    expect(added.sets.map(({ recovery }) => recovery)).toEqual([
+      { time: null, note: "Walk." },
+      null,
+      null,
+    ]);
+  });
+
   test("a removed set takes its recovery, and the new last set has none", () => {
     const step = ramped();
     expect(read(removeSet(step, idAt(step.sets, 0)))).toEqual(["w8 60", "5 120", "3 null"]);
@@ -140,18 +195,21 @@ describe("sets of a step", () => {
 
   test("changing one recovery leaves the others as they were", () => {
     const step = storedStep(build.exercise(SQUAT.id, 4, FIVE, { recovery: minutes(2) }));
-    const next = setRecoveryAfter(step, idAt(step.sets, 1), seconds(90));
+    const next = changeRecoveryAfter(step, idAt(step.sets, 1), { time: seconds(90) });
     expect(read(next)).toEqual(["5 120", "5 90", "5 120", "5 null"]);
     expect(stepViolations([next])).toEqual([]);
   });
 
   test("one recovery for all replaces any the sets had, and keeps its note", () => {
-    const next = setSharedRecovery(ramped(), seconds(45));
+    const next = changeSharedRecovery(ramped(), { time: seconds(45) });
     expect(next.recovery).toEqual({ time: seconds(45), note: null });
     expect(stepViolations([next])).toEqual([]);
     const noted = { ...next, recovery: { time: seconds(45), note: "Walk it off." } };
-    expect(setSharedRecovery(noted, null).recovery).toEqual({ time: null, note: "Walk it off." });
-    expect(setSharedRecovery(next, null).recovery).toBeNull();
+    expect(changeSharedRecovery(noted, { time: null }).recovery).toEqual({
+      time: null,
+      note: "Walk it off.",
+    });
+    expect(changeSharedRecovery(next, { time: null }).recovery).toBeNull();
   });
 
   test("a set's note comes off when it is emptied", () => {

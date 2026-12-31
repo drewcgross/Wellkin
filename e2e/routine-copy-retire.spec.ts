@@ -3,6 +3,7 @@ import { PersonaKey } from "@wellkin/dev-seed";
 import { expectNoAxeViolations } from "./axe.ts";
 import { expect, test } from "./fixtures.ts";
 import { restoreTrainingAfterEach } from "./restore.ts";
+import { saveRoutine } from "./routines.ts";
 
 restoreTrainingAfterEach(PersonaKey.New);
 
@@ -34,9 +35,7 @@ test("copy a Wellkin routine, edit the copy, retire it, undo, and restore it lat
     .first()
     .click();
   await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
-  // By keyboard: in development the persona button lies over the save bar's corner.
-  await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
-  await expect(page.getByText("Routine saved")).toBeVisible();
+  await saveRoutine(page);
   const copyPath = page.url().replace(/\/edit$/, "");
 
   await page.goto(sourcePath);

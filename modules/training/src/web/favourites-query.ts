@@ -15,7 +15,8 @@ import {
 } from "@wellkin/client";
 import { ErrorCode } from "@wellkin/core";
 import { errorToastText, toast } from "@wellkin/core/web";
-import { ROUTINES_KEY } from "./routines/routines-query.ts";
+import { type ItemKind, LISTED_AS } from "./item-kind.ts";
+import { ROUTINES_KEY } from "./routine-keys.ts";
 
 type Favourites = Capabilities["modules.training.listFavourites"]["output"];
 
@@ -30,22 +31,13 @@ export const favouritesQuery = (client: WellkinClient) =>
       valueOf(client.invoke("modules.training.listFavourites", {}, { signal })),
   });
 
-/** What a favourite is one of. */
-export type FavouriteKind = "exercise" | "routine";
-
-/** Where each kind's favourites are listed, and how one is marked or unmarked. */
-const KINDS = {
-  exercise: {
-    list: "exercises",
-    set: (client: WellkinClient, exercise: string, favourite: boolean) =>
-      client.invoke("modules.training.setFavourite", { exercise, favourite }),
-  },
-  routine: {
-    list: "routines",
-    set: (client: WellkinClient, routine: string, favourite: boolean) =>
-      client.invoke("modules.training.setRoutineFavourite", { routine, favourite }),
-  },
-} as const;
+/** How a favourite of each kind is marked or unmarked. */
+const SET = {
+  exercise: (client: WellkinClient, exercise: string, favourite: boolean) =>
+    client.invoke("modules.training.setFavourite", { exercise, favourite }),
+  routine: (client: WellkinClient, routine: string, favourite: boolean) =>
+    client.invoke("modules.training.setRoutineFavourite", { routine, favourite }),
+} as const satisfies Record<ItemKind, unknown>;
 
 /** An exercise or a routine as a favourite toggle names it. */
 export interface FavouriteSubject {
@@ -77,11 +69,11 @@ async function relistRoutines(queryClient: QueryClient, id: string) {
  * at once; a press while Wellkin has yet to keep it does nothing. A failure puts it back and says
  * so, offering Retry.
  */
-export function useFavourite(kind: FavouriteKind, item: FavouriteSubject) {
+export function useFavourite(kind: ItemKind, item: FavouriteSubject) {
   const client = useClient();
   const queryClient = useQueryClient();
   const favourites = useQuery(favouritesQuery(client));
-  const { list, set } = KINDS[kind];
+  const list = LISTED_AS[kind];
   const mutationKey = [SET_FAVOURITE, kind, item.id];
   // What is being saved, wherever it was pressed: every star of the item shows it.
   const saving = useMutationState({
@@ -91,7 +83,7 @@ export function useFavourite(kind: FavouriteKind, item: FavouriteSubject) {
   const mutation = useMutation({
     mutationKey,
     mutationFn: async (favourite: boolean): Promise<KeptFavourite> => {
-      const result = await set(client, item.id, favourite);
+      const result = await SET[kind](client, item.id, favourite);
       if (!result.ok) throw new FailedResult(result.error);
       return { name: item.name, favourite: result.value.favourite };
     },
@@ -129,7 +121,7 @@ const isKept = (data: unknown): data is KeptFavourite =>
   typeof data === "object" && data !== null && "name" in data && "favourite" in data;
 
 /** The favourite of `kind` Wellkin kept most recently, to announce, or none yet. */
-export function useLastKeptFavourite(kind: FavouriteKind): KeptFavourite | undefined {
+export function useLastKeptFavourite(kind: ItemKind): KeptFavourite | undefined {
   const kept = useMutationState({
     filters: { mutationKey: [SET_FAVOURITE, kind], status: "success" },
     select: (mutation) => mutation.state.data,

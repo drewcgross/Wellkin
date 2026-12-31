@@ -5,7 +5,7 @@ import {
   SetKind,
 } from "../../../routine/routine-document.ts";
 import { recoveryAfter, recoveryBetweenSets } from "../../../routine/set-summary.ts";
-import type { TargetField, TimeTarget } from "../../../routine/targets.ts";
+import type { TargetField } from "../../../routine/targets.ts";
 import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
 
 // What the editor does to one exercise step's sets, together or one by one.
@@ -39,7 +39,10 @@ const copyOf = (set: DraftSet, id: string): DraftSet => ({ ...set, id, note: nul
 /** Makes the step `count` sets long: more repeat the last set, fewer drop from the end. */
 export function resize(step: DraftExercise, count: number, nextId: () => string): DraftExercise {
   const wanted = Math.min(Math.max(count, 1), SETS_MAX);
-  let next = step;
+  if (wanted === step.sets.length) return step;
+  // One recovery for them all stays one, its note too, and is kept while there is a single set.
+  const isAlike = step.recoveryPer === RecoveryPer.Set && recoveryBetweenSets(step) !== "varies";
+  let next = isAlike ? changeSharedRecovery(step, {}) : step;
   while (next.sets.length < wanted) next = addSet(next, SetKind.Working, nextId);
   return wanted < next.sets.length
     ? withSets(next, next.sets.slice(0, wanted), recoveriesOf(next))
@@ -59,14 +62,17 @@ export function addSet(step: DraftExercise, kind: SetKind, nextId: () => string)
 }
 
 function insertSet(step: DraftExercise, at: number, set: DraftSet): DraftExercise {
-  // Its break is like the one before it, so "2 min after each" stays so.
+  // The break it adds is as long as the one before it, so "2 min after each" stays so; a note
+  // says something of the break it is on, and stays there alone.
   const recoveries = recoveriesOf(step);
-  if (at === 0) return withSets(step, [set, ...step.sets], [recoveries[0] ?? null, ...recoveries]);
-  const like = recoveries[at === step.sets.length ? at - 2 : at - 1] ?? null;
+  const isLast = at === step.sets.length;
+  const like = recoveries[isLast ? at - 2 : Math.max(at - 1, 0)] ?? null;
+  const added = changedRecovery(like, { note: null });
   return withSets(
     step,
     step.sets.toSpliced(at, 0, set),
-    recoveries.toSpliced(at - 1, 1, like, like),
+    // The last set had no break after it, so there the new one follows that set.
+    recoveries.toSpliced(isLast ? at - 1 : at, 0, added),
   );
 }
 
@@ -140,31 +146,37 @@ export function withTarget<Field extends TargetField>(
 export const noteSet = (step: DraftExercise, id: string, note: string): DraftExercise =>
   eachSet(step, id, (set) => ({ ...set, note: note === "" ? null : note }));
 
-/** A recovery of `time` with the note `before` had, so changing the time keeps it. */
-export const timed = (before: Recovery | null, time: TimeTarget | null): Recovery | null => {
-  const note = before?.note ?? null;
-  return time === null && note === null ? null : { time, note };
+/** What is changed of a recovery: its time, which leaves its note, or its note. */
+export type RecoveryChange = Partial<Recovery>;
+
+/** `before` with `change`; none once it has neither a time nor a note. */
+export const changedRecovery = (
+  before: Recovery | null,
+  change: RecoveryChange,
+): Recovery | null => {
+  const next = { time: null, note: null, ...before, ...change };
+  return next.time === null && next.note === null ? null : next;
 };
 
 /** One recovery between all the sets. */
-export function setSharedRecovery(step: DraftExercise, time: TimeTarget | null): DraftExercise {
+export function changeSharedRecovery(step: DraftExercise, change: RecoveryChange): DraftExercise {
   const before = recoveryBetweenSets(step);
   return {
     ...step,
     recoveryPer: RecoveryPer.Step,
-    recovery: timed(before === "varies" ? null : before, time),
+    recovery: changedRecovery(before === "varies" ? null : before, change),
     sets: step.sets.map((set) => ({ ...set, recovery: null })),
   };
 }
 
 /** The recovery after the set `id` alone; each of the others keeps the one it had. */
-export function setRecoveryAfter(
+export function changeRecoveryAfter(
   step: DraftExercise,
   id: string,
-  time: TimeTarget | null,
+  change: RecoveryChange,
 ): DraftExercise {
   const recoveries = recoveriesOf(step).map((recovery, index) =>
-    step.sets[index]?.id === id ? timed(recovery, time) : recovery,
+    step.sets[index]?.id === id ? changedRecovery(recovery, change) : recovery,
   );
   return withSets({ ...step, recoveryPer: RecoveryPer.Set, recovery: null }, step.sets, recoveries);
 }

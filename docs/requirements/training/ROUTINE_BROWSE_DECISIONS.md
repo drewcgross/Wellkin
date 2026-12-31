@@ -10,7 +10,7 @@ Decided with the approved browse and detail design (`docs/reference/routines-bro
 
 ## Working sets by muscle (R-7)
 
-* Counting a routine's primary working sets by muscle is allowed for filtering, ordering results, grouping the catalogue (Upper body or Lower body when at least two thirds of them are there) and the "Sets by muscle" list. Such counts describe what a routine contains.
+* Counting a routine's primary working sets by muscle is allowed for filtering, ordering results, grouping the catalogue and the "Sets by muscle" list. Such counts describe what a routine contains.
 * Separately, using counts to prescribe, recommend or judge volume, stimulus, fatigue or suitability stays deferred (R-7).
 
 ## Time estimate (R-7)
@@ -86,7 +86,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Not-ready Wellkin routines** are left out of the list, but still open from a direct link, marked not ready.
 * **Previous and next** follow the results the routine was opened from, kept in history state with the search, so neither enters the address. The browser's Back retraces one routine at a time; the page's own way back goes to the list as it was left.
 * **The way back** reads "All routines", or "Back to results" after a search, Yours or a filter the list offers, without the boards' count: `docs/coding-standards/frontend.md` keeps computed values out of link labels.
-* **Catalogue groups,** first rule that applies: Not ready to use; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds of the working sets in one region, Upper body or Lower body; two thirds core, or no upper body at all, Core and hips; else Full body. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
+* **Catalogue groups,** first rule that applies: Not ready to use; without strength, Mobility when that is the only activity, else Cardio; strength with another activity, Mixed activities; two thirds upper body and two thirds lower body, Full body; two thirds upper, Upper body; lower, Lower body; core, or no upper body at all, Core and hips; else Full body. A region's share is the working sets with a primary muscle there, over those naming any primary muscle, so a deadlift counts for lower body and core alike. Each muscle group names its own region. An exercise with no activity category decides nothing by itself. A routine whose exercises name no muscles is Full body.
 * **Activities** are listed in the order the steps first use them ("Cardio and strength").
 * **A value not stated** is a muted `–`, as `COPY_VOICE.md` sets, where the boards draw it in text color.
 * **Under the tabs on a phone** the content starts 24px below the rule, as on every Training page; boards 58–61 draw 16px.
@@ -133,7 +133,7 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Unmarking under Favourites** takes the row away at once, and focus moves to the count.
 * **No favourites:** "No favourites yet. Choose the star on a routine to add it."
 * **One set of tags:** typing a tag the user already has, in any case, uses theirs, whether it came from an exercise or a routine. Renaming applies to both. Taking a tag off one exercise or routine leaves it on the rest; no capability removes a tag everywhere yet.
-* **Your tags** as a filter lists only tags on the listed routines and is absent without any. A routine with any chosen tag is found, and the tags' ids are kept in the address.
+* **Activity and Your tags** offer only what the routines of All, Yours or Favourites, whichever shows, have. One chosen elsewhere narrows nothing here and applies again there. Your tags is absent without any. A routine with any chosen tag is found, and the tags' ids are kept in the address.
 * **Adding a tag:** beside existing tags the control is an icon with its name as a tooltip, as on an exercise; with no tags it reads "Add a tag". A tag that fails to save keeps what was typed.
 * **Storage:** a routine's favourites and tags are tables of their own, so an exercise's, and their history, are unchanged.
 

@@ -1,5 +1,6 @@
 import { PaceBasis } from "@wellkin/core";
 import { ACTIVITIES, exerciseOf } from "../../../../seed.ts";
+import { byName } from "../../../by-name.ts";
 import type { Exercise } from "../../exercises-query.ts";
 import { EQUIPMENT, type StoryExercise } from "../story-exercises.fixtures.ts";
 
@@ -172,7 +173,7 @@ export const LIBRARY: readonly Exercise[] = [
   ...standIns("mobility", HOLD, 24),
   ...standIns("balance", HOLD, 9),
   ...standIns("sport", HOLD, 13),
-].toSorted((a, b) => a.name.localeCompare(b.name, "en-US", { numeric: true }));
+].toSorted(byName);
 
 /** The exercises the boards draw as favourites. */
 export const FAVOURITES = [EX.backSquat.id, EX.plank.id, EX.pushUp.id];

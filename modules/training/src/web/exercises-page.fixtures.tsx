@@ -10,6 +10,7 @@ import { z } from "zod";
 import { withLeaveGuards } from "../../../../.storybook/leave-guards.tsx";
 import { trainingMessages } from "../../messages.ts";
 import { exerciseOf, STORY_EQUIPMENT, STORY_LIBRARY, summaryOf } from "../../seed.ts";
+import { byName } from "../by-name.ts";
 import { EditExercisePage } from "./edit-exercise-page.tsx";
 import { EquipmentPage } from "./equipment-page.tsx";
 import type { Available } from "./equipment-query.ts";
@@ -164,9 +165,7 @@ export const personalTagsApi = (tags: readonly StoryTag[] = []) => {
     if (found) found[on] = found[on].filter((one) => one !== id);
   };
   return [
-    http.post(TAGS, () =>
-      ok({ tags: kept.toSorted((a, b) => a.name.localeCompare(b.name, "en-US")) }),
-    ),
+    http.post(TAGS, () => ok({ tags: kept.toSorted(byName) })),
     http.post(ADD_TAG, async ({ request }) => {
       const { exercise, name } = addTagBody.parse(await request.json());
       return ok({ exercise, tag: putOn("exercises", exercise, name) });

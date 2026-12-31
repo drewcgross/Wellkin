@@ -2,10 +2,9 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { kilograms, seconds } from "../../../seed/routine-steps.ts";
 import { NEW_ROUTINE_PATH } from "../../paths.ts";
-import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
+import { DESKTOP, FRAME, PHONE, type Canvas, SMALL_PHONE } from "../routines-page.fixtures.tsx";
 import { INCOMPLETE } from "./editor-routines.fixtures.ts";
 import {
-  type Canvas,
   cardOf,
   chooseIn,
   editorApi,
@@ -14,6 +13,8 @@ import {
   retype,
   save,
   stepsOf,
+  press,
+  memberOf,
 } from "./routine-editor.fixtures.tsx";
 import { BY_ROUND, INTERVALS, LONG_SERIES, UPPER_BODY } from "./series-routines.fixtures.ts";
 
@@ -34,11 +35,6 @@ const meta = preview.meta({
 });
 
 const field = (within_: Canvas, name: string) => within_.getByRole("textbox", { name });
-const press = async (canvas: Canvas, name: string) =>
-  userEvent.click(await canvas.findByRole("button", { name }));
-/** The exercise of a series called `name`, with its letter. */
-const memberOf = async (canvas: Canvas, name: string) =>
-  within(await canvas.findByRole("group", { name }));
 const savedSeries = () => {
   const series = saves.last().steps.find((step) => step.kind === "series");
   if (series?.kind !== "series") throw new Error("No series was saved");
@@ -315,7 +311,7 @@ export const LongSeries = meta.story({
 
 export const LongSeriesSmall = meta.story({
   args: { at: LONG_SERIES },
-  globals: { viewport: { value: "w320" } },
+  globals: SMALL_PHONE,
   play: async ({ canvas }) => longSeries(canvas),
 });
 

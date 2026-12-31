@@ -1,10 +1,10 @@
 import { Laterality } from "../vocabulary/exercise-terms.ts";
 import {
   type AdoptedMeaning,
+  mapExercises,
   type RoutineStep,
   routineSteps,
   type SentRoutineStep,
-  StepKind,
 } from "./routine-document.ts";
 
 const NO_MEANING: AdoptedMeaning = {
@@ -36,13 +36,9 @@ export function withMeanings(
     ...step
   }: Step) => ({ ...step, meaning: meaningOf(step) ?? NO_MEANING });
   return routineSteps.parse(
-    sent.map((step) => {
-      if (step.kind === StepKind.Exercise) return adopt(step);
-      if (step.kind !== StepKind.Series) return step;
-      const steps = step.steps.map((member) =>
-        member.kind === StepKind.Exercise ? adopt(member) : member,
-      );
-      return { ...step, steps };
-    }),
+    mapExercises<SentRoutineStep, "exerciseVersion" | "copiedFrom", { meaning: AdoptedMeaning }>(
+      sent,
+      adopt,
+    ),
   );
 }
