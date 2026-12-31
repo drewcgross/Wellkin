@@ -1,4 +1,4 @@
-import { LOCALE } from "@wellkin/core";
+import { compareNames } from "../../by-name.ts";
 import { RoutineGroup } from "../../routine/routine-group.ts";
 import { nameMatcher } from "../exercise-search.ts";
 import type { RoutineShow } from "./routines-view.ts";
@@ -48,8 +48,6 @@ export function findRoutines<T extends ListedRoutine>(
   );
 }
 
-const collator = new Intl.Collator(LOCALE);
-
 /**
  * `results`, the ids listed when a routine was opened, with a `copy` of it where the list puts it:
  * by name, under the same heading. A copy of a routine that wasn't among them isn't either.
@@ -66,9 +64,7 @@ export function withCopy(
   const from = nameOf(source) ?? "";
   // A name before the source's starts the next heading.
   const isBetween = (name: string | undefined) =>
-    name !== undefined &&
-    collator.compare(from, name) <= 0 &&
-    collator.compare(name, copy.name) < 0;
+    name !== undefined && compareNames(from, name) <= 0 && compareNames(name, copy.name) < 0;
   let place = opened + 1;
   while (isBetween(nameOf(results[place]))) place += 1;
   return results.toSpliced(place, 0, copy.id);

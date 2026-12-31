@@ -1,12 +1,10 @@
-import { LOCALE } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import { defineCapability } from "@wellkin/core/server";
 import { asc, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { type VocabularyItem, vocabularyItemOutput } from "./exercise-output.ts";
 import { activityCategory, family } from "./schema.ts";
 
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-const byName = (a: VocabularyItem, b: VocabularyItem) => collator.compare(a.name, b.name);
 const item = ({ id, name }: { id: string; name: string }): VocabularyItem => ({
   id,
   name,

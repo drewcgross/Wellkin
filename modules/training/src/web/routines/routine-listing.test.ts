@@ -105,6 +105,15 @@ describe("a copy's place in the results it was made from", () => {
     ]);
   });
 
+  test("goes after a name the list takes for its source's, such as one in another case", () => {
+    const twins = [
+      { id: "a", name: "Leg day" },
+      { id: "b", name: "leg day" },
+    ];
+    const made = { id: "c", name: "Leg day (copy)" };
+    expect(withCopy(["a", "b"], { source: "a", copy: made }, twins)).toEqual(["a", "b", "c"]);
+  });
+
   test("is last when nothing follows its source", () => {
     expect(place(["Upper body strength"])).toEqual([source.id, copy.id]);
   });

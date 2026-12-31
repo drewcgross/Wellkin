@@ -10,6 +10,7 @@ import { expect, userEvent, type within } from "storybook/test";
 import { z } from "zod";
 import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
+import { compareNames } from "../../by-name.ts";
 import { trainingMessages } from "../../../messages.ts";
 import type { Available } from "../equipment-query.ts";
 import {
@@ -43,7 +44,7 @@ const renderText = createTextRenderer({ bundled: { ...coreCatalogue, ...training
 
 /** By name, as the server lists the ones under a heading. */
 const byName = (routines: readonly StoryRoutine[]) =>
-  routines.toSorted((a, b) => a.full.name.localeCompare(b.full.name, "en-US"));
+  routines.toSorted((a, b) => compareNames(a.full.name, b.full.name));
 export const ROUTINES = byName([...OWN_ROUTINES, ...WELLKIN_ROUTINES]);
 /** The same, with a retired one of the user's own. */
 export const WITH_RETIRED = byName([...ROUTINES, RETIRED_ROUTINE]);

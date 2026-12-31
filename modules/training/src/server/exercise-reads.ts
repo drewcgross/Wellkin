@@ -1,4 +1,5 @@
-import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { activityKindOf } from "../routine/activity-kind.ts";
@@ -185,8 +186,6 @@ export function exerciseOf(row: ExerciseRow, vocabularies: Vocabularies): Exerci
   };
 }
 
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-
 /**
  * Library order: by activity category, in the categories' own order, with exercises that state
  * none last; then by name.
@@ -199,5 +198,5 @@ export function inLibraryOrder(
     row.activityCategoryId === null
       ? Number.POSITIVE_INFINITY
       : lookUp(vocabularies.activities, row.activityCategoryId).position;
-  return rows.toSorted((a, b) => position(a) - position(b) || collator.compare(a.name, b.name));
+  return rows.toSorted((a, b) => position(a) - position(b) || byName(a, b));
 }

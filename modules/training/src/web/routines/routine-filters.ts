@@ -1,4 +1,4 @@
-import { LOCALE } from "@wellkin/core";
+import { byName } from "../../by-name.ts";
 import type { AvailableEquipment } from "../../equipment-fit.ts";
 import {
   EquipmentStatus,
@@ -181,8 +181,6 @@ export function withToggled(
   return { ...filters, [facet]: values };
 }
 
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-
 /** What the filters offer that depends on the routines. */
 export interface Offered {
   activities: readonly Item[];
@@ -192,7 +190,7 @@ export interface Offered {
 /** Each once, by name. */
 function distinct(items: readonly Item[]): Item[] {
   const used = new Map(items.map(({ id, name }) => [id, { id, name }] as const));
-  return [...used.values()].toSorted((a, b) => collator.compare(a.name, b.name));
+  return [...used.values()].toSorted(byName);
 }
 
 /** The activities `routines` use and the user's tags on them. */

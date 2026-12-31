@@ -1,4 +1,5 @@
-import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
+import { CapabilityError, ErrorCode } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { ExerciseState } from "../routine/exercise-state.ts";
@@ -146,8 +147,6 @@ function summaryOf(row: RoutineRow, exercises: UsedExercises): RoutineSummary {
 }
 
 const GROUP_ORDER = Object.values(RoutineGroup);
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-
 /** `rows` as the catalogue lists them: by heading, in the headings' order, then by name. */
 export async function summariesOf(
   ctx: EitherScope,
@@ -157,9 +156,7 @@ export async function summariesOf(
   return rows
     .map((row) => summaryOf(row, exercises))
     .toSorted(
-      (a, b) =>
-        GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) ||
-        collator.compare(a.name, b.name),
+      (a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || byName(a, b),
     );
 }
 

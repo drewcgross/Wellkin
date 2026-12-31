@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { FailedResult, useClient, valueOf } from "@wellkin/client";
-import { ErrorCode, LOCALE } from "@wellkin/core";
+import { ErrorCode } from "@wellkin/core";
+import { byName } from "../by-name.ts";
 import {
   Button,
   PageLoad,
@@ -73,8 +74,6 @@ const same = (a: Draft, b: Draft) => {
   return x.ids.length === y.ids.length && x.ids.every((id) => y.ids.includes(id));
 };
 
-const collator = new Intl.Collator(LOCALE, { sensitivity: "base", numeric: true });
-
 /**
  * One form over the saved list, a draft until Save, presented by its state: not set up offers to
  * choose equipment or say there is none; none says so and offers to add some; otherwise the
@@ -135,7 +134,7 @@ function EquipmentForm({
   // Retired items stay ticked where already listed, but aren't offered otherwise.
   const kept =
     saved.available.kind === "items" ? saved.available.items.filter((item) => item.retired) : [];
-  const listed = [...choices, ...kept].toSorted((a, b) => collator.compare(a.name, b.name));
+  const listed = [...choices, ...kept].toSorted(byName);
 
   return (
     <form
