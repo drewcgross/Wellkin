@@ -1,4 +1,5 @@
 import { Flame, type LucideIcon, TextAlignStart, Timer, Wind } from "lucide-react";
+import type { ReactNode } from "react";
 import { type InstructionStep, StepKind, type TimedStep } from "../../routine/routine-document.ts";
 import { useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
@@ -30,7 +31,14 @@ export function SupportingValue({ step }: { step: SupportingStepData }) {
 }
 
 /** A warm-up, rest, cooldown or instruction: a quiet row between the numbered cards. */
-export function SupportingStep({ step }: { step: SupportingStepData }) {
+export function SupportingStep({
+  step,
+  actions,
+}: {
+  step: SupportingStepData;
+  /** What can be done to it, at the end of its row. */
+  actions?: ReactNode;
+}) {
   const say = useTrainingText();
   const Icon = SUPPORTING_ICON[step.kind];
   return (
@@ -45,6 +53,7 @@ export function SupportingStep({ step }: { step: SupportingStepData }) {
         <SupportingValue step={step} />
         {step.kind !== StepKind.Instruction && <StepNote note={step.note} tone="muted" />}
       </div>
+      {actions && <div className="ms-auto">{actions}</div>}
     </li>
   );
 }

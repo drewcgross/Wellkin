@@ -12,5 +12,9 @@ export const editExercisePath = (id: string) => `${exercisePath(id)}/edit`;
 export const ROUTINES_PATH = `${TRAINING_PATH}/routines`;
 /** A routine on its own page. */
 export const routinePath = (id: string) => `${ROUTINES_PATH}/${id}`;
+/** A new routine. Ranks above `routinePath(":routine?")`, so no routine is `new`. */
+export const NEW_ROUTINE_PATH = `${ROUTINES_PATH}/new`;
+/** Editing one of the user's own routines. */
+export const editRoutinePath = (id: string) => `${routinePath(id)}/edit`;
 /** The user's available equipment. */
 export const EQUIPMENT_PATH = `${TRAINING_PATH}/equipment`;

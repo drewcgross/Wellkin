@@ -6,6 +6,7 @@ import { administrationMessages } from "./src/administration-messages.ts";
 import { equipmentMessages } from "./src/equipment-messages.ts";
 import { referenceLinkMessages } from "./src/reference-link-messages.ts";
 import { referenceImageMessages } from "./src/reference-image-messages.ts";
+import { routineEditorMessages } from "./src/routine-editor-messages.ts";
 import { routineMessages } from "./src/routine-messages.ts";
 import { routineFilterMessages } from "./src/routine-filter-messages.ts";
 import { routineMuscleMessages } from "./src/routine-muscle-messages.ts";
@@ -87,6 +88,7 @@ export const trainingMessages = {
   ...referenceLinkMessages,
   ...referenceImageMessages,
   ...routineMessages,
+  ...routineEditorMessages,
   ...routineSummaryMessages,
   ...routineFilterMessages,
   ...routineMuscleMessages,

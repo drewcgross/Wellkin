@@ -21,8 +21,9 @@ import {
   personalTagsApi,
   type StoryTag,
 } from "../exercises-page.fixtures.tsx";
-import { ROUTINES_PATH, routinePath } from "../paths.ts";
+import { editRoutinePath, NEW_ROUTINE_PATH, ROUTINES_PATH, routinePath } from "../paths.ts";
 import { TrainingLayout } from "../training-layout.tsx";
+import { RoutineEditorPage } from "./editor/routine-editor-page.tsx";
 import { OWN_ROUTINES } from "./own-routines.fixtures.ts";
 import { byGroup } from "./routine-listing.ts";
 import { RoutinesPage } from "./routines-page.tsx";
@@ -106,10 +107,13 @@ export type StoryRouter = ReturnType<typeof createMemoryRouter>;
 export function RoutedRoutines({
   entries = [ROUTINES_PATH],
   onRouter,
+  isUnderHeader = false,
 }: {
   entries?: InitialEntry[];
   /** Given the router, for a story that uses the browser's Back. */
   onRouter?: (router: StoryRouter) => void;
+  /** Whether the frame's header stands above, for a page that fills the height it leaves. */
+  isUnderHeader?: boolean;
 }) {
   const router = createMemoryRouter(
     withLeaveGuards([
@@ -118,6 +122,8 @@ export function RoutedRoutines({
         Component: TrainingLayout,
         children: [{ path: "/training/routines/:routine?", Component: RoutinesPage }],
       },
+      { path: NEW_ROUTINE_PATH, Component: RoutineEditorPage },
+      { path: editRoutinePath(":routine"), Component: RoutineEditorPage },
     ]),
     { initialEntries: entries },
   );
@@ -128,6 +134,9 @@ export function RoutedRoutines({
     >
       <ClientProvider client={createClient()}>
         <TextProvider render={renderText}>
+          {isUnderHeader && (
+            <div className="border-border bg-surface h-[calc(4rem+1px)] border-b" />
+          )}
           <div className="flex">
             <div className="border-border bg-surface hidden w-24 shrink-0 border-r sm:block" />
             <main className="min-w-0 flex-1">

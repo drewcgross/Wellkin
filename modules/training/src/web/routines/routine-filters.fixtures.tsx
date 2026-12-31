@@ -13,9 +13,12 @@ export const listOf = async (canvas: Canvas) =>
   within(await canvas.findByRole("region", { name: "Routines" }));
 export const panelOf = async (canvas: Canvas) =>
   within(await canvas.findByRole("region", { name: "Filters" }));
-/** The routines listed, in order. */
+/** The routines listed, in order, without the link to a new one. */
 export const rows = (list: Canvas) =>
-  list.queryAllByRole("link").map((link: HTMLElement) => link.textContent);
+  list
+    .queryAllByRole("link")
+    .map((link: HTMLElement) => link.textContent)
+    .filter((name: string | null) => name !== "New routine");
 
 /** Opens what the button called `name` leads to, where it doesn't stand beside the list. */
 export async function openSheet(canvas: Canvas, name: "Filters" | "Muscles" = "Filters") {

@@ -17,7 +17,7 @@ export const TargetKind = {
 } as const;
 export type TargetKind = (typeof TargetKind)[keyof typeof TargetKind];
 
-const SETTING_MAX = 50;
+export const SETTING_MAX = 50;
 
 const quantity = <const Unit extends string>(unit: Unit) =>
   z.strictObject({ value: z.number(), unit: z.literal(unit) });

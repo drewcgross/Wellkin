@@ -32,7 +32,10 @@ const listOf = async (canvas: Canvas) =>
 
 /** Every routine listed, in order; its link's name starts with the routine's. */
 const names = (list: Canvas) =>
-  list.getAllByRole("link").map((link: HTMLElement) => link.textContent);
+  list
+    .getAllByRole("link")
+    .map((link: HTMLElement) => link.textContent)
+    .filter((name: string | null) => name !== "New routine");
 
 // Every routine under its heading, in the headings' order, the user's unfinished ones last.
 export const List = meta.story({

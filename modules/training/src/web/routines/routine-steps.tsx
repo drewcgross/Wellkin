@@ -2,11 +2,15 @@ import type { UnitSystem } from "@wellkin/core";
 import { Button } from "@wellkin/core/web";
 import { Info, MessageSquare } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { StepKind } from "../../routine/routine-document.ts";
 import { isNumbered, toFinish, type ToFinish } from "../../routine/routine-readiness.ts";
 import { hasOwnSets } from "../../routine/set-summary.ts";
 import type { Available } from "../equipment-query.ts";
-import { type TrainingText, useTrainingText } from "../training-text.ts";
+import { useTrainingText } from "../training-text.ts";
+import { editRoutinePath } from "../paths.ts";
+import { anchorOf } from "./editor/field-anchor.ts";
+import { toFinishText } from "./to-finish-text.ts";
 import { ExerciseStep } from "./exercise-step.tsx";
 import type { Routine } from "./routines-query.ts";
 import { SeriesStep } from "./series-step.tsx";
@@ -57,7 +61,7 @@ export function RoutineSteps({
           )}
         </div>
         {/* Only its owner can finish it. */}
-        {routine.origin === "private" && <NotReady missing={toFinish(routine)} />}
+        {routine.origin === "private" && <NotReady id={routine.id} missing={toFinish(routine)} />}
         {routine.steps.length > 0 && (
           <ol className="flex flex-col gap-2">
             {routine.steps.map((step, index) => {
@@ -110,16 +114,8 @@ function RoutineNote({ children }: { children: string }) {
   );
 }
 
-const missingText = (item: ToFinish): TrainingText =>
-  item.kind === "emptySeries"
-    ? {
-        key: "modules.training.routines.toFinish.emptySeries",
-        values: { number: String(item.number) },
-      }
-    : { key: `modules.training.routines.toFinish.${item.kind}` };
-
-/** What is left before the routine is ready to use. */
-function NotReady({ missing }: { missing: readonly ToFinish[] }) {
+/** What is left before the routine is ready to use, each leading to where the editor adds it. */
+function NotReady({ id, missing }: { id: string; missing: readonly ToFinish[] }) {
   const say = useTrainingText();
   if (missing.length === 0) return null;
   return (
@@ -137,9 +133,16 @@ function NotReady({ missing }: { missing: readonly ToFinish[] }) {
           })}
         </span>
       </p>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-1 pl-7">
+      <ul className="flex flex-wrap gap-x-5 pl-7">
         {missing.map((item) => (
-          <li key={"stepId" in item ? item.stepId : item.kind}>{say(missingText(item))}</li>
+          <li key={anchorOf(item)}>
+            <Link
+              to={`${editRoutinePath(id)}#${anchorOf(item)}`}
+              className="text-primary hover:text-primary-hover inline-flex min-h-11 items-center rounded-md font-semibold no-underline underline-offset-3 hover:underline"
+            >
+              {say(toFinishText(item))}
+            </Link>
+          </li>
         ))}
       </ul>
     </div>
