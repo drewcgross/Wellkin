@@ -260,3 +260,46 @@ export const StaysAsASheetOpens = meta.story({
     await waitFor(() => expect(card).not.toBeInTheDocument());
   },
 });
+
+const PHONES = {
+  viewport: {
+    options: {
+      phone320: { name: "Phone 320", styles: { width: "320px", height: "640px" } },
+      phone390: { name: "Phone 390", styles: { width: "390px", height: "844px" } },
+    },
+  },
+};
+
+// On a phone a long message wraps, and both buttons stay in reach.
+export const FitsAt320 = meta.story({
+  parameters: PHONES,
+  globals: { viewport: { value: "phone320" } },
+  render: () => (
+    <>
+      <Toaster />
+      <Button
+        onClick={() =>
+          toast.error(errorToastText("unavailable"), { action: { kind: "retry", run: retry } })
+        }
+      >
+        Save
+      </Button>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const message = await within(region()).findByText(/^This part of Wellkin/);
+    const card = message.closest("li");
+    if (card === null) throw new Error("No toast");
+    await Promise.all(card.getAnimations({ subtree: true }).map(({ finished }) => finished));
+    const { clientWidth } = document.documentElement;
+    const edges = (name: string) =>
+      within(card).getByRole("button", { name }).getBoundingClientRect();
+    await expect(edges("Dismiss").right).toBeLessThanOrEqual(clientWidth - 16);
+    await expect(edges("Retry").right).toBeLessThanOrEqual(edges("Dismiss").left);
+    await expect(message.getBoundingClientRect().left).toBeGreaterThanOrEqual(16);
+    await expect(message.scrollWidth).toBeLessThanOrEqual(message.clientWidth);
+  },
+});
+
+export const FitsAt390 = FitsAt320.extend({ globals: { viewport: { value: "phone390" } } });
