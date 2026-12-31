@@ -252,14 +252,44 @@ export const AddFromPreview = meta.story({
     await userEvent.click(
       shown.getByRole("button", {
         name: "Add to routine",
-        description: "Adding to After #3 - Push-up",
+        description: "Adding after #3 - Push-up",
       }),
     );
     await canvas.findByText("Back extension added");
     await expect(rowOf(library, "Back extension In routine")).toHaveFocus();
     await expect(canvas.getByRole("region", { name: "4 Back extension" })).toBeVisible();
     await userEvent.click(rowOf(library, "Barbell curl"));
-    await within(await previewOf("Barbell curl")).findByText("After #4 - Back extension");
+    await within(await previewOf("Barbell curl")).findByText("#4 - Back extension");
+  },
+});
+
+// Undoing an add puts back the place chosen for it, so the next exercise goes there.
+export const UndoKeepsThePlace = meta.story({
+  play: async ({ canvas }) => {
+    await chooseIn(
+      await canvas.findByRole("button", { name: "Actions for Push-up" }),
+      "Add exercise after",
+    );
+    const library = within(canvas.getByRole("complementary", { name: "Exercise library" }));
+    await isListed(library);
+    const add = (name: string) =>
+      userEvent.click(library.getByRole("button", { name: `Add ${name}` }));
+    await add("Plank");
+    await library.findByText("#4 - Plank");
+    await add("Back extension");
+    await library.findByText("#5 - Back extension");
+    await userEvent.click(canvas.getByRole("button", { name: "Undo" }));
+    await library.findByText("#4 - Plank");
+    await add("Barbell curl");
+    await library.findByText("#5 - Barbell curl");
+    await expect(canvas.getByRole("region", { name: "5 Barbell curl" })).toBeVisible();
+
+    // "Add to end" goes once used: focus stays by the place it changed.
+    await userEvent.click(library.getByRole("button", { name: "Add to end" }));
+    const place = library.getByText("End of routine").closest("p");
+    await expect(place).toHaveFocus();
+    await userEvent.tab();
+    await expect(library.getByRole("searchbox")).toHaveFocus();
   },
 });
 
@@ -316,8 +346,13 @@ export const PreviewSmall = meta.story({
 
 const openedOver = async (canvas: Canvas) => {
   const library = await over(canvas);
-  await expect(library.getByText("After #1 - Superset")).toBeVisible();
-  await expect(library.getByRole("button", { name: "Add to end" })).toBeVisible();
+  const place = library.getByText("#1 - Superset");
+  const end = library.getByRole("button", { name: "Add to end" });
+  await expect(place).toBeVisible();
+  // Beside the place, however long that is.
+  await expect(end.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    place.getBoundingClientRect().right,
+  );
   const sheet = page().getByRole("dialog", { name: "Exercise library" });
   const { width, height } = sheet.getBoundingClientRect();
   await expect([width, height]).toEqual([window.innerWidth, window.innerHeight]);

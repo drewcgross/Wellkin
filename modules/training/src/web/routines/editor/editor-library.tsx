@@ -119,7 +119,7 @@ export function EditorLibrary({
           </Button>
         }
       >
-        {library("-top-5 -mx-6 -mt-5 px-6 pt-5 pb-3 sm:-top-3 sm:-mt-3 sm:pt-3")}
+        {library("-top-5 -mx-6 -mt-5 px-6 pt-5 pb-3 sm:-top-3 sm:mx-0 sm:-mt-3 sm:px-0 sm:pt-6")}
       </Sheet>
       {view.areFiltersOpen && view.query.status === "success" && (
         <LibraryFiltersSheet view={view} results={results} {...view.query.data} />

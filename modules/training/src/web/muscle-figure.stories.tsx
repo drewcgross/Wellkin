@@ -165,7 +165,7 @@ export const ValidationExercises = meta.story({
   play: async ({ canvas }) => {
     const groups = canvas.getAllByRole("group", { name: "Muscle groups" });
     await expect(groups).toHaveLength(VALIDATION.length * 2);
-    await expect(within(groups[0]!).getByText("Chest and Triceps")).toBeVisible();
+    await expect(within(groups[0]!).getByText("Chest and triceps")).toBeVisible();
   },
 });
 

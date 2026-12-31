@@ -108,3 +108,78 @@ test("find an exercise on a phone without touching the routine", async ({ page }
   await expect(page.getByText("Unsaved changes")).toBeHidden();
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 });
+
+// Back from a sheet, as a phone's own Back is: the question shows over whatever is open, and
+// answering it by touch either gives that back or leaves.
+test.describe("by touch", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("Back with changes asks over the library, its filters and a preview", async ({ page }) => {
+    await page.goto("/training/routines");
+    await page.getByRole("link", { name: "New routine" }).tap();
+    const name = page.getByRole("textbox", { name: "Routine name" });
+    await name.fill("Never saved");
+    await page.getByRole("button", { name: "Open the exercise library" }).tap();
+    const library = page.getByRole("dialog", { name: "Exercise library" });
+    const question = page.getByRole("alertdialog", { name: "Discard unsaved changes?" });
+    const keepEditing = async () => {
+      await page.evaluate(() => history.back());
+      await question.getByRole("button", { name: "Keep editing" }).tap();
+      await expect(question).toBeHidden();
+    };
+
+    const filtersButton = library.getByRole("button", { name: "Filters" });
+    await filtersButton.focus();
+    await keepEditing();
+    await expect(filtersButton).toBeFocused();
+
+    await filtersButton.tap();
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await expect(filters).toBeVisible();
+    await keepEditing();
+    await filters.getByRole("button", { name: "Show results" }).tap();
+    await expect(filters).toBeHidden();
+
+    await library.getByRole("searchbox").fill("back squat");
+    await library.getByRole("button", { name: "Barbell back squat", exact: true }).tap();
+    const preview = page.getByRole("dialog", { name: "Barbell back squat" });
+    await expect(preview).toBeVisible();
+    await keepEditing();
+    await preview.getByRole("button", { name: "Close" }).tap();
+    await expect(preview).toBeHidden();
+
+    await library.getByRole("button", { name: "Done" }).tap();
+    await expect(name).toHaveValue("Never saved");
+    await page.getByRole("button", { name: "Exercise", exact: true }).tap();
+    await page.evaluate(() => history.back());
+    await question.getByRole("button", { name: "Discard changes" }).tap();
+    await expect(page).toHaveURL(/\/training\/routines$/);
+    await expect(library).toBeHidden();
+  });
+});
+
+// Leaving a field shows what is wrong with it, which moves what is below: the click that left it
+// still lands.
+test("a click that leaves a field with an error isn't missed", async ({ page }) => {
+  // Tall enough that the button is clear of the save bar.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/training/routines/new");
+  const library = page.getByRole("complementary", { name: "Exercise library" });
+  await library.getByRole("searchbox").fill("back squat");
+  await library.getByRole("button", { name: "Add Barbell back squat" }).click();
+  await library.getByRole("button", { name: "Close the exercise library" }).click();
+  const reps = page.getByRole("textbox", { name: "Reps" });
+  await reps.fill("abc");
+  const add = page.getByRole("button", { name: "Exercise", exact: true });
+  const before = await add.boundingBox();
+  if (before === null) throw new Error("No Exercise button");
+  // Its top edge, which the error would push out from under the pointer.
+  await page.mouse.move(before.x + 20, before.y + 4);
+  await page.mouse.down();
+  await expect(reps).not.toBeFocused();
+  await page.mouse.up();
+  await expect(library).toBeVisible();
+  await expect(reps).toHaveValue("abc");
+  await expect(reps).toHaveAttribute("aria-invalid", "true");
+  expect((await add.boundingBox())?.y).toBeGreaterThan(before.y);
+});

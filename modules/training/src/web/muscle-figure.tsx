@@ -1,7 +1,7 @@
-import { LOCALE } from "@wellkin/core";
 import { useId } from "react";
 import { type BodySide, MUSCLE_GROUPS } from "../vocabulary/muscle-groups.ts";
 import { BODY, HEAD, regionsOf } from "./anatomy-regions.ts";
+import { listOf } from "./routines/activities-text.ts";
 import { type TrainingText, useTrainingText } from "./training-text.ts";
 
 /** The muscle group ids an exercise works, each primary or secondary. */
@@ -203,11 +203,9 @@ export const Swatch = ({ kind }: { kind: "primary" | "secondary" }) => (
   </svg>
 );
 
-/** The names of the groups in `ids`, head to foot, as one list. */
+/** The names of the groups in `ids`, head to foot, as one phrase. */
 const namesOf = (ids: readonly string[]): string =>
-  new Intl.ListFormat(LOCALE, { type: "conjunction" }).format(
-    MUSCLE_GROUPS.filter((group) => ids.includes(group.id)).map((group) => group.name),
-  );
+  listOf(MUSCLE_GROUPS.filter((group) => ids.includes(group.id)).map((group) => group.name));
 
 /**
  * The muscle groups an exercise works: the front and back figure with a Primary/Secondary legend

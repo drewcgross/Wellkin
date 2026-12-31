@@ -82,13 +82,22 @@ function Place({
 }: Pick<ExerciseLibraryProps, "destination" | "onAddToEnd">) {
   const say = useTrainingText();
   const { isEnd } = usePlaceText(destination);
+  const place = useRef<HTMLParagraphElement>(null);
   return (
-    <div className="bg-accent-surface border-accent-border text-text flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg border ps-4 pe-3">
-      <p role="status" className="min-w-0 py-2 [overflow-wrap:anywhere]">
+    <div className="bg-accent-surface border-accent-border text-text flex min-h-11 items-center justify-between gap-x-3 rounded-lg border ps-4 pe-3">
+      <p ref={place} role="status" tabIndex={-1} className="min-w-0 py-2 [overflow-wrap:anywhere]">
         <AddingTo destination={destination} />
       </p>
       {!isEnd && (
-        <Button variant="link" className="text-primary-hover" onClick={onAddToEnd}>
+        <Button
+          variant="link"
+          className="text-primary-hover shrink-0"
+          onClick={() => {
+            onAddToEnd();
+            // The button goes once used.
+            place.current?.focus();
+          }}
+        >
           {say({ key: "modules.training.routines.editor.library.addToEnd" })}
         </Button>
       )}

@@ -76,9 +76,6 @@ export const routineEditorMetadata: {
     number: { description: "The step's number", sample: "2" },
     name: { description: "The step's name", sample: "Barbell back squat" },
   }),
-  "modules.training.routines.editor.library.afterStep": values({
-    name: { description: "What the step is, one without a number", sample: "Rest" },
-  }),
   "modules.training.routines.editor.library.add": exercise,
   "modules.training.routines.editor.library.showMore.count": values({
     count: { description: "How many more exercises the group has", sample: "58" },
