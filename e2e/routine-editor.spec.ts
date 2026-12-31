@@ -47,6 +47,8 @@ test("create a strength routine with warm-up sets and recovery, then edit it", a
   await squat.getByRole("textbox", { name: "Load (kg), Set 3" }).fill("85");
   await squat.getByRole("button", { name: "Actions for set 1" }).click();
   await page.getByRole("menuitem", { name: "Remove set" }).click();
+  // The menu closes first, then the set goes.
+  await expect(squat.getByRole("textbox", { name: "Load (kg), Set 3" })).toHaveCount(0);
   await page.getByRole("button", { name: "Save", exact: true }).press("Enter");
   await expect(page.getByText("Routine saved")).toBeVisible();
 
