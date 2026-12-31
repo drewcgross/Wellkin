@@ -1,13 +1,12 @@
 import { defineCapability } from "@wellkin/core/server";
-import { and, inArray, isNull } from "drizzle-orm";
+import { and, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { byName } from "../by-name.ts";
 import { MAX_ROUTINE_GROUPS } from "../routine/group-input.ts";
-import { visibleRoutinesOf } from "../routine/group-visibility.ts";
 import { RoutineLevel } from "../routine/routine-document.ts";
-import { type RoutineSummary, routineSummaryOutput } from "./routine-output.ts";
-import { summariesOf } from "./routine-reads.ts";
-import { routine, routineGroup } from "./schema.ts";
+import { seenIn, withRoutines } from "./group-reads.ts";
+import { routineSummaryOutput } from "./routine-output.ts";
+import { routineGroup } from "./schema.ts";
 
 // How users read Wellkin's groups of routines. Only administrators change them.
 
@@ -35,31 +34,11 @@ export const listRoutineGroups = defineCapability({
       .select()
       .from(routineGroup)
       .where(and(isNull(routineGroup.ownerId), isNull(routineGroup.retiredAt)));
-    const ids = [...new Set(groups.flatMap(({ routineIds }) => routineIds))];
-    const rows =
-      ids.length === 0
-        ? []
-        : await ctx.db
-            .select()
-            .from(routine)
-            .where(
-              and(inArray(routine.id, ids), isNull(routine.ownerId), isNull(routine.deletedAt)),
-            );
-    const summaries = new Map(
-      (await summariesOf(ctx, rows)).map((summary) => [
-        summary.id,
-        { summary, ready: summary.ready, isRetired: summary.retiredAt !== null },
-      ]),
-    );
     return {
-      items: groups
-        .flatMap(({ id, name, level, description, routineIds, retiredAt }) => {
-          const seen = visibleRoutinesOf(
-            { isRetired: retiredAt !== null },
-            // One deleted outside the application is in no group.
-            routineIds.flatMap((routineId) => summaries.get(routineId) ?? []),
-          );
-          const routines: RoutineSummary[] | undefined = seen?.map(({ summary }) => summary);
+      items: (await withRoutines(ctx, groups))
+        .flatMap((group) => {
+          const { id, name, level, description } = group.row;
+          const routines = seenIn(group);
           return routines ? [{ id, name, level, description, routines }] : [];
         })
         .toSorted(byName),

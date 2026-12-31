@@ -68,6 +68,15 @@ import {
   removeSystemReferenceLink,
 } from "./src/server/system-references.ts";
 import {
+  createRoutineGroup,
+  editRoutineGroup,
+  getSystemRoutineGroup,
+  listGroupsUsingRoutine,
+  listSystemRoutineGroups,
+  restoreRoutineGroup,
+  retireRoutineGroup,
+} from "./src/server/system-routine-groups.ts";
+import {
   createSystemRoutine,
   editSystemRoutine,
   listRoutinesUsingExercise,
@@ -153,6 +162,13 @@ export const trainingServer: ServerModule = {
     retireSystemRoutine,
     restoreSystemRoutine,
     listRoutinesUsingExercise,
+    listSystemRoutineGroups,
+    getSystemRoutineGroup,
+    createRoutineGroup,
+    editRoutineGroup,
+    retireRoutineGroup,
+    restoreRoutineGroup,
+    listGroupsUsingRoutine,
   ],
   messages: trainingMessages,
   messageMetadata: trainingMetadata,
