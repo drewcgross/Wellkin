@@ -131,7 +131,7 @@ test("a group an administrator makes is what users see, in its order", async ({ 
   const library = await openLibrary(page);
   await library.getByRole("button", { name: "Bodyweight circuit", exact: true }).click();
   const preview = page.getByRole("complementary", { name: "Routine preview" });
-  await expect(preview.getByText("Sets by muscle")).toBeVisible();
+  await expect(preview.getByText("Equipment", { exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
   await preview.getByRole("button", { name: "Add to group" }).click();
   await preview.getByRole("button", { name: "Close preview" }).click();
