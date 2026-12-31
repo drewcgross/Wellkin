@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Link } from "react-router";
 import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
+import { FavouriteStar } from "../favourite-toggle.tsx";
 import { MuscleThumbnail } from "../muscle-figure.tsx";
 import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "./activities-text.ts";
@@ -26,7 +27,8 @@ import { useNarrowPage } from "./use-narrow-page.ts";
 /**
  * A routine in the list: its name, which opens it from anywhere on the row; its activities when it
  * has several; its muscles, and what it does with those the user chose; its time, level and
- * equipment; and what marks it, Yours unless the whole list is the user's. A routine without exercises has only its name and marks.
+ * equipment; what marks it, Yours unless the whole list is the user's; and its favourite star. A
+ * routine without exercises has only its name, marks and star.
  */
 export function RoutineRow({
   routine,
@@ -56,6 +58,7 @@ export function RoutineRow({
     ...(markYours && routine.origin === "private"
       ? [say({ key: "modules.training.catalogue.yours" })]
       : []),
+    ...(routine.retiredAt === null ? [] : [say({ key: "modules.training.detail.retired" })]),
     ...(routine.ready ? [] : [say({ key: "modules.training.routines.notReady" })]),
   ];
   const primary = routine.muscles.primary.map(({ id }) => id);
@@ -64,7 +67,7 @@ export function RoutineRow({
   const avoided = avoidedLine(routine.muscles, chosen.avoid, say);
   const status = hasExercises ? shownStatus(routine.equipment, available) : null;
   return (
-    <li className="hover:bg-accent-surface/50 active:bg-selected border-border relative flex items-center gap-x-3 rounded-xl p-2 sm:grid sm:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(52)] sm:gap-x-4 sm:rounded-none sm:border-t sm:py-2.5 sm:pr-0 xl:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(31)_--spacing(53.5)]">
+    <li className="hover:bg-accent-surface/50 active:bg-selected border-border relative flex items-center gap-x-3 rounded-xl py-2 pl-2 sm:grid sm:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(52)_--spacing(11)] sm:gap-x-4 sm:rounded-none sm:border-t sm:py-2.5 xl:grid-cols-[--spacing(18.5)_minmax(0,1fr)_--spacing(31)_--spacing(53.5)_--spacing(11)]">
       {/* The column stays without a figure, so the names line up. */}
       <span className="inline-flex w-18.5 shrink-0 @max-[327px]:hidden">
         {primary.length + sought.length > 0 && (
@@ -121,6 +124,10 @@ export function RoutineRow({
           )}
         </div>
       )}
+      {/* In the last column, whatever the row leaves out. Above the name's link, which covers it. */}
+      <span className="relative z-1 -col-end-1 inline-flex">
+        <FavouriteStar kind="routine" item={routine} />
+      </span>
     </li>
   );
 }

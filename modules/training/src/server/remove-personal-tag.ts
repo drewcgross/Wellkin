@@ -12,7 +12,7 @@ export const removePersonalTag = defineCapability({
   id: "modules.training.removePersonalTag",
   kind: "command",
   description:
-    "Take one of the user's personal tags off an exercise. The tag itself stays, for other exercises and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such exercise or tag, or either is another user's.",
+    "Take one of the user's personal tags off an exercise. The tag itself stays, for other exercises, for routines and to put on again. Taking off a tag that isn't on changes nothing. Fails with not_found if there is no such exercise or tag, or either is another user's.",
   input: z.strictObject({ exercise: exerciseId, tag: tagId }),
   output: z.object({ exercise: exerciseId, tag: tagId }),
   async handler(ctx, input) {

@@ -1,37 +1,15 @@
-import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { migrateModules } from "@wellkin/core/server";
 import { createTestContext } from "@wellkin/core/testing";
 import { sql } from "drizzle-orm";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { describe, expect, test } from "vitest";
-import { z } from "zod";
 import { trainingServer } from "../../server.ts";
+import { migrateAsReleased } from "../seed/released-migrations.ts";
 
 // A database Training was released into before load basis followed load (migrations 0000-0006),
 // holding exercises given total by default, is then migrated to the current schema (#284).
 const ctx = await createTestContext();
 
-/** The module's migrations up to and including `lastTag`, as a released deployment had them. */
-async function releasedMigrations(lastTag: string): Promise<string> {
-  const folder = await mkdtemp(join(tmpdir(), "training-migrations-"));
-  await cp(trainingServer.migrations, folder, { recursive: true });
-  const journalPath = join(folder, "meta", "_journal.json");
-  const journal = z
-    .looseObject({ entries: z.array(z.looseObject({ tag: z.string() })) })
-    .parse(JSON.parse(await readFile(journalPath, "utf8")));
-  const last = journal.entries.findIndex(({ tag }) => tag === lastTag);
-  journal.entries = journal.entries.slice(0, last + 1);
-  await writeFile(journalPath, JSON.stringify(journal));
-  return folder;
-}
-
-await migrate(ctx.db, {
-  migrationsFolder: await releasedMigrations("0006_exercise_image"),
-  migrationsSchema: "drizzle",
-  migrationsTable: "mod_training_migrations",
-});
+await migrateAsReleased(ctx.db, "0006_exercise_image");
 const user = await ctx.createUser();
 const activity = ctx.ids.next();
 const ids = { stretch: ctx.ids.next(), running: ctx.ids.next(), lunge: ctx.ids.next() };

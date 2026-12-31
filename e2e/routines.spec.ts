@@ -1,6 +1,8 @@
+import { PersonaKey } from "@wellkin/dev-seed";
 import { expect, type Page, test } from "./fixtures.ts";
 import { expectNoAxeViolations } from "./axe.ts";
 import { rail } from "./frame.ts";
+import { invokerAs } from "./invoke.ts";
 
 async function openRoutinesAsLena(page: Page) {
   await page.goto("/");
@@ -101,4 +103,58 @@ test("find routines by muscle, by name and from a routine", async ({ page }) => 
   await muscles.getByRole("button", { name: "Avoid these" }).click();
   await expect(list.getByRole("link", { name: "Upper body superset" })).toHaveCount(0);
   await expect(list.getByRole("link", { name: "Hip and shoulder mobility" })).toBeVisible();
+});
+
+test.describe("favourites and personal tags", () => {
+  // The journey leaves a tag on a routine, and a favourite if it fails first: both come off. The
+  // tag itself stays Lena's, but one on no routine is never offered as a filter.
+  test.afterEach(async ({ stack }) => {
+    const invoke = invokerAs(PersonaKey.LongHistory, stack.apiUrl);
+    const { routines } = await invoke("modules.training.listFavourites", {});
+    for (const routine of routines) {
+      await invoke("modules.training.setRoutineFavourite", { routine, favourite: false });
+    }
+    const { tags } = await invoke("modules.training.listPersonalTags", {});
+    for (const { id: tag, routines: tagged } of tags) {
+      for (const routine of tagged) {
+        await invoke("modules.training.removeRoutinePersonalTag", { routine, tag });
+      }
+    }
+  });
+
+  test("star a routine, tag it on its page, and find it by both", async ({ page }) => {
+    const list = await openRoutinesAsLena(page);
+    const star = list.getByRole("button", { name: "Favourite Bodyweight circuit" });
+    await star.click();
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    await list
+      .getByRole("group", { name: "Show" })
+      .getByRole("button", { name: "Favourites" })
+      .click();
+    await expect(page).toHaveURL(/\?show=favourites$/);
+    await expect(list.getByRole("link")).toHaveText(["Bodyweight circuit"]);
+    await expectNoAxeViolations(page);
+
+    await list.getByRole("link", { name: "Bodyweight circuit" }).click();
+    const favourite = page.getByRole("button", { name: "Favourite Bodyweight circuit" });
+    await expect(favourite).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Add a tag" }).click();
+    await page.getByRole("combobox", { name: "Add a tag" }).fill("Hotel");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Remove Hotel from your tags" })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await favourite.click();
+    await expect(favourite).toHaveAttribute("aria-pressed", "false");
+
+    await rail(page).getByRole("link", { name: "Training" }).click();
+    await page.getByRole("link", { name: "Routines", exact: true }).click();
+    const filters = page.getByRole("region", { name: "Filters" });
+    await filters.getByRole("button", { name: "Your tags" }).click();
+    await filters.getByRole("checkbox", { name: "Hotel" }).click();
+    // The address holds the tag's id, never its name.
+    await expect(page).toHaveURL(/\?tag=[0-9a-f-]{36}$/);
+    await expect(list.getByRole("link")).toHaveText(["Bodyweight circuit"]);
+    await page.reload();
+    await expect(list.getByRole("button", { name: "Remove Hotel" })).toBeVisible();
+  });
 });

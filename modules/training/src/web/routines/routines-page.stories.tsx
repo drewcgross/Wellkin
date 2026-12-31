@@ -124,7 +124,7 @@ export const ThroughResults = meta.story({
     const [first = "", second = "", third = ""] = names(list);
     await userEvent.click(list.getByRole("link", { name: first }));
     await expect(await opened(canvas, first)).toHaveFocus();
-    await expect(canvas.getByRole("status")).toHaveTextContent("1 of 4");
+    await expect(canvas.getByText("1 of 4")).toBeVisible();
     const next = canvas.getByRole("button", { name: "Next routine" });
     await userEvent.click(next);
     await opened(canvas, second);
@@ -133,7 +133,7 @@ export const ThroughResults = meta.story({
     await opened(canvas, third);
     await userEvent.click(canvas.getByRole("button", { name: "Previous routine" }));
     await opened(canvas, second);
-    await expect(canvas.getByRole("status")).toHaveTextContent("2 of 4");
+    await expect(canvas.getByText("2 of 4")).toBeVisible();
     await userEvent.click(canvas.getByRole("link", { name: "Back to results" }));
     const back = await listOf(canvas);
     await expect(back.getByRole("searchbox")).toHaveValue("core");

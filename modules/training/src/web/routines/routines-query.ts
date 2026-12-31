@@ -1,18 +1,23 @@
 import { queryOptions } from "@tanstack/react-query";
 import { type Capabilities, valueOf, type WellkinClient } from "@wellkin/client";
+import type { TagItem } from "../personal-tags-query.ts";
 
 /** A routine as the list shows it. */
 export type RoutineSummary =
   Capabilities["modules.training.listRoutines"]["output"]["items"][number];
+/** The same, with the user's own tags on it. */
+export type TaggedRoutine = RoutineSummary & { personalTags: readonly TagItem[] };
 /** A routine in full, with what its page shows of the exercises it uses. */
 export type Routine = Capabilities["modules.training.getRoutine"]["output"];
 /** What a routine's page shows of an exercise it uses. */
 export type RoutineExercise = Routine["exercises"][number];
 
-/** The system's routines and the user's own. */
+export const ROUTINES_KEY = ["modules.training.listRoutines"];
+
+/** The system's routines and the user's own, and any favourite that is no longer listed. */
 export const routinesQuery = (client: WellkinClient) =>
   queryOptions({
-    queryKey: ["modules.training.listRoutines"],
+    queryKey: ROUTINES_KEY,
     queryFn: ({ signal }) =>
       valueOf(client.invoke("modules.training.listRoutines", {}, { signal })),
   });

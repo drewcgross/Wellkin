@@ -2,6 +2,7 @@ import type { TrainingText } from "../training-text.ts";
 import {
   type LevelChoice,
   LEVELS,
+  type Offered,
   type RoutineFacet,
   type TimeChoice,
   TIMES,
@@ -22,6 +23,7 @@ export const FACET_LEGENDS: Record<RoutineFacet, TrainingText> = {
   time: { key: "modules.training.routines.filters.time" },
   level: { key: "modules.training.routines.filters.level" },
   activity: { key: "modules.training.filters.activity" },
+  tag: { key: "modules.training.filters.tag" },
 };
 
 const TIME_LABELS: Record<TimeChoice, TrainingText> = {
@@ -45,7 +47,7 @@ const choice = (value: string, label: string, alone = label): FacetChoice => ({
 
 /** What each facet offers, in the order shown. */
 export function facetChoices(
-  activities: readonly { id: string; name: string }[],
+  offered: Offered,
   say: (descriptor: TrainingText) => string,
 ): Record<RoutineFacet, FacetChoice[]> {
   return {
@@ -59,6 +61,7 @@ export function facetChoices(
           : undefined,
       ),
     ),
-    activity: activities.map(({ id, name }) => choice(id, name)),
+    activity: offered.activities.map(({ id, name }) => choice(id, name)),
+    tag: offered.tags.map(({ id, name }) => choice(id, name)),
   };
 }

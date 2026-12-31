@@ -10,7 +10,7 @@ import { isNarrowed } from "./routine-filters.ts";
 import { RoutineHeader } from "./routine-header.tsx";
 import { NextRoutine, RoutinePaging, usePlaceInResults } from "./routine-paging.tsx";
 import { RoutineSteps } from "./routine-steps.tsx";
-import { RoutineSupport } from "./routine-support.tsx";
+import { RoutineSupport, RoutineTags } from "./routine-support.tsx";
 import { prefsQuery, type Routine, routineQuery, type RoutineSummary } from "./routines-query.ts";
 import type { RoutinesView } from "./routines-view.ts";
 
@@ -123,7 +123,7 @@ function Opened({
       />
       <div className="flex flex-col gap-3 sm:gap-4 xl:flex-row xl:items-start xl:gap-6">
         <RoutineSteps routine={routine} unitSystem={unitSystem} available={available} />
-        {routine.exerciseCount > 0 && (
+        {routine.exerciseCount > 0 ? (
           <RoutineSupport
             ref={support}
             routine={routine}
@@ -131,6 +131,8 @@ function Opened({
             onFindRoutines={onFindRoutines}
             onFindByMuscle={onFindByMuscle}
           />
+        ) : (
+          <RoutineTags id={routine.id} />
         )}
       </div>
       {children}

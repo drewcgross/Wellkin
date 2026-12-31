@@ -2,14 +2,13 @@ import { defineCapability } from "@wellkin/core/server";
 import { z } from "zod";
 import { findVisibleExercise } from "./exercise-reads.ts";
 import {
-  assertRoomForAnotherTag,
-  findTagNamed,
   MAX_PERSONAL_TAGS,
   personalTagName,
   personalTagOutput,
   requiredName,
+  tagToPutOn,
 } from "./personal-tag-store.ts";
-import { exercisePersonalTag, personalTag } from "./schema.ts";
+import { exercisePersonalTag } from "./schema.ts";
 
 const exerciseId = z.uuid().meta({ description: "The exercise's id." });
 
@@ -22,18 +21,15 @@ export const addPersonalTag = defineCapability({
   async handler(ctx, input) {
     const name = requiredName(input.name);
     const { id: exercise } = await findVisibleExercise(ctx, input.exercise);
-    if (!(await findTagNamed(ctx, name))) await assertRoomForAnotherTag(ctx);
-    const now = ctx.clock.now();
-    // A concurrent add of the same name may create it first: then the second finds it.
-    await ctx.db
-      .insert(personalTag)
-      .values({ id: ctx.ids.next(), ownerId: ctx.userId, name, createdAt: now, updatedAt: now })
-      .onConflictDoNothing();
-    const tag = await findTagNamed(ctx, name);
-    if (!tag) throw new Error("A personal tag just written can't be found");
+    const tag = await tagToPutOn(ctx, name);
     await ctx.db
       .insert(exercisePersonalTag)
-      .values({ id: ctx.ids.next(), personalTagId: tag.id, exerciseId: exercise, createdAt: now })
+      .values({
+        id: ctx.ids.next(),
+        personalTagId: tag.id,
+        exerciseId: exercise,
+        createdAt: ctx.clock.now(),
+      })
       .onConflictDoNothing({
         target: [exercisePersonalTag.personalTagId, exercisePersonalTag.exerciseId],
       });

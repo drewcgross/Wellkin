@@ -90,7 +90,9 @@ export const Work = meta.story({
   parameters: { board: "41-muscle" },
   play: async ({ canvas }) => {
     const list = await lowerBackFound(canvas);
-    const status = await within(rowOf(list, "Deadlift day")).findByRole("button");
+    const status = await within(rowOf(list, "Deadlift day")).findByRole("button", {
+      name: /equipment/i,
+    });
     await userEvent.click(status);
     await expect(status).toHaveAttribute("aria-expanded", "true");
     await expect(list.getByRole("button", { name: "Remove Work: lower back" })).toBeVisible();

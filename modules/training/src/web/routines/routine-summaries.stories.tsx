@@ -82,8 +82,9 @@ export const RowUnknowns = meta.story({
       await within(boxing).findByRole("button", { name: "Equipment not fully specified" }),
     );
     await expect(boxing).toHaveTextContent("Some exercises don't say what they need.");
+    // Its name, its marks and its star's tooltip, and nothing else.
     await expect(plain(await rowOf(canvas, "Tuesday routine"))).toBe(
-      "Tuesday routineYours · Not ready to use",
+      "Tuesday routineYours · Not ready to useFavourite",
     );
   },
 });
@@ -164,10 +165,10 @@ export const SetsByMuscle = meta.story({
     const hide = card.getByRole("button", { name: "Hide sets by muscle" });
     await expect(card.getAllByRole("listitem")[0]).toHaveTextContent("Chest4 sets");
     await userEvent.click(hide);
-    await expect(card.queryAllByRole("listitem")).toHaveLength(0);
+    await expect(card.queryByText("4 sets")).toBeNull();
     await userEvent.click(card.getByRole("button", { name: "Sets by muscle" }));
     await userEvent.click(document.body);
-    await expect(card.getAllByRole("listitem")).toHaveLength(6);
+    await expect(card.getAllByText(/^\d+ sets?$/)).toHaveLength(6);
   },
 });
 
@@ -250,7 +251,7 @@ export const PageMusclesUnknown = meta.story({
     const card = await support(canvas);
     await expect(card.getByText("Muscles not specified")).toBeVisible();
     await expect(card.queryByTestId("muscle-figure")).toBeNull();
-    await expect(card.queryByRole("button")).toBeNull();
+    await expect(card.queryByRole("button", { name: /sets by muscle/i })).toBeNull();
     await expect(card.getByText("No equipment")).toBeVisible();
   },
 });

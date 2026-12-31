@@ -47,7 +47,7 @@ export async function findTagNamed(ctx: User, name: string) {
  * Fails with rule_violation `too_many` on `name` when the user already has as many tags as they
  * may: a new one would be one too many.
  */
-export async function assertRoomForAnotherTag(ctx: User): Promise<void> {
+async function assertRoomForAnotherTag(ctx: User): Promise<void> {
   const [owned] = await ctx.db
     .select({ count: sql<number>`count(*)::int` })
     .from(personalTag)
@@ -57,6 +57,25 @@ export async function assertRoomForAnotherTag(ctx: User): Promise<void> {
       violations: [{ field: "name", rule: "too_many" }],
     });
   }
+}
+
+/**
+ * The user's tag named `name`, ignoring case, to put on something: the one they have, or a new
+ * one. Fails with rule_violation `too_many` on `name` when a new one would be one too many.
+ */
+export async function tagToPutOn(ctx: User, name: string) {
+  const existing = await findTagNamed(ctx, name);
+  if (existing) return existing;
+  await assertRoomForAnotherTag(ctx);
+  const now = ctx.clock.now();
+  // A concurrent add of the same name may create it first: then the second finds it.
+  await ctx.db
+    .insert(personalTag)
+    .values({ id: ctx.ids.next(), ownerId: ctx.userId, name, createdAt: now, updatedAt: now })
+    .onConflictDoNothing();
+  const tag = await findTagNamed(ctx, name);
+  if (!tag) throw new Error("A personal tag just written can't be found");
+  return tag;
 }
 
 /** The user's own tag `id`, or `not_found`: another user's is hidden like a missing one. */

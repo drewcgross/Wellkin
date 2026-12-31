@@ -3,6 +3,7 @@ import { Activity, Check, Clock, Info, type LucideIcon } from "lucide-react";
 import type { Ref, RefObject } from "react";
 import { EquipmentStatus } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
+import { FavouriteStar } from "../favourite-toggle.tsx";
 import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "./activities-text.ts";
 import { BarbellIcon } from "./barbell-icon.ts";
@@ -11,7 +12,7 @@ import { shownStatus, STATUS_TEXT } from "./summary-text.ts";
 import { timeText } from "./time-text.ts";
 
 /**
- * What a routine is: its name, whose it is and its level, what it's for, and what it
+ * What a routine is: its name with its favourite star, whose it is and its level, what it's for, and what it
  * holds and needs. Where its muscles and equipment come after the steps, it leads to them. */
 export function RoutineHeader({
   routine,
@@ -42,15 +43,18 @@ export function RoutineHeader({
   return (
     <header className="border-border flex flex-col gap-3 border-b pb-3 sm:pb-5">
       <div className="min-w-0">
-        {/* Takes focus when the routine opens from the list, whose link had it. */}
-        <h2
-          id="routine-name"
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-3xl break-words outline-none"
-        >
-          {routine.name}
-        </h2>
+        <div className="flex items-center gap-1">
+          {/* Takes focus when the routine opens from the list, whose link had it. */}
+          <h2
+            id="routine-name"
+            ref={headingRef}
+            tabIndex={-1}
+            className="min-w-0 text-3xl break-words outline-none"
+          >
+            {routine.name}
+          </h2>
+          <FavouriteStar kind="routine" item={routine} />
+        </div>
         <p className="text-text-muted">{byline.join(" · ")}</p>
       </div>
       {description !== null && (

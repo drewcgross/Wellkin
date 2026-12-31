@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, type UnitSystem } from "@wellkin/core";
-import { TextProvider } from "@wellkin/core/web";
+import { TextProvider, Toaster } from "@wellkin/core/web";
 import { http } from "msw";
 import { useEffect } from "react";
 import { createMemoryRouter, type InitialEntry, RouterProvider } from "react-router";
@@ -12,7 +12,15 @@ import { StoryFormats } from "../../../../../.storybook/date-time-formats.ts";
 import { withLeaveGuards } from "../../../../../.storybook/leave-guards.tsx";
 import { trainingMessages } from "../../../messages.ts";
 import type { Available } from "../equipment-query.ts";
-import { equipmentApi, failure, having, ok } from "../exercises-page.fixtures.tsx";
+import {
+  equipmentApi,
+  failure,
+  favouritesApi,
+  having,
+  ok,
+  personalTagsApi,
+  type StoryTag,
+} from "../exercises-page.fixtures.tsx";
 import { ROUTINES_PATH, routinePath } from "../paths.ts";
 import { TrainingLayout } from "../training-layout.tsx";
 import { OWN_ROUTINES } from "./own-routines.fixtures.ts";
@@ -40,6 +48,35 @@ export function routineNamed(name: string): StoryRoutine {
   if (!found) throw new Error(`No story routine is called ${name}`);
   return found;
 }
+
+/** The ids of the routines called `names`. */
+export const idsOf = (...names: string[]): string[] =>
+  names.map((name) => routineNamed(name).full.id);
+
+/** The boards' tags: the user's own, on their routines and on Wellkin's. */
+export const TAGS: readonly StoryTag[] = [
+  {
+    id: "01963d40-0000-7000-8000-000000000301",
+    name: "Gym",
+    routines: idsOf(
+      "Upper body superset",
+      "Boxing and core",
+      "Tuesday routine",
+      "Row, lift and run",
+      "Full body, spring",
+      "Upper body strength",
+      "Lower body strength",
+      "Deadlift day",
+      "Pull day with notes",
+    ),
+  },
+  {
+    id: "01963d40-0000-7000-8000-000000000302",
+    name: "Weekend",
+    routines: idsOf("Saturday long hike", "Run/walk intervals", "Hips and core", "First runs"),
+  },
+];
+const FAVOURITED = idsOf("Upper body superset", "First runs", "Full body one");
 
 /** The page of the routine called `name`, opened directly. */
 export const pageOf = (name: string): string => routinePath(routineNamed(name).full.id);
@@ -99,6 +136,7 @@ export function RoutedRoutines({
               </div>
             </main>
           </div>
+          <Toaster />
         </TextProvider>
       </ClientProvider>
     </QueryClientProvider>
@@ -109,13 +147,20 @@ const getBody = z.object({ id: z.string() });
 
 /**
  * The Training API, faked: `routines` listed and opened by id, for a user of `unitSystem` whose
- * equipment is `available`: the boards' by default.
+ * equipment is `available` and who has marked `favourites` and put `tags` on some: the boards' by
+ * default.
  */
 export const routinesApi = (
   routines: readonly StoryRoutine[] = ROUTINES,
   unitSystem: UnitSystem = "metric",
   available: Available = having(...LISTED),
+  {
+    favourites = FAVOURITED,
+    tags = TAGS,
+  }: { favourites?: string[]; tags?: readonly StoryTag[] } = {},
 ) => [
+  ...favouritesApi([], favourites),
+  ...personalTagsApi(tags),
   ...equipmentApi(available),
   http.post(LIST, () => ok({ items: routines.map(({ summary }) => summary) })),
   http.post(GET, async ({ request }) => {

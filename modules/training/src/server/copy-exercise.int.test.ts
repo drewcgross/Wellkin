@@ -153,7 +153,7 @@ describe("making a copy of an exercise", () => {
     const mine = await copied(pullUp.id);
     expect(await invoke("modules.training.listFavourites", {})).toEqual({
       ok: true,
-      value: { exercises: [pullUp.id] },
+      value: { exercises: [pullUp.id], routines: [] },
     });
     expect(await invoke("modules.training.listPersonalTags", {})).toMatchObject({
       ok: true,

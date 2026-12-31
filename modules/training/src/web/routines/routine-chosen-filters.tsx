@@ -4,7 +4,7 @@ import { useTrainingText } from "../training-text.ts";
 import { lowerFirst } from "./activities-text.ts";
 import { facetChoices } from "./filter-choices.ts";
 import { withPicked } from "./routine-muscle-filter.ts";
-import { FACETS, type RoutineFilters, withToggled } from "./routine-filters.ts";
+import { FACETS, type Offered, type RoutineFilters, withToggled } from "./routine-filters.ts";
 import { muscleName } from "./summary-text.ts";
 
 interface Chosen {
@@ -21,18 +21,18 @@ interface Chosen {
 export function ChosenFilters({
   filters,
   onChange,
-  activities,
+  offered,
   onNoneLeft,
 }: {
   filters: RoutineFilters;
   onChange: (next: (was: RoutineFilters) => RoutineFilters) => void;
-  activities: readonly { id: string; name: string }[];
+  offered: Offered;
   /** The last one was taken off: focus needs somewhere else to go. */
   onNoneLeft: () => void;
 }) {
   const say = useTrainingText();
   const list = useRef<HTMLUListElement>(null);
-  const choices = facetChoices(activities, say);
+  const choices = facetChoices(offered, say);
   const chosen: Chosen[] = [
     ...(["work", "avoid"] as const).flatMap((mode) =>
       filters[mode].map((id) => ({

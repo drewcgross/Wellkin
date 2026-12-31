@@ -63,7 +63,7 @@ const opensFromResults = {
   play: async ({ canvas }: { canvas: Canvas }) => {
     await opened(canvas, "Deadlift day");
     await expect(canvas.getByRole("link", { name: "Back to results" })).toBeVisible();
-    await expect(canvas.getByRole("status")).toHaveTextContent("3 of 5");
+    await expect(canvas.getByText("3 of 5")).toBeVisible();
   },
 };
 
@@ -184,4 +184,26 @@ export const PhoneNotes = meta.story({
   ...opensSets("Pull day with notes", "Barbell deadlift"),
   globals: PHONE,
   parameters: { board: "32-phone-notes" },
+});
+export const PhoneWellkin = meta.story({
+  ...opens("Upper body strength"),
+  globals: PHONE,
+  parameters: { board: "37-phone-wellkin" },
+});
+
+export const TabletOpen = meta.story({
+  ...opens("Row, lift and run"),
+  globals: { viewport: { value: "w820" } },
+  parameters: { board: "63-820-open" },
+});
+const SMALL_PHONE = { viewport: { value: "w320" } } as const;
+export const SmallPhoneOpen = meta.story({
+  ...opensSets("Upper body superset", "Barbell back squat"),
+  globals: SMALL_PHONE,
+  parameters: { board: "65-phone320-open" },
+});
+export const SmallPhoneIntervals = meta.story({
+  ...opens("Run/walk intervals"),
+  globals: SMALL_PHONE,
+  parameters: { board: "66-phone320-intervals" },
 });

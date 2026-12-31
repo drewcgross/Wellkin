@@ -3,6 +3,7 @@ import { type MouseEvent, type Ref, useState } from "react";
 import { isMissing } from "../../routine/routine-equipment.ts";
 import type { Available } from "../equipment-query.ts";
 import { MuscleFigure, Swatch } from "../muscle-figure.tsx";
+import { PersonalTags } from "../personal-tags.tsx";
 import { EQUIPMENT_PATH } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
 import { exercisesText, listOf } from "./activities-text.ts";
@@ -11,8 +12,8 @@ import { listFromMusclesOf, listWith } from "./routines-view.ts";
 import { muscleName, needNote, needText } from "./summary-text.ts";
 
 /**
- * The muscles a routine works and the equipment it needs, beside its steps or after them. Both
- * are worked out from its exercises, and what an exercise doesn't say is said to be missing.
+ * The muscles a routine works, the equipment it needs and the user's tags on it, beside its steps or
+ * after them. Muscles and equipment are worked out from its exercises, and what an exercise doesn't say is said to be missing.
  */
 export function RoutineSupport({
   routine,
@@ -44,13 +45,33 @@ export function RoutineSupport({
       </h3>
       <div className="flex flex-col gap-3 sm:max-xl:grid sm:max-xl:grid-cols-2 sm:max-xl:gap-8">
         <Muscles routine={routine} nameOf={nameOf} onFindByMuscle={onFindByMuscle} />
-        <Equipment
-          equipment={routine.equipment}
-          available={available}
-          nameOf={nameOf}
-          onFindRoutines={onFindRoutines}
-        />
+        <div className="flex flex-col gap-3">
+          <Equipment
+            equipment={routine.equipment}
+            available={available}
+            nameOf={nameOf}
+            onFindRoutines={onFindRoutines}
+          />
+          <dl className="border-border border-t pt-3">
+            <PersonalTags kind="routine" id={routine.id} />
+          </dl>
+        </div>
       </div>
+    </section>
+  );
+}
+
+/** In its place for a routine with no exercises, which has only the user's tags to show there. */
+export function RoutineTags({ id }: { id: string }) {
+  const say = useTrainingText();
+  return (
+    <section
+      aria-label={say({ key: "modules.training.tags" })}
+      className="card p-4 sm:p-5 xl:w-86 xl:shrink-0"
+    >
+      <dl>
+        <PersonalTags kind="routine" id={id} />
+      </dl>
     </section>
   );
 }
