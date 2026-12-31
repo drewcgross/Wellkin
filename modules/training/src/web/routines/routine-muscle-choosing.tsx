@@ -1,5 +1,5 @@
 import { Button, PillToggle } from "@wellkin/core/web";
-import { Ban, Check, ChevronRight, X } from "lucide-react";
+import { Check, ChevronRight, Minus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { MUSCLE_GROUPS } from "../../vocabulary/muscle-groups.ts";
@@ -162,7 +162,7 @@ function NamePill({
 }) {
   const say = useTrainingText();
   const id = useId();
-  const Mark = chosen?.value === "avoid" ? Ban : Check;
+  const Mark = chosen?.value === "avoid" ? Minus : Check;
   return (
     <button
       type="button"
@@ -188,15 +188,13 @@ export interface MuscleSource {
   /** Its primary muscle group ids, those with most sets first. */
   primary: readonly string[];
   link: ViewLink;
-  /** The routine was opened from here. */
-  onFollow: () => void;
   /** Its muscles are chosen to work or to avoid, in place of any chosen before. */
   onChoose: (mode: MuscleMode) => void;
   onStop: () => void;
 }
 
 function Source({
-  source: { routine, primary, link, onFollow },
+  source: { routine, primary, link },
   onChoose,
   onStop,
 }: {
@@ -225,7 +223,6 @@ function Source({
           </p>
           <Link
             {...link}
-            onClick={onFollow}
             className="text-text-strong font-semibold break-words underline underline-offset-3"
           >
             {routine.name}
@@ -242,18 +239,10 @@ function Source({
         </button>
       </div>
       <div className="flex gap-4 pl-5">
-        <Button
-          variant="link"
-          className="text-sm focus-visible:outline-offset-0"
-          onClick={() => onChoose("work")}
-        >
+        <Button variant="link" className="text-sm" onClick={() => onChoose("work")}>
           {say({ key: "modules.training.routines.byMuscle.from.work" })}
         </Button>
-        <Button
-          variant="link"
-          className="text-sm focus-visible:outline-offset-0"
-          onClick={() => onChoose("avoid")}
-        >
+        <Button variant="link" className="text-sm" onClick={() => onChoose("avoid")}>
           {say({ key: "modules.training.routines.byMuscle.from.avoid" })}
         </Button>
       </div>

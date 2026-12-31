@@ -11,6 +11,7 @@ import {
   PHONE,
   RoutedRoutines,
   routinesApi,
+  type StoryRouter,
 } from "./routines-page.fixtures.tsx";
 
 // Finding routines by muscle: on the figure or by name, to work or to avoid, and from a routine.
@@ -321,6 +322,27 @@ export const PhoneBackToTheRoutine = meta.story({
     await userEvent.click(sheet.getByRole("link", { name: "Upper body superset" }));
     await expect(await opened(canvas, "Upper body superset")).toBeVisible();
     await userEvent.click(canvas.getByRole("link", { name: "All routines" }));
+    await listOf(canvas);
+    await expect(canvas.queryByRole("dialog")).toBeNull();
+  },
+});
+
+// So does the browser's Back: the sheet belongs to the visit that opened it.
+let router: StoryRouter | undefined;
+export const PhoneBrowserBack = meta.story({
+  args: {
+    ...FROM_A_ROUTINE,
+    onRouter: (made) => {
+      router = made;
+    },
+  },
+  globals: PHONE,
+  play: async ({ canvas }) => {
+    await findByMuscleFrom(canvas, "Upper body superset");
+    await expect(await canvas.findByRole("dialog", { name: "Muscles" })).toBeVisible();
+    await router?.navigate(-1);
+    await expect(await opened(canvas, "Upper body superset")).toBeVisible();
+    await userEvent.click(canvas.getByRole("link", { name: "Back to results" }));
     await listOf(canvas);
     await expect(canvas.queryByRole("dialog")).toBeNull();
   },

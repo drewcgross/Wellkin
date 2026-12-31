@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
 import { PageLoad, useGroupDisclosure } from "@wellkin/core/web";
+import { useState } from "react";
 import { useParams } from "react-router";
 import { availableEquipmentQuery } from "../equipment-query.ts";
 import { useListPlace } from "./list-place.ts";
@@ -32,6 +33,12 @@ export function RoutinesPage() {
     chosen: asked.filters,
     opened: oneColumn && selected === undefined && asked.musclesOf !== null,
   });
+  // The sheet belongs to one visit to the list: any way to a routine, the browser's too, ends it.
+  const [shown, setShown] = useState(selected);
+  if (shown !== selected) {
+    setShown(selected);
+    if (selected !== undefined) choosing.setSheetOpen(false);
+  }
   const client = useClient();
   const query = useQuery(routinesQuery(client));
   const equipment = useQuery(availableEquipmentQuery(client));
@@ -49,7 +56,6 @@ export function RoutinesPage() {
           routine: from,
           primary,
           link: view.linkTo(from.id, []),
-          onFollow: () => choosing.setSheetOpen(false),
           onChoose: (mode) =>
             view.leaveMusclesOf((was) => ({ ...was, ...NO_MUSCLES, [mode]: inBodyOrder(primary) })),
           onStop: () => view.leaveMusclesOf(),

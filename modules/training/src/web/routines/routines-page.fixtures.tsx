@@ -4,6 +4,7 @@ import { ClientProvider, createClient } from "@wellkin/client";
 import { coreCatalogue, createTextRenderer, type UnitSystem } from "@wellkin/core";
 import { TextProvider } from "@wellkin/core/web";
 import { http } from "msw";
+import { useEffect } from "react";
 import { createMemoryRouter, type InitialEntry, RouterProvider } from "react-router";
 import { expect, userEvent, type within } from "storybook/test";
 import { z } from "zod";
@@ -62,8 +63,17 @@ export const fromResults = (name: string, results: readonly string[]): InitialEn
   },
 });
 
+export type StoryRouter = ReturnType<typeof createMemoryRouter>;
+
 /** The page in the app frame's space, as the boards draw it: beside the rail, but not on a phone. */
-export function RoutedRoutines({ entries = [ROUTINES_PATH] }: { entries?: InitialEntry[] }) {
+export function RoutedRoutines({
+  entries = [ROUTINES_PATH],
+  onRouter,
+}: {
+  entries?: InitialEntry[];
+  /** Given the router, for a story that uses the browser's Back. */
+  onRouter?: (router: StoryRouter) => void;
+}) {
   const router = createMemoryRouter(
     withLeaveGuards([
       {
@@ -74,6 +84,7 @@ export function RoutedRoutines({ entries = [ROUTINES_PATH] }: { entries?: Initia
     ]),
     { initialEntries: entries },
   );
+  useEffect(() => onRouter?.(router));
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
