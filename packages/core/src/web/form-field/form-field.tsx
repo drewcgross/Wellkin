@@ -5,6 +5,7 @@ import { useText } from "../text/text.tsx";
 import type { ControlWidth } from "./control-width.ts";
 import { contentWidth, FieldLook, fieldBoxClassName } from "./field-look.ts";
 import { FieldMessageList, type FieldMessages, useFieldMessages } from "./field-message.tsx";
+import { useAtRest } from "./use-at-rest.ts";
 
 /** Where a field's unit is shown. */
 export const UnitPosition = {
@@ -74,8 +75,8 @@ export function FormField({
   context,
   action,
   hint,
-  error,
-  missing,
+  error: latestError,
+  missing: latestMissing,
   width,
   chars,
   extraWidth,
@@ -85,6 +86,8 @@ export function FormField({
   ...input
 }: FormFieldProps) {
   const text = useText();
+  const error = useAtRest(latestError);
+  const missing = useAtRest(latestMissing);
   const hasWords = !!valueInWords;
   const { ids, flag, controlProps } = useFieldMessages(
     { hint, error, missing },
