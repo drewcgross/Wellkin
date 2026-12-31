@@ -1,6 +1,6 @@
 import { offered } from "./offered.ts";
 import { ActionMenu } from "@wellkin/core/web";
-import { ExerciseState } from "../../../server/routine-output.ts";
+import { ExerciseState } from "../../../routine/exercise-state.ts";
 import type { DraftStep } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { ADD_EXERCISE } from "./field-anchor.ts";

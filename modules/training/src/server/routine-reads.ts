@@ -2,6 +2,7 @@ import { CapabilityError, ErrorCode, LOCALE } from "@wellkin/core";
 import type { CapabilityContext } from "@wellkin/core/server";
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { activityKindOf } from "../routine/activity-kind.ts";
+import { ExerciseState } from "../routine/exercise-state.ts";
 import { paceBasisOf } from "../routine/pace-basis.ts";
 import { exercisesIn } from "../routine/routine-document.ts";
 import { type FactsOfExercise, factsOf } from "../routine/routine-facts.ts";
@@ -10,12 +11,7 @@ import { isReady } from "../routine/routine-readiness.ts";
 import { ExerciseOrigin, RequirementKind } from "../vocabulary/exercise-terms.ts";
 import type { Requirement, VocabularyItem } from "./exercise-output.ts";
 import { muscleGroupsOf, requirementOf, vocabularyItem } from "./exercise-reads.ts";
-import {
-  ExerciseState,
-  type Routine,
-  type RoutineExercise,
-  type RoutineSummary,
-} from "./routine-output.ts";
+import type { Routine, RoutineExercise, RoutineSummary } from "./routine-output.ts";
 import {
   activityCategory,
   equipment,

@@ -3,7 +3,7 @@ import { FailedResult, useClient } from "@wellkin/client";
 import { ErrorCode, PaceBasis } from "@wellkin/core";
 import { errorToastText, toast } from "@wellkin/core/web";
 import { useState } from "react";
-import { ExerciseState } from "../../../server/routine-output.ts";
+import { ExerciseState } from "../../../routine/exercise-state.ts";
 import { type Exercise, exerciseQuery } from "../../exercises-query.ts";
 import type { RoutineExercise } from "../routines-query.ts";
 
