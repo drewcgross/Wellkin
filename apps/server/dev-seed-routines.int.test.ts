@@ -23,6 +23,11 @@ async function routinesOf(key: PersonaKey) {
 
 const WELLKIN = [
   ["Bodyweight circuit", "system", "full_body"],
+  ["Full body one", "system", "full_body"],
+  ["Full body three", "system", "full_body"],
+  ["Full body two", "system", "full_body"],
+  ["Upper body basics", "system", "upper_body"],
+  ["Lower body basics", "system", "lower_body"],
   ["Hip and shoulder mobility", "system", "mobility"],
 ];
 
@@ -39,4 +44,25 @@ test("a persona has routines of every kind, one of them not ready; the rest have
     ]),
   );
   expect(await routinesOf(PersonaKey.New)).toEqual(WELLKIN);
+});
+
+test("every persona sees Wellkin's groups, each with its routines in order", async () => {
+  const result = await ctx.dispatcher.invoke(
+    "modules.training.listRoutineGroups",
+    {},
+    ctx.as.user(personaUserId(PersonaKey.New)),
+  );
+  if (!result.ok) throw new Error(result.error.message);
+  const { items } = z
+    .object({
+      items: z.array(
+        z.object({ name: z.string(), routines: z.array(z.object({ name: z.string() })) }),
+      ),
+    })
+    .parse(result.value);
+
+  expect(items.map(({ name, routines }) => [name, ...routines.map((each) => each.name)])).toEqual([
+    ["Three-day full body", "Full body one", "Full body two", "Full body three"],
+    ["Upper and lower split", "Upper body basics", "Lower body basics"],
+  ]);
 });

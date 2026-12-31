@@ -9363,6 +9363,69 @@ export interface Capabilities {
       }[];
     };
   };
+  /** List Wellkin's groups of routines, by name: routines planned to be used together, each group in its own order, which is not a schedule. A group is listed while it isn't retired and has at least two routines that aren't retired, all of them ready to use; a retired routine is left out of its groups until it is restored. A routine can be in several groups. Users can't make or change a group, and their copies of a routine are in none. Unpaged: there are at most 200. */
+  "modules.training.listRoutineGroups": {
+    input: Record<string, never>;
+    output: {
+      items: {
+        id: string;
+        name: string;
+        level: "beginner" | "intermediate" | "advanced" | null;
+        description: string | null;
+        routines: {
+          id: string;
+          name: string;
+          origin: "system" | "private";
+          level: "beginner" | "intermediate" | "advanced" | null;
+          ready: boolean;
+          hasRetiredExercise: boolean;
+          activityCategories: {
+            id: string;
+            name: string;
+            retired: boolean;
+          }[];
+          exerciseCount: number;
+          time: {
+            low: {
+              value: number;
+              unit: "ms";
+            };
+            high: {
+              value: number;
+              unit: "ms";
+            };
+            estimated: boolean;
+          } | null;
+          muscles: {
+            stretches: boolean;
+            primary: {
+              id: string;
+              sets: number;
+            }[];
+            primarySets: {
+              ids: string[];
+              sets: number;
+            }[];
+            secondary: string[];
+            unspecified: string[];
+          };
+          equipment: {
+            needs: {
+              alternatives: {
+                id: string;
+                name: string;
+                retired: boolean;
+              }[];
+              neededFor: string[];
+            }[];
+            unspecified: string[];
+          };
+          group: "full_body" | "upper_body" | "lower_body" | "core_and_hips" | "cardio" | "mobility" | "mixed" | "not_ready";
+          retiredAt: string | null;
+        }[];
+      }[];
+    };
+  };
   /** List the routines the user can use: Wellkin's that are ready to use, and all the user's own, never retired ones unless includeRetired asks for the user's own; and beside them the user's favourites that are retired (marked by retiredAt) or Wellkin's not ready to use (marked by ready), to show among favourites only. Ordered by catalogue heading (full body, upper body, lower body, core and hips, cardio, mobility, mixed activities, then those that aren't ready), then by name. Unpaged: there are at most 2000 Wellkin routines and 1000 of the user's own. Listing a routine never means it is recommended or suitable. */
   "modules.training.listRoutines": {
     input: {
@@ -13489,6 +13552,10 @@ export const capabilityRoutes = {
   },
   "modules.training.listReferenceLinks": {
     path: "/api/capabilities/modules/training/listReferenceLinks",
+    kind: "query",
+  },
+  "modules.training.listRoutineGroups": {
+    path: "/api/capabilities/modules/training/listRoutineGroups",
     kind: "query",
   },
   "modules.training.listRoutines": {
