@@ -16,6 +16,7 @@ type Options = Partial<
     Exercise,
     | "activityCategory"
     | "description"
+    | "distanceScale"
     | "equipmentRequirement"
     | "family"
     | "laterality"
@@ -114,6 +115,25 @@ export const LONG = {
   }),
 };
 
+/** The exercises only the cardio boards use, which the library doesn't list. */
+export const CARDIO_EX = {
+  hike: exercise("Hike", CARDIO, cardio),
+  easyRun: exercise("Easy run", CARDIO, cardio),
+  rowing: exercise("Rowing", CARDIO, cardio),
+  swim: exercise("Freestyle swim", CARDIO, {
+    ...cardio,
+    distanceScale: "short",
+  }),
+  mobilityFlow: exercise("Mobility flow", ["duration"], mobility),
+  weightedCarry: exercise("Farmer's carry", ["load", "distance", "duration"]),
+};
+
+/** What a pace is per, where it isn't a kilometer or a mile. */
+const PACE_BASIS = new Map<string, PaceBasis>([
+  [CARDIO_EX.rowing.id, PaceBasis.FiveHundredMeters],
+  [CARDIO_EX.swim.id, PaceBasis.HundredMetersOrYards],
+]);
+
 /** Stand-ins after an activity's named exercises, to make up `count`. */
 const standIns = (activity: keyof typeof ACTIVITIES, fields: string[], count: number) =>
   Array.from({ length: count }, (_, at) =>
@@ -142,7 +162,9 @@ export const LIBRARY_TAGS = [
   { id: item(471, "").id, name: "Home", exercises: [EX.pushUp.id, EX.plank.id] },
 ];
 
-const BY_ID = new Map([...LIBRARY, ...Object.values(LONG)].map((each) => [each.id, each]));
+const BY_ID = new Map(
+  [...LIBRARY, ...Object.values(LONG), ...Object.values(CARDIO_EX)].map((each) => [each.id, each]),
+);
 
 const kindOf = ({ activityCategory }: Exercise) =>
   activityCategory?.id === ACTIVITIES.cardio.id
@@ -162,7 +184,7 @@ export function usedExercise(id: string): StoryExercise | undefined {
     name: found.name,
     activityCategory: found.activityCategory,
     activityKind: kindOf(found),
-    paceBasis: PaceBasis.KilometerOrMile,
+    paceBasis: PACE_BASIS.get(id) ?? PaceBasis.KilometerOrMile,
     equipmentRequirement: found.equipmentRequirement,
     muscleGroups: found.muscleGroups,
     meaning: { performanceFields, laterality, loadBasis, distanceScale },

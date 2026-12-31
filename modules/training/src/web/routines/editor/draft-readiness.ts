@@ -9,7 +9,7 @@ import { type ToFinish, toFinish } from "../../../routine/routine-readiness.ts";
 import { type RoutineRule, stepViolations } from "../../../routine/routine-rules.ts";
 import { ROUTINE_NAME } from "./field-anchor.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
-import { noteField, partsOf } from "./unusable-text.ts";
+import { instructionField, noteField, partsOf } from "./unusable-text.ts";
 import type { DraftStep } from "./draft-steps.ts";
 
 // What is still to fix in a draft: what every routine needs to be ready, and the values that
@@ -21,7 +21,7 @@ export interface ToFix {
   field: string;
   /** The step it is in, or null for one of the routine's own texts. */
   step: DraftStep | null;
-  /** Which value: a target field, `recovery`, `sets`, `note`, or the text's own name. */
+  /** Which value: a target field, `time`, `recovery`, `sets`, `text`, `note`, or the text's own name. */
   part: string;
 }
 
@@ -40,17 +40,24 @@ export const brokenRules = ({ steps }: Pick<RoutineDraft, "steps">): Map<string,
 export const isTooLong = (text: string, max: number): boolean =>
   Array.from(text.normalize("NFC").trim()).length > max;
 
-const notesOf = (step: DraftStep): { id: string; note: string | null }[] =>
-  step.kind === StepKind.Exercise
-    ? [step, ...step.sets]
-    : step.kind === StepKind.Series
-      ? step.steps.flatMap((member) => (member.kind === StepKind.Exercise ? [member] : []))
-      : [];
+/** The texts written in a step, each with its field and how long it may be. */
+function textsOf(step: DraftStep): { field: string; text: string | null; max: number }[] {
+  if (step.kind === StepKind.Instruction) {
+    return [{ field: instructionField(step.id), text: step.text, max: LONG_NOTE_MAX }];
+  }
+  const noted =
+    step.kind === StepKind.Exercise
+      ? [step, ...step.sets]
+      : step.kind === StepKind.Series
+        ? step.steps.flatMap((member) => (member.kind === StepKind.Exercise ? [member] : []))
+        : [step];
+  return noted.map(({ id, note }) => ({ field: noteField(id), text: note, max: NOTE_MAX }));
+}
 
-const tooLongNotes = (step: DraftStep): string[] =>
-  notesOf(step)
-    .filter(({ note }) => note !== null && isTooLong(note, NOTE_MAX))
-    .map(({ id }) => noteField(id));
+const tooLongTexts = (step: DraftStep): string[] =>
+  textsOf(step)
+    .filter(({ text, max }) => text !== null && isTooLong(text, max))
+    .map(({ field }) => field);
 
 /** The routine's own texts, with how long each may be. */
 const TEXT_LIMITS = [
@@ -68,7 +75,7 @@ export function toFix(draft: RoutineDraft): ToFix[] {
   const inSteps = draft.steps.flatMap((step) => {
     // The same value typed for every set is one thing to fix, at the first of them.
     const found = new Map<string, ToFix>();
-    for (const field of [...fields, ...tooLongNotes(step)]) {
+    for (const field of [...fields, ...tooLongTexts(step)]) {
       const { id, part: named } = partsOf(field);
       const part = named.replace("targets.", "");
       if (holds(step, id) && !found.has(part))

@@ -6,6 +6,7 @@ import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
+import { onlyGoesBy } from "./set-aim.ts";
 import { SetList } from "./set-list.tsx";
 import { addSet } from "./set-operations.ts";
 import { useSetRows } from "./set-rows.ts";
@@ -41,15 +42,15 @@ export function OwnSets({ step, onAddNote }: { step: DraftExercise; onAddNote?: 
       },
     );
   };
+  const goesBy = onlyGoesBy(step.meaning.performanceFields);
+  const kinds = goesBy ? [SetKind.Working] : [SetKind.Working, SetKind.WarmUp];
   const Sets = editor.width === "wide" ? SetTable : SetList;
   return (
     <>
       <Sets step={step} sets={sets} />
       <div className="flex flex-wrap gap-x-6">
         {step.sets.length < SETS_MAX &&
-          [SetKind.Working, SetKind.WarmUp].map((kind) => (
-            <AddAction key={kind} label={ADD[kind]} onClick={() => add(kind)} />
-          ))}
+          kinds.map((kind) => <AddAction key={kind} label={ADD[kind]} onClick={() => add(kind)} />)}
         {onAddNote && (
           <AddAction
             label={{ key: "modules.training.routines.editor.addNote" } satisfies TrainingText}

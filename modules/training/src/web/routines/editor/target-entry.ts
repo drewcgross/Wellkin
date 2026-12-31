@@ -1,10 +1,11 @@
-import { convertQuantity, type UnitSystem, ValueRule } from "@wellkin/core";
+import { convertQuantity, type PaceValue, type QuantityDisplay, ValueRule } from "@wellkin/core";
 import { isTimeRange, type TimeValue } from "@wellkin/core/web";
+import { distanceDisplay } from "../../../routine/distance-display.ts";
 import { SETS_MAX } from "../../../routine/routine-document.ts";
 import { SETTING_MAX, TargetKind, type TimeTarget } from "../../../routine/targets.ts";
 import { performanceFieldOf } from "../../../vocabulary/performance-fields.ts";
 import type { TrainingText } from "../../training-text.ts";
-import { loadDisplay } from "../target-text.ts";
+import { loadDisplay, type TargetContext } from "../target-text.ts";
 import { type AmountRules, amountRule, parseAmount, shownLimits } from "./amount-text.ts";
 import { isTooLong } from "./draft-readiness.ts";
 import type { DraftTargets } from "./draft-steps.ts";
@@ -16,7 +17,13 @@ import { withTarget } from "./set-operations.ts";
 export type Entry<Value> = { value: Value } | { error: TrainingText };
 
 /** The targets typed as a number or in words; a time has its own field. */
-export type TypedField = "repetitions" | "load" | "assistance" | "setting" | "reps-in-reserve";
+export type TypedField =
+  | "repetitions"
+  | "distance"
+  | "load"
+  | "assistance"
+  | "setting"
+  | "reps-in-reserve";
 
 export interface TargetEntry {
   /** The unit its numbers are typed in; none for repetitions, which read as they are. */
@@ -37,10 +44,10 @@ function boundsOf(field: TypedField): AmountRules {
 }
 
 /** A number or a range typed in `shown`, kept in `unit`. */
-function amount<const Unit extends "count" | "kg" | "scale:0-10">(
+function amount<const Unit extends "count" | "kg" | "m" | "scale:0-10">(
   field: TypedField,
   unit: Unit,
-  shown: ReturnType<typeof loadDisplay> | null,
+  shown: QuantityDisplay | null,
   symbol: string,
 ) {
   const bounds = boundsOf(field);
@@ -94,14 +101,24 @@ export const tooLong = (max: number): TrainingText => ({
   values: { max: max.toLocaleString("en") },
 });
 
-/** How `field` is typed, in the units of `unitSystem`. */
-export function targetEntry(field: TypedField, unitSystem: UnitSystem): TargetEntry {
-  const load = loadDisplay(unitSystem);
+/** How `field` is typed, in the units `context` shows it in. */
+export function targetEntry(
+  field: TypedField,
+  context: Pick<TargetContext, "unitSystem" | "distanceScale" | "inSeries">,
+): TargetEntry {
+  const load = loadDisplay(context.unitSystem);
+  const distance = distanceDisplay(context, context);
   const entries: Record<TypedField, () => TargetEntry> = {
     repetitions: () => ({
       unit: undefined,
       read: changing(amount(field, "count", null, "reps"), (targets, value) =>
         withTarget(targets, "repetitions", value),
+      ),
+    }),
+    distance: () => ({
+      unit: distance.symbol,
+      read: changing(amount(field, "m", distance, distance.symbol), (targets, value) =>
+        withTarget(targets, "distance", value),
       ),
     }),
     "reps-in-reserve": () => ({
@@ -161,3 +178,19 @@ export const timeTargetOf = (time: TimeValue | null): TimeTarget | null =>
     : isTimeRange(time)
       ? { kind: TargetKind.Range, low: time.low, high: time.high }
       : { kind: TargetKind.Fixed, value: time };
+
+/** A pace as its field takes it. */
+export const paceValueOf = (target: DraftTargets["pace"]): PaceValue | null =>
+  target === undefined
+    ? null
+    : target.kind === TargetKind.Fixed
+      ? target.value
+      : { low: target.low, high: target.high };
+
+/** A field's pace as it is stored. */
+export const paceTargetOf = (pace: PaceValue | null): NonNullable<DraftTargets["pace"]> | null =>
+  pace === null
+    ? null
+    : "low" in pace
+      ? { kind: TargetKind.Range, low: pace.low, high: pace.high }
+      : { kind: TargetKind.Fixed, value: pace };

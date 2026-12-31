@@ -1,7 +1,7 @@
 import { StepKind } from "../../../routine/routine-document.ts";
 import { type RoutineDraft, sameDraft } from "./routine-draft.ts";
 import { withoutLostFields } from "./unusable-text.ts";
-import type { DraftExercise } from "./draft-steps.ts";
+import type { DraftExercise, DraftStep, DraftSupporting } from "./draft-steps.ts";
 
 // What the editor remembers of a routine while it is edited: what is saved, the draft, and the
 // one change Undo takes back. Each function gives back a new state.
@@ -82,14 +82,24 @@ export const discarded = <Done>(state: EditorState<Done>): EditorState<Done> => 
   generation: state.generation + 1,
 });
 
-/** A change to the exercise step `id`; nothing when there is none. */
-export const inStep =
-  (id: string, change: (step: DraftExercise) => DraftExercise): Change =>
+const isExercise = (step: DraftStep): step is DraftExercise => step.kind === StepKind.Exercise;
+const isSupporting = (step: DraftStep): step is DraftSupporting =>
+  step.kind !== StepKind.Exercise && step.kind !== StepKind.Series;
+
+const inStepOf =
+  <Step extends DraftStep>(isOne: (step: DraftStep) => step is Step) =>
+  (id: string, change: (step: Step) => Step): Change =>
   (draft) => {
     const step = draft.steps.find((each) => each.id === id);
-    if (step?.kind !== StepKind.Exercise) return draft;
+    if (step === undefined || !isOne(step)) return draft;
     const next = change(step);
     return next === step
       ? draft
       : { ...draft, steps: draft.steps.map((each) => (each === step ? next : each)) };
   };
+
+/** A change to the exercise step `id`; nothing when there is none. */
+export const inStep = inStepOf(isExercise);
+
+/** A change to the warm-up, cooldown, rest or instruction `id`; nothing when there is none. */
+export const inSupportingStep = inStepOf(isSupporting);

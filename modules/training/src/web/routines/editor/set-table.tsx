@@ -12,7 +12,7 @@ const HEADING = "text-text-muted pb-1 text-left text-sm font-semibold whitespace
 /** An open step's sets as a table, a row for each, where there is room for one. */
 export function SetTable({ step, sets }: { step: DraftExercise; sets: SetRows }) {
   const say = useTrainingText();
-  const headingOf = useColumnHeading();
+  const headingOf = useColumnHeading(step);
   const { rows, columns } = sets;
   const hasRecovery = rows.length > 1;
   const width = columns.length + (hasRecovery ? 3 : 2);
@@ -23,7 +23,7 @@ export function SetTable({ step, sets }: { step: DraftExercise; sets: SetRows })
           <Heading className="ps-3 pe-3">{say({ key: "modules.training.routines.set" })}</Heading>
           {columns.map((column) => (
             <Heading key={column.kind === "aim" ? "aim" : column.field} className="pe-4">
-              {say(column.kind === "aim" ? sets.aimHeading : headingOf(column))}
+              {say(column.kind === "aim" ? sets.aimHeading : headingOf(column.field))}
             </Heading>
           ))}
           {hasRecovery && (
