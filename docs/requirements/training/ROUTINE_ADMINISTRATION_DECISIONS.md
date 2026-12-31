@@ -14,13 +14,13 @@ How administrators maintain system routines and groups of routines. They refine 
 * Administrators use the same browse, detail and editor screens as users, over Wellkin's routines, as the Exercises tab does (ADR 0012). There are no favourites, personal tags or equipment fit. Edit, Retire and Restore, "Show retired routines" and "Includes a retired exercise" are offered.
 * A system routine uses system exercises only. The editor offers no others, and the server refuses them.
 * **Not ready:** a system routine that isn't ready (R-10) is hidden from users' catalogue, and marked "Not ready" in administration. A group that holds one is hidden from users as a whole (see Who sees a group). This follows from readiness; nothing is stored, and there is no draft or publishing state. If a routine users already have becomes not ready, a favourite or direct link still opens it.
-* **Becoming not ready:** saving a change that makes a system routine not ready warns first, naming the visible groups it would hide. It never blocks. The warning isn't drawn: its wording is settled before it is built.
+* **Becoming not ready:** saving a change that makes a system routine not ready warns first, naming the visible groups it would hide. It never blocks. It asks "Save and hide from users?": "Upper body two won't be ready to use, so users won't find it in their routines.", then, only if there are any, "These groups will be hidden too:" and their names. Its actions are Save and Keep editing.
 
 ## Dependencies
 
 * **An exercise's page** in the Training catalogue has a lasting "Used in routines" list: the active system routines that use it, each linking to its administration page. It marks a routine whose adopted meaning differs from the exercise's current one (ADR 0015). There is no filter for changed exercises, and saving an exercise asks nothing extra.
 * **Retiring a system exercise** lists the same routines in its confirmation (#294).
-* **Retiring a system routine** lists its groups in the confirmation, each linked, and says which would become hidden from users, because fewer than 2 routines would be left. It never blocks, and never edits or retires a group.
+* **Retiring a system routine** lists its groups in the confirmation, each linked, and says which would become hidden from users, because fewer than 2 routines would be left. It never blocks, and never edits or retires a group. It asks "Retire Upper body two?": "Users can't find it any more. Anyone already using it can keep using it.", then the groups, each marked "Will be hidden from users" where that is so.
 * **A routine's page** in the Training catalogue lists the groups it is in, each linked.
 * Nothing about private routines is shown, not even a count.
 
@@ -49,6 +49,8 @@ Worked out on the server from the group and its routines as they are now, wherev
 | Is retired | Yes | No |
 
 The list shows each group as Visible, Hidden or Retired, with the reason. The editor shows one status, always for the routines on screen, and mentions saving only when saving would change what users see.
+
+A user who opens the address of a hidden or retired group sees "This routine group isn't available" with the link "See all routines", as for a routine that isn't available.
 
 ### Editing a group
 
@@ -85,6 +87,8 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 ## Starter routines and groups
 
 * Starter routines and groups import like the baseline exercises: from code, insert-only on migrate, under permanent keys, so administrators' changes win.
-* The starter group is modelled on how P90X is structured: several routines meant to be used together. Its routine names, wording and exercise sequences are Wellkin's own, its exercises are the Training catalogue's, and the P90X name doesn't appear in the app (#245). Its schedule isn't represented; that belongs to plans.
-* A running interval routine and a hike, outside the group, cover pace, distance and a routine with no targets.
-* The exact list, and any exercise missing from the catalogue, is settled when the work is sliced (#298).
+* The starter group is modelled on how P90X is structured: 12 routines meant to be used together, across all its phases, in one group. Its routine names, wording and exercise sequences are Wellkin's own, its exercises are the Training catalogue's, and the P90X name doesn't appear in the app (#245). Its schedule isn't represented; that belongs to plans.
+* **In the group:** Chest and back; Jump training; Shoulders and arms; Yoga and balance; Legs and back; Boxing conditioning; Core; Chest, shoulders and triceps; Back and biceps; Full-body core; Stretching; Cardio mix. The equipment is dumbbells and a pull-up bar.
+* **Outside it:** Running intervals and Day hike, which cover pace, distance and a routine with no targets.
+* **Exercises to add** to the baseline, by its authoring rules (#247): Jump squat and Skater jump, as it has no jumps. Drafting the sequences may show others.
+* A person reviews every sequence, and the group's name, before it goes into code (#298).
