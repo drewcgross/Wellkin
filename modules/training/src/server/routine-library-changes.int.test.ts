@@ -128,3 +128,129 @@ describe("an exercise no longer offered", () => {
     expect(without).toMatchObject({ ready: true });
   });
 });
+
+/** A step as it was read, without its meaning. */
+const sentAgain = (step: object): StepInput =>
+  JSON.parse(
+    JSON.stringify(step, (key, value: unknown) => (key === "meaning" ? undefined : value)),
+  );
+const edit = (id: string, expectedVersion: number, using: StepInput[]) =>
+  ctx.dispatcher.invoke(
+    "modules.training.editRoutine",
+    { id, name: "With copies", expectedVersion, steps: using },
+    ctx.as.user(me.id),
+  );
+const saved = async (...of: Parameters<typeof edit>) => {
+  const result = await edit(...of);
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return routineOutput.parse(result.value);
+};
+const copyOf = (step: StepInput): StepInput => {
+  const id = ctx.ids.next();
+  if (step.kind === "exercise") {
+    const sets = step.sets.map((set) => ({ ...set, id: ctx.ids.next() }));
+    return { ...step, id, sets, copiedFrom: step.id };
+  }
+  if (step.kind !== "series") return { ...step, id };
+  const members = step.steps.map((each) =>
+    each.kind === "exercise"
+      ? { ...each, id: ctx.ids.next(), copiedFrom: each.id }
+      : { ...each, id: ctx.ids.next() },
+  );
+  return { ...step, id, steps: members };
+};
+/** A routine of a step and a series whose exercise changed since, and how each is sent. */
+const changed = async () => {
+  const exerciseId = await exercise("Carry");
+  const before = await routine("With a carry", steps(exerciseId));
+  await change(exerciseId, { performanceFields: ["repetitions", "hold"] });
+  const [step, series] = before.steps.map(sentAgain);
+  if (!step || !series) throw new Error("Two steps were built");
+  return { exerciseId, before, step, series };
+};
+const ADOPTED = { performanceFields: FIELDS, loadBasis: "total" };
+
+describe("a copy of a saved step", () => {
+  test("keeps what that adopted, and its targets, though the exercise changed", async () => {
+    const { before, step, series } = await changed();
+    const after = await saved(before.id, 1, [step, copyOf(step), series, copyOf(series)]);
+    expect(after.steps[1]).toMatchObject({
+      meaning: ADOPTED,
+      sets: [{ targets: { load: {} } }, {}, {}],
+    });
+    expect(after.steps[3]).toMatchObject({ steps: [{ meaning: ADOPTED }, { meaning: ADOPTED }] });
+    // Saved again, a copy is a step like any other.
+    const again = await saved(before.id, 2, after.steps.map(sentAgain));
+    expect(again.steps).toEqual(after.steps);
+  });
+
+  test("keeps it when that step is removed, replaced or updated in the same save", async () => {
+    const other = await exercise("Press");
+    const becomes: ((exerciseId: string) => StepInput[])[] = [
+      () => [],
+      (exerciseId) => [{ ...build.exercise(exerciseId, 1), exerciseVersion: 2 }],
+      () => [{ ...build.exercise(other, 1), exerciseVersion: 1 }],
+    ];
+    for (const now of becomes) {
+      const { exerciseId, before, step } = await changed();
+      const copy = copyOf(step);
+      const original = now(exerciseId).map((each) => ({ ...each, id: step.id }));
+      const after = await saved(before.id, 1, [...original, copy]);
+      expect(after.steps.at(-1)).toMatchObject({ id: copy.id, meaning: ADOPTED });
+    }
+  });
+
+  test("may be of a retired or removed exercise, which stays as it was", async () => {
+    const [old, gone] = [await exercise("Old press"), await exercise("Gone")];
+    const before = await routine("Both", [...steps(old), ...steps(gone)]);
+    await retire(old);
+    await remove(gone);
+    const sent = before.steps.map(sentAgain);
+    const after = await saved(before.id, 1, [...sent, ...sent.map(copyOf)]);
+    expect(after.steps.slice(4)).toMatchObject([
+      { meaning: ADOPTED },
+      { steps: [{ meaning: ADOPTED }, { meaning: ADOPTED }] },
+      { meaning: ADOPTED },
+      { steps: [{ meaning: ADOPTED }, { meaning: ADOPTED }] },
+    ]);
+  });
+
+  test("may adopt a retired exercise as it is now, as the step it is from may", async () => {
+    const old = await exercise("Old press");
+    const before = await routine("Retired since", steps(old));
+    await retire(old);
+    const [step] = before.steps.map(sentAgain);
+    if (step?.kind !== "exercise") throw new Error("A step was built");
+    const copy = { ...copyOf(step), exerciseVersion: 2 };
+    expect(await saved(before.id, 1, [step, copy])).toMatchObject({ steps: [{}, { id: copy.id }] });
+    const anew = { ...copyOf(step), copiedFrom: undefined, exerciseVersion: 2 };
+    expect(await edit(before.id, 2, [step, anew])).toMatchObject({
+      error: { details: { violations: [{ field: `${anew.id}.exerciseId`, rule: "retired" }] } },
+    });
+  });
+
+  test("takes nothing from a step that isn't there, or is of another exercise", async () => {
+    const { before, step } = await changed();
+    const elsewhere = await routine("Another", steps(await exercise("Press")));
+    const [foreign] = elsewhere.steps;
+    const copy = copyOf(step);
+    if (copy.kind !== "exercise" || !foreign) throw new Error("A step was copied");
+    for (const copiedFrom of [ctx.ids.next(), foreign.id]) {
+      expect(await edit(before.id, 1, [step, { ...copy, copiedFrom }])).toMatchObject({
+        error: {
+          details: { violations: [{ field: `${copy.id}.exerciseVersion`, rule: "required" }] },
+        },
+      });
+    }
+    const other = await exercise("Lunge");
+    expect(await edit(before.id, 1, [step, { ...copy, exerciseId: other }])).toMatchObject({
+      error: { code: "rule_violation" },
+    });
+  });
+
+  test("a meaning sent with it is refused", async () => {
+    const { before, step } = await changed();
+    const forged = { ...copyOf(step), meaning: ADOPTED };
+    expect(await edit(before.id, 1, [step, forged])).toMatchObject({ ok: false });
+  });
+});

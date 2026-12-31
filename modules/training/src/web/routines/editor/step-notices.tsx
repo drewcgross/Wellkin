@@ -21,6 +21,10 @@ export function StepNotices({ step }: { step: DraftExercise }) {
           <Button
             variant="link"
             name={exerciseField(step.id)}
+            aria-label={say({
+              key: "modules.training.routines.libraryChange.replace.named",
+              values: { name: editor.nameOf(step) },
+            })}
             onClick={() => editor.replace(step.id)}
           >
             {say({ key: "modules.training.routines.libraryChange.replace" })}

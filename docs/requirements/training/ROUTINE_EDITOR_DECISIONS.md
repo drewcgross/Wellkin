@@ -133,6 +133,4 @@ The prototype is left as it is. The full implementation follows these instead of
 
 ## Retired and changed exercises (#348)
 
-* **Replace** opens the library, which says "Replacing #1 - Squat" and closes once an exercise is chosen. When targets would go, a dialog lists them first; otherwise it is done at once.
-* **A removed exercise** offers Replace too. Its step counts as left to finish, but the routine can be saved.
-* **A pace** goes with the distance it is recorded with.
+See [Changed exercises in the routine editor](ROUTINE_CHANGED_EXERCISE_DECISIONS.md).

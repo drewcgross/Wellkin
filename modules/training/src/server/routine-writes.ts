@@ -95,7 +95,8 @@ interface Resolved {
 
 /**
  * The meaning each sent exercise step has: the one it was saved with, or its exercise's current
- * one when the step is new, changes its exercise or sends a version (ADR 0015). Fails with
+ * one when the step is new, changes its exercise or sends a version (ADR 0015). A new step copied
+ * from a saved one counts as that one, whose meaning is read here, never sent. Fails with
  * `conflict` when that version is no longer the exercise's. `owner` null: a Wellkin routine, which
  * uses system exercises only.
  */
@@ -107,9 +108,13 @@ async function adoptedMeanings(
 ): Promise<Resolved> {
   const kept = new Map(exercisesIn(stored).map((step) => [step.id, step]));
   const used = exercisesIn(sent);
+  /** The saved step `step` is, or was copied from, while it has the same exercise. */
+  const savedAs = ({ id, copiedFrom, exerciseId }: (typeof used)[number]) => {
+    const saved = kept.get(id) ?? (copiedFrom === undefined ? undefined : kept.get(copiedFrom));
+    return saved?.exerciseId === exerciseId ? saved : undefined;
+  };
   const adopting = used.filter(
-    ({ id, exerciseId, exerciseVersion }) =>
-      exerciseVersion !== undefined || kept.get(id)?.exerciseId !== exerciseId,
+    (step) => step.exerciseVersion !== undefined || savedAs(step) === undefined,
   );
   const ids = [...new Set(adopting.map(({ exerciseId }) => exerciseId))];
   const rows =
@@ -122,7 +127,12 @@ async function adoptedMeanings(
   const usable = new Map(
     rows.filter(({ ownerId }) => ownerId === null || ownerId === owner).map((row) => [row.id, row]),
   );
-  const meanings = new Map([...kept].map(([id, step]) => [id, step.meaning]));
+  const meanings = new Map(
+    used.flatMap((step) => {
+      const saved = savedAs(step);
+      return saved ? [[step.id, saved.meaning] as const] : [];
+    }),
+  );
   const violations: RoutineViolation[] = [];
   for (const step of adopting) {
     const row = usable.get(step.exerciseId);
@@ -137,8 +147,8 @@ async function adoptedMeanings(
       });
     } else {
       // A step already using a retired exercise may adopt its current meaning; no other may add it.
-      const already = kept.get(step.id)?.exerciseId === row.id;
-      if (row.retiredAt !== null && !already) add("exerciseId", RoutineRule.Retired);
+      if (row.retiredAt !== null && savedAs(step) === undefined)
+        add("exerciseId", RoutineRule.Retired);
       meanings.set(step.id, meaningOf(row));
     }
   }

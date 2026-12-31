@@ -2,6 +2,7 @@ import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { kilograms, meters, minutes, reps, seconds } from "../../../seed/routine-steps.ts";
+import { SERIES_STEPS_MAX } from "../../../routine/routine-document.ts";
 import { GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
 import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
 import { build, routineOf, type StoryRoutine } from "../story-routine.fixtures.ts";
@@ -42,7 +43,17 @@ const ANNOTATED = routineOf(usedExercise, {
     }),
   ],
 });
-const OPENED = [SUPERSET, IMPERIAL, LONG_NAMES, INCOMPLETE, ANNOTATED, EMPTY];
+/** A series with room for one more. */
+const NEARLY_FULL = routineOf(usedExercise, {
+  name: "Nearly full",
+  steps: [
+    build.series(
+      2,
+      Array.from({ length: SERIES_STEPS_MAX - 1 }, () => build.rest(seconds(5))),
+    ),
+  ],
+});
+const OPENED = [NEARLY_FULL, SUPERSET, IMPERIAL, LONG_NAMES, INCOMPLETE, ANNOTATED, EMPTY];
 
 const meta = preview.meta({
   title: "Training/Routine editor/Steps",
@@ -203,6 +214,24 @@ export const AddTwoAtOnce = meta.story({
     add("Plank");
     await waitFor(() => expect(stepNames(canvas)).toHaveLength(14));
     await expect(stepNames(canvas).slice(-2)).toEqual(["Goblet squat", "Plank"]);
+  },
+});
+
+// The first takes the last place in the series, so the second goes to the end, as the library says.
+export const AddTwoToOnePlace = meta.story({
+  args: { at: NEARLY_FULL },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add to series" }));
+    const library = libraryOf(canvas);
+    const add = await library.findByRole("button", { name: "Add Plank" });
+    add.click();
+    add.click();
+    await cardOf(canvas, "2 Plank");
+    await save(canvas);
+    const [series, after] = saves.last().steps;
+    if (series?.kind !== "series") throw new Error("Not a series");
+    await expect(series.steps).toHaveLength(SERIES_STEPS_MAX);
+    await expect(after).toMatchObject({ exerciseId: EX.plank.id });
   },
 });
 

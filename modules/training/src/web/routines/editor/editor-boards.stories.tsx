@@ -390,7 +390,7 @@ export const DiscardConfirm = meta.story({
 const retiredAndUpdated = async (canvas: Canvas) => {
   await makeUnsaved(canvas);
   const row = await cardOf(canvas, "1 Barbell upright row");
-  await expect(row.getByRole("button", { name: "Replace" })).toBeVisible();
+  await expect(row.getByRole("button", { name: /^Replace / })).toBeVisible();
   await expect(canvas.getByRole("button", { name: "Review changes" })).toBeVisible();
   await expect(canvas.getByText("Ready to use")).toBeVisible();
 };

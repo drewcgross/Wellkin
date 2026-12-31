@@ -16,6 +16,8 @@ export interface RoutineDraft {
   steps: readonly DraftStep[];
   /** The version each exercise was shown with, by step id: only for steps not saved yet. */
   versions: Readonly<Record<string, number>>;
+  /** The step each copy was made from, by the copy's id: only for steps not saved yet. */
+  copies: Readonly<Record<string, string>>;
   /** Text typed that can't be used, by field, kept as typed until it is put right. */
   unusable: Readonly<Record<string, string>>;
   /** The aim last chosen, by set id or by step id for all its sets, while no value says so. */
@@ -29,6 +31,7 @@ export const EMPTY_DRAFT: RoutineDraft = {
   note: "",
   steps: [],
   versions: {},
+  copies: {},
   unusable: {},
   aims: {},
 };
@@ -47,14 +50,28 @@ type RoutineInput = Omit<Capabilities["modules.training.createRoutine"]["input"]
 
 const blankIsNone = (text: string) => (text.trim() === "" ? null : text);
 
-/** What saving `draft` sends. A step already saved sends no version, so it keeps its meaning. */
-export function inputOf({ name, level, description, note, steps, versions }: RoutineDraft) {
+/** The step the copy `id` goes back to, through copies of copies; undefined for no copy. */
+function sourceOf(copies: RoutineDraft["copies"], id: string): string | undefined {
+  const from = copies[id];
+  return from === undefined ? undefined : (sourceOf(copies, from) ?? from);
+}
+
+/**
+ * What saving `draft` sends. A step already saved sends no version, so it keeps its meaning; a
+ * copy names the step it came from, to have that one's.
+ */
+export function inputOf({ name, level, description, note, steps, versions, copies }: RoutineDraft) {
   const sent = <Step extends { id: string; meaning: unknown }>({
     meaning: _meaning,
     ...step
-  }: Step): Omit<Step, "meaning"> & { exerciseVersion?: number } => {
+  }: Step): Omit<Step, "meaning"> & { exerciseVersion?: number; copiedFrom?: string } => {
     const exerciseVersion = versions[step.id];
-    return exerciseVersion === undefined ? step : { ...step, exerciseVersion };
+    const copiedFrom = sourceOf(copies, step.id);
+    return {
+      ...step,
+      ...(exerciseVersion !== undefined && { exerciseVersion }),
+      ...(copiedFrom !== undefined && { copiedFrom }),
+    };
   };
   return {
     name,

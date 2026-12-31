@@ -51,6 +51,11 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
 
   await page.goto(editorPath);
   await expect(step.getByRole("textbox", { name: "RIR" })).toHaveValue("2");
+  // A copy waits for its own review, and keeps waiting once the original is updated and saved.
+  await step.getByRole("button", { name: `Actions for ${exercise}` }).click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  const copy = page.getByRole("region", { name: `2 ${exercise}` });
+  await expect(copy.getByRole("textbox", { name: "RIR" })).toHaveValue("2");
   await step.getByRole("button", { name: "Review changes" }).click();
   const review = page.getByRole("dialog", { name: `Review changes to ${exercise}` });
   await expect(review.getByText("Reps in reserve: 2")).toBeVisible();
@@ -61,6 +66,11 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   await expect(step.getByRole("textbox", { name: "Reps", exact: true })).toHaveValue("12");
   await expect(step.getByRole("textbox", { name: "RIR" })).toHaveCount(0);
   await expect(step.getByRole("button", { name: "Review changes" })).toHaveCount(0);
+  await expect(copy.getByRole("textbox", { name: "RIR" })).toHaveValue("2");
+  await expect(copy.getByRole("button", { name: "Review changes" })).toBeVisible();
+  await copy.getByRole("button", { name: `Actions for ${exercise}` }).click();
+  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+  await save(page);
 
   await page.goto(exercisePath);
   await detail.getByRole("button", { name: `Actions for ${exercise}` }).click();
@@ -71,8 +81,8 @@ test("a changed exercise is reviewed, and a retired one replaced", async ({ page
   await page.goto(editorPath.replace(/\/edit$/, ""));
   await expect(page.getByText(/Retired from the library\. It stays here/)).toBeVisible();
   await expectNoAxeViolations(page);
-  await page.getByRole("link", { name: "Replace" }).click();
-  await step.getByRole("button", { name: "Replace" }).click();
+  await page.getByRole("link", { name: `Replace ${exercise}` }).click();
+  await step.getByRole("button", { name: `Replace ${exercise}` }).click();
   await library.getByRole("searchbox", { name: "Search exercises" }).fill("Push-up");
   await library.getByRole("button", { name: "Replace with Push-up", exact: true }).click();
   const pushUp = page.getByRole("region", { name: "1 Push-up" });

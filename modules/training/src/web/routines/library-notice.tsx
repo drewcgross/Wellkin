@@ -81,7 +81,17 @@ export function LibraryNotices({
             <>
               {SPACE}
               {/* Keeps its target without spreading the lines around it. */}
-              <TextLink to={replacePath} className="-my-3">
+              <TextLink
+                to={replacePath}
+                className="-my-3"
+                aria-label={say({
+                  key: "modules.training.routines.libraryChange.replace.named",
+                  values: {
+                    name:
+                      exercise.name ?? say({ key: "modules.training.routines.exercise.removed" }),
+                  },
+                })}
+              >
                 {say({ key: "modules.training.routines.libraryChange.replace" })}
               </TextLink>
             </>

@@ -33,7 +33,6 @@ import {
   type Destination,
   duplicateStep,
   END,
-  exercisesOfStep,
   seriesAt,
 } from "./step-operations.ts";
 import { addSeries, hasRoom } from "./series-operations.ts";
@@ -65,6 +64,9 @@ const NEXT_PLACE = new WeakMap<Destination, Destination>();
 /** The place each of those followed, for Undo to go back to. */
 const PLACE_BEFORE = new WeakMap<Destination, Destination>();
 
+/** The places whose exercise was replaced, so a second click on one does nothing. */
+const REPLACED = new WeakSet<Destination>();
+
 /** `place`, or after the last exercise added there since. */
 function latestPlace(place: Destination): Destination {
   const next = NEXT_PLACE.get(place);
@@ -95,7 +97,9 @@ function draftAfterSave(draft: RoutineDraft, sent: RoutineDraft, routine: Routin
   const versions = Object.entries(draft.versions).filter(
     ([id]) => !saved.has(id) || !sentAs(draft, sent, id),
   );
-  return { ...draft, versions: Object.fromEntries(versions) };
+  // A step now saved is its own source, for any copy of it made since.
+  const copies = Object.entries(draft.copies).filter(([id]) => !saved.has(id));
+  return { ...draft, versions: Object.fromEntries(versions), copies: Object.fromEntries(copies) };
 }
 
 /** The routine being edited, what can be done to it, and saving it. */
@@ -263,26 +267,22 @@ export function useRoutineEditor({
     openSteps: openIn(draft, openSteps),
     setOpen,
     nameOf,
-    duplicate: (step) =>
-      void orRetry(async () => {
-        const now = await current(exercisesOfStep(draft, step.id));
-        const byId = new Map(now.map((exercise) => [exercise.id, exercise]));
-        const stepId = nextId();
-        changeState((was) =>
-          editUndoably(
-            was,
-            (before) =>
-              duplicateStep(before, step.id, byId, startingWith(stepId, nextId))?.draft ?? before,
-            {
-              done: {
-                key: "modules.training.routines.editor.done.duplicated",
-                values: { name: nameOf(step) },
-              },
-              stepId,
+    duplicate: (step) => {
+      const stepId = nextId();
+      changeState((was) =>
+        editUndoably(
+          was,
+          (before) => duplicateStep(before, step.id, startingWith(stepId, nextId))?.draft ?? before,
+          {
+            done: {
+              key: "modules.training.routines.editor.done.duplicated",
+              values: { name: nameOf(step) },
             },
-          ),
-        );
-      }),
+            stepId,
+          },
+        ),
+      );
+    },
     addAfter: (stepId) => addTo({ kind: "after", stepId }),
     addToSeries: (seriesId) => addTo({ kind: "series", seriesId }),
     replace: (stepId) => addTo({ kind: "replace", stepId }),
@@ -309,6 +309,8 @@ export function useRoutineEditor({
         const [exercise] = await current([id]);
         if (exercise === undefined) return;
         if (destination.kind === "replace") {
+          if (REPLACED.has(destination)) return;
+          REPLACED.add(destination);
           const { stepId: replaced } = destination;
           setDestination(END);
           onReplacementChosen();
@@ -322,7 +324,9 @@ export function useRoutineEditor({
         changeState((was) =>
           editUndoably(
             was,
-            (before) => addExercise(before, exercise, place, startingWith(stepId, nextId)).draft,
+            (before) =>
+              addExercise(before, exercise, placeIn(before, place), startingWith(stepId, nextId))
+                .draft,
             {
               done: { key: "modules.training.routines.editor.done.added", values: { name } },
               stepId,

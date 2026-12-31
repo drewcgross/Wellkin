@@ -1,4 +1,5 @@
 import { Button, Dialog, useText } from "@wellkin/core/web";
+import { records } from "../../../routine/changed-meaning.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { contextOf, useEditor } from "./editor-context.ts";
 import { exerciseAt } from "./editor-state.ts";
@@ -25,6 +26,17 @@ export function ReplaceDialog({
   const step = exerciseAt(editor.draft, stepId);
   if (step === undefined) return null;
   const { name } = exercise;
+  const { removed } = valuesAtStake(editor.draft, stepId, exercise);
+  const why = [
+    {
+      key: "modules.training.routines.libraryChange.replaceWith.notRecorded",
+      targets: removed.filter(({ field }) => !records(exercise, field)),
+    },
+    {
+      key: "modules.training.routines.libraryChange.replaceWith.removed",
+      targets: removed.filter(({ field }) => records(exercise, field)),
+    },
+  ] as const;
   return (
     <Dialog
       title={say({
@@ -33,18 +45,15 @@ export function ReplaceDialog({
       })}
       onClose={onCancel}
     >
-      <div className="flex flex-col gap-2">
-        <p>
-          {say({
-            key: "modules.training.routines.libraryChange.replaceWith.removed",
-            values: { name },
-          })}
-        </p>
-        <StatedTargets
-          targets={valuesAtStake(editor.draft, stepId, exercise).removed}
-          context={contextOf(editor, step)}
-        />
-      </div>
+      {why.map(
+        ({ key, targets }) =>
+          targets.length > 0 && (
+            <div key={key} className="flex flex-col gap-2">
+              <p>{say({ key, values: { name } })}</p>
+              <StatedTargets targets={targets} context={contextOf(editor, step)} />
+            </div>
+          ),
+      )}
       <div className="flex flex-wrap justify-end gap-3">
         <Button variant="secondary" onClick={onCancel}>
           {text({ key: "core.actions.cancel" })}

@@ -98,7 +98,12 @@ export function editorApi(
     const was = stored.get(sent.id);
     if (was !== undefined && was.version !== expectedVersion) return failure("conflict", 409);
     const kept = new Map(exercisesIn(was?.steps ?? []).map((step) => [step.id, step.meaning]));
-    // As the server does: a version sent adopts what the exercise means now.
+    // As the server does: a copy has what the saved step it came from does.
+    for (const { id, copiedFrom } of exercisesIn(sent.steps)) {
+      const meaning = copiedFrom === undefined ? undefined : kept.get(copiedFrom);
+      if (meaning !== undefined && !kept.has(id)) kept.set(id, meaning);
+    }
+    // A version sent adopts what the exercise means now.
     const adopting = new Set(
       exercisesIn(sent.steps).flatMap(({ id, exerciseVersion }) =>
         exerciseVersion === undefined ? [] : [id],

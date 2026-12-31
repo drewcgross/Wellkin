@@ -31,7 +31,7 @@ const latest = (read: RoutineExercise, since: RoutineExercise | undefined): Rout
 
 /**
  * The exercises the draft's steps use: those the routine was read with, and those read since. A
- * new or copied step takes its exercise as it is now, so each is read again when it is used.
+ * new step takes its exercise as it is now, so each is read again when it is added.
  */
 export function useKnownExercises(read: readonly RoutineExercise[]) {
   const client = useClient();

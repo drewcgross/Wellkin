@@ -58,18 +58,18 @@ export const Own = meta.story({
     await expect(
       row.getByText(/Retired from the library\. It stays here until you replace it\./),
     ).toBeVisible();
-    await expect(row.getByRole("link", { name: "Replace" })).toHaveAttribute(
+    await expect(row.getByRole("link", { name: "Replace Dumbbell upright row" })).toHaveAttribute(
       "href",
       `${pageOf(SPRING)}/edit#${UPRIGHT_ROW?.id}.exercise`,
     );
     const squat = await stepNamed(canvas, "Goblet squat");
     await expect(squat.getByText(/^Updated in the library: load is now/)).toBeVisible();
-    await expect(squat.queryByRole("link", { name: "Replace" })).toBeNull();
+    await expect(squat.queryByRole("link", { name: /^Replace/ })).toBeNull();
     const removed = await stepNamed(canvas, "Removed exercise");
     await expect(
       removed.getByText(/This exercise was removed\. Its targets are kept\./),
     ).toBeVisible();
-    await expect(removed.getByRole("link", { name: "Replace" })).toBeVisible();
+    await expect(removed.getByRole("link", { name: "Replace Removed exercise" })).toBeVisible();
     await expect(canvas.getByText("Includes a retired exercise")).toBeVisible();
     await expect(
       canvas.getByRole("link", { name: "Replace or remove exercise 3" }),
@@ -84,7 +84,7 @@ export const OfWellkin = meta.story({
     await opened(canvas, OF_WELLKIN.full.name);
     const row = await stepNamed(canvas, "Dumbbell upright row");
     await expect(row.getByText("Retired from the library.")).toBeVisible();
-    await expect(canvas.queryByRole("link", { name: "Replace" })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: /^Replace/ })).toBeNull();
     await expect(canvas.queryByText(/^Updated in the library/)).toBeNull();
   },
 });
