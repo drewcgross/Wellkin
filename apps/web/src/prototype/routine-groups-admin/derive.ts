@@ -127,8 +127,10 @@ export const bodyFills = (p: Record<string, number>, also: string[]): Fills =>
   );
 export const countsOf = (p: Record<string, number>) =>
   Object.entries(p)
-    .sort((a, b) => b[1] - a[1])
-    .map(([m, n]) => ({ name: MUSCLES[m] ?? m, sets: plural(n, "set") }));
+    .map(([m, n]) => ({ name: MUSCLES[m] ?? m, n }))
+    // Ties by name, so reordering routines never moves a muscle.
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+    .map(({ name, n }) => ({ name, sets: plural(n, "set") }));
 
 const lowerAfterFirst = (a: string[]) =>
   join(a.map((z, i) => (i ? (z[0] ?? "").toLowerCase() + z.slice(1) : z)));

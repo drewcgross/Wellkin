@@ -239,6 +239,19 @@
   .gtr {
     position: relative;
   }
+  /* Hover, press and focus reach 8px past the row's text on each side, so they never touch it. */
+  .gtr:hover {
+    --reach: color-mix(in oklab, var(--wk-accent-surface) 50%, transparent);
+    box-shadow:
+      -8px 0 0 var(--reach),
+      8px 0 0 var(--reach);
+  }
+  .gtr:active {
+    --reach: var(--wk-selected);
+  }
+  .gtr .nmb::after {
+    inset: 0 -8px;
+  }
   .gt th:first-child {
     width: 30%;
   }
