@@ -1,9 +1,10 @@
-import { MessageSquare } from "lucide-react";
+import { CircleAlert, MessageSquare } from "lucide-react";
 import { SetKind } from "../../../routine/routine-document.ts";
 import { recoveryBetweenSets, runsOf } from "../../../routine/set-summary.ts";
 import { useTrainingText } from "../../training-text.ts";
 import { useBreakText } from "../break-text.ts";
 import { useRunText } from "../run-text.ts";
+import { toFix } from "./draft-readiness.ts";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 
@@ -14,7 +15,7 @@ const LINES = 6;
 export function ClosedSets({ step }: { step: DraftExercise }) {
   const say = useTrainingText();
   const breakText = useBreakText();
-  const { view } = useEditor();
+  const { draft, view } = useEditor();
   const runText = useRunText(step, view.contextOf(step, false));
   const runs = [SetKind.WarmUp, SetKind.Working].flatMap((kind) =>
     runsOf(step, kind).map((run) => ({ ...run, isWarmUp: kind === SetKind.WarmUp })),
@@ -24,8 +25,9 @@ export function ClosedSets({ step }: { step: DraftExercise }) {
   const between = recoveryBetweenSets(step);
   const time = between === "varies" ? "" : breakText(between?.time ?? null);
   const notes = step.sets.filter(({ note }) => note !== null).length;
+  const toFixHere = toFix(draft).filter((left) => left.step?.id === step.id).length;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <ul className="flex flex-col gap-0.5 tabular-nums">
         {shown.map((run, index) => (
           // oxlint-disable-next-line react/no-array-index-key -- runs have no id and never reorder
@@ -61,6 +63,15 @@ export function ClosedSets({ step }: { step: DraftExercise }) {
               {say({ key: "modules.training.routines.sets.notes", values: { count: notes } })}
             </span>
           )}
+        </p>
+      )}
+      {toFixHere > 0 && (
+        <p className="text-error flex items-center gap-1 text-sm font-semibold">
+          <CircleAlert aria-hidden className="size-4 shrink-0" />
+          {say({
+            key: "modules.training.routines.editor.valuesToFix",
+            values: { count: toFixHere },
+          })}
         </p>
       )}
     </div>

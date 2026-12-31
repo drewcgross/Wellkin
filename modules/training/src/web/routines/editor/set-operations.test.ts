@@ -86,7 +86,7 @@ describe("sets of a step", () => {
     expect(next.recovery?.time).toEqual(minutes(2));
   });
 
-  test("a copied set follows its own, without its note", () => {
+  test("a copied set follows its own, note and all", () => {
     const step = ramped();
     const next = duplicateSet(step, idAt(step.sets, 2), nextId);
     expect(read(next)).toEqual(["w10 30", "w8 60", "5 120", "5 120", "3 null"]);
@@ -94,7 +94,7 @@ describe("sets of a step", () => {
       null,
       null,
       "Pause at the bottom.",
-      null,
+      "Pause at the bottom.",
       null,
     ]);
     expect(stepViolations([next])).toEqual([]);

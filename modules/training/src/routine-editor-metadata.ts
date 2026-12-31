@@ -41,6 +41,9 @@ export const routineEditorMetadata: {
   "modules.training.routines.editor.moreRuns": values({
     count: { description: "How many more kinds of set there are", sample: "2" },
   }),
+  "modules.training.routines.editor.valuesToFix": values({
+    count: { description: "How many values in the closed sets can't be saved", sample: 2 },
+  }),
   "modules.training.routines.editor.aim.reps": aim,
   "modules.training.routines.editor.aim.time": aim,
   "modules.training.routines.editor.aim.to_failure": aim,

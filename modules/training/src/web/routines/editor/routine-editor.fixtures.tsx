@@ -77,7 +77,14 @@ export function editorApi(
     unitSystem = "metric",
     saves = newSaves(),
     library = LIBRARY,
-  }: { unitSystem?: UnitSystem; saves?: Saves; library?: readonly Exercise[] } = {},
+    losesFirstReply = false,
+  }: {
+    unitSystem?: UnitSystem;
+    saves?: Saves;
+    library?: readonly Exercise[];
+    /** The first create is stored, but its reply is an error. */
+    losesFirstReply?: boolean;
+  } = {},
 ) {
   const kept = new Map(routines.map(({ full }) => [full.id, full]));
   const store = async (request: Request) => {
@@ -118,7 +125,10 @@ export function editorApi(
       const found = kept.get(idBody.parse(await request.json()).id);
       return found ? ok(found) : failure("not_found", 404);
     }),
-    http.post(CREATE, ({ request }) => store(request)),
+    http.post(CREATE, async ({ request }) => {
+      const reply = await store(request);
+      return losesFirstReply && saves.all.length === 1 ? failure("internal", 500) : reply;
+    }),
     http.post(EDIT, ({ request }) => store(request)),
     ...routinesApi(routines, unitSystem, having(), { favourites: [], tags: [] }),
   ];
@@ -127,15 +137,18 @@ export function editorApi(
 /** The app with the editor open at `at`: a routine's editor, or a path. */
 export function EditorAt({
   at,
+  from,
   onRouter,
 }: {
   at: StoryRoutine | string;
+  /** The page the editor was opened from, for the browser's Back. */
+  from?: string;
   onRouter?: (router: StoryRouter) => void;
 }) {
   return (
     <RoutedRoutines
       isUnderHeader
-      entries={[typeof at === "string" ? at : editRoutinePath(at.full.id)]}
+      entries={[...(from ? [from] : []), typeof at === "string" ? at : editRoutinePath(at.full.id)]}
       {...(onRouter && { onRouter })}
     />
   );

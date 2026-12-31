@@ -199,6 +199,7 @@ export const InvalidValues = meta.story({
     await expect(canvas.getByText(/2 things to finish/)).toBeVisible();
 
     await userEvent.click(card.getByRole("button", { name: "Done" }));
+    await expect(card.getByText("2 values to fix")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(field(card, "Reps, Set 1")).toHaveFocus());
     await expect(saves.all).toHaveLength(0);

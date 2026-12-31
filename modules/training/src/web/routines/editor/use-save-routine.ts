@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FailedResult, useClient, valueOf } from "@wellkin/client";
-import { ErrorCode } from "@wellkin/core";
+import { type CapabilityFailure, ErrorCode } from "@wellkin/core";
 import { type SaveFailure, saveFailure } from "@wellkin/core/web";
 import { useRef, useState } from "react";
 import { z } from "zod";
@@ -12,10 +12,17 @@ import { brokenRules } from "./draft-readiness.ts";
 import { inputOf, type RoutineDraft } from "./routine-draft.ts";
 import { partsOf } from "./unusable-text.ts";
 
-const changedExercise = z.object({ exerciseId: z.string() });
 const brokenDetails = z.object({
   violations: z.array(z.object({ field: z.string(), rule: z.string() })),
 });
+
+const changedExercise = z.object({ exerciseId: z.string() });
+
+/** The exercise whose change since a step for it was added refused the save, or null. */
+function changedExerciseIn({ code, details }: CapabilityFailure): string | null {
+  const changed = changedExercise.safeParse(details);
+  return code === ErrorCode.Conflict && changed.success ? changed.data.exerciseId : null;
+}
 
 const isGone = ({ field, rule }: { field: string; rule: string }) =>
   partsOf(field).part === "exerciseId" &&
@@ -42,7 +49,7 @@ function tooBig(draft: RoutineDraft): SaveFailure | null {
 
 /**
  * Saves a draft, as a new routine or over the version the editor opened, and says why when it
- * can't be. A create sent again before the draft changes keeps its id, so it is stored once.
+ * can't be. A create sent again keeps its id, so it is stored once, with what changed since.
  */
 export function useSaveRoutine({
   routine,
@@ -66,27 +73,37 @@ export function useSaveRoutine({
   const client = useClient();
   const queryClient = useQueryClient();
   const [failure, setFailure] = useState<SaveFailure | null>(null);
-  const created = useRef<{ id: string; draft: RoutineDraft } | null>(null);
+  const newId = useRef<string | null>(null);
+
+  const edit = ({ id, version }: Pick<Routine, "id" | "version">, draft: RoutineDraft) =>
+    valueOf(
+      client.invoke("modules.training.editRoutine", {
+        id,
+        expectedVersion: version,
+        ...inputOf(draft),
+      }),
+    );
+
+  const create = async (draft: RoutineDraft) => {
+    newId.current ??= nextId();
+    const id = newId.current;
+    try {
+      return await valueOf(
+        client.invoke("modules.training.createRoutine", { id, ...inputOf(draft) }),
+      );
+    } catch (error) {
+      const failed = error instanceof FailedResult ? error.failure : null;
+      // Deleted since an earlier try stored it: the next one starts anew.
+      if (failed?.code === ErrorCode.NotFound) newId.current = null;
+      const isStored = failed?.code === ErrorCode.Conflict && changedExerciseIn(failed) === null;
+      if (!isStored) throw error;
+      // An earlier try was stored though its reply was lost, and the draft has changed since.
+      return edit(await valueOf(client.invoke("modules.training.getRoutine", { id })), draft);
+    }
+  };
 
   const save = useMutation({
-    mutationFn: (draft: RoutineDraft) => {
-      if (routine !== null) {
-        return valueOf(
-          client.invoke("modules.training.editRoutine", {
-            id: routine.id,
-            expectedVersion: routine.version,
-            ...inputOf(draft),
-          }),
-        );
-      }
-      if (created.current?.draft !== draft) created.current = { id: nextId(), draft };
-      return valueOf(
-        client.invoke("modules.training.createRoutine", {
-          id: created.current.id,
-          ...inputOf(draft),
-        }),
-      );
-    },
+    mutationFn: (draft: RoutineDraft) => (routine === null ? create(draft) : edit(routine, draft)),
     onSuccess: (saved, draft) => {
       queryClient.setQueryData(routineQuery(client, saved.id).queryKey, saved);
       void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
@@ -94,14 +111,13 @@ export function useSaveRoutine({
     },
     onError: async (error, draft) => {
       const failed = error instanceof FailedResult ? error.failure : null;
-      const changed = changedExercise.safeParse(failed?.details);
-      if (failed?.code === ErrorCode.Conflict && changed.success) {
-        const { exerciseId } = changed.data;
-        await onExerciseChanged(exerciseId);
+      const changedId = failed && changedExerciseIn(failed);
+      if (changedId !== null) {
+        await onExerciseChanged(changedId);
         setFailure({
           message: {
             key: "modules.training.routines.editor.failure.exerciseChanged",
-            values: { name: nameOfExercise(exerciseId) },
+            values: { name: nameOfExercise(changedId) },
           } satisfies TrainingText,
         });
         return;

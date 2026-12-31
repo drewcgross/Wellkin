@@ -37,6 +37,8 @@ export const routineEditorMessages = {
   "modules.training.routines.editor.sets": "{count, plural, one {set} other {sets}}",
   "modules.training.routines.editor.warmUpRun": "Warm-up: {run}",
   "modules.training.routines.editor.moreRuns": "+ {count} more",
+  "modules.training.routines.editor.valuesToFix":
+    "{count, plural, one {# value} other {# values}} to fix",
   "modules.training.routines.editor.aim": "What each set targets",
   "modules.training.routines.editor.aim.reps": "Reps",
   "modules.training.routines.editor.aim.time": "Time",

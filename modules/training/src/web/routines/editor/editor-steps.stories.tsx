@@ -1,6 +1,8 @@
+import { delay, http } from "msw";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { kilograms, meters, minutes, reps, seconds } from "../../../seed/routine-steps.ts";
+import { GET as GET_EXERCISE } from "../../exercises-page.fixtures.tsx";
 import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
 import { build, routineOf, type StoryRoutine } from "../story-routine.fixtures.ts";
 import { EMPTY, IMPERIAL, INCOMPLETE, LONG_NAMES, SUPERSET } from "./editor-routines.fixtures.ts";
@@ -151,6 +153,41 @@ export const AddFromLibrary = meta.story({
     await save(canvas);
     const added = saves.last().steps.at(-1);
     await expect(added).toMatchObject({ exerciseId: EX.gobletSquat.id, exerciseVersion: 3 });
+  },
+});
+
+// Added faster than the library answers, they still land in the order they were added.
+export const AddTwoAtOnce = meta.story({
+  args: { at: SUPERSET },
+  beforeEach: ({ msw }) => {
+    let reads = 0;
+    msw.use(
+      http.post(GET_EXERCISE, async () => {
+        reads += 1;
+        // The first of the second two answers last.
+        if (reads === 3) await delay(300);
+        return undefined;
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await chooseIn(
+      await canvas.findByRole("button", { name: "Actions for Push-up" }),
+      "Add exercise after",
+    );
+    const library = libraryOf(canvas);
+    const add = (name: string) => library.getByRole("button", { name: `Add ${name}` }).click();
+    await library.findByRole("button", { name: "Add Plank" });
+    add("Plank");
+    add("Dead hang");
+    await waitFor(() =>
+      expect(stepNames(canvas).slice(5, 8)).toEqual(["Push-up", "Plank", "Dead hang"]),
+    );
+    await userEvent.click(library.getByRole("button", { name: "Add to end" }));
+    add("Goblet squat");
+    add("Plank");
+    await waitFor(() => expect(stepNames(canvas)).toHaveLength(12));
+    await expect(stepNames(canvas).slice(-2)).toEqual(["Goblet squat", "Plank"]);
   },
 });
 

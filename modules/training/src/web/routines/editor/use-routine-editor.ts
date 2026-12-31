@@ -2,7 +2,7 @@ import { newEntityId, type UnitSystem } from "@wellkin/core";
 import { useClock } from "@wellkin/core/web";
 import { useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@wellkin/client";
-import { type RefObject, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { StepKind } from "../../../routine/routine-document.ts";
 import { seriesShapeOf } from "../../../routine/series-shape.ts";
 import type { Available } from "../../equipment-query.ts";
@@ -46,6 +46,15 @@ const startingWith = (id: string, nextId: () => string) => {
   const first = [id];
   return () => first.pop() ?? nextId();
 };
+
+/** Where to add after an exercise was added at a place: the next one follows it. */
+const NEXT_PLACE = new WeakMap<Destination, Destination>();
+
+/** `place`, or after the last exercise added there since. */
+function latestPlace(place: Destination): Destination {
+  const next = NEXT_PLACE.get(place);
+  return next === undefined ? place : latestPlace(next);
+}
 
 /** The draft after `sent` was stored as `routine`, with anything changed while it was saving. */
 function draftAfterSave(draft: RoutineDraft, sent: RoutineDraft, routine: Routine): RoutineDraft {
@@ -97,6 +106,9 @@ export function useRoutineEditor({
   const { draft } = state;
   const isThere = (id: string) => draft.steps.some((step) => step.id === id);
   const destination = chosen.kind === "after" && !isThere(chosen.stepId) ? END : chosen;
+
+  /** Resolves once every exercise added before has landed, so they keep their order. */
+  const adding = useRef(Promise.resolve());
 
   const nameOfExercise = (id: string) =>
     view.exerciseOf(id)?.name ?? say({ key: "modules.training.routines.exercise.removed" });
@@ -162,6 +174,12 @@ export function useRoutineEditor({
       saving.clearFailure();
     });
 
+  /** Changes the draft as the user asks: a save that failed is no longer about it. */
+  const changeState = (change: (was: typeof state) => typeof state) => {
+    saving.clearFailure();
+    setState(change);
+  };
+
   const editor: Editor = {
     draft,
     broken: brokenRules(draft),
@@ -170,8 +188,8 @@ export function useRoutineEditor({
     width,
     view,
     nextId,
-    change: (change) => setState((was) => edit(was, change)),
-    changeUndoably: (change, done) => setState((was) => editUndoably(was, change, done)),
+    change: (change) => changeState((was) => edit(was, change)),
+    changeUndoably: (change, done) => changeState((was) => editUndoably(was, change, done)),
     openSteps,
     setOpen: (stepId, isOpen) => {
       const step = draft.steps.find(({ id }) => id === stepId);
@@ -183,7 +201,7 @@ export function useRoutineEditor({
         const now = await current(exercisesOfStep(draft, step.id));
         const byId = new Map(now.map((exercise) => [exercise.id, exercise]));
         const stepId = nextId();
-        setState((was) =>
+        changeState((was) =>
           editUndoably(
             was,
             (before) =>
@@ -216,25 +234,30 @@ export function useRoutineEditor({
     destination,
     used: exerciseIdsIn(draft.steps),
     addToEnd: () => setDestination(END),
-    add: ({ id, name }: ExerciseSummary) =>
-      orRetry(async () => {
+    add: ({ id, name }: ExerciseSummary) => {
+      const addNow = async () => {
         const [exercise] = await current([id]);
         if (exercise === undefined) return;
         const stepId = nextId();
-        setState((was) =>
+        const place = latestPlace(destination);
+        changeState((was) =>
           editUndoably(
             was,
-            (before) =>
-              addExercise(before, exercise, destination, startingWith(stepId, nextId)).draft,
+            (before) => addExercise(before, exercise, place, startingWith(stepId, nextId)).draft,
             {
               done: { key: "modules.training.routines.editor.done.added", values: { name } },
               stepId,
             },
           ),
         );
-        // The next one goes after this one, so several added in turn keep their order.
-        if (destination.kind === "after") setDestination({ kind: "after", stepId });
-      }),
+        if (place.kind !== "after") return;
+        const next: Destination = { kind: "after", stepId };
+        NEXT_PLACE.set(place, next);
+        setDestination((was) => (was === place ? next : was));
+      };
+      adding.current = adding.current.then(() => orRetry(addNow));
+      return adding.current;
+    },
     undo: state.undo && {
       message: state.undo.done,
       onUndo: () => {

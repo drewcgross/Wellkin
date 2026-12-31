@@ -9,6 +9,7 @@ import { PUSH_UPS } from "./editor-routines.fixtures.ts";
 import {
   type Canvas,
   cardOf,
+  chooseIn,
   CREATE,
   EDIT,
   editorApi,
@@ -108,6 +109,45 @@ export const TryAgain = meta.story({
     await press(canvas, "Try again");
     await expect(await canvas.findByText("Routine saved")).toBeVisible();
     await expect(saves.all).toHaveLength(1);
+  },
+});
+
+// Stored, but the reply never came: changed before it is sent again, it is still one routine, with
+// the change.
+export const ChangedAfterLostReply = meta.story({
+  args: { at: NEW_ROUTINE_PATH },
+  beforeEach: ({ msw }) => {
+    msw.use(...editorApi([PUSH_UPS], { saves, losesFirstReply: true }));
+  },
+  play: async ({ canvas }) => {
+    await userEvent.type(await nameField(canvas), "Leg day");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await userEvent.type(await nameField(canvas), " at home");
+    await save(canvas);
+    await expect(new Set(saves.all.map(({ id }) => id)).size).toBe(1);
+    await expect(saves.last()).toMatchObject({ name: "Leg day at home", expectedVersion: 1 });
+    await waitFor(() => expect(address()).toBe(editRoutinePath(saves.last().id)));
+    await expect(await nameField(canvas)).toHaveValue("Leg day at home");
+  },
+});
+
+// A change after a save that failed puts the failure away, so Undo is offered again.
+export const ChangedAfterFailure = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(http.post(EDIT, () => failure("internal", 500)));
+  },
+  play: async ({ canvas }) => {
+    await retype(await nameField(canvas), "Press-ups");
+    await press(canvas, "Save");
+    await canvas.findByRole("button", { name: "Try again" });
+    await chooseIn(canvas.getByRole("button", { name: "Actions for Push-up" }), "Remove");
+    await expect(await canvas.findByText("Push-up removed")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull();
+    await press(canvas, "Undo");
+    await cardOf(canvas, "1 Push-up");
+    await expect(canvas.getByText("Unsaved changes")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
   },
 });
 
@@ -238,6 +278,23 @@ export const Leave = meta.story({
     const dialog = within(await within(document.body).findByRole("alertdialog"));
     await expect(address()).toBe(editRoutinePath(PUSH_UPS.full.id));
     await userEvent.click(dialog.getByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(address()).toBe(routinePath(PUSH_UPS.full.id)));
+  },
+});
+
+// The browser's Back asks as a link does.
+export const LeaveByBack = meta.story({
+  args: { from: routinePath(PUSH_UPS.full.id) },
+  play: async ({ canvas }) => {
+    await retype(await nameField(canvas), "Mine");
+    void router?.navigate(-1);
+    const body = within(document.body);
+    await userEvent.click(await body.findByRole("button", { name: "Keep editing" }));
+    await expect(address()).toBe(editRoutinePath(PUSH_UPS.full.id));
+    await waitFor(() => expect(body.queryByRole("alertdialog")).toBeNull());
+    await expect(await nameField(canvas)).toHaveValue("Mine");
+    void router?.navigate(-1);
+    await userEvent.click(await body.findByRole("button", { name: "Discard changes" }));
     await waitFor(() => expect(address()).toBe(routinePath(PUSH_UPS.full.id)));
   },
 });

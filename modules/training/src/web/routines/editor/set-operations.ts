@@ -33,6 +33,7 @@ function withSets(
   };
 }
 
+/** A set like `set` to fill in: a note says something of the one it is on. */
 const copyOf = (set: DraftSet, id: string): DraftSet => ({ ...set, id, note: null });
 
 /** Makes the step `count` sets long: more repeat the last set, fewer drop from the end. */
@@ -69,11 +70,12 @@ function insertSet(step: DraftExercise, at: number, set: DraftSet): DraftExercis
   );
 }
 
+/** Copies the set `id`, its note too, to follow it. */
 export function duplicateSet(step: DraftExercise, id: string, nextId: () => string): DraftExercise {
   const at = step.sets.findIndex((set) => set.id === id);
   const set = step.sets[at];
   if (set === undefined || step.sets.length >= SETS_MAX) return step;
-  return insertSet(step, at + 1, copyOf(set, nextId()));
+  return insertSet(step, at + 1, { ...set, id: nextId() });
 }
 
 /** Removes the set `id`, unless it is the only one. */
