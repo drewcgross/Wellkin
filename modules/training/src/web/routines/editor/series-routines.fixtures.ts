@@ -177,7 +177,7 @@ export const LONG_SERIES = define({
           LONG.press.id,
           Array.from({ length: 12 }, (_, round) => ({
             repetitions: reps(10, 12),
-            load: kilograms(round < 11 ? 112.5 : 115, 122.5),
+            load: kilograms(round < 11 ? 20 : 22.5, 25),
             "reps-in-reserve": inReserve(2, 3),
           })),
         ),

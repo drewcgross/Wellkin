@@ -101,12 +101,13 @@ export function SeriesCard({ step, number }: { step: DraftSeries; number: number
     </div>
   );
   return (
-    <li>
+    // The outline is drawn on the page, so it is outside the card's colours.
+    <li className={`rounded-2xl ${ring}`}>
       <section
         data-step={step.id}
         tabIndex={-1}
         aria-labelledby={`${id}-number ${id}-name`}
-        className={`surface-brand surface-brand-tokens scroll-my-2 rounded-2xl ${PADDING[editor.width]} ${ring}`}
+        className={`surface-brand surface-brand-tokens scroll-my-2 rounded-2xl ${PADDING[editor.width]}`}
       >
         <div className="flex items-start gap-2">
           <span

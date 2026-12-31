@@ -293,10 +293,13 @@ const longSeries = async (canvas: Canvas) => {
   const card = await cardOf(canvas, "1 Series");
   const long = within(await card.findByRole("group", { name: /^1a Half-kneeling/ }));
   await press(long, "Edit rounds");
-  await expect(field(long, "Load (kg), Round 12")).toHaveValue("115–122.5");
+  await expect(field(long, "Load (kg), Round 12")).toHaveValue("22.5–25");
   await expect(field(card, "Recovery between rounds")).toHaveValue("10:30–12:30");
   await expect(field(card, "Instruction")).toBeVisible();
-  // Nothing is wider than the page.
+  // Every value shows whole, and nothing is wider than the page.
+  for (const input of card.getAllByRole<HTMLInputElement>("textbox")) {
+    await expect(input.scrollWidth, input.name).toBeLessThanOrEqual(input.clientWidth);
+  }
   const form = document.querySelector("form");
   await expect(form?.scrollWidth).toBe(form?.clientWidth);
 };

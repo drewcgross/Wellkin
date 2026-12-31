@@ -20,7 +20,11 @@ import {
 } from "./set-rows.ts";
 import { noteOnText, recoveryAfterText, setName } from "./set-text.ts";
 import { AimSelect, TARGET_LABEL, TargetFieldControl } from "./target-fields.tsx";
+import { targetCell } from "../target-text.ts";
 import { noteField } from "./unusable-text.ts";
+
+/** The characters a value takes in its field, without the marks that keep a range on one line. */
+const charsOf = (cell: string | null) => (cell ?? "").replaceAll("\u2060", "").length;
 
 /** Room for the longest usual value, in characters, where a cell doesn't fill its column. */
 const CHARS: Record<TargetField, number | undefined> = {
@@ -47,7 +51,7 @@ export function SetCell({
   step: DraftExercise;
   row: SetRow;
   column: SetColumn;
-  sets: Pick<SetRows, "isMixed">;
+  sets: Pick<SetRows, "isMixed" | "rows">;
   fills: boolean;
 }) {
   const say = useTrainingText();
@@ -86,6 +90,13 @@ export function SetCell({
         : field === "distance"
           ? distanceDisplay(context, context).symbol
           : undefined;
+  // Every cell of a column takes the room of its longest value, a range often.
+  const room =
+    CHARS[field] &&
+    Math.max(
+      CHARS[field],
+      ...sets.rows.map(({ set: { targets } }) => charsOf(targetCell(targets, field, context))),
+    );
   const isCounted = field === "repetitions" || field === "hold";
   return (
     <TargetFieldControl
@@ -93,7 +104,7 @@ export function SetCell({
       set={set}
       field={field}
       look={FieldLook.Table}
-      chars={fills && unit === undefined ? undefined : CHARS[field]}
+      chars={fills && unit === undefined ? undefined : room}
       unit={unit}
       unitPosition={unit === undefined ? UnitPosition.None : UnitPosition.Outside}
       unitInLabel={false}
