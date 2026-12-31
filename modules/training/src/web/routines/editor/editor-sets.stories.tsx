@@ -1,7 +1,7 @@
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import preview from "../../../../../../.storybook/preview.tsx";
 import { DESKTOP, FRAME, PHONE } from "../routines-page.fixtures.tsx";
-import { IMPERIAL, PUSH_UPS, SUPERSET } from "./editor-routines.fixtures.ts";
+import { IMPERIAL, LONG_NAMES, PUSH_UPS, SUPERSET } from "./editor-routines.fixtures.ts";
 import {
   type Canvas,
   cardOf,
@@ -24,7 +24,7 @@ const meta = preview.meta({
   globals: DESKTOP,
   beforeEach: ({ msw }) => {
     saves.all.length = 0;
-    msw.use(...editorApi([SUPERSET, PUSH_UPS], { saves }));
+    msw.use(...editorApi([SUPERSET, PUSH_UPS, LONG_NAMES], { saves }));
   },
 });
 
@@ -227,6 +227,44 @@ export const OnPhone = meta.story({
     await expect(savedSets().sets).toHaveLength(6);
     await expect(savedSets().sets[3]?.recovery?.time).toEqual(seconds(150));
   },
+});
+
+/** Where `element`'s text starts across the page. */
+const startOf = (element: HTMLElement) =>
+  element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft);
+
+// Every value shows whole and stays in the card, under its heading, at each phone width.
+const fitsCard = async (canvas: Canvas) => {
+  const region = await canvas.findByRole("region", { name: /^1 Half-kneeling/ });
+  const card = within(region);
+  await userEvent.click(card.getByRole("button", { name: "Edit sets" }));
+  await retype(field(card, "Time, Set 3"), "1:30–2:00");
+  await retype(field(card, "Load (kg), Set 3"), "102.5");
+  for (const input of card.getAllByRole<HTMLInputElement>("textbox")) {
+    await expect(input.scrollWidth, input.name).toBeLessThanOrEqual(input.clientWidth);
+  }
+  const edge = region.getBoundingClientRect().right;
+  for (const menu of card.getAllByRole("button", { name: /^Actions for (set|warm-up)/ })) {
+    await expect(menu.getBoundingClientRect().right).toBeLessThan(edge);
+  }
+  const heading = card.getByText("RIR", { selector: "[aria-hidden] *" });
+  await expect(Math.abs(startOf(heading) - startOf(field(card, "RIR, Set 1")))).toBeLessThan(1);
+  // A note starts where its set's values do.
+  const note = field(card, "Set 3 note").getBoundingClientRect().left;
+  const value = field(card, "Time, Set 3").getBoundingClientRect().left;
+  await expect(Math.abs(note - value)).toBeLessThan(1);
+};
+
+export const FitsPhone = meta.story({
+  args: { at: LONG_NAMES },
+  globals: PHONE,
+  play: async ({ canvas }) => fitsCard(canvas),
+});
+
+export const FitsNarrowestPhone = meta.story({
+  args: { at: LONG_NAMES },
+  globals: { viewport: { value: "w320" } },
+  play: async ({ canvas }) => fitsCard(canvas),
 });
 
 // Pounds shown, typed and kept: what isn't touched keeps its exact weight.

@@ -33,6 +33,9 @@ export function SharedSets({ step }: { step: DraftExercise }) {
     "reps-in-reserve": say({ key: "modules.training.routines.column.reps-in-reserve" }),
   };
   const recovery = recoveryBetweenSets(step);
+  const fixed = READ_ONLY_FIELDS.flatMap(
+    (field) => targetCell(first.targets, field, context) ?? [],
+  );
   return (
     <>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
@@ -65,16 +68,9 @@ export function SharedSets({ step }: { step: DraftExercise }) {
           every
           label={{ key: "modules.training.routines.editor.aim" }}
         />
-        {READ_ONLY_FIELDS.map((field) => {
-          const text = targetCell(first.targets, field, context);
-          return (
-            text !== null && (
-              <span key={field} className="flex min-h-11 items-center">
-                {text}
-              </span>
-            )
-          );
-        })}
+        {fixed.length > 0 && (
+          <span className="flex min-h-11 items-center tabular-nums">{fixed.join(" · ")}</span>
+        )}
         {fieldsFor(first, performanceFields, aim ?? undefined).map(
           (field) =>
             isEdited(field) && (
@@ -105,7 +101,12 @@ export function SharedSets({ step }: { step: DraftExercise }) {
           onTime={setSharedRecovery}
           label={{ key: "modules.training.routines.editor.recoveryBetween" }}
           look={FieldLook.Inline}
-          className="flex-row flex-wrap items-center gap-x-3"
+          className={
+            // Beside its label where both fit, with what is wrong with it under the field.
+            editor.width === "tight"
+              ? undefined
+              : "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 [&>p]:col-start-2"
+          }
         />
       )}
     </>

@@ -81,6 +81,11 @@ export const UnnamedNotSaved = meta.story({
     const description = await canvas.findByRole("textbox", { name: "Description" });
     await waitFor(() => expect(description).toHaveFocus());
     await userEvent.type(description, "Twice a week.");
+    // What can still be added comes after what is there.
+    const addNote = canvas.getByRole("button", { name: "Add a note" });
+    await expect(addNote.getBoundingClientRect().top).toBeGreaterThan(
+      description.getBoundingClientRect().bottom,
+    );
     await press(canvas, "Save");
     await expect(await canvas.findByText("Name the routine to save it.")).toBeVisible();
     await waitFor(async () => expect(await nameField(canvas)).toHaveFocus());

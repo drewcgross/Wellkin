@@ -255,6 +255,7 @@ function Row({
             values: { name: exercise.name },
           } satisfies TrainingText
         }
+        tooltip={{ key: "modules.training.routines.editor.library.addThis" } satisfies TrainingText}
         className="hover:not-disabled:bg-primary hover:not-disabled:text-on-primary size-11 justify-center rounded-lg"
         onClick={onAdd}
       />

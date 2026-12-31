@@ -25,6 +25,7 @@ export function NoteField({
       name={name}
       label={label}
       hint={hint}
+      className="[&_label]:text-sm"
       rows={1}
       placeholder={say({ key: "modules.training.routines.editor.writeNote" })}
       value={value}

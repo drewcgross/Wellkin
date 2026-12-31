@@ -38,9 +38,12 @@ export function StepList() {
 
 /** Its menu, which stands for the step where focus goes to one. */
 function Menu({ step }: { step: DraftStep }) {
+  const { nameOf } = useEditor();
   return (
     <span
       data-step={step.id}
+      role="group"
+      aria-label={nameOf(step)}
       tabIndex={-1}
       className="-my-2.5 block shrink-0 scroll-mb-24 rounded-lg"
     >

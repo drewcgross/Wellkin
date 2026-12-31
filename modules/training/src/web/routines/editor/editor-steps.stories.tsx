@@ -134,7 +134,18 @@ export const AddFromLibrary = meta.story({
     await userEvent.click(await library.findByRole("button", { name: "Add Goblet squat" }));
     await expect(await canvas.findByText("Goblet squat added")).toBeVisible();
     await expect(stepNames(canvas).at(-1)).toBe("Goblet squat");
-    const row = library.getByRole("button", { name: "Add Goblet squat" }).closest("li");
+    const addSquat = library.getByRole("button", { name: "Add Goblet squat" });
+    // Its tooltip stays clear of the star beside it: the row already names the exercise.
+    await userEvent.hover(addSquat);
+    const tooltip = within(addSquat.parentElement ?? addSquat).getByRole("tooltip", {
+      hidden: true,
+    });
+    await expect(tooltip).toHaveTextContent(/^Add$/);
+    const star = library.getByRole("button", { name: /^Favourite.*Goblet squat/ });
+    await expect(tooltip.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      star.getBoundingClientRect().right - 1,
+    );
+    const row = addSquat.closest("li");
     await expect(row).toHaveTextContent("In routine");
 
     await chooseIn(

@@ -145,6 +145,13 @@ const longNames = async (canvas: Canvas) => {
   const shoulders = await cardOf(canvas, /^1 Half-kneeling/);
   await press(shoulders, "Edit sets");
   await expect(shoulders.getByText("Anchor the band at shoulder height.")).toBeVisible();
+  // An instruction has the row's width, under its label.
+  const [label, words] = [canvas.getByText("Instruction"), canvas.getByText(/^If your shoulder/)];
+  if (window.innerWidth < 640) {
+    await expect(words.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label.getBoundingClientRect().bottom,
+    );
+  }
   // Nothing runs off the page's side, however long its name.
   await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 };
@@ -198,7 +205,13 @@ const invalid = async (canvas: Canvas) => {
   await retype(canvas.getByRole("textbox", { name: "Recovery between sets" }), "1:75");
   await expect(canvas.getByText("Name the routine to save it.")).toBeVisible();
   await expect(canvas.getByText("Enter a time like 1:30 or 2–3 min.")).toBeVisible();
-  await expect(canvas.getByRole("textbox", { name: "Recovery between sets" })).toHaveValue("1:75");
+  const recovery = canvas.getByRole("textbox", { name: "Recovery between sets" });
+  await expect(recovery).toHaveValue("1:75");
+  // What is wrong with it is said under it.
+  const box = recovery.getBoundingClientRect();
+  const message = canvas.getByText("Enter a time like 1:30 or 2–3 min.").getBoundingClientRect();
+  await expect(message.top).toBeGreaterThanOrEqual(box.bottom);
+  await expect(Math.abs(message.left - box.left)).toBeLessThan(1);
 };
 
 export const Invalid = meta.story({

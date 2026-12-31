@@ -83,8 +83,11 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Steps the editor can't change yet** (series, supporting steps, cardio targets) read as on the routine's page, can be moved, duplicated and removed, and are saved exactly as stored.
 * **To failure for one set** is chosen in the set's menu; the choice then shows in the set's own cell.
 * **Collapsed sets summary** also lists each run of warm-up sets, muted and marked "Warm-up".
-* **An invalid value** keeps what was typed, says how to fix it, and stops the save until it is fixed or cleared. Enter in a field tidies its value; it doesn't save.
+* **An invalid value** keeps what was typed, says how to fix it, and stops the save until it is fixed or cleared. While its sets are closed, their summary says how many values to fix. A comma between thousands is read ("1,000" is 1000). Enter in a field tidies its value; it doesn't save.
 * **After creating**, the user stays in the editor, now at the routine's own address, with "Routine saved". Changes made while a save is under way are kept as unsaved.
 * **Library**: open from the start only beside a routine without steps. An added exercise goes to the place named at the top of the library, and the next one follows it.
-* **After removing a step**, focus moves to the next one. Undo offers back only the last addition, copy, move or removal.
+* **After removing a step**, focus moves to the next one. Undo offers back only the last addition, copy, move or removal; focus then goes to the step it concerned. After a save, focus stays in the editor.
+* **A change after a failed save** clears the failure, and Undo is offered again.
+* **Trying a failed create again** never makes a second routine: if the first try was stored, the changes made since are saved to it.
+* **Duplicating a set** keeps its note, as duplicating a step does.
 * **An exercise that changed after it was added** stops the save once: the step takes its current meaning, a message names it, and saving again works. A routine changed elsewhere offers Discard and reload.

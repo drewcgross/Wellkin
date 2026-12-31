@@ -61,7 +61,6 @@ export function RoutineFields({
   const keepOpen = (text: string) => setOpened((was) => new Set([...was, text]));
   const isWide = width === "wide";
   const shown = OWN_TEXTS.filter((text) => draft[text] !== "" || opened.has(text));
-  const hidden = OWN_TEXTS.filter((text) => !shown.includes(text));
   const { name } = draft;
   const nameError: TrainingText | undefined = isTooLong(name, ROUTINE_NAME_MAX)
     ? tooLong(ROUTINE_NAME_MAX)
@@ -111,6 +110,16 @@ export function RoutineFields({
       </Select>
     </div>
   );
+  const addText = (text: (typeof OWN_TEXTS)[number]) => (
+    <AddAction
+      key={text}
+      label={TEXTS[text].add}
+      onClick={() => {
+        keepOpen(text);
+        focusNext(text);
+      }}
+    />
+  );
   return (
     <div className={`flex flex-col ${isWide ? "gap-4" : "gap-2"}`}>
       <Breadcrumb
@@ -133,35 +142,32 @@ export function RoutineFields({
       ) : (
         nameField
       )}
-      {(!isWide || hidden.length > 0) && (
+      {(!isWide || shown.length === 0) && (
         <div className={`flex flex-wrap items-center ${isWide ? "gap-6" : "gap-x-4"}`}>
           {!isWide && level}
-          {hidden.map((text) => (
-            <AddAction
-              key={text}
-              label={TEXTS[text].add}
-              onClick={() => {
-                keepOpen(text);
-                focusNext(text);
-              }}
-            />
-          ))}
+          {shown.length === 0 && OWN_TEXTS.map(addText)}
         </div>
       )}
-      {shown.map((text) => (
-        <NoteField
-          key={text}
-          name={text}
-          label={TEXTS[text].label}
-          hint={TEXTS[text].hint}
-          value={draft[text]}
-          max={TEXTS[text].max}
-          onChange={(value) => {
-            keepOpen(text);
-            change((was) => ({ ...was, [text]: value }));
-          }}
-        />
-      ))}
+      {/* Once either is there, each has its own place, to write or to add. */}
+      {shown.length > 0 &&
+        OWN_TEXTS.map((text) =>
+          shown.includes(text) ? (
+            <NoteField
+              key={text}
+              name={text}
+              label={TEXTS[text].label}
+              hint={TEXTS[text].hint}
+              value={draft[text]}
+              max={TEXTS[text].max}
+              onChange={(value) => {
+                keepOpen(text);
+                change((was) => ({ ...was, [text]: value }));
+              }}
+            />
+          ) : (
+            <div key={text}>{addText(text)}</div>
+          ),
+        )}
     </div>
   );
 }

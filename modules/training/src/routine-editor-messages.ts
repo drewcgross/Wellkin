@@ -87,6 +87,7 @@ export const routineEditorMessages = {
   "modules.training.routines.editor.library.afterStep": "After {name}",
   "modules.training.routines.editor.library.addToEnd": "Add to end",
   "modules.training.routines.editor.library.add": "Add {name}",
+  "modules.training.routines.editor.library.addThis": "Add",
   "modules.training.routines.editor.library.inRoutine": "In routine",
   "modules.training.routines.editor.library.showMore.count": "({count})",
   "modules.training.routines.editor.invalid.number": "Enter a number like 20 or 20–25.",
