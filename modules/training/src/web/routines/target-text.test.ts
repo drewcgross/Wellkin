@@ -14,6 +14,7 @@ import {
   toFailure,
 } from "../../seed/routine-steps.ts";
 import { DistanceScale } from "../../vocabulary/exercise-terms.ts";
+import { estimateText } from "./estimate-text.ts";
 import { type TargetContext, targetCell, targetsText } from "./target-text.ts";
 
 const text = createTextRenderer({ bundled: { ...coreCatalogue, ...trainingMessages } });
@@ -26,8 +27,8 @@ const context = (over: Partial<TargetContext> = {}): TargetContext => ({
   text,
   ...over,
 });
-// No-break spaces keep a value with its unit; the expectations read as a person sees them.
-const plain = (shown: string) => shown.replaceAll("\u00a0", " ");
+// No-break spaces and word joiners keep a value whole; the expectations read as a person sees them.
+const plain = (shown: string) => shown.replaceAll("\u00a0", " ").replaceAll("\u2060", "");
 const shown = (targets: Targets, over?: Partial<TargetContext>) =>
   plain(targetsText(targets, context(over)));
 
@@ -113,5 +114,63 @@ describe("a target in a table's cell", () => {
   test("keeps To failure, and has none for no target", () => {
     expect(cell({ repetitions: toFailure }, "repetitions")).toBe("To failure");
     expect(cell({}, "load")).toBe("none");
+  });
+});
+
+describe("lines wrap between values, never inside one", () => {
+  const breakable = / (?!·|$)|(?<!\u2060)–|–(?!\u2060)/;
+
+  test("a range stays whole on a line and in a cell", () => {
+    const run = { distance: meters(400), pace: secondsPerKilometer(270, 300) };
+    const parts = targetsText(run, context()).split(" · ");
+    expect(parts).toHaveLength(2);
+    for (const part of parts) expect(part).not.toMatch(breakable);
+    expect(targetCell({ repetitions: reps(8, 10) }, "repetitions", context())).not.toMatch(
+      breakable,
+    );
+  });
+});
+
+const estimate = (targets: Targets, over?: Partial<TargetContext>) =>
+  plain(estimateText(targets, context(over)) ?? "none");
+
+// Ten kilometers at a pace, in seconds per kilometer.
+const long = (low: number, high?: number) =>
+  estimate({ distance: meters(10_000), pace: secondsPerKilometer(low, high) });
+
+describe("estimates", () => {
+  test("a duration reads as the targets' times do", () => {
+    const pace = secondsPerKilometer(360, 390);
+    expect(estimate({ distance: meters(1000), pace })).toBe("Estimated duration: 6:00–6:30");
+    expect(estimate({ distance: meters(1000), pace: secondsPerKilometer(360) })).toBe(
+      "Estimated duration: 6 min",
+    );
+  });
+
+  test("from an hour up it reads in hours and minutes", () => {
+    expect(long(450)).toBe("Estimated duration: 1 h 15 min");
+    expect(long(360)).toBe("Estimated duration: 1 h");
+    expect(long(330, 450)).toBe("Estimated duration: 55 min–1 h 15 min");
+    expect(long(450, 451)).toBe("Estimated duration: 1 h 15 min");
+  });
+
+  test("a distance has one decimal, in the user's units", () => {
+    const run = { duration: minutes(12, 15), pace: secondsPerKilometer(330, 360) };
+    expect(estimate(run)).toBe("Estimated distance: 2.0–2.7 km");
+    expect(estimate(run, { unitSystem: UnitSystem.Imperial })).toBe(
+      "Estimated distance: 1.2–1.7 mi",
+    );
+    expect(estimate({ duration: minutes(12), pace: secondsPerKilometer(359, 360) })).toBe(
+      "Estimated distance: 2.0 km",
+    );
+  });
+
+  test("where distances are in meters it is a whole number of them", () => {
+    const row = { duration: minutes(2), pace: secondsPerKilometer(290) };
+    expect(estimate(row, { inSeries: true })).toBe("Estimated distance: 414 m");
+  });
+
+  test("there is none to show without a pace", () => {
+    expect(estimate({ distance: meters(1000) })).toBe("none");
   });
 });

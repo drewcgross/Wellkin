@@ -2,11 +2,14 @@ import { MessageSquare } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import type { AdoptedMeaning } from "../../routine/routine-document.ts";
+import type { Targets } from "../../routine/targets.ts";
 import { Laterality } from "../../vocabulary/exercise-terms.ts";
 import { exercisePath } from "../paths.ts";
 import { useTrainingText } from "../training-text.ts";
+import { estimateText } from "./estimate-text.ts";
 import type { RoutineExercise } from "./routines-query.ts";
 import { shortened } from "./shortened.ts";
+import type { TargetContext } from "./target-text.ts";
 
 // The small parts every kind of step on a routine's page shares.
 
@@ -121,6 +124,25 @@ export function EachSide({ meaning, tone }: { meaning: AdoptedMeaning; tone: "mu
     >
       {say({ key: "modules.training.routines.exercise.eachSide" })}
     </span>
+  );
+}
+
+/** Under a paced distance or duration, the estimate of the other. */
+export function EstimateLine({
+  targets,
+  context,
+  tone,
+}: {
+  targets: Targets;
+  context: TargetContext;
+  tone: "muted" | "brand";
+}) {
+  const estimate = estimateText(targets, context);
+  if (estimate === null) return null;
+  return (
+    <div className={`text-sm ${tone === "brand" ? "text-accent-border" : "text-text-muted"}`}>
+      {estimate}
+    </div>
   );
 }
 

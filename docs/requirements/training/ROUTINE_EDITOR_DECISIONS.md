@@ -75,4 +75,5 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Distance or duration, never both**, holds for every exercise step, set and round, not only cardio. The server refuses it.
 * **Distance in a series** reads in meters in both unit systems (a track repeat, "400 m"); elsewhere it follows the exercise and the user's units. Pace still follows the user's units.
 * **Pace basis** comes from the exercise's catalogue family and equipment: per 500 m for rowing, per 100 m or 100 yd for swimming, else per km or mile.
+* **Estimates** follow the units of the distance they stand beside or for, so one in meters or yards is a whole number. On the routine's page they show under a step's summary and under each exercise of a series, not in the open table of sets. A pace, distance or duration of zero estimates nothing.
 * **Limits:** 1,000 routines a user, 2,000 of Wellkin's; 100 steps, 30 steps in a series, 50 sets a step, 100 rounds, 500 sets and rounds with their own targets in a routine; notes 500 characters, the routine's note and an instruction 2,000.

@@ -36,7 +36,7 @@ export function RoutineList({
 }) {
   const say = useTrainingText();
   if (routines.length === 0) return <NoRoutines />;
-  const { search, show, changeSearch, changeShow, linkTo } = view;
+  const { search, show, changeSearch, changeShow, clear, linkTo } = view;
   const groups = byGroup(findRoutines(routines, { search, show }));
   // In the order listed, whichever groups are closed: previous and next follow it.
   const results = groups.flatMap(({ items }) => items.map(({ id }) => id));
@@ -87,10 +87,7 @@ export function RoutineList({
           {say({ key: "modules.training.routines.noneYours" })}
         </p>
       ) : (
-        <NoMatch
-          message={say({ key: "modules.training.routines.noMatch" })}
-          onClear={() => changeSearch("")}
-        />
+        <NoMatch message={say({ key: "modules.training.routines.noMatch" })} onClear={clear} />
       )}
     </section>
   );

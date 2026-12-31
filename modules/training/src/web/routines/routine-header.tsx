@@ -1,7 +1,8 @@
-import { Activity, Dumbbell, type LucideIcon } from "lucide-react";
+import { Activity, type LucideIcon } from "lucide-react";
 import type { Ref } from "react";
 import { useTrainingText } from "../training-text.ts";
 import { activitiesText } from "./activities-text.ts";
+import { BarbellIcon } from "./barbell-icon.ts";
 import type { Routine } from "./routines-query.ts";
 
 /** What a routine is: its name, whose it is and its level, what it's for, and what it holds. */
@@ -45,7 +46,7 @@ export function RoutineHeader({
           {activityCategories.length > 0 && (
             <Fact icon={Activity}>{activitiesText(activityCategories)}</Fact>
           )}
-          <Fact icon={Dumbbell} iconClass="rotate-45">
+          <Fact icon={BarbellIcon}>
             {say({
               key: "modules.training.routines.exercises",
               values: { count: exercises.length },
@@ -57,18 +58,10 @@ export function RoutineHeader({
   );
 }
 
-function Fact({
-  icon: Icon,
-  iconClass = "",
-  children,
-}: {
-  icon: LucideIcon;
-  iconClass?: string;
-  children: string;
-}) {
+function Fact({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
     <li className="inline-flex items-center gap-1.5">
-      <Icon aria-hidden className={`size-4.5 shrink-0 ${iconClass}`} />
+      <Icon aria-hidden className="size-4.5 shrink-0" />
       <span>{children}</span>
     </li>
   );

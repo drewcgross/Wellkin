@@ -48,7 +48,7 @@ export function RoutinePage({
   const narrowed = view.search.trim() !== "" || view.show !== "all";
   return (
     <div className="@container max-w-280">
-      <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 max-sm:mb-3">
         <BackLink
           back={{
             ...view.list,
@@ -105,7 +105,7 @@ function Opened({
 function NotAvailable({ view }: { view: RoutinesView }) {
   const say = useTrainingText();
   return (
-    <div className="flex flex-col items-start">
+    <div className="flex flex-col items-start gap-1">
       <h2 className="text-2xl">{say({ key: "modules.training.routines.missing" })}</h2>
       <p className="text-text-muted">{say({ key: "modules.training.routines.missing.about" })}</p>
       <TextLink {...view.list}>{say({ key: "modules.training.routines.missing.seeAll" })}</TextLink>

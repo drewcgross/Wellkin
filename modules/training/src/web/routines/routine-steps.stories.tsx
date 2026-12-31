@@ -23,13 +23,16 @@ const meta = preview.meta({
 
 type Canvas = Parameters<typeof opened>[0];
 
-/** The step cards, in order, as they read: each value keeps its unit by a no-break space. */
+/** The step cards, in order, as they read: each value is kept whole by invisible characters. */
 const cardsOf = (canvas: Canvas) =>
   canvas
     .getAllByRole("heading", { level: 4 })
     .map(
       (heading: HTMLElement) =>
-        heading.closest("section")?.textContent.replaceAll("\u00a0", " ") ?? "",
+        heading
+          .closest("section")
+          ?.textContent.replaceAll("\u00a0", " ")
+          .replaceAll("\u2060", "") ?? "",
     );
 
 // Every set in its table; Hide all sets closes them all.
@@ -47,6 +50,18 @@ export const Sets = meta.story({
     await expect(rows.at(-2)).toHaveTextContent("Set 4To failure90––");
     await userEvent.click(canvas.getByRole("button", { name: "Hide sets" }));
     await expect(canvas.queryByRole("table")).toBeNull();
+  },
+});
+
+// Beside a paced distance or duration, the estimate of the other, in a series too.
+export const Estimates = meta.story({
+  args: { entries: [pageOf("Run/walk intervals")] },
+  play: async ({ canvas }) => {
+    await opened(canvas, "Run/walk intervals");
+    const [distance, series, duration] = cardsOf(canvas);
+    await expect(distance).toContain("Estimated duration: 6:00–6:30");
+    await expect(series).toContain("Estimated duration: 1:48–2:00");
+    await expect(duration).toContain("Estimated distance: 2.0–2.7 km");
   },
 });
 

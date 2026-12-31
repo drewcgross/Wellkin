@@ -6,9 +6,9 @@ import type { Targets } from "../../routine/targets.ts";
 import { type TrainingText, useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
 import { SetTable } from "./set-table.tsx";
-import { EachSide, ExerciseName, StepNote } from "./step-parts.tsx";
+import { EachSide, EstimateLine, ExerciseName, StepNote } from "./step-parts.tsx";
 import type { StepView } from "./step-view.ts";
-import { type TargetContext, targetsText } from "./target-text.ts";
+import { type TargetContext, targetsText, unbroken } from "./target-text.ts";
 
 /**
  * An exercise: its working sets summed up on a line for each run of the same targets, or, where
@@ -46,7 +46,7 @@ export function ExerciseStep({
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h4
                 id={`${id}-name`}
-                className="min-w-0 text-lg leading-[1.35] break-words text-inherit"
+                className="text-text-strong min-w-0 text-lg leading-[1.35] break-words"
               >
                 <ExerciseName exercise={view.exerciseOf(step.exerciseId)} />
               </h4>
@@ -57,7 +57,7 @@ export function ExerciseStep({
                 {([SetKind.WarmUp, SetKind.Working] as const)
                   .flatMap((kind) => {
                     const count = setsOf(step, kind).length;
-                    return count === 0 ? [] : say(COUNT[kind](count));
+                    return count === 0 ? [] : unbroken(say(COUNT[kind](count)));
                   })
                   .join(" · ")}
               </span>
@@ -132,7 +132,10 @@ function Summary({ step, context }: { step: Step; context: TargetContext }) {
         {(anyTarget || step.sets.length > 1) &&
           runs.map((run, index) => (
             // oxlint-disable-next-line react/no-array-index-key -- runs have no id and never reorder
-            <span key={index}>{lineOf(run)}</span>
+            <div key={index}>
+              <div>{lineOf(run)}</div>
+              <EstimateLine targets={run.targets} context={context} tone="muted" />
+            </div>
           ))}
         {!anyTarget && (
           <span className="text-text-muted">

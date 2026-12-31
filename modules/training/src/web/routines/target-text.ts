@@ -46,8 +46,9 @@ const LINE_ORDER = [
 
 const SEPARATOR = " · ";
 
-// A value stays with its unit when the line wraps.
-const unbroken = (value: string) => value.replaceAll(" ", "\u00a0");
+/** `value` kept on one line: with its unit, and a range in one piece, which a dash would let wrap. */
+export const unbroken = (value: string) =>
+  value.replaceAll(" ", "\u00a0").replaceAll("–", "\u2060–\u2060");
 
 /** The unit loads are shown in, and how. */
 export function loadDisplay(unitSystem: UnitSystem): QuantityDisplay {
@@ -60,7 +61,12 @@ export function loadDisplay(unitSystem: UnitSystem): QuantityDisplay {
 
 /** Every target `targets` states, on one line; empty when it states none. */
 export const targetsText = (targets: Targets, context: TargetContext): string =>
-  LINE_ORDER.flatMap((field) => lineValue(targets, field, context) ?? []).join(SEPARATOR);
+  LINE_ORDER.flatMap((field) => {
+    const value = lineValue(targets, field, context);
+    if (value === null) return [];
+    // A setting is the user's own words, so it may wrap.
+    return field === "setting" ? value : unbroken(value);
+  }).join(SEPARATOR);
 
 /** The target for `field` as its column shows it, or null when none is stated. */
 export function targetCell(
@@ -68,6 +74,11 @@ export function targetCell(
   field: TargetField,
   context: TargetContext,
 ): string | null {
+  const cell = cellValue(targets, field, context);
+  return cell === null || field === "setting" ? cell : unbroken(cell);
+}
+
+function cellValue(targets: Targets, field: TargetField, context: TargetContext): string | null {
   const say = sayOf(context);
   const failure = failureText(targets, field, context);
   if (failure !== null) return failure;
@@ -80,7 +91,7 @@ export function targetCell(
 
 type Descriptor = DescriptorOf<TrainingMessages>;
 type Say = (descriptor: Descriptor) => string;
-const sayOf =
+export const sayOf =
   ({ text }: TargetContext): Say =>
   (descriptor) =>
     text(descriptor);
@@ -115,10 +126,8 @@ function failureText(targets: Targets, field: TargetField, context: TargetContex
 function lineValue(targets: Targets, field: TargetField, context: TargetContext): string | null {
   const failure = failureText(targets, field, context);
   if (failure !== null) return failure;
-  // A setting is the user's own words, so it may wrap.
   if (field === "setting") return targets.setting?.text ?? null;
-  const value = AMOUNT_TEXT[field](targets, context, sayOf(context));
-  return value === null ? null : unbroken(value);
+  return AMOUNT_TEXT[field](targets, context, sayOf(context));
 }
 
 const timeText =
@@ -165,6 +174,10 @@ const AMOUNT_TEXT: Record<Exclude<TargetField, "setting">, AmountText> = {
 
 const timeOf = <Q extends Quantity>({ low, high }: Amount<Q>) =>
   high === null ? low : { low, high };
+
+/** From `low` to `high`, as they read, or the one when both read the same. */
+export const rangeOf = (low: string, high: string, context: TargetContext) =>
+  low === high ? low : rangeText(low, high, sayOf(context));
 
 const rangeText = (low: string, high: string, say: Say) =>
   say({ key: "modules.training.routines.value.range", values: { low, high } });

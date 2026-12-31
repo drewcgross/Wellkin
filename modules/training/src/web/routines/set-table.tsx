@@ -172,7 +172,7 @@ function SetRows({
             className={`pt-0 pr-2 pb-2 pl-0 text-sm ${rule}`}
           >
             <span className="flex gap-1.5">
-              <span className="pt-0.5">
+              <span className="text-text-muted pt-0.5">
                 <MessageSquare aria-hidden className="size-4" />
               </span>
               <span className="min-w-0 break-words whitespace-pre-line">

@@ -13,6 +13,11 @@ const range = {
   low: { description: "The lower end", sample: "8" },
   high: { description: "The higher end", sample: "10" },
 } as const;
+const hours = { description: "Whole hours of an estimate", sample: "1" } as const;
+const minutes = {
+  description: "Minutes of an estimate, past the hour if any",
+  sample: "15",
+} as const;
 const unit = { description: "The unit loads are shown in", sample: "kg" } as const;
 const ordinal = (description: string) => ({
   parameters: { number: { description, sample: "2" } },
@@ -96,5 +101,18 @@ export const routineMetadata: { readonly [Key in keyof typeof routineMessages]?:
   },
   "modules.training.routines.value.inReserve": {
     parameters: { value: { description: "Reps left to do, or a range of them", sample: "2" } },
+  },
+  "modules.training.routines.value.hours": { parameters: { hours } },
+  "modules.training.routines.value.hoursMinutes": { parameters: { hours, minutes } },
+  "modules.training.routines.value.minutes": { parameters: { minutes } },
+  "modules.training.routines.estimate.duration": {
+    parameters: {
+      value: { description: "How long the distance takes at its pace", sample: "6:00–6:30" },
+    },
+  },
+  "modules.training.routines.estimate.distance": {
+    parameters: {
+      value: { description: "How far the time goes at its pace", sample: "2.0–2.7 km" },
+    },
   },
 };

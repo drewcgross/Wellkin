@@ -10,7 +10,7 @@ import { seriesShapeOf } from "../../routine/series-shape.ts";
 import type { Targets } from "../../routine/targets.ts";
 import { useTrainingText } from "../training-text.ts";
 import { useBreakText } from "./break-text.ts";
-import { EachSide, ExerciseName, NotStated, SPACE, StepNote } from "./step-parts.tsx";
+import { EachSide, EstimateLine, ExerciseName, NotStated, SPACE, StepNote } from "./step-parts.tsx";
 import type { StepView } from "./step-view.ts";
 import { SUPPORTING_ICON, SupportingValue } from "./supporting-step.tsx";
 import { targetsText } from "./target-text.ts";
@@ -140,10 +140,16 @@ function numbered(members: readonly SeriesMember[], number: number) {
 function Member({ step, label, view }: { step: SeriesExercise; label: string; view: StepView }) {
   const say = useTrainingText();
   const context = view.contextOf(step, true);
-  const shown = (targets: Targets) =>
-    targetsText(targets, context) || (
-      <span className="text-text-muted">{say({ key: "modules.training.routines.noTargets" })}</span>
-    );
+  const shown = (targets: Targets) => (
+    <>
+      {targetsText(targets, context) || (
+        <span className="text-text-muted">
+          {say({ key: "modules.training.routines.noTargets" })}
+        </span>
+      )}
+      <EstimateLine targets={targets} context={context} tone="brand" />
+    </>
+  );
   return (
     <li className="border-border border-t py-3">
       <div className="flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-baseline sm:justify-between">

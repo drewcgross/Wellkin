@@ -13,6 +13,7 @@ import {
   RoutedRoutines,
   routinesApi,
 } from "./routines-page.fixtures.tsx";
+import { WELLKIN_ROUTINES } from "./wellkin-routines.fixtures.ts";
 
 const meta = preview.meta({
   title: "Training/Routines",
@@ -83,8 +84,31 @@ export const NoMatches = meta.story({
     const list = await listOf(canvas);
     await userEvent.type(list.getByRole("searchbox"), "zumba");
     await expect(await list.findByText("No matching routines.")).toBeVisible();
+  },
+});
+
+// Clear puts back every routine: it ends Yours as well as the search.
+export const NoMatchesCleared = meta.story({
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await userEvent.click(list.getByRole("button", { name: "Yours" }));
+    await userEvent.type(list.getByRole("searchbox"), "easy run");
+    await list.findByText("No matching routines.");
     await userEvent.click(list.getByRole("button", { name: "Clear search and filters" }));
-    await waitFor(() => expect(list.getByRole("link", { name: "Hill sprints" })).toBeVisible());
+    await waitFor(() => expect(list.getByRole("searchbox")).toHaveValue(""));
+    await expect(list.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
+    await expect(list.getByRole("link", { name: "Easy run" })).toBeVisible();
+  },
+});
+
+export const NoneYours = meta.story({
+  beforeEach: ({ msw }) => {
+    msw.use(...routinesApi(WELLKIN_ROUTINES));
+  },
+  play: async ({ canvas }) => {
+    const list = await listOf(canvas);
+    await userEvent.click(list.getByRole("button", { name: "Yours" }));
+    await expect(await list.findByText("You haven't made a routine yet.")).toBeVisible();
   },
 });
 

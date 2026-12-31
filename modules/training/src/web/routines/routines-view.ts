@@ -77,6 +77,8 @@ export function useRoutinesView() {
     /** The results the open routine came from, in order; empty when it was opened directly. */
     results: routineResults,
     changeSearch: (next: string) => change({ search: next }),
+    /** Every routine again: no search, and All. */
+    clear: () => change({ search: "", show: "all" }),
     changeShow: (next: RoutineShow) => change({ show: next }),
     /** Opens a routine among `results`, keeping the view. */
     linkTo: (id: string, results: readonly string[]): ViewLink => ({

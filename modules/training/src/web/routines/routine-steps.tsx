@@ -89,7 +89,7 @@ function RoutineNote({ children }: { children: string }) {
   const say = useTrainingText();
   const over = useOneColumn() ? 90 : 200;
   return (
-    <div className="bg-accent-surface mb-3 flex gap-2 rounded-xl px-4 py-3">
+    <div className="bg-accent-surface mb-6 flex gap-2 rounded-xl px-4 py-3 sm:mb-3">
       <span className="pt-0.5">
         <MessageSquare aria-hidden className="size-4.5" />
       </span>
