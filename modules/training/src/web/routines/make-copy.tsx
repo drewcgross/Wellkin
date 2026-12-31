@@ -70,13 +70,15 @@ export function MakeCopy({
     mutationKey,
     // A failed try is remembered for as long as the app is open.
     gcTime: Infinity,
-    mutationFn: async (input: CopyInput) => {
-      const made = await makeOnce(input);
-      // An earlier try's, found and retired since: done with, so another is meant.
-      return made.copy.retiredAt === null ? made : makeOnce({ ...input, id: newEntityId(clock) });
-    },
-    onSuccess: ({ copy: made, isEarlier }) => {
+    mutationFn: makeOnce,
+    onSuccess: ({ copy: made, isEarlier }, input) => {
       for (const failed of tries.findAll({ mutationKey, status: "error" })) tries.remove(failed);
+      if (made.retiredAt !== null) {
+        // An earlier try's, retired since: done with, so another is meant. It is a try of its own,
+        // so that if it fails the next one asks for the same copy.
+        copy.mutate({ ...input, id: newEntityId(clock) });
+        return;
+      }
       queryClient.setQueryData(routineQuery(client, made.id).queryKey, made);
       void queryClient.invalidateQueries({ queryKey: ROUTINES_KEY });
       if (isOpen.current) onCopied({ copy: made, isEarlier });

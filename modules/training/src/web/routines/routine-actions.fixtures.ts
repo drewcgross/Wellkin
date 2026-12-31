@@ -41,18 +41,19 @@ export const failingOnce = (
 };
 
 /**
- * Has `api` do what `path` asks each time, but loses the first reply: the user is told it failed.
- * Later tries answer `then`, or else what `api` does. Notes what each try sent.
+ * Has `api` do what `path` asks each time, but loses the first reply, or those of the tries
+ * numbered in `lost`: the user is told it failed. The others get `answer`, or else what `api`
+ * does. Notes what each try sent.
  */
-export const losingFirstReply = (
+export const losingReplies = (
   path: string,
   api: readonly RequestHandler[],
-  then?: () => Response,
+  { lost = [1], answer }: { lost?: readonly number[]; answer?: () => Response } = {},
 ) => {
   const sent: unknown[] = [];
   const handler = http.post(path, async ({ request }) => {
     sent.push(await request.clone().json());
-    if (sent.length > 1) return then?.();
+    if (!lost.includes(sent.length)) return answer?.();
     await getResponse([...api], request.clone());
     return failure("internal", 500);
   });

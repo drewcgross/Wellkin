@@ -30,7 +30,7 @@ import {
   copyFrom,
   expectFocusOn,
   failingOnce,
-  losingFirstReply,
+  losingReplies,
   retireFrom,
 } from "./routine-actions.fixtures.ts";
 
@@ -205,10 +205,10 @@ const copiesListed = async (canvas: Canvas) => {
   await list.findByText("27 routines");
   return rows(list).filter((name: string | null) => name === COPY_OF_IT);
 };
-let lost: ReturnType<typeof losingFirstReply>;
-const loseReply = (then?: () => Response) => {
+let lost: ReturnType<typeof losingReplies>;
+const loseReply = (how?: Parameters<typeof losingReplies>[2]) => {
   const api = routinesApi(WITH_RETIRED);
-  lost = losingFirstReply(COPY, api, then);
+  lost = losingReplies(COPY, api, how);
   return [lost.handler, ...api];
 };
 // Made, though its reply was lost: pressing again opens that one, and the error goes with it.
@@ -252,7 +252,7 @@ export const CopyReplyLostThenLeft = meta.story({
 export const CopiedBeforeChange = meta.story({
   args: { entries: [fromList(WELLKINS)] },
   beforeEach: ({ msw }) => {
-    msw.use(...loseReply(() => failure("conflict", 409)));
+    msw.use(...loseReply({ answer: () => failure("conflict", 409) }));
   },
   play: async ({ canvas }) => {
     await copyFrom(canvas, WELLKINS);
@@ -287,6 +287,31 @@ export const EarlierCopyRetired = meta.story({
     await expect(await canvas.findByText(COPIED)).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Restore" })).toBeNull();
     await expect(new Set(lost.sent.map((sent) => sentCopy.parse(sent).id)).size).toBe(2);
+  },
+});
+// That other one's reply lost too, it is still the one asked for next.
+export const EarlierCopyRetiredTwiceLost = meta.story({
+  ...EarlierCopyRetired.input,
+  beforeEach: ({ msw }) => {
+    msw.use(...loseReply({ lost: [1, 3] }));
+  },
+  play: async ({ canvas }) => {
+    await copyFrom(canvas, WELLKINS);
+    await body().findByText(FAILED);
+    void router.navigate(routinePath(sentCopy.parse(lost.sent[0]).id));
+    await retireFrom(canvas, COPY_OF_IT);
+    await waitFor(() => expect(button(canvas, "Restore")).toBeVisible());
+    await userEvent.click(canvas.getByRole("link", { name: "All routines" }));
+    await userEvent.click((await listOf(canvas)).getByRole("link", { name: WELLKINS }));
+    await copyFrom(canvas, WELLKINS);
+    await waitFor(() => expect(lost.sent).toHaveLength(3));
+    await userEvent.click(await canvas.findByRole("button", { name: "Make a copy" }));
+    await opened(canvas, COPY_OF_IT);
+    const [first, again, other, last] = lost.sent.map((sent) => sentCopy.parse(sent).id);
+    await expect(again).toBe(first);
+    await expect(other).not.toBe(first);
+    await expect(last).toBe(other);
+    await expect(lost.sent).toHaveLength(4);
   },
 });
 // An error's Retry is worth nothing once the button did its work, even while it fades.
