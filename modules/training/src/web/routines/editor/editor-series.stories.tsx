@@ -286,6 +286,10 @@ export const Notes = meta.story({
     await save(canvas);
     await expect(savedSeries().note).toBe("Share a bench.");
     await expect(savedMember(1).note).toBe("Pause at the top.");
+    // The note keeps clear of the fields over it.
+    const above = field(row, "RIR").getBoundingClientRect().bottom;
+    const gap = field(row, "Exercise note").getBoundingClientRect().top - above;
+    await expect(gap).toBeGreaterThanOrEqual(8);
   },
 });
 

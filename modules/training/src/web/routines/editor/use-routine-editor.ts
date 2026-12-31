@@ -44,6 +44,7 @@ import {
   instructionField,
   partsOf,
   recoveryField,
+  setsField,
   timeField,
 } from "./unusable-text.ts";
 import { useFocusNext } from "./use-focus-next.ts";
@@ -76,6 +77,10 @@ function placeIn(draft: RoutineDraft, place: Destination): Destination {
   if (series !== undefined) return hasRoom(series) ? place : END;
   return place.kind === "after" && findStep(draft, place.stepId) !== undefined ? place : END;
 }
+
+/** The steps `open` to edit set by set, but for one whose number of sets has to be put right. */
+const openIn = (draft: RoutineDraft, open: ReadonlySet<string>): ReadonlySet<string> =>
+  new Set([...open].filter((id) => draft.unusable[setsField({ id })] === undefined));
 
 /** The draft after `sent` was stored as `routine`, with anything changed while it was saving. */
 function draftAfterSave(draft: RoutineDraft, sent: RoutineDraft, routine: Routine): RoutineDraft {
@@ -210,7 +215,7 @@ export function useRoutineEditor({
     nextId,
     change: (change) => changeState((was) => edit(was, change)),
     changeUndoably: (change, done) => changeState((was) => editUndoably(was, change, done)),
-    openSteps,
+    openSteps: openIn(draft, openSteps),
     setOpen,
     nameOf,
     duplicate: (step) =>

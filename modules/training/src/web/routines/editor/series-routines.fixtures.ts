@@ -199,3 +199,34 @@ export const LONG_SERIES = define({
     ]),
   ],
 });
+
+/** Every kind of target, in a series and out of one, to type what can't be used in. */
+export const TO_BREAK = define({
+  name: "Strength and a run",
+  steps: [
+    build.series(
+      3,
+      [
+        build.member(EX.benchPress.id, strength(8, 60, 2)),
+        build.member(EX.hamstringStretch.id, { hold: seconds(45) }),
+      ],
+      { recovery: seconds(90) },
+    ),
+    build.exercise(EX.backSquat.id, 4, strength(5, 80, 2), { recovery: minutes(2) }),
+    build.exercise(EX.run.id, 1, { distance: meters(5000), pace: secondsPerKilometer(330, 360) }),
+  ],
+});
+
+/** A series of more rounds than an exercise has sets, the last of them apart. */
+export const MANY_ROUNDS = define({
+  name: "Long intervals",
+  steps: [
+    build.series(60, [
+      build.member(
+        EX.run.id,
+        Array.from({ length: 60 }, (_, round) => ({ distance: meters(round < 59 ? 200 : 400) })),
+      ),
+      build.member(EX.walk.id, { duration: seconds(30) }),
+    ]),
+  ],
+});

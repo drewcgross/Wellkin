@@ -1,4 +1,4 @@
-import { Button } from "@wellkin/core/web";
+import { Button, FieldLine } from "@wellkin/core/web";
 import { useId, useState } from "react";
 import { NOTE_MAX } from "../../../routine/routine-document.ts";
 import { useTrainingText } from "../../training-text.ts";
@@ -112,20 +112,23 @@ export function SeriesExerciseRow({ id, label }: { id: string; label: string }) 
             <SharedEstimate step={step} set={step.sets[0]} tone="brand" />
           )}
           {hasNote && (
-            <NoteField
-              name={noteField(id)}
-              label={{ key: "modules.training.routines.editor.exerciseNote" }}
-              labelHidden
-              value={step.note ?? ""}
-              max={NOTE_MAX}
-              onChange={(note) => {
-                // Emptied, it stays open to be written again.
-                setNoteOpen(true);
-                editor.change(
-                  inStep(id, (current) => ({ ...current, note: note === "" ? null : note })),
-                );
-              }}
-            />
+            // With the fields beside the name, nothing else keeps it off them.
+            <div className={isInline ? "first:mt-2" : undefined}>
+              <NoteField
+                name={noteField(id)}
+                label={{ key: "modules.training.routines.editor.exerciseNote" }}
+                labelHidden
+                value={step.note ?? ""}
+                max={NOTE_MAX}
+                onChange={(note) => {
+                  // Emptied, it stays open to be written again.
+                  setNoteOpen(true);
+                  editor.change(
+                    inStep(id, (current) => ({ ...current, note: note === "" ? null : note })),
+                  );
+                }}
+              />
+            </div>
           )}
         </div>
       </div>
@@ -141,7 +144,7 @@ function SharedRounds({ step }: { step: DraftExercise }) {
   return (
     <div className="flex max-w-full flex-col gap-2">
       <GoBy step={step}>
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <FieldLine>
           {setAim(editor, step, first) === Aim.ToFailure && (
             <AimSelect
               step={step}
@@ -151,7 +154,7 @@ function SharedRounds({ step }: { step: DraftExercise }) {
             />
           )}
           <SharedTargets step={step} set={first} />
-        </div>
+        </FieldLine>
       </GoBy>
     </div>
   );

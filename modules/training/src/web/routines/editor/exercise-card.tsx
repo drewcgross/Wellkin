@@ -12,7 +12,8 @@ import { inStep } from "./editor-state.ts";
 import { NoteField } from "./note-field.tsx";
 import { OwnSets } from "./own-sets.tsx";
 import { customizeSets } from "./customize-sets.ts";
-import { isOneEffort, SharedSets } from "./shared-sets.tsx";
+import { isOneEffort } from "./set-aim.ts";
+import { SharedSets } from "./shared-sets.tsx";
 import { StepMenu } from "./step-menu.tsx";
 import { areSetsOwn, noteField } from "./unusable-text.ts";
 

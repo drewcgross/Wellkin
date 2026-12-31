@@ -121,9 +121,12 @@ The prototype is left as it is. The full implementation follows these instead of
 ## Series and targets by round (#347)
 
 * **A new series** has 3 rounds, no recovery, and the library adding to it.
-* **Moving in** goes to a series already there or a new one. Rounds have no warm-ups, set notes or recovery of their own, so those go; the dialog says so first for warm-ups and notes. Equal sets become one target for every round; different sets become its targets by round. A new series has a round per working set. Rest and instructions go only into a series already there.
-* **Moving out** gives a set per round, at most 50, with the same targets. The place is just after the series.
+* **Moving in** goes to a series already there or a new one. Rounds have no warm-ups, set notes or recovery of their own, so those go; the dialog says so first for warm-ups and notes, and for differing sets past the series' rounds. Equal sets become one target for every round; different sets become its targets by round. A new series has a round per working set. Rest and instructions go only into a series already there.
+* **Moving out** gives a set per round, at most 50, with the same targets; differing rounds past that are named first, and the user confirms. The place is just after the series.
 * **By round**: rounds left all alike become one target again. "Same as round 1" is in a round's menu, and Undo takes it back. Undo of a move restores exactly what was there.
+* **Text that can't be used** goes with its field (a move, another target, fewer rounds or sets, a removal), so it never stops a save unseen. Undo brings back both.
+* **Errors on a line of fields** go under the whole line, and in a table wrap in their column, so no field moves or widens.
+* **No exercise** in a series, a rest or an instruction aside, marks it as empty.
 * **What a member aims at** (reps, time, to failure) is chosen in its menu, as no board draws a choice in the row.
 * **A narrow card**: where the exercises' column is under 520px, their fields go under their names and open rounds use the phone's list. On the narrowest phone "Edit rounds" goes under the rounds.
 * **What is left to fix** names a series with its number ("Fix the number of rounds on #1 - Superset").

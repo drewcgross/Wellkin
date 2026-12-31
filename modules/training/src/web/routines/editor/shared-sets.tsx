@@ -1,4 +1,4 @@
-import { FieldLook, UnitPosition } from "@wellkin/core/web";
+import { FieldLine, FieldLook, UnitPosition } from "@wellkin/core/web";
 import { recoveryBetweenSets } from "../../../routine/set-summary.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { DraftField } from "./draft-field.tsx";
@@ -7,16 +7,12 @@ import { useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { GoBy } from "./go-by.tsx";
 import { RecoveryField } from "./recovery-field.tsx";
-import { onlyGoesBy } from "./set-aim.ts";
+import { isOneEffort, onlyGoesBy } from "./set-aim.ts";
 import { resize, setSharedRecovery } from "./set-operations.ts";
 import { SharedEstimate, SharedTargets } from "./shared-targets.tsx";
 import { AimSelect } from "./target-fields.tsx";
 import { setsEntry } from "./target-entry.ts";
 import { keepText, setsField } from "./unusable-text.ts";
-
-/** Whether `step` is one effort by distance or duration, as cardio is until it is given more sets. */
-export const isOneEffort = ({ sets, meaning }: DraftExercise): boolean =>
-  sets.length === 1 && onlyGoesBy(meaning.performanceFields);
 
 /**
  * Sets that are all the same, edited together: how many, what each aims at, and the recovery.
@@ -33,7 +29,7 @@ export function SharedSets({ step }: { step: DraftExercise }) {
   const recovery = recoveryBetweenSets(step);
   return (
     <GoBy step={step}>
-      <div className={`flex flex-wrap items-start gap-y-2 ${isEffort ? "gap-x-4" : "gap-x-3"}`}>
+      <FieldLine isLabelled={isEffort}>
         {!isEffort && (
           <>
             <DraftField
@@ -70,7 +66,7 @@ export function SharedSets({ step }: { step: DraftExercise }) {
           </>
         )}
         <SharedTargets step={step} set={first} labelled={isEffort} />
-      </div>
+      </FieldLine>
       <SharedEstimate step={step} set={first} tone="muted" />
       {count > 1 && (
         <RecoveryField

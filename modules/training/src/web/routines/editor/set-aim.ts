@@ -1,5 +1,5 @@
 import { type TargetField, TargetKind } from "../../../routine/targets.ts";
-import type { DraftSet, DraftTargets } from "./draft-steps.ts";
+import type { DraftExercise, DraftSet, DraftTargets } from "./draft-steps.ts";
 
 // What a set aims at first: how many, how long, how far, or as many as it takes. The rest of its
 // targets stand beside that one.
@@ -45,6 +45,10 @@ export const onlyGoesBy = (fields: readonly string[]): boolean => {
   const aims = aimsFor(fields);
   return aims.length > 0 && aims.every(isGoneBy);
 };
+
+/** Whether `step` is one effort by distance or duration, as cardio is until it is given more sets. */
+export const isOneEffort = ({ sets, meaning }: DraftExercise): boolean =>
+  sets.length === 1 && onlyGoesBy(meaning.performanceFields);
 
 /** What `set` aims at: what its targets say, else what was `chosen`, else the first there is. */
 export function aimOf(

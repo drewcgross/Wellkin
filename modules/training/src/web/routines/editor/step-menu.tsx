@@ -1,6 +1,6 @@
-import { ActionMenu, type ActionMenuItem } from "@wellkin/core/web";
+import { ActionMenu, type ActionMenuItem, ConfirmDialog } from "@wellkin/core/web";
 import { useRef, useState } from "react";
-import { StepKind } from "../../../routine/routine-document.ts";
+import { SETS_MAX, StepKind } from "../../../routine/routine-document.ts";
 import { ExerciseState } from "../../../routine/exercise-state.ts";
 import { isNumbered } from "../../../routine/routine-readiness.ts";
 import type { TrainingText } from "../../training-text.ts";
@@ -12,10 +12,15 @@ import { goByOf } from "./go-by.tsx";
 import { MoveIntoDialog } from "./move-into-dialog.tsx";
 import { offered } from "./offered.ts";
 import { editRounds } from "./rounds.tsx";
-import { choicesFor, hasRoom, moveOutOfSeries, startsSeries } from "./series-operations.ts";
-import { FIELD_OF } from "./set-aim.ts";
+import {
+  choicesFor,
+  hasRoom,
+  lostOutOfSeries,
+  moveOutOfSeries,
+  startsSeries,
+} from "./series-operations.ts";
+import { FIELD_OF, isOneEffort } from "./set-aim.ts";
 import { aimItems } from "./set-rows.ts";
-import { isOneEffort } from "./shared-sets.tsx";
 import { canMoveStep, exercisesOfStep, moveStep, removeStep } from "./step-operations.ts";
 import { besideStep, seriesHolding, seriesIn } from "./step-places.ts";
 import { aimAt } from "./target-fields.tsx";
@@ -38,6 +43,7 @@ export function StepMenu({
   const stepName = useStepName();
   const button = useRef<HTMLButtonElement>(null);
   const [isMoving, setMoving] = useState(false);
+  const [isAsking, setAsking] = useState(false);
   const { draft, view } = editor;
   const name = editor.nameOf(step);
   const series = seriesHolding(draft, step.id);
@@ -53,6 +59,7 @@ export function StepMenu({
       done: { key: `modules.training.routines.editor.done.${done}`, values: { name } },
       stepId: step.id,
     });
+  const lostOut = series === undefined ? 0 : lostOutOfSeries(draft, step.id);
   const moveOut = () => {
     if (series === undefined) return;
     // Named as it reads once the step has left it.
@@ -109,7 +116,7 @@ export function StepMenu({
           ...offered(
             series !== undefined,
             { key: "modules.training.routines.editor.moveOut" },
-            moveOut,
+            lostOut > 0 ? () => setAsking(true) : moveOut,
             { movesFocus: true },
           ),
           ...(canMoveIn
@@ -153,6 +160,29 @@ export function StepMenu({
       />
       {isMoving && step.kind !== StepKind.Series && (
         <MoveIntoDialog step={step} onClose={() => setMoving(false)} />
+      )}
+      {series !== undefined && (
+        <ConfirmDialog
+          open={isAsking}
+          onOpenChange={setAsking}
+          returnFocusTo={button}
+          title={
+            {
+              key: "modules.training.routines.editor.moveOut.title",
+              values: { name, place: stepName(draft, series) },
+            } satisfies TrainingText
+          }
+          description={
+            {
+              key: "modules.training.routines.editor.moveOut.rounds",
+              values: { count: lostOut, most: String(SETS_MAX) },
+            } satisfies TrainingText
+          }
+          confirmLabel={
+            { key: "modules.training.routines.editor.moveInto.move" } satisfies TrainingText
+          }
+          onConfirm={moveOut}
+        />
       )}
     </>
   );

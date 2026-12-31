@@ -19,6 +19,7 @@ import {
   addSeries,
   choicesFor,
   lostInSeries,
+  lostOutOfSeries,
   moveIntoSeries,
   moveOutOfSeries,
   sameAsFirst,
@@ -260,13 +261,39 @@ describe("moving into a series", () => {
     expect(choicesFor(draft, idAt(draft.steps, 1))).toEqual([]);
   });
 
-  test("says how many warm-up sets and set notes stay behind", () => {
+  test("says how many warm-up sets, extra sets and set notes stay behind", () => {
     const draft = draftWith(build.exercise(SQUAT.id, 3, EIGHT));
     const step = exerciseIn(draft, idAt(draft.steps, 0));
     const [warmUp, noted, plain] = step.sets;
     if (!warmUp || !noted || !plain) throw new Error("Three sets");
     const sets = [{ ...warmUp, kind: "warm_up" as const }, { ...noted, note: "Belt" }, plain];
-    expect(lostInSeries({ ...step, sets })).toEqual({ warmUps: 1, notes: 1 });
+    const fresh = { kind: "new" as const, id: nextId() };
+    expect(lostInSeries(draft, { ...step, sets }, fresh)).toEqual({
+      warmUps: 1,
+      sets: 0,
+      notes: 1,
+    });
+  });
+
+  test("sets past the series' rounds are lost only where they say something of their own", () => {
+    const draft = draftWith(build.series(3, []), build.exercise(SQUAT.id, 5, EIGHT));
+    const to = { kind: "existing" as const, id: idAt(draft.steps, 0) };
+    const id = idAt(draft.steps, 1);
+    const lost = (from: RoutineDraft, into = to) =>
+      lostInSeries(from, exerciseIn(from, id), into).sets;
+    expect(lost(draft)).toBe(0);
+    const last = idAt(exerciseIn(draft, id).sets, 4);
+    expect(lost(keepText(draft, `${last}.targets.load`, "heavy"))).toBe(2);
+    const varied = inStep(id, (step) => changeTargets(step, last, () => HEAVIER))(draft);
+    expect(lost(varied)).toBe(2);
+    const five = {
+      ...varied,
+      steps: varied.steps.map((s) => (s.id === to.id ? { ...s, rounds: 5 } : s)),
+    };
+    expect(lost(five)).toBe(0);
+    expect(lostInSeries(varied, exerciseIn(varied, id), { kind: "new", id: nextId() }).sets).toBe(
+      0,
+    );
   });
 });
 
@@ -291,6 +318,10 @@ describe("moving out of a series", () => {
     const draft = draftWith(build.series(60, [build.member(RUN.id, { distance: meters(400) })]));
     const { id } = memberOf(draft);
     expect(exerciseIn(moveOutOfSeries(draft, id, nextId), id).sets).toHaveLength(50);
+    expect(lostOutOfSeries(draft, id)).toBe(0);
+    expect(lostOutOfSeries(vary(draft, 59, { distance: meters(800) }), id)).toBe(10);
+    const short = vary(superset(), 2, HEAVIER);
+    expect(lostOutOfSeries(short, memberOf(short).id)).toBe(0);
   });
 });
 

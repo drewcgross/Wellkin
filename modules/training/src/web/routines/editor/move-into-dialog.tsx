@@ -25,7 +25,6 @@ export function MoveIntoDialog({ step, onClose }: { step: DraftStep; onClose: ()
   const { draft } = editor;
   const name = editor.nameOf(step);
   const canStart = startsSeries(step);
-  const lost = lostInSeries(step);
   const options = [
     ...choicesFor(draft, step.id).map((series) => ({
       id: series.id,
@@ -50,6 +49,10 @@ export function MoveIntoDialog({ step, onClose }: { step: DraftStep; onClose: ()
       : []),
   ];
   const [chosen, setChosen] = useState(options[0]?.id ?? NEW);
+  const lost = lostInSeries(draft, step, {
+    kind: chosen === NEW ? "new" : "existing",
+    id: chosen,
+  });
   const move = () => {
     const to: SeriesChoice =
       chosen === NEW ? { kind: "new", id: editor.nextId() } : { kind: "existing", id: chosen };
@@ -100,13 +103,21 @@ export function MoveIntoDialog({ step, onClose }: { step: DraftStep; onClose: ()
           </label>
         ))}
       </fieldset>
-      {lost.warmUps + lost.notes > 0 && (
+      {lost.warmUps + lost.sets + lost.notes > 0 && (
         <div className="text-sm">
           {lost.warmUps > 0 && (
             <p>
               {say({
                 key: "modules.training.routines.editor.moveInto.warmUps",
                 values: { count: lost.warmUps },
+              })}
+            </p>
+          )}
+          {lost.sets > 0 && (
+            <p>
+              {say({
+                key: "modules.training.routines.editor.moveInto.sets",
+                values: { count: lost.sets },
               })}
             </p>
           )}

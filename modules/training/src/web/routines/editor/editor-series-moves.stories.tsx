@@ -14,7 +14,13 @@ import {
   stepsOf,
 } from "./routine-editor.fixtures.tsx";
 import { LIBRARY, SERIES_EX } from "./story-library.fixtures.ts";
-import { BY_ROUND, INTERVALS, UPPER_BODY } from "./series-routines.fixtures.ts";
+import {
+  BY_ROUND,
+  INTERVALS,
+  MANY_ROUNDS,
+  TO_BREAK,
+  UPPER_BODY,
+} from "./series-routines.fixtures.ts";
 
 // Moving steps into a series, inside it and out again, and undoing it.
 
@@ -28,7 +34,7 @@ const meta = preview.meta({
   beforeEach: ({ msw }) => {
     saves.all.length = 0;
     msw.use(
-      ...editorApi([UPPER_BODY, BY_ROUND, INTERVALS, SUPERSET], {
+      ...editorApi([UPPER_BODY, BY_ROUND, INTERVALS, SUPERSET, MANY_ROUNDS, TO_BREAK], {
         saves,
         library: [...LIBRARY, ...Object.values(SERIES_EX)],
       }),
@@ -102,6 +108,49 @@ export const VariedSetsIntoNew = meta.story({
   },
 });
 
+// Sets the series has no round for are said first too, for the series chosen.
+export const MoreSetsThanRounds = meta.story({
+  args: { at: TO_BREAK },
+  play: async ({ canvas }) => {
+    const warning = "Its last set is left out, as the series has fewer rounds.";
+    const same = await openMove(canvas, "Barbell back squat");
+    await expect(same.queryByText(/left out/)).toBeNull();
+    await userEvent.click(same.getByRole("button", { name: "Cancel" }));
+
+    const squat = await cardOf(canvas, "2 Barbell back squat");
+    await userEvent.click(squat.getByRole("button", { name: "Customize individual sets" }));
+    await retype(squat.getByRole("textbox", { name: "Load (kg), Set 4" }), "90");
+    const dialog = await openMove(canvas, "Barbell back squat");
+    await expect(dialog.getByText(warning)).toBeVisible();
+    await userEvent.click(dialog.getByRole("radio", { name: /^A new series/ }));
+    await expect(dialog.queryByText(warning)).toBeNull();
+    await userEvent.click(dialog.getByRole("radio", { name: /^#1/ }));
+    await expect(dialog.getByText(warning)).toBeVisible();
+  },
+});
+
+// Of more rounds than a step has sets, those that go are said first; Cancel goes back to the menu.
+export const OutOfManyRounds = meta.story({
+  args: { at: MANY_ROUNDS },
+  play: async ({ canvas }) => {
+    const askOut = async () => {
+      await chooseIn(await actionsOf(canvas, "Run"), "Move out of series");
+      return within(await within(document.body).findByRole("alertdialog"));
+    };
+    const cancelled = await askOut();
+    await expect(
+      cancelled.getByText("Its last 10 rounds are left out, as an exercise has at most 50 sets."),
+    ).toBeVisible();
+    await userEvent.click(cancelled.getByRole("button", { name: "Cancel" }));
+    await waitFor(async () => expect(await actionsOf(canvas, "Run")).toHaveFocus());
+    await userEvent.click((await askOut()).getByRole("button", { name: "Move" }));
+    const out = await canvas.findByRole("region", { name: "2 Run" });
+    await waitFor(() => expect(out).toHaveFocus());
+    await undo(canvas);
+    await expect(await savedAfterRename(canvas)).toEqual(stepsOf(MANY_ROUNDS));
+  },
+});
+
 // A rest or an instruction goes only into a series that is there.
 export const RestInto = meta.story({
   args: { at: UPPER_BODY },
@@ -151,6 +200,21 @@ export const OutOfIntervals = meta.story({
     const run = await cardOf(canvas, "3 Run");
     await expect(run.getAllByRole("textbox", { name: /^Distance/ })[0]).toHaveValue("0.4");
     await expect(run.getByRole("textbox", { name: "Pace (min/km)" })).toHaveValue("4:30–5:00");
+  },
+});
+
+// A series left with only a rest is as empty as one with nothing in it, and says so.
+export const OnlyRestLeft = meta.story({
+  args: { at: UPPER_BODY },
+  play: async ({ canvas }) => {
+    const dialog = await openMove(canvas, "Rest");
+    await userEvent.click(dialog.getByRole("button", { name: "Move" }));
+    await chooseIn(await actionsOf(canvas, "Barbell bench press"), "Remove");
+    await chooseIn(await actionsOf(canvas, "Barbell bent-over row"), "Remove");
+    const card = await cardOf(canvas, "1 Series");
+    await expect(card.getByRole("textbox", { name: "Rest" })).toBeVisible();
+    await expect(card.getByText(/^No exercises in this series yet/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Add an exercise to series 1" })).toBeVisible();
   },
 });
 

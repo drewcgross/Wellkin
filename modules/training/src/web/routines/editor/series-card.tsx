@@ -46,7 +46,8 @@ export function SeriesCard({ step, number }: { step: DraftSeries; number: number
   const [isNoteOpen, setNoteOpen] = useState(false);
   const isWide = editor.width === "wide";
   const isAddingHere = editor.addingTo === step.id;
-  const isEmpty = step.steps.length === 0;
+  // A rest or an instruction alone gives a round nothing to do.
+  const isEmpty = !step.steps.some(({ kind }) => kind === StepKind.Exercise);
   const hasNote = step.note !== null || isNoteOpen;
   const ring =
     isAddingHere || editor.marked === step.id

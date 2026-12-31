@@ -31,10 +31,15 @@ export const routineSeriesEditorMessages = {
   "modules.training.routines.editor.moveInto.new.about": "Starts a series with {name} in it",
   "modules.training.routines.editor.moveInto.warmUps":
     "{count, plural, one {Its warm-up set is left out.} other {Its # warm-up sets are left out.}}",
+  "modules.training.routines.editor.moveInto.sets":
+    "{count, plural, one {Its last set is left out, as the series has fewer rounds.} other {Its last # sets are left out, as the series has fewer rounds.}}",
   "modules.training.routines.editor.moveInto.notes":
     "{count, plural, one {The note on one of its sets is left out.} other {The notes on # of its sets are left out.}}",
   "modules.training.routines.editor.moveInto.move": "Move",
   "modules.training.routines.editor.moveOut": "Move out of series",
+  "modules.training.routines.editor.moveOut.title": "Move {name} out of {place}?",
+  "modules.training.routines.editor.moveOut.rounds":
+    "{count, plural, one {Its last round is left out, as an exercise has at most {most} sets.} other {Its last # rounds are left out, as an exercise has at most {most} sets.}}",
   "modules.training.routines.editor.done.movedInto": "{name} moved into {place}",
   "modules.training.routines.editor.done.movedOut": "{name} moved out of {place}",
   "modules.training.routines.editor.fix.rounds": "Fix the number of rounds on {name}",
@@ -85,8 +90,19 @@ export const routineSeriesEditorMetadata: {
   "modules.training.routines.editor.moveInto.warmUps": values({
     count: { description: "How many warm-up sets it has", sample: 2 },
   }),
+  "modules.training.routines.editor.moveInto.sets": values({
+    count: { description: "How many of its sets the series has no round for", sample: 2 },
+  }),
   "modules.training.routines.editor.moveInto.notes": values({
     count: { description: "How many of its sets have a note", sample: 2 },
+  }),
+  "modules.training.routines.editor.moveOut.title": values({
+    name: { description: "The exercise that moves", sample: "Push-up" },
+    place: { description: "The series, with its number", sample: "#1 - Superset" },
+  }),
+  "modules.training.routines.editor.moveOut.rounds": values({
+    count: { description: "How many of its rounds there is no set for", sample: 10 },
+    most: { description: "The most sets an exercise has", sample: "50" },
   }),
   "modules.training.routines.editor.done.movedInto": moved,
   "modules.training.routines.editor.done.movedOut": moved,

@@ -4,6 +4,7 @@ import {
   SETS_MAX,
   SetKind,
   StepKind,
+  TargetsPer,
 } from "../../../routine/routine-document.ts";
 import { setsOf } from "../../../routine/set-summary.ts";
 import type { TimeTarget } from "../../../routine/targets.ts";
@@ -59,14 +60,41 @@ function setsKept(step: DraftExercise) {
   return working.length > 0 ? working : step.sets;
 }
 
-/** What `step` can't take into a series: its warm-up sets and the notes on its other sets. */
-export function lostInSeries(step: DraftAny): { warmUps: number; notes: number } {
-  if (!startsSeries(step)) return { warmUps: 0, notes: 0 };
+/**
+ * How many of `step`'s sets are lost where only the first `count` are kept: none while they are
+ * all the same, as those kept say everything.
+ */
+function lostAfter(step: DraftExercise, count: number, { unusable }: RoutineDraft): number {
+  const isVaried = setsAsRounds(step).prescription.per === TargetsPer.ByRound;
+  const extra = step.sets.slice(count);
+  const isTyped = extra.some(({ id }) => Object.keys(unusable).some((name) => isOf(name, id)));
+  return isVaried || isTyped ? extra.length : 0;
+}
+
+/**
+ * What `step` can't take into the series `to`: its warm-up sets, its other sets past the series'
+ * rounds where they differ, and the notes on its sets. A new series has a round for each set.
+ */
+export function lostInSeries(
+  draft: RoutineDraft,
+  step: DraftAny,
+  to: SeriesChoice,
+): { warmUps: number; sets: number; notes: number } {
+  if (!startsSeries(step)) return { warmUps: 0, sets: 0, notes: 0 };
   const kept = setsKept(step);
+  const series = seriesIn(draft).find(({ id }) => id === to.id);
+  const rounds = series?.rounds ?? kept.length;
   return {
     warmUps: step.sets.length - kept.length,
+    sets: lostAfter({ ...step, sets: kept }, rounds, draft),
     notes: kept.filter(({ note }) => note !== null).length,
   };
+}
+
+/** How many rounds of the exercise `id` are lost outside its series: those past a step's sets. */
+export function lostOutOfSeries(draft: RoutineDraft, id: string): number {
+  const step = exerciseAt(draft, id);
+  return step === undefined ? 0 : lostAfter(step, SETS_MAX, draft);
 }
 
 /**
