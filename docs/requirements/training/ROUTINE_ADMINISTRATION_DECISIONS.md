@@ -69,17 +69,20 @@ The list shows each group as Visible, Hidden or Retired, with the reason. The ed
 
 ### Raised by the prototype build
 
-Open: each says what the prototype (`prototype/331-routine-groups-admin-build`) does until it is decided.
+Decided on the prototype (`prototype/331-routine-groups-admin-build`):
 
-* **Save or discard first** (Retire or Restore with unsaved changes) isn't drawn. The prototype asks "Save your changes first?", with Save changes, Keep editing, and "Discard changes" as a link above them, because Core's `ConfirmDialog` has two actions.
-* **Coverage with no ready routine** keeps the board's line "Prescribed working sets across the 0 ready routines, counting each routine once." above "No ready routines to count.", which says it twice. With one ready routine the line reads "the 1 ready routine, counting each routine once".
-* **A new group on a phone:** board 28 draws the library open; the build note opens it only when wide. The prototype leaves it shut on a phone.
-* **A refused save** moves focus to the name, so the green focus fill shows with the red error line. The states board draws them apart.
-* **Focusing the name** thickens its line from 1px to 2px, as on the canvas, and moves what is below it down 1px.
-* **Error text:** the name's is plain, as drawn; the description's is Core's, bold with an icon.
+* **Save or discard first** (Retire or Restore with unsaved changes) asks "Save your changes first?", with Save changes, Keep editing, and "Discard changes" as a link above them.
+* **Coverage with no ready routine** shows the board's line, "Prescribed working sets across the 0 ready routines, counting each routine once.", above "No ready routines to count." With one ready routine the line reads "the 1 ready routine, counting each routine once".
+* **A new group on a phone** opens with the library shut. Board 28, which draws it open, is not followed.
+* **A refused save** moves focus to the name, so the green focus fill shows with the red error line.
+* **Focusing the name** never moves what is below it: the field holds 1px for its thicker line, on focus and on error.
+* **Error text** looks the same on every field: the name's follows Core's, bold with an icon. The boards' plain text, which the prototype still shows, is not followed.
+* **Core, every module, fixed with the full build:** the tab row scrolls to the current tab on a phone (the prototype does it itself), and toasts show in the body font, not the system font.
+
+Open: each says what the prototype does until it is decided.
+
 * **The wide list's hover and focus** start at the text's edge, so the focus outline touches the first letters. The canvas has the same rule; only the stacked row was drawn.
 * **Equal muscles in the coverage** change places when routines are reordered, as on the canvas. A fixed order for ties would keep them still.
-* **Core, every module:** the tab row doesn't scroll to the current tab on a phone (the prototype does it itself), and toasts show in the system font, not the body font.
 * **Core's look, kept over the boards':** the breadcrumb's 48px lines, the rounder focus ring on a sheet's Close, and the focus ring on a dialog's first button.
 
 ## Starter routines and groups
