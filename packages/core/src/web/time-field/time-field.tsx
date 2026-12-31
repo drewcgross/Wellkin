@@ -41,7 +41,6 @@ export type TimeFieldProps = Omit<
   | "onChange"
   | "chars"
   | "width"
-  | "unitPosition"
   | "labelInside"
   | "placeholder"
   | "action"
@@ -58,7 +57,7 @@ export type TimeFieldProps = Omit<
   defaultInvalidText?: string | undefined;
   /** Shows minus and plus, `TIME_STEP` a press; `true` uses the plain labels. */
   steps?: TimeSteps | true | undefined;
-  /** Only pace has a unit (`min/km`), shown outside the box. */
+  /** Only pace has a unit (`min/km`), shown outside the box unless `unitPosition` hides it. */
   unit?: string | undefined;
   /** The time in words, for screen readers; `spokenTime` unless the time is per something. */
   inWords?: ((value: TimeValue | null) => string) | undefined;
@@ -77,6 +76,7 @@ export function TimeField({
   defaultInvalidText,
   steps,
   unit,
+  unitPosition = UnitPosition.Outside,
   inWords,
   error,
   className,
@@ -161,7 +161,7 @@ export function TimeField({
       chars={TIME_CHARS}
       extraWidth={EXTRA_WIDTH}
       unit={kind === TimeKind.Pace ? unit : undefined}
-      unitPosition={UnitPosition.Outside}
+      unitPosition={unitPosition}
       autoComplete="off"
       // Digits keep one width, so the box fits `10:00–12:30` in every look.
       className={cn(
