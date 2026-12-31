@@ -30,7 +30,10 @@ const GROUPS = "/training/administration/routine-groups";
 
 /** The routines of the group open in the editor. */
 const routinesIn = (page: Page) =>
-  page.getByRole("region", { name: "Routines" }).getByRole("listitem");
+  page
+    .getByRole("region", { name: "Routines" })
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("button", { name: /^Reorder / }) });
 
 async function newGroup(page: Page, name: string) {
   await page.goto(GROUPS);
@@ -38,12 +41,20 @@ async function newGroup(page: Page, name: string) {
   await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
 }
 
+/** Wellkin's routines, beside the group: open already for a new one. */
+async function openLibrary(page: Page) {
+  const library = page.getByRole("complementary", { name: "Routine library" });
+  await expect(page.getByRole("region", { name: "Routines" })).toBeVisible();
+  const open = page.getByRole("button", { name: "Add routines" });
+  if (await open.isVisible()) await open.click();
+  await expect(library).toBeVisible();
+  return library;
+}
+
 async function addRoutines(page: Page, ...names: string[]) {
-  const dialog = page.getByRole("dialog", { name: "Add routines" });
+  const library = await openLibrary(page);
   for (const name of names) {
-    await page.getByRole("button", { name: "Add routines" }).click();
-    await dialog.getByRole("button", { name: `Add ${name}`, exact: true }).click();
-    await expect(dialog).toHaveCount(0);
+    await library.getByRole("button", { name: `Add ${name}`, exact: true }).click();
   }
 }
 
@@ -116,9 +127,22 @@ test("a group an administrator makes is what users see, in its order", async ({ 
   await page.getByRole("button", { name: "Add a description" }).click();
   await page.getByRole("textbox", { name: "Description" }).fill("Two of one sort, then another.");
   // The full body routines are in the seeded group too.
-  await addRoutines(page, "Full body one", "Full body two", "Bodyweight circuit");
+  await addRoutines(page, "Full body one", "Full body two");
+  const library = await openLibrary(page);
+  await library.getByRole("button", { name: "Bodyweight circuit", exact: true }).click();
+  const preview = page.getByRole("complementary", { name: "Routine preview" });
+  await expect(preview.getByText("Sets by muscle")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await preview.getByRole("button", { name: "Add to group" }).click();
+  await preview.getByRole("button", { name: "Close preview" }).click();
   await page.getByRole("button", { name: "Actions for Bodyweight circuit" }).click();
   await page.getByRole("menuitem", { name: "Move up" }).click();
+  await expect(routinesIn(page).nth(1)).toContainText("Bodyweight circuit");
+  const handle = page.getByRole("button", { name: "Reorder Bodyweight circuit" });
+  await handle.press("Space");
+  await handle.press("ArrowUp");
+  await expect(routinesIn(page).nth(0)).toContainText("Bodyweight circuit");
+  await handle.press("Escape");
   await expect(routinesIn(page).nth(1)).toContainText("Bodyweight circuit");
   await expectNoAxeViolations(page);
   await saveGroup(page);
@@ -299,8 +323,7 @@ test("retiring one of a group's two routines says it hides the group, and it doe
   await page.getByRole("link", { name }).click();
   await expect(routinesIn(page).filter({ hasText: routine })).toContainText("Retired");
   await newGroup(page, unique("Without it"));
-  await page.getByRole("button", { name: "Add routines" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add routines" });
-  await expect(dialog.getByRole("button", { name: "Add Full body one" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: `Add ${routine}` })).toHaveCount(0);
+  const library = await openLibrary(page);
+  await expect(library.getByRole("button", { name: "Add Full body one" })).toBeVisible();
+  await expect(library.getByRole("button", { name: `Add ${routine}` })).toHaveCount(0);
 });

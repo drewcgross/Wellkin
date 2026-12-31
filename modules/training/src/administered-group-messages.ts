@@ -56,7 +56,60 @@ export const administeredGroupMessages = {
   "modules.training.administration.groups.removed": "{name} removed",
   "modules.training.administration.groups.add": "Add routines",
   "modules.training.administration.groups.add.one": "Add {name}",
-  "modules.training.administration.groups.add.none": "Every routine is already in this group.",
+
+  "modules.training.administration.groups.reorder": "Reorder {name}",
+  "modules.training.administration.groups.reorder.how":
+    "Drag to change the order. Or press Space to pick the routine up, the arrow keys to move it, and Space to put it down. Escape cancels.",
+  "modules.training.administration.groups.reorder.lifted":
+    "{name} picked up. Use the arrow keys to move it.",
+  "modules.training.administration.groups.reorder.at": "{name}, position {position} of {count}",
+  "modules.training.administration.groups.reorder.dropped":
+    "{name} put down at position {position}",
+  "modules.training.administration.groups.reorder.back": "{name} put back",
+  "modules.training.administration.groups.reorder.cancelled": "Move cancelled",
+
+  "modules.training.administration.groups.library": "Routine library",
+  "modules.training.administration.groups.library.close": "Close routine library",
+  "modules.training.administration.groups.library.search": "Search routines",
+  "modules.training.administration.groups.library.inGroup": "In this group",
+  "modules.training.administration.groups.library.noMatch": "No routines match “{search}”.",
+  "modules.training.administration.groups.library.noMatch.try":
+    "Try another name. Retired routines aren't listed.",
+  "modules.training.administration.groups.library.clear": "Clear search",
+  "modules.training.administration.groups.library.empty": "No routines to add yet.",
+
+  "modules.training.administration.groups.preview": "Routine preview",
+  "modules.training.administration.groups.preview.close": "Close preview",
+  "modules.training.administration.groups.preview.add": "Add to group",
+  "modules.training.administration.groups.preview.open": "Open in Routines",
+  "modules.training.administration.groups.preview.notReady": "Not ready to use yet",
+  "modules.training.administration.groups.preview.retired":
+    "Users don't see it in this group. It can't be added to others.",
+  "modules.training.administration.groups.preview.toDo.exercise": "Add an exercise.",
+  "modules.training.administration.groups.preview.toDo.emptySeries":
+    "Add an exercise to series {number}.",
+  "modules.training.administration.groups.preview.toDo.emptyInstruction":
+    "Write the instruction left empty.",
+  "modules.training.administration.groups.preview.toDo.removedExercise":
+    "Replace the removed exercise.",
+
+  "modules.training.administration.groups.coverage": "Primary muscle coverage",
+  "modules.training.administration.groups.coverage.all":
+    "Prescribed working sets across all routines, counting each routine once.",
+  "modules.training.administration.groups.coverage.some":
+    "{count, plural, one {Prescribed working sets across the # ready routine, counting each routine once.} other {Prescribed working sets across the # ready routines, counting each routine once.}}",
+  "modules.training.administration.groups.coverage.leavesOut": "Leaves out {names}.",
+  "modules.training.administration.groups.coverage.counted": "Primary, counted",
+  "modules.training.administration.groups.coverage.notCounted": "Secondary, not counted",
+  "modules.training.administration.groups.coverage.noSets": "No working sets to count.",
+  "modules.training.administration.groups.coverage.noneReady": "No ready routines to count.",
+  "modules.training.administration.groups.coverage.uncounted":
+    "Activities without working sets: {exercises}.",
+  "modules.training.administration.groups.coverage.incomplete": "Muscle information is incomplete",
+  "modules.training.administration.groups.coverage.incomplete.of":
+    "{exercises}. Unshaded muscles may still be worked.",
+  "modules.training.administration.groups.coverage.incomplete.about":
+    "Unshaded muscles may still be worked.",
 
   "modules.training.administration.groups.status.visible": "Visible to users",
   "modules.training.administration.groups.status.hidden": "Hidden from users",

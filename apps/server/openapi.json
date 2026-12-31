@@ -17072,6 +17072,14 @@
                                       "format": "uuid"
                                     },
                                     "description": "The exercises with no muscle information: unknown, not none."
+                                  },
+                                  "uncounted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                   }
                                 },
                                 "required": [
@@ -17079,7 +17087,8 @@
                                   "primary",
                                   "primarySets",
                                   "secondary",
-                                  "unspecified"
+                                  "unspecified",
+                                  "uncounted"
                                 ]
                               },
                               "equipment": {
@@ -17480,6 +17489,14 @@
                                             "format": "uuid"
                                           },
                                           "description": "The exercises with no muscle information: unknown, not none."
+                                        },
+                                        "uncounted": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                         }
                                       },
                                       "required": [
@@ -17487,7 +17504,8 @@
                                         "primary",
                                         "primarySets",
                                         "secondary",
-                                        "unspecified"
+                                        "unspecified",
+                                        "uncounted"
                                       ]
                                     },
                                     "equipment": {
@@ -17872,6 +17890,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -17879,7 +17905,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -22137,6 +22164,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -22144,7 +22179,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -29994,6 +30030,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -30001,7 +30045,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -37857,6 +37902,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -37864,7 +37917,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -42126,6 +42180,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -42133,7 +42195,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -46391,6 +46454,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -46398,7 +46469,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -50656,6 +50728,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -50663,7 +50743,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -54916,6 +54997,14 @@
                                       "format": "uuid"
                                     },
                                     "description": "The exercises with no muscle information: unknown, not none."
+                                  },
+                                  "uncounted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                   }
                                 },
                                 "required": [
@@ -54923,7 +55012,8 @@
                                   "primary",
                                   "primarySets",
                                   "secondary",
-                                  "unspecified"
+                                  "unspecified",
+                                  "uncounted"
                                 ]
                               },
                               "equipment": {
@@ -58895,6 +58985,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -58902,7 +59000,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -66758,6 +66857,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -66765,7 +66872,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -71023,6 +71131,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -71030,7 +71146,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -75288,6 +75405,14 @@
                                 "format": "uuid"
                               },
                               "description": "The exercises with no muscle information: unknown, not none."
+                            },
+                            "uncounted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                             }
                           },
                           "required": [
@@ -75295,7 +75420,8 @@
                             "primary",
                             "primarySets",
                             "secondary",
-                            "unspecified"
+                            "unspecified",
+                            "uncounted"
                           ]
                         },
                         "equipment": {
@@ -79686,6 +79812,14 @@
                                             "format": "uuid"
                                           },
                                           "description": "The exercises with no muscle information: unknown, not none."
+                                        },
+                                        "uncounted": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                          },
+                                          "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                         }
                                       },
                                       "required": [
@@ -79693,7 +79827,8 @@
                                         "primary",
                                         "primarySets",
                                         "secondary",
-                                        "unspecified"
+                                        "unspecified",
+                                        "uncounted"
                                       ]
                                     },
                                     "equipment": {
@@ -80127,6 +80262,14 @@
                                       "format": "uuid"
                                     },
                                     "description": "The exercises with no muscle information: unknown, not none."
+                                  },
+                                  "uncounted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                   }
                                 },
                                 "required": [
@@ -80134,7 +80277,8 @@
                                   "primary",
                                   "primarySets",
                                   "secondary",
-                                  "unspecified"
+                                  "unspecified",
+                                  "uncounted"
                                 ]
                               },
                               "equipment": {
@@ -80597,6 +80741,14 @@
                                       "format": "uuid"
                                     },
                                     "description": "The exercises with no muscle information: unknown, not none."
+                                  },
+                                  "uncounted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                   }
                                 },
                                 "required": [
@@ -80604,7 +80756,8 @@
                                   "primary",
                                   "primarySets",
                                   "secondary",
-                                  "unspecified"
+                                  "unspecified",
+                                  "uncounted"
                                 ]
                               },
                               "equipment": {
@@ -81073,6 +81226,14 @@
                                       "format": "uuid"
                                     },
                                     "description": "The exercises with no muscle information: unknown, not none."
+                                  },
+                                  "uncounted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                   }
                                 },
                                 "required": [
@@ -81080,7 +81241,8 @@
                                   "primary",
                                   "primarySets",
                                   "secondary",
-                                  "unspecified"
+                                  "unspecified",
+                                  "uncounted"
                                 ]
                               },
                               "equipment": {
@@ -81514,6 +81676,14 @@
                                       "format": "uuid"
                                     },
                                     "description": "The exercises with no muscle information: unknown, not none."
+                                  },
+                                  "uncounted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                   }
                                 },
                                 "required": [
@@ -81521,7 +81691,8 @@
                                   "primary",
                                   "primarySets",
                                   "secondary",
-                                  "unspecified"
+                                  "unspecified",
+                                  "uncounted"
                                 ]
                               },
                               "equipment": {
@@ -81955,6 +82126,14 @@
                                       "format": "uuid"
                                     },
                                     "description": "The exercises with no muscle information: unknown, not none."
+                                  },
+                                  "uncounted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "uuid"
+                                    },
+                                    "description": "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only."
                                   }
                                 },
                                 "required": [
@@ -81962,7 +82141,8 @@
                                   "primary",
                                   "primarySets",
                                   "secondary",
-                                  "unspecified"
+                                  "unspecified",
+                                  "uncounted"
                                 ]
                               },
                               "equipment": {

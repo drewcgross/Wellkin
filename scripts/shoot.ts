@@ -37,7 +37,8 @@ function slug(route: string): string {
   return route.replaceAll(/[^a-z0-9]+/gi, "-").replaceAll(/^-|-$/g, "") || "root";
 }
 
-const MAX_FIT_ROUNDS = 5;
+// A sheet kept to part of the window shows only that part of each growth, so takes several.
+const MAX_FIT_ROUNDS = 8;
 
 // The app scrolls inside a fixed-height frame, so Playwright's fullPage capture stops at the
 // window. Growing the viewport by the deepest scroller's hidden height shows all of it. With a

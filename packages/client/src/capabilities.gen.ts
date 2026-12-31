@@ -1278,6 +1278,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -2696,6 +2697,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -3427,6 +3429,7 @@ export interface Capabilities {
           }[];
           secondary: string[];
           unspecified: string[];
+          uncounted: string[];
         };
         equipment: {
           needs: {
@@ -4184,6 +4187,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -5634,6 +5638,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -6366,6 +6371,7 @@ export interface Capabilities {
           }[];
           secondary: string[];
           unspecified: string[];
+          uncounted: string[];
         };
         equipment: {
           needs: {
@@ -7140,6 +7146,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -8013,6 +8020,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -8736,6 +8744,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -9463,6 +9472,7 @@ export interface Capabilities {
           }[];
           secondary: string[];
           unspecified: string[];
+          uncounted: string[];
         };
         equipment: {
           needs: {
@@ -9629,6 +9639,7 @@ export interface Capabilities {
             }[];
             secondary: string[];
             unspecified: string[];
+            uncounted: string[];
           };
           equipment: {
             needs: {
@@ -9689,6 +9700,7 @@ export interface Capabilities {
           }[];
           secondary: string[];
           unspecified: string[];
+          uncounted: string[];
         };
         equipment: {
           needs: {
@@ -9806,6 +9818,7 @@ export interface Capabilities {
             }[];
             secondary: string[];
             unspecified: string[];
+            uncounted: string[];
           };
           equipment: {
             needs: {
@@ -9869,6 +9882,7 @@ export interface Capabilities {
           }[];
           secondary: string[];
           unspecified: string[];
+          uncounted: string[];
         };
         equipment: {
           needs: {
@@ -10132,6 +10146,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -10860,6 +10875,7 @@ export interface Capabilities {
           }[];
           secondary: string[];
           unspecified: string[];
+          uncounted: string[];
         };
         equipment: {
           needs: {
@@ -10971,6 +10987,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -11758,6 +11775,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {
@@ -12486,6 +12504,7 @@ export interface Capabilities {
           }[];
           secondary: string[];
           unspecified: string[];
+          uncounted: string[];
         };
         equipment: {
           needs: {
@@ -12597,6 +12616,7 @@ export interface Capabilities {
         }[];
         secondary: string[];
         unspecified: string[];
+        uncounted: string[];
       };
       equipment: {
         needs: {

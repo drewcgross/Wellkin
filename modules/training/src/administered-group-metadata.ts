@@ -8,6 +8,11 @@ const names = {
   description: "The names of the routines it is true of, as one phrase",
   sample: "Full body one and Upper body two",
 };
+const position = { description: "Where the routine now is, counted from 1", sample: "2" };
+const exercises = {
+  description: "The names of the exercises it is true of, as one phrase",
+  sample: "Running and Walking",
+};
 const count = { description: "How many routines it is true of", sample: "1" };
 const all = { description: "How many routines the group has", sample: "7" };
 const seen = { description: "How many of them users see", sample: "6" };
@@ -51,11 +56,40 @@ export const administeredGroupMetadata: {
   "modules.training.administration.groups.moved": {
     parameters: {
       name: routine,
-      position: { description: "Where the routine now is, counted from 1", sample: "2" },
+      position,
     },
   },
   "modules.training.administration.groups.removed": { parameters: { name: routine } },
   "modules.training.administration.groups.add.one": { parameters: { name: routine } },
+  "modules.training.administration.groups.reorder": { parameters: { name: routine } },
+  "modules.training.administration.groups.reorder.lifted": { parameters: { name: routine } },
+  "modules.training.administration.groups.reorder.at": {
+    parameters: {
+      name: routine,
+      position,
+      count: { description: "How many routines the group has", sample: "3" },
+    },
+  },
+  "modules.training.administration.groups.reorder.dropped": {
+    parameters: { name: routine, position },
+  },
+  "modules.training.administration.groups.reorder.back": { parameters: { name: routine } },
+  "modules.training.administration.groups.library.noMatch": {
+    parameters: { search: { description: "What was searched for", sample: "Mobiltiy" } },
+  },
+  "modules.training.administration.groups.preview.toDo.emptySeries": {
+    parameters: { number: { description: "The series' number in the routine", sample: "1" } },
+  },
+  "modules.training.administration.groups.coverage.some": {
+    parameters: { count: { description: "How many routines it counts", sample: "2" } },
+  },
+  "modules.training.administration.groups.coverage.leavesOut": { parameters: { names } },
+  "modules.training.administration.groups.coverage.uncounted": {
+    parameters: { exercises },
+  },
+  "modules.training.administration.groups.coverage.incomplete.of": {
+    parameters: { exercises },
+  },
   "modules.training.administration.groups.status.visible": statusTitle,
   "modules.training.administration.groups.status.hidden": statusTitle,
   "modules.training.administration.groups.status.visibleFirst": statusTitle,

@@ -55,16 +55,7 @@ export function ExerciseStep({
             </div>
             <LibraryNotices step={step} nameId={`${id}-name`} view={view} />
             <NotListed needs={view.notListedOf(step.exerciseId)} />
-            {own && (
-              <span className="text-text-muted text-sm">
-                {([SetKind.WarmUp, SetKind.Working] as const)
-                  .flatMap((kind) => {
-                    const count = setsOf(step, kind).length;
-                    return count === 0 ? [] : unbroken(say(COUNT[kind](count)));
-                  })
-                  .join(" · ")}
-              </span>
-            )}
+            {own && <SetCounts step={step} />}
           </div>
           {own && (
             <button
@@ -83,7 +74,7 @@ export function ExerciseStep({
           )}
         </div>
         <div className="pt-1 pl-8">
-          {!(own && open) && <Summary step={step} context={context} />}
+          {!(own && open) && <SetsSummary step={step} context={context} />}
           <StepNote note={step.note} tone="muted" />
         </div>
         {own && open && <SetTable step={step} context={context} />}
@@ -103,14 +94,43 @@ const COUNT: Record<SetKind, (count: number) => TrainingText> = {
   }),
 };
 
+/** How many warm-up and working sets it has, where they are its own. */
+export function SetCounts({ step }: { step: Step }) {
+  const say = useTrainingText();
+  return (
+    <span className="text-text-muted text-sm">
+      {([SetKind.WarmUp, SetKind.Working] as const)
+        .flatMap((kind) => {
+          const count = setsOf(step, kind).length;
+          return count === 0 ? [] : unbroken(say(COUNT[kind](count)));
+        })
+        .join(" · ")}
+    </span>
+  );
+}
+
 /** The sets on a line or two, the recovery between them, and how many carry a note. */
-function Summary({ step, context }: { step: Step; context: TargetContext }) {
+export function SetsSummary({
+  step,
+  context,
+  before,
+}: {
+  step: Step;
+  context: TargetContext;
+  /** Said before the recovery, on its line. */
+  before?: string | undefined;
+}) {
   const say = useTrainingText();
   const breakText = useBreakText();
   const runs = workingRuns(step);
   const between = recoveryBetweenSets(step);
   const varies = between === "varies";
   const time = varies ? "" : breakText(between?.time ?? null);
+  const recovery = varies
+    ? say({ key: "modules.training.routines.sets.recoveryVaries" })
+    : time === ""
+      ? undefined
+      : say({ key: "modules.training.routines.sets.recovery", values: { time } });
   const notes = step.sets.filter(({ note }) => note !== null).length;
   const anyTarget = runs.some(({ targets }) => targetsText(targets, context) !== "");
   const lineOf = useRunText(step, context);
@@ -131,11 +151,10 @@ function Summary({ step, context }: { step: Step; context: TargetContext }) {
           </span>
         )}
       </div>
-      {(varies || time !== "" || notes > 0) && (
+      {(before !== undefined || varies || time !== "" || notes > 0) && (
         <div className="text-text-muted flex flex-wrap gap-x-4 text-sm">
-          {varies && <span>{say({ key: "modules.training.routines.sets.recoveryVaries" })}</span>}
-          {time !== "" && (
-            <span>{say({ key: "modules.training.routines.sets.recovery", values: { time } })}</span>
+          {(before !== undefined || recovery !== undefined) && (
+            <span>{[before, recovery].filter((said) => said !== undefined).join(" · ")}</span>
           )}
           {notes > 0 && (
             <span className="inline-flex items-center gap-1">

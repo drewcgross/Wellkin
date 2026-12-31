@@ -60,7 +60,7 @@ A user who opens the address of a hidden or retired group sees "This routine gro
 ### Editing a group
 
 * A group opens straight into its editor, on its own page and address. Back returns to the same place in the list.
-* Routines are put in order by dragging, by keyboard, or with Move up and Move down in the routine's menu, so dragging is never the only way. Each keyboard step is announced. `UI_COMPOSITION_BEHAVIOUR.md` records dragging as a pattern when it ships.
+* Routines are put in order by dragging, by keyboard, or with Move up and Move down in the routine's menu, so dragging is never the only way. Each keyboard step is announced. `UI_COMPOSITION_BEHAVIOUR.md` records dragging as a pattern (Reordering by dragging).
 * Removing or moving a routine offers Undo, by the [routine editor's](ROUTINE_EDITOR_DECISIONS.md) rules.
 * Routines are found in a library beside the editor when the page, navigation rail included, is 1180px or wider, and in a sheet below that. The editor is never squeezed to fit it: check by the content's width. A routine can be previewed before or after it is added, in the routine page's own formatting.
 * **Primary muscle coverage** counts the working sets prescribed across the group's routines that are ready and not retired, each routine once, by the same counting as "Sets by muscle" (R-7). Warm-up sets and secondary muscles aren't counted, and a series counts one set per round. It names what it leaves out. It describes one performance of each routine: never weekly volume, never a recommendation.
@@ -96,14 +96,23 @@ Decided on the prototype (`prototype/331-routine-groups-admin-build`), accepted 
 * **A new group may lose its only routine**, as nothing is stored yet; a saved one may not. A saved group's only routine has no menu, as it can't be moved or removed.
 * **Which groups a routine is in** leaves out retired groups, on its page and in both confirmations: users don't see them, so nothing changes for them. With none, the page says "This routine isn't in a group." and the confirmations add nothing.
 * **While those groups load**, Retire and Save wait. If they can't be loaded, the confirmation says so with Try again, and both become possible, as for "Used in routines".
-* **Several routines not ready:** the status links each by its name, in place of "Review routine".
+* **Several routines not ready:** the status names each, in place of "Review routine". Each opens its preview (#353).
 * **Retiring a group** shows a toast without Undo: Restore is on the same page.
 * **Muscles and times** in the list and the editor follow the users' group cards: the same order, the same rounding and "+1" past three muscles. The boards, which name a fourth and round otherwise, are not followed.
-* **The list of routines to add** is a plain dialog that adds one at a time, until the library (#353) replaces it.
 * **The list's diagrams** are left out only where two pairs don't fit side by side, as beside the rail on a 320px phone. The users' cards leave them out sooner.
 * **A routine's page** lists its groups after the steps, not in the side panel.
 * **A routine that keeps a group from saving** because it left the catalogue is marked on its own row too: "No longer in the catalogue. Remove it to save."
 * **Core's focus rings, accepted for now:** the green ring a refused name shows beside its red line, and the ring round the save bar's message when focus moves to it.
+
+### Decided while building (#353)
+
+* **Dragging** has no library behind it: a pointer, touch and keyboard hook local to Training, as in the prototype.
+* **Coverage counts as the routine's page does.** A routine that is only stretches has none of its sets counted there, so it adds none here either: its exercises are named under "Activities without working sets", and its row says what it stretches. The boards that count Hip and shoulder mobility are not followed.
+* **Open: a continuous run.** The design says it has no working sets to count, but every stored exercise step holds at least one, so "Sets by muscle" and the coverage both count it as one. The one counting is kept until this is decided.
+* **"Add routines"** goes while the library is beside the editor, and stays while only a preview is.
+* **Closing a preview** opened from the library returns to the library, with its search, scroll and focus. One opened from the group's own routines returns to where it was opened.
+* **In the preview**, muscles with equal sets keep the routine page's order, notes keep its icon, and an empty series its words. Only the coverage lists equal muscles by name.
+* **A group's only routine** keeps its handle, though it has nowhere to go, so its row looks like the others.
 
 ## Starter routines and groups
 

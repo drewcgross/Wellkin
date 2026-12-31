@@ -21,6 +21,7 @@ const NOTHING: RoutineSummary["muscles"] = {
   primarySets: [],
   secondary: [],
   unspecified: [],
+  uncounted: [],
 };
 
 /** The routines, each of `FULL_BODY` with its muscles in `muscles`, in the group's order. */

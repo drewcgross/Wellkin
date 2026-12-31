@@ -27,6 +27,11 @@ export interface RoutineMuscles {
   secondary: string[];
   /** Each exercise that doesn't say which muscles it works, once, in the order first used. */
   unspecified: string[];
+  /**
+   * Each exercise it has no working sets of, once, in the order first used: only warm-up sets, or
+   * any in a routine that only stretches, as a stretch isn't a set worked.
+   */
+  uncounted: string[];
 }
 
 /** Each use of an exercise with its working sets: a series counts one a round, warm-ups none. */
@@ -61,7 +66,8 @@ export function musclesOf(
   const together = new Map<string, { ids: string[]; sets: number }>();
   const secondary = new Set<string>();
   const unspecified = new Set<string>();
-  for (const use of workingSets(steps)) {
+  const uses = workingSets(steps);
+  for (const use of uses) {
     const exercise = exerciseOf(use.exerciseId);
     if (exercise?.activityKind) kinds.add(exercise.activityKind);
     const groups = exercise?.muscleGroups ?? { primary: [], secondary: [] };
@@ -74,8 +80,10 @@ export function musclesOf(
     }
     for (const id of groups.secondary) secondary.add(id);
   }
+  const stretches = isMobilityOnly(kinds);
+  const worked = new Set(uses.flatMap((use) => (use.sets > 0 ? use.exerciseId : [])));
   return {
-    stretches: isMobilityOnly(kinds),
+    stretches,
     primary: MUSCLE_GROUPS.flatMap(({ id }) => {
       const count = sets.get(id);
       return count === undefined ? [] : [{ id, sets: count }];
@@ -83,5 +91,8 @@ export function musclesOf(
     primarySets: [...together.values()],
     secondary: MUSCLE_GROUPS.flatMap(({ id }) => (secondary.has(id) && !sets.has(id) ? id : [])),
     unspecified: [...unspecified],
+    uncounted: [...new Set(uses.map(({ exerciseId }) => exerciseId))].filter(
+      (id) => stretches || !worked.has(id),
+    ),
   };
 }

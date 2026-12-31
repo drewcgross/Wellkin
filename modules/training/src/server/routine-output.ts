@@ -63,6 +63,10 @@ const musclesOutput = z.object({
   unspecified: exerciseIds.meta({
     description: "The exercises with no muscle information: unknown, not none.",
   }),
+  uncounted: exerciseIds.meta({
+    description:
+      "The exercises it has no working sets of: only warm-up sets, or any in a routine that holds mobility exercises only.",
+  }),
 });
 
 const equipmentOutput = z.object({

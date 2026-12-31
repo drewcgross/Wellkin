@@ -57,6 +57,9 @@ export const routineMessages = {
   "modules.training.routines.series.rounds": "{count, plural, one {round} other {rounds}}",
   "modules.training.routines.series.round": "Round {number}",
   "modules.training.routines.series.recovery": "Recovery between rounds",
+  "modules.training.routines.series.named": "{series} · {rounds}",
+  "modules.training.routines.series.roundCount": "{count, plural, one {# round} other {# rounds}}",
+  "modules.training.routines.series.recoveryOf": "Recovery {time} between rounds",
   "modules.training.routines.series.empty": "No exercises in this series yet.",
   "modules.training.routines.series.thenRecover":
     "Then recover for {time} and start the next round.",

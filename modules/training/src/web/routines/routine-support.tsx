@@ -192,18 +192,35 @@ function SetsByMuscle({ primary }: { primary: Routine["muscles"]["primary"] }) {
         })}
       </Button>
       {open && (
-        <ul className="w-full pb-2 text-sm">
-          {counted.map(({ id, sets }) => (
-            <li key={id} className="flex justify-between gap-2 py-0.5">
-              <span className="font-semibold">{muscleName(id)}</span>
-              <span className="text-text-muted tabular-nums">
-                {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="w-full pb-2">
+          <MuscleSets primary={counted} />
+        </div>
       )}
     </>
+  );
+}
+
+/** How many working sets each muscle has, in the order given. */
+export function MuscleSets({
+  primary,
+  className = "",
+}: {
+  primary: Routine["muscles"]["primary"];
+  /** How the list lays its rows out, where they aren't one column. */
+  className?: string;
+}) {
+  const say = useTrainingText();
+  return (
+    <ul className={`text-sm ${className}`}>
+      {primary.map(({ id, sets }) => (
+        <li key={id} className="flex justify-between gap-2 py-0.5">
+          <span className="font-semibold">{muscleName(id)}</span>
+          <span className="text-text-muted whitespace-nowrap tabular-nums">
+            {say({ key: "modules.training.routines.sets.total", values: { count: sets } })}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -29,6 +29,9 @@ const SIZE = {
   routine: "h-50 w-22.75",
   /** On a group of routines' page; smaller on a phone. */
   group: "aspect-[200/440] h-32 w-auto sm:h-44",
+  /** Over a group's routines in its editor; smaller on a phone, and beside one's steps there. */
+  coverage: "h-31.25 w-13 sm:h-36 sm:w-15",
+  preview: "h-31.25 w-13",
   /** Choosing muscles beside a list. */
   panel: "h-56 w-25.5",
   /** Choosing muscles in a sheet over it; smaller where two don't fit. */
@@ -154,7 +157,12 @@ export function FigurePair({
 
 const PAIR = { exercise: "gap-3", panel: "justify-center gap-3", sheet: "justify-center gap-5" };
 
-const THUMBNAIL = { row: "h-21 w-8.75", group: "h-18 w-7.5", member: "h-12 w-5" };
+const THUMBNAIL = {
+  row: "h-21 w-8.75",
+  group: "h-18 w-7.5",
+  member: "h-12 w-5",
+  library: "h-10.75 w-4.5",
+};
 
 /**
  * The front and back of the body at a list row's size, only the `primary` groups drawn on it: at
@@ -171,7 +179,7 @@ export function MuscleThumbnail({
   sought?: readonly string[];
   /**
    * Beside a routine in a list, or smaller: one of several on a group of routines (`group`), or
-   * beside each where the group is edited (`member`).
+   * beside each where the group is edited (`member`), or in the list to add from (`library`).
    */
   size?: keyof typeof THUMBNAIL;
 }) {

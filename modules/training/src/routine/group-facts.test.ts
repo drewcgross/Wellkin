@@ -20,6 +20,7 @@ const muscles = (facts: Partial<RoutineMuscles>): RoutineMuscles => ({
   primarySets: [],
   secondary: [],
   unspecified: [],
+  uncounted: [],
   ...facts,
 });
 

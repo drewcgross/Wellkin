@@ -94,6 +94,7 @@ test("muscles that are all secondary are said to be", () => {
     primarySets: [],
     secondary: ["calves"],
     unspecified: [],
+    uncounted: [],
   };
   expect(musclesLine(muscles, 4, say)).toBe("Secondary: calves");
 });
