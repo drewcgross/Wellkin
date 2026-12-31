@@ -151,15 +151,18 @@ export const FromARoutine = meta.story({
   },
 });
 
-// A copy is the user's own, in no group.
+// A copy is the user's own: in no group, nor following its order.
 export const Copied = meta.story({
-  args: { entries: [pageIn(SPLIT, "Lower body strength")] },
+  args: { entries: [groupPageOf(SPLIT)] },
   play: async ({ canvas }) => {
+    const page = await groupPage(canvas, "Upper and lower split");
+    await userEvent.click(page.getByRole("link", { name: "Lower body strength" }));
     await opened(canvas, "Lower body strength");
     await userEvent.click(canvas.getByRole("button", { name: "Make a copy" }));
     await opened(canvas, "Lower body strength (copy)");
     await expect(canvas.queryByRole("navigation", { name: "In this group" })).toBeNull();
     await expect(canvas.queryByRole("link", { name: /^Part of/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Next routine" })).toBeNull();
     await expect(canvas.getByRole("link", { name: "All routines" })).toBeVisible();
   },
 });

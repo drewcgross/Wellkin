@@ -31,8 +31,8 @@ const NO_GROUPS: RoutineGroupItem[] = [];
 
 /**
  * The Routines tab at `/training/routines/:routine?`: the routines, or one of them on its own page
- * in the list's place, because its steps need the width, or a group of Wellkin's (`?group=`). This stays mounted for all, so the list
- * comes back as the user left it: its search, muscles, filters and All, Yours or Favourites
+ * in the list's place, because its steps need the width, or a group of Wellkin's (`?group=`). This
+ * stays mounted for all, so the list comes back as the user left it: its search, muscles, filters and All, Yours or Favourites
  * (`useRoutinesView`), the groups they closed, and where they were in it. In the Training catalogue
  * it is Wellkin's routines, and nothing the user has put on them.
  */
@@ -136,9 +136,11 @@ export function RoutinesPage() {
       const { copy } = made;
       // A copy is no favourite and has no tags, so results chosen by either don't hold it.
       const isAmong = view.show !== "favourites" && view.filters.tag.length === 0;
+      // Those of a group are its own routines, which a copy never joins.
+      const opened = view.group === null ? view.results : [];
       const results = isAmong
-        ? withCopy(view.results, { source: selected, copy }, query.data?.items ?? [])
-        : view.results;
+        ? withCopy(opened, { source: selected, copy }, query.data?.items ?? [])
+        : opened;
       setCopied(made);
       const link = view.linkTo(copy.id, results);
       void navigate(link.to, { state: link.state });

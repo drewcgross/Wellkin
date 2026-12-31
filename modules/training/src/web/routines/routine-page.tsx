@@ -27,8 +27,8 @@ import { useEquipmentBeside } from "./use-own-marks.ts";
 /**
  * A routine on its own page: the way back to the list as it was left, previous and next through
  * the results it was opened from, its header and its steps in order. Opened in a group of routines,
- * the way back is the group, and the group's own order takes the results' place. One the user can't see, or
- * that is gone, reads as not available. The way back and the paging stay while the next routine
+ * the way back is the group, and the group's own order takes the results' place. One the user can't
+ * see, or that is gone, reads as not available. The way back and the paging stay while the next routine
  * loads, so moving through the results never loses the user's place.
  */
 export function RoutinePage({
