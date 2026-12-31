@@ -11,6 +11,7 @@ import {
   editorApi,
   EditorAt,
   newSaves,
+  retype,
   save,
 } from "./routine-editor.fixtures.tsx";
 import { EX, usedExercise } from "./story-library.fixtures.ts";
@@ -201,6 +202,53 @@ export const TooLong = meta.story({
       await userEvent.clear(card.getByRole("textbox", { name: field }));
     }
     await save(canvas);
+  },
+});
+
+// With one set there is no recovery to show, so what was kept of it can't stop the save unseen.
+export const TooLongForOneSet = meta.story({
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, /Push-up/);
+    await chooseIn(card.getByRole("button", { name: "Actions for Push-up" }), ADD);
+    const label = { name: "Recovery note" };
+    await userEvent.click(await card.findByRole("textbox", label));
+    await userEvent.paste("a".repeat(NOTE_MAX + 1));
+    const shorten = { name: "Shorten the recovery note on Push-up" };
+    await expect(canvas.getByRole("link", shorten)).toBeVisible();
+    await retype(card.getByRole("textbox", { name: "Sets" }), "1");
+    await expect(card.queryByRole("textbox", label)).toBeNull();
+    await expect(canvas.getByText("Ready to use")).toBeVisible();
+
+    // More sets have it again, still to be put right.
+    await retype(card.getByRole("textbox", { name: "Sets" }), "2");
+    await expect(card.getByRole("textbox", label)).toBeInvalid();
+    await expect(canvas.getByRole("link", shorten)).toBeVisible();
+    await retype(card.getByRole("textbox", { name: "Sets" }), "1");
+    await save(canvas);
+    await expect(saves.last().steps[0]).toMatchObject({ sets: [{}], recovery: null });
+  },
+});
+
+// A series shows its recovery for one round too, so there it can be put right.
+export const TooLongForOneRound = meta.story({
+  args: { at: NOTED },
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, /3 (?:Circuit|Series|Interval)/);
+    const note = card.getByRole("textbox", { name: "Recovery note" });
+    await userEvent.click(note);
+    await userEvent.paste("a".repeat(NOTE_MAX + 1));
+    await retype(card.getByRole("textbox", { name: "Rounds" }), "1");
+    await expect(note).toBeInvalid();
+    canvas.getByRole("button", { name: "Save" }).focus();
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(note).toHaveFocus());
+    await expect(saves.all).toHaveLength(0);
+    await retype(note, "Walk.");
+    await save(canvas);
+    await expect(saves.last().steps[2]).toMatchObject({
+      rounds: 1,
+      recovery: { time: seconds(90), note: "Walk." },
+    });
   },
 });
 

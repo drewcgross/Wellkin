@@ -4,6 +4,7 @@ import { same } from "../../../routine/set-summary.ts";
 import type { Routine } from "../routines-query.ts";
 import type { Aim } from "./set-aim.ts";
 import type { DraftStep } from "./draft-steps.ts";
+import { blankIsNone, withStatedRecoveries } from "./stated-recovery.ts";
 
 // A routine as its editor holds it before it is saved. The steps are the stored document's own,
 // of every kind, so a kind the editor can't change yet is sent back exactly as it was read.
@@ -48,8 +49,6 @@ export const draftOf = ({ name, level, description, note, steps }: Routine): Rou
 
 type RoutineInput = Omit<Capabilities["modules.training.createRoutine"]["input"], "id">;
 
-const blankIsNone = (text: string) => (text.trim() === "" ? null : text);
-
 /** The step the copy `id` goes back to, through copies of copies; undefined for no copy. */
 function sourceOf(copies: RoutineDraft["copies"], id: string): string | undefined {
   const from = copies[id];
@@ -84,7 +83,7 @@ export function inputOf({ name, level, description, note, steps, versions, copie
     level,
     description: blankIsNone(description),
     note: blankIsNone(note),
-    steps: mapExercises<DraftStep, "meaning", SentWith>(steps, sent),
+    steps: mapExercises<DraftStep, "meaning", SentWith>(withStatedRecoveries(steps), sent),
   } satisfies RoutineInput;
 }
 

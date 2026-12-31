@@ -39,7 +39,10 @@ const copyOf = (set: DraftSet, id: string): DraftSet => ({ ...set, id, note: nul
 /** Makes the step `count` sets long: more repeat the last set, fewer drop from the end. */
 export function resize(step: DraftExercise, count: number, nextId: () => string): DraftExercise {
   const wanted = Math.min(Math.max(count, 1), SETS_MAX);
-  let next = step;
+  if (wanted === step.sets.length) return step;
+  // One recovery for them all stays one, its note too, and is kept while there is a single set.
+  const isAlike = step.recoveryPer === RecoveryPer.Set && recoveryBetweenSets(step) !== "varies";
+  let next = isAlike ? changeSharedRecovery(step, {}) : step;
   while (next.sets.length < wanted) next = addSet(next, SetKind.Working, nextId);
   return wanted < next.sets.length
     ? withSets(next, next.sets.slice(0, wanted), recoveriesOf(next))
@@ -59,14 +62,17 @@ export function addSet(step: DraftExercise, kind: SetKind, nextId: () => string)
 }
 
 function insertSet(step: DraftExercise, at: number, set: DraftSet): DraftExercise {
-  // Its break is like the one before it, so "2 min after each" stays so.
+  // The break it adds is as long as the one before it, so "2 min after each" stays so; a note
+  // says something of the break it is on, and stays there alone.
   const recoveries = recoveriesOf(step);
-  if (at === 0) return withSets(step, [set, ...step.sets], [recoveries[0] ?? null, ...recoveries]);
-  const like = recoveries[at === step.sets.length ? at - 2 : at - 1] ?? null;
+  const isLast = at === step.sets.length;
+  const like = recoveries[isLast ? at - 2 : Math.max(at - 1, 0)] ?? null;
+  const added = changedRecovery(like, { note: null });
   return withSets(
     step,
     step.sets.toSpliced(at, 0, set),
-    recoveries.toSpliced(at - 1, 1, like, like),
+    // The last set had no break after it, so there the new one follows that set.
+    recoveries.toSpliced(isLast ? at - 1 : at, 0, added),
   );
 }
 

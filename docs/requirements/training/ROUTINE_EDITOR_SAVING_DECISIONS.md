@@ -7,6 +7,9 @@ Part of the [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md): what the fi
 * **Where:** between sets that share one, after each set but the last, and between a series' rounds. An exercise in a series has no recovery of its own, so it has no note on one either.
 * **Adding:** "Add a recovery note" is in the menu of what holds the recovery: the exercise's while its sets are edited together, the set's once they are edited one by one, or the series'. It opens the note ready to type in, and is gone from the menu while the note shows.
 * **Editing and removing** work as for a note on a step: the note is a field where it stands, and emptying it removes the note. The field stays to be written again.
+* **A note of spaces alone** is none, and without a time there is then no recovery either.
+* **An added or duplicated set** repeats the time of the recovery beside it but not its note, which says something of the break it is on. Sets edited together keep their one recovery, note included.
+* **One set** has no recovery after it, so none shows. What was between the sets is neither checked nor saved, so it never stops a save unseen. Until the save it is kept: more sets, or Undo of a set removed, bring it back, with anything still to put right. A series shows its recovery with one round too, so there it is checked and saved.
 * **A note without a time** is kept, so a recovery can be only described. Adding one between rounds that have no recovery yet opens the time's field with it.
 * **Too long,** it says so, is listed as "Shorten the recovery note on Squat", and stops the save.
 * **A closed step** counts these notes with those on its sets.
@@ -14,7 +17,7 @@ Part of the [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md): what the fi
 
 ## Limits
 
-* **Too many steps or sets in a routine** is listed with what is still to fix, as "Remove steps to get down to 100" or "Remove sets to get down to 500". The link goes to the last step, and Save goes there too, sending nothing.
+* **Too many steps or sets in a routine** is listed with what is still to fix, as "Remove steps to get down to 100" or "Remove sets to get down to 500". The link goes to the last step, and Save goes there too, sending nothing. With too many of both, both are listed.
 * **Too many routines** is known only to the server, so the save says it: "You have as many routines as Wellkin can keep, so this one wasn't saved."
 * **No Try again when it can't work:** at that limit, and when an exercise is gone from the library or has changes to review, only Discard is offered. Save returns with the next change to the routine.
 

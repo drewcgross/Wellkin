@@ -16,6 +16,7 @@ import type { RoutineDraft } from "./routine-draft.ts";
 import { instructionField, noteField, partsOf, recoveryNoteField } from "./unusable-text.ts";
 import type { DraftAny } from "./draft-steps.ts";
 import { roundId } from "./series-rounds.ts";
+import { withStatedRecoveries } from "./stated-recovery.ts";
 import { everyStep } from "./step-places.ts";
 
 // What is still to fix in a draft: what every routine needs to be ready, and the values that
@@ -36,13 +37,16 @@ export type LeftToDo = ToFinish | ToFix;
 const holds = (step: DraftAny, id: string): boolean =>
   step.id === id || ("sets" in step && step.sets.some((set) => set.id === id));
 
-/** The rules the values break, by field; typed text that can't be used is not among them. */
+/** The rules the values the page shows break, by field; typed text that can't be used is not among them. */
 export function brokenRules({ steps }: Pick<RoutineDraft, "steps">): Map<string, RoutineRule> {
   const inSeries = new Set(
     steps.flatMap((step) => (step.kind === StepKind.Series ? step.steps.map(({ id }) => id) : [])),
   );
   return new Map(
-    stepViolations(steps).map(({ field, rule }) => [asRoundField(field, inSeries), rule]),
+    stepViolations(withStatedRecoveries(steps)).map(({ field, rule }) => [
+      asRoundField(field, inSeries),
+      rule,
+    ]),
   );
 }
 
@@ -96,8 +100,10 @@ export const HELD_MAX = { tooManySteps: STEPS_MAX, tooManySets: PRESCRIPTIONS_MA
 function tooMuchIn(draft: RoutineDraft, broken: ReadonlyMap<string, RoutineRule>): ToFix[] {
   const last = draft.steps.at(-1);
   const isOver = { tooManySteps: draft.steps.length > STEPS_MAX, tooManySets: broken.has("steps") };
-  const part = (["tooManySteps", "tooManySets"] as const).find((each) => isOver[each]);
-  return last && part ? [{ kind: "value", field: last.id, step: null, part }] : [];
+  if (last === undefined) return [];
+  return (["tooManySteps", "tooManySets"] as const)
+    .filter((part) => isOver[part])
+    .map((part) => ({ kind: "value", field: last.id, step: null, part }));
 }
 
 /** The values of `draft` that can't be saved, in the order they stand on the page. */
