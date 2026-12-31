@@ -90,6 +90,21 @@ export const routineEditorMessages = {
   "modules.training.routines.editor.library.addThis": "Add",
   "modules.training.routines.editor.library.inRoutine": "In routine",
   "modules.training.routines.editor.library.showMore.count": "({count})",
+  "modules.training.routines.editor.library.filtered": "{count} · {filters}",
+  "modules.training.routines.editor.library.noMatch.both":
+    "No exercises match “{search}” with these filters.",
+  "modules.training.routines.editor.library.noMatch.search": "No exercises match “{search}”.",
+  "modules.training.routines.editor.library.noMatch.filters": "No exercises match these filters.",
+  "modules.training.routines.editor.library.noMatch.tryBoth":
+    "Try another name, or take the filters off.",
+  "modules.training.routines.editor.library.noMatch.trySearch": "Try another name.",
+  "modules.training.routines.editor.library.noMatch.tryFilters": "Take one or more of them off.",
+  "modules.training.routines.editor.library.preview.close": "Close {name}",
+  "modules.training.routines.editor.library.preview.about": "About {name}",
+  "modules.training.routines.editor.library.preview.loadFailed":
+    "The description couldn't be loaded.",
+  "modules.training.routines.editor.library.preview.addToEnd": "Add to end of routine",
+  "modules.training.routines.editor.library.preview.add": "Add to routine",
   "modules.training.routines.editor.invalid.number": "Enter a number like 20 or 20–25.",
   "modules.training.routines.editor.invalid.whole": "Enter a whole number like 8 or 8–10.",
   "modules.training.routines.editor.invalid.count": "Enter a whole number from {min} to {max}.",

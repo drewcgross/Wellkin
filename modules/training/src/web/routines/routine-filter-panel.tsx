@@ -1,10 +1,10 @@
 import { Button, Sheet, TextLink, useText } from "@wellkin/core/web";
-import { ChevronRight } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import type { Available } from "../equipment-query.ts";
 import { EQUIPMENT_PATH } from "../paths.ts";
-import { type TrainingText, useTrainingText } from "../training-text.ts";
-import { FACET_LEGENDS, type FacetChoice, facetChoices } from "./filter-choices.ts";
+import { CountOn, Facet, Tick } from "../facet-parts.tsx";
+import { useTrainingText } from "../training-text.ts";
+import { FACET_LEGENDS, facetChoices } from "./filter-choices.ts";
 import {
   FACETS,
   type Offered,
@@ -124,22 +124,6 @@ export function ChoicesSheet({
   );
 }
 
-/** A button's own count, as Filters (2), and `spoken`, which says to a screen reader of what. */
-function CountOn({ id, count, spoken }: { id: string; count: number; spoken: string }) {
-  const text = useText();
-  if (count === 0) return null;
-  return (
-    <>
-      <span aria-hidden className="tabular-nums">
-        {text({ key: "core.filters.count", values: { count } })}
-      </span>
-      <span id={id} hidden>
-        {spoken}
-      </span>
-    </>
-  );
-}
-
 /**
  * The filters: Fits my equipment, or the way to list it first, then each facet's values. Ticking
  * several of one facet widens it; the filters narrow together. Each applies as it changes.
@@ -194,88 +178,5 @@ export function RoutineFilterControls({
         />
       ))}
     </div>
-  );
-}
-
-/** One facet: its legend opens and closes it, and says how many of its values are chosen. */
-function Facet({
-  legend,
-  choices,
-  chosen,
-  onToggle,
-  open,
-  onOpen,
-}: {
-  legend: TrainingText;
-  choices: readonly FacetChoice[];
-  chosen: readonly string[];
-  onToggle: (value: string) => void;
-  open: boolean;
-  onOpen: () => void;
-}) {
-  const say = useTrainingText();
-  const id = useId();
-  return (
-    <fieldset className="min-w-0">
-      <legend className="w-full">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={`${id}-choices`}
-          aria-describedby={chosen.length > 0 ? `${id}-on` : undefined}
-          onClick={onOpen}
-          className="flex min-h-11 w-full items-center gap-1 text-left font-semibold"
-        >
-          <ChevronRight
-            aria-hidden
-            className={`size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
-          />
-          {say(legend)}
-          <CountOn
-            id={`${id}-on`}
-            count={chosen.length}
-            spoken={say({
-              key: "modules.training.routines.filters.chosen.count",
-              values: { count: String(chosen.length) },
-            })}
-          />
-        </button>
-      </legend>
-      <div id={`${id}-choices`} hidden={!open} className={open ? "grid grid-cols-2 gap-x-0.5" : ""}>
-        {choices.map(({ value, label }) => (
-          <Tick
-            key={value}
-            label={label}
-            ticked={chosen.includes(value)}
-            onChange={() => onToggle(value)}
-            className="gap-1.5"
-          />
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function Tick({
-  label,
-  ticked,
-  onChange,
-  className,
-}: {
-  label: string;
-  ticked: boolean;
-  onChange: () => void;
-  className: string;
-}) {
-  return (
-    <label className={`flex min-h-11 min-w-0 items-center pointer-fine:min-h-8 ${className}`}>
-      <input
-        type="checkbox"
-        className="accent-primary size-5 shrink-0"
-        checked={ticked}
-        onChange={onChange}
-      />
-      <span className="min-w-0">{label}</span>
-    </label>
   );
 }

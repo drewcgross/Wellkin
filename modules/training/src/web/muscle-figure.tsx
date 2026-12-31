@@ -214,7 +214,14 @@ const namesOf = (ids: readonly string[]): string =>
  * that lists them, beside it when wide and below it when narrow. Nothing at all without muscle
  * information, rather than an all-neutral body.
  */
-export function MusclesPanel({ worked }: { worked: MusclesWorked }) {
+export function MusclesPanel({
+  worked,
+  legend: legendSize = "small",
+}: {
+  worked: MusclesWorked;
+  /** The names' size: small beside the exercise's facts, or the text's own among prose. */
+  legend?: "small" | "text";
+}) {
   const say = useTrainingText();
   if (worked.primary.length === 0 && worked.secondary.length === 0) return null;
   const legend = (["primary", "secondary"] as const).filter((kind) => worked[kind].length > 0);
@@ -225,10 +232,12 @@ export function MusclesPanel({ worked }: { worked: MusclesWorked }) {
       className="flex flex-col items-start gap-5 @2xl:flex-row @2xl:items-center"
     >
       <FigurePair size="exercise" worked={worked} />
-      <dl className="flex max-w-60 flex-col gap-3 text-sm">
+      <dl className={`flex max-w-60 flex-col gap-3 ${legendSize === "small" ? "text-sm" : ""}`}>
         {legend.map((kind) => (
           <div key={kind}>
-            <dt className="flex items-center gap-2 font-medium">
+            <dt
+              className={`flex items-center gap-2 ${legendSize === "small" ? "font-medium" : "font-semibold"}`}
+            >
               <Swatch kind={kind} />
               {say(LEGEND_LABEL[kind])}
             </dt>

@@ -18,6 +18,10 @@ const bounds = values({
 });
 const max = (description: string, sample: string) => values({ max: { description, sample } });
 
+const search = values({
+  search: { description: "What the user typed in the search", sample: "zercher" },
+});
+
 /** Metadata for `routineEditorMessages`. */
 export const routineEditorMetadata: {
   readonly [Key in keyof typeof routineEditorMessages]?: EntryMetadata;
@@ -79,6 +83,14 @@ export const routineEditorMetadata: {
   "modules.training.routines.editor.library.showMore.count": values({
     count: { description: "How many more exercises the group has", sample: "58" },
   }),
+  "modules.training.routines.editor.library.filtered": values({
+    count: { description: "How many exercises are left", sample: "8 exercises" },
+    filters: { description: "How many filters are on", sample: "2 filters on" },
+  }),
+  "modules.training.routines.editor.library.noMatch.both": search,
+  "modules.training.routines.editor.library.noMatch.search": search,
+  "modules.training.routines.editor.library.preview.close": exercise,
+  "modules.training.routines.editor.library.preview.about": exercise,
   "modules.training.routines.editor.invalid.count": bounds,
   "modules.training.routines.editor.invalid.bounds": bounds,
   "modules.training.routines.editor.invalid.time": max("The most hours it takes", "6"),

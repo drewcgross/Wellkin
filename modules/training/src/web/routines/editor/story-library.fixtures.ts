@@ -2,7 +2,7 @@ import { PaceBasis } from "@wellkin/core";
 import { ACTIVITIES, exerciseOf } from "../../../../seed.ts";
 import { ActivityKind } from "../../../routine/activity-kind.ts";
 import type { Exercise } from "../../exercises-query.ts";
-import type { StoryExercise } from "../story-exercises.fixtures.ts";
+import { EQUIPMENT, type StoryExercise } from "../story-exercises.fixtures.ts";
 
 // The exercise library the editor's boards draw: 140 exercises, those they name and stand-ins.
 
@@ -11,7 +11,18 @@ const REPS_OR_TIME = ["repetitions", "hold", "reps-in-reserve"];
 const HOLD = ["hold"];
 const CARDIO = ["distance", "duration"];
 
-type Options = Partial<Pick<Exercise, "activityCategory" | "laterality" | "loadBasis">>;
+type Options = Partial<
+  Pick<
+    Exercise,
+    | "activityCategory"
+    | "description"
+    | "equipmentRequirement"
+    | "family"
+    | "laterality"
+    | "loadBasis"
+    | "muscleGroups"
+  >
+>;
 
 let made = 0;
 const exercise = (name: string, performanceFields: string[], options: Options = {}): Exercise =>
@@ -24,24 +35,64 @@ const exercise = (name: string, performanceFields: string[], options: Options = 
     ...options,
   });
 
+const item = (id: number, name: string) => ({
+  id: `01963d40-0000-7000-8000-000000000${id}`,
+  name,
+  retired: false,
+});
+const BENCH = item(161, "Back extension bench");
+const BAND = item(162, "Resistance band");
+const needs = (...items: { id: string; name: string; retired: boolean }[]) => ({
+  equipmentRequirement: { kind: "needs" as const, needs: items.map((one) => [one]) },
+});
+const barbell = needs(EQUIPMENT.barbell);
+const band = needs(BAND);
+const squats = { family: item(361, "Squat") };
+const pullUps = { family: item(362, "Pull-up") };
+
 const cardio = { activityCategory: ACTIVITIES.cardio };
 const mobility = { activityCategory: ACTIVITIES.mobility, laterality: "unilateral" } as const;
 
 export const EX = {
-  backExtension: exercise("Back extension", REPS_OR_TIME),
-  bandAssistedPullUp: exercise("Band-assisted pull-up", REPS_OR_TIME),
-  bandedLateralWalk: exercise("Banded lateral walk", REPS_OR_TIME),
-  bandedPallofPress: exercise("Banded Pallof press", REPS_OR_TIME),
-  backSquat: exercise("Barbell back squat", REPS_AND_LOAD),
-  benchPress: exercise("Barbell bench press", REPS_AND_LOAD),
-  bentOverRow: exercise("Barbell bent-over row", REPS_AND_LOAD),
-  curl: exercise("Barbell curl", REPS_AND_LOAD),
-  deadlift: exercise("Barbell deadlift", REPS_AND_LOAD),
-  hipThrust: exercise("Barbell hip thrust", REPS_AND_LOAD),
+  backExtension: exercise("Back extension", REPS_OR_TIME, {
+    description:
+      "A hinge face down on a back extension bench with your legs anchored, lifting your upper body from hanging toward the floor to level with your legs.",
+    muscleGroups: { primary: ["lower-back"], secondary: ["glutes", "hamstrings"] },
+    ...needs(BENCH),
+  }),
+  bandAssistedPullUp: exercise("Band-assisted pull-up", REPS_OR_TIME, {
+    ...pullUps,
+    ...needs(BAND, EQUIPMENT["pull-up-bar"]),
+  }),
+  bandedLateralWalk: exercise("Banded lateral walk", REPS_OR_TIME, band),
+  bandedPallofPress: exercise("Banded Pallof press", REPS_OR_TIME, band),
+  backSquat: exercise("Barbell back squat", REPS_AND_LOAD, {
+    ...squats,
+    ...needs(EQUIPMENT.barbell, EQUIPMENT["adjustable-squat-stand"]),
+  }),
+  benchPress: exercise(
+    "Barbell bench press",
+    REPS_AND_LOAD,
+    needs(EQUIPMENT.barbell, EQUIPMENT.bench),
+  ),
+  bentOverRow: exercise("Barbell bent-over row", REPS_AND_LOAD, barbell),
+  curl: exercise("Barbell curl", REPS_AND_LOAD, barbell),
+  deadlift: exercise("Barbell deadlift", REPS_AND_LOAD, barbell),
+  hipThrust: exercise(
+    "Barbell hip thrust",
+    REPS_AND_LOAD,
+    needs(EQUIPMENT.barbell, EQUIPMENT.bench),
+  ),
   deadHang: exercise("Dead hang", HOLD),
-  splitSquat: exercise("Dumbbell Bulgarian split squat", REPS_AND_LOAD),
-  gobletSquat: exercise("Goblet squat", REPS_AND_LOAD),
-  kettlebellSwing: exercise("Kettlebell swing", REPS_AND_LOAD),
+  splitSquat: exercise("Dumbbell Bulgarian split squat", REPS_AND_LOAD, {
+    ...squats,
+    ...needs(EQUIPMENT.dumbbells, EQUIPMENT.bench),
+  }),
+  gobletSquat: exercise("Goblet squat", REPS_AND_LOAD, {
+    ...squats,
+    ...needs(EQUIPMENT.kettlebells),
+  }),
+  kettlebellSwing: exercise("Kettlebell swing", REPS_AND_LOAD, needs(EQUIPMENT.kettlebells)),
   plank: exercise("Plank", HOLD),
   pushUp: exercise("Push-up", REPS_OR_TIME),
   run: exercise("Run", CARDIO, cardio),
@@ -68,6 +119,8 @@ const standIns = (activity: keyof typeof ACTIVITIES, fields: string[], count: nu
   Array.from({ length: count }, (_, at) =>
     exercise(`${ACTIVITIES[activity].name} exercise ${at + 1}`, fields, {
       activityCategory: ACTIVITIES[activity],
+      // Two more of the barbell's, the boards' eight.
+      ...(activity === "strength" && at < 2 ? barbell : {}),
     }),
   );
 
@@ -83,6 +136,11 @@ export const LIBRARY: readonly Exercise[] = [
 
 /** The exercises the boards draw as favourites. */
 export const FAVOURITES = [EX.backSquat.id, EX.plank.id, EX.pushUp.id];
+
+/** The user's tags on the library's exercises. */
+export const LIBRARY_TAGS = [
+  { id: item(471, "").id, name: "Home", exercises: [EX.pushUp.id, EX.plank.id] },
+];
 
 const BY_ID = new Map([...LIBRARY, ...Object.values(LONG)].map((each) => [each.id, each]));
 

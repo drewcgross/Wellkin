@@ -30,7 +30,8 @@ export interface ExerciseFiltersProps {
   state: FiltersOpen;
 }
 
-const LEGENDS: Record<Facet, TrainingText> = {
+/** What each of the library's facets is called. */
+export const EXERCISE_LEGENDS: Record<Facet, TrainingText> = {
   activity: { key: "modules.training.filters.activity" },
   family: { key: "modules.training.filters.family" },
   muscle: { key: "modules.training.filters.muscle" },
@@ -99,7 +100,7 @@ export function ExerciseFilters({
           };
           return (
             <fieldset key={facet} className="flex flex-col">
-              <legend className="mb-1 font-semibold">{say(LEGENDS[facet])}</legend>
+              <legend className="mb-1 font-semibold">{say(EXERCISE_LEGENDS[facet])}</legend>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3">
                 {choices.map(({ value, label }) => (
                   <label

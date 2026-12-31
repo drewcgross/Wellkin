@@ -59,3 +59,52 @@ test("create a strength routine with warm-up sets and recovery, then edit it", a
   await expect(squat.getByRole("textbox", { name: "Load (kg), Set 1" })).toHaveValue("80");
   await expect(squat.getByRole("textbox", { name: "Load (kg), Set 2" })).toHaveValue("85");
 });
+
+// On a phone the library covers the editor, and its filters and previews cover it in turn. Esc,
+// as the browser sends it, puts away only what is on top, and nothing counts as a change.
+test("find an exercise on a phone without touching the routine", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/training/routines/new");
+  await expect(page.getByRole("textbox", { name: "Routine name" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await page.getByRole("button", { name: "Open the exercise library" }).click();
+
+  const library = page.getByRole("dialog", { name: "Exercise library" });
+  const search = library.getByRole("searchbox", { name: "Search exercises" });
+  await search.fill("nothing like it");
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(library).toBeVisible();
+
+  await library.getByRole("button", { name: "Filters" }).click();
+  const filters = page.getByRole("dialog", { name: "Filters" });
+  await filters.getByRole("button", { name: "Equipment" }).click();
+  await filters.getByRole("checkbox", { name: "Barbell", exact: true }).click();
+  await expect(filters.getByRole("status")).toContainText("1 filter on");
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect(filters).toBeHidden();
+
+  await search.fill("back squat");
+  const row = library.getByRole("button", { name: "Barbell back squat", exact: true });
+  await row.click();
+  const preview = page.getByRole("dialog", { name: "Barbell back squat" });
+  await expect(preview.getByRole("button", { name: "Add to end of routine" })).toBeInViewport();
+  // Its content scrolls by keyboard.
+  await page.keyboard.press("Tab");
+  const about = preview.getByRole("group", { name: "About Barbell back squat" });
+  await expect(about).toBeFocused();
+  await expect(preview.getByText("Equipment", { exact: true })).toBeAttached();
+  const top = (await about.boundingBox())?.y ?? 0;
+  await page.keyboard.press("End");
+  await expect.poll(async () => (await about.boundingBox())?.y ?? 0).toBeLessThan(top);
+  await expectNoAxeViolations(page);
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  await expect(row).toBeFocused();
+
+  await library.getByRole("button", { name: "Done" }).click();
+  await expect(library).toBeHidden();
+  await expect(page.getByText("Unsaved changes")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+});

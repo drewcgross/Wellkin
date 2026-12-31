@@ -2,26 +2,23 @@ import {
   AddAction,
   Button,
   GroupedList,
-  NoMatch,
   PageLoad,
   PillToggle,
   ResultsCount,
   SearchField,
-  useGroupDisclosure,
+  useText,
 } from "@wellkin/core/web";
-import { useQueries } from "@tanstack/react-query";
-import { useClient } from "@wellkin/client";
-import { Check } from "lucide-react";
-import { useState } from "react";
-import { isNumbered } from "../../../routine/routine-readiness.ts";
-import { byActivity, searchExercises } from "../../exercise-search.ts";
-import { type ExerciseSummary, exercisesQuery } from "../../exercises-query.ts";
+import { Check, ChevronRight } from "lucide-react";
+import { type RefObject, useId, useLayoutEffect, useRef } from "react";
+import type { ExerciseSummary } from "../../exercises-query.ts";
+import { CountOn } from "../../facet-parts.tsx";
 import { FavouriteAnnouncer, FavouriteStar } from "../../favourite-toggle.tsx";
-import { favouritesQuery } from "../../favourites-query.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
-import { SPACE } from "../step-parts.tsx";
-import { useEditor } from "./editor-context.ts";
+import { AddingTo } from "./adding-to.tsx";
+import { LibraryFilters, type LibraryFiltersProps } from "./library-filters.tsx";
 import type { Destination } from "./step-operations.ts";
+import { usePlaceText } from "./use-place-text.ts";
+import { groupKeyOf, type LibraryView } from "./use-library-view.ts";
 
 /** How many of a group show at first; the rest wait behind Show more. */
 const FIRST = 16;
@@ -32,6 +29,9 @@ const VIEWS = [
 ] as const satisfies readonly { value: string; label: TrainingText }[];
 
 export interface ExerciseLibraryProps {
+  view: LibraryView;
+  /** Whether it is beside the routine: its filters then open in it, not in a sheet over it. */
+  isBeside: boolean;
   /** Where an exercise is added. */
   destination: Destination;
   onAddToEnd: () => void;
@@ -44,75 +44,50 @@ export interface ExerciseLibraryProps {
 
 /** The exercise library, to add from: where to, a search, and every exercise by activity. */
 export function ExerciseLibrary({ headerClassName, ...props }: ExerciseLibraryProps) {
-  const client = useClient();
-  const [search, setSearch] = useState("");
-  const [exercises, favourites] = useQueries({
-    queries: [exercisesQuery(client), favouritesQuery(client)],
-  });
-  const isLoaded = exercises.data !== undefined && favourites.data !== undefined;
+  const { view } = props;
+  const search = useRef<HTMLDivElement>(null);
   return (
     <div className="flex flex-col gap-3">
       <div
         className={`bg-surface border-border sticky z-1 flex flex-col gap-3 border-b ${headerClassName}`}
       >
-        <AddingTo destination={props.destination} onAddToEnd={props.onAddToEnd} />
-        <SearchField
-          label={{ key: "modules.training.catalogue.search" } satisfies TrainingText}
-          value={search}
-          onChange={setSearch}
-        />
+        <Place destination={props.destination} onAddToEnd={props.onAddToEnd} />
+        <div ref={search}>
+          <SearchField
+            label={{ key: "modules.training.catalogue.search" } satisfies TrainingText}
+            value={view.search}
+            onChange={view.setSearch}
+          />
+        </div>
       </div>
-      <PageLoad
-        query={{
-          ...(isLoaded
-            ? {
-                status: "success",
-                data: { exercises: exercises.data.items, favourites: favourites.data.exercises },
-              }
-            : { status: exercises.isError || favourites.isError ? "error" : "pending" }),
-          refetch: () => Promise.all([exercises.refetch(), favourites.refetch()]),
-        }}
-      >
-        {(loaded) => <Results search={search} onSearch={setSearch} {...props} {...loaded} />}
+      <PageLoad query={view.query}>
+        {({ options, available, exercises }) => (
+          <Results
+            {...props}
+            isEmpty={exercises.length === 0}
+            filters={{ view, options, available }}
+            // What cleared the search is gone with it.
+            onCleared={() => search.current?.querySelector("input")?.focus()}
+          />
+        )}
       </PageLoad>
       <FavouriteAnnouncer kind="exercise" />
     </div>
   );
 }
 
-function AddingTo({
+function Place({
   destination,
   onAddToEnd,
 }: Pick<ExerciseLibraryProps, "destination" | "onAddToEnd">) {
   const say = useTrainingText();
-  const { draft, nameOf } = useEditor();
-  const at =
-    destination.kind === "after"
-      ? draft.steps.findIndex(({ id }) => id === destination.stepId)
-      : -1;
-  const step = draft.steps[at];
-  const place = (): TrainingText => {
-    if (step === undefined) return { key: "modules.training.routines.editor.library.end" };
-    if (!isNumbered(step)) {
-      return {
-        key: "modules.training.routines.editor.library.afterStep",
-        values: { name: nameOf(step) },
-      };
-    }
-    const number = draft.steps.slice(0, at + 1).filter(isNumbered).length;
-    return {
-      key: "modules.training.routines.editor.library.after",
-      values: { number: String(number), name: nameOf(step) },
-    };
-  };
+  const { isEnd } = usePlaceText(destination);
   return (
     <div className="bg-accent-surface border-accent-border text-text flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg border ps-4 pe-3">
-      <p role="status" className="min-w-0 [overflow-wrap:anywhere]">
-        {say({ key: "modules.training.routines.editor.library.addingTo" })}
-        {SPACE}
-        <strong className="font-bold">{say(place())}</strong>
+      <p role="status" className="min-w-0 py-2 [overflow-wrap:anywhere]">
+        <AddingTo destination={destination} />
       </p>
-      {step !== undefined && (
+      {!isEnd && (
         <Button variant="link" className="text-primary-hover" onClick={onAddToEnd}>
           {say({ key: "modules.training.routines.editor.library.addToEnd" })}
         </Button>
@@ -121,66 +96,115 @@ function AddingTo({
   );
 }
 
-const keyOf = (activity: { id: string } | null) => activity?.id ?? "unspecified";
+/** How many exercises the library shows, how many it hides unsure, and the filters that are on. */
+export function useResultsText(view: LibraryView): string {
+  const say = useTrainingText();
+  const text = useText();
+  const { shownCount: count, hiddenUnknown: hidden, filtersOn } = view;
+  const results = say(
+    hidden > 0
+      ? { key: "modules.training.catalogue.countFitting", values: { count, hidden } }
+      : { key: "modules.training.catalogue.count", values: { count } },
+  );
+  if (filtersOn === 0) return results;
+  return say({
+    key: "modules.training.routines.editor.library.filtered",
+    values: {
+      count: results,
+      filters: text({ key: "core.filters.on", values: { count: filtersOn } }),
+    },
+  });
+}
+
+/** Keeps where the panel or sheet around it is scrolled to in `kept`, and starts from there. */
+function useKeptScroll(kept: RefObject<number>) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let scroller = ref.current?.parentElement ?? null;
+    while (scroller && getComputedStyle(scroller).overflowY !== "auto") {
+      scroller = scroller.parentElement;
+    }
+    if (!scroller) return undefined;
+    const box = scroller;
+    box.scrollTop = kept.current;
+    const keep = () => {
+      kept.current = box.scrollTop;
+    };
+    box.addEventListener("scroll", keep);
+    return () => box.removeEventListener("scroll", keep);
+  }, [kept]);
+  return ref;
+}
 
 function Results({
-  exercises,
-  favourites,
-  search,
-  onSearch,
+  view,
+  isBeside,
+  isEmpty,
+  filters,
   used,
   onAdd,
-}: Pick<ExerciseLibraryProps, "used" | "onAdd"> & {
-  exercises: readonly ExerciseSummary[];
-  favourites: readonly string[];
-  search: string;
-  onSearch: (search: string) => void;
+  onCleared,
+}: Pick<ExerciseLibraryProps, "view" | "isBeside" | "used" | "onAdd"> & {
+  /** Whether the library has no exercises at all. */
+  isEmpty: boolean;
+  filters: LibraryFiltersProps;
+  /** Moves focus on once the search and filters are cleared. */
+  onCleared: () => void;
 }) {
   const say = useTrainingText();
-  const [show, setShow] = useState<"all" | "favourites">("all");
-  const [whole, setWhole] = useState<ReadonlySet<string>>(new Set());
-  const viewed =
-    show === "favourites" ? exercises.filter(({ id }) => favourites.includes(id)) : exercises;
-  const shown = searchExercises(viewed, search);
-  const groups = byActivity(shown);
-  const [top] = byActivity(viewed);
-  // One group open at first, so every other's heading is in reach.
-  const disclosure = useGroupDisclosure(
-    search,
-    (key) => top !== undefined && key === keyOf(top.activity),
-  );
+  const results = useResultsText(view);
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  const top = useKeptScroll(view.scrolledTo);
   const count = (items: number) =>
     say({ key: "modules.training.catalogue.count", values: { count: items } });
   return (
-    <>
-      <PillToggle
-        label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
-        options={VIEWS}
-        value={show}
-        onChange={setShow}
-      />
-      <ResultsCount>{count(shown.length)}</ResultsCount>
-      {viewed.length === 0 ? (
+    <div ref={top} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <PillToggle
+            label={{ key: "modules.training.catalogue.show" } satisfies TrainingText}
+            options={VIEWS}
+            value={view.show}
+            onChange={view.setShow}
+          />
+          <FiltersButton view={view} isBeside={isBeside} ref={filtersButton} />
+        </div>
+        {isBeside && view.areFiltersOpen && (
+          <FiltersBox>
+            <LibraryFilters {...filters} />
+          </FiltersBox>
+        )}
+        <ResultsCount
+          onClearFilters={
+            view.filtersOn > 0
+              ? () => {
+                  view.clearFilters();
+                  // Clear filters is gone with them.
+                  filtersButton.current?.focus();
+                }
+              : undefined
+          }
+        >
+          {results}
+        </ResultsCount>
+      </div>
+      {view.viewedCount === 0 ? (
         <p className="text-text-muted">
           {say({
-            key:
-              show === "favourites"
-                ? "modules.training.catalogue.noFavourites"
-                : "modules.training.catalogue.empty",
+            key: isEmpty
+              ? "modules.training.catalogue.empty"
+              : "modules.training.catalogue.noFavourites",
           })}
         </p>
-      ) : shown.length === 0 ? (
-        <NoMatch
-          message={say({ key: "modules.training.catalogue.noMatch" })}
-          onClear={() => onSearch("")}
-        />
+      ) : view.shownCount === 0 ? (
+        <NoneMatch view={view} onCleared={onCleared} />
       ) : (
         <GroupedList
           inPanel
-          disclosure={disclosure}
-          groups={groups.map(({ activity, items }) => {
-            const key = keyOf(activity);
-            const listed = whole.has(key) || search.trim() !== "" ? items : items.slice(0, FIRST);
+          disclosure={view.disclosure}
+          groups={view.groups.map(({ activity, items }) => {
+            const key = groupKeyOf(activity);
+            const listed = view.isWhole(key) ? items : items.slice(0, FIRST);
             const more = items.length - listed.length;
             return {
               key,
@@ -194,15 +218,14 @@ function Results({
                       key={exercise.id}
                       exercise={exercise}
                       isUsed={used.has(exercise.id)}
+                      isPreviewed={view.previewed?.id === exercise.id}
+                      onPreview={() => view.preview(exercise.id)}
                       onAdd={() => onAdd(exercise)}
                     />
                   ))}
                   {more > 0 && (
                     <li className="px-2">
-                      <Button
-                        variant="link"
-                        onClick={() => setWhole((was) => new Set([...was, key]))}
-                      >
+                      <Button variant="link" onClick={() => view.showWhole(key)}>
                         {say({ key: "modules.training.routines.showMore" })}
                         <span className="font-normal">
                           {say({
@@ -219,24 +242,138 @@ function Results({
           })}
         />
       )}
-    </>
+    </div>
+  );
+}
+
+const FILTERS_BOX = "library-filters";
+
+/** Opens the filters and says how many are on, as they may narrow the list out of sight. */
+function FiltersButton({
+  view,
+  isBeside,
+  ref,
+}: Pick<ExerciseLibraryProps, "view" | "isBeside"> & { ref: RefObject<HTMLButtonElement | null> }) {
+  const text = useText();
+  const id = useId();
+  const { filtersOn: on, areFiltersOpen: isOpen } = view;
+  return (
+    <Button
+      ref={ref}
+      variant="link"
+      aria-expanded={isOpen}
+      aria-controls={isBeside && isOpen ? FILTERS_BOX : undefined}
+      aria-haspopup={isBeside ? undefined : "dialog"}
+      aria-describedby={on > 0 ? `${id}-on` : undefined}
+      onClick={() => view.setFiltersOpen(!isOpen)}
+      className="ms-auto gap-1"
+    >
+      {text({ key: "core.filters.title" })}
+      <CountOn
+        id={`${id}-on`}
+        count={on}
+        spoken={text({ key: "core.filters.on", values: { count: on } })}
+      />
+      <ChevronRight
+        aria-hidden
+        className={`size-4.5 transition-transform ${isBeside && isOpen ? "rotate-90" : ""}`}
+      />
+    </Button>
+  );
+}
+
+function FiltersBox({ children }: { children: React.ReactNode }) {
+  const text = useText();
+  return (
+    <div
+      id={FILTERS_BOX}
+      role="group"
+      aria-label={text({ key: "core.filters.title" })}
+      className="border-border rounded-lg border px-3 pt-2 pb-2"
+    >
+      {children}
+    </div>
+  );
+}
+
+/** In place of the list when nothing is left: what narrowed it, and the way back. */
+function NoneMatch({ view, onCleared }: { view: LibraryView; onCleared: () => void }) {
+  const say = useTrainingText();
+  const text = useText();
+  const search = view.search.trim();
+  const by = search === "" ? "filters" : view.filtersOn > 0 ? "both" : "search";
+  const { message, hint, clear } = {
+    both: {
+      message: say({
+        key: "modules.training.routines.editor.library.noMatch.both",
+        values: { search },
+      }),
+      hint: say({ key: "modules.training.routines.editor.library.noMatch.tryBoth" }),
+      clear: text({ key: "core.filters.clearAll" }),
+    },
+    search: {
+      message: say({
+        key: "modules.training.routines.editor.library.noMatch.search",
+        values: { search },
+      }),
+      hint: say({ key: "modules.training.routines.editor.library.noMatch.trySearch" }),
+      // The search's own Clear is in view, so there is no second one.
+      clear: null,
+    },
+    filters: {
+      message: say({ key: "modules.training.routines.editor.library.noMatch.filters" }),
+      hint: say({ key: "modules.training.routines.editor.library.noMatch.tryFilters" }),
+      clear: text({ key: "core.filters.clear" }),
+    },
+  }[by];
+  return (
+    <div className="border-border flex flex-col items-start gap-2 border-t px-2 py-6">
+      <div role="status" className="flex flex-col gap-2">
+        <p className="text-text-strong font-semibold [overflow-wrap:anywhere]">{message}</p>
+        <p className="text-text-muted">{hint}</p>
+      </div>
+      {clear !== null && (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            view.clearAll();
+            onCleared();
+          }}
+        >
+          {clear}
+        </Button>
+      )}
+    </div>
   );
 }
 
 function Row({
   exercise,
   isUsed,
+  isPreviewed,
+  onPreview,
   onAdd,
 }: {
   exercise: ExerciseSummary;
   isUsed: boolean;
+  isPreviewed: boolean;
+  onPreview: () => void;
   onAdd: () => void;
 }) {
   const say = useTrainingText();
   return (
-    <li className="hover:bg-accent-surface flex items-center rounded-md px-2">
-      <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center">
-        <span className="text-text-strong font-medium [overflow-wrap:anywhere]">
+    <li
+      className={`flex items-center rounded-md px-2 ${isPreviewed ? "bg-selected/50" : "hover:bg-accent-surface"}`}
+    >
+      <button
+        type="button"
+        data-exercise={exercise.id}
+        aria-haspopup="dialog"
+        aria-expanded={isPreviewed}
+        onClick={onPreview}
+        className="group flex min-h-12 min-w-0 flex-1 flex-col justify-center text-left"
+      >
+        <span className="text-text-strong font-medium [overflow-wrap:anywhere] underline-offset-4 group-hover:underline">
           {exercise.name}
         </span>
         {isUsed && (
@@ -245,7 +382,7 @@ function Row({
             {say({ key: "modules.training.routines.editor.library.inRoutine" })}
           </span>
         )}
-      </div>
+      </button>
       <FavouriteStar kind="exercise" item={exercise} />
       <AddAction
         iconOnly
