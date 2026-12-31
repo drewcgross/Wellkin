@@ -27,6 +27,9 @@ const exercise = (name: string, activity: string | null, primary: string[]) => (
 const press = exercise("Press", "strength", ["chest"]);
 const squat = exercise("Squat", "strength", ["quadriceps", "glutes"]);
 const crunch = exercise("Crunch", "strength", ["abdominals"]);
+const deadlift = exercise("Deadlift", "strength", ["lower-back", "glutes", "hamstrings"]);
+const thruster = exercise("Thruster", "strength", ["quadriceps", "shoulders"]);
+const unnamed = exercise("No muscles", "strength", []);
 const jog = exercise("Jog", "cardio", ["calves"]);
 const stretch = exercise("Stretch", "mobility", ["hamstrings"]);
 const drill = exercise("Drill", null, ["chest"]);
@@ -47,7 +50,13 @@ const seed = (routines: { name: string; ownerId: string | null; steps: StepInput
 };
 
 beforeAll(() =>
-  ctx.seed((tx) => writeSeedExercises(tx, [press, squat, crunch, jog, stretch, drill], now)),
+  ctx.seed((tx) =>
+    writeSeedExercises(
+      tx,
+      [press, squat, crunch, deadlift, thruster, unnamed, jog, stretch, drill],
+      now,
+    ),
+  ),
 );
 
 const mine = (name: string, steps: StepInput[]) => ({ name, ownerId: me.id, steps });
@@ -90,6 +99,26 @@ describe("listing routines", () => {
     ]);
     const mixed = (await list()).find(({ name }) => name === "Mixed");
     expect(mixed?.activityCategories.map(({ name }) => name)).toEqual(["Strength", "Cardio"]);
+  });
+
+  test("takes a region's share of the sets that work a muscle it knows, however many regions each works", async () => {
+    await seed([
+      // Every set is lower body, though every one works the lower back too.
+      mine("Share: deadlifts", [step(deadlift)]),
+      // Every set is upper body and lower body alike.
+      mine("Share: thrusters", [step(thruster)]),
+      // Four of six are upper body.
+      mine("Share: mostly upper", [step(thruster, 1), step(press, 3), step(squat, 2)]),
+      // Two of the two that name a muscle are lower body.
+      mine("Share: muscles unsaid", [step(squat, 2), step(unnamed, 4)]),
+    ]);
+    const shares = (await list()).filter(({ name }) => name.startsWith("Share"));
+    expect(shares.map(({ name, group }) => [name, group])).toEqual([
+      ["Share: thrusters", "full_body"],
+      ["Share: mostly upper", "upper_body"],
+      ["Share: deadlifts", "lower_body"],
+      ["Share: muscles unsaid", "lower_body"],
+    ]);
   });
 
   test("shows Wellkin's to everyone and a private one only to its owner", async () => {
