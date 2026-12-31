@@ -1,6 +1,6 @@
 # UI composition: behaviour
 
-Sections 6 to 8 of the UI composition guide: how screens behave, their interactions, states and wellness data. `UI_COMPOSITION.md` holds the layout and composition, sections 1 to 5, 9 and 10; its principles and binding strength apply here unchanged, and section numbers refer across both files.
+Sections 6 to 8 of the UI composition guide: how screens behave, their interactions, states and wellness data. `UI_COMPOSITION.md` holds the layout and composition, sections 1 to 5 and 9, and `UI_COMPOSITION_GOVERNANCE.md` section 10; its principles and binding strength apply here unchanged, and section numbers refer across all three files.
 
 ## 6. Interaction patterns
 

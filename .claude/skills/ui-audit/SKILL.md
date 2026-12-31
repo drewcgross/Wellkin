@@ -25,7 +25,7 @@ For each screenshot, list what it shows: the page pattern, each section, each fi
 
 ## 3. Apply every rule
 
-Read in full `UI_COMPOSITION.md` (layout: sections 2 to 5, 9 and 10) and `UI_COMPOSITION_BEHAVIOUR.md` (behaviour: sections 6 to 8), and `COPY_VOICE.md` (or `ADMIN_COPY_VOICE.md` for administration screens) for on-screen text. Section 1 of `UI_COMPOSITION.md` sets binding strength: apply every **enforced** rule (the principles in section 2, the rules in sections 3, 4, 7, 8 and 9, the governance requirements in section 10, every **Avoid** item), then the **guidance** and the section 10 review prompts, to every screenshot at both widths.
+Read in full `UI_COMPOSITION.md` (layout: sections 2 to 5 and 9), `UI_COMPOSITION_BEHAVIOUR.md` (behaviour: sections 6 to 8) and `UI_COMPOSITION_GOVERNANCE.md` (section 10), and `COPY_VOICE.md` (or `ADMIN_COPY_VOICE.md` for administration screens) for on-screen text. Section 1 of `UI_COMPOSITION.md` sets binding strength: apply every **enforced** rule (the principles in section 2, the rules in sections 3, 4, 7, 8 and 9, the governance requirements in section 10, every **Avoid** item), then the **guidance** and the section 10 review prompts, to every screenshot at both widths.
 
 For each finding, find the component that renders the element down to `file:line`; when a shared component causes it, give the shared component and its call site. On-screen text lives in the text catalogues (`packages/core/src/text/core-catalogue.ts`, `modules/*/messages.ts`): search those for the text's key, and leave out the build copies under `.cache/` and `.design-sync/`.
 

@@ -2,7 +2,7 @@
 
 A UI change with a design is done when screenshots of the change match the design at desktop and phone widths. The design is the folder the ticket links under `docs/reference/<feature>/`: an approved artboard's PNGs at 1440 and 390 and its `handoff.md` (inventory, component mapping), or, for older screens, a mockup and its README. Where two images of the folder overlap, the one its note marks as newer wins. Decisions about the design, accepted differences included, live in the feature's requirements doc under `docs/requirements/<module>/`. The design governs how its screen looks: order, emphasis, spacing, type, colour and shape. When a ticket's wording and the design disagree on layout, build the design and raise the difference. Wording follows `COPY_VOICE.md` and the ticket.
 
-Composition follows `UI_COMPOSITION.md`. A design whose composition conflicts with that guide is raised, never resolved silently: follow section 10 of `UI_COMPOSITION.md`.
+Composition follows `UI_COMPOSITION.md`. A design whose composition conflicts with that guide is raised, never resolved silently: follow section 10, in `UI_COMPOSITION_GOVERNANCE.md`.
 
 A reference that arrives as a PDF gets its pages rendered as PNGs in its folder, then each renamed for its screen:
 

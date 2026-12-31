@@ -18,7 +18,7 @@ A variation inside an existing pattern, or a logic or state question, takes the 
 | What | Where | Lifetime |
 | --- | --- | --- |
 | What the feature must do: inventory, decisions, open questions | `docs/requirements/<module>/` | Living: updated in the change that alters it |
-| How screens are composed | `UI_COMPOSITION.md`, `UI_COMPOSITION_BEHAVIOUR.md` | Permanent |
+| How screens are composed | `UI_COMPOSITION.md`, `UI_COMPOSITION_BEHAVIOUR.md`, `UI_COMPOSITION_GOVERNANCE.md` | Permanent |
 | Visual identity | `docs/reference/Wellkin_Brand_Style_Guide_v0.1.pdf` | Permanent |
 | Reference images, approved artboard PNGs, `handoff.md` | `docs/reference/<feature>/` | Until the screen ships; the shipping PR deletes the folder |
 | The canvas | One Claude Design canvas per screen, linked from `handoff.md` | The single design reference: concept, iterations and approval all happen on it |

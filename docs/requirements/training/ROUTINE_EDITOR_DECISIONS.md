@@ -14,7 +14,7 @@ Settled against the editor's reference boards (`docs/reference/routine-editor/`)
 * **Ready**: a routine is ready when it has a name, at least one exercise, no empty series, no empty instruction and no invalid value. The editor lists each of these that is still to fix. A missing optional target or an empty time is never flagged.
 * **Name**: required to save, so a routine never appears unnamed in a list.
 * **Series label**: Superset, Intervals or Series, chosen from the series' shape; its hint explains that shape. Nothing extra is stored.
-* **Retired or updated exercise**: the editor marks it. "Got it" acknowledges the change; Replace swaps the exercise in this routine only. This is not the deferred exercise substitution.
+* **Retired or updated exercise**: the editor marks it. An updated one offers Review changes, not the boards' "Got it"; a retired one offers Replace, which swaps the exercise in this routine only. This is not the deferred exercise substitution. See Settled when slicing, below.
 * **Undo**: covers the last step or exercise added, removed or moved in the current draft. It ends at the next change, or on save, discard or leaving. There is no Undo after Discard.
 * **Estimates**: when pace and either distance or duration are set, the missing value shows as text, never as a field. For ranges, it shows the smallest and largest possible result. Estimated distances round to one decimal place.
 * **Typing a time**: one field takes a value or a range, and is tidied when the user leaves it. A bare number means minutes for warm-up, cooldown and cardio outside a series, and seconds for a timed hold. For rest, recovery and cardio inside a series, 15 or more means seconds and less than 15 means minutes. For a range, the larger number decides. Text that is not a time stays as typed, with an error.
@@ -62,3 +62,8 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Bodyweight exercises**: record RIR as well as reps or time, as the approved boards draw for Pull-up (6 reps, 1 RIR). RIR is a useful target there.
 * **Fits my equipment**: off by default. When on, it counts in "Filters (n)" like any other filter, so a shorter list always has a visible reason.
 * **Warm-up sets**: keep the prototype's muted label and divider, not the boards' tinted rows. This departs from the approved design, so the build lists it as a design change for sign-off.
+
+## Settled when slicing (#298)
+
+* **Review changes** replaces the boards' "Got it" on an updated exercise, which never showed what changed (R-9). It opens a dialog with before and now for each changed attribute, and the targets affected. **Use current** adopts the current meaning, by the rules in #294: targets on a field the exercise no longer records are listed there and removed, other numbers stay as they are, and new fields are offered empty. **Cancel** changes nothing and stores nothing, so the quiet notice stays. The dialog isn't drawn: it is built from the guide and signed off on screenshots.
+* **Replace** on a retired exercise keeps the sets, their notes and every target that means the same for the new exercise, and drops the rest, with Undo. A target means the same when the new exercise records its field, with the same load basis for load, the same distance scale for distance, and the same laterality for repetitions, hold, duration and distance. The step adopts the new exercise's current meaning, and the user adjusts it from there.

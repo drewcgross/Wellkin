@@ -44,7 +44,8 @@ Decided after the browse boards were approved, so those boards don't show these 
 * One front and back pair per routine users see, up to 4 routines when the page is 1180px or wider and 2 below that. If only one more would be left out, it shows instead. Otherwise the diagrams end with "+8 more", and the names under them cover the same routines and end the same way.
 * Muscle information is **specified** (shaded), **partly specified** (known muscles shaded, "Some muscles not specified"), **not specified** (neutral, "Muscles not specified") or **not applicable** (an activity icon, "Muscles don't apply").
 * A group explains missing information behind one info button after the routine names, naming the routines; it opens on hover, focus and tap. A routine's own row shows the words as text.
-* Not applicable needs its own classification on an exercise and is never inferred from empty data. Until that exists, "not specified" is used.
+* Not applicable needs its own classification on an exercise and is never inferred from empty data. Until that exists, "not specified" is used. It is not part of Routines: it has its own issue (#298).
+* The users' group card with these rules isn't drawn. It is built from them and signed off on screenshots (#298).
 
 ## Composition (#296 build)
 
@@ -73,3 +74,9 @@ The boards draw the app frame; the build keeps the real one. Differences the rev
 * **Bottom padding on a phone:** the frame's 16px under the last card stands, not the boards' 40px. It is settled with the phone navigation in #310.
 * **Rail labels** keep the frame's current colours.
 * **Narrow layouts follow the content's width, not the window's.** The 320 board's rules (no small figures in results, the compact set table, the group's muscle box stacked) apply when the content is under 327px wide, the 320 board's 288px plus room. With the rail and the frame's padding beside it a 390 phone has about 262px, so it gets the 320 layout, not the 390 board's figures. Below 260px (a 320 phone beside the rail), no board is drawn: what doesn't fit wraps (an exercise's View sets under its name, the count above New routine, Muscles and Filters stacked) rather than clipping or scrolling sideways. The one exception is the set table: its five columns need about 186px and get 170, so it scrolls sideways in its own box, focusable and labelled "Sets", never the page. That goes with the rail (#310). A long count goes above New routine whenever the content is under 327px; a one-line count stays beside it. A supporting step's value goes under its label from 280px down, before its note squeezes to a word or two a line.
+
+## Settled when slicing (#298)
+
+* **Personal tags** are one set shared by exercises and routines. Each screen's filter lists only the tags used there. They can be separated later if that proves wrong.
+* **Own page:** `UI_COMPOSITION.md` gains "an item opens on its own page" as a variation of List and detail, so a routine's page stops being an exception. It gains the catalogue row rule under Composition above too. Both change with the build that ships them.
+* **Core components** replace the prototype's local result count, tag and no match, and Core's look wins over the boards. The filter side panel stays local to Training.
