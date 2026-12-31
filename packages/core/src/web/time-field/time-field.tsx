@@ -99,20 +99,29 @@ export function TimeField({
   const invalidText = pending?.invalidText ?? null;
   const [announced, setAnnounced] = useState("");
 
-  // Reports every change to `invalidText`, including one a value from outside makes.
+  // Text that isn't a time is reported in the event that finds it, together with whatever else
+  // leaving the field changes: an effect would leave a moment when the form counts as saved.
   const reported = useRef(invalidText);
+  function report(next: string | null) {
+    if (reported.current === next) return;
+    reported.current = next;
+    onInvalidChange?.(next);
+  }
+  // A value from outside drops the text with no event here.
   useEffect(() => {
-    if (reported.current === invalidText) return;
-    reported.current = invalidText;
-    onInvalidChange?.(invalidText);
-  }, [invalidText, onInvalidChange]);
+    if (invalidText === null) report(null);
+  });
 
   function commit(next: TimeValue | null) {
     setDraft(null);
     if (!sameTime(next, value)) onChange(next);
+    report(null);
   }
 
-  const reject = () => setDraft({ over: value, text: typed, invalidText: typed });
+  function reject() {
+    setDraft({ over: value, text: typed, invalidText: typed });
+    report(typed);
+  }
 
   function tidy() {
     const entry = parseTime(typed, kind);

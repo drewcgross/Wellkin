@@ -115,6 +115,30 @@ export const Saving = meta.story({
   },
 });
 
+// Save and Discard have nothing left to do once used, so focus moves on: to what the bar says, or
+// to the first field when it says nothing.
+export const FocusMovesOnFromASpentButton = meta.story({
+  play: async ({ canvas, args }) => {
+    const name = canvas.getByRole("textbox", { name: "Name" });
+    await userEvent.type(name, "!");
+    canvas.getByRole("button", { name: "Save" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Preferences saved");
+    await expect(canvas.getByRole("status")).toHaveFocus();
+
+    await userEvent.type(name, "!");
+    canvas.getByRole("button", { name: "Discard" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(canvas.getByRole("status")).toBeEmptyDOMElement();
+    await expect(name).toHaveFocus();
+
+    // Saving from a field keeps focus there.
+    await userEvent.type(name, "?{Enter}");
+    await expect(args.onSave).toHaveBeenLastCalledWith("Ada!?");
+    await expect(name).toHaveFocus();
+  },
+});
+
 // Discard and reload goes as it's chosen, so focus moves to the form's first field to carry on
 // editing the version now shown.
 export const DiscardAndReloadFocusesTheFirstField = meta.story({

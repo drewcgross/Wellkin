@@ -146,6 +146,27 @@ export const NotATime = meta.story({
   },
 });
 
+// A form knows of the text by the time the field is left, so it never counts as saved meanwhile.
+export const ReportsAsItIsLeft = meta.story({
+  args: { value: seconds(90), onInvalidChange: fn() },
+  play: async ({ canvas, args }) => {
+    const input = canvas.getByRole("textbox");
+    await userEvent.clear(input);
+    await userEvent.type(input, "1:7");
+    input.blur();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith("1:7");
+    await expect(args.onInvalidChange).toHaveBeenCalledTimes(1);
+
+    // Put right to the time it had, it says so as promptly, though the time didn't change.
+    await userEvent.clear(input);
+    await userEvent.type(input, "1:30");
+    input.blur();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith(null);
+    await expect(args.onInvalidChange).toHaveBeenCalledTimes(2);
+    await expect(args.onChange).not.toHaveBeenCalled();
+  },
+});
+
 // Recovery between rounds has minus and plus: 15 seconds a press, display tidied each time.
 export const Steps = meta.story({
   args: {

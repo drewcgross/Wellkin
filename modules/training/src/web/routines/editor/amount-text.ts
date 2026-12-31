@@ -1,4 +1,4 @@
-import { type QuantityDisplay, ValueRule, valueViolation } from "@wellkin/core";
+import { type QuantityDisplay, readNumber, ValueRule, valueViolation } from "@wellkin/core";
 
 // A number, or a range of them, as it is typed into a field and tidied there.
 
@@ -9,7 +9,6 @@ export type AmountEntry =
   | { kind: "unreadable" };
 
 const RANGE_SEPARATOR = /\s*(?:-|–|—|\bto\b)\s*/;
-const NUMBER = /^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/;
 
 /** Reads `typed`, with or without `unit` after it. Ends come back in order, equal ends as one. */
 export function parseAmount(typed: string, unit = ""): AmountEntry {
@@ -17,8 +16,8 @@ export function parseAmount(typed: string, unit = ""): AmountEntry {
   if (text === "") return { kind: "empty" };
   if (unit !== "" && text.endsWith(unit.toLowerCase())) text = text.slice(0, -unit.length).trim();
   const parts = text.split(RANGE_SEPARATOR);
-  if (parts.length > 2 || !parts.every((part) => NUMBER.test(part))) return { kind: "unreadable" };
-  const ends = parts.map((part) => Number(part.replace(",", ".")));
+  const ends = parts.map(readNumber).filter((end) => end !== undefined);
+  if (parts.length > 2 || ends.length < parts.length) return { kind: "unreadable" };
   const [low, high] = [Math.min(...ends), Math.max(...ends)];
   return { kind: "amount", low, high: low === high ? null : high };
 }

@@ -14,6 +14,7 @@ import { useEditorWidth } from "../use-narrow-page.ts";
 import type { DraftStep } from "./draft-steps.ts";
 import { blockedBy, brokenRules } from "./draft-readiness.ts";
 import type { Editor } from "./editor-context.ts";
+import { ADD_EXERCISE } from "./field-anchor.ts";
 import {
   discarded,
   edit,
@@ -21,6 +22,7 @@ import {
   editUndoably,
   isDirty,
   opened,
+  stepToUndo,
   undoLast,
 } from "./editor-state.ts";
 import { draftOf, EMPTY_DRAFT, exerciseIdsIn, type RoutineDraft } from "./routine-draft.ts";
@@ -235,7 +237,10 @@ export function useRoutineEditor({
       }),
     undo: state.undo && {
       message: state.undo.done,
-      onUndo: () => setState(undoLast),
+      onUndo: () => {
+        focusNext(stepToUndo(state) ?? ADD_EXERCISE);
+        setState(undoLast);
+      },
     },
     discard: () => {
       setState(discarded);

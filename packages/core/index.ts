@@ -71,6 +71,7 @@ export {
   isUnit,
 } from "./src/units/convert.ts";
 export { isScaleUnit, scaleBoundsOf, scaleUnit } from "./src/units/scale.ts";
+export { readNumber } from "./src/units/typed-number.ts";
 export { isWholeUnit, ValueRule, valueViolation } from "./src/units/value-check.ts";
 export type { ScaleBounds, ScaleUnit, ValueUnit } from "./src/units/scale.ts";
 export {

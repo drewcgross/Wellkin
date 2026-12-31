@@ -4,6 +4,7 @@
 import type { Quantity } from "../../units/convert.ts";
 import type { UnitOf } from "../../units/dimension.ts";
 import type { RenderText } from "../../text/translator.ts";
+import { readNumber } from "../../units/typed-number.ts";
 
 /** A length of time, in milliseconds: the time dimension's canonical unit. */
 export type Duration = Quantity<UnitOf<"time">>;
@@ -73,7 +74,7 @@ const UNIT_SECONDS: Readonly<Record<string, number>> = {
   seconds: 1,
 };
 
-const END = /^(?<number>\d+(?:[.,]\d+)?|[.,]\d+|\d*:\d{2}(?::\d{2})?)\s*(?<unit>[a-z]+)?$/;
+const END = /^(?<number>\d*:\d{2}(?::\d{2})?|[\d.,]+)\s*(?<unit>[a-z]+)?$/;
 const RANGE_SEPARATOR = /\s*(?:-|–|—|\bto\b)\s*/;
 
 /** One end of what was typed: its seconds once known, or a bare number still to be read. */
@@ -111,7 +112,8 @@ function readEnd(text: string): End | undefined {
   const unitSeconds = unit === undefined ? undefined : UNIT_SECONDS[unit];
   if (unit !== undefined && unitSeconds === undefined) return undefined;
   if (!number.includes(":")) {
-    return { bare: Number(number.replace(",", ".")), unit: unitSeconds };
+    const bare = readNumber(number);
+    return bare === undefined ? undefined : { bare, unit: unitSeconds };
   }
   const fields = number.split(":").map((field) => Number(field || "0"));
   if (fields.slice(1).some((field) => field >= 60)) return undefined;

@@ -138,3 +138,15 @@ export const NotAPace = meta.story({
     await expect(args.onChange).toHaveBeenCalledTimes(1);
   },
 });
+
+// It reports that text as it is left, as every time field does.
+export const ReportsAsItIsLeft = meta.story({
+  args: { onInvalidChange: fn() },
+  play: async ({ canvas, args }) => {
+    const input = canvas.getByRole("textbox");
+    await userEvent.type(input, "fast");
+    input.blur();
+    await expect(args.onInvalidChange).toHaveBeenLastCalledWith("fast");
+    await expect(args.onInvalidChange).toHaveBeenCalledTimes(1);
+  },
+});

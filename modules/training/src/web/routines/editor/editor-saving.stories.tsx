@@ -242,6 +242,26 @@ export const Leave = meta.story({
   },
 });
 
+// Nor does it slip out when the click lands as the field is left, holding text it can't use.
+export const LeaveAtOnce = meta.story({
+  play: async ({ canvas }) => {
+    const card = await cardOf(canvas, "1 Push-up");
+    const recovery = card.getByRole("textbox", { name: "Recovery between sets" });
+    await userEvent.clear(recovery);
+    await userEvent.type(recovery, "1:7");
+    const link = canvas.getByRole("link", { name: "Upper body superset" });
+    // A tap leaves the field and clicks in one go, with no task in between.
+    recovery.blur();
+    await Promise.resolve();
+    link.click();
+    const dialog = within(await within(document.body).findByRole("alertdialog"));
+    await expect(address()).toBe(editRoutinePath(PUSH_UPS.full.id));
+    await userEvent.click(dialog.getByRole("button", { name: "Keep editing" }));
+    await expect(recovery).toHaveValue("1:7");
+    await expect(recovery).toBeInvalid();
+  },
+});
+
 // Nothing to edit in a Wellkin routine, or in one that isn't there.
 export const NotYours = meta.story({
   args: { at: WELLKIN },

@@ -61,6 +61,19 @@ export const undoLast = <Done>(state: EditorState<Done>): EditorState<Done> =>
     ? state
     : { ...state, draft: state.undo.before, undo: null, generation: state.generation + 1 };
 
+/** The step the last change was made to, for Undo to go to: the one before it if Undo removes it. */
+export function stepToUndo<Done>({ draft, undo }: EditorState<Done>): string | null {
+  if (undo === null) return null;
+  const was = new Map(undo.before.steps.map((step) => [step.id, step]));
+  const removed = undo.before.steps.find(({ id }) => !draft.steps.some((step) => step.id === id));
+  if (removed) return removed.id;
+  if (undo.stepId !== null && was.has(undo.stepId)) return undo.stepId;
+  const changed = draft.steps.findIndex((step) => was.get(step.id) !== step);
+  const step = draft.steps[changed];
+  if (step === undefined || was.has(step.id)) return step?.id ?? null;
+  return (draft.steps[changed - 1] ?? draft.steps[changed + 1])?.id ?? null;
+}
+
 /** Drops every change since the last save. */
 export const discarded = <Done>(state: EditorState<Done>): EditorState<Done> => ({
   ...state,
