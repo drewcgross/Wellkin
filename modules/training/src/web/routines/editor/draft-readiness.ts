@@ -1,38 +1,30 @@
 import {
   LONG_NOTE_MAX,
   NOTE_MAX,
-  PRESCRIPTIONS_MAX,
   ROUTINE_DESCRIPTION_MAX,
   ROUTINE_NAME_MAX,
   StepKind,
-  STEPS_MAX,
 } from "../../../routine/routine-document.ts";
 import { recoveryAfter } from "../../../routine/set-summary.ts";
-import { type ToFinish, toFinish } from "../../../routine/routine-readiness.ts";
 import { type RoutineRule, stepViolations } from "../../../routine/routine-rules.ts";
 import { isTooLong } from "../too-long.ts";
 import { ROUTINE_NAME } from "../field-anchor.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import { instructionField, noteField, partsOf, recoveryNoteField } from "./unusable-text.ts";
 import type { DraftAny } from "./draft-steps.ts";
+import { tooMuchIn } from "./routine-room.ts";
 import { roundId } from "./series-rounds.ts";
 import { withStatedRecoveries } from "./stated-recovery.ts";
 import { everyStep } from "./step-places.ts";
 
-// What is still to fix in a draft: what every routine needs to be ready, and the values that
-// can't be saved. A target or a time not stated is never listed.
+// The values of a draft that can't be saved. A target or a time not stated is never one.
 
 /** A value to put right before the routine can be saved. */
 export interface ToFix {
-  kind: "value";
   field: string;
   /** The step it is in, in a series or not, or null for the routine's own. */
   step: DraftAny | null;
-  /** Which value: a target field, `time`, `recovery`, `sets`, `rounds`, `text`, `note`, `recovery.note`, the text's own name, or what there is too much of. */
-  part: string;
 }
-
-export type LeftToDo = ToFinish | ToFix;
 
 const holds = (step: DraftAny, id: string): boolean =>
   step.id === id || ("sets" in step && step.sets.some((set) => set.id === id));
@@ -93,50 +85,28 @@ const TEXT_LIMITS = [
   ["note", LONG_NOTE_MAX],
 ] as const;
 
-/** What a routine holds too much of to be saved, and the most it may. */
-export const HELD_MAX = { tooManySteps: STEPS_MAX, tooManySets: PRESCRIPTIONS_MAX } as const;
-
-/** Too much for one routine, put right from its last step. */
-function tooMuchIn(draft: RoutineDraft, broken: ReadonlyMap<string, RoutineRule>): ToFix[] {
-  const last = draft.steps.at(-1);
-  const isOver = { tooManySteps: draft.steps.length > STEPS_MAX, tooManySets: broken.has("steps") };
-  if (last === undefined) return [];
-  return (["tooManySteps", "tooManySets"] as const)
-    .filter((part) => isOver[part])
-    .map((part) => ({ kind: "value", field: last.id, step: null, part }));
-}
-
 /** The values of `draft` that can't be saved, in the order they stand on the page. */
 export function toFix(draft: RoutineDraft): ToFix[] {
   const broken = brokenRules(draft);
   const fields = [...Object.keys(draft.unusable), ...broken.keys()];
   const texts = TEXT_LIMITS.filter(([text, max]) => isTooLong(draft[text], max)).map(
-    ([text]): ToFix => ({ kind: "value", field: text, step: null, part: text }),
+    ([text]): ToFix => ({ field: text, step: null }),
   );
-  const inSteps = everyStep(draft.steps).flatMap((step) => {
-    // The same value typed for every set is one thing to fix, at the first of them.
-    const found = new Map<string, ToFix>();
-    for (const field of [...fields, ...tooLongTexts(step)]) {
-      const { id, part: named } = partsOf(field);
-      const part = named.replace(/^(?:rounds\.\d+\.)?targets\./u, "");
-      if (holds(step, id) && !found.has(part))
-        found.set(part, { kind: "value", field, step, part });
-    }
-    return [...found.values()];
-  });
-  return [...texts, ...tooMuchIn(draft, broken), ...inSteps];
+  const inSteps = everyStep(draft.steps).flatMap((step) =>
+    [...fields, ...tooLongTexts(step)]
+      .filter((field) => holds(step, partsOf(field).id))
+      .map((field): ToFix => ({ field, step })),
+  );
+  return [...texts, ...inSteps];
 }
 
-/** Everything left to do before `draft` is ready to use, the name first. */
-export function leftToDo(
-  draft: RoutineDraft,
-  isRemoved: (exerciseId: string) => boolean,
-): LeftToDo[] {
-  const missing = toFinish(draft, isRemoved);
-  const name = missing.filter(({ kind }) => kind === "name");
-  return [...name, ...toFix(draft), ...missing.filter(({ kind }) => kind !== "name")];
+/**
+ * The first field that stops `draft` being saved, or null when it can be. Too much for one routine
+ * is put right from its last step.
+ */
+export function blockedBy(draft: RoutineDraft): string | null {
+  if (draft.name.trim() === "") return ROUTINE_NAME;
+  const [first] = toFix(draft);
+  if (first !== undefined) return first.field;
+  return tooMuchIn(draft).length > 0 ? (draft.steps.at(-1)?.id ?? null) : null;
 }
-
-/** The first field that stops `draft` being saved, or null when it can be. */
-export const blockedBy = (draft: RoutineDraft): string | null =>
-  draft.name.trim() === "" ? ROUTINE_NAME : (toFix(draft)[0]?.field ?? null);

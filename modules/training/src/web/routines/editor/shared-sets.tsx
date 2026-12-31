@@ -8,6 +8,7 @@ import { inStep } from "./editor-state.ts";
 import { GoBy } from "./go-by.tsx";
 import { StepNoteField } from "./note-field.tsx";
 import { RecoveryField } from "./recovery-field.tsx";
+import { mostSets } from "./routine-room.ts";
 import { isOneEffort, onlyGoesBy } from "./set-aim.ts";
 import { changeSharedRecovery, resize } from "./set-operations.ts";
 import { SharedEstimate, SharedTargets } from "./shared-targets.tsx";
@@ -41,6 +42,7 @@ export function SharedSets({ step }: { step: DraftExercise }) {
               unit={say({ key: "modules.training.routines.editor.sets", values: { count } })}
               count={count}
               read={setsEntry.read}
+              most={mostSets(editor.draft, step)}
               change={(wanted) =>
                 inStep(step.id, (current) => resize(current, wanted, editor.nextId))
               }

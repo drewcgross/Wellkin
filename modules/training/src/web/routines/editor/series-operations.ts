@@ -1,6 +1,5 @@
 import {
   RecoveryPer,
-  SERIES_STEPS_MAX,
   SETS_MAX,
   SetKind,
   StepKind,
@@ -10,6 +9,7 @@ import { setsOf } from "../../../routine/set-summary.ts";
 import type { DraftAny, DraftExercise, DraftMember, DraftSeries, DraftSet } from "./draft-steps.ts";
 import { exerciseAt, inStep } from "./editor-state.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
+import { fitsAfter, hasRoom, roomIn } from "./routine-room.ts";
 import { fitRounds, roundId, roundsAsSets, setsAsRounds } from "./series-rounds.ts";
 import { changedRecovery, changeTargets, type RecoveryChange } from "./set-operations.ts";
 import { findStep, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
@@ -34,8 +34,6 @@ export const addSeries = (draft: RoutineDraft, id: string): RoutineDraft => ({
   ...draft,
   steps: [...draft.steps, newSeries(id, NEW_ROUNDS, [])],
 });
-
-export const hasRoom = ({ steps }: DraftSeries): boolean => steps.length < SERIES_STEPS_MAX;
 
 /** Which series a step moves into: one that is there, by its id, or a new one in its place. */
 export type SeriesChoice = { kind: "existing" | "new"; id: string };
@@ -135,6 +133,14 @@ export function moveIntoSeries(draft: RoutineDraft, id: string, to: SeriesChoice
   const joined = replaceStep(without, series.id, { ...series, steps: [...series.steps, member] });
   return startsSeries(step) ? renamed(joined, roundsOf(step)) : joined;
 }
+
+/** The series the step `id` can move into with room in the routine for the sets it has there. */
+export const seriesToJoin = (draft: RoutineDraft, id: string): DraftSeries[] =>
+  choicesFor(draft, id).filter(
+    (series) =>
+      roomIn(draft).sets >= series.rounds ||
+      fitsAfter(draft, moveIntoSeries(draft, id, { kind: "existing", id: series.id })),
+  );
 
 /** What each set kept is called as a round. */
 const roundsOf = (step: DraftExercise) =>

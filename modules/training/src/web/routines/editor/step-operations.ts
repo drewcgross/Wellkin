@@ -14,6 +14,7 @@ import type {
   DraftSupporting,
 } from "./draft-steps.ts";
 import { inStep } from "./editor-state.ts";
+import { fullOf, type Held, roomIn } from "./routine-room.ts";
 import { setsAsRounds } from "./series-rounds.ts";
 import { duplicateSet } from "./set-operations.ts";
 import { besideStep, changeBeside, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
@@ -65,12 +66,14 @@ export function addExercise(
   to: Destination,
   nextId: () => string,
 ): { draft: RoutineDraft; id: string } {
+  // With little room left it has as many sets as there is room for.
+  const count = isStrength(exercise) ? Math.min(NEW_SETS, Math.max(roomIn(draft).sets, 1)) : 1;
   const step: DraftExercise = {
     id: nextId(),
     kind: StepKind.Exercise,
     exerciseId: exercise.id,
     meaning: meaningOf(exercise),
-    sets: Array.from({ length: isStrength(exercise) ? NEW_SETS : 1 }, () => ({
+    sets: Array.from({ length: count }, () => ({
       id: nextId(),
       kind: SetKind.Working,
       targets: {},
@@ -113,6 +116,10 @@ export const seriesAt = (draft: RoutineDraft, to: Destination): DraftSeries | un
     : to.kind === "after"
       ? seriesHolding(draft, to.stepId)
       : undefined;
+
+/** What keeps an exercise from being added at `to`, or null; one put in place of another adds nothing. */
+export const fullAt = (draft: RoutineDraft, to: Destination): Held | null =>
+  to.kind === "replace" ? null : fullOf(draft, { inSeries: seriesAt(draft, to) !== undefined });
 
 /** Adds an empty warm-up, cooldown, rest or instruction at the end. */
 export function addSupporting(

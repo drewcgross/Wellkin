@@ -7,8 +7,10 @@ import { exerciseQuery, type ExerciseSummary } from "../../exercises-query.ts";
 import { MusclesPanel } from "../../muscle-figure.tsx";
 import { useRequirementText } from "../../requirement-text.ts";
 import { useTrainingText } from "../../training-text.ts";
-import type { Destination } from "./step-operations.ts";
+import { type Destination, fullAt } from "./step-operations.ts";
 import { AddingTo } from "./adding-to.tsx";
+import { useEditor } from "./editor-context.ts";
+import { FullNote } from "./full-note.tsx";
 import { usePlaceText } from "./use-place-text.ts";
 
 export interface ExercisePreviewProps {
@@ -108,14 +110,24 @@ function AddFromPreview({
   const say = useTrainingText();
   const id = useId();
   const { isEnd, beside } = usePlaceText(destination);
+  const full = fullAt(useEditor().draft, destination);
   return (
     <div className="flex w-full flex-col gap-2">
-      {!isEnd && (
-        <p id={id} className="text-sm [overflow-wrap:anywhere]">
-          <AddingTo destination={destination} />
-        </p>
+      {full !== null ? (
+        <FullNote id={id} of={full} className="text-sm" />
+      ) : (
+        !isEnd && (
+          <p id={id} className="text-sm [overflow-wrap:anywhere]">
+            <AddingTo destination={destination} />
+          </p>
+        )
       )}
-      <Button variant={variant} aria-describedby={isEnd ? undefined : id} onClick={onAdd}>
+      <Button
+        variant={variant}
+        disabled={full !== null}
+        aria-describedby={isEnd && full === null ? undefined : id}
+        onClick={onAdd}
+      >
         {beside !== "instead" && <Plus aria-hidden className="size-4.5 shrink-0" />}
         {say({
           key: isEnd

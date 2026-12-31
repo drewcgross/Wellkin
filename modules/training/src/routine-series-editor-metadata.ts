@@ -66,7 +66,4 @@ export const routineSeriesEditorMetadata: {
     name: { description: "The series, by its shape", sample: "Superset" },
     count: { description: "How many rounds it has now", sample: 2 },
   }),
-  "modules.training.routines.editor.fix.rounds": values({
-    name: { description: "The series, by its shape", sample: "Superset" },
-  }),
 };

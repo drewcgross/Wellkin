@@ -10,6 +10,8 @@ import {
   retype,
   save,
   memberOf,
+  FIX_ERRORS,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { TO_BREAK } from "./series-routines.fixtures.ts";
 
@@ -42,9 +44,9 @@ const moveSquat = async (canvas: Canvas, { isNew }: { isNew: boolean }) => {
   if (isNew) await userEvent.click(dialog.getByRole("radio", { name: /^A new series/ }));
   await userEvent.click(dialog.getByRole("button", { name: "Move" }));
 };
-/** Nothing is listed to fix, and the routine saves. */
+/** Nothing is left to fix, and the routine saves. */
 const nothingLeft = async (canvas: Canvas) => {
-  await expect(canvas.queryByRole("link", { name: /^Fix / })).toBeNull();
+  await expect(canvas.queryByText(FIX_ERRORS)).toBeNull();
   await save(canvas);
 };
 
@@ -56,11 +58,11 @@ export const RecoveryIntoSeries = meta.story({
     await expect(await recovery()).toBeInvalid();
     for (const isNew of [true, false]) {
       await moveSquat(canvas, { isNew });
-      await waitFor(() => expect(canvas.queryByRole("link", { name: /^Fix / })).toBeNull());
+      await waitFor(() => expect(canvas.queryByText(FIX_ERRORS)).toBeNull());
       await undo(canvas);
       await waitFor(async () => expect(await recovery()).toHaveValue("abc"));
       await expect(await recovery()).toBeInvalid();
-      await expect(canvas.getByRole("link", { name: /^Fix the recovery/ })).toBeVisible();
+      await sees(canvas, FIX_ERRORS);
     }
     await moveSquat(canvas, { isNew: false });
     await canvas.findByRole("group", { name: "1c Barbell back squat" });
@@ -80,7 +82,7 @@ export const SetsBackFromSeries = meta.story({
     const back = field(await cardOf(canvas, "2 Barbell back squat"), "Sets");
     await expect(back).toHaveValue("abc");
     await expect(back).toBeInvalid();
-    await userEvent.click(canvas.getByRole("link", { name: /^Fix the number of sets/ }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(back).toHaveFocus());
   },
 });
@@ -89,7 +91,7 @@ export const AnotherTarget = meta.story({
   play: async ({ canvas }) => {
     const run = await cardOf(canvas, "3 Run");
     await retype(field(run, "Distance (km)"), "far");
-    await expect(canvas.getByRole("link", { name: "Fix the distance on Run" })).toBeVisible();
+    await sees(canvas, FIX_ERRORS);
     await chooseIn(actionsOf(canvas, "Run"), "Go by duration");
     await waitFor(() => expect(run.queryByRole("textbox", { name: /^Distance/ })).toBeNull());
     await nothingLeft(canvas);
@@ -102,15 +104,15 @@ export const FewerRoundsAndRemoved = meta.story({
     await chooseIn(actionsOf(canvas, "Hamstring stretch"), "Edit rounds");
     const stretch = await memberOf(canvas, "1b Hamstring stretch");
     await retype(field(stretch, "Time, Round 3"), "abc");
-    await expect(canvas.getByRole("link", { name: /^Fix the time/ })).toBeVisible();
+    await sees(canvas, FIX_ERRORS);
     await retype(field(card, "Rounds"), "2");
-    await waitFor(() => expect(canvas.queryByRole("link", { name: /^Fix / })).toBeNull());
+    await waitFor(() => expect(canvas.queryByText(FIX_ERRORS)).toBeNull());
     await retype(field(card, "Rounds"), "3");
     await expect(field(stretch, "Time, Round 3")).toBeValid();
 
     await retype(field(stretch, "Time, Round 2"), "abc");
     await chooseIn(actionsOf(canvas, "Hamstring stretch"), "Remove");
-    await waitFor(() => expect(canvas.queryByRole("link", { name: /^Fix / })).toBeNull());
+    await waitFor(() => expect(canvas.queryByText(FIX_ERRORS)).toBeNull());
     await undo(canvas);
     const back = await memberOf(canvas, "1b Hamstring stretch");
     await waitFor(() => expect(field(back, "Time, Round 2")).toHaveValue("abc"));
@@ -139,7 +141,7 @@ export const TimeSameAsFirst = meta.story({
     await expect(time(3)).toHaveValue("abc");
     await expect(time(3)).toBeInvalid();
     await retype(time(1), "0:45");
-    await userEvent.click(canvas.getByRole("link", { name: /^Fix the time/ }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(time(3)).toHaveFocus());
     await retype(time(3), "0:50");
     await nothingLeft(canvas);

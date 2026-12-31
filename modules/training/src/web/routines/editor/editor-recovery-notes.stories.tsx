@@ -13,6 +13,8 @@ import {
   newSaves,
   retype,
   save,
+  FIX_ERRORS,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { EX, usedExercise } from "./story-library.fixtures.ts";
 
@@ -166,7 +168,7 @@ export const BetweenRounds = meta.story({
   },
 });
 
-// One too long says so, is listed, and stops the save, wherever it is.
+// One too long says so and stops the save, wherever it is.
 export const TooLong = meta.story({
   args: { at: NOTED },
   play: async ({ canvas }) => {
@@ -174,10 +176,10 @@ export const TooLong = meta.story({
     // Closed, the step counts it among its notes.
     await expect(squat.getByText("3 notes")).toBeVisible();
     await userEvent.click(squat.getByRole("button", { name: "Edit sets" }));
-    for (const [at, field, step] of [
-      [/Push-up/, "Recovery note", "Push-up"],
-      [/Barbell back squat/, "Note on the recovery after warm-up 1", "Barbell back squat"],
-      [/3 (?:Circuit|Series|Interval)/, "Recovery note", /#3 - /],
+    for (const [at, field] of [
+      [/Push-up/, "Recovery note"],
+      [/Barbell back squat/, "Note on the recovery after warm-up 1"],
+      [/3 (?:Circuit|Series|Interval)/, "Recovery note"],
     ] as const) {
       const card = await cardOf(canvas, at);
       const note = card.getByRole("textbox", { name: field });
@@ -186,18 +188,15 @@ export const TooLong = meta.story({
       await userEvent.click(note);
       await userEvent.paste("a".repeat(NOTE_MAX + 1));
       await expect(note).toBeInvalid();
-      const link = canvas.getByRole("link", {
-        name: typeof step === "string" ? `Shorten the recovery note on ${step}` : step,
-      });
-      if (step === "Barbell back squat") {
+      await sees(canvas, FIX_ERRORS);
+      if (field !== "Recovery note") {
         await userEvent.click(squat.getByRole("button", { name: "Done" }));
         await expect(squat.queryByRole("textbox", { name: field })).toBeNull();
       }
-      await userEvent.click(link);
+      await userEvent.click(canvas.getByRole("button", { name: "Save" }));
       await waitFor(async () =>
         expect((await cardOf(canvas, at)).getByRole("textbox", { name: field })).toHaveFocus(),
       );
-      await userEvent.click(canvas.getByRole("button", { name: "Save" }));
       await expect(saves.all).toHaveLength(0);
       await userEvent.clear(card.getByRole("textbox", { name: field }));
     }
@@ -213,8 +212,7 @@ export const TooLongForOneSet = meta.story({
     const label = { name: "Recovery note" };
     await userEvent.click(await card.findByRole("textbox", label));
     await userEvent.paste("a".repeat(NOTE_MAX + 1));
-    const shorten = { name: "Shorten the recovery note on Push-up" };
-    await expect(canvas.getByRole("link", shorten)).toBeVisible();
+    await sees(canvas, FIX_ERRORS);
     await retype(card.getByRole("textbox", { name: "Sets" }), "1");
     await expect(card.queryByRole("textbox", label)).toBeNull();
     await expect(canvas.getByText("Ready to use")).toBeVisible();
@@ -222,7 +220,7 @@ export const TooLongForOneSet = meta.story({
     // More sets have it again, still to be put right.
     await retype(card.getByRole("textbox", { name: "Sets" }), "2");
     await expect(card.getByRole("textbox", label)).toBeInvalid();
-    await expect(canvas.getByRole("link", shorten)).toBeVisible();
+    await sees(canvas, FIX_ERRORS);
     await retype(card.getByRole("textbox", { name: "Sets" }), "1");
     await save(canvas);
     await expect(saves.last().steps[0]).toMatchObject({ sets: [{}], recovery: null });

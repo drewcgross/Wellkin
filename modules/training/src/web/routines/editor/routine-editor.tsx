@@ -17,10 +17,12 @@ import { useOneColumn } from "../use-narrow-page.ts";
 import { EditorContext } from "./editor-context.ts";
 import { EditorLibrary } from "./editor-library.tsx";
 import { ADD_EXERCISE, exerciseField, ROUTINE_NAME } from "../field-anchor.ts";
+import { FullNote } from "./full-note.tsx";
 import { Readiness } from "./readiness.tsx";
 import { RoutineFields } from "./routine-fields.tsx";
 import { ReplaceDialog } from "./replace-dialog.tsx";
 import { ReviewChangesDialog } from "./review-changes-dialog.tsx";
+import { END, fullAt } from "./step-operations.ts";
 import { StepList } from "./step-list.tsx";
 import { addToSeriesField } from "./unusable-text.ts";
 import { useRoutineEditor } from "./use-routine-editor.ts";
@@ -81,6 +83,13 @@ export function RoutineEditor({
   });
   const { draft, width, marked } = editor;
   const isEmpty = draft.steps.length === 0;
+  // A series with no room for sets would stay empty, so it goes with the exercises.
+  const full = fullAt(draft, END);
+  const addButton = (disabled: boolean) => ({
+    variant: "secondary" as const,
+    disabled,
+    "aria-describedby": disabled ? `${id}-full` : undefined,
+  });
   const isUnsaved = isDirty || isTyping;
   const page: TrainingText =
     routine.routine === null
@@ -161,7 +170,7 @@ export function RoutineEditor({
               <h2 className="text-2xl leading-[1.3]">
                 {say({ key: "modules.training.routines.steps" })}
               </h2>
-              <Readiness onOpen={reveal} />
+              <Readiness isNameAsked={isNameAsked} />
             </div>
             {isEmpty ? (
               <NoSteps isLibraryBeside={isBeside && isLibraryOpen} onOpenLibrary={addToEnd} />
@@ -179,17 +188,24 @@ export function RoutineEditor({
               >
                 {say({ key: "modules.training.routines.editor.addStep" })}
               </span>
-              <Button name={ADD_EXERCISE} variant="secondary" onClick={addToEnd}>
+              <Button name={ADD_EXERCISE} onClick={addToEnd} {...addButton(full !== null)}>
                 {say({ key: "modules.training.routines.editor.addStep.exercise" })}
               </Button>
-              <Button variant="secondary" onClick={routine.addSeries}>
+              <Button onClick={routine.addSeries} {...addButton(full !== null)}>
                 {say({ key: "modules.training.routines.series.series" })}
               </Button>
               {SUPPORTING.map((kind) => (
-                <Button key={kind} variant="secondary" onClick={() => routine.addSupporting(kind)}>
+                <Button
+                  key={kind}
+                  onClick={() => routine.addSupporting(kind)}
+                  {...addButton(full === "steps")}
+                >
                   {say({ key: `modules.training.routines.step.${kind}` })}
                 </Button>
               ))}
+              {full !== null && (
+                <FullNote id={`${id}-full`} of={full} className="text-text-muted basis-full" />
+              )}
             </div>
           </div>
           <div className="border-border bg-surface sticky bottom-0 z-3 border-t">

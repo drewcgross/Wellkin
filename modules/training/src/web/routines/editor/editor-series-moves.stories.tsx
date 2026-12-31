@@ -11,6 +11,8 @@ import {
   retype,
   save,
   stepsOf,
+  DETAILS_MISSING,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { LIBRARY, SERIES_EX } from "./story-library.fixtures.ts";
 import {
@@ -215,7 +217,7 @@ export const OnlyRestLeft = meta.story({
     const card = await cardOf(canvas, "1 Series");
     await expect(card.getByRole("textbox", { name: "Rest" })).toBeVisible();
     await expect(card.getByText(/^No exercises in this series yet/)).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Add an exercise to series 1" })).toBeVisible();
+    await sees(canvas, DETAILS_MISSING);
   },
 });
 

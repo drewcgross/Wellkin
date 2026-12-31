@@ -10,6 +10,8 @@ import {
   newSaves,
   retype,
   save,
+  FIX_ERRORS,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 
 // An exercise step's sets: edited together while they are the same, or one by one.
@@ -184,8 +186,8 @@ export const UndoRestoresText = meta.story({
   },
 });
 
-// What can't be used stays as typed, says how to put it right, and is linked from what is left to
-// do; Save goes to it instead of saving.
+// What can't be used stays as typed, and says how to put it right; closed, the step says it needs
+// fixing. Save goes to the first instead of saving.
 export const InvalidValues = meta.story({
   args: { at: SUPERSET },
   play: async ({ canvas }) => {
@@ -195,18 +197,19 @@ export const InvalidValues = meta.story({
     await expect(field(card, "Reps, Set 1")).toHaveValue("5.5");
     await expect(card.getByText("Enter a whole number like 8 or 8–10.")).toBeVisible();
     await expect(card.getByText("Enter a number like 20 or 20–25.")).toBeVisible();
-    await expect(canvas.getByText(/2 things to finish/)).toBeVisible();
+    await sees(canvas, FIX_ERRORS);
+    await expect(card.queryByText("Needs fixing")).toBeNull();
 
     await userEvent.click(card.getByRole("button", { name: "Done" }));
-    await expect(card.getByText("2 values to fix")).toBeVisible();
+    await expect(card.getByText("Needs fixing")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(field(card, "Reps, Set 1")).toHaveFocus());
     await expect(saves.all).toHaveLength(0);
 
-    await userEvent.click(canvas.getByRole("link", { name: "Fix the load on Barbell back squat" }));
+    await retype(field(card, "Reps, Set 1"), "5");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(field(card, "Load (kg), Set 2")).toHaveFocus());
     await retype(field(card, "Load (kg), Set 2"), "82.5");
-    await retype(field(card, "Reps, Set 1"), "5");
     await expect(canvas.getByText("Ready to use")).toBeVisible();
     await save(canvas);
   },

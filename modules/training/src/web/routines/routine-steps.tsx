@@ -1,16 +1,14 @@
 import type { UnitSystem } from "@wellkin/core";
 import { Button } from "@wellkin/core/web";
-import { Info, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router";
 import { StepKind } from "../../routine/routine-document.ts";
-import { stepNumber, toFinish, type ToFinish } from "../../routine/routine-readiness.ts";
+import { stepNumber, toFinish } from "../../routine/routine-readiness.ts";
 import { hasOwnSets } from "../../routine/set-summary.ts";
 import type { Available } from "../equipment-query.ts";
 import { useTrainingText } from "../training-text.ts";
 import { editRoutinePath } from "../paths.ts";
-import { anchorOf } from "./field-anchor.ts";
-import { toFinishText } from "./to-finish-text.ts";
+import { DetailsMissing } from "./details-missing.tsx";
 import { ExerciseStep } from "./exercise-step.tsx";
 import type { Routine } from "./routines-query.ts";
 import { SeriesStep } from "./series-step.tsx";
@@ -38,6 +36,8 @@ export function RoutineSteps({
   const own = routine.steps.flatMap((step) =>
     step.kind === StepKind.Exercise && hasOwnSets(step) ? [step.id] : [],
   );
+  // Only its owner can finish it.
+  const missing = isEditable ? toFinish(routine, view.isRemoved) : [];
   const allOpen = own.every((id) => open.has(id));
   const toggle = (id: string) => {
     const next = new Set(open);
@@ -62,9 +62,10 @@ export function RoutineSteps({
             </Button>
           )}
         </div>
-        {/* Only its owner can finish it. */}
-        {editPath !== null && (
-          <NotReady editPath={editPath} missing={toFinish(routine, view.isRemoved)} />
+        {missing.length > 0 && (
+          <div className="pb-2">
+            <DetailsMissing missing={missing} />
+          </div>
         )}
         {routine.steps.length > 0 && (
           <ol className="flex flex-col gap-2">
@@ -119,41 +120,6 @@ function RoutineNote({ children }: { children: string }) {
           </LongText>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** What is left before the routine is ready to use, each leading to where the editor adds it. */
-function NotReady({ editPath, missing }: { editPath: string; missing: readonly ToFinish[] }) {
-  const say = useTrainingText();
-  if (missing.length === 0) return null;
-  return (
-    <div className="pb-2">
-      <p className="flex items-center gap-2">
-        <Info aria-hidden className="size-5 shrink-0" />
-        <span>
-          <strong className="font-semibold">
-            {say({ key: "modules.training.routines.notReadyYet" })}
-          </strong>
-          {" · "}
-          {say({
-            key: "modules.training.routines.toFinish",
-            values: { count: missing.length },
-          })}
-        </span>
-      </p>
-      <ul className="flex flex-wrap gap-x-5 pl-7">
-        {missing.map((item) => (
-          <li key={anchorOf(item)}>
-            <Link
-              to={`${editPath}#${anchorOf(item)}`}
-              className="text-primary hover:text-primary-hover inline-flex min-h-11 items-center rounded-md font-semibold no-underline underline-offset-3 hover:underline"
-            >
-              {say(toFinishText(item))}
-            </Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

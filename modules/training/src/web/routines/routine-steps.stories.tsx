@@ -130,13 +130,12 @@ export const RemovedExercise = meta.story({
   },
 });
 
-// Only its owner is told what is left before a routine is ready.
-export const WhatIsLeft = meta.story({
+// Its owner is told that details are missing in one line; the steps say which.
+export const DetailsMissing = meta.story({
   args: { entries: [pageOf("Hill sprints")] },
   play: async ({ canvas }) => {
     await opened(canvas, "Hill sprints");
-    await expect(canvas.getByText("Not ready to use yet")).toBeVisible();
-    await expect(canvas.getByText(/2 things to finish/)).toBeVisible();
+    await expect(canvas.getByText("Required details missing")).toBeVisible();
   },
 });
 

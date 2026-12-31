@@ -124,5 +124,5 @@ See [Routine filters](ROUTINE_FILTER_DECISIONS.md).
 * **On the owner's page** a step says its exercise is retired, updated (naming what changed) or removed, more than one where they apply. Replace opens the editor at that step; changes are reviewed in the editor.
 * **On Wellkin's routine** only "Retired from the library. Make a copy to replace it." shows, as the reader can't edit it.
 * **A change of name or text** raises no notice: only what a target means does (ADR 0015).
-* **A removed exercise** makes a routine not ready, so it lists under "Not ready to use" and its page says "Replace or remove exercise 3", which boards 21 and 24 don't draw. Its targets stay readable.
+* **A removed exercise** makes a routine not ready, so it lists under "Not ready to use" and its page says "Required details missing", which boards 21 and 24 don't draw. Its targets stay readable.
 * **"Includes a retired exercise"** marks a row, a routine's facts and the filter alike. A removed exercise isn't counted.

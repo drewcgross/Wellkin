@@ -7,7 +7,6 @@ const level = runtime("A routine's level, in the list and under its name.");
 const step = runtime("What a step on a routine's page is, beside its time or its words.");
 const series = runtime("What a series is called, worked out from the exercises in it.");
 const hint = runtime("How to go through a series' exercises, under how many rounds it has.");
-const toFinish = runtime("Something left to do before a routine is ready to use, on its page.");
 const column = runtime("A column's heading in the table of an exercise's sets.");
 const range = {
   low: { description: "The lower end", sample: "8" },
@@ -48,17 +47,6 @@ export const routineMetadata: { readonly [Key in keyof typeof routineMessages]?:
     parameters: {
       position: { description: "The open routine's place in the results", sample: "3" },
       count: { description: "How many routines the results hold", sample: "11" },
-    },
-  },
-  "modules.training.routines.toFinish": count("How many things are left to finish", 2),
-  "modules.training.routines.toFinish.name": toFinish,
-  "modules.training.routines.toFinish.exercise": toFinish,
-  "modules.training.routines.toFinish.emptySeries": ordinal("The empty series' number"),
-  "modules.training.routines.toFinish.emptyInstruction": toFinish,
-  "modules.training.routines.toFinish.removedExercise": {
-    ...toFinish,
-    parameters: {
-      step: { description: "The step's number, with its letter in a series", sample: "2b" },
     },
   },
   "modules.training.routines.step.warm_up": step,

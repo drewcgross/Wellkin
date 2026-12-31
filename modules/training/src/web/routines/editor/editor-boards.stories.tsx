@@ -20,6 +20,8 @@ import {
   EditorAt,
   retype,
   press,
+  DETAILS_MISSING,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 
 // The routine editor as the approved boards draw it, each in the state its board shows.
@@ -145,10 +147,10 @@ export const EmptyPhone = meta.story({
 });
 
 const incomplete = async (canvas: Canvas) => {
-  await expect(await canvas.findByText("Not ready to use yet")).toBeVisible();
-  for (const name of ["Add an exercise to series 1", "Write the instruction"]) {
-    await expect(canvas.getByRole("link", { name })).toBeVisible();
-  }
+  // One line above the steps; what is missing is said where it goes.
+  await sees(canvas, DETAILS_MISSING);
+  await expect(canvas.getByText(/^No exercises in this series yet/)).toBeVisible();
+  await sees(canvas, "Write the instruction, or remove this step.");
 };
 
 export const Incomplete = meta.story({

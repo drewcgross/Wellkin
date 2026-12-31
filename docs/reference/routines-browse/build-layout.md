@@ -45,7 +45,7 @@ Layout glue per width, from the board source. Spacing is `calc(var(--spacing) * 
 - Body: flex gap 6; steps flex 1; support 344px.
 - Note: accent-surface, radius-xl, padding `3 4`, margin-bottom 3, gap 2; icon padding-top 2px; h3 inherit size 600 "Note"; p 65ch.
 - Steps header: min-h 44, margin-bottom 1; h3 text-xl "Steps"; "View all sets" / "Hide all sets" when more than one exercise has its own sets.
-- Not ready (16): padding-bottom 2, icon gap 2, "**Not ready to use yet** · 2 things to finish"; links row gap `0 5`, padding-left 7: one link per thing, in step order: "Add an exercise to series 1", "Write the instruction".
+- Not ready (16): padding-bottom 2, icon gap 2, one line: "**Required details missing**" (since #336, in place of the drawn count and links).
 - Steps list: column gap 2.
 
 ## Steps, every width

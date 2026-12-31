@@ -1,7 +1,9 @@
 import { type FormFieldProps, UnitPosition } from "@wellkin/core/web";
+import { useState } from "react";
 import type { TrainingText } from "../../training-text.ts";
 import { DraftField } from "./draft-field.tsx";
 import { useEditor } from "./editor-context.ts";
+import { HELD_MAX } from "./routine-room.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import type { Entry } from "./target-entry.ts";
 import { keepText } from "./unusable-text.ts";
@@ -11,6 +13,7 @@ export function DraftCountField({
   name,
   count,
   read,
+  most,
   change,
   undoneAs,
   ...field
@@ -19,6 +22,8 @@ export function DraftCountField({
   name: string;
   count: number;
   read: (typed: string) => Entry<number>;
+  /** The most the routine has room for: a larger number becomes this one, and the field says so. */
+  most: number;
   change: (count: number) => (draft: RoutineDraft) => RoutineDraft;
   /** What a change that drops something says beside its Undo; null for one that drops nothing. */
   undoneAs?: (
@@ -27,6 +32,7 @@ export function DraftCountField({
   ) => { done: TrainingText; stepId: string } | null;
 } & Pick<FormFieldProps, "label" | "look" | "className" | "unit">) {
   const editor = useEditor();
+  const [isCut, setCut] = useState(false);
   return (
     <DraftField
       {...field}
@@ -39,7 +45,17 @@ export function DraftCountField({
       shown={String(count)}
       invalidText={editor.draft.unusable[name]}
       read={read}
-      onValue={(value) => {
+      hint={
+        isCut && count === most
+          ? ({
+              key: "modules.training.routines.editor.cutToRoom",
+              values: { all: String(HELD_MAX.sets), max: String(most) },
+            } satisfies TrainingText)
+          : undefined
+      }
+      onValue={(typed) => {
+        const value = Math.min(typed, most);
+        setCut(typed > most);
         const next = (draft: RoutineDraft) => change(value)(keepText(draft, name, null));
         const undoable = undoneAs?.(value, next) ?? null;
         if (undoable === null) editor.change(next);

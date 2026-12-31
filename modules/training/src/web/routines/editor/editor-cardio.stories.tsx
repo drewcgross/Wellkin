@@ -12,6 +12,8 @@ import {
   newSaves,
   retype,
   save,
+  FIX_ERRORS,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { CARDIO_EX, EX, usedExercise } from "./story-library.fixtures.ts";
 
@@ -122,9 +124,7 @@ export const Unusable = meta.story({
     await expect(run.getByRole("textbox", { name: "Distance (km)" })).toHaveValue("far");
     await expect(run.getByRole("textbox", { name: "Distance (km)" })).toBeInvalid();
     await expect(run.getByRole("textbox", { name: "Pace (min/km)" })).toBeInvalid();
-    for (const name of ["Fix the distance on Easy run", "Fix the pace on Easy run"]) {
-      await expect(canvas.getByRole("link", { name })).toBeVisible();
-    }
+    await sees(canvas, FIX_ERRORS);
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await focusIsOn(canvas, "1 Easy run", "Distance (km)");
     await expect(saves.all).toHaveLength(0);
@@ -133,7 +133,7 @@ export const Unusable = meta.story({
     // Going by the other takes the text away with its field.
     await chooseIn(run.getByRole("button", { name: "Actions for Easy run" }), "Go by duration");
     await focusIsOn(canvas, "1 Easy run", "Duration");
-    await expect(canvas.queryByRole("link", { name: "Fix the distance on Easy run" })).toBeNull();
+    await expect(run.queryByRole("textbox", { name: "Distance (km)" })).toBeNull();
     // A pace too slow to be one says how slow it may be.
     await retype(run.getByRole("textbox", { name: "Pace (min/km)" }), "400:00");
     await expect(run.getByText(/^Enter a pace of .+–.+min\/km\.$/)).toBeVisible();

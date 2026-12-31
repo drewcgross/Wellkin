@@ -15,7 +15,7 @@ describe("ready to use", () => {
     expect(isReady({ name: "Legs", steps: [series("a", [exercise])] }, none)).toBe(true);
   });
 
-  test("lists what is missing in page order, numbering exercises and series alone", () => {
+  test("lists what is missing in page order", () => {
     expect(
       toFinish(
         {
@@ -32,16 +32,16 @@ describe("ready to use", () => {
       ),
     ).toEqual([
       { kind: "name" },
-      { kind: "emptySeries", stepId: "empty", number: 2 },
+      { kind: "emptySeries", stepId: "empty" },
       { kind: "emptyInstruction", stepId: "blank" },
-      { kind: "emptySeries", stepId: "rests-only", number: 3 },
+      { kind: "emptySeries", stepId: "rests-only" },
     ]);
   });
 
   test("asks for an exercise only where no empty series already does", () => {
     expect(toFinish({ name: "Legs", steps: [rest] }, none)).toEqual([{ kind: "exercise" }]);
     expect(toFinish({ name: "Legs", steps: [series("empty", [])] }, none)).toEqual([
-      { kind: "emptySeries", stepId: "empty", number: 1 },
+      { kind: "emptySeries", stepId: "empty" },
     ]);
   });
 
@@ -56,8 +56,8 @@ describe("ready to use", () => {
       ],
     };
     expect(toFinish(routine, (id) => id === "gone")).toEqual([
-      { kind: "removedExercise", stepId: "b", number: 2, member: null },
-      { kind: "removedExercise", stepId: "e", number: 3, member: 1 },
+      { kind: "removedExercise", stepId: "b" },
+      { kind: "removedExercise", stepId: "e" },
     ]);
     expect(isReady(routine, none)).toBe(true);
   });

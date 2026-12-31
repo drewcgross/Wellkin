@@ -72,11 +72,12 @@ export const Own = meta.story({
     await expect(
       removed.getByText(/This exercise was removed\. Its targets are kept\./),
     ).toBeVisible();
-    await expect(removed.getByRole("link", { name: "Replace" })).toBeVisible();
+    await expect(removed.getByRole("link", { name: "Replace" })).toHaveAttribute(
+      "href",
+      `${pageOf(SPRING)}/edit#${REMOVED?.id}.exercise`,
+    );
+    await expect(canvas.getByText("Required details missing")).toBeVisible();
     await expect(canvas.getByText("Includes a retired exercise")).toBeVisible();
-    await expect(
-      canvas.getByRole("link", { name: "Replace or remove exercise 3" }),
-    ).toHaveAttribute("href", `${pageOf(SPRING)}/edit#${REMOVED?.id}.exercise`);
   },
 });
 

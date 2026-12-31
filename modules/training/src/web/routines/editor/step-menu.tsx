@@ -12,11 +12,11 @@ import { goByOf } from "./go-by.tsx";
 import { MoveIntoDialog } from "./move-into-dialog.tsx";
 import { offered } from "./offered.ts";
 import { editRounds } from "./rounds.tsx";
+import { canAddAfter, canDuplicate, canMoveOut, canVaryRounds } from "./routine-room.ts";
 import {
-  choicesFor,
-  hasRoom,
   lostOutOfSeries,
   moveOutOfSeries,
+  seriesToJoin,
   startsSeries,
 } from "./series-operations.ts";
 import { FIELD_OF, isOneEffort } from "./set-aim.ts";
@@ -48,10 +48,8 @@ export function StepMenu({
   const { draft } = editor;
   const name = editor.nameOf(step);
   const series = seriesHolding(draft, step.id);
-  // A series with no room for another step takes neither a new one nor a copy.
-  const isRoom = series === undefined || hasRoom(series);
   const canMoveIn =
-    series === undefined && (startsSeries(step) || choicesFor(draft, step.id).length > 0);
+    series === undefined && (startsSeries(step) || seriesToJoin(draft, step.id).length > 0);
   const move = (by: -1 | 1, done: "movedUp" | "movedDown") =>
     editor.changeUndoably((current) => moveStep(current, step.id, by), {
       done: { key: `modules.training.routines.editor.done.${done}`, values: { name } },
@@ -115,7 +113,7 @@ export function StepMenu({
             () => move(1, "movedDown"),
           ),
           ...offered(
-            series !== undefined,
+            canMoveOut(draft, step.id),
             { key: "modules.training.routines.editor.moveOut" },
             lostOut > 0 ? () => setAsking(true) : moveOut,
             { movesFocus: true },
@@ -136,13 +134,15 @@ export function StepMenu({
               ]
             : []),
           ...offered(
-            isRoom,
+            canAddAfter(draft, step.id),
             { key: "modules.training.routines.editor.addAfter" },
             () => editor.addAfter(step.id),
             { movesFocus: true },
           ),
-          ...offered(isRoom, { key: "modules.training.routines.editor.duplicate" }, () =>
-            editor.duplicate(step),
+          ...offered(
+            canDuplicate(draft, step),
+            { key: "modules.training.routines.editor.duplicate" },
+            () => editor.duplicate(step),
           ),
           ...offered(
             true,
@@ -220,7 +220,7 @@ function effortItems(editor: Editor, step: DraftExercise): ActionMenuItem[] {
     // A step outside a series has the choice beside its sets.
     ...(isRounds && goBy === null ? aimItems(editor, { step, set: first, every: true }) : []),
     ...offered(
-      isRounds && step.sets.length > 1,
+      isRounds && step.sets.length > 1 && canVaryRounds(editor.draft, step.id),
       { key: "modules.training.routines.editor.editRounds" },
       () => editRounds(editor, step),
       { movesFocus: true },

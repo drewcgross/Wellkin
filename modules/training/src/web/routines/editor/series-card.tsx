@@ -11,8 +11,9 @@ import type { DraftSeries } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inSeries } from "./editor-state.ts";
 import { StepNoteField } from "./note-field.tsx";
+import { fullOf, hasRoom, mostRounds } from "./routine-room.ts";
 import { SeriesExerciseRow } from "./series-exercise-row.tsx";
-import { changeRoundRecovery, hasRoom } from "./series-operations.ts";
+import { changeRoundRecovery } from "./series-operations.ts";
 import { losesRounds, resizeRounds } from "./series-rounds.ts";
 import { addNote, isNoteShown } from "./step-notes.ts";
 import { StepMenu } from "./step-menu.tsx";
@@ -42,6 +43,7 @@ export function SeriesCard({ step, number }: { step: DraftSeries; number: number
   const isAddingHere = editor.addingTo === step.id;
   // A rest or an instruction alone gives a round nothing to do.
   const isEmpty = !step.steps.some(({ kind }) => kind === StepKind.Exercise);
+  const canAdd = hasRoom(step) && fullOf(editor.draft, { inSeries: true }) === null;
   const note = noteField(step.id);
   const hasNote = isNoteShown(editor, note, step.note);
   const ring =
@@ -81,7 +83,7 @@ export function SeriesCard({ step, number }: { step: DraftSeries; number: number
       )}
       <div className="border-border border-t pt-2">
         {/* While the library adds here, "Adding here" says so already. */}
-        {hasRoom(step) && !(isAddingHere && editor.isLibraryOpen) && (
+        {canAdd && !(isAddingHere && editor.isLibraryOpen) && (
           <AddAction
             name={addToSeriesField(step.id)}
             label={{ key: "modules.training.routines.editor.addToSeries" } satisfies TrainingText}
@@ -163,6 +165,7 @@ function Rounds({ step }: { step: DraftSeries }) {
         })}
         count={step.rounds}
         read={roundsEntry.read}
+        most={mostRounds(editor.draft, step)}
         change={(rounds) => inSeries(step.id, (series) => resizeRounds(series, rounds))}
         undoneAs={(rounds, change) =>
           losesRounds(step, rounds) || losesText(keepText(editor.draft, name, null), change)

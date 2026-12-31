@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { inReserve, kilograms, minutes, reps, toFailure } from "../../../seed/routine-steps.ts";
-import { asExercise, build, draftWith, idAt, nextId, PLANK, RUN, SQUAT } from "./draft.fixtures.ts";
+import { asExercise, build, draftWith, idAt, nextId, RUN, SQUAT } from "./draft.fixtures.ts";
 import type { DraftStep } from "./draft-steps.ts";
-import { blockedBy, leftToDo, toFix } from "./draft-readiness.ts";
+import { blockedBy, toFix } from "./draft-readiness.ts";
 import {
   discarded,
   edit,
@@ -46,8 +46,6 @@ const lengthen = (step: DraftStep): DraftStep =>
     : step.kind === "instruction"
       ? { ...step, text: "b".repeat(2001) }
       : step;
-
-const NONE_REMOVED = () => false;
 
 describe("Undo", () => {
   test("takes back the last removal, and only until the next change", () => {
@@ -123,8 +121,8 @@ describe("text that can't be used", () => {
   });
 });
 
-describe("what is left to do", () => {
-  test("lists the name, each value to fix once, then what is missing", () => {
+describe("what stops a save", () => {
+  test("the name comes first, then each value in the order of the page", () => {
     const { state, step, first } = start();
     const everySet = edit(
       state,
@@ -132,37 +130,22 @@ describe("what is left to do", () => {
         changeTargets(each, null, (targets) => withTarget(targets, "load", kilograms(5000))),
       ),
     );
-    const draft = {
-      ...keepText(everySet.draft, recoveryField(first), "soon"),
-      name: " ",
-      steps: [...everySet.draft.steps, ...draftWith(build.series(2, [])).steps],
-    };
-    expect(
-      leftToDo(draft, NONE_REMOVED).map((item) =>
-        item.kind === "value" ? [item.part, item.field] : item.kind,
-      ),
-    ).toEqual([
-      "name",
-      ["recovery", recoveryField(first)],
-      ["load", targetFieldName(first, "load")],
-      "emptySeries",
+    const draft = keepText(everySet.draft, recoveryField(first), "soon");
+    expect(toFix(draft).map(({ field }) => field)).toEqual([
+      recoveryField(first),
+      ...step.sets.map((set) => targetFieldName(set.id, "load")),
     ]);
+    expect(blockedBy(draft)).toBe(recoveryField(first));
+    expect(blockedBy({ ...draft, name: " " })).toBe("name");
   });
 
-  test("an exercise that was removed is listed, though the draft can be saved", () => {
-    const draft = draftWith(
-      build.exercise(RUN.id, 1),
-      build.series(2, [build.member(RUN.id), build.rest(), build.member(PLANK.id)]),
-    );
-    const [, series] = draft.steps;
-    const plank = series?.kind === "series" ? idAt(series.steps, 2) : "";
-    expect(leftToDo(draft, (id) => id === PLANK.id)).toEqual([
-      { kind: "removedExercise", stepId: plank, number: 2, member: 1 },
-    ]);
+  test("a removed exercise, an empty series and an empty instruction can be saved", () => {
+    const draft = draftWith(build.exercise(RUN.id, 1), build.series(2, []), build.instruction());
+    expect(toFix(draft)).toEqual([]);
     expect(blockedBy(draft)).toBeNull();
   });
 
-  test("text that is too long is listed, and stops a save", () => {
+  test("text that is too long stops a save", () => {
     const draft = draftWith(build.exercise(SQUAT.id, 1));
     const id = idAt(draft.steps, 0);
     const long = {
@@ -170,22 +153,10 @@ describe("what is left to do", () => {
       description: "a".repeat(2001),
       steps: draft.steps.map((step) => ({ ...step, note: "b".repeat(501) })),
     };
-    expect(toFix(long).map(({ field, part }) => [field, part])).toEqual([
-      ["description", "description"],
-      [noteField(id), "note"],
-    ]);
+    expect(toFix(long).map(({ field }) => field)).toEqual(["description", noteField(id)]);
     expect(blockedBy(long)).toBe("description");
     expect(blockedBy({ ...draft, name: "é".repeat(100) })).toBeNull();
     expect(blockedBy({ ...draft, name: "é".repeat(101) })).toBe("name");
-  });
-
-  test("a target, time or recovery left out is never listed; an instruction not written is", () => {
-    const run = build.exercise(RUN.id, 1);
-    const ready = [build.warmUp(), run, build.rest(), build.cooldown(), build.instruction("Go")];
-    expect(leftToDo(draftWith(...ready), NONE_REMOVED)).toEqual([]);
-    expect(leftToDo(draftWith(run, build.instruction()), NONE_REMOVED)).toMatchObject([
-      { kind: "emptyInstruction" },
-    ]);
   });
 
   test("a supporting step's time, note and words can each need fixing", () => {
@@ -198,11 +169,11 @@ describe("what is left to do", () => {
     const draft = { ...written, steps: written.steps.map(lengthen) };
     const [warmUp, instruction, rest] = [1, 2, 3].map((index) => idAt(draft.steps, index));
     const state = edit(opened(draft), (now) => keepText(now, timeField(`${rest}`), "a while"));
-    expect(toFix(state.draft).map(({ field, part }) => [field, part])).toEqual([
-      [`${warmUp}.time`, "time"],
-      [`${warmUp}.note`, "note"],
-      [`${instruction}.text`, "text"],
-      [`${rest}.time`, "time"],
+    expect(toFix(state.draft).map(({ field }) => field)).toEqual([
+      `${warmUp}.time`,
+      `${warmUp}.note`,
+      `${instruction}.text`,
+      `${rest}.time`,
     ]);
     const removed = edit(state, (now) => removeStep(now, `${rest}`));
     expect(removed.draft.unusable).toEqual({});

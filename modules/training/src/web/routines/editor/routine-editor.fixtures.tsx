@@ -204,6 +204,10 @@ export const sees = async (canvas: Canvas, text: string) =>
 export const cardOf = async (canvas: Canvas, name: string | RegExp) =>
   within(await canvas.findByRole("region", { name }));
 
+/** What stands above the steps while a value can't be saved, and while details are left out. */
+export const FIX_ERRORS = "Fix the errors to save";
+export const DETAILS_MISSING = "Required details missing";
+
 /** Replaces what `field` holds with `text`, and leaves it. */
 export async function retype(field: HTMLElement, text: string) {
   await userEvent.clear(field);

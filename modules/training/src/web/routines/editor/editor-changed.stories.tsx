@@ -19,6 +19,7 @@ import {
   page,
   dialog,
   sees,
+  DETAILS_MISSING,
 } from "./routine-editor.fixtures.tsx";
 import { EX, LIBRARY, SERIES_EX } from "./story-library.fixtures.ts";
 
@@ -333,11 +334,9 @@ export const ReplaceThenDont = meta.story({
 export const RemovedIsLeftToDo = meta.story({
   args: { at: REWORKED },
   play: async ({ canvas }) => {
-    await userEvent.click(
-      await canvas.findByRole("link", { name: "Replace or remove exercise 2b" }),
-    );
+    await sees(canvas, DETAILS_MISSING);
     const removed = await memberOf(canvas, "2b Removed exercise");
-    await waitFor(() => expect(removed.getByRole("button", { name: "Replace" })).toHaveFocus());
+    await expect(removed.getByRole("button", { name: "Replace" })).toBeVisible();
     await retype(await canvas.findByRole("textbox", { name: "Routine name" }), "Still reworked");
     await save(canvas);
     await expect(saves.last().steps).toEqual(stepsOf(REWORKED));

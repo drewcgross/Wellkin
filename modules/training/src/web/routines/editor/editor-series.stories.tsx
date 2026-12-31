@@ -15,6 +15,9 @@ import {
   stepsOf,
   press,
   memberOf,
+  DETAILS_MISSING,
+  FIX_ERRORS,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { BY_ROUND, INTERVALS, LONG_SERIES, UPPER_BODY } from "./series-routines.fixtures.ts";
 
@@ -69,10 +72,9 @@ export const StartsEmpty = meta.story({
     await expect(card.getByText("Adding here")).toBeVisible();
     await expect(card.getByText(/^No exercises in this series yet/)).toBeVisible();
     await expect(field(card, "Rounds")).toHaveValue("3");
-    await expect(canvas.getByRole("link", { name: "Add an exercise to series 1" })).toBeVisible();
     await save(canvas);
     await expect(savedSeries().steps).toEqual([]);
-    await expect(canvas.getByText("Not ready to use yet")).toBeVisible();
+    await sees(canvas, DETAILS_MISSING);
   },
 });
 
@@ -135,9 +137,8 @@ export const ChangeRounds = meta.story({
     await expect(field(card, "Rounds")).toHaveValue("0");
     await expect(field(card, "Rounds")).toBeInvalid();
     await expect(card.getByText("Enter a whole number from 1 to 100.")).toBeVisible();
-    await userEvent.click(
-      canvas.getByRole("link", { name: "Fix the number of rounds on #1 - Superset" }),
-    );
+    await sees(canvas, FIX_ERRORS);
+    await press(canvas, "Save");
     await waitFor(() => expect(field(card, "Rounds")).toHaveFocus());
     await retype(field(card, "Rounds"), "5");
     await expect(field(card, "Rounds")).toBeValid();
@@ -170,9 +171,7 @@ export const RoundRecovery = meta.story({
     await expect(recovery).toHaveValue("");
     await retype(recovery, "soon");
     await expect(recovery).toHaveValue("soon");
-    await expect(
-      canvas.getByRole("link", { name: "Fix the recovery on #2 - Intervals" }),
-    ).toBeVisible();
+    await sees(canvas, FIX_ERRORS);
     await retype(recovery, "1:30-2:00");
     await press(card, "15 seconds more recovery");
     await save(canvas);
@@ -332,9 +331,7 @@ export const InvalidInCard = meta.story({
     await retype(field(bench, "Load (kg)"), "heavy");
     await expect(field(bench, "Load (kg)")).toBeInvalid();
     await expect(bench.getByText("Enter a number like 20 or 20–25.")).toBeVisible();
-    await expect(
-      canvas.getByRole("link", { name: "Fix the load on Barbell bench press" }),
-    ).toBeVisible();
+    await sees(canvas, FIX_ERRORS);
     await userEvent.click(field(bench, "RIR"));
     await expect(field(bench, "RIR")).toHaveFocus();
   },

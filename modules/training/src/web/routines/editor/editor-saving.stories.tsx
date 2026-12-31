@@ -17,6 +17,8 @@ import {
   retype,
   save,
   press,
+  DETAILS_MISSING,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 import { EX, usedExercise } from "./story-library.fixtures.ts";
 
@@ -54,8 +56,7 @@ export const CreateWithOnlyAName = meta.story({
     await userEvent.type(await nameField(canvas), "Leg day");
     await save(canvas);
     await expect(saves.last()).toMatchObject({ name: "Leg day", steps: [], level: null });
-    await expect(canvas.getByText("Not ready to use yet")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Add an exercise" })).toBeVisible();
+    await sees(canvas, DETAILS_MISSING);
 
     // It stays open where it was, at its own address, and the next save edits it.
     await waitFor(() => expect(address()).toBe(editRoutinePath(saves.last().id)));

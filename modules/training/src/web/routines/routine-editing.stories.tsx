@@ -1,4 +1,4 @@
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent } from "storybook/test";
 import preview from "../../../../../.storybook/preview.tsx";
 import { MAX_PRIVATE_ROUTINES } from "../../routine/routine-document.ts";
 import { ROUTINES_PATH } from "../paths.ts";
@@ -105,16 +105,5 @@ export const WellkinsNotEdited = meta.story({
   play: async ({ canvas }) => {
     await opened(canvas, "First runs");
     await expect(canvas.queryByRole("link", { name: "Edit" })).toBeNull();
-  },
-});
-
-// Each thing left to do leads to where the editor does it.
-export const FinishInstruction = meta.story({
-  args: { entries: [pageOf("Hill sprints")] },
-  play: async ({ canvas }) => {
-    await opened(canvas, "Hill sprints");
-    await userEvent.click(canvas.getByRole("link", { name: "Write the instruction" }));
-    const words = await canvas.findByRole("textbox", { name: "Instruction" });
-    await waitFor(() => expect(words).toHaveFocus());
   },
 });

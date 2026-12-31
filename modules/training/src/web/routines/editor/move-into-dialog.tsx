@@ -5,10 +5,10 @@ import { useTrainingText } from "../../training-text.ts";
 import type { DraftStep } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import {
-  choicesFor,
   lostInSeries,
   moveIntoSeries,
   type SeriesChoice,
+  seriesToJoin,
   startsSeries,
 } from "./series-operations.ts";
 import { seriesIn } from "./step-places.ts";
@@ -26,7 +26,7 @@ export function MoveIntoDialog({ step, onClose }: { step: DraftStep; onClose: ()
   const name = editor.nameOf(step);
   const canStart = startsSeries(step);
   const options = [
-    ...choicesFor(draft, step.id).map((series) => ({
+    ...seriesToJoin(draft, step.id).map((series) => ({
       id: series.id,
       title: stepName(draft, series),
       about:

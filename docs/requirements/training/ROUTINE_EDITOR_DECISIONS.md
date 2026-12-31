@@ -11,7 +11,7 @@ Settled against the editor's reference boards (`docs/reference/routine-editor/`)
 * **Distance or duration**: a cardio step goes by one of them, never both (R-4). "Go by" chooses which.
 * **Time display**: routine targets show lengths of time by the rules in `COPY_VOICE.md` (Lengths of time), where 75 minutes is "75 min". Recorded times keep `performance-fields.ts`' `h:mm:ss`; this work leaves them alone, so the two differ for now.
 * **Discard asks first**: the editor's Discard opens the shared confirmation ("Discard unsaved changes?") before dropping changes. This is the long editor rule in `UI_COMPOSITION_BEHAVIOUR.md` (Unsaved changes): a long edit can't easily be recreated. It began here as an exception; the guide took it in with #331. "Discard and reload", shown when the routine changed elsewhere, does not ask again.
-* **Ready**: a routine is ready when it has a name, at least one exercise, no empty series, no empty instruction and no invalid value. The editor lists each of these that is still to fix. A missing optional target or an empty time is never flagged.
+* **Ready**: a routine is ready when it has a name, at least one exercise, no empty series, no empty instruction and no invalid value. Each is said where it is fixed, under one line above the steps ([Errors and missing details](ROUTINE_EDITOR_SAVING_DECISIONS.md#errors-and-missing-details)). A missing optional target or an empty time is never flagged.
 * **Name**: required to save, so a routine never appears unnamed in a list.
 * **Series label**: Superset, Intervals or Series, chosen from the series' shape; its hint explains that shape. Nothing extra is stored.
 * **Retired or updated exercise**: the editor marks it, with Review changes or Replace: see Settled when slicing, below. Replace is in this routine only, not the deferred exercise substitution.
@@ -82,7 +82,7 @@ The prototype is left as it is. The full implementation follows these instead of
 
 * **To failure for one set** is chosen in the set's menu; the choice then shows in the set's own cell.
 * **Collapsed sets summary** also lists each run of warm-up sets, muted and marked "Warm-up".
-* **An invalid value** keeps what was typed, says how to fix it, and stops the save until it is fixed or cleared. While its sets are closed, their summary says how many values to fix. A comma between thousands is read ("1,000" is 1000). Enter in a field tidies its value; it doesn't save.
+* **An invalid value** keeps what was typed, says how to fix it, and stops the save until it is fixed or cleared. While its sets are closed, the step says "Needs fixing". A comma between thousands is read ("1,000" is 1000). Enter in a field tidies its value; it doesn't save.
 * **After creating**, the user stays in the editor, now at the routine's own address, with "Routine saved". Changes made while a save is under way are kept as unsaved.
 * **Library**: open from the start only beside a routine without steps. An added exercise goes to the place named at the top of the library, and the next one follows it.
 * **After removing a step**, focus moves to the next one. Undo offers back only the last addition, copy, move, removal, or choice of target or rounds that dropped something typed; focus then goes to the step it concerned. After a save, focus stays in the editor.
@@ -105,7 +105,7 @@ The prototype is left as it is. The full implementation follows these instead of
 * **After a step**, the place reads "Adding after #2 - Barbell back squat", shorter than "Adding to After #2 - …", and wraps beside "Add to end" rather than push it to a line of its own. Using "Add to end" moves focus to the place it changed.
 * **Undoing an add** also puts back the place chosen for it, so the next exercise goes there.
 * **Leaving with changes** while the library, its filters or a preview is open asks over them. Keep editing gives back what was open.
-* **What leaving a field changes** (its error, what is left to finish, the save bar) waits for the click or tap that left it, so what was pressed never moves from under the pointer.
+* **What leaving a field changes** (its error, the line above the steps, the save bar) waits for the click or tap that left it, so what was pressed never moves from under the pointer.
 * **Muscle names in a list** are lower case after the first ("Glutes and hamstrings"), on an exercise's page too.
 
 ## Supporting steps, cardio targets and pace (#346)
@@ -114,7 +114,7 @@ The prototype is left as it is. The full implementation follows these instead of
 * **Go by** (Distance or Duration) shows in the step while the chosen value is empty, and stays while focus is in it. Afterwards the other choice is the first item in the step's menu. Changing it empties the value left behind, never the pace. When it, or any other choice of target, drops something typed, Undo brings it back.
 * **The estimate** under a step's targets is the one its own page shows, from the same calculation; a range gives the smallest and largest result. It is hidden while a value it needs is invalid.
 * **Sets alike**: an open step whose sets all go by the same distance or time says so under its name ("4 sets · 100 m each"). A single set says only "1 set".
-* **Supporting steps** are written where they stand: a time that may be left empty, or the instruction's words. A note is added from the step's menu. An empty time is never flagged; an empty instruction is, in the step and above the steps.
+* **Supporting steps** are written where they stand: a time that may be left empty, or the instruction's words. A note is added from the step's menu. An empty time is never flagged; an empty instruction is, in the step.
 * **After adding a supporting step**, focus goes to its field. Undo takes it away again.
 * **Column headings on the narrowest phone** put a distance's unit on a line of its own, as a load's.
 
@@ -130,7 +130,6 @@ The prototype is left as it is. The full implementation follows these instead of
 * **No exercise** in a series, a rest or an instruction aside, marks it as empty.
 * **What a member aims at** (reps, time, to failure) is chosen in its menu, as no board draws a choice in the row.
 * **A narrow card**: where the exercises' column is under 520px, their fields go under their names and open rounds use the phone's list. On the narrowest phone "Edit rounds" goes under the rounds.
-* **What is left to fix** names a series with its number ("Fix the number of rounds on #1 - Superset").
 
 ## Retired and changed exercises (#348)
 

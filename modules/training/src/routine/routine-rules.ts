@@ -6,6 +6,7 @@ import {
   ROUNDS_MAX,
   type RoutineStep,
   type SeriesExercise,
+  type SeriesStep,
   StepKind,
   TargetsPer,
 } from "./routine-document.ts";
@@ -115,6 +116,15 @@ const prescriptionsOf = (member: SeriesExercise) =>
     ? member.prescription.rounds
     : [member.prescription.targets];
 
+/** How many sets of targets `step` holds: a series exercise's rounds count where they differ. */
+export function prescriptionsIn(step: RoutineStep | SeriesStep["steps"][number]): number {
+  if (step.kind === StepKind.Series) {
+    return step.steps.reduce((held, member) => held + prescriptionsIn(member), 0);
+  }
+  if (step.kind !== StepKind.Exercise) return 0;
+  return "sets" in step ? step.sets.length : prescriptionsOf(step).length;
+}
+
 /** Every rule `steps` break that needs no stored exercise, in order; empty when they may be saved. */
 export function stepViolations(steps: readonly RoutineStep[]): RoutineViolation[] {
   const violations: RoutineViolation[] = [];
@@ -126,11 +136,9 @@ export function stepViolations(steps: readonly RoutineStep[]): RoutineViolation[
     if (seen.has(id)) add(`${id}.id`, RoutineRule.Repeated);
     seen.add(id);
   };
-  let prescriptions = 0;
 
   const checkMember = (member: SeriesExercise, rounds: number) => {
     const each = prescriptionsOf(member);
-    prescriptions += each.length;
     const varied = member.prescription.per === TargetsPer.ByRound;
     if (varied && each.length !== rounds) add(`${member.id}.rounds`, RoutineRule.NotEveryRound);
     each.forEach((targets, index) => {
@@ -152,7 +160,6 @@ export function stepViolations(steps: readonly RoutineStep[]): RoutineViolation[
       case StepKind.Instruction:
         break;
       case StepKind.Exercise: {
-        prescriptions += step.sets.length;
         const perStep = step.recoveryPer === RecoveryPer.Step;
         add(
           `${step.id}.recovery`,
@@ -191,6 +198,7 @@ export function stepViolations(steps: readonly RoutineStep[]): RoutineViolation[
         break;
     }
   }
+  const prescriptions = steps.reduce((held, step) => held + prescriptionsIn(step), 0);
   if (prescriptions > PRESCRIPTIONS_MAX) add("steps", RoutineRule.TooMany);
   return violations;
 }

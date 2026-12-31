@@ -11,6 +11,9 @@ import {
   retype,
   save,
   press,
+  DETAILS_MISSING,
+  FIX_ERRORS,
+  sees,
 } from "./routine-editor.fixtures.tsx";
 
 // Warm-ups, cooldowns, rests and instructions in the routine editor.
@@ -58,7 +61,7 @@ export const AddEach = meta.story({
     const words = within(await rowOf(canvas, "Instruction")).getByRole("textbox");
     await waitFor(() => expect(words).toHaveFocus());
     await expect(canvas.getByText("Write the instruction, or remove this step.")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Write the instruction" })).toBeVisible();
+    await sees(canvas, DETAILS_MISSING);
     await press(canvas, "Undo");
     await expect(canvas.queryByRole("group", { name: "Instruction" })).toBeNull();
     await press(canvas, "Instruction");
@@ -77,7 +80,7 @@ export const AddEach = meta.story({
   },
 });
 
-// A note is added from the menu, and a time that can't be used is listed and stops the save.
+// A note is added from the menu, and a time that can't be used stops the save.
 export const NoteAndTime = meta.story({
   play: async ({ canvas }) => {
     const row = within(await rowOf(canvas, "Warm-up"));
@@ -94,9 +97,9 @@ export const NoteAndTime = meta.story({
     await retype(time, "a bit");
     await expect(time).toHaveValue("a bit");
     await expect(time).toBeInvalid();
-    await userEvent.click(canvas.getByRole("link", { name: "Fix the time on Warm-up" }));
-    await expect(time).toHaveFocus();
+    await sees(canvas, FIX_ERRORS);
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await expect(time).toHaveFocus();
     await expect(saves.all).toHaveLength(0);
     // Left empty, nothing is asked for.
     await retype(time, "");

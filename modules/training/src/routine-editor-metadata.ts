@@ -12,9 +12,6 @@ const exercise = values({
 const done = values({
   name: { description: "The step or set it was done to", sample: "Push-up" },
 });
-const stepName = values({
-  name: { description: "The step's kind, as it is named", sample: "Warm-up" },
-});
 const bounds = values({
   min: { description: "The least it takes", sample: "1" },
   max: { description: "The most it takes", sample: "50" },
@@ -58,9 +55,6 @@ export const routineEditorMetadata: {
   }),
   "modules.training.routines.editor.moreRuns": values({
     count: { description: "How many more kinds of set there are", sample: "2" },
-  }),
-  "modules.training.routines.editor.valuesToFix": values({
-    count: { description: "How many values in the closed sets can't be saved", sample: 2 },
   }),
   "modules.training.routines.editor.aim.reps": aim,
   "modules.training.routines.editor.aim.time": aim,
@@ -116,24 +110,14 @@ export const routineEditorMetadata: {
     },
   }),
   "modules.training.routines.editor.invalid.tooLong": max("The most characters it takes", "500"),
-  "modules.training.routines.editor.fix.sets": exercise,
-  "modules.training.routines.editor.fix.repetitions": exercise,
-  "modules.training.routines.editor.fix.hold": exercise,
-  "modules.training.routines.editor.fix.distance": exercise,
-  "modules.training.routines.editor.fix.duration": exercise,
-  "modules.training.routines.editor.fix.pace": exercise,
-  "modules.training.routines.editor.fix.time": stepName,
-  "modules.training.routines.editor.fix.text": stepName,
-  "modules.training.routines.editor.fix.load": exercise,
-  "modules.training.routines.editor.fix.assistance": exercise,
-  "modules.training.routines.editor.fix.setting": exercise,
-  "modules.training.routines.editor.fix.reps-in-reserve": exercise,
-  "modules.training.routines.editor.fix.recovery": exercise,
-  "modules.training.routines.editor.fix.recovery.note": exercise,
-  "modules.training.routines.editor.fix.note": exercise,
-  "modules.training.routines.editor.fix.other": exercise,
-  "modules.training.routines.editor.fix.tooManySteps": max("The most steps", "100"),
-  "modules.training.routines.editor.fix.tooManySets": max("The most sets", "500"),
+  "modules.training.routines.editor.tooMany.steps": max("The most steps", "100"),
+  "modules.training.routines.editor.tooMany.sets": max("The most sets", "500"),
+  "modules.training.routines.editor.full.steps": max("The most steps", "100"),
+  "modules.training.routines.editor.full.sets": max("The most sets", "500"),
+  "modules.training.routines.editor.cutToRoom": values({
+    all: { description: "The most sets a routine has", sample: "500" },
+    max: { description: "The most sets or rounds there is room for here", sample: "4" },
+  }),
   "modules.training.routines.editor.failure.exerciseChanged": exercise,
   "modules.training.routines.editor.failure.exerciseGone": exercise,
 };

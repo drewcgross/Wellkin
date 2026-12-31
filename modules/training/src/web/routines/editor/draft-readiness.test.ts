@@ -112,8 +112,9 @@ describe("a recovery whose note is only spaces", () => {
   });
 });
 
-test("too many steps and too many sets are both listed", () => {
-  const draft = draftWith(...Array.from({ length: 100 }, () => build.exercise(SQUAT.id, 5, EIGHT)));
-  const over = duplicateStep(draft, idAt(draft.steps, 0), nextId)?.draft ?? draft;
-  expect(toFix(over).map(({ part }) => part)).toEqual(["tooManySteps", "tooManySets"]);
+test("too many steps are put right from the last, once no value needs fixing", () => {
+  const full = draftWith(...Array.from({ length: 100 }, () => build.rest()));
+  const over = duplicateStep(full, idAt(full.steps, 0), nextId)?.draft ?? full;
+  expect(toFix(over)).toEqual([]);
+  expect(blockedBy(over)).toBe(idAt(over.steps, 100));
 });

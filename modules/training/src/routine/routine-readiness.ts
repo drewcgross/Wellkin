@@ -9,10 +9,9 @@ export type ToFinish =
   | { kind: "name" }
   /** No exercise anywhere, and no empty series to add one to. */
   | { kind: "exercise" }
-  | { kind: "emptySeries"; stepId: string; number: number }
+  | { kind: "emptySeries"; stepId: string }
   | { kind: "emptyInstruction"; stepId: string }
-  /** `member`: its place among its series' exercises, from 0; null outside a series. */
-  | { kind: "removedExercise"; stepId: string; number: number; member: number | null };
+  | { kind: "removedExercise"; stepId: string };
 
 /** As much of a step as readiness needs, so a draft can be asked too. */
 type ReadinessStep =
@@ -37,14 +36,13 @@ export function toFinish(
   isRemoved: (exerciseId: string) => boolean,
 ): ToFinish[] {
   const missing: ToFinish[] = routine.name.trim() === "" ? [{ kind: "name" }] : [];
-  let number = 0;
   let hasExercise = false;
   let hasEmptySeries = false;
-  const check = (step: ReadinessStep, member: number | null) => {
+  const check = (step: ReadinessStep) => {
     if (step.kind === StepKind.Exercise) {
       hasExercise = true;
       if (step.exerciseId !== undefined && isRemoved(step.exerciseId)) {
-        missing.push({ kind: "removedExercise", stepId: step.id, number, member });
+        missing.push({ kind: "removedExercise", stepId: step.id });
       }
     }
     if (step.kind === StepKind.Instruction && !step.text?.trim()) {
@@ -52,19 +50,14 @@ export function toFinish(
     }
   };
   for (const step of routine.steps) {
-    if (isNumbered(step)) number += 1;
-    check(step, null);
+    check(step);
     if (step.kind !== StepKind.Series) continue;
     // A series of rests and instructions alone repeats no activity, so it needs one too.
     if (!step.steps.some(({ kind }) => kind === StepKind.Exercise)) {
       hasEmptySeries = true;
-      missing.push({ kind: "emptySeries", stepId: step.id, number });
+      missing.push({ kind: "emptySeries", stepId: step.id });
     }
-    let members = 0;
-    for (const member of step.steps) {
-      check(member, members);
-      if (member.kind === StepKind.Exercise) members += 1;
-    }
+    for (const member of step.steps) check(member);
   }
   if (!hasExercise && !hasEmptySeries) missing.push({ kind: "exercise" });
   return missing;

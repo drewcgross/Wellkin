@@ -57,7 +57,7 @@ export function ClosedSets({ step }: { step: DraftExercise }) {
           )}
         </p>
       )}
-      <ValuesToFix stepId={step.id} />
+      <NeedsFixing stepId={step.id} />
     </div>
   );
 }
@@ -88,7 +88,7 @@ export function ClosedRounds({ step }: { step: DraftExercise }) {
   return (
     <div className="flex flex-col gap-2">
       <Lines lines={lines} />
-      <ValuesToFix stepId={step.id} />
+      <NeedsFixing stepId={step.id} />
     </div>
   );
 }
@@ -117,16 +117,15 @@ function Lines({ lines }: { lines: readonly { text: string; isMuted?: boolean }[
   );
 }
 
-/** How many values of a closed step can't be saved. */
-function ValuesToFix({ stepId }: { stepId: string }) {
+/** Says that a value out of sight in a closed step can't be saved. */
+function NeedsFixing({ stepId }: { stepId: string }) {
   const say = useTrainingText();
   const { draft } = useEditor();
-  const count = toFix(draft).filter(({ step }) => step?.id === stepId).length;
-  if (count === 0) return null;
+  if (!toFix(draft).some(({ step }) => step?.id === stepId)) return null;
   return (
     <p className="text-error flex items-center gap-1 text-sm font-semibold">
       <CircleAlert aria-hidden className="size-4 shrink-0" />
-      {say({ key: "modules.training.routines.editor.valuesToFix", values: { count } })}
+      {say({ key: "modules.training.routines.editor.needsFixing" })}
     </p>
   );
 }

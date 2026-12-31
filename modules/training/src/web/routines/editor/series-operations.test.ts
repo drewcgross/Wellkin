@@ -135,7 +135,7 @@ describe("targets by round", () => {
     const { id } = memberOf(draft);
     const field = `${roundId(id, 2)}.targets.repetitions`;
     const typed = keepText(draft, field, "eight");
-    expect(toFix(typed)).toMatchObject([{ field, part: "repetitions", step: { id } }]);
+    expect(toFix(typed)).toMatchObject([{ field, step: { id } }]);
     const series = seriesAt(typed);
     const fewer = edit(
       opened<string>(typed),

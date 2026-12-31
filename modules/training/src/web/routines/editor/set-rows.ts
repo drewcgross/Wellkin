@@ -1,7 +1,7 @@
 import { paceDisplay } from "@wellkin/core";
 import type { ActionMenuItem } from "@wellkin/core/web";
 import { distanceDisplay } from "../../../routine/distance-display.ts";
-import { NOTE_MAX, SETS_MAX, SetKind } from "../../../routine/routine-document.ts";
+import { NOTE_MAX, SetKind } from "../../../routine/routine-document.ts";
 import { numberedSets, recoveryAfter, same } from "../../../routine/set-summary.ts";
 import type { TargetField } from "../../../routine/targets.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
@@ -10,6 +10,7 @@ import type { DraftExercise, DraftSet } from "./draft-steps.ts";
 import { contextOf, type Editor, isInSeries, useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
 import { offered } from "./offered.ts";
+import { canAddSet } from "./routine-room.ts";
 import { sameAsFirst } from "./series-operations.ts";
 import { Aim, aimsFor, FIELD_OF } from "./set-aim.ts";
 import { canMoveSet, makeWarmUp, moveSet, noteSet, removeSet } from "./set-operations.ts";
@@ -241,7 +242,7 @@ function menuOf(
       () => undoably((current) => moveSet(current, set.id, 1), "movedDown"),
     ),
     ...offered(
-      step.sets.length < SETS_MAX,
+      canAddSet(editor.draft, step),
       { key: "modules.training.routines.editor.duplicate" },
       () =>
         editor.changeUndoably(duplicateSetOf(step.id, set.id, editor.nextId), said("duplicated")),

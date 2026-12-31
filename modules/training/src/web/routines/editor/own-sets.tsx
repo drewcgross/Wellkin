@@ -1,11 +1,13 @@
 import { AddAction } from "@wellkin/core/web";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { SETS_MAX, SetKind } from "../../../routine/routine-document.ts";
 import { numberedSets } from "../../../routine/set-summary.ts";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import type { DraftExercise } from "./draft-steps.ts";
 import { useEditor } from "./editor-context.ts";
 import { inStep } from "./editor-state.ts";
+import { FullNote } from "./full-note.tsx";
+import { roomIn } from "./routine-room.ts";
 import { onlyGoesBy } from "./set-aim.ts";
 import { SetList } from "./set-list.tsx";
 import { addSet } from "./set-operations.ts";
@@ -44,13 +46,23 @@ export function OwnSets({ step, onAddNote }: { step: DraftExercise; onAddNote?: 
   };
   const goesBy = onlyGoesBy(step.meaning.performanceFields);
   const kinds = goesBy ? [SetKind.Working] : [SetKind.Working, SetKind.WarmUp];
+  const fullId = useId();
+  const isFull = step.sets.length < SETS_MAX && roomIn(editor.draft).sets === 0;
   const Sets = editor.width === "wide" ? SetTable : SetList;
   return (
     <>
       <Sets step={step} sets={sets} />
       <div className="flex flex-wrap gap-x-6">
         {step.sets.length < SETS_MAX &&
-          kinds.map((kind) => <AddAction key={kind} label={ADD[kind]} onClick={() => add(kind)} />)}
+          kinds.map((kind) => (
+            <AddAction
+              key={kind}
+              label={ADD[kind]}
+              disabled={isFull}
+              aria-describedby={isFull ? fullId : undefined}
+              onClick={() => add(kind)}
+            />
+          ))}
         {onAddNote && (
           <AddAction
             label={{ key: "modules.training.routines.editor.addNote" } satisfies TrainingText}
@@ -58,6 +70,7 @@ export function OwnSets({ step, onAddNote }: { step: DraftExercise; onAddNote?: 
           />
         )}
       </div>
+      {isFull && <FullNote id={fullId} of="sets" className="text-text-muted text-sm" />}
     </>
   );
 }

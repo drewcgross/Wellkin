@@ -34,9 +34,11 @@ import {
   type Destination,
   duplicateStep,
   END,
+  fullAt,
   seriesAt,
 } from "./step-operations.ts";
-import { addSeries, hasRoom } from "./series-operations.ts";
+import { hasRoom } from "./routine-room.ts";
+import { addSeries } from "./series-operations.ts";
 import { everyStep, findStep } from "./step-places.ts";
 import {
   areSetsOwn,
@@ -313,9 +315,12 @@ export function useRoutineEditor({
         changeState((was) =>
           editUndoably(
             was,
-            (before) =>
-              addExercise(before, exercise, placeIn(before, place), startingWith(stepId, nextId))
-                .draft,
+            (before) => {
+              const to = placeIn(before, place);
+              // One added just before may have taken the last of the room.
+              if (fullAt(before, to) !== null) return before;
+              return addExercise(before, exercise, to, startingWith(stepId, nextId)).draft;
+            },
             {
               done: { key: "modules.training.routines.editor.done.added", values: { name } },
               stepId,

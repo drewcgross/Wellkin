@@ -17,7 +17,9 @@ import { FavouriteAnnouncer, FavouriteStar } from "../../favourite-toggle.tsx";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { AddingTo } from "./adding-to.tsx";
 import { LibraryFilters, type LibraryFiltersProps } from "./library-filters.tsx";
-import type { Destination } from "./step-operations.ts";
+import { useEditor } from "./editor-context.ts";
+import { FullNote } from "./full-note.tsx";
+import { type Destination, fullAt } from "./step-operations.ts";
 import { usePlaceText } from "./use-place-text.ts";
 import { groupKeyOf, type LibraryView } from "./use-library-view.ts";
 
@@ -77,6 +79,9 @@ export function ExerciseLibrary({ headerClassName, ...props }: ExerciseLibraryPr
   );
 }
 
+/** Says why nothing more can be added, where it otherwise says where to. */
+const LIBRARY_FULL = "library-full";
+
 function Place({
   destination,
   onAddToEnd,
@@ -84,6 +89,16 @@ function Place({
   const say = useTrainingText();
   const { isEnd } = usePlaceText(destination);
   const place = useRef<HTMLParagraphElement>(null);
+  const full = fullAt(useEditor().draft, destination);
+  if (full !== null) {
+    return (
+      <FullNote
+        id={LIBRARY_FULL}
+        of={full}
+        className="bg-accent-surface border-accent-border text-text rounded-lg border px-4 py-2"
+      />
+    );
+  }
   return (
     <div className="bg-accent-surface border-accent-border text-text flex min-h-11 items-center justify-between gap-x-3 rounded-lg border ps-4 pe-3">
       <p ref={place} role="status" tabIndex={-1} className="min-w-0 py-2 [overflow-wrap:anywhere]">
@@ -166,6 +181,7 @@ function Results({
   const results = useResultsText(view);
   const filtersButton = useRef<HTMLButtonElement>(null);
   const top = useKeptScroll(view.scrolledTo);
+  const isFull = fullAt(useEditor().draft, destination) !== null;
   const count = (items: number) =>
     say({ key: "modules.training.catalogue.count", values: { count: items } });
   return (
@@ -229,6 +245,7 @@ function Results({
                       key={exercise.id}
                       exercise={exercise}
                       isReplacing={destination.kind === "replace"}
+                      isFull={isFull}
                       isUsed={used.has(exercise.id)}
                       isPreviewed={view.previewed?.id === exercise.id}
                       onPreview={() => view.preview(exercise.id)}
@@ -365,6 +382,7 @@ const ROW_ACTION =
 function Row({
   exercise,
   isReplacing,
+  isFull,
   isUsed,
   isPreviewed,
   onPreview,
@@ -373,6 +391,8 @@ function Row({
   exercise: ExerciseSummary;
   /** Whether it goes in place of another, not beside it. */
   isReplacing: boolean;
+  /** Whether the routine has no room for it. */
+  isFull: boolean;
   isUsed: boolean;
   isPreviewed: boolean;
   onPreview: () => void;
@@ -429,6 +449,8 @@ function Row({
             { key: "modules.training.routines.editor.library.addThis" } satisfies TrainingText
           }
           className={ROW_ACTION}
+          disabled={isFull}
+          aria-describedby={isFull ? LIBRARY_FULL : undefined}
           onClick={onAdd}
         />
       )}
