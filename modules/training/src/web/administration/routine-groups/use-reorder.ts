@@ -1,5 +1,11 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { type TrainingText, useTrainingText } from "../../training-text.ts";
 import { movedTo } from "./group-draft.ts";
 
@@ -46,6 +52,13 @@ export function useReorder({
   const now = useRef(order);
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => stop.current?.(), []);
+  // Moving a row in the page can take focus off its handle. A new object each time, so that every
+  // key press puts it back.
+  const [moved, setMoved] = useState<{ handle: HTMLElement } | null>(null);
+  useLayoutEffect(() => {
+    moved?.handle.focus();
+    moved?.handle.scrollIntoView({ block: "nearest" });
+  }, [moved]);
 
   const announce = (text: TrainingText) => setSaid(say(text));
   const hold = (next: Lift | null) => {
@@ -118,10 +131,10 @@ export function useReorder({
       });
       place(held, above.length);
     };
-    const onMove = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== pointer) return;
-      moved.preventDefault();
-      y = moved.clientY;
+    const onMove = (move: globalThis.PointerEvent) => {
+      if (move.pointerId !== pointer) return;
+      move.preventDefault();
+      y = move.clientY;
       follow();
     };
     const onUp = (lifting: globalThis.PointerEvent) => {
@@ -155,12 +168,10 @@ export function useReorder({
     (row: { id: string; name: string }) => (event: KeyboardEvent<HTMLButtonElement>) => {
       const held = lift.current;
       const handle = event.currentTarget;
-      // Moving the row in the page can take focus off its handle.
       const keepingFocus = (change: () => void) => {
         event.preventDefault();
-        flushSync(change);
-        handle.focus();
-        handle.scrollIntoView({ block: "nearest" });
+        change();
+        setMoved({ handle });
       };
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
