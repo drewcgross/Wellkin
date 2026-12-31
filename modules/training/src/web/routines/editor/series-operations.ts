@@ -13,6 +13,7 @@ import type { RoutineDraft } from "./routine-draft.ts";
 import { fitRounds, roundId, roundsAsSets, setsAsRounds } from "./series-rounds.ts";
 import { changedRecovery, changeTargets, type RecoveryChange } from "./set-operations.ts";
 import { findStep, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
+import { isOf, withCopied } from "./unusable-text.ts";
 
 // What the editor does to a series, and to a step that moves into one or out again. Undo, not
 // moving it back, is what restores a step exactly.
@@ -189,21 +190,8 @@ export const sameAsFirst =
     const targets = exerciseAt(draft, exerciseId)?.sets[0]?.targets;
     if (targets === undefined) return draft;
     const next = inStep(exerciseId, (step) => changeTargets(step, id, () => targets))(draft);
-    const copied = <Value>(kept: Readonly<Record<string, Value>>) =>
-      Object.fromEntries(
-        Object.entries(kept).flatMap(([name, value]) => {
-          if (isOf(name, id)) return [];
-          const isFirst = isOf(name, first);
-          return isFirst
-            ? [
-                [name, value],
-                [id + name.slice(first.length), value],
-              ]
-            : [[name, value]];
-        }),
-      );
-    return { ...next, unusable: copied(next.unusable), aims: copied(next.aims) };
+    const without = <Value>(kept: Readonly<Record<string, Value>>) =>
+      Object.fromEntries(Object.entries(kept).filter(([name]) => !isOf(name, id)));
+    const cleared = { ...next, unusable: without(next.unusable), aims: without(next.aims) };
+    return withCopied(cleared, [[first, id]]);
   };
-
-/** Whether a kept name is of the set `id` or a field of it. */
-const isOf = (name: string, id: string) => name === id || name.startsWith(`${id}.`);

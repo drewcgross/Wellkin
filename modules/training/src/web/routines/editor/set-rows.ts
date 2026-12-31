@@ -12,15 +12,9 @@ import { inStep } from "./editor-state.ts";
 import { offered } from "./offered.ts";
 import { sameAsFirst } from "./series-operations.ts";
 import { Aim, aimsFor, FIELD_OF } from "./set-aim.ts";
-import {
-  canMoveSet,
-  duplicateSet,
-  makeWarmUp,
-  moveSet,
-  noteSet,
-  removeSet,
-} from "./set-operations.ts";
+import { canMoveSet, makeWarmUp, moveSet, noteSet, removeSet } from "./set-operations.ts";
 import { type NumberedSet, setName } from "./set-text.ts";
+import { duplicateSetOf } from "./step-operations.ts";
 import { isNoteShown, recoveryNoteItem } from "./step-notes.ts";
 import { aimAt, setAim, shownFields, TARGET_LABEL } from "./target-fields.tsx";
 import { noteField, recoveryNoteField } from "./unusable-text.ts";
@@ -214,13 +208,12 @@ function menuOf(
   set: DraftSet,
   { name, isNoteOpen, hasRecovery, onAddNote }: MenuContext,
 ): ActionMenuItem[] {
-  const undoably = (
-    change: (current: DraftExercise) => DraftExercise,
-    done: "added" | "duplicated" | "movedUp" | "movedDown" | "warmUp" | "removed",
-  ) =>
-    editor.changeUndoably(inStep(step.id, change), {
-      done: { key: `modules.training.routines.editor.done.${done}`, values: { name } },
-    });
+  type Done = "duplicated" | "movedUp" | "movedDown" | "warmUp" | "removed";
+  const said = (done: Done) => ({
+    done: { key: `modules.training.routines.editor.done.${done}`, values: { name } } as const,
+  });
+  const undoably = (change: (current: DraftExercise) => DraftExercise, done: Done) =>
+    editor.changeUndoably(inStep(step.id, change), said(done));
   return [
     ...offered(
       set.note === null && !isNoteOpen,
@@ -250,7 +243,8 @@ function menuOf(
     ...offered(
       step.sets.length < SETS_MAX,
       { key: "modules.training.routines.editor.duplicate" },
-      () => undoably((current) => duplicateSet(current, set.id, editor.nextId), "duplicated"),
+      () =>
+        editor.changeUndoably(duplicateSetOf(step.id, set.id, editor.nextId), said("duplicated")),
     ),
     ...offered(
       step.sets.length > 1,

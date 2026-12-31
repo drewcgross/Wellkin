@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { StepKind } from "../../../routine/routine-document.ts";
 import { kilograms, meters, reps } from "../../../seed/routine-steps.ts";
 import { blockedBy } from "./draft-readiness.ts";
 import { build, draftWith, idAt, nextId, RUN, SQUAT } from "./draft.fixtures.ts";
@@ -14,6 +15,7 @@ import {
 } from "./editor-state.ts";
 import type { RoutineDraft } from "./routine-draft.ts";
 import { moveIntoSeries, moveOutOfSeries } from "./series-operations.ts";
+import { duplicateSetOf, duplicateStep } from "./step-operations.ts";
 import { resizeRounds, roundId } from "./series-rounds.ts";
 import { Aim, withAim } from "./set-aim.ts";
 import { addSet, changeTargets } from "./set-operations.ts";
@@ -105,5 +107,58 @@ describe("text that can't be used, as its field goes", () => {
       );
     const { draft } = resized(resized(opened<string>(typed), 2), 3);
     expect(draft).toMatchObject({ unusable: {}, aims: {} });
+  });
+});
+
+/** What is kept under each name that starts with `id`, without it. */
+const keptOf = (kept: Readonly<Record<string, string>>, id: string) =>
+  Object.fromEntries(
+    Object.entries(kept).flatMap(([name, value]) =>
+      name.startsWith(id) ? [[name.slice(id.length), value]] : [],
+    ),
+  );
+
+describe("a copy", () => {
+  test("of a step has the text that can't be used of the step and each set, and their aims", () => {
+    const { draft, id } = start((step) => [
+      setsField(step),
+      targetFieldName(idAt(step.sets, 0), "repetitions"),
+      recoveryField(idAt(step.sets, 1)),
+    ]);
+    const sets = exerciseAt(draft, id)?.sets ?? [];
+    const aimed = { ...draft, aims: { [id]: Aim.Reps, [idAt(sets, 2)]: Aim.Time } };
+    const copied = duplicateStep(aimed, id, nextId);
+    if (copied === null) throw new Error("Nothing was copied");
+    const copy = exerciseAt(copied.draft, copied.id)?.sets ?? [];
+    const { unusable, aims } = copied.draft;
+    expect(keptOf(unusable, copied.id)).toEqual({ ".sets": "abc" });
+    expect(keptOf(unusable, idAt(copy, 0))).toEqual({ ".targets.repetitions": "abc" });
+    expect(keptOf(unusable, idAt(copy, 1))).toEqual({ ".recovery": "abc" });
+    expect(unusable).toMatchObject(draft.unusable);
+    expect([aims[copied.id], aims[idAt(copy, 2)]]).toEqual([Aim.Reps, Aim.Time]);
+  });
+
+  test("of a series has that of the series, and of each exercise's rounds", () => {
+    const { draft, seriesId, id } = start(({ sets }) => [
+      targetFieldName(idAt(sets, 1), "repetitions"),
+    ]);
+    const moved = moveIntoSeries(draft, id, { kind: "existing", id: seriesId });
+    const typed = keepText(keepText(moved, `${seriesId}.rounds`, "x"), `${seriesId}.recovery`, "y");
+    const copied = duplicateStep(typed, seriesId, nextId);
+    const series = copied?.draft.steps.find((step) => step.id === copied.id);
+    if (!copied || series?.kind !== StepKind.Series) throw new Error("Nothing was copied");
+    expect(keptOf(copied.draft.unusable, copied.id)).toEqual({ ".rounds": "x", ".recovery": "y" });
+    expect(keptOf(copied.draft.unusable, idAt(series.steps, 0))).toEqual({
+      ".rounds.1.targets.repetitions": "abc",
+    });
+  });
+
+  test("of a set has that of the set", () => {
+    const { draft, id } = start(({ sets }) => [targetFieldName(idAt(sets, 1), "repetitions")]);
+    const set = idAt(exerciseAt(draft, id)?.sets ?? [], 1);
+    const next = duplicateSetOf(id, set, nextId)({ ...draft, aims: { [set]: Aim.Time } });
+    const copy = idAt(exerciseAt(next, id)?.sets ?? [], 2);
+    expect(keptOf(next.unusable, copy)).toEqual({ ".targets.repetitions": "abc" });
+    expect(next.aims[copy]).toBe(Aim.Time);
   });
 });

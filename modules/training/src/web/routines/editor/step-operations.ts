@@ -9,11 +9,15 @@ import type {
   DraftExercise,
   DraftMember,
   DraftSeries,
+  DraftSet,
   DraftStep,
   DraftSupporting,
 } from "./draft-steps.ts";
+import { inStep } from "./editor-state.ts";
 import { setsAsRounds } from "./series-rounds.ts";
+import { duplicateSet } from "./set-operations.ts";
 import { besideStep, changeBeside, replaceStep, seriesHolding, seriesIn } from "./step-places.ts";
+import { withCopied } from "./unusable-text.ts";
 
 // What the editor does to a routine's steps, of whatever kind. Each takes a draft and gives back
 // a new one; an id that isn't there changes nothing.
@@ -142,8 +146,9 @@ export const removeStep = (draft: RoutineDraft, id: string): RoutineDraft =>
   changeBeside(draft, id, (steps) => steps.filter((step) => step.id !== id));
 
 /**
- * Puts a copy of the step `id` after it, with its targets and what its exercises meant when it
- * adopted them, so a copy of one that changed since waits for review as it does.
+ * Puts a copy of the step `id` after it, with its targets, the text that can't be used among
+ * them, and what its exercises meant when it adopted them, so a copy of one that changed since
+ * waits for review as it does.
  */
 export function duplicateStep(
   draft: RoutineDraft,
@@ -152,12 +157,19 @@ export function duplicateStep(
 ): { draft: RoutineDraft; id: string } | null {
   const versions: Record<string, number> = {};
   const copies: Record<string, string> = {};
+  const names: [string, string][] = [];
   const idOfCopy = (sourceId: string) => {
     const copyId = nextId();
     const version = draft.versions[sourceId];
     if (version !== undefined) versions[copyId] = version;
     copies[copyId] = sourceId;
+    names.push([sourceId, copyId]);
     return copyId;
+  };
+  const copySet = (set: DraftSet): DraftSet => {
+    const copyId = nextId();
+    names.push([set.id, copyId]);
+    return { ...set, id: copyId };
   };
   const copyMember = (member: DraftMember): DraftMember => ({ ...member, id: idOfCopy(member.id) });
   const copyStep = (step: DraftStep): DraftStep => {
@@ -166,21 +178,31 @@ export function duplicateStep(
       return { ...step, id: copyId, steps: step.steps.map(copyMember) };
     }
     if (step.kind !== StepKind.Exercise) return { ...step, id: copyId };
-    return { ...step, id: copyId, sets: step.sets.map((set) => ({ ...set, id: nextId() })) };
+    return { ...step, id: copyId, sets: step.sets.map(copySet) };
   };
   const inserted = copyAfter(draft, id, { copyStep, copyMember });
   if (inserted === null) return null;
-  const aim = draft.aims[id];
   return {
     id: inserted.id,
-    draft: {
-      ...inserted.draft,
-      versions: { ...draft.versions, ...versions },
-      copies: { ...draft.copies, ...copies },
-      aims: aim === undefined ? draft.aims : { ...draft.aims, [inserted.id]: aim },
-    },
+    draft: withCopied(
+      {
+        ...inserted.draft,
+        versions: { ...draft.versions, ...versions },
+        copies: { ...draft.copies, ...copies },
+      },
+      names,
+    ),
   };
 }
+
+/** Copies the set `id` of the step `stepId`, with what was typed and chosen for it, to follow it. */
+export const duplicateSetOf =
+  (stepId: string, id: string, nextId: () => string) =>
+  (draft: RoutineDraft): RoutineDraft => {
+    const copyId = nextId();
+    const inserted = inStep(stepId, (step) => duplicateSet(step, id, () => copyId))(draft);
+    return withCopied(inserted, [[id, copyId]]);
+  };
 
 /** Puts a copy of the step `id` after it, made as a step or as one in a series. */
 function copyAfter(

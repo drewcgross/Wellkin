@@ -148,6 +148,23 @@ export const TimeSameAsFirst = meta.story({
   },
 });
 
+// A copy shows what was typed as the original does, and stops the save until it is fixed too.
+export const Duplicated = meta.story({
+  play: async ({ canvas }) => {
+    const squat = await cardOf(canvas, "2 Barbell back squat");
+    await retype(field(squat, "Reps"), "abc");
+    await chooseIn(actionsOf(canvas, "Barbell back squat"), "Duplicate");
+    const copy = await cardOf(canvas, "3 Barbell back squat");
+    await expect(field(copy, "Reps")).toHaveValue("abc");
+    await expect(field(copy, "Reps")).toBeInvalid();
+    await retype(field(squat, "Reps"), "5");
+    await userEvent.click(copy.getByRole("button", { name: "Customize individual sets" }));
+    await chooseIn(copy.getByRole("button", { name: "Actions for set 1" }), "Duplicate");
+    await expect(field(copy, "Reps, Set 2")).toHaveValue("abc");
+    await expect(field(copy, "Reps, Set 2")).toBeInvalid();
+  },
+});
+
 /** A field that grows with its text takes its new width a frame later. */
 const settled = () => Promise.all(document.getAnimations().map(({ finished }) => finished));
 

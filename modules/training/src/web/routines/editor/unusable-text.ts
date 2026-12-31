@@ -37,6 +37,27 @@ export function keepText(draft: RoutineDraft, field: string, text: string | null
   return { ...draft, unusable: text === null ? rest : { ...rest, [field]: text } };
 }
 
+/** Whether a kept name is of the step, set or round `id`, or a field of it. */
+export const isOf = (name: string, id: string) => name === id || name.startsWith(`${id}.`);
+
+/** `draft` with what was typed and chosen for each source kept for its copy too. */
+export function withCopied(
+  draft: RoutineDraft,
+  copies: readonly (readonly [source: string, copy: string])[],
+): RoutineDraft {
+  const copied = <Value>(kept: Readonly<Record<string, Value>>) => ({
+    ...kept,
+    ...Object.fromEntries(
+      Object.entries(kept).flatMap(([name, value]) =>
+        copies
+          .filter(([source]) => isOf(name, source))
+          .map(([source, copy]) => [copy + name.slice(source.length), value]),
+      ),
+    ),
+  });
+  return { ...draft, unusable: copied(draft.unusable), aims: copied(draft.aims) };
+}
+
 /** The aim last chosen for a set, else for its step's sets together. */
 export const chosenAim = (
   step: Pick<DraftExercise, "id">,

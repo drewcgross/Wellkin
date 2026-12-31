@@ -23,3 +23,7 @@ Part of the [Routine editor decisions](ROUTINE_EDITOR_DECISIONS.md): what the fi
 * **What was typed since is kept.** When the next save finds a newer version, the editor reads it. If it holds what an earlier try sent, that try was stored, and the changes made since are saved over it.
 * **Any other newer version** was made elsewhere, and is never saved over: the user is offered Discard and reload. That holds for a new routine too, which then opens at its own address.
 * An exercise's own version isn't compared: it may have moved on in the library meanwhile.
+
+## Duplicating what can't be used
+
+* A copy of a step, a series or a set carries the text typed that can't be used, with its error, and what each set was chosen to aim at. Both the original and the copy are listed as still to fix.
